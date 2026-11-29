@@ -318,7 +318,10 @@ export class TerrainGlobe {
      * science overlay that will be invisible on arrival.
      */
     previewDistance: number | null = null,
-    pitchDeg = 0
+    pitchDeg = 0,
+    /** Ground point the camera aims at (nadir while tilted). */
+    groundLat?: number,
+    groundLon?: number
   ): boolean {
     const distance = this.camera.position.length();
     const { lat } = vector3ToLatLng(this.camera.position);
@@ -389,9 +392,12 @@ export class TerrainGlobe {
       if (previewDistance != null) this.cancelStaleDownloads();
     }
 
+    const camLl = vector3ToLatLng(this.camera.position);
+    const aimLat = groundLat ?? camLl.lat;
+    const aimLon = groundLon ?? camLl.lon;
     this.updateBuildings({
-      lat,
-      lon: vector3ToLatLng(this.camera.position).lon,
+      lat: aimLat,
+      lon: aimLon,
       obliqueMpp,
       pitchDeg,
       cameraDistance: distance,
@@ -419,7 +425,7 @@ export class TerrainGlobe {
     cameraDistance: number;
   }): void {
     const wants =
-      view.pitchDeg >= 5 && view.obliqueMpp > 0 && view.obliqueMpp < 120;
+      view.pitchDeg >= 5 && view.obliqueMpp > 0 && view.obliqueMpp < 200;
     if (!wants) {
       if (this.buildings) this.buildings.root.visible = false;
       return;
@@ -437,8 +443,7 @@ export class TerrainGlobe {
               return typeof sampled === "number" && Number.isFinite(sampled)
                 ? sampled
                 : 0;
-            },
-            () => this.terrain.heightScale
+            }
           );
         })
         .catch((err: unknown) => {
