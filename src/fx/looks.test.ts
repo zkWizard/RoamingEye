@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLookId, lookMode, LOOKS } from "./looks";
+import { isLookId, lookMode, lookUsesFootage, LOOKS } from "./looks";
 
 describe("looks", () => {
   it("names a look a non-technical reader can pick", () => {
@@ -26,5 +26,11 @@ describe("looks", () => {
     expect(lookMode("thermal")).toBe(2);
     expect(lookMode("blueprint")).toBe(5);
     expect(lookMode("cinematic")).toBe(6);
+  });
+
+  it("marks only Natural as a non-footage look", () => {
+    for (const { id } of LOOKS) {
+      expect(lookUsesFootage(id)).toBe(id !== "natural");
+    }
   });
 });
