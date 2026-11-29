@@ -1301,6 +1301,35 @@ function aimLatLon(): { lat: number; lon: number } {
   return vector3ToLatLng(camera.position);
 }
 
+const viewCenterRaycaster = new Raycaster();
+const viewCenterNdc = new Vector2(0, 0);
+const viewCenterHit = new Vector3();
+
+/** Screen-centre ground hit — where pitched OSM tiles should align with the photo. */
+function viewCenterGroundLatLon(): { lat: number; lon: number } {
+  if (!poseIsTilted()) return vector3ToLatLng(camera.position);
+  viewCenterRaycaster.setFromCamera(viewCenterNdc, camera);
+  const terrainHit = terrainGlobe?.object
+    ? viewCenterRaycaster.intersectObject(terrainGlobe.object, true)[0]
+    : undefined;
+  if (terrainHit) return vector3ToLatLng(terrainHit.point);
+  const meshHit = viewCenterRaycaster.intersectObject(earth, false)[0];
+  const camLength = camera.position.length();
+  const resolved = resolveGroundPoint(
+    camLength,
+    vector3ToLatLng(camera.position).lat,
+    viewCenterRaycaster.ray.origin,
+    viewCenterRaycaster.ray.direction,
+    meshHit ? meshHit.point : null
+  );
+  if (!resolved) return aimLatLon();
+  const point =
+    camLength >= 1 && meshHit
+      ? meshHit.point
+      : viewCenterHit.set(resolved.x, resolved.y, resolved.z);
+  return vector3ToLatLng(point);
+}
+
 /** Put the nadir camera back so OrbitControls can orbit the ground point. */
 function restoreNadirCamera(): void {
   if (!poseIsTilted()) return;
@@ -1312,16 +1341,27 @@ let nadirLat = 0;
 let nadirLon = 0;
 let nadirDistance = camera.position.length();
 {
-  const boot = vector3ToLatLng(camera.position);
-  nadirLat = boot.lat;
-  nadirLon = boot.lon;
+  if (initialView.camera) {
+    const { lat, lon, alt } = initialView.camera;
+    nadirLat = lat;
+    nadirLon = lon;
+    nadirDistance = ellipsoidRadiusUnits(lat) + alt;
+  } else {
+    const boot = vector3ToLatLng(camera.position);
+    nadirLat = boot.lat;
+    nadirLon = boot.lon;
+  }
 }
 
 function rememberNadir(): void {
-  const ll = vector3ToLatLng(camera.position);
-  nadirLat = ll.lat;
-  nadirLon = ll.lon;
   nadirDistance = camera.position.length();
+  // While pitched, lat/lon are the look-at on the ground (share hash), not the
+  // camera subpoint — updating from position pulls OSM tiles to the wrong city.
+  if (!poseIsTilted()) {
+    const ll = vector3ToLatLng(camera.position);
+    nadirLat = ll.lat;
+    nadirLon = ll.lon;
+  }
 }
 
 function applyGaze(): void {
@@ -4474,12 +4514,15 @@ const renderFrame = (): void => {
   // cover it. It stays in the scene: hover, probe, and region drawing
   // raycast it. HD tiles are sphere patches and would hide the relief, so
   // they step aside for the drape and return to whatever the toolbar asked.
+  const groundAim = viewCenterGroundLatLon();
   const scienceDraped =
     terrainGlobe?.update(
       compare.showing,
       !overlayState.has("hd"),
       zoomTarget,
-      gazePitch
+      gazePitch,
+      groundAim.lat,
+      groundAim.lon
     ) ?? false;
   earth.material.colorWrite = !scienceDraped;
   earth.material.depthWrite = !scienceDraped;

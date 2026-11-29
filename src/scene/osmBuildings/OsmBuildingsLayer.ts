@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   Group,
   Matrix4,
   Mesh,
@@ -7,17 +6,15 @@ import {
   Quaternion,
   Vector3,
 } from "three";
-import { WGS84_ELLIPSOID } from "3d-tiles-renderer/three";
 import {
   parseBuildingHeight,
   parseBuildingMinHeight,
   placeLabelName,
 } from "./buildingHeight";
+import { extrudeFootprintMesh } from "./buildingExtrude";
 import { mvtToLatLon, tileIndex, tileKey } from "./tileCoords";
 import { PlaceLabelLayer, type PlaceLabel } from "./placeLabels";
 
-const DEG2RAD = Math.PI / 180;
-const TILE_URL = "https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf";
 const BUILDING_ZOOM = 14;
 const MAX_TILES = 9;
 const MAX_BUILDINGS = 320;
@@ -33,11 +30,28 @@ const _quat = new Quaternion();
 const _scale = new Vector3();
 const _origin = new Vector3();
 
+const scratch = {
+  pos: _pos,
+  matrix: _matrix,
+  quat: _quat,
+  origin: _origin,
+  scale: _scale,
+};
+
 type TileRecord = { group: Group; key: string };
+
+type FootprintJob = {
+  feature: {
+    loadGeometry: () => { x: number; y: number }[][];
+    properties: unknown;
+  };
+  props: Record<string, unknown>;
+  sortHeight: number;
+};
 
 /**
  * Extruded OSM building footprints (OpenFreeMap vector tiles) at city zoom.
- * Loaded lazily from TerrainGlobe; fetches only the tiles under the camera.
+ * Loaded lazily from TerrainGlobe; fetches only the tiles under the view aim.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
@@ -49,11 +63,7 @@ export class OsmBuildingsLayer {
 
   constructor(
     private readonly parent: Group,
-    private readonly sampleElevation: (
-      latDeg: number,
-      lonDeg: number
-    ) => number,
-    private readonly terrainHeightScale: () => number
+    private readonly sampleElevation: (latDeg: number, lonDeg: number) => number
   ) {
     this.root = new Group();
     this.root.name = "osm-buildings";
@@ -62,7 +72,7 @@ export class OsmBuildingsLayer {
   }
 
   shouldShow(obliqueMpp: number, pitchDeg: number): boolean {
-    return pitchDeg >= 5 && obliqueMpp > 0 && obliqueMpp < 120;
+    return pitchDeg >= 5 && obliqueMpp > 0 && obliqueMpp < 200;
   }
 
   update(view: {
@@ -119,9 +129,7 @@ export class OsmBuildingsLayer {
     const [z, x, y] = key.split("/").map(Number);
     this.inflight.add(key);
     try {
-      const url = TILE_URL.replace("{z}", String(z))
-        .replace("{x}", String(x))
-        .replace("{y}", String(y));
+      const url = `https://tiles.openfreemap.org/planet/latest/${z}/${x}/${y}.pbf`;
       const res = await fetch(url, { cache: "force-cache" });
       if (!res.ok) return;
       const buffer = await res.arrayBuffer();
@@ -160,20 +168,29 @@ export class OsmBuildingsLayer {
     const meshes: Mesh[] = [];
     const places: PlaceLabel[] = [];
     const layer = tile.layers.building;
-    let count = 0;
+    const jobs: FootprintJob[] = [];
     if (layer) {
-      for (let i = 0; i < layer.length && count < MAX_BUILDINGS; i++) {
+      for (let i = 0; i < layer.length; i++) {
         const feature = layer.feature(i);
         if (feature.type !== 3) continue;
+        const props = feature.properties as Record<string, unknown>;
+        const sortHeight = parseBuildingHeight(props);
+        jobs.push({
+          feature: feature as FootprintJob["feature"],
+          props,
+          sortHeight,
+        });
+      }
+      jobs.sort((a, b) => b.sortHeight - a.sortHeight);
+      let count = 0;
+      for (const job of jobs) {
+        if (count >= MAX_BUILDINGS) break;
         const mesh = this.meshForFootprint(
-          feature as {
-            loadGeometry: () => { x: number; y: number }[][];
-            properties: unknown;
-          },
+          job.feature,
           tileX,
           tileY,
           zoom,
-          feature.properties as Record<string, unknown>
+          job.props
         );
         if (mesh) {
           meshes.push(mesh);
@@ -193,9 +210,7 @@ export class OsmBuildingsLayer {
         if (!name || rank > 14) continue;
         const pt = feature.loadGeometry()[0]?.[0];
         if (!pt) continue;
-        const mx = pt.x;
-        const my = pt.y;
-        const { lat, lon } = mvtToLatLon(mx, my, tileX, tileY, zoom);
+        const { lat, lon } = mvtToLatLon(pt.x, pt.y, tileX, tileY, zoom);
         places.push({ name, lat, lon, rank });
       }
     }
@@ -215,49 +230,31 @@ export class OsmBuildingsLayer {
     const rings = feature.loadGeometry();
     const ring = rings[0];
     if (!ring || ring.length < 3) return null;
-    let minLat = 90;
-    let maxLat = -90;
-    let minLon = 180;
-    let maxLon = -180;
+
+    const latLngOf = (x: number, y: number) =>
+      mvtToLatLon(x, y, tileX, tileY, zoom);
+
+    let sumLat = 0;
+    let sumLon = 0;
     for (const pt of ring) {
-      const { lat, lon } = mvtToLatLon(pt.x, pt.y, tileX, tileY, zoom);
-      minLat = Math.min(minLat, lat);
-      maxLat = Math.max(maxLat, lat);
-      minLon = Math.min(minLon, lon);
-      maxLon = Math.max(maxLon, lon);
+      const { lat, lon } = latLngOf(pt.x, pt.y);
+      sumLat += lat;
+      sumLon += lon;
     }
-    const lat = (minLat + maxLat) / 2;
-    const lon = (minLon + maxLon) / 2;
-    const metresLat = (((maxLat - minLat) * Math.PI) / 180) * 6_371_000;
-    const metresLon =
-      (((maxLon - minLon) * Math.PI) / 180) *
-      6_371_000 *
-      Math.cos(lat * DEG2RAD);
-    if (metresLat < 2 || metresLon < 2) return null;
-    const height = parseBuildingHeight(props) * this.terrainHeightScale();
-    const minH = parseBuildingMinHeight(props) + this.sampleElevation(lat, lon);
-    const geometry = new BoxGeometry(
-      Math.max(2, metresLon),
-      Math.max(2, height),
-      Math.max(2, metresLat)
-    );
-    const mesh = new Mesh(geometry, sharedMaterial);
-    mesh.frustumCulled = false;
-    WGS84_ELLIPSOID.getCartographicToPosition(
-      lat * DEG2RAD,
-      lon * DEG2RAD,
-      minH + height / 2,
-      _pos
-    );
-    mesh.position.copy(_pos);
-    WGS84_ELLIPSOID.getEastNorthUpFrame(
-      lat * DEG2RAD,
-      lon * DEG2RAD,
+    const refLat = sumLat / ring.length;
+    const refLon = sumLon / ring.length;
+
+    const height = parseBuildingHeight(props);
+    const minH =
+      parseBuildingMinHeight(props) + this.sampleElevation(refLat, refLon);
+
+    return extrudeFootprintMesh(
+      ring,
+      latLngOf,
+      height,
       minH,
-      _matrix
+      sharedMaterial,
+      scratch
     );
-    _matrix.decompose(_origin, _quat, _scale);
-    mesh.quaternion.copy(_quat);
-    return mesh;
   }
 }

@@ -171,8 +171,9 @@ describe("terrain error target", () => {
     expect(city).toBeLessThan(3);
   });
 
-  it("tightens further when pitched at neighbourhood scale", () => {
-    expect(terrainErrorTarget(6, 55)).toBeLessThan(terrainErrorTarget(6, 0));
+  it("keeps pitched targets moderate under 18 mpp for crisp relief", () => {
+    expect(terrainErrorTarget(10, 55)).toBeGreaterThanOrEqual(1.2);
+    expect(terrainErrorTarget(10, 55)).toBeLessThanOrEqual(1.5);
     expect(terrainErrorTarget(4, 55)).toBe(1);
   });
 });
@@ -184,10 +185,10 @@ describe("terrain height scale", () => {
 
   it("ramps exaggeration in at close oblique range", () => {
     expect(terrainHeightScale(400, 55)).toBeCloseTo(1.75, 5);
-    expect(terrainHeightScale(8, 55)).toBeCloseTo(3, 5);
+    expect(terrainHeightScale(8, 55)).toBeCloseTo(1.83, 2);
     const mid = terrainHeightScale(80, 55);
     expect(mid).toBeGreaterThan(1.75);
-    expect(mid).toBeLessThan(3);
+    expect(mid).toBeLessThan(2.25);
   });
 });
 

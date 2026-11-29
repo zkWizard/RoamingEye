@@ -28,7 +28,9 @@ const VIEWS = [
   },
   {
     id: "manhattan",
-    hash: `${LAYER}&lat=40.758&lon=-73.985&alt=0.32&pitch=55&hdg=95&${LIGHT}`,
+    hash: `${LAYER}&lat=40.7589&lon=-73.9855&alt=0.00005&pitch=58&hdg=35&${LIGHT}`,
+    extraZoom: 4,
+    waitTiles: true,
   },
 ];
 
@@ -39,7 +41,13 @@ async function snap(page, name) {
   console.log(`wrote ${path}`);
 }
 
-async function settleView(page) {
+function armCapturePage(page) {
+  return page.addInitScript(() => {
+    globalThis.localStorage?.setItem("roamingeye:stories-welcome", "done");
+  });
+}
+
+async function settleView(page, view) {
   await page.waitForFunction(() => window.__APP_READY__ === true, null, {
     timeout: 60_000,
   });
@@ -57,25 +65,36 @@ async function settleView(page) {
     const x = Math.round(viewport.width / 2);
     const y = Math.round(viewport.height * 0.35);
     await page.mouse.move(x, y);
-    for (let w = 0; w < 6; w++) {
+    const zoomSteps = 6 + (view?.extraZoom ?? 0);
+    for (let w = 0; w < zoomSteps; w++) {
       await page.mouse.wheel(0, -350);
       await page.waitForTimeout(400);
     }
   }
-  await page.waitForTimeout(12_000);
+  if (view?.waitTiles) {
+    await page
+      .waitForResponse(
+        (res) =>
+          res.url().includes("openfreemap.org") &&
+          res.request().method() === "GET",
+        { timeout: 45_000 }
+      )
+      .catch(() => undefined);
+  }
+  await page.waitForTimeout(14_000);
 }
 
 const browser = await chromium.launch({ args: GL });
 
-for (const { id, hash } of VIEWS) {
+for (const view of VIEWS) {
+  const { id, hash } = view;
   const desktop = await browser.newPage({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   });
+  await armCapturePage(desktop);
   await desktop.goto(`${URL.replace(/\/$/, "")}/#${hash}`);
-  await settleView(desktop);
-  const cities = desktop.locator('.toolbar__item[title="Cities"]');
-  if (await cities.isVisible()) await cities.click();
+  await settleView(desktop, view);
   await desktop.waitForTimeout(3_000);
   await snap(desktop, `${PREFIX}-desktop-${id}.png`);
   await desktop.close();
@@ -87,8 +106,9 @@ const phone = await browser.newPage({
   isMobile: true,
   hasTouch: true,
 });
+await armCapturePage(phone);
 await phone.goto(
-  `${URL.replace(/\/$/, "")}/#${LAYER}&lat=40.758&lon=-73.985&alt=0.32&pitch=55&hdg=95&${LIGHT}`
+  `${URL.replace(/\/$/, "")}/#${LAYER}&lat=40.7589&lon=-73.9855&alt=0.00005&pitch=58&hdg=35&${LIGHT}`
 );
 await settleView(phone);
 const fold = phone.locator("#hud-collapse");
