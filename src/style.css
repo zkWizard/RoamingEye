@@ -253,13 +253,34 @@ body {
   font-size: clamp(1.4rem, 4vw, 2rem);
   font-weight: 500;
   letter-spacing: -0.02em;
-  /* The wordmark floats on the space canvas in both themes, so it keeps the
-     light ink. Panel text still follows --fg. */
+}
+
+:root[data-theme="dark"] .brand {
+  /* The wordmark floats on the space canvas, so it keeps light ink. */
   color: #e8eef7;
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
 }
 
-.brand span {
+:root[data-theme="dark"] .brand span {
+  color: #4ea1ff;
+}
+
+:root[data-theme="light"] .brand {
+  color: var(--fg);
+}
+
+:root[data-theme="light"] .brand span {
+  color: var(--accent);
+}
+
+/* A one-tap look darkens the page (`is-footage`). Light-theme chrome still
+   follows --fg, which would read as dark ink on that backdrop. */
+html.is-footage[data-theme="light"] .brand {
+  color: #e8eef7;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+
+html.is-footage[data-theme="light"] .brand span {
   color: #4ea1ff;
 }
 

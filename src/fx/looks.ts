@@ -21,6 +21,11 @@ export function isLookId(value: string): value is LookId {
   return LOOK_IDS.has(value);
 }
 
+/** Every look except Natural darkens the page behind the globe (`is-footage`). */
+export function lookUsesFootage(id: LookId): boolean {
+  return id !== "natural";
+}
+
 /** Shader branch for a look. Natural is 0 and never reaches the shader. */
 export function lookMode(id: LookId): number {
   switch (id) {
