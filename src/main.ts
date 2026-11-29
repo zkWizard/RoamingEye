@@ -129,12 +129,13 @@ import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
 import { rotateSpeedForDistance, stepGlobeView } from "./lib/navigation";
 import {
   MAX_CAMERA_DISTANCE,
-  TERRAIN_SURFACE_SCALE,
+  PHONE_GLOBE_OVERVIEW_DISTANCE,
   altitudeZoomDistance,
   clipPlanes,
   easedAltitudeDistance,
   ellipsoidRadiusUnits,
   minimumCameraDistance,
+  phoneGlobeFitDistance,
   pinchAltitudeFactor,
   resolveGroundPoint,
   wheelAltitudeFactor,
@@ -1364,6 +1365,7 @@ function syncMobileViewOffset(): void {
   const band = mobileGlobeChromeBand();
   if (!band) {
     camera.clearViewOffset();
+    controls.maxDistance = MAX_CAMERA_DISTANCE;
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     return;
@@ -1382,11 +1384,16 @@ function fitMobileGlobeInChrome(): void {
   if (!band) return;
   syncMobileViewOffset();
   const avail = Math.max(160, band.bottom - band.top);
-  const vFovRad = (camera.fov * Math.PI) / 180;
-  const effectiveVfov = vFovRad * (avail / window.innerHeight);
-  let distance = (TERRAIN_SURFACE_SCALE / Math.sin(effectiveVfov / 2)) * 1.08;
+  let distance = phoneGlobeFitDistance(
+    camera.fov,
+    window.innerWidth,
+    window.innerHeight,
+    avail,
+    { limbRadius: 1, margin: 1.1 }
+  );
   const floor = minimumCameraDistance(0, 0);
-  distance = Math.min(MAX_CAMERA_DISTANCE, Math.max(floor, distance));
+  distance = Math.min(PHONE_GLOBE_OVERVIEW_DISTANCE, Math.max(floor, distance));
+  controls.maxDistance = PHONE_GLOBE_OVERVIEW_DISTANCE;
   nadirLat = 0;
   nadirLon = 0;
   nadirDistance = distance;
@@ -3845,6 +3852,9 @@ const syncMobileDockHeight = (): void => {
 const syncMobileCompact = (): void => {
   const on = mobileCompactMq?.matches ?? false;
   appShellEl?.classList.toggle("mobile-compact-ui", on);
+  controls.maxDistance = on
+    ? PHONE_GLOBE_OVERVIEW_DISTANCE
+    : MAX_CAMERA_DISTANCE;
   syncMobileDockHeight();
   toolbar?.syncChrome();
   requestAnimationFrame(() => {

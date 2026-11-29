@@ -4,6 +4,7 @@ import { latLngToVector3 } from "./geo";
 import {
   ALTITUDE_ZOOM_STEP,
   MAX_CAMERA_DISTANCE,
+  PHONE_GLOBE_OVERVIEW_DISTANCE,
   MIN_AGL_M,
   altitudeZoomDistance,
   clipPlanes,
@@ -16,6 +17,7 @@ import {
   pinchAltitudeFactor,
   raySpherePoint,
   resolveGroundPoint,
+  phoneGlobeFitDistance,
   terrainErrorTarget,
   terrainHeightScale,
   wheelAltitudeFactor,
@@ -249,5 +251,18 @@ describe("resolveGroundPoint", () => {
     expect(
       raySpherePoint({ x: 2, y: 2, z: 0 }, { x: 0, y: 1, z: 0 }, 0.5)
     ).toBeNull();
+  });
+});
+
+describe("phoneGlobeFitDistance", () => {
+  it("sits farther back than a height-only fit on a 390×844 phone band", () => {
+    const fullW = 390;
+    const fullH = 844;
+    const viewH = 638;
+    const heightOnly =
+      (1 / Math.sin(((45 * Math.PI) / 180 / 2) * (viewH / fullH))) * 1.08;
+    const inset = phoneGlobeFitDistance(45, fullW, fullH, viewH);
+    expect(inset).toBeGreaterThan(heightOnly);
+    expect(inset).toBeLessThan(PHONE_GLOBE_OVERVIEW_DISTANCE);
   });
 });

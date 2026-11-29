@@ -35,6 +35,11 @@ export const TERRAIN_CLEARANCE_M = 80;
 /** Furthest zoom-out, from the globe centre. Unchanged from the orbital globe. */
 export const MAX_CAMERA_DISTANCE = 4.5;
 /**
+ * Phone letterbox needs a slightly farther nadir than {@link MAX_CAMERA_DISTANCE}
+ * so the limb fits the inset's horizontal FOV at 390px width.
+ */
+export const PHONE_GLOBE_OVERVIEW_DISTANCE = 6;
+/**
  * One wheel notch or +/- press multiplies altitude by this (zoom out) or its
  * reciprocal (zoom in). Large enough that street level is a short spin of the
  * wheel, small enough that a city passes through districts on the way.
@@ -316,4 +321,26 @@ export function resolveGroundPoint(
 ): Vec3 | null {
   if (cameraLength >= 1) return meshPoint;
   return raySpherePoint(origin, direction, ellipsoidRadiusUnits(latDeg));
+}
+
+/**
+ * Geocentric distance for a nadir view that inscribes a unit sphere in a
+ * letterboxed sub-view (`setViewOffset` on phones). Uses the tighter of the
+ * inset's vertical and horizontal FOV so the limb is not clipped on wide short
+ * bands, then applies a small margin.
+ */
+export function phoneGlobeFitDistance(
+  fovDeg: number,
+  fullWidth: number,
+  fullHeight: number,
+  viewHeight: number,
+  options?: { limbRadius?: number; margin?: number }
+): number {
+  const limbRadius = options?.limbRadius ?? 1;
+  const margin = options?.margin ?? 1.1;
+  const vFovRad = (fovDeg * Math.PI) / 180;
+  const vInset = vFovRad * (viewHeight / fullHeight);
+  const hInset = 2 * Math.atan(Math.tan(vInset / 2) * (fullWidth / viewHeight));
+  const limiting = Math.min(vInset, hInset);
+  return (limbRadius / Math.sin(limiting / 2)) * margin;
 }
