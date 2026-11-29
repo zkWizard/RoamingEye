@@ -4,9 +4,13 @@ import { buildColormapLut, hexToRgb, invertColormap } from "./probe";
 import { LEGENDS } from "./legend";
 import {
   displayRgb,
+  NIGHT_CITY_DAY_CUTOFF,
   NIGHT_FLOOR,
   SCIENCE_NIGHT_FLOOR,
+  TERMINATOR_HI,
+  TERMINATOR_LO,
   realLightGlsl,
+  smoothstep,
   waterMask,
 } from "./realLight";
 
@@ -101,6 +105,37 @@ describe("displayRgb", () => {
     expect(twilight.r).toBeGreaterThan(gray.r * NIGHT_FLOOR);
   });
 
+  it("keeps city lights off until past twilight", () => {
+    const albedo = { r: 0.05, g: 0.12, b: 0.02 };
+    const cities = { r: 0.8, g: 0.6, b: 0.35 };
+    const day = smoothstep(TERMINATOR_LO, TERMINATOR_HI, 0.12);
+    const litAtTwilight = displayRgb(albedo, "shaded", {
+      nDotL: 0.12,
+      glint: 0,
+      nightFloor: SCIENCE_NIGHT_FLOOR,
+      coolNight: true,
+      nightLights: cities,
+    });
+    const litAtNight = displayRgb(albedo, "shaded", {
+      nDotL: -1,
+      glint: 0,
+      nightFloor: SCIENCE_NIGHT_FLOOR,
+      coolNight: true,
+      nightLights: cities,
+    });
+    const cityMask = 1 - smoothstep(0, NIGHT_CITY_DAY_CUTOFF, day);
+    expect(cityMask).toBe(0);
+    expect(litAtNight.r).toBeGreaterThan(litAtTwilight.r);
+    expect(litAtNight.r).toBeGreaterThan(
+      displayRgb(albedo, "shaded", {
+        nDotL: -1,
+        glint: 0,
+        nightFloor: SCIENCE_NIGHT_FLOOR,
+        coolNight: true,
+      }).r
+    );
+  });
+
   it("adds a highlight on dark blue water and not on green land", () => {
     const ocean = { r: 0.02, g: 0.05, b: 0.12 };
     const land = { r: 0.15, g: 0.45, b: 0.12 };
@@ -142,6 +177,8 @@ describe("realLightGlsl", () => {
     const source = realLightGlsl();
     expect(source).toContain(String(NIGHT_FLOOR));
     expect(source).toContain(String(SCIENCE_NIGHT_FLOOR));
+    expect(source).toContain("reNightCityLights");
+    expect(source).toContain(String(NIGHT_CITY_DAY_CUTOFF));
   });
 
   it("still matches the overlay blend published by 3d-tiles-renderer", () => {

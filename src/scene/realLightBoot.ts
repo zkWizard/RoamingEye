@@ -228,6 +228,7 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
     const next = appendLight(hash ? `#${hash}` : "#", query);
     history.replaceState(null, "", next);
   };
+  let maybeLoadNightLights: () => void = () => {};
   mountSettings([
     settingsButton(
       "real-light",
@@ -237,16 +238,18 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
       (on) => {
         choice = { ...choice, real: on };
         persist();
+        maybeLoadNightLights();
       }
     ),
     settingsButton(
       "science-light",
       "Light the data",
-      "Day and night on the data. Off leaves the map flat",
+      "Day, night, and city lights on the data. Off leaves the map flat",
       choice.science,
       (on) => {
         choice = { ...choice, science: on };
         persist();
+        maybeLoadNightLights();
       }
     ),
   ]);
@@ -273,9 +276,13 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
     getRealLight: () => choice.real,
     getScienceLight: () => choice.science,
   });
-  void import("./nightLights")
-    .then(({ loadNightLights }) => loadNightLights(sun))
-    .catch((err: unknown) => {
-      console.warn("RoamingEye: night lights failed to load", err);
-    });
+  maybeLoadNightLights = (): void => {
+    if (!choice.real || !choice.science) return;
+    void import("./nightLights")
+      .then(({ loadNightLights }) => loadNightLights(sun))
+      .catch((err: unknown) => {
+        console.warn("RoamingEye: night lights failed to load", err);
+      });
+  };
+  maybeLoadNightLights();
 }

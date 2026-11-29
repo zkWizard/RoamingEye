@@ -50,6 +50,12 @@ export const WATER_BLUE_HI = 0.1;
 export const GLINT_POWER = 64;
 export const GLINT_GAIN = 0.85;
 export const GLINT_COLOR: RgbUnit = { r: 1, g: 0.96, b: 0.88 };
+/**
+ * City lights stay off until `day` falls below this. It is on the same 0–1
+ * scale as the terminator smoothstep, so twilight stays dark ground without a
+ * premature glow.
+ */
+export const NIGHT_CITY_DAY_CUTOFF = 0.22;
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
@@ -114,25 +120,29 @@ export function displayRgb(
     glintOn *
     GLINT_GAIN;
   const emissive = (input.nightEmissive ?? 0) * (1 - day);
+  const hasCity = lights.r + lights.g + lights.b > 0;
+  const cityMask = hasCity
+    ? 1 - smoothstep(0, NIGHT_CITY_DAY_CUTOFF, day)
+    : 1 - day;
   return {
     r:
       albedo.r * shade * tint(NIGHT_TINT.r) +
       TWILIGHT_COLOR.r * twilight * TWILIGHT_GAIN * twScale +
       GLINT_COLOR.r * spec +
       emissive +
-      lights.r * (1 - day),
+      lights.r * cityMask,
     g:
       albedo.g * shade * tint(NIGHT_TINT.g) +
       TWILIGHT_COLOR.g * twilight * TWILIGHT_GAIN * twScale +
       GLINT_COLOR.g * spec +
       0.93 * emissive +
-      lights.g * (1 - day),
+      lights.g * cityMask,
     b:
       albedo.b * shade * tint(NIGHT_TINT.b) +
       TWILIGHT_COLOR.b * twilight * TWILIGHT_GAIN * twScale +
       GLINT_COLOR.b * spec +
       0.78 * emissive +
-      lights.b * (1 - day),
+      lights.b * cityMask,
   };
 }
 
@@ -141,6 +151,17 @@ export function realLightGlsl(): string {
   return /* glsl */ `
 const float RE_NIGHT_FLOOR = ${NIGHT_FLOOR};
 const float RE_SCIENCE_FLOOR = ${SCIENCE_NIGHT_FLOOR};
+const float RE_CITY_DAY_CUTOFF = ${NIGHT_CITY_DAY_CUTOFF};
+vec3 reNightCityLights(vec3 worldPos, float hasNight) {
+  if (hasNight < 0.5) return vec3(0.0);
+  vec3 p = normalize(worldPos);
+  float u = atan(p.z, -p.x) / 6.2831853;
+  if (u < 0.0) u += 1.0;
+  float v = asin(clamp(p.y, -1.0, 1.0)) / 3.14159265 + 0.5;
+  vec3 raw = texture2D(uNightMap, vec2(u, v)).rgb;
+  float city = smoothstep(0.18, 0.55, max(raw.r, max(raw.g, raw.b)));
+  return raw * vec3(1.15, 0.92, 0.62) * city * 5.0;
+}
 vec3 reShade(vec3 albedo, vec3 sunWorld, float glintOn, float emissive, float nightFloor, float coolNight, vec3 nightLights, vec3 nrm, vec3 viewPos) {
   vec3 sunV = normalize((viewMatrix * vec4(sunWorld, 0.0)).xyz);
   vec3 n = normalize(nrm);
@@ -163,7 +184,10 @@ vec3 reShade(vec3 albedo, vec3 sunWorld, float glintOn, float emissive, float ni
   float spec = pow(max(dot(n, halfDir), 0.0), ${GLINT_POWER}.0);
   color += vec3(${GLINT_COLOR.r}, ${GLINT_COLOR.g}, ${GLINT_COLOR.b}) * spec * water * day * glintOn * ${GLINT_GAIN};
   color += vec3(1.0, 0.93, 0.78) * emissive * (1.0 - day);
-  color += nightLights * (1.0 - day);
+  float cityMask = dot(nightLights, vec3(1.0)) > 0.0
+    ? (1.0 - smoothstep(0.0, RE_CITY_DAY_CUTOFF, day))
+    : (1.0 - day);
+  color += nightLights * cityMask;
   return color;
 }
 `;
