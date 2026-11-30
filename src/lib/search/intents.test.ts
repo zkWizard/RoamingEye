@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import {
+  matchCommandIntents,
+  normalizeCommandQuery,
+  parseIntent,
+  suggestCommandChips,
+} from "./intents";
+
+describe("normalizeCommandQuery", () => {
+  it("lowercases and strips punctuation", () => {
+    expect(normalizeCommandQuery("Where's the ISS?")).toBe("wheres the iss");
+  });
+});
+
+describe("parseIntent", () => {
+  const corpus: Array<{
+    query: string;
+    kind: string;
+    detail?: Record<string, unknown>;
+  }> = [
+    { query: "night vision", kind: "look", detail: { lookId: "night" } },
+    { query: "noir", kind: "look", detail: { lookId: "noir" } },
+    { query: "thermal", kind: "look", detail: { lookId: "thermal" } },
+    {
+      query: "where is the ISS",
+      kind: "satellite",
+      detail: { noradId: 25544, name: "ISS" },
+    },
+    {
+      query: "show wind",
+      kind: "overlay",
+      detail: { overlayId: "weather" },
+    },
+    { query: "tilt", kind: "tilt" },
+    {
+      query: "go to Everest",
+      kind: "fly-query",
+      detail: { query: "everest", tilt3d: undefined },
+    },
+    {
+      query: "go to Everest in 3D",
+      kind: "fly-query",
+      detail: { query: "everest", tilt3d: true },
+    },
+    { query: "show rain", kind: "layer", detail: { layerId: "precip" } },
+    { query: "Paris", kind: "none" },
+    { query: "Mississippi", kind: "none" },
+    { query: "x", kind: "none" },
+  ];
+
+  it.each(corpus)("parses $query", ({ query, kind, detail }) => {
+    const hit = parseIntent(query);
+    if (kind === "none") {
+      expect(hit).toBeNull();
+      return;
+    }
+    expect(hit?.data.type).toBe(kind);
+    if (detail) {
+      for (const [key, value] of Object.entries(detail)) {
+        expect((hit?.data as Record<string, unknown>)[key]).toEqual(value);
+      }
+    }
+  });
+});
+
+describe("matchCommandIntents", () => {
+  it("offers prefix matches while typing", () => {
+    const hits = matchCommandIntents("nig");
+    expect(hits.some((hit) => hit.data.type === "look")).toBe(true);
+  });
+
+  it("does not treat partial fly-to queries as commands", () => {
+    expect(matchCommandIntents("go to E")).toEqual([]);
+  });
+});
+
+describe("suggestCommandChips", () => {
+  it("lists plain labels non-technical readers can tap", () => {
+    const labels = suggestCommandChips().map((hit) => hit.title);
+    expect(labels).toContain("Night vision");
+    expect(labels).toContain("Weather now");
+    expect(labels).toContain("ISS");
+    expect(labels).toContain("Go to Everest");
+  });
+});

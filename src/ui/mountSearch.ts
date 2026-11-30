@@ -1,7 +1,10 @@
-import type { GeoResult } from "../lib/geocoding";
+import { geocode, type GeoResult } from "../lib/geocoding";
 import type { GeoGeometry } from "../lib/geojson";
 import type { PlaceComparePick, ThenNowPick } from "../lib/openComparisons";
 import { parsePlaceCompare } from "../lib/thenNow";
+import type { LookId } from "../fx/looks";
+import { isLookId } from "../fx/looks";
+import { loadPlaceCatalog, matchPlaces } from "../lib/search/catalog";
 import { recentSearchProvider } from "../lib/search/recent";
 import type { SearchHit } from "../lib/search/provider";
 import { searchProviders } from "../lib/search/providers";
@@ -45,6 +48,9 @@ export interface SearchHandlers {
   onSearch?: () => void;
   /** The layer on the globe, so "Houston vs Austin" keeps the map the user is on. */
   layer?: () => LayerId;
+  onLook?: (lookId: LookId) => void;
+  onOverlay?: (overlayId: string) => void;
+  onTilt?: () => void;
 }
 
 /** Mount the search field and return a way to focus it from a shortcut. */
@@ -178,9 +184,55 @@ function applyHit(hit: SearchHit, handlers: SearchHandlers): void {
         query: data.query,
       });
       return;
+    case "look":
+      if (isLookId(data.lookId)) handlers.onLook?.(data.lookId);
+      return;
+    case "overlay":
+      handlers.onOverlay?.(data.overlayId);
+      return;
+    case "tilt":
+      handlers.onTilt?.();
+      return;
+    case "fly-query":
+      void runFlyQuery(data.query, data.tilt3d === true, handlers);
+      return;
   }
 }
 
 function isLayerId(id: string): id is LayerId {
   return Object.prototype.hasOwnProperty.call(LAYERS, id);
+}
+
+async function runFlyQuery(
+  query: string,
+  tilt3d: boolean,
+  handlers: SearchHandlers
+): Promise<void> {
+  const catalog = await loadPlaceCatalog();
+  const lists = [
+    [catalog.cities, "Cities"],
+    [catalog.volcanoes, "Volcanoes"],
+    [catalog.countries, "Countries"],
+    [catalog.states, "States"],
+  ] as const;
+  let best: SearchHit | null = null;
+  for (const [records, group] of lists) {
+    const hits = matchPlaces(records, query, group, 1);
+    const top = hits[0];
+    if (top && (!best || top.score > best.score)) best = top;
+  }
+  if (best && best.score >= 400) {
+    applyHit(best, handlers);
+    if (tilt3d) handlers.onTilt?.();
+    return;
+  }
+  try {
+    const results = await geocode(query);
+    const place = results[0];
+    if (!place) return;
+    handlers.onPlace(place);
+    if (tilt3d) handlers.onTilt?.();
+  } catch (err) {
+    console.warn("RoamingEye: fly-to command failed", err);
+  }
 }

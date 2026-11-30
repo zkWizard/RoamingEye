@@ -1881,6 +1881,29 @@ html.is-footage[data-theme="light"] .brand span {
   color: var(--muted);
 }
 
+.search__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.45rem;
+}
+
+.search__chip {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.28rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--panel-bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.search__chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .search__results {
   list-style: none;
   margin: 0.4rem 0 0;

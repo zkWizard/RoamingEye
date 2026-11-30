@@ -1,0 +1,334 @@
+import { LOOKS, type LookId } from "../../fx/looks";
+import { plainLayerName } from "../plainLanguage";
+import { LAYER_ORDER, type LayerId } from "../timeline";
+import type { SearchAction, SearchHit } from "./provider";
+import { issSearchHit, normalizeSatelliteQuery } from "./satellites";
+
+const GROUP = "Commands";
+const SCORE_EXACT = 1200;
+const SCORE_PREFIX = 850;
+
+/** Lowercase, punctuation-stripped text for phrase tables. */
+export function normalizeCommandQuery(query: string): string {
+  return query
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export type IntentAction = Extract<
+  SearchAction,
+  | { type: "look" }
+  | { type: "overlay" }
+  | { type: "tilt" }
+  | { type: "fly-query" }
+  | { type: "layer" }
+  | { type: "satellite" }
+>;
+
+interface IntentEntry {
+  readonly id: string;
+  readonly phrases: readonly string[];
+  readonly chipLabel: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly action: IntentAction;
+  readonly suggest?: boolean;
+}
+
+const LOOK_PHRASES: Record<LookId, readonly string[]> = {
+  natural: [],
+  night: ["night vision", "night"],
+  thermal: ["thermal"],
+  noir: ["noir"],
+  crt: ["retro crt", "crt"],
+  blueprint: ["blueprint"],
+  cinematic: ["cinematic"],
+};
+
+function lookEntries(): IntentEntry[] {
+  const out: IntentEntry[] = [];
+  for (const look of LOOKS) {
+    if (look.id === "natural") continue;
+    const phrases = LOOK_PHRASES[look.id];
+    if (phrases.length === 0) continue;
+    out.push({
+      id: `look:${look.id}`,
+      phrases,
+      chipLabel: look.label,
+      title: look.label,
+      subtitle: "Change how the globe looks",
+      suggest: look.id === "night" || look.id === "noir",
+      action: { type: "look", lookId: look.id },
+    });
+  }
+  return out;
+}
+
+const LAYER_PHRASES: Record<string, LayerId> = {
+  rain: "precip",
+  "show rain": "precip",
+  precipitation: "precip",
+  greenness: "ndvi",
+  "show greenness": "ndvi",
+  vegetation: "ndvi",
+  snow: "snow",
+  "show snow": "snow",
+  "snow and ice": "snow",
+  temperature: "airtemp",
+  "air temperature": "airtemp",
+  "land temperature": "lst",
+  "ocean temperature": "sst",
+  smoke: "aerosol",
+  dust: "aerosol",
+  "land cover": "landcover",
+  terrain: "terrain",
+  "land shape": "terrain",
+};
+
+function layerEntries(): IntentEntry[] {
+  const seen = new Map<string, IntentEntry>();
+  for (const [phrase, layerId] of Object.entries(LAYER_PHRASES)) {
+    const plain = plainLayerName(layerId);
+    const entry: IntentEntry = {
+      id: `layer:${layerId}:${phrase}`,
+      phrases: [phrase, `show ${plain.toLowerCase()}`],
+      chipLabel: plain,
+      title: plain,
+      subtitle: "Switch map layer",
+      suggest: layerId === "precip",
+      action: { type: "layer", layerId },
+    };
+    const prev = seen.get(layerId);
+    if (!prev || phrase.length < prev.phrases[0].length)
+      seen.set(layerId, entry);
+  }
+  for (const id of LAYER_ORDER) {
+    if (seen.has(id)) continue;
+    const plain = plainLayerName(id);
+    seen.set(id, {
+      id: `layer:${id}`,
+      phrases: [`show ${plain.toLowerCase()}`, plain.toLowerCase()],
+      chipLabel: plain,
+      title: plain,
+      subtitle: "Switch map layer",
+      action: { type: "layer", layerId: id },
+    });
+  }
+  return [...seen.values()];
+}
+
+const STATIC_ENTRIES: IntentEntry[] = [
+  {
+    id: "tilt",
+    phrases: ["tilt", "3d", "3d view", "tilt view", "tilt the view"],
+    chipLabel: "Tilt view",
+    title: "Tilt view",
+    subtitle: "See hills and buildings in 3D",
+    suggest: true,
+    action: { type: "tilt" },
+  },
+  {
+    id: "overlay:weather",
+    phrases: [
+      "wind",
+      "show wind",
+      "weather",
+      "weather now",
+      "animated wind",
+      "live wind",
+    ],
+    chipLabel: "Wind now",
+    title: "Weather now",
+    subtitle: "Animated wind over the globe",
+    suggest: true,
+    action: { type: "overlay", overlayId: "weather" },
+  },
+];
+
+/** Flat phrase index, longest phrases first for deterministic first match. */
+function buildPhraseIndex(entries: readonly IntentEntry[]): IntentEntry[] {
+  return entries
+    .slice()
+    .sort((a, b) => b.phrases[0].length - a.phrases[0].length);
+}
+
+const REGISTRY: IntentEntry[] = buildPhraseIndex([
+  ...lookEntries(),
+  ...layerEntries(),
+  ...STATIC_ENTRIES,
+]);
+
+const PHRASE_TO_ENTRY = new Map<string, IntentEntry>();
+for (const entry of REGISTRY) {
+  for (const phrase of entry.phrases) {
+    const key = normalizeCommandQuery(phrase);
+    if (!PHRASE_TO_ENTRY.has(key)) PHRASE_TO_ENTRY.set(key, entry);
+  }
+}
+
+const FLY_PREFIXES = ["go to", "fly to", "zoom to", "find"] as const;
+
+function parseFlyTo(
+  normalized: string
+): { query: string; tilt3d: boolean } | null {
+  let tilt3d = false;
+  let text = normalized;
+  if (text.endsWith(" in 3d")) {
+    tilt3d = true;
+    text = text.slice(0, -" in 3d".length).trim();
+  }
+  for (const prefix of FLY_PREFIXES) {
+    if (text.startsWith(`${prefix} `) && text.length > prefix.length + 1) {
+      const query = text.slice(prefix.length + 1).trim();
+      if (query.length >= 2) return { query, tilt3d };
+    }
+  }
+  return null;
+}
+
+function entryToHit(entry: IntentEntry, score: number): SearchHit {
+  return {
+    id: entry.id,
+    group: GROUP,
+    title: entry.title,
+    subtitle: entry.subtitle,
+    score,
+    data: entry.action,
+  };
+}
+
+function issEntryHit(query: string): SearchHit | null {
+  const hit = issSearchHit(query);
+  if (!hit) return null;
+  return {
+    ...hit,
+    group: GROUP,
+    subtitle: hit.subtitle ?? "Follow the space station",
+    score: SCORE_EXACT,
+  };
+}
+
+/** Strongest deterministic match for a query, or null when it is not a command. */
+export function parseIntent(query: string): SearchHit | null {
+  const normalized = normalizeCommandQuery(query);
+  if (normalized.length < 2) return null;
+
+  const iss = issEntryHit(query);
+  if (iss && normalizeSatelliteQuery(query) === normalized) return iss;
+
+  const fly = parseFlyTo(normalized);
+  if (fly) {
+    const place = fly.query.charAt(0).toUpperCase() + fly.query.slice(1);
+    const title = fly.tilt3d ? `Go to ${place} in 3D` : `Go to ${place}`;
+    return {
+      id: `fly:${fly.query}:${fly.tilt3d ? "3d" : "flat"}`,
+      group: GROUP,
+      title,
+      subtitle: fly.tilt3d
+        ? "Fly there and tilt the view"
+        : "Fly to this place",
+      score: SCORE_EXACT,
+      data: {
+        type: "fly-query",
+        query: fly.query,
+        tilt3d: fly.tilt3d || undefined,
+      },
+    };
+  }
+
+  const exact = PHRASE_TO_ENTRY.get(normalized);
+  if (exact) return entryToHit(exact, SCORE_EXACT);
+
+  const showLayer = normalized.match(/^show\s+(.+)$/);
+  if (showLayer) {
+    const layerKey = showLayer[1];
+    const layerId = LAYER_PHRASES[layerKey] ?? layerKey;
+    const match = REGISTRY.find(
+      (entry) =>
+        entry.action.type === "layer" &&
+        entry.action.layerId === (layerId as LayerId)
+    );
+    if (match) return entryToHit(match, SCORE_EXACT);
+  }
+
+  return null;
+}
+
+/** Command rows while typing: exact matches and safe prefix hints. */
+export function matchCommandIntents(query: string): SearchHit[] {
+  const exact = parseIntent(query);
+  if (exact) return [exact];
+
+  const normalized = normalizeCommandQuery(query);
+  if (normalized.length < 2) return [];
+
+  const hits: SearchHit[] = [];
+  for (const entry of REGISTRY) {
+    for (const phrase of entry.phrases) {
+      const key = normalizeCommandQuery(phrase);
+      if (key.startsWith(normalized) && key !== normalized) {
+        hits.push(
+          entryToHit(entry, SCORE_PREFIX - (key.length - normalized.length))
+        );
+        break;
+      }
+    }
+  }
+
+  const iss = issSearchHit(query);
+  if (iss && normalizeCommandQuery("where is the iss").startsWith(normalized)) {
+    hits.push({
+      ...iss,
+      group: GROUP,
+      score: SCORE_PREFIX,
+    });
+  }
+
+  hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+  const seen = new Set<string>();
+  return hits.filter((hit) => {
+    if (seen.has(hit.id)) return false;
+    seen.add(hit.id);
+    return true;
+  });
+}
+
+/** Plain-language chips for an empty search field. */
+export function suggestCommandChips(): SearchHit[] {
+  const picks: SearchHit[] = [];
+  const iss = issEntryHit("where is the ISS");
+  if (iss) picks.push(iss);
+
+  for (const entry of REGISTRY) {
+    if (!entry.suggest) continue;
+    picks.push(entryToHit(entry, SCORE_EXACT));
+  }
+
+  const everest = parseIntent("go to Everest");
+  if (everest) picks.push(everest);
+
+  const seen = new Set<string>();
+  return picks.filter((hit) => {
+    if (seen.has(hit.id)) return false;
+    seen.add(hit.id);
+    return true;
+  });
+}
+
+export function isCommandHit(hit: SearchHit): boolean {
+  return hit.group === GROUP;
+}
+
+/** Short label for a command chip beside the search field. */
+export function commandChipLabel(hit: SearchHit): string {
+  if (!isCommandHit(hit)) return hit.title;
+  if (hit.data.type === "fly-query") {
+    const place =
+      hit.data.query.charAt(0).toUpperCase() + hit.data.query.slice(1);
+    return hit.data.tilt3d ? `${place} in 3D` : `Go to ${place}`;
+  }
+  return hit.title;
+}

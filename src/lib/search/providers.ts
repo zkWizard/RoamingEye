@@ -10,7 +10,7 @@ import { hotspotProvider } from "./hotspots";
 import { pointBox } from "./outline";
 import { matchScore } from "./rank";
 import { eventSearchProvider } from "../eventSearch";
-import { issSearchHit } from "./satellites";
+import { matchCommandIntents, suggestCommandChips } from "./intents";
 import type { SearchHit, SearchProvider } from "./provider";
 
 const PLACE_GROUPS = [
@@ -67,14 +67,12 @@ function storyProvider(): SearchProvider {
   };
 }
 
-function satelliteProvider(): SearchProvider {
+function commandProvider(): SearchProvider {
   return {
-    id: "satellites",
+    id: "commands",
     when: "instant",
-    search(query) {
-      const hit = issSearchHit(query);
-      return hit ? [hit] : [];
-    },
+    suggest: () => suggestCommandChips(),
+    search: (query) => matchCommandIntents(query),
   };
 }
 
@@ -207,9 +205,9 @@ export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
     coordinateProvider(),
     dateProvider(),
     ...placeProviders(),
+    commandProvider(),
     storyProvider(),
     layerProvider(),
-    satelliteProvider(),
     hotspotProvider(),
     eventSearchProvider(),
     nominatimProvider(),
