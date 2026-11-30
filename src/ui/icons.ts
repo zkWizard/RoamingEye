@@ -31,6 +31,9 @@ export const ICONS = {
   wind: wrap(
     `<path d="M4 8.5h8.5a2.2 2.2 0 1 0-2-2.2"/><path d="M4 12.5h12.5a2.2 2.2 0 1 1-2 2.2"/><path d="M4 16.5h6"/>`
   ),
+  cyclones: wrap(
+    `<path d="M12 3a6.5 6.5 0 0 1 4.2 11.5l-2.2 4.6a.8.8 0 0 1-1.5-.6l1.5-3.2"/><path d="M8 20.5A6.5 6.5 0 0 1 12 4"/><path d="M9.5 12.5 7 15"/><path d="M14.5 9.5 17 7"/>`
+  ),
   hd: wrap(
     `<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 9.5v5M11 9.5v5M7.5 12H11"/><path d="M14 9.5v5h1.8a2.5 2.5 0 0 0 0-5H14Z"/>`
   ),

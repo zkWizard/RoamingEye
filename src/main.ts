@@ -90,6 +90,7 @@ import {
 } from "./overlays/lazyMapOverlay";
 import { TiledImageryOverlay } from "./overlays/TiledImageryOverlay";
 import { createLiveWeatherOverlay } from "./live/weatherMenu";
+import { createLiveCyclonesOverlay } from "./live/cyclones/menu";
 import { plainLayerName } from "./lib/plainLanguage";
 import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
@@ -386,6 +387,12 @@ const atmosphereOverlay = new AtmosphereOverlay();
 const liveWeatherRoot = new Group();
 liveWeatherRoot.visible = false;
 const liveWeather = createLiveWeatherOverlay(liveWeatherRoot, renderer);
+const liveCyclonesRoot = new Group();
+liveCyclonesRoot.visible = false;
+const liveCyclones = createLiveCyclonesOverlay(liveCyclonesRoot, {
+  canvas,
+  camera,
+});
 const overlays: MapOverlay[] = [
   hdTiles,
   lazyBorders(),
@@ -399,6 +406,7 @@ const overlays: MapOverlay[] = [
   earthquakesOverlay,
   lazyTimeZones(),
   liveWeather,
+  liveCyclones,
 ];
 for (const overlay of overlays) scene.add(overlay.object);
 
