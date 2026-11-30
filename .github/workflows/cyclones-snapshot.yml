@@ -1,0 +1,38 @@
+name: Cyclones snapshot
+
+# Hourly NHC active-storm bundle for the Cyclones overlay. NHC does not send
+# Access-Control-Allow-Origin, so the browser reads public/data/cyclones.json.
+on:
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cyclones-snapshot
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build cyclones snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Fetch NHC and write the bundle
+        run: node scripts/build-cyclones-snapshot.mjs
+      - name: Commit the bundle
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/cyclones.json
+          if git diff --cached --quiet; then
+            echo "Cyclones snapshot is unchanged."
+            exit 0
+          fi
+          git commit -s -m "Update the hourly NHC cyclones snapshot"
+          git push

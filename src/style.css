@@ -2237,6 +2237,10 @@ html.is-footage[data-theme="light"] .brand span {
   cursor: pointer;
 }
 
+.entity-card--no-follow .entity-card__follow {
+  display: none;
+}
+
 .entity-card__follow[aria-pressed="true"] {
   background: var(--accent);
   color: var(--on-accent);
@@ -5244,6 +5248,24 @@ html.is-footage[data-theme="light"] .brand span {
 .radar-chip a {
   color: var(--muted);
   font-size: 0.72rem;
+}
+
+.cyclones-empty {
+  position: fixed;
+  left: 50%;
+  bottom: 5.5rem;
+  transform: translateX(-50%);
+  z-index: 6;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.45rem 0.75rem;
+  font-size: 0.78rem;
+  color: var(--fg);
+  text-align: center;
+  border-radius: 999px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
 
 @media (max-width: 540px), (max-height: 460px) {

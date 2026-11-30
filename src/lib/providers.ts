@@ -351,6 +351,17 @@ export const PROVIDERS: Provider[] = [
       "GP orbital elements for the live satellites layer. One fetch per group each two hours, cached in the browser. No key.",
   },
   {
+    name: "National Hurricane Center (NHC)",
+    org: "NOAA",
+    region: "Atlantic & East Pacific",
+    group: "Open datasets & services",
+    url: "https://www.nhc.noaa.gov/",
+    license: "Public domain",
+    use: "core",
+    description:
+      "Active tropical cyclone status, forecast tracks, and error cones for the Cyclones overlay. NHC JSON is mirrored hourly into public/data/cyclones.json because the origin feed is not browser CORS-open.",
+  },
+  {
     name: "Smithsonian Global Volcanism Program",
     org: "Smithsonian Institution",
     region: "USA",

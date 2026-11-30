@@ -176,3 +176,25 @@ than once every two hours. Each group is cached in IndexedDB for two hours,
 and a second request inside that window is served from the cache. Positions
 are propagated in the browser with SGP4 (`satellite.js`) inside a Web Worker.
 No account and no API key. Cite CelesTrak, and the footer does.
+
+## Tropical cyclones: NOAA NHC
+
+The Cyclones overlay shows active Atlantic and East Pacific tropical cyclones:
+names, current position, 1-minute sustained wind, forecast track, and the
+official error cone when NHC publishes them. The status index is the NHC
+Tropical Cyclone Status JSON at
+`https://www.nhc.noaa.gov/CurrentStorms.json` (public domain, keyless, no
+login). Track and cone linework come from NOAA's Active Hurricanes ArcGIS
+FeatureServer (layers 2 and 4), which is also keyless.
+
+NHC does **not** send `Access-Control-Allow-Origin` on `CurrentStorms.json`,
+so browsers cannot call it directly. A hourly GitHub Action
+(`.github/workflows/cyclones-snapshot.yml`, `scripts/build-cyclones-snapshot.mjs`)
+fetches the live NHC index and the ArcGIS layers server-side and commits
+`public/data/cyclones.json`. The app reads that snapshot path on first enable.
+When no storms are active the file lists an empty `storms` array and the layer
+shows a friendly idle message instead of an error.
+
+Cite the National Hurricane Center and link
+[https://www.nhc.noaa.gov/](https://www.nhc.noaa.gov/). The footer carries the
+same credit.
