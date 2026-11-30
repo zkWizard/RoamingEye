@@ -2123,6 +2123,17 @@ if (searchEl) {
           },
           layer: () => currentLayer,
           onSearch: () => record("search"),
+          onLook: (id) => {
+            installLooks();
+            void looksReady?.then(() => applyLook?.(id));
+          },
+          onOverlay: (id) => {
+            toolbar?.press(id, true);
+          },
+          onTilt: () => {
+            gazePitch = gazePitch >= 5 ? 0 : PITCH_3D_DEG;
+            commitTilt();
+          },
         }
       );
       focusSearch = () => mounted.focus();
@@ -4352,6 +4363,7 @@ function drawScene(): void {
 }
 
 let looksReady: Promise<void> | null = null;
+let applyLook: ((id: LookId) => void) | null = null;
 function installLooks(): void {
   if (looksReady) return;
   const host = document.querySelector<HTMLElement>(
@@ -4369,6 +4381,7 @@ function installLooks(): void {
         scheduleHashSync();
       },
     });
+    applyLook = (id) => handle.applyLook(id);
     presentLook =
       currentLook === "natural" ? null : (draw) => handle.present(draw);
   });

@@ -4,6 +4,7 @@ import { LOOKS, type LookId } from "./looks";
 
 export interface LookHandle {
   present(draw: (renderer: WebGLRenderer) => void): void;
+  applyLook(id: LookId): void;
   dispose(): void;
 }
 
@@ -23,6 +24,20 @@ export function mountLooks(options: {
   document.documentElement.dataset.look = current;
 
   const buttons: HTMLButtonElement[] = [];
+  const applyLook = (id: LookId): void => {
+    if (id === current) return;
+    current = id;
+    compositor.setLook(current);
+    document.documentElement.dataset.look = current;
+    for (const other of buttons) {
+      other.setAttribute(
+        "aria-pressed",
+        String(other.dataset.look === current)
+      );
+    }
+    options.onChange(current);
+  };
+
   if (options.host) {
     const row = document.createElement("div");
     row.className = "look-row";
@@ -39,19 +54,7 @@ export function mountLooks(options: {
       button.dataset.look = look.id;
       button.textContent = look.label;
       button.setAttribute("aria-pressed", String(look.id === current));
-      button.addEventListener("click", () => {
-        if (look.id === current) return;
-        current = look.id;
-        compositor.setLook(current);
-        document.documentElement.dataset.look = current;
-        for (const other of buttons) {
-          other.setAttribute(
-            "aria-pressed",
-            String(other.dataset.look === current)
-          );
-        }
-        options.onChange(current);
-      });
+      button.addEventListener("click", () => applyLook(look.id));
       buttons.push(button);
       row.append(button);
     }
@@ -62,6 +65,7 @@ export function mountLooks(options: {
     present(draw) {
       compositor.present(draw);
     },
+    applyLook,
     dispose() {
       compositor.dispose();
       delete document.documentElement.dataset.look;

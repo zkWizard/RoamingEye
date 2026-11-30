@@ -1,3 +1,4 @@
+import type { LookId } from "../../fx/looks";
 import type { GeoGeometry } from "../geojson";
 
 /**
@@ -66,7 +67,11 @@ export type SearchAction =
       defaultMonth: number;
       /** The query that produced the row, for the share link. */
       query?: string;
-    };
+    }
+  | { type: "look"; lookId: LookId }
+  | { type: "overlay"; overlayId: string }
+  | { type: "tilt" }
+  | { type: "fly-query"; query: string; tilt3d?: boolean };
 
 /**
  * A source of search rows.

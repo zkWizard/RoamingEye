@@ -4,6 +4,7 @@ import {
   enterTarget,
   groupHits,
 } from "../lib/search/query";
+import { commandChipLabel, isCommandHit } from "../lib/search/intents";
 import type { SearchHit, SearchProvider } from "../lib/search/provider";
 import type { ResultRow } from "../lib/search/query";
 import { sparklinePoints } from "../lib/search/sparkline";
@@ -36,6 +37,7 @@ const SLOW_MS = 70;
 export class SearchBox {
   private readonly root: HTMLElement;
   private readonly input: HTMLInputElement;
+  private readonly chips: HTMLDivElement;
   private readonly results: HTMLUListElement;
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
   private suggestTimer: ReturnType<typeof setTimeout> | undefined;
@@ -77,9 +79,11 @@ export class SearchBox {
           aria-autocomplete="list" aria-expanded="false"
           aria-controls="${LIST_ID}" />
       </label>
+      <div class="search__chips" hidden></div>
       <ul class="search__results" id="${LIST_ID}" role="listbox"></ul>`;
 
     this.input = container.querySelector(".search__input") as HTMLInputElement;
+    this.chips = container.querySelector(".search__chips") as HTMLDivElement;
     this.results = container.querySelector(
       ".search__results"
     ) as HTMLUListElement;
@@ -327,6 +331,7 @@ export class SearchBox {
     }
 
     this.setActive(-1);
+    this.renderChips(hits);
     this.setOpen(this.rows.length > 0);
     // Suggestions open because the field took focus, including a tab stop on
     // the way to another control. A count in the shared announcer would be
@@ -415,9 +420,33 @@ export class SearchBox {
    * announcement rather than making one on arrival. `keepSubmit` holds an
    * Enter that arrived before the rows, so the pending row does not drop it.
    */
+  private renderChips(hits: readonly SearchHit[]): void {
+    const commands = hits.filter((hit) => isCommandHit(hit));
+    this.chips.replaceChildren();
+    if (commands.length === 0) {
+      this.chips.hidden = true;
+      return;
+    }
+    this.chips.hidden = false;
+    for (const hit of commands.slice(0, 8)) {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "search__chip";
+      chip.textContent = commandChipLabel(hit);
+      chip.addEventListener("click", () => {
+        this.input.value = hit.title;
+        this.closeResults();
+        this.onSelect(hit);
+      });
+      this.chips.append(chip);
+    }
+  }
+
   private renderMessage(text: string, speak = true, keepSubmit = false): void {
     this.clearPending();
     if (!keepSubmit) this.submitOnArrival = false;
+    this.chips.replaceChildren();
+    this.chips.hidden = true;
     this.results.innerHTML = "";
     this.options = [];
     this.rows = [];
@@ -534,6 +563,8 @@ export class SearchBox {
     clearTimeout(this.pendingTimer);
     this.clearPending();
     this.results.innerHTML = "";
+    this.chips.replaceChildren();
+    this.chips.hidden = true;
     this.options = [];
     this.rows = [];
     this.activeIndex = -1;
