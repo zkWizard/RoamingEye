@@ -146,6 +146,14 @@ const STATIC_ENTRIES: IntentEntry[] = [
     suggest: true,
     action: { type: "overlay", overlayId: "weather" },
   },
+  {
+    id: "overlay:fires",
+    phrases: ["fires", "show fires", "active fires", "wildfires"],
+    chipLabel: "Active fires",
+    title: "Active fires",
+    subtitle: "Hot spots and US fire outlines",
+    action: { type: "overlay", overlayId: "fires" },
+  },
 ];
 
 /** Flat phrase index, longest phrases first for deterministic first match. */
@@ -187,6 +195,22 @@ function parseFlyTo(
     }
   }
   return null;
+}
+
+function parseFiresPlace(normalized: string): SearchHit | null {
+  const match = /^(?:show\s+)?fires\s+in\s+(.+)$/.exec(normalized);
+  if (!match) return null;
+  const query = match[1]?.trim() ?? "";
+  if (query.length < 2) return null;
+  const place = query.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  return {
+    id: `overlay:fires:${query}`,
+    group: GROUP,
+    title: `Fires in ${place}`,
+    subtitle: "Show active fires and go there",
+    score: SCORE_EXACT,
+    data: { type: "overlay", overlayId: "fires", flyQuery: query },
+  };
 }
 
 function entryToHit(entry: IntentEntry, score: number): SearchHit {
@@ -241,6 +265,9 @@ export function parseIntent(query: string): SearchHit | null {
 
   const exact = PHRASE_TO_ENTRY.get(normalized);
   if (exact) return entryToHit(exact, SCORE_EXACT);
+
+  const firesPlace = parseFiresPlace(normalized);
+  if (firesPlace) return firesPlace;
 
   const showLayer = normalized.match(/^show\s+(.+)$/);
   if (showLayer) {

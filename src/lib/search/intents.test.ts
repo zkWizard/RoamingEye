@@ -31,6 +31,16 @@ describe("parseIntent", () => {
       kind: "overlay",
       detail: { overlayId: "weather" },
     },
+    {
+      query: "show fires",
+      kind: "overlay",
+      detail: { overlayId: "fires" },
+    },
+    {
+      query: "fires in California",
+      kind: "overlay",
+      detail: { overlayId: "fires", flyQuery: "california" },
+    },
     { query: "tilt", kind: "tilt" },
     {
       query: "go to Everest",
@@ -67,6 +77,15 @@ describe("matchCommandIntents", () => {
   it("offers prefix matches while typing", () => {
     const hits = matchCommandIntents("nig");
     expect(hits.some((hit) => hit.data.type === "look")).toBe(true);
+  });
+
+  it("offers active fires while the word is unfinished", () => {
+    const hits = matchCommandIntents("fir");
+    expect(
+      hits.some(
+        (hit) => hit.data.type === "overlay" && hit.data.overlayId === "fires"
+      )
+    ).toBe(true);
   });
 
   it("does not treat partial fly-to queries as commands", () => {

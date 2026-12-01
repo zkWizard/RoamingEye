@@ -1,0 +1,58 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "poly_IncidentName": "Snyder",
+        "attr_IncidentName": "Snyder",
+        "poly_GISAcres": 18123.5,
+        "attr_IncidentSize": 18123.51,
+        "attr_FireDiscoveryDateTime": 1782574200000,
+        "attr_PercentContained": 40,
+        "attr_POOState": "US-UT",
+        "attr_UniqueFireIdentifier": "2026-UTDRD-005113"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-112.5, 37.2],
+            [-112.2, 37.2],
+            [-112.2, 37.4],
+            [-112.5, 37.4],
+            [-112.5, 37.2]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "poly_IncidentName": "Crosswhite",
+        "attr_PercentContained": 100,
+        "attr_POOState": "US-OR",
+        "attr_UniqueFireIdentifier": "2026-ORPRD-000445"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-123.1, 42.2],
+              [-122.8, 42.2],
+              [-122.8, 42.5],
+              [-123.1, 42.5],
+              [-123.1, 42.2]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "poly_IncidentName": "No shape" },
+      "geometry": null
+    }
+  ]
+}

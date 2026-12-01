@@ -189,6 +189,7 @@ function applyHit(hit: SearchHit, handlers: SearchHandlers): void {
       return;
     case "overlay":
       handlers.onOverlay?.(data.overlayId);
+      if (data.flyQuery) void runFlyQuery(data.flyQuery, false, handlers);
       return;
     case "tilt":
       handlers.onTilt?.();
