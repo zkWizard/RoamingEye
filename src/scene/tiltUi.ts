@@ -7,6 +7,9 @@ export interface TiltUiHooks {
   getHeading: () => number;
   toggle3d: () => void;
   northUp: () => void;
+  /** Circle the place in view. A second call, or a grab, stops it. */
+  onOrbit: () => void;
+  isOrbiting: () => boolean;
 }
 
 export function mountTiltUi(hooks: TiltUiHooks): void {
@@ -29,12 +32,33 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
   tilt.setAttribute("aria-pressed", "false");
   tilt.setAttribute("aria-label", "Tilt the view");
 
+  const orbit = document.createElement("button");
+  orbit.type = "button";
+  orbit.className = "tilt-dock__orbit";
+  orbit.textContent = "Orbit here";
+  orbit.title =
+    "Slowly circle this place. Drag, scroll, or tap the globe to stop.";
+  orbit.setAttribute("aria-pressed", "false");
+
+  let watching = false;
   const paint = (): void => {
     const heading = hooks.getHeading();
     const needle = compass.querySelector<HTMLElement>(".tilt-dock__needle");
     if (needle) needle.style.transform = `rotate(${-heading}deg)`;
     const on = hooks.getPitch() >= 5;
     tilt.setAttribute("aria-pressed", on ? "true" : "false");
+    const circling = hooks.isOrbiting();
+    orbit.setAttribute("aria-pressed", circling ? "true" : "false");
+    orbit.textContent = circling ? "Stop orbit" : "Orbit here";
+    if (circling && !watching) {
+      watching = true;
+      const watch = (): void => {
+        paint();
+        if (hooks.isOrbiting()) requestAnimationFrame(watch);
+        else watching = false;
+      };
+      requestAnimationFrame(watch);
+    }
   };
 
   compass.addEventListener("click", () => {
@@ -45,8 +69,12 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
     hooks.toggle3d();
     paint();
   });
+  orbit.addEventListener("click", () => {
+    hooks.onOrbit();
+    paint();
+  });
 
-  dock.append(compass, tilt);
+  dock.append(compass, tilt, orbit);
   const app = document.querySelector("#app");
   if (app) app.append(dock);
   else document.body.append(dock);

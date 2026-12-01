@@ -42,6 +42,12 @@ describe("parseIntent", () => {
       detail: { overlayId: "fires", flyQuery: "california" },
     },
     { query: "tilt", kind: "tilt" },
+    { query: "orbit here", kind: "orbit", detail: { query: undefined } },
+    {
+      query: "orbit Everest",
+      kind: "orbit",
+      detail: { query: "everest" },
+    },
     {
       query: "go to Everest",
       kind: "fly-query",
@@ -91,6 +97,13 @@ describe("matchCommandIntents", () => {
   it("does not treat partial fly-to queries as commands", () => {
     expect(matchCommandIntents("go to E")).toEqual([]);
   });
+
+  it("offers Orbit here while typing and waits for a place name", () => {
+    expect(
+      matchCommandIntents("orbit").some((hit) => hit.title === "Orbit here")
+    ).toBe(true);
+    expect(parseIntent("orbit e")).toBeNull();
+  });
 });
 
 describe("suggestCommandChips", () => {
@@ -100,5 +113,6 @@ describe("suggestCommandChips", () => {
     expect(labels).toContain("Weather now");
     expect(labels).toContain("ISS");
     expect(labels).toContain("Go to Everest");
+    expect(labels).toContain("Orbit here");
   });
 });

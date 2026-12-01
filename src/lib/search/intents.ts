@@ -24,6 +24,7 @@ export type IntentAction = Extract<
   | { type: "overlay" }
   | { type: "tilt" }
   | { type: "fly-query" }
+  | { type: "orbit" }
   | { type: "layer" }
   | { type: "satellite" }
 >;
@@ -131,6 +132,15 @@ const STATIC_ENTRIES: IntentEntry[] = [
     action: { type: "tilt" },
   },
   {
+    id: "orbit:here",
+    phrases: ["orbit here"],
+    chipLabel: "Orbit here",
+    title: "Orbit here",
+    subtitle: "Slowly circle this place",
+    suggest: true,
+    action: { type: "orbit" },
+  },
+  {
     id: "overlay:weather",
     phrases: [
       "wind",
@@ -213,6 +223,45 @@ function parseFiresPlace(normalized: string): SearchHit | null {
   };
 }
 
+function placeTitle(query: string): string {
+  return query.replace(
+    /(^|\s)([a-z])/g,
+    (_match, space: string, letter: string) => space + letter.toUpperCase()
+  );
+}
+
+/** "orbit here", or "orbit" plus a place name ("orbit Everest"). */
+function parseOrbit(normalized: string): { query?: string } | null {
+  if (normalized === "orbit here") return {};
+  if (!normalized.startsWith("orbit ")) return null;
+  const query = normalized.slice("orbit ".length).trim();
+  if (query === "here") return {};
+  if (query.length < 2) return null;
+  return { query };
+}
+
+function orbitHit(parsed: { query?: string }): SearchHit {
+  if (!parsed.query) {
+    return {
+      id: "orbit:here",
+      group: GROUP,
+      title: "Orbit here",
+      subtitle: "Slowly circle this place",
+      score: SCORE_EXACT,
+      data: { type: "orbit" },
+    };
+  }
+  const place = placeTitle(parsed.query);
+  return {
+    id: `orbit:${parsed.query}`,
+    group: GROUP,
+    title: `Orbit ${place}`,
+    subtitle: "Fly there and circle it",
+    score: SCORE_EXACT,
+    data: { type: "orbit", query: parsed.query },
+  };
+}
+
 function entryToHit(entry: IntentEntry, score: number): SearchHit {
   return {
     id: entry.id,
@@ -242,6 +291,9 @@ export function parseIntent(query: string): SearchHit | null {
 
   const iss = issEntryHit(query);
   if (iss && normalizeSatelliteQuery(query) === normalized) return iss;
+
+  const orbit = parseOrbit(normalized);
+  if (orbit) return orbitHit(orbit);
 
   const fly = parseFlyTo(normalized);
   if (fly) {

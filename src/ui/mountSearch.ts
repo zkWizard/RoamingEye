@@ -54,6 +54,10 @@ export interface SearchHandlers {
   onTilt?: () => void;
   /** "go to X in 3D": pitch the view on, without toggling an existing tilt off. */
   onTilt3d?: () => void;
+  /** Circle the place already in view. */
+  onOrbit?: () => void;
+  /** The next fly-to should circle that place once the camera arrives. */
+  onArmOrbit?: () => void;
 }
 
 /** Mount the search field and return a way to focus it from a shortcut. */
@@ -69,7 +73,7 @@ export function mountSearch(
     [recentSearchProvider(handlers.recent), ...searchProviders(handlers.layer)],
     (hit) => {
       handlers.onRemember(hit);
-      applyHit(hit, handlers);
+      applyHit(hit, handlers, announce);
     },
     announce,
     (hit) => {
@@ -132,7 +136,11 @@ function restoreSharedCompare(handlers: SearchHandlers): void {
   });
 }
 
-function applyHit(hit: SearchHit, handlers: SearchHandlers): void {
+function applyHit(
+  hit: SearchHit,
+  handlers: SearchHandlers,
+  announce?: (message: string) => void
+): void {
   handlers.onSearch?.();
   const data = hit.data;
   switch (data.type) {
@@ -200,6 +208,13 @@ function applyHit(hit: SearchHit, handlers: SearchHandlers): void {
     case "fly-query":
       void runFlyQuery(data.query, data.tilt3d === true, handlers);
       return;
+    case "orbit":
+      if (!data.query) {
+        handlers.onOrbit?.();
+        return;
+      }
+      void runOrbitQuery(data.query, handlers, announce ?? (() => undefined));
+      return;
   }
 }
 
@@ -207,26 +222,26 @@ function isLayerId(id: string): id is LayerId {
   return Object.prototype.hasOwnProperty.call(LAYERS, id);
 }
 
-async function runFlyQuery(
-  query: string,
-  tilt3d: boolean,
-  handlers: SearchHandlers
-): Promise<void> {
-  const frame = cityFrameForQuery(query);
-  if (frame) {
-    if (tilt3d) handlers.onTilt3d?.();
-    handlers.onPlace({
-      name: frame.name,
-      displayName: frame.name,
-      lat: frame.lat,
-      lon: frame.lon,
-      type: "city",
-      category: "place",
-      boundingBox: [frame.south, frame.north, frame.west, frame.east],
-      geometry: null,
-    });
-    return;
-  }
+function placeFromFrame(
+  frame: NonNullable<ReturnType<typeof cityFrameForQuery>>
+): GeoResult {
+  return {
+    name: frame.name,
+    displayName: frame.name,
+    lat: frame.lat,
+    lon: frame.lon,
+    type: "city",
+    category: "place",
+    boundingBox: [frame.south, frame.north, frame.west, frame.east],
+    geometry: null,
+  };
+}
+
+async function lookupPlace(
+  query: string
+): Promise<
+  { kind: "hit"; hit: SearchHit } | { kind: "geo"; place: GeoResult } | null
+> {
   const catalog = await loadPlaceCatalog();
   const lists = [
     [catalog.cities, "Cities"],
@@ -240,18 +255,54 @@ async function runFlyQuery(
     const top = hits[0];
     if (top && (!best || top.score > best.score)) best = top;
   }
-  if (best && best.score >= 400) {
-    if (tilt3d) handlers.onTilt3d?.();
-    applyHit(best, handlers);
-    return;
-  }
+  if (best && best.score >= 400) return { kind: "hit", hit: best };
   try {
     const results = await geocode(query);
     const place = results[0];
-    if (!place) return;
-    if (tilt3d) handlers.onTilt3d?.();
-    handlers.onPlace(place);
+    if (!place) return null;
+    return { kind: "geo", place };
   } catch (err) {
     console.warn("RoamingEye: fly-to command failed", err);
+    return null;
   }
+}
+
+async function runFlyQuery(
+  query: string,
+  tilt3d: boolean,
+  handlers: SearchHandlers
+): Promise<void> {
+  const frame = cityFrameForQuery(query);
+  if (frame) {
+    if (tilt3d) handlers.onTilt3d?.();
+    handlers.onPlace(placeFromFrame(frame));
+    return;
+  }
+  const found = await lookupPlace(query);
+  if (!found) return;
+  if (tilt3d) handlers.onTilt3d?.();
+  if (found.kind === "hit") applyHit(found.hit, handlers);
+  else handlers.onPlace(found.place);
+}
+
+async function runOrbitQuery(
+  query: string,
+  handlers: SearchHandlers,
+  announce: (message: string) => void
+): Promise<void> {
+  const frame = cityFrameForQuery(query);
+  if (frame) {
+    handlers.onArmOrbit?.();
+    handlers.onPlace(placeFromFrame(frame));
+    return;
+  }
+  const found = await lookupPlace(query);
+  if (!found) {
+    announce(`Couldn't find ${query}.`);
+    return;
+  }
+  if (found.kind === "hit" && found.hit.data.type !== "place") return;
+  handlers.onArmOrbit?.();
+  if (found.kind === "hit") applyHit(found.hit, handlers);
+  else handlers.onPlace(found.place);
 }

@@ -187,7 +187,7 @@ ok/FAIL word rather than assuming either way. See
 ### `src/scene/`
 
 - `TerrainGlobe.ts` — the streamed photographic globe (3DTilesRendererJS): Esri World Imagery over AWS Terrarium terrain. From orbit it sits beneath the science sphere; up close the same NASA month is draped on the mesh so the relief and the coastline agree.
-- `CameraFlyer.ts` — eased camera animation to a lat/lon, handing back to OrbitControls.
+- `CameraFlyer.ts`: eased flight to a lat/lon, plus a Catmull-Rom path over lat, lon, alt, pitch, and heading. Orbit here is the first caller; a later tour can reuse the same player. The camera goes back to OrbitControls when the move ends or the user grabs it.
 - `LocationHighlight.ts` — search-result boundary outline + constant-size marker.
 - `HoverInspector.ts` — raycasts the globe to drive the coordinate/country readout.
 - `StudyRegion.ts` — the high-res draped patch: builds a curved sphere-segment mesh and textures it with the auto-selected clearest scene.

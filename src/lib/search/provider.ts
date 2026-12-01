@@ -71,7 +71,8 @@ export type SearchAction =
   | { type: "look"; lookId: LookId }
   | { type: "overlay"; overlayId: string; flyQuery?: string }
   | { type: "tilt" }
-  | { type: "fly-query"; query: string; tilt3d?: boolean };
+  | { type: "fly-query"; query: string; tilt3d?: boolean }
+  | { type: "orbit"; query?: string };
 
 /**
  * A source of search rows.
