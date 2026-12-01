@@ -17,19 +17,27 @@ const GL = [
 const LIGHT = "light=flat";
 const LAYER = "layer=terrain";
 
+function isOpenFreeMapTile(url) {
+  try {
+    return new URL(url).hostname === "tiles.openfreemap.org";
+  } catch {
+    return false;
+  }
+}
+
 const VIEWS = [
   {
     id: "alps",
-    hash: `${LAYER}&lat=46.5&lon=8&alt=0.32&pitch=55&hdg=-15&${LIGHT}`,
+    hash: `${LAYER}&lat=46.3278&lon=8.05&alt=-0.0036&pitch=48&hdg=-20&${LIGHT}`,
+    waitTiles: false,
   },
   {
     id: "grand-canyon",
-    hash: `${LAYER}&lat=36.1&lon=-112.1&alt=0.32&pitch=55&hdg=40&${LIGHT}`,
+    hash: `${LAYER}&lat=35.917&lon=-112.14&alt=-0.0032&pitch=50&hdg=40&${LIGHT}`,
   },
   {
     id: "manhattan",
-    hash: `${LAYER}&lat=40.7589&lon=-73.9855&alt=0.00005&pitch=58&hdg=35&${LIGHT}`,
-    extraZoom: 4,
+    hash: `${LAYER}&lat=40.5678&lon=-73.9855&alt=-0.00522&pitch=58&hdg=28&${LIGHT}`,
     waitTiles: true,
   },
 ];
@@ -65,7 +73,7 @@ async function settleView(page, view) {
     const x = Math.round(viewport.width / 2);
     const y = Math.round(viewport.height * 0.35);
     await page.mouse.move(x, y);
-    const zoomSteps = 6 + (view?.extraZoom ?? 0);
+    const zoomSteps = view?.extraZoom ?? 0;
     for (let w = 0; w < zoomSteps; w++) {
       await page.mouse.wheel(0, -350);
       await page.waitForTimeout(400);
@@ -75,13 +83,12 @@ async function settleView(page, view) {
     await page
       .waitForResponse(
         (res) =>
-          res.url().includes("openfreemap.org") &&
-          res.request().method() === "GET",
+          isOpenFreeMapTile(res.url()) && res.request().method() === "GET",
         { timeout: 45_000 }
       )
       .catch(() => undefined);
   }
-  await page.waitForTimeout(14_000);
+  await page.waitForTimeout(16_000);
 }
 
 const browser = await chromium.launch({ args: GL });
@@ -108,9 +115,9 @@ const phone = await browser.newPage({
 });
 await armCapturePage(phone);
 await phone.goto(
-  `${URL.replace(/\/$/, "")}/#${LAYER}&lat=40.7589&lon=-73.9855&alt=0.00005&pitch=58&hdg=35&${LIGHT}`
+  `${URL.replace(/\/$/, "")}/#${LAYER}&lat=40.5678&lon=-73.9855&alt=-0.00522&pitch=58&hdg=28&${LIGHT}`
 );
-await settleView(phone);
+await settleView(phone, { waitTiles: true });
 const fold = phone.locator("#hud-collapse");
 if (await fold.isVisible()) {
   const expanded = await fold.getAttribute("aria-expanded");
