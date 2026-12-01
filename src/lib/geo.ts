@@ -106,6 +106,32 @@ export function vector3ToLatLng(v: Vector3): LatLng {
   return { lat, lon: Object.is(lon, -0) ? 0 : lon };
 }
 
+const WGS84_F = 1 / 298.257223563;
+
+/**
+ * Latitude on the unit globe for a WGS84 geodetic latitude.
+ * The globe and the share hash use the geocentric angle. Terrain and OSM
+ * use geodetic latitude, which is up to about 0.2° farther from the equator.
+ */
+export function globeLatitude(geodeticDeg: number): number {
+  if (!Number.isFinite(geodeticDeg)) return 0;
+  const clamped = Math.min(90, Math.max(-90, geodeticDeg));
+  if (Math.abs(clamped) >= 90) return clamped;
+  const phi = clamped * DEG2RAD;
+  const polarScale = (1 - WGS84_F) * (1 - WGS84_F);
+  return Math.atan(Math.tan(phi) * polarScale) * RAD2DEG;
+}
+
+/** Inverse of {@link globeLatitude}: geodetic latitude for a unit-globe angle. */
+export function geodeticLatitude(globeDeg: number): number {
+  if (!Number.isFinite(globeDeg)) return 0;
+  const clamped = Math.min(90, Math.max(-90, globeDeg));
+  if (Math.abs(clamped) >= 90) return clamped;
+  const theta = clamped * DEG2RAD;
+  const polarScale = (1 - WGS84_F) * (1 - WGS84_F);
+  return Math.atan(Math.tan(theta) / polarScale) * RAD2DEG;
+}
+
 /** Human-readable coordinate, e.g. "40.24°N, 3.69°W". */
 export function formatLatLng({ lat, lon }: LatLng): string {
   const ns = lat >= 0 ? "N" : "S";

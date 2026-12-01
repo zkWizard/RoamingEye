@@ -4,6 +4,7 @@ import type { PlaceComparePick, ThenNowPick } from "../lib/openComparisons";
 import { parsePlaceCompare } from "../lib/thenNow";
 import type { LookId } from "../fx/looks";
 import { isLookId } from "../fx/looks";
+import { cityFrameForQuery } from "../lib/search/cityFrames";
 import { loadPlaceCatalog, matchPlaces } from "../lib/search/catalog";
 import { recentSearchProvider } from "../lib/search/recent";
 import type { SearchHit } from "../lib/search/provider";
@@ -51,6 +52,8 @@ export interface SearchHandlers {
   onLook?: (lookId: LookId) => void;
   onOverlay?: (overlayId: string) => void;
   onTilt?: () => void;
+  /** "go to X in 3D": pitch the view on, without toggling an existing tilt off. */
+  onTilt3d?: () => void;
 }
 
 /** Mount the search field and return a way to focus it from a shortcut. */
@@ -209,6 +212,21 @@ async function runFlyQuery(
   tilt3d: boolean,
   handlers: SearchHandlers
 ): Promise<void> {
+  const frame = cityFrameForQuery(query);
+  if (frame) {
+    if (tilt3d) handlers.onTilt3d?.();
+    handlers.onPlace({
+      name: frame.name,
+      displayName: frame.name,
+      lat: frame.lat,
+      lon: frame.lon,
+      type: "city",
+      category: "place",
+      boundingBox: [frame.south, frame.north, frame.west, frame.east],
+      geometry: null,
+    });
+    return;
+  }
   const catalog = await loadPlaceCatalog();
   const lists = [
     [catalog.cities, "Cities"],
@@ -223,16 +241,16 @@ async function runFlyQuery(
     if (top && (!best || top.score > best.score)) best = top;
   }
   if (best && best.score >= 400) {
+    if (tilt3d) handlers.onTilt3d?.();
     applyHit(best, handlers);
-    if (tilt3d) handlers.onTilt?.();
     return;
   }
   try {
     const results = await geocode(query);
     const place = results[0];
     if (!place) return;
+    if (tilt3d) handlers.onTilt3d?.();
     handlers.onPlace(place);
-    if (tilt3d) handlers.onTilt?.();
   } catch (err) {
     console.warn("RoamingEye: fly-to command failed", err);
   }
