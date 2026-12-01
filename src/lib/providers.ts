@@ -68,7 +68,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "core",
     description:
-      "Global Imagery Browse Services — the open, CORS-friendly imagery backbone RoamingEye streams (MODIS, HLS, MERRA-2, GLDAS, and hundreds more layers).",
+      "Global Imagery Browse Services, the open, CORS-friendly imagery backbone RoamingEye streams (MODIS, HLS, MERRA-2, GLDAS, and hundreds more layers). Active fires reads the VIIRS thermal anomaly vector tiles from this same service.",
   },
   {
     name: "NASA Earthdata / EOSDIS DAACs",
@@ -360,6 +360,17 @@ export const PROVIDERS: Provider[] = [
     use: "core",
     description:
       "Active tropical cyclone status, forecast tracks, and error cones for the Cyclones overlay. NHC JSON is mirrored hourly into public/data/cyclones.json because the origin feed is not browser CORS-open.",
+  },
+  {
+    name: "NIFC WFIGS",
+    org: "National Interagency Fire Center",
+    region: "USA",
+    group: "Open datasets & services",
+    url: "https://data-nifc.opendata.arcgis.com/",
+    license: "Public domain",
+    use: "core",
+    description:
+      "Current U.S. wildfire perimeters for the Active fires layer. The browser reads the open WFIGS ArcGIS service directly. No key.",
   },
   {
     name: "Smithsonian Global Volcanism Program",

@@ -198,3 +198,43 @@ shows a friendly idle message instead of an error.
 Cite the National Hurricane Center and link
 [https://www.nhc.noaa.gov/](https://www.nhc.noaa.gov/). The footer carries the
 same credit.
+
+## Active fires: NASA GIBS VIIRS and NIFC WFIGS
+
+The Active fires overlay draws two things.
+
+**Hot spots, worldwide.** NASA GIBS publishes VIIRS thermal anomalies as
+Mapbox vector tiles (keyless, `Access-Control-Allow-Origin: *`). The layer
+identifiers were read from the EPSG:4326 WMTS GetCapabilities document on
+1 December 2026:
+
+- `VIIRS_NOAA20_Thermal_Anomalies_375m_All`
+- `VIIRS_NOAA21_Thermal_Anomalies_375m_All`
+- `VIIRS_SNPP_Thermal_Anomalies_375m_All`
+
+Each title in that document is "Thermal Anomalies and Fires (375m, All,
+VIIRS, ...)" for NOAA-20, NOAA-21, and Suomi NPP. The format is
+`application/vnd.mapbox-vector-tile` on the `500m` matrix. "All" is the day
+and night composite for one UTC day, so the separate Day and Night layer
+ids are not requested. Level 0 of that matrix is two tiles and carries the
+day's points (latitude, longitude, fire radiative power, confidence,
+acquisition time, satellite). The app asks for today and, if that day has
+not published yet, yesterday. Suomi NPP tiles were HTTP 404 on
+1 December 2026, and that error response does not send
+`Access-Control-Allow-Origin`, so the browser reports a network failure.
+A failed tile is skipped. NOAA-20 and NOAA-21 still draw.
+
+The FIRMS global CSV mirror of the same detections does **not** send
+`Access-Control-Allow-Origin`, so the browser does not call it.
+
+**Outlines, United States.** Current wildfire perimeters come from NIFC
+WFIGS, the open ArcGIS feature service
+`WFIGS_Interagency_Perimeters_Current` (keyless,
+`Access-Control-Allow-Origin: *`). A different NIFC service,
+`Current_WildlandFire_Perimeters`, answers with "Token Required" and is not
+used. Each outline keeps the incident name, acres, discovery time, and
+containment when the feed includes them.
+
+Cite NASA GIBS / FIRMS VIIRS and the National Interagency Fire Center. The
+footer names NASA GIBS and links NIFC. A hot spot is a satellite pixel, not
+a named wildfire, and the card says so.
