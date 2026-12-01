@@ -91,6 +91,7 @@ import {
 import { TiledImageryOverlay } from "./overlays/TiledImageryOverlay";
 import { createLiveWeatherOverlay } from "./live/weatherMenu";
 import { createLiveCyclonesOverlay } from "./live/cyclones/menu";
+import { createLiveFiresOverlay } from "./live/fires/menu";
 import { plainLayerName } from "./lib/plainLanguage";
 import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
@@ -392,6 +393,12 @@ const liveCyclones = createLiveCyclonesOverlay(liveCyclonesRoot, {
   canvas,
   camera,
 });
+const liveFiresRoot = new Group();
+liveFiresRoot.visible = false;
+const liveFires = createLiveFiresOverlay(liveFiresRoot, {
+  canvas,
+  camera,
+});
 const overlays: MapOverlay[] = [
   hdTiles,
   lazyBorders(),
@@ -406,6 +413,7 @@ const overlays: MapOverlay[] = [
   lazyTimeZones(),
   liveWeather,
   liveCyclones,
+  liveFires,
 ];
 for (const overlay of overlays) scene.add(overlay.object);
 
@@ -3591,6 +3599,8 @@ if (probeEl) {
   });
   canvas.addEventListener("pointerup", (e) => {
     if (probeSuppressed) return;
+    // A live card (active fires) already answered this tap.
+    if (e.defaultPrevented) return;
     if (Math.hypot(e.clientX - probeDownX, e.clientY - probeDownY) > 6) return;
     const rect = canvas.getBoundingClientRect();
     const ndc = new Vector2(
