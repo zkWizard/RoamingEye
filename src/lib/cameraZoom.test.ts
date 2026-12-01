@@ -4,7 +4,6 @@ import { latLngToVector3 } from "./geo";
 import {
   ALTITUDE_ZOOM_STEP,
   MAX_CAMERA_DISTANCE,
-  PHONE_GLOBE_OVERVIEW_DISTANCE,
   MIN_AGL_M,
   altitudeZoomDistance,
   clipPlanes,
@@ -255,14 +254,18 @@ describe("resolveGroundPoint", () => {
 });
 
 describe("phoneGlobeFitDistance", () => {
-  it("sits farther back than a height-only fit on a 390×844 phone band", () => {
-    const fullW = 390;
-    const fullH = 844;
-    const viewH = 638;
-    const heightOnly =
-      (1 / Math.sin(((45 * Math.PI) / 180 / 2) * (viewH / fullH))) * 1.08;
-    const inset = phoneGlobeFitDistance(45, fullW, fullH, viewH);
-    expect(inset).toBeGreaterThan(heightOnly);
-    expect(inset).toBeLessThan(PHONE_GLOBE_OVERVIEW_DISTANCE);
+  it("fits a round limb inside a 390x844 phone band", () => {
+    const canvasW = 390;
+    const canvasH = 844;
+    const box = Math.min(canvasW - 32, 620);
+    const distance = phoneGlobeFitDistance(45, canvasW, canvasH, box, box);
+    const tanHalf = Math.tan((45 * Math.PI) / 180 / 2);
+    const diameter =
+      (1 / Math.sqrt(distance * distance - 1) / tanHalf) * canvasH;
+    expect(diameter).toBeCloseTo(box, 0);
+    expect(diameter).toBeLessThanOrEqual(canvasW);
+    const capped =
+      (1 / Math.sqrt(MAX_CAMERA_DISTANCE ** 2 - 1) / tanHalf) * canvasH;
+    expect(capped).toBeGreaterThan(canvasW);
   });
 });

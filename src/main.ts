@@ -130,7 +130,6 @@ import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
 import { rotateSpeedForDistance, stepGlobeView } from "./lib/navigation";
 import {
   MAX_CAMERA_DISTANCE,
-  PHONE_GLOBE_OVERVIEW_DISTANCE,
   altitudeZoomDistance,
   clipPlanes,
   easedAltitudeDistance,
@@ -1208,6 +1207,11 @@ controls.enableZoom = false;
 controls.minDistance = minimumCameraDistance(90) * 0.999;
 controls.maxDistance = MAX_CAMERA_DISTANCE;
 
+/** Furthest geocentric distance for this layout. Desktop stays on the orbital cap. */
+function zoomOutLimit(): number {
+  return controls.maxDistance;
+}
+
 /** Inside the atmosphere shell the fresnel fills the screen. Hide it there. */
 const ATMOSPHERE_HIDE_AT = 1.17;
 
@@ -1231,7 +1235,7 @@ function applyAltitudeZoom(factor: number): void {
     camera.position.length(),
     ellipsoidRadiusUnits(lat),
     factor,
-    { min: localCameraFloor(lat, lon), max: MAX_CAMERA_DISTANCE }
+    { min: localCameraFloor(lat, lon), max: zoomOutLimit() }
   );
   camera.position.normalize().multiplyScalar(next);
   camera.lookAt(0, 0, 0);
@@ -1246,7 +1250,7 @@ function queueAltitudeZoom(factor: number): void {
   const surface = ellipsoidRadiusUnits(lat);
   const limits = {
     min: localCameraFloor(lat, lon),
-    max: MAX_CAMERA_DISTANCE,
+    max: zoomOutLimit(),
   };
   const base = zoomTarget ?? camera.position.length();
   const next = altitudeZoomDistance(base, surface, factor, limits);
@@ -1267,7 +1271,7 @@ function tickAltitudeZoom(delta: number): void {
   const { lat, lon } = vector3ToLatLng(camera.position);
   const surface = ellipsoidRadiusUnits(lat);
   const floor = localCameraFloor(lat, lon);
-  zoomTarget = Math.min(MAX_CAMERA_DISTANCE, Math.max(floor, zoomTarget));
+  zoomTarget = Math.min(zoomOutLimit(), Math.max(floor, zoomTarget));
   const step = easedAltitudeDistance(
     camera.position.length(),
     zoomTarget,
@@ -1326,7 +1330,7 @@ function applyGaze(): void {
     const eye = eyeLatLon(pose, surface);
     const floor = localCameraFloor(eye.lat, eye.lon);
     distance = Math.min(
-      MAX_CAMERA_DISTANCE,
+      zoomOutLimit(),
       rangeToClearGround(pose, surface, floor)
     );
     nadirDistance = distance;
@@ -1353,6 +1357,24 @@ function applyGaze(): void {
   }
 }
 
+/** Css pixels of the visible viewport. Matches the canvas buffer aspect. */
+function viewCssSize(): { width: number; height: number } {
+  const viewport = window.visualViewport;
+  return {
+    width: viewport?.width ?? window.innerWidth,
+    height: viewport?.height ?? window.innerHeight,
+  };
+}
+
+function syncRendererSize(): void {
+  const { width, height } = viewCssSize();
+  renderer.setSize(width, height);
+  if (!camera.view?.enabled) {
+    camera.aspect = width / Math.max(height, 1);
+    camera.updateProjectionMatrix();
+  }
+}
+
 /** Top/bottom chrome bounding the globe on phones (css px). */
 function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
   if (!window.matchMedia("(max-width: 540px)").matches) return null;
@@ -1368,40 +1390,39 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
   return { top, bottom };
 }
 
-/** Letterbox the camera to the chrome-safe band so the globe sits in its centre. */
+/**
+ * Slide the round globe into the chrome band. The sub-view stays the full
+ * canvas, so the frustum aspect matches the buffer and the limb stays a circle.
+ * Cropping the view height stretched that circle to fill the tall canvas.
+ */
 function syncMobileViewOffset(): void {
+  const { width, height } = viewCssSize();
   const band = mobileGlobeChromeBand();
   if (!band) {
     camera.clearViewOffset();
     controls.maxDistance = MAX_CAMERA_DISTANCE;
-    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.aspect = width / Math.max(height, 1);
     camera.updateProjectionMatrix();
     return;
   }
-  const fullW = window.innerWidth;
-  const fullH = window.innerHeight;
-  const viewH = Math.max(160, Math.round(band.bottom - band.top));
-  camera.setViewOffset(fullW, fullH, 0, Math.round(band.top), fullW, viewH);
-  camera.aspect = fullW / fullH;
-  camera.updateProjectionMatrix();
+  const aimY = (band.top + band.bottom) / 2;
+  const offsetY = height / 2 - aimY;
+  camera.setViewOffset(width, height, 0, offsetY, width, height);
 }
 
 /** Frame the whole globe between the header and the bottom dock on phones. */
 function fitMobileGlobeInChrome(): void {
+  syncRendererSize();
   const band = mobileGlobeChromeBand();
   if (!band) return;
-  syncMobileViewOffset();
-  const avail = Math.max(160, band.bottom - band.top);
-  let distance = phoneGlobeFitDistance(
-    camera.fov,
-    window.innerWidth,
-    window.innerHeight,
-    avail,
-    { limbRadius: 1, margin: 1.1 }
-  );
+  const { width, height } = viewCssSize();
+  const marginPx = 16;
+  const boxW = Math.max(32, width - marginPx * 2);
+  const boxH = Math.max(32, band.bottom - band.top - marginPx * 2);
+  let distance = phoneGlobeFitDistance(camera.fov, width, height, boxW, boxH);
   const floor = minimumCameraDistance(0, 0);
-  distance = Math.min(PHONE_GLOBE_OVERVIEW_DISTANCE, Math.max(floor, distance));
-  controls.maxDistance = PHONE_GLOBE_OVERVIEW_DISTANCE;
+  distance = Math.max(floor, distance);
+  controls.maxDistance = Math.max(MAX_CAMERA_DISTANCE, distance);
   nadirLat = 0;
   nadirLon = 0;
   nadirDistance = distance;
@@ -1417,7 +1438,7 @@ function fitMobileGlobeInChrome(): void {
 function enforceCameraLimits(): void {
   rememberNadir();
   const floor = localCameraFloor(nadirLat, nadirLon);
-  const next = Math.min(MAX_CAMERA_DISTANCE, Math.max(floor, nadirDistance));
+  const next = Math.min(zoomOutLimit(), Math.max(floor, nadirDistance));
   if (Math.abs(next - nadirDistance) > 1e-8) {
     nadirDistance = next;
     camera.position.copy(latLngToVector3(nadirLat, nadirLon, nadirDistance));
@@ -1503,7 +1524,7 @@ canvas.addEventListener("keydown", (e) => {
     e.key,
     {
       min: localCameraFloor(subpoint.lat, subpoint.lon),
-      max: MAX_CAMERA_DISTANCE,
+      max: zoomOutLimit(),
     }
   );
   if (!next) return;
@@ -3871,9 +3892,7 @@ const syncMobileDockHeight = (): void => {
 const syncMobileCompact = (): void => {
   const on = mobileCompactMq?.matches ?? false;
   appShellEl?.classList.toggle("mobile-compact-ui", on);
-  controls.maxDistance = on
-    ? PHONE_GLOBE_OVERVIEW_DISTANCE
-    : MAX_CAMERA_DISTANCE;
+  if (!on) controls.maxDistance = MAX_CAMERA_DISTANCE;
   syncMobileDockHeight();
   toolbar?.syncChrome();
   requestAnimationFrame(() => {
@@ -3884,10 +3903,6 @@ const syncMobileCompact = (): void => {
 
 mobileCompactMq?.addEventListener("change", syncMobileCompact);
 syncMobileCompact();
-window.addEventListener("resize", () => {
-  if (!mobileCompactMq?.matches) return;
-  requestAnimationFrame(fitMobileGlobeInChrome);
-});
 (
   window as Window & { __FIT_MOBILE_GLOBE__?: () => void }
 ).__FIT_MOBILE_GLOBE__ = fitMobileGlobeInChrome;
@@ -4557,13 +4572,16 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // --- Resize handling --------------------------------------------------------
-window.addEventListener("resize", () => {
-  syncMobileViewOffset();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+const onViewportChange = (): void => {
   if (window.matchMedia("(max-width: 540px)").matches) {
     requestAnimationFrame(fitMobileGlobeInChrome);
+    return;
   }
-});
+  syncRendererSize();
+  syncMobileViewOffset();
+};
+window.addEventListener("resize", onViewportChange);
+window.visualViewport?.addEventListener("resize", onViewportChange);
 
 // --- Helpers ----------------------------------------------------------------
 /**
