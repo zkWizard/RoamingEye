@@ -30,11 +30,12 @@ function prismGeometry(
   const verts: number[] = [];
   const idx: number[] = [];
 
+  // East-north-up: X east, Y north, Z up. Matches Ellipsoid.getEastNorthUpFrame.
   for (const p of ring) {
-    verts.push(p.east, 0, -p.north);
+    verts.push(p.east, p.north, 0);
   }
   for (const p of ring) {
-    verts.push(p.east, heightM, -p.north);
+    verts.push(p.east, p.north, heightM);
   }
 
   for (let i = 0; i < n; i++) {
@@ -43,7 +44,7 @@ function prismGeometry(
     const b1 = j;
     const t0 = n + i;
     const t1 = n + j;
-    idx.push(b0, t0, b1, b1, t0, t1);
+    idx.push(b0, b1, t0, b1, t1, t0);
   }
   for (let i = 1; i < n - 1; i++) {
     idx.push(n, n + i, n + i + 1);
@@ -60,7 +61,7 @@ function prismGeometry(
 }
 
 /**
- * Extruded footprint in the local East–North–Up frame at (refLat, refLon).
+ * Extruded footprint in the local east-north-up frame at (refLat, refLon).
  */
 export function extrudeFootprintMesh(
   ring: { x: number; y: number }[],

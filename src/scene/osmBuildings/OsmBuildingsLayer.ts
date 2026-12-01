@@ -1,4 +1,5 @@
 import {
+  DoubleSide,
   Group,
   Matrix4,
   Mesh,
@@ -20,8 +21,16 @@ const MAX_TILES = 9;
 const MAX_BUILDINGS = 320;
 
 const sharedMaterial = new MeshLambertMaterial({
-  color: 0xc4bcb2,
+  // Emissive so the blocks stay readable over the photograph. The terrain
+  // group does not refresh child matrices unless its own transform changes.
+  color: 0xf2efe6,
+  emissive: 0xe4dfd4,
+  emissiveIntensity: 1,
   flatShading: true,
+  side: DoubleSide,
+  polygonOffset: true,
+  polygonOffsetFactor: -1,
+  polygonOffsetUnits: -1,
 });
 
 const _matrix = new Matrix4();
@@ -63,7 +72,11 @@ export class OsmBuildingsLayer {
 
   constructor(
     private readonly parent: Group,
-    private readonly sampleElevation: (latDeg: number, lonDeg: number) => number
+    private readonly sampleElevation: (
+      latDeg: number,
+      lonDeg: number
+    ) => number,
+    private readonly terrainHeightScale: () => number
   ) {
     this.root = new Group();
     this.root.name = "osm-buildings";
@@ -105,6 +118,9 @@ export class OsmBuildingsLayer {
       if (this.tiles.size + this.inflight.size >= MAX_TILES) break;
       void this.loadTile(key);
     }
+    // TilesGroup only recomputes child matrices when the terrain transform
+    // itself changes, so a footprint added afterwards would sit at the origin.
+    this.root.updateMatrixWorld(true);
   }
 
   dispose(): void {
@@ -148,7 +164,7 @@ export class OsmBuildingsLayer {
         this.places.setPlaces(places);
       }
     } catch {
-      /* empty tile / network */
+      /* empty tile or a dropped request */
     } finally {
       this.inflight.delete(key);
     }
@@ -245,8 +261,10 @@ export class OsmBuildingsLayer {
     const refLon = sumLon / ring.length;
 
     const height = parseBuildingHeight(props);
-    const minH =
-      parseBuildingMinHeight(props) + this.sampleElevation(refLat, refLon);
+    const scale = this.terrainHeightScale();
+    const ground = this.sampleElevation(refLat, refLon) * scale;
+    // A metre of lift keeps the footprint off the displaced terrain.
+    const minH = parseBuildingMinHeight(props) * scale + ground + 1.5;
 
     return extrudeFootprintMesh(
       ring,
