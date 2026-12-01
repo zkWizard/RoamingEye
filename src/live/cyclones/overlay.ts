@@ -1,11 +1,11 @@
 import {
   BufferGeometry,
   CanvasTexture,
+  DoubleSide,
   Float32BufferAttribute,
   Group,
-  Line,
-  LineBasicMaterial,
-  LineLoop,
+  Mesh,
+  MeshBasicMaterial,
   Points,
   PointsMaterial,
   SRGBColorSpace,
@@ -23,37 +23,84 @@ import {
 import { ICONS } from "../../ui/icons";
 import { EntityCard } from "../../ui/EntityCard";
 import { pickNearest } from "../satellites/pick";
-import { stormCardFields, stormTitle } from "./format";
+import {
+  stormCardFields,
+  stormGlyphInk,
+  stormMarkerColor,
+  stormTitle,
+} from "./format";
 import { cyclonesDataUrl, parseCyclonesBundle } from "./parse";
-import { linePositionsFromLonLat, loopPositionsFromRing } from "./render";
+import {
+  coneFillGeometry,
+  linePositionsFromLonLat,
+  loopPositionsFromRing,
+  ribbonFromCenterline,
+} from "./render";
 import type { CycloneStorm, CyclonesBundle } from "./types";
 
-const MARKER_COLOR = 0xff6b4a;
-const TRACK_COLOR = 0xffc857;
-const CONE_COLOR = 0xff8f6b;
+/** Bright enough that night vision and noir still keep the shape. */
+const TRACK_CORE = 0xffc94a;
+const TRACK_EDGE = 0x2c1c0e;
+const CONE_FILL = 0xfff4d8;
+const CONE_EDGE = 0xfff6d4;
+const CONE_EDGE_DARK = 0x3a2412;
+const TRACK_EDGE_HALF = 0.0075;
+const TRACK_CORE_HALF = 0.0042;
+const CONE_EDGE_DARK_HALF = 0.006;
+const CONE_EDGE_HALF = 0.0036;
+/** Hide a label once the storm turns past the limb. */
+const FRONT_FACING_DOT = 0.15;
 
-let disc: CanvasTexture | undefined;
+const HURRICANE_GLYPH =
+  `<svg viewBox="0 0 32 32" fill="none" aria-hidden="true">` +
+  `<path d="M16 12.8 L16.9 12.6 L17.9 12.6 L18.9 13 L19.9 13.7 L20.7 14.7 L21.2 15.9 L21.3 17.3 L21.1 18.8 L20.5 20.2 L19.5 21.5 L18 22.5 L16.3 23.1 L14.4 23.3 L12.5 22.9 L10.6 22.1 L8.9 20.7 L7.7 18.8 L6.9 16.6 L6.7 14.2 L7.2 11.8 L8.3 9.4 L10.1 7.4 L12.3 5.9 L15 5 L17.9 4.7 L20.9 5.3 L23.6 6.6 L26 8.7" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<circle cx="16" cy="16" r="2.5" fill="currentColor"/>` +
+  `</svg>`;
 
-function discTexture(): CanvasTexture {
-  if (disc) return disc;
+let dotTexture: CanvasTexture | undefined;
+
+function trackDotTexture(): CanvasTexture {
+  if (dotTexture) return dotTexture;
   const size = 64;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const half = size / 2;
-    const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
-    gradient.addColorStop(0, "rgba(255,180,140,0.95)");
-    gradient.addColorStop(0.55, "rgba(255,120,80,0.55)");
-    gradient.addColorStop(1, "rgba(255,120,80,0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, size, size);
+    ctx.clearRect(0, 0, size, size);
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 24, 0, Math.PI * 2);
+    ctx.fillStyle = "#2c1c0e";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, 14, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff6d0";
+    ctx.fill();
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  disc = texture;
+  dotTexture = texture;
   return texture;
+}
+
+function surfaceMaterial(
+  color: number,
+  opacity: number,
+  alwaysTransparent = false
+): MeshBasicMaterial {
+  return new MeshBasicMaterial({
+    color,
+    // A fully opaque mesh is drawn before every transparent one, which hid
+    // the bright track core under its wider dark edge. Keep the core in the
+    // transparent pass so render order can put it on top.
+    transparent: alwaysTransparent || opacity < 1,
+    opacity,
+    depthWrite: false,
+    side: DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
 }
 
 export interface CyclonesHost {
@@ -80,9 +127,12 @@ export class CyclonesOverlay implements MapOverlay {
   private bundle: CyclonesBundle | null = null;
   private storms: CycloneStorm[] = [];
   private screenPoints: { x: number; y: number }[] = [];
-  private marker: Points | null = null;
   private readonly scratch = new Vector3();
+  private readonly cameraDir = new Vector3();
   private emptyNote: HTMLElement | null = null;
+  private readonly markerLayer: HTMLDivElement;
+  private readonly markerEls: HTMLElement[] = [];
+  private readonly coneFills: MeshBasicMaterial[] = [];
 
   constructor(
     object: Group,
@@ -92,6 +142,11 @@ export class CyclonesOverlay implements MapOverlay {
   ) {
     this.object = object;
     this.object.visible = false;
+    this.markerLayer = document.createElement("div");
+    this.markerLayer.className = "cyclone-markers";
+    this.markerLayer.hidden = true;
+    this.markerLayer.setAttribute("aria-hidden", "true");
+    (document.querySelector("#app") ?? document.body).append(this.markerLayer);
     this.card.onClose = () => this.card.hide();
     this.card.onFollow = () => {
       /* Follow is only for satellites; hide button via CSS class. */
@@ -131,85 +186,154 @@ export class CyclonesOverlay implements MapOverlay {
       const child = this.object.children[0]!;
       this.object.remove(child);
       child.traverse((node) => {
-        const line = node as Line | Points;
-        line.geometry?.dispose();
-        const material = (line as { material?: { dispose?: () => void } })
+        const drawn = node as Mesh | Points;
+        drawn.geometry?.dispose();
+        const material = (drawn as { material?: { dispose?: () => void } })
           .material;
         material?.dispose?.();
       });
     }
-    this.marker = null;
+    this.markerLayer.replaceChildren();
+    this.markerEls.length = 0;
+    this.coneFills.length = 0;
+  }
+
+  private addMesh(
+    positions: Float32Array,
+    indices: Uint32Array,
+    material: MeshBasicMaterial,
+    renderOrder: number
+  ): void {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setIndex(Array.from(indices));
+    const mesh = new Mesh(geometry, material);
+    mesh.renderOrder = renderOrder;
+    mesh.frustumCulled = false;
+    this.object.add(mesh);
   }
 
   private addStormGeometry(storm: CycloneStorm): void {
-    if (storm.track) {
-      const positions = linePositionsFromLonLat(
-        storm.track.coordinates,
-        this.radius * 1.002
-      );
-      if (positions.length >= 6) {
-        const geometry = new BufferGeometry();
-        geometry.setAttribute(
-          "position",
-          new Float32BufferAttribute(positions, 3)
-        );
-        const line = new Line(
-          geometry,
-          new LineBasicMaterial({
-            color: TRACK_COLOR,
-            transparent: true,
-            opacity: 0.85,
-          })
-        );
-        line.renderOrder = 2;
-        this.object.add(line);
-      }
-    }
     const outer = storm.cone?.coordinates[0];
     if (outer) {
-      const positions = loopPositionsFromRing(outer, this.radius * 1.001);
-      if (positions.length >= 9) {
-        const geometry = new BufferGeometry();
-        geometry.setAttribute(
-          "position",
-          new Float32BufferAttribute(positions, 3)
-        );
-        const loop = new LineLoop(
-          geometry,
-          new LineBasicMaterial({
-            color: CONE_COLOR,
-            transparent: true,
-            opacity: 0.55,
-          })
-        );
-        loop.renderOrder = 1;
-        this.object.add(loop);
+      const fill = coneFillGeometry(outer, this.radius * 1.001);
+      if (fill) {
+        const material = surfaceMaterial(CONE_FILL, 0.58);
+        this.coneFills.push(material);
+        this.addMesh(fill.positions, fill.indices, material, 1);
       }
+      const outline = loopPositionsFromRing(outer, this.radius * 1.003);
+      const edgeDark = ribbonFromCenterline(
+        outline,
+        this.radius * 1.003,
+        CONE_EDGE_DARK_HALF
+      );
+      const edge = ribbonFromCenterline(
+        outline,
+        this.radius * 1.004,
+        CONE_EDGE_HALF
+      );
+      if (edgeDark) {
+        this.addMesh(
+          edgeDark.positions,
+          edgeDark.indices,
+          surfaceMaterial(CONE_EDGE_DARK, 0.9),
+          2
+        );
+      }
+      if (edge) {
+        this.addMesh(
+          edge.positions,
+          edge.indices,
+          surfaceMaterial(CONE_EDGE, 0.95),
+          3
+        );
+      }
+    }
+    if (!storm.track) return;
+    const center = linePositionsFromLonLat(
+      storm.track.coordinates,
+      this.radius * 1.006
+    );
+    const edge = ribbonFromCenterline(
+      center,
+      this.radius * 1.006,
+      TRACK_EDGE_HALF
+    );
+    const core = ribbonFromCenterline(
+      center,
+      this.radius * 1.008,
+      TRACK_CORE_HALF
+    );
+    if (edge) {
+      this.addMesh(
+        edge.positions,
+        edge.indices,
+        surfaceMaterial(TRACK_EDGE, 1),
+        4
+      );
+    }
+    if (core) {
+      this.addMesh(
+        core.positions,
+        core.indices,
+        surfaceMaterial(TRACK_CORE, 1, true),
+        5
+      );
     }
   }
 
   private rebuildMarkers(): void {
-    const positions: number[] = [];
+    this.markerLayer.replaceChildren();
+    this.markerEls.length = 0;
+    const dots: number[] = [];
     for (const storm of this.storms) {
-      const v = latLngToVector3(storm.lat, storm.lon, this.radius);
-      positions.push(v.x, v.y, v.z);
+      const el = document.createElement("div");
+      el.className = "cyclone-marker";
+      el.hidden = true;
+      const fill = stormMarkerColor(storm);
+      const icon = document.createElement("span");
+      icon.className = "cyclone-marker__icon";
+      icon.style.background = fill;
+      icon.style.color = stormGlyphInk(fill);
+      icon.innerHTML = HURRICANE_GLYPH;
+      const name = document.createElement("span");
+      name.className = "cyclone-marker__name";
+      name.textContent = storm.name;
+      el.append(icon, name);
+      this.markerLayer.append(el);
+      this.markerEls.push(el);
+      const track = storm.track?.coordinates;
+      const samples =
+        track && track.length > 0 ? track : [[storm.lon, storm.lat]];
+      for (const position of samples) {
+        const point = latLngToVector3(
+          position[1],
+          position[0],
+          this.radius * 1.01
+        );
+        dots.push(point.x, point.y, point.z);
+      }
     }
-    const geometry = new BufferGeometry();
-    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-    const marker = new Points(
-      geometry,
-      new PointsMaterial({
-        color: MARKER_COLOR,
-        size: 0.05,
-        sizeAttenuation: true,
-        map: discTexture(),
-        transparent: true,
-        depthWrite: false,
-      })
-    );
-    marker.renderOrder = 3;
-    this.marker = marker;
-    this.object.add(marker);
+    if (dots.length >= 3) {
+      const geometry = new BufferGeometry();
+      geometry.setAttribute("position", new Float32BufferAttribute(dots, 3));
+      const marker = new Points(
+        geometry,
+        new PointsMaterial({
+          color: 0xffffff,
+          size: 12,
+          sizeAttenuation: false,
+          map: trackDotTexture(),
+          transparent: true,
+          depthWrite: false,
+          depthTest: true,
+        })
+      );
+      marker.renderOrder = 6;
+      marker.frustumCulled = false;
+      this.object.add(marker);
+    }
     this.wirePointer();
   }
 
@@ -268,12 +392,12 @@ export class CyclonesOverlay implements MapOverlay {
     clientY: number,
     camera: PerspectiveCamera
   ): OverlaySelection | null {
-    if (!this.marker || this.storms.length === 0) return null;
+    if (this.storms.length === 0 || !this.object.visible) return null;
     const rect = this.host.canvas.getBoundingClientRect();
     const pointerX = clientX - rect.left;
     const pointerY = clientY - rect.top;
     this.projectMarkers(camera, rect.width, rect.height);
-    const index = pickNearest(this.screenPoints, pointerX, pointerY, 22);
+    const index = pickNearest(this.screenPoints, pointerX, pointerY, 36);
     if (index === null) return null;
     const storm = this.storms[index];
     if (!storm) return null;
@@ -297,8 +421,27 @@ export class CyclonesOverlay implements MapOverlay {
     if (this.emptyNote) {
       this.emptyNote.hidden = !this.object.visible || this.storms.length > 0;
     }
-    if (!this.object.visible || !this.marker) return;
-    void camera;
+    const show = this.object.visible && this.storms.length > 0;
+    this.markerLayer.hidden = !show;
+    this.syncConeLook();
+    if (!show) return;
+    this.placeMarkers(camera);
+  }
+
+  /**
+   * Night vision and the other grades crush a mid-tone tint, so the cone
+   * goes lighter and a little less transparent while one of those is on.
+   * Natural keeps a warm tint you can see the land through.
+   */
+  private syncConeLook(): void {
+    const look = document.documentElement.dataset.look ?? "natural";
+    const graded = look !== "natural";
+    for (const material of this.coneFills) {
+      material.color.setHex(graded ? 0xfff8e8 : CONE_FILL);
+      material.opacity = graded ? 0.74 : 0.58;
+      material.transparent = true;
+      material.needsUpdate = true;
+    }
   }
 
   private ensureEmptyNote(): void {
@@ -313,22 +456,38 @@ export class CyclonesOverlay implements MapOverlay {
     note.hidden = true;
   }
 
+  private placeMarkers(camera: PerspectiveCamera): void {
+    const rect = this.host.canvas.getBoundingClientRect();
+    const origin = this.markerLayer.getBoundingClientRect();
+    this.cameraDir.copy(camera.position).normalize();
+    for (let index = 0; index < this.storms.length; index += 1) {
+      const storm = this.storms[index]!;
+      const el = this.markerEls[index];
+      if (!el) continue;
+      const normal = latLngToVector3(storm.lat, storm.lon, 1);
+      const facing = normal.dot(this.cameraDir) > FRONT_FACING_DOT;
+      el.hidden = !facing;
+      if (!facing) continue;
+      this.scratch.copy(normal).project(camera);
+      const x =
+        rect.left - origin.left + (this.scratch.x * 0.5 + 0.5) * rect.width;
+      const y =
+        rect.top - origin.top + (-this.scratch.y * 0.5 + 0.5) * rect.height;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-18px, -50%)`;
+    }
+  }
+
   private projectMarkers(
     camera: PerspectiveCamera,
     width: number,
     height: number
   ): void {
-    const positions = this.marker!.geometry.getAttribute("position");
-    const count = positions.count;
-    if (this.screenPoints.length !== count) {
-      this.screenPoints = new Array(count);
+    if (this.screenPoints.length !== this.storms.length) {
+      this.screenPoints = new Array(this.storms.length);
     }
-    for (let index = 0; index < count; index += 1) {
-      this.scratch.set(
-        positions.getX(index),
-        positions.getY(index),
-        positions.getZ(index)
-      );
+    for (let index = 0; index < this.storms.length; index += 1) {
+      const storm = this.storms[index]!;
+      this.scratch.copy(latLngToVector3(storm.lat, storm.lon, this.radius));
       this.scratch.project(camera);
       const x = (this.scratch.x * 0.5 + 0.5) * width;
       const y = (-this.scratch.y * 0.5 + 0.5) * height;

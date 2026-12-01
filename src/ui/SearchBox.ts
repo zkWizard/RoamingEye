@@ -79,8 +79,10 @@ export class SearchBox {
           aria-autocomplete="list" aria-expanded="false"
           aria-controls="${LIST_ID}" />
       </label>
-      <div class="search__chips" hidden></div>
-      <ul class="search__results" id="${LIST_ID}" role="listbox"></ul>`;
+      <div class="search__popup">
+        <div class="search__chips" hidden></div>
+        <ul class="search__results" id="${LIST_ID}" role="listbox"></ul>
+      </div>`;
 
     this.input = container.querySelector(".search__input") as HTMLInputElement;
     this.chips = container.querySelector(".search__chips") as HTMLDivElement;
