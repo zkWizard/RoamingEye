@@ -1797,6 +1797,14 @@ function endFlight(): void {
   else if (poseIsTilted()) enforceCameraLimits();
 }
 
+/** Set when a command should circle the place its flight is heading for. */
+let orbitWhenFlightLands = false;
+/** True from the moment an orbit is asked for until the user stops it. */
+let orbitArmed = false;
+/** True while the orbit chunk is still loading, so a gap is not read as a stop. */
+let orbitPending = false;
+let orbitToken = 0;
+
 /** Fly the ground point. Pitch and heading ride along instead of snapping flat. */
 function flyToView(
   lat: number,
@@ -1804,12 +1812,21 @@ function flyToView(
   distance: number,
   duration?: number
 ): void {
+  const chainOrbit = orbitWhenFlightLands;
+  orbitWhenFlightLands = false;
   restoreNadirCamera();
   flyer.armGaze(gazePitch, gazeHeading);
-  flyer.flyTo(lat, lon, distance, duration, {
-    pitch: gazePitch,
-    heading: gazeHeading,
-  });
+  flyer.flyTo(
+    lat,
+    lon,
+    distance,
+    duration,
+    {
+      pitch: gazePitch,
+      heading: gazeHeading,
+    },
+    chainOrbit ? () => beginOrbit() : undefined
+  );
   if (!flyer.isFlying) {
     const landed = flyer.takeGaze();
     if (landed) {
@@ -1817,7 +1834,68 @@ function flyToView(
       gazeHeading = wrapHeading(landed.heading);
     }
     enforceCameraLimits();
+    flyer.takeDone()?.();
   }
+}
+
+function beginOrbit(): void {
+  if (reduceMotion) {
+    announcer.announce("The view stays still because reduced motion is on.");
+    return;
+  }
+  const token = ++orbitToken;
+  orbitArmed = true;
+  orbitPending = true;
+  void import("./scene/orbitHere")
+    .then(({ startOrbit }) => {
+      if (token !== orbitToken) return;
+      startOrbit({
+        flyer,
+        pose: () => ({
+          lat: nadirLat,
+          lon: nadirLon,
+          alt: nadirDistance,
+          pitch: gazePitch,
+          heading: gazeHeading,
+        }),
+        announce: (message) => announcer.announce(message),
+      });
+    })
+    .catch((err: unknown) => {
+      console.warn("RoamingEye: orbit failed to load", err);
+      if (token !== orbitToken) return;
+      orbitArmed = false;
+      announcer.announce("Orbit couldn't start. Try again.");
+    })
+    .finally(() => {
+      if (token === orbitToken) orbitPending = false;
+    });
+}
+
+function cancelOrbit(announceStop: boolean): void {
+  orbitToken += 1;
+  orbitArmed = false;
+  orbitPending = false;
+  orbitWhenFlightLands = false;
+  if (flyer.isFlying) endFlight();
+  if (announceStop) announcer.announce("Stopped circling.");
+}
+
+function toggleOrbit(): void {
+  if (orbitArmed) {
+    cancelOrbit(true);
+    return;
+  }
+  beginOrbit();
+}
+
+/** "orbit Everest": the flight that is about to start should circle on arrival. */
+function armOrbitAfterFlight(): void {
+  if (reduceMotion) {
+    announcer.announce("The view stays still because reduced motion is on.");
+    return;
+  }
+  orbitWhenFlightLands = true;
 }
 window.addEventListener("pointerdown", takeBackCamera, { capture: true });
 window.addEventListener("wheel", takeBackCamera, {
@@ -2006,6 +2084,8 @@ requestAnimationFrame(() => {
           gazeHeading = 0;
           commitTilt();
         },
+        onOrbit: () => toggleOrbit(),
+        isOrbiting: () => orbitArmed,
       });
     })
     .catch((err: unknown) => {
@@ -2254,6 +2334,8 @@ if (searchEl) {
             gazePitch = PITCH_3D_DEG;
             commitTilt();
           },
+          onOrbit: () => toggleOrbit(),
+          onArmOrbit: () => armOrbitAfterFlight(),
         }
       );
       focusSearch = () => mounted.focus();
@@ -4552,6 +4634,9 @@ const renderFrame = (): void => {
     endFlight(); // landed: re-assert the drawer's hold on the drag if armed
     scheduleHashSync();
   }
+  // A finished flight may start an orbit. Read it after the landing gaze is on.
+  flyer.takeDone()?.();
+  if (orbitArmed && !orbitPending && !flyer.isFlying) orbitArmed = false;
   wasFlying = flyer.isFlying;
   highlight.update(camera.position.length()); // keep the marker a constant size
   frameComparePins(camera);

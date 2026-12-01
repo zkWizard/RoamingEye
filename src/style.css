@@ -5787,6 +5787,11 @@ html.is-footage[data-theme="light"] .brand span {
     height: 44px;
   }
 
+  .tilt-dock__orbit {
+    min-height: 44px;
+    height: 44px;
+  }
+
   #app.mobile-compact-ui .probe {
     top: clamp(6.5rem, 18vh, 9.25rem);
     bottom: auto;
@@ -5835,6 +5840,35 @@ html.is-footage[data-theme="light"] .brand span {
 .tilt-dock__3d[aria-pressed="true"] {
   background: #1c6ae0;
   color: #fff;
+}
+
+.tilt-dock__orbit {
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(6, 10, 18, 0.82);
+  color: #e8eef7;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.tilt-dock__orbit[aria-pressed="true"] {
+  background: #1c6ae0;
+  color: #fff;
+}
+
+.tilt-dock__compass:focus-visible,
+.tilt-dock__3d:focus-visible,
+.tilt-dock__orbit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .look-row {
