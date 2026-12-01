@@ -1881,11 +1881,43 @@ html.is-footage[data-theme="light"] .brand span {
   color: var(--muted);
 }
 
+/* Command chips share the results panel. A chip row between the field and
+   the list used to land on the Draw region / Compare / Share view pill,
+   which sits in that gap. Inside the panel they keep the panel's
+   background and do not cover those buttons. */
+.search__popup {
+  display: none;
+  margin: 0.4rem 0 0;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  backdrop-filter: var(--material-blur);
+}
+
+.search.is-open .search__popup {
+  display: block;
+}
+
+/* On a wide window the actions pill sits in the gap under the field.
+   Drop the open popup below that pill so suggestion chips and result
+   rows do not cover Draw region, Compare, or Share view. On a phone
+   the pill is the More button beside the field, so the popup stays
+   tucked under the field. */
+@media (min-width: 541px) {
+  .search.is-open .search__popup {
+    margin-top: 4.25rem;
+  }
+}
+
 .search__chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin-top: 0.45rem;
+  padding: 0.5rem 0.5rem 0.15rem;
+}
+
+.search__chips[hidden] {
+  display: none;
 }
 
 .search__chip {
@@ -1897,6 +1929,7 @@ html.is-footage[data-theme="light"] .brand span {
   background: var(--panel-bg);
   color: var(--text);
   cursor: pointer;
+  max-width: 100%;
 }
 
 .search__chip:hover {
@@ -1904,16 +1937,25 @@ html.is-footage[data-theme="light"] .brand span {
   color: var(--accent);
 }
 
+.search__chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.search__popup:has(.search__chips:not([hidden])) .search__results {
+  border-top: 1px solid var(--control-border);
+  margin-top: 0.35rem;
+}
+
 .search__results {
   list-style: none;
-  margin: 0.4rem 0 0;
+  margin: 0;
   padding: 0.25rem;
   max-height: 50vh;
   overflow-y: auto;
-  background: var(--panel-bg-strong);
-  border: 1px solid var(--control-border);
-  border-radius: 12px;
-  backdrop-filter: var(--material-blur);
+  background: transparent;
+  border: none;
+  border-radius: 0;
   display: none;
 }
 
@@ -5293,6 +5335,64 @@ html.is-footage[data-theme="light"] .brand span {
 .radar-chip a {
   color: var(--muted);
   font-size: 0.72rem;
+}
+
+.cyclone-markers {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cyclone-markers[hidden] {
+  display: none;
+}
+
+.cyclone-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.cyclone-marker[hidden] {
+  display: none;
+}
+
+.cyclone-marker__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid #f7fbff;
+  box-shadow:
+    0 0 0 2px #14181f,
+    0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.cyclone-marker__icon svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.cyclone-marker__name {
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(8, 12, 18, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
 }
 
 .cyclones-empty {

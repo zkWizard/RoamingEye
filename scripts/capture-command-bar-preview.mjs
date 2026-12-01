@@ -17,10 +17,29 @@ async function snap(page, name) {
   mkdirSync(dirname(path), { recursive: true });
   await page.locator(".search__field").scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);
-  writeFileSync(
-    path,
-    await page.locator(".search").screenshot({ type: "png" })
-  );
+  // Include the actions pill so a chip sitting on Draw region / Compare /
+  // Share view is visible in the frame, not cropped out of it.
+  const clip = await page.evaluate(() => {
+    const rects = [".search", ".actions"]
+      .map((selector) =>
+        document.querySelector(selector)?.getBoundingClientRect()
+      )
+      .filter(Boolean);
+    const left = Math.min(...rects.map((rect) => rect.left));
+    const top = Math.min(...rects.map((rect) => rect.top));
+    const right = Math.max(...rects.map((rect) => rect.right));
+    const bottom = Math.max(...rects.map((rect) => rect.bottom));
+    const pad = 8;
+    const x = Math.max(0, left - pad);
+    const y = Math.max(0, top - pad);
+    return {
+      x,
+      y,
+      width: Math.min(window.innerWidth - x, right - left + pad * 2),
+      height: Math.min(window.innerHeight - y, bottom - top + pad * 2),
+    };
+  });
+  writeFileSync(path, await page.screenshot({ type: "png", clip }));
   console.log(`wrote ${path}`);
 }
 
@@ -58,5 +77,22 @@ await snap(page, emptyName);
 await input.fill("night");
 await page.waitForTimeout(200);
 await snap(page, typingName);
+
+if (process.env.COMMAND_BAR_PHASE === "after") {
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+  });
+  await phone.goto(URL, { waitUntil: "domcontentloaded" });
+  await settle(phone);
+  const phoneInput = phone.locator(".search__input");
+  await phoneInput.click();
+  await phone.waitForTimeout(400);
+  await snap(phone, "after-empty-phone.png");
+  await phoneInput.fill("night");
+  await phone.waitForTimeout(200);
+  await snap(phone, "after-typing-phone.png");
+  await phone.close();
+}
 
 await browser.close();
