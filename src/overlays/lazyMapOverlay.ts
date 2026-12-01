@@ -42,6 +42,10 @@ export function lazyMapOverlay(
     update(camera: PerspectiveCamera, viewportHeightPx: number): void {
       impl?.update?.(camera, viewportHeightPx);
     },
+    pick(x, y, camera, viewportWidth, viewportHeight) {
+      if (!object.visible) return null;
+      return impl?.pick?.(x, y, camera, viewportWidth, viewportHeight) ?? null;
+    },
     get hoverSource() {
       return impl?.hoverSource;
     },

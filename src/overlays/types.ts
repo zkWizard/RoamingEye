@@ -47,12 +47,13 @@ export interface MapOverlay {
     pitchDeg?: number
   ): void;
   /**
-   * Pointer pick. Implementations must not raycast every marker: a spatial
+   * Pointer pick. `x` and `y` are canvas-local pixels, with the canvas top
+   * left at 0, 0. Implementations must not raycast every marker: a spatial
    * hash or an id buffer, then a test of the few candidates near the cursor.
    */
   pick?(
-    clientX: number,
-    clientY: number,
+    x: number,
+    y: number,
     camera: PerspectiveCamera,
     viewportWidth: number,
     viewportHeight: number

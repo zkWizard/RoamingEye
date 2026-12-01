@@ -3,6 +3,11 @@ export interface EntityCardModel {
   fields: { label: string; value: string }[];
   note?: string;
   following: boolean;
+  /**
+   * Satellites can be followed. Quakes, volcanoes, and cities leave the
+   * button off. Omitted means the button stays, which is the satellite card.
+   */
+  followable?: boolean;
 }
 
 /**
@@ -68,6 +73,7 @@ export class EntityCard {
     }
     this.noteEl.hidden = !model.note;
     this.noteEl.textContent = model.note ?? "";
+    this.followBtn.hidden = model.followable === false;
     this.followBtn.setAttribute("aria-pressed", String(model.following));
     this.followBtn.textContent = model.following ? "Following" : "Follow";
   }

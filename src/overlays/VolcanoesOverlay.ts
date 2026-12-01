@@ -8,8 +8,10 @@ import {
   PointsMaterial,
   SRGBColorSpace,
   Texture,
+  type PerspectiveCamera,
 } from "three";
 import { latLngToVector3 } from "../lib/geo";
+import { volcanoCard } from "../lib/volcanoCard";
 import { fetchJson } from "../lib/net";
 import {
   parseVolcanoCatalog,
@@ -23,11 +25,13 @@ import {
   type Volcano,
 } from "../lib/volcanoes";
 import { ICONS } from "../ui/icons";
+import { pickMarkers } from "./markerPick";
 import {
   GLOBE_RADIUS,
   once,
   type HoverPointSource,
   type MapOverlay,
+  type OverlaySelection,
 } from "./types";
 
 /**
@@ -50,8 +54,10 @@ export class VolcanoesOverlay implements MapOverlay {
   readonly icon = ICONS.volcanoes;
   readonly object = new Group();
 
-  /** Set once loaded — lets the HoverInspector describe the marker under the cursor. */
+  /** Set once loaded. Lets the HoverInspector describe the marker under the cursor. */
   hoverSource: HoverPointSource | undefined;
+  private markers: Points | null = null;
+  private volcanoes: readonly Volcano[] = [];
   /** Source and parser coverage for the exact records rendered by this load. */
   catalogSnapshot: VolcanoCatalogSnapshot | undefined;
 
@@ -73,12 +79,45 @@ export class VolcanoesOverlay implements MapOverlay {
     const snapshot = parseVolcanoCatalog(await fetchJson<unknown>(this.url));
     this.catalogSnapshot = snapshot;
     const volcanoes = snapshot.records;
+    this.volcanoes = volcanoes;
     const points = this.buildPoints(volcanoes);
+    this.markers = points;
     this.object.add(points);
     this.hoverSource = {
       points,
       describe: (index) =>
         volcanoes[index] ? volcanoHoverLabel(volcanoes[index]) : undefined,
+    };
+  }
+
+  pick(
+    x: number,
+    y: number,
+    camera: PerspectiveCamera,
+    width: number,
+    height: number
+  ): OverlaySelection | null {
+    if (!this.object.visible || !this.markers) return null;
+    const hit = pickMarkers([this.markers], camera, x, y, width, height);
+    if (!hit) return null;
+    const volcano = this.volcanoes[hit.index];
+    if (!volcano) return null;
+    const card = volcanoCard(volcano);
+    const number = volcano.sourceRecord?.volcanoNumber;
+    return {
+      id:
+        number !== null && number !== undefined
+          ? `volcano:${number}`
+          : `volcano:${volcano.name}:${volcano.lat.toFixed(3)}`,
+      title: card.title,
+      lat: volcano.lat,
+      lon: volcano.lon,
+      x: hit.x,
+      y: hit.y,
+      z: hit.z,
+      screenDist: hit.screenDist,
+      fields: card.fields,
+      note: card.note,
     };
   }
 

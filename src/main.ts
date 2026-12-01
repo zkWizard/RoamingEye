@@ -91,6 +91,7 @@ import {
   EARTHQUAKE_HOVER_SOURCE_COUNT,
   EarthquakesOverlay,
 } from "./overlays/EarthquakesOverlay";
+import { installMarkerInspect, markerTapClaimed } from "./overlays/inspectTap";
 import {
   lazyBorders,
   lazyCities,
@@ -744,6 +745,15 @@ let chartedPlace: GeoResult | undefined;
 // Set once the probe section builds it. The globe's key handler lives at module
 // scope, above the drawer, and has to ask whether draw mode owns the arrows.
 let regionDrawer: RegionDrawer | undefined;
+// Tap a quake, volcano, or city for a plain-language card. The welcome
+// flow is ignored inside the installer. A hit skips the probe chart.
+installMarkerInspect({
+  canvas,
+  camera,
+  scene,
+  overlays: () => overlays,
+  quiet: () => regionDrawer?.active === true,
+});
 let compareControls: CompareControls | undefined;
 // The pinned month behind the divider, for surfaces that run before the
 // comparison controller is constructed (it needs the renderer and the globe
@@ -3671,6 +3681,7 @@ if (probeEl) {
     probeSuppressed = drawer?.active ?? false; // that gesture belongs to the drawer
   });
   canvas.addEventListener("pointerup", (e) => {
+    if (markerTapClaimed(e)) return;
     if (probeSuppressed) return;
     // A live card (active fires) already answered this tap.
     if (e.defaultPrevented) return;
