@@ -1805,6 +1805,13 @@ let orbitArmed = false;
 let orbitPending = false;
 let orbitToken = 0;
 
+/** The tilt dock lives in another chunk, so it hears circling through this. */
+function setOrbitArmed(next: boolean): void {
+  if (orbitArmed === next) return;
+  orbitArmed = next;
+  window.dispatchEvent(new Event("roamingeye-orbit"));
+}
+
 /** Fly the ground point. Pitch and heading ride along instead of snapping flat. */
 function flyToView(
   lat: number,
@@ -1844,7 +1851,7 @@ function beginOrbit(): void {
     return;
   }
   const token = ++orbitToken;
-  orbitArmed = true;
+  setOrbitArmed(true);
   orbitPending = true;
   void import("./scene/orbitHere")
     .then(({ startOrbit }) => {
@@ -1864,7 +1871,7 @@ function beginOrbit(): void {
     .catch((err: unknown) => {
       console.warn("RoamingEye: orbit failed to load", err);
       if (token !== orbitToken) return;
-      orbitArmed = false;
+      setOrbitArmed(false);
       announcer.announce("Orbit couldn't start. Try again.");
     })
     .finally(() => {
@@ -1874,7 +1881,7 @@ function beginOrbit(): void {
 
 function cancelOrbit(announceStop: boolean): void {
   orbitToken += 1;
-  orbitArmed = false;
+  setOrbitArmed(false);
   orbitPending = false;
   orbitWhenFlightLands = false;
   if (flyer.isFlying) endFlight();
@@ -4636,7 +4643,7 @@ const renderFrame = (): void => {
   }
   // A finished flight may start an orbit. Read it after the landing gaze is on.
   flyer.takeDone()?.();
-  if (orbitArmed && !orbitPending && !flyer.isFlying) orbitArmed = false;
+  if (orbitArmed && !orbitPending && !flyer.isFlying) setOrbitArmed(false);
   wasFlying = flyer.isFlying;
   highlight.update(camera.position.length()); // keep the marker a constant size
   frameComparePins(camera);

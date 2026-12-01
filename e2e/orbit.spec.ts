@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { chooseFromMoreMenu } from "./actions";
 import { awaitAppInteractive } from "./boot";
 
 /**
@@ -74,6 +75,15 @@ test("the command bar phrase orbit here starts the circle", async ({
   const start = await heading(page);
   const input = page.locator(".search__input");
   await input.fill("orbit here");
+  // Suggestions stay up until the typed phrase resolves. Enter takes the
+  // top row, so wait until that row is this command.
+  const row = page.getByRole("option", {
+    name: "Orbit here Slowly circle this place",
+  });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("option", { name: /Go to Everest/ })).toHaveCount(
+    0
+  );
   await input.press("Enter");
   await expect
     .poll(async () => turn(start, await heading(page)), { timeout: 8_000 })
@@ -84,22 +94,70 @@ test("the command bar phrase orbit here starts the circle", async ({
   );
 });
 
-test("the orbit button meets the phone tap size and still circles", async ({
+test("the command bar phrase orbit Everest flies there and circles", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(VIEW);
   await awaitAppInteractive(page);
-  const orbit = page.locator(".tilt-dock__orbit");
-  await expect(orbit).toBeVisible();
-  const box = await orbit.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  const input = page.locator(".search__input");
+  await input.fill("orbit Everest");
+  const row = page.getByRole("option", {
+    name: "Orbit Everest Fly there and circle it",
+  });
+  await expect(row).toBeVisible();
+  await input.press("Enter");
+  await expect(page.locator(".tilt-dock__orbit")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+    { timeout: 20_000 }
+  );
   const start = await heading(page);
-  await orbit.tap();
   await expect
     .poll(async () => turn(start, await heading(page)), { timeout: 8_000 })
     .toBeGreaterThan(4);
+});
+
+test("a clip keeps recording while the view circles", async ({ page }) => {
+  await page.goto(VIEW);
+  await awaitAppInteractive(page);
+  const orbit = page.locator(".tilt-dock__orbit");
+  await orbit.click();
+  const start = await heading(page);
+  await expect
+    .poll(async () => turn(start, await heading(page)), { timeout: 8_000 })
+    .toBeGreaterThan(4);
+  await chooseFromMoreMenu(page, "#clip-link");
+  await expect(page.locator("#timeline")).toHaveClass(/is-recording/);
+  const mid = await heading(page);
+  await expect
+    .poll(async () => turn(mid, await heading(page)), { timeout: 8_000 })
+    .toBeGreaterThan(4);
+  await expect(orbit).toHaveAttribute("aria-pressed", "true");
+  await page.locator("body").press("p");
+});
+
+test.describe("phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+
+  test("the orbit button meets the phone tap size and still circles", async ({
+    page,
+  }) => {
+    await page.goto(VIEW);
+    await awaitAppInteractive(page);
+    const orbit = page.locator(".tilt-dock__orbit");
+    await expect(orbit).toBeVisible();
+    const box = await orbit.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    const start = await heading(page);
+    await orbit.tap();
+    await expect
+      .poll(async () => turn(start, await heading(page)), { timeout: 8_000 })
+      .toBeGreaterThan(4);
+  });
 });
 
 test.describe("reduced motion", () => {
