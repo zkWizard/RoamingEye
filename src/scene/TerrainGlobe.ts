@@ -23,6 +23,7 @@ import {
   WGS84_EQUATORIAL_RADIUS_M,
 } from "../lib/cameraZoom";
 import {
+  isOsmBuilding,
   sharpenTerrainMaterial,
   sharpenTerrainObject,
 } from "./terrainTextureSharpen";
@@ -229,10 +230,9 @@ export class TerrainGlobe {
   setRealLightPatch(patch: (material: Material) => void): void {
     this.realLightPatch = patch;
     this.object.traverse((child) => {
-      if (child instanceof Mesh) {
-        sharpenTerrainMaterial(child.material, this.maxAnisotropy);
-        this.applyRealLight(child.material);
-      }
+      if (!(child instanceof Mesh) || isOsmBuilding(child)) return;
+      sharpenTerrainMaterial(child.material, this.maxAnisotropy);
+      this.applyRealLight(child.material);
     });
   }
 
@@ -443,7 +443,8 @@ export class TerrainGlobe {
               return typeof sampled === "number" && Number.isFinite(sampled)
                 ? sampled
                 : 0;
-            }
+            },
+            () => this.terrain.heightScale
           );
         })
         .catch((err: unknown) => {

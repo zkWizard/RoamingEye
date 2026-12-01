@@ -214,8 +214,8 @@ export function terrainErrorTarget(
   }
   const t = (metresPerPixel - 4) / (2500 - 4);
   let target = 1.25 + t * (8 - 1.25);
-  if (pitchDeg >= 5 && metresPerPixel < 18) {
-    target = Math.min(target, 1.2 + (metresPerPixel / 18) * 0.45);
+  if (pitchDeg >= 5 && metresPerPixel < 80) {
+    target = Math.min(target, 1.15);
   }
   return target;
 }
@@ -224,8 +224,8 @@ export function terrainErrorTarget(
 export const TERRAIN_HEIGHT_SCALE = 1;
 /** Vertical exaggeration while the view is pitched for readable relief. */
 export const TILT_TERRAIN_HEIGHT_SCALE = 1.75;
-/** Extra exaggeration at street-level oblique views (capped to limit imagery stretch). */
-export const TILT_TERRAIN_HEIGHT_SCALE_CLOSE = 2.25;
+/** Close oblique relief. Kept near true scale so steep imagery does not streak. */
+export const TILT_TERRAIN_HEIGHT_SCALE_CLOSE = 1.5;
 
 /**
  * Terrain vertical scale: true scale when level, zoom-dependent exaggeration when
@@ -238,20 +238,12 @@ export function terrainHeightScale(
   if (pitchDeg < 5) return TERRAIN_HEIGHT_SCALE;
   if (!(obliqueMetresPerPixel > 0)) return TILT_TERRAIN_HEIGHT_SCALE;
   if (obliqueMetresPerPixel >= 400) return TILT_TERRAIN_HEIGHT_SCALE;
-  let scale: number;
-  if (obliqueMetresPerPixel <= 8) {
-    scale = TILT_TERRAIN_HEIGHT_SCALE_CLOSE;
-  } else {
-    const t = (obliqueMetresPerPixel - 8) / (400 - 8);
-    scale =
-      TILT_TERRAIN_HEIGHT_SCALE_CLOSE +
-      t * (TILT_TERRAIN_HEIGHT_SCALE - TILT_TERRAIN_HEIGHT_SCALE_CLOSE);
-  }
-  if (obliqueMetresPerPixel < 48) {
-    const t = obliqueMetresPerPixel / 48;
-    scale = TILT_TERRAIN_HEIGHT_SCALE + t * (scale - TILT_TERRAIN_HEIGHT_SCALE);
-  }
-  return scale;
+  if (obliqueMetresPerPixel <= 12) return TILT_TERRAIN_HEIGHT_SCALE_CLOSE;
+  const t = (obliqueMetresPerPixel - 12) / (400 - 12);
+  return (
+    TILT_TERRAIN_HEIGHT_SCALE_CLOSE +
+    t * (TILT_TERRAIN_HEIGHT_SCALE - TILT_TERRAIN_HEIGHT_SCALE_CLOSE)
+  );
 }
 
 /**

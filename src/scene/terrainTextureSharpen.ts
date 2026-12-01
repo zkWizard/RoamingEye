@@ -7,6 +7,16 @@ import {
   type Texture,
 } from "three";
 
+/** Building meshes share the terrain group and must keep their own material. */
+export function isOsmBuilding(obj: Object3D): boolean {
+  let cur: Object3D | null = obj;
+  while (cur) {
+    if (cur.name === "osm-buildings") return true;
+    cur = cur.parent;
+  }
+  return false;
+}
+
 /**
  * Anisotropic filtering on streamed terrain tiles. Oblique views stretch
  * texels along the view axis; max anisotropy keeps the satellite base sharp.
@@ -37,7 +47,7 @@ export function sharpenTerrainObject(
   maxAnisotropy: number
 ): void {
   root.traverse((child) => {
-    if (!(child instanceof Mesh)) return;
+    if (!(child instanceof Mesh) || isOsmBuilding(child)) return;
     sharpenTerrainMaterial(child.material, maxAnisotropy);
   });
 }
@@ -47,7 +57,10 @@ function touchTexture(
   maxAnisotropy: number
 ): void {
   if (!texture) return;
-  texture.anisotropy = maxAnisotropy;
-  texture.minFilter = LinearMipmapLinearFilter;
+  const aniso = Math.max(1, maxAnisotropy);
+  texture.anisotropy = aniso;
   texture.magFilter = LinearFilter;
+  // Without anisotropy, mipmaps pick the steep-axis derivative and streak
+  // the slope. A GPU that cannot filter anisotropically stays on the base mip.
+  texture.minFilter = aniso > 1 ? LinearMipmapLinearFilter : LinearFilter;
 }

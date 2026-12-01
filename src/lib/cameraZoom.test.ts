@@ -171,9 +171,9 @@ describe("terrain error target", () => {
     expect(city).toBeLessThan(3);
   });
 
-  it("keeps pitched targets moderate under 18 mpp for crisp relief", () => {
-    expect(terrainErrorTarget(10, 55)).toBeGreaterThanOrEqual(1.2);
-    expect(terrainErrorTarget(10, 55)).toBeLessThanOrEqual(1.5);
+  it("keeps pitched targets sharp through a mountain close-up", () => {
+    expect(terrainErrorTarget(40, 55)).toBeLessThanOrEqual(1.15);
+    expect(terrainErrorTarget(40, 0)).toBeGreaterThan(1.15);
     expect(terrainErrorTarget(4, 55)).toBe(1);
   });
 });
@@ -183,12 +183,12 @@ describe("terrain height scale", () => {
     expect(terrainHeightScale(10, 0)).toBe(1);
   });
 
-  it("ramps exaggeration in at close oblique range", () => {
+  it("eases exaggeration down when the view is close enough to stretch imagery", () => {
     expect(terrainHeightScale(400, 55)).toBeCloseTo(1.75, 5);
-    expect(terrainHeightScale(8, 55)).toBeCloseTo(1.83, 2);
+    expect(terrainHeightScale(8, 55)).toBeCloseTo(1.5, 5);
     const mid = terrainHeightScale(80, 55);
-    expect(mid).toBeGreaterThan(1.75);
-    expect(mid).toBeLessThan(2.25);
+    expect(mid).toBeGreaterThan(1.5);
+    expect(mid).toBeLessThan(1.75);
   });
 });
 
