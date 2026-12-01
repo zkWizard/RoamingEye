@@ -42,7 +42,12 @@ import {
   type SharedPlace,
 } from "./lib/viewState";
 import type { LookId } from "./fx/looks";
-import { latLngToVector3, vector3ToLatLng, formatLatLng } from "./lib/geo";
+import {
+  latLngToVector3,
+  vector3ToLatLng,
+  formatLatLng,
+  geodeticLatitude,
+} from "./lib/geo";
 import { bboxOutline, lookupPlace, type GeoResult } from "./lib/geocoding";
 import {
   geometryBounds,
@@ -1301,35 +1306,6 @@ function aimLatLon(): { lat: number; lon: number } {
   return vector3ToLatLng(camera.position);
 }
 
-const viewCenterRaycaster = new Raycaster();
-const viewCenterNdc = new Vector2(0, 0);
-const viewCenterHit = new Vector3();
-
-/** Screen-centre ground hit — where pitched OSM tiles should align with the photo. */
-function viewCenterGroundLatLon(): { lat: number; lon: number } {
-  if (!poseIsTilted()) return vector3ToLatLng(camera.position);
-  viewCenterRaycaster.setFromCamera(viewCenterNdc, camera);
-  const terrainHit = terrainGlobe?.object
-    ? viewCenterRaycaster.intersectObject(terrainGlobe.object, true)[0]
-    : undefined;
-  if (terrainHit) return vector3ToLatLng(terrainHit.point);
-  const meshHit = viewCenterRaycaster.intersectObject(earth, false)[0];
-  const camLength = camera.position.length();
-  const resolved = resolveGroundPoint(
-    camLength,
-    vector3ToLatLng(camera.position).lat,
-    viewCenterRaycaster.ray.origin,
-    viewCenterRaycaster.ray.direction,
-    meshHit ? meshHit.point : null
-  );
-  if (!resolved) return aimLatLon();
-  const point =
-    camLength >= 1 && meshHit
-      ? meshHit.point
-      : viewCenterHit.set(resolved.x, resolved.y, resolved.z);
-  return vector3ToLatLng(point);
-}
-
 /** Put the nadir camera back so OrbitControls can orbit the ground point. */
 function restoreNadirCamera(): void {
   if (!poseIsTilted()) return;
@@ -1345,7 +1321,9 @@ let nadirDistance = camera.position.length();
     const { lat, lon, alt } = initialView.camera;
     nadirLat = lat;
     nadirLon = lon;
-    nadirDistance = ellipsoidRadiusUnits(lat) + alt;
+    // `alt` is geocentric distance minus 1, the same value the hash stores.
+    // Adding it to the ellipsoid radius puts the eye inside the ground.
+    nadirDistance = EARTH_RADIUS + alt;
   } else {
     const boot = vector3ToLatLng(camera.position);
     nadirLat = boot.lat;
@@ -1463,6 +1441,10 @@ function fitMobileGlobeInChrome(): void {
   syncRendererSize();
   const band = mobileGlobeChromeBand();
   if (!band) return;
+  syncMobileViewOffset();
+  // Phone boot frames the whole globe. A shared link or a pitched city
+  // view is already aimed; pulling it back out would land on the ocean.
+  if (poseIsTilted() || camera.position.length() < 2.2) return;
   const { width, height } = viewCssSize();
   const marginPx = 16;
   const boxW = Math.max(32, width - marginPx * 2);
@@ -2209,6 +2191,11 @@ if (searchEl) {
           },
           onTilt: () => {
             gazePitch = gazePitch >= 5 ? 0 : PITCH_3D_DEG;
+            commitTilt();
+          },
+          onTilt3d: () => {
+            if (gazePitch >= 5) return;
+            gazePitch = PITCH_3D_DEG;
             commitTilt();
           },
         }
@@ -4514,14 +4501,14 @@ const renderFrame = (): void => {
   // cover it. It stays in the scene: hover, probe, and region drawing
   // raycast it. HD tiles are sphere patches and would hide the relief, so
   // they step aside for the drape and return to whatever the toolbar asked.
-  const groundAim = viewCenterGroundLatLon();
+  const groundAim = aimLatLon();
   const scienceDraped =
     terrainGlobe?.update(
       compare.showing,
       !overlayState.has("hd"),
       zoomTarget,
       gazePitch,
-      groundAim.lat,
+      geodeticLatitude(groundAim.lat),
       groundAim.lon
     ) ?? false;
   earth.material.colorWrite = !scienceDraped;

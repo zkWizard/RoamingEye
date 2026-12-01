@@ -4,6 +4,8 @@ import {
   vector3ToLatLng,
   formatLatLng,
   greatCircleDistance,
+  globeLatitude,
+  geodeticLatitude,
 } from "./geo";
 
 describe("latLngToVector3", () => {
@@ -116,5 +118,24 @@ describe("greatCircleDistance", () => {
     const km = greatCircleDistance(51.5074, -0.1278, 40.7128, -74.006) / 1000;
     expect(km).toBeGreaterThan(5500);
     expect(km).toBeLessThan(5600);
+  });
+});
+
+describe("globeLatitude", () => {
+  it("matches the equator and the poles", () => {
+    expect(globeLatitude(0)).toBeCloseTo(0, 6);
+    expect(globeLatitude(90)).toBe(90);
+    expect(globeLatitude(-90)).toBe(-90);
+  });
+
+  it("shifts mid-latitudes toward the equator", () => {
+    const midtown = globeLatitude(40.758);
+    expect(midtown).toBeLessThan(40.758);
+    expect(midtown).toBeGreaterThan(40.5);
+  });
+
+  it("round-trips with geodetic latitude", () => {
+    expect(geodeticLatitude(globeLatitude(40.758))).toBeCloseTo(40.758, 4);
+    expect(geodeticLatitude(0)).toBeCloseTo(0, 6);
   });
 });
