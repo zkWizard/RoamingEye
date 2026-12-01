@@ -8,16 +8,21 @@ import {
   PointsMaterial,
   SRGBColorSpace,
   Texture,
+  type PerspectiveCamera,
 } from "three";
 import {
   GLOBE_RADIUS,
   once,
   type HoverPointSource,
   type MapOverlay,
+  type OverlaySelection,
 } from "./types";
+import { pickMarkers } from "./markerPick";
 import { ICONS } from "../ui/icons";
+import { earthquakeCard } from "../lib/earthquakeCard";
 import { latLngToVector3 } from "../lib/geo";
 import { fetchJson } from "../lib/net";
+import type { CityPoint } from "../lib/nearestCity";
 import {
   parseEarthquakeFeedSnapshot,
   depthClass,
@@ -70,6 +75,10 @@ export class EarthquakesOverlay implements MapOverlay {
     SIZE_BUCKETS.length
   );
   private feedSnapshot: EarthquakeFeedSnapshot | null = null;
+  private readonly markerClouds: { points: Points; quakes: Earthquake[] }[] =
+    [];
+  /** Major cities, for "how far" when the USGS place has no distance. */
+  private cities: CityPoint[] | null = null;
 
   constructor(
     private readonly url = USGS_FEED_URL,
@@ -90,14 +99,20 @@ export class EarthquakesOverlay implements MapOverlay {
   }
 
   private async load(): Promise<void> {
-    const [{ reportedDepthBasisNote }, { networkGeometryNote }] =
-      await Promise.all([
+    const citiesUrl = `${import.meta.env.BASE_URL}data/cities.json`;
+    const [depthMod, networkMod, citiesMod, feed, cityJson] = await Promise.all(
+      [
         import("../lib/seismicFixedDepth"),
         import("../lib/seismicNetworkGeometry"),
-      ]);
-    this.feedSnapshot = parseEarthquakeFeedSnapshot(
-      await fetchJson<unknown>(this.url)
+        import("../lib/cities"),
+        fetchJson<unknown>(this.url),
+        fetchJson<unknown>(citiesUrl).catch(() => null),
+      ]
     );
+    const { reportedDepthBasisNote } = depthMod;
+    const { networkGeometryNote } = networkMod;
+    this.cities = cityJson ? citiesMod.parseCityList(cityJson) : [];
+    this.feedSnapshot = parseEarthquakeFeedSnapshot(feed);
     const quakes = this.feedSnapshot.events;
 
     for (const [bucketIndex, bucket] of SIZE_BUCKETS.entries()) {
@@ -105,6 +120,7 @@ export class EarthquakesOverlay implements MapOverlay {
       if (inBucket.length === 0) continue;
       const points = this.buildPoints(inBucket, bucket.size);
       this.object.add(points);
+      this.markerClouds.push({ points, quakes: inBucket });
       this.hoverSources[bucketIndex] = {
         points,
         // Magnitude is drawn as marker size, so each bucket answers over its
@@ -130,6 +146,43 @@ export class EarthquakesOverlay implements MapOverlay {
         },
       };
     }
+  }
+
+  pick(
+    x: number,
+    y: number,
+    camera: PerspectiveCamera,
+    width: number,
+    height: number
+  ): OverlaySelection | null {
+    if (!this.object.visible || this.markerClouds.length === 0) return null;
+    const hit = pickMarkers(
+      this.markerClouds.map((cloud) => cloud.points),
+      camera,
+      x,
+      y,
+      width,
+      height
+    );
+    if (!hit) return null;
+    const quake = this.markerClouds[hit.cloud]?.quakes[hit.index];
+    if (!quake) return null;
+    const card = earthquakeCard(quake, Date.now(), this.cities);
+    const sourceId = quake.sourceRecord?.id;
+    return {
+      id: sourceId
+        ? `quake:${sourceId}`
+        : `quake:${quake.time}:${quake.lat.toFixed(3)}:${quake.lon.toFixed(3)}`,
+      title: card.title,
+      lat: quake.lat,
+      lon: quake.lon,
+      x: hit.x,
+      y: hit.y,
+      z: hit.z,
+      screenDist: hit.screenDist,
+      fields: card.fields,
+      note: card.note,
+    };
   }
 
   private buildPoints(quakes: Earthquake[], size: number): Points {

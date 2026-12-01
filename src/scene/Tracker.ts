@@ -9,6 +9,7 @@ import {
 } from "three";
 import { latLngToVector3 } from "../lib/geo";
 import { latLonAltToXYZ } from "../live/satellites/display";
+import { MARKER_INSPECT_IDS } from "../overlays/inspectTap";
 import type { MapOverlay, OverlaySelection } from "../overlays/types";
 import { EntityCard } from "../ui/EntityCard";
 
@@ -188,6 +189,8 @@ export class Tracker {
     let best: OverlaySelection | null = null;
     for (const overlay of this.host.overlays()) {
       if (!overlay.object.visible || !overlay.pick) continue;
+      // Quakes, volcanoes, and cities open the plain marker card.
+      if (MARKER_INSPECT_IDS.has(overlay.id)) continue;
       const hit = overlay.pick(x, y, this.host.camera, rect.width, rect.height);
       if (!hit) continue;
       if (!best || hit.screenDist < best.screenDist) best = hit;

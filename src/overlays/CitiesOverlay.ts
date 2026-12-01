@@ -10,6 +10,7 @@ import {
   Texture,
   Vector3,
 } from "three";
+import { cityCard } from "../lib/cityCard";
 import { latLngToVector3 } from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import {
@@ -18,13 +19,17 @@ import {
   labelOpacity,
   labelTiltBoost,
   LABEL_COUNT,
+  type City,
 } from "../lib/cities";
+import { formatLocalClock, offsetFromLongitude } from "../lib/zoneClock";
 import { ICONS } from "../ui/icons";
+import { pickMarkers } from "./markerPick";
 import {
   GLOBE_RADIUS,
   once,
   type HoverPointSource,
   type MapOverlay,
+  type OverlaySelection,
 } from "./types";
 
 /** A label must face the camera at least this much to show (hides the limb). */
@@ -48,8 +53,10 @@ export class CitiesOverlay implements MapOverlay {
   readonly icon = ICONS.cities;
   readonly object = new Group();
 
-  /** Set once loaded — lets the HoverInspector name the dot under the cursor. */
+  /** Set once loaded. Lets the HoverInspector name the dot under the cursor. */
   hoverSource: HoverPointSource | undefined;
+  private markers: Points | null = null;
+  private cities: readonly City[] = [];
 
   private labelLayer: HTMLDivElement | undefined;
   private labels: CityLabel[] = [];
@@ -102,6 +109,33 @@ export class CitiesOverlay implements MapOverlay {
     }
   }
 
+  pick(
+    x: number,
+    y: number,
+    camera: PerspectiveCamera,
+    width: number,
+    height: number
+  ): OverlaySelection | null {
+    if (!this.object.visible || !this.markers) return null;
+    const hit = pickMarkers([this.markers], camera, x, y, width, height);
+    if (!hit) return null;
+    const city = this.cities[hit.index];
+    if (!city) return null;
+    const clock = formatLocalClock(Date.now(), offsetFromLongitude(city.lon));
+    const card = cityCard(city, clock);
+    return {
+      id: `city:${city.name}:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}`,
+      title: card.title,
+      lat: city.lat,
+      lon: city.lon,
+      x: hit.x,
+      y: hit.y,
+      z: hit.z,
+      screenDist: hit.screenDist,
+      fields: card.fields,
+    };
+  }
+
   private async load(): Promise<void> {
     const cities = parseCityList(await fetchJson<unknown>(this.url));
 
@@ -122,6 +156,8 @@ export class CitiesOverlay implements MapOverlay {
       depthWrite: false,
     });
     const points = new Points(geometry, material);
+    this.markers = points;
+    this.cities = cities;
     this.object.add(points);
     this.hoverSource = {
       points,
