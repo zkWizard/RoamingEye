@@ -1,0 +1,272 @@
+import { describe, expect, it } from "vitest";
+import {
+  candidatesFromBundles,
+  cityUnderView,
+  distanceWords,
+  listNearHere,
+  nearHereRadiusFor,
+  nearHereRadiusKm,
+  openMeteoPlaceUrl,
+  parsePlaceWeather,
+  shouldOfferNearHere,
+  weatherPhrase,
+  type NearCandidate,
+} from "./nearHere";
+
+const tokyo: NearCandidate = {
+  id: "city:Tokyo:35.680:139.690",
+  kind: "city",
+  title: "Tokyo",
+  detail: "Japan",
+  lat: 35.68,
+  lon: 139.69,
+};
+
+describe("near here offer", () => {
+  it("stays out of the welcome flow even when a place is tapped", () => {
+    expect(
+      shouldOfferNearHere({ welcome: true, altitudeM: 20_000, tapped: true })
+    ).toBe(false);
+    expect(
+      shouldOfferNearHere({
+        welcome: true,
+        altitudeM: 2_000_000,
+        tapped: false,
+      })
+    ).toBe(false);
+  });
+
+  it("uses the view centre only once the camera has come in", () => {
+    expect(
+      shouldOfferNearHere({
+        welcome: false,
+        altitudeM: 8_000_000,
+        tapped: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldOfferNearHere({ welcome: false, altitudeM: 500_000, tapped: false })
+    ).toBe(true);
+    expect(
+      shouldOfferNearHere({
+        welcome: false,
+        altitudeM: 8_000_000,
+        tapped: true,
+      })
+    ).toBe(true);
+  });
+});
+
+describe("near here radius", () => {
+  it("stays between a city and a region", () => {
+    expect(nearHereRadiusKm(1_800)).toBe(80);
+    expect(nearHereRadiusKm(500_000)).toBeGreaterThan(80);
+    expect(nearHereRadiusKm(500_000)).toBeLessThan(800);
+    expect(nearHereRadiusKm(5_000_000)).toBe(800);
+  });
+
+  it("is null for the whole Earth until something is tapped", () => {
+    expect(nearHereRadiusFor(8_000_000, false)).toBeNull();
+    expect(nearHereRadiusFor(8_000_000, true)).toBe(400);
+    expect(nearHereRadiusFor(1_800, true)).toBe(80);
+  });
+});
+
+describe("distance words", () => {
+  it("speaks the distance without a coordinate", () => {
+    expect(distanceWords(0.2)).toBe("Right here");
+    expect(distanceWords(3)).toBe("3 km away");
+    expect(distanceWords(28)).toBe("Nearby, about 28 km");
+    expect(distanceWords(120)).toBe("In the area, about 120 km");
+    expect(distanceWords(450)).toBe("In the region, about 450 km");
+    expect(distanceWords(1200)).toBe("Farther off, about 1200 km");
+  });
+});
+
+describe("list near here", () => {
+  const focus = {
+    lat: 35.68,
+    lon: 139.69,
+    id: tokyo.id,
+    title: "Tokyo",
+    kind: "city" as const,
+  };
+
+  it("leaves out the place itself and anything past the radius", () => {
+    const items = listNearHere(focus, 200, [
+      tokyo,
+      {
+        ...tokyo,
+        id: "city:Yokohama:35.450:139.640",
+        title: "Yokohama",
+        lat: 35.45,
+        lon: 139.64,
+      },
+      {
+        id: "city:Sapporo:43.060:141.350",
+        kind: "city",
+        title: "Sapporo",
+        detail: "Japan",
+        lat: 43.06,
+        lon: 141.35,
+      },
+    ]);
+    expect(items.map((item) => item.title)).toEqual(["Yokohama"]);
+    expect(items[0]?.distanceWords).toMatch(/km/);
+  });
+
+  it("keeps a few of each kind and the closest first", () => {
+    const cities = Array.from({ length: 6 }, (_, index) => ({
+      id: `city:C${index}:35.000:139.000`,
+      kind: "city" as const,
+      title: `City ${index}`,
+      detail: "Japan",
+      lat: 35 + index * 0.2,
+      lon: 139,
+    }));
+    const quakes = Array.from({ length: 5 }, (_, index) => ({
+      id: `quake:${index}`,
+      kind: "quake" as const,
+      title: `Magnitude ${5 + index}`,
+      detail: "Past 30 days",
+      lat: 35.1 + index * 0.3,
+      lon: 139.1,
+    }));
+    const items = listNearHere({ lat: 35, lon: 139, title: "Here" }, 800, [
+      ...cities,
+      ...quakes,
+    ]);
+    expect(items.filter((item) => item.kind === "city")).toHaveLength(4);
+    expect(items.filter((item) => item.kind === "quake")).toHaveLength(3);
+    expect(items.length).toBeLessThanOrEqual(8);
+    const distances = items.map((item) => item.distanceKm);
+    expect([...distances].sort((a, b) => a - b)).toEqual(distances);
+  });
+
+  it("measures across the date line the short way", () => {
+    const items = listNearHere({ lat: 0, lon: 179.9, title: "Here" }, 100, [
+      {
+        id: "city:Line:0.000:-179.900",
+        kind: "city",
+        title: "Line",
+        detail: "City",
+        lat: 0,
+        lon: -179.9,
+      },
+    ]);
+    expect(items).toHaveLength(1);
+    expect(items[0]?.distanceKm).toBeLessThan(50);
+  });
+
+  it("keeps the named fire and drops the hot spot on top of it", () => {
+    const items = listNearHere({ lat: 34, lon: -118, title: "Here" }, 200, [
+      {
+        id: "fire-line:ca-1",
+        kind: "fire",
+        title: "Canyon fire",
+        detail: "Active fire",
+        lat: 34.2,
+        lon: -118.2,
+      },
+      {
+        id: "fire-hot:pixel",
+        kind: "fire",
+        title: "Hot spot",
+        detail: "Satellite heat",
+        lat: 34.21,
+        lon: -118.2,
+      },
+      {
+        id: "fire-hot:other",
+        kind: "fire",
+        title: "Hot spot",
+        detail: "Satellite heat",
+        lat: 34.8,
+        lon: -118.5,
+      },
+    ]);
+    expect(items.map((item) => item.id)).toEqual([
+      "fire-line:ca-1",
+      "fire-hot:other",
+    ]);
+  });
+});
+
+describe("city under the view", () => {
+  it("names a city the camera is sitting on", () => {
+    expect(cityUnderView(35.68, 139.69, [tokyo])?.title).toBe("Tokyo");
+    expect(cityUnderView(0, 0, [tokyo])).toBeNull();
+  });
+});
+
+describe("place weather", () => {
+  it("builds a keyless Open-Meteo URL", () => {
+    expect(openMeteoPlaceUrl(35.6812, 139.6917)).toBe(
+      "https://api.open-meteo.com/v1/forecast?latitude=35.681&longitude=139.692&current=temperature_2m,weather_code&timezone=auto"
+    );
+  });
+
+  it("reads temperature, sky, and the local offset", () => {
+    expect(
+      parsePlaceWeather({
+        utc_offset_seconds: 32400,
+        current: { temperature_2m: 18.4, weather_code: 2 },
+      })
+    ).toEqual({
+      temperatureC: 18.4,
+      code: 2,
+      offsetHours: 9,
+      phrase: "18°C, partly cloudy",
+    });
+    expect(weatherPhrase(3.2, 71)).toBe("3°C, light snow");
+    expect(parsePlaceWeather({ current: {} })).toBeNull();
+    expect(parsePlaceWeather(null)).toBeNull();
+  });
+});
+
+describe("bundles already loaded", () => {
+  it("keeps usable records and drops the rest", () => {
+    const rows = candidatesFromBundles([
+      {
+        quakes: [
+          {
+            lat: 35.4,
+            lon: 139.2,
+            magnitude: 5.24,
+            sourceRecord: { id: "us1000" },
+          },
+          { lat: 99, lon: 10, magnitude: 6 },
+        ],
+      },
+      {
+        volcanoes: [
+          { name: "Fuji", lat: 35.36, lon: 138.73, type: "Stratovolcano" },
+        ],
+        cities: [{ name: "Tokyo", lat: 35.68, lon: 139.69, country: "Japan" }],
+      },
+      {
+        storms: [
+          { id: "al09", name: "Lee", lat: 22, lon: -60, classification: "HU" },
+        ],
+        detections: [{ id: "h1", lat: 34, lon: -118 }],
+        perimeters: [
+          { id: "p1", name: "Canyon", lat: 34.2, lon: -118.1, acres: 1200 },
+        ],
+      },
+      null,
+      { quakes: "nope" },
+    ]);
+    expect(rows.map((row) => row.title)).toEqual([
+      "Magnitude 5.2",
+      "Fuji",
+      "Tokyo",
+      "Canyon",
+      "Hot spot",
+      "Lee",
+    ]);
+    expect(rows.find((row) => row.title === "Lee")?.detail).toBe("Hurricane");
+    expect(rows.find((row) => row.title === "Canyon")?.detail).toBe(
+      "1,200 acres"
+    );
+  });
+});
