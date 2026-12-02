@@ -79,6 +79,8 @@ export class GlobeTextureManager {
   private primeAbort: AbortController | undefined;
 
   private currentKey: string | undefined;
+  /** Key of the texture this manager last put on the globe. */
+  private shownKey: string | undefined;
   private sharpSeq = 0;
   private sharpTimer: ReturnType<typeof setTimeout> | undefined;
   /** A time-lapse is playing: previews only (see holdRefinement). */
@@ -125,7 +127,7 @@ export class GlobeTextureManager {
     const sharp = this.sharpCache.get(key);
     if (sharp) {
       this.touchSharp(key, sharp);
-      this.apply(sharp);
+      this.apply(sharp, key);
       this.discardPrime();
       this.cancelSharp();
       // A cached hit also makes any in-flight sharp download for a previous
@@ -140,7 +142,7 @@ export class GlobeTextureManager {
     const preview = this.previewCache.get(key);
     if (preview) {
       this.touchPreview(key, preview); // keep hot months at the LRU tail
-      this.apply(preview); // instant — this is what makes scrubbing real-time
+      this.apply(preview, key); // instant — this is what makes scrubbing real-time
       this.discardPrime();
       this.onLoadingChange?.(false);
       // Playing, each month is on screen for a fraction of a second; a
@@ -290,7 +292,7 @@ export class GlobeTextureManager {
         this.prep(texture, true);
         // Apply first so the previous small image is no longer the map and
         // discardPrime can free it.
-        this.apply(texture);
+        this.apply(texture, key);
         this.discardPrime();
         this.primeShown = texture;
         this.onDisplayed?.("prime");
@@ -363,7 +365,7 @@ export class GlobeTextureManager {
         this.prep(texture, false);
         this.touchSharp(key, texture);
         this.evictSharp();
-        this.apply(texture);
+        this.apply(texture, key);
         this.discardPrime();
         this.onDisplayed?.("sharp");
         this.onLoadingChange?.(false);
@@ -390,9 +392,11 @@ export class GlobeTextureManager {
         // doesn't trip the e2e "no console errors" smoke test.
         console.warn(`RoamingEye: failed to load imagery for ${key}`);
         this.onLoadingChange?.(false);
-        // The small image or a preview is already up. A failed upgrade is
-        // not a blank globe, and the retry button would only confuse it.
-        if (this.material.map) return;
+        // The small image or a preview for this same month is already up.
+        // A failed upgrade is not a blank globe, and the retry button would
+        // only confuse it. A picture left from an earlier layer or month
+        // belongs to a different key, so this miss is still reported.
+        if (this.material.map && this.shownKey === key) return;
         // Forget the failed key so a retry of the same month reloads
         // instead of hitting the top-of-show() dedupe.
         this.currentKey = undefined;
@@ -424,7 +428,7 @@ export class GlobeTextureManager {
         this.prep(texture, true);
         this.touchPreview(key, texture);
         this.evictPreviews();
-        this.apply(texture);
+        this.apply(texture, key);
         this.onLoadingChange?.(false);
       })
       .catch((err: unknown) => {
@@ -439,7 +443,7 @@ export class GlobeTextureManager {
       });
   }
 
-  private apply(texture: Texture): void {
+  private apply(texture: Texture, key: string): void {
     // Mipmaps are generated when a texture is actually shown, not when it is
     // prefetched. A minified monthly colormap (land temperature especially)
     // shimmers without them, and an unshown preview should not pay for a
@@ -450,6 +454,7 @@ export class GlobeTextureManager {
       texture.needsUpdate = true;
     }
     this.material.map = texture;
+    this.shownKey = key;
     this.material.color.set(0xffffff);
     this.material.needsUpdate = true;
   }
