@@ -353,6 +353,27 @@
               About this layer
             </button>
           </div>
+          <!-- Phone layout before the bundle arrives. Without this, the first
+               paint is the wide dock and the script then folds it, which is
+               the layout jump on a slow phone. -->
+          <script>
+            (function () {
+              var phone = window.matchMedia("(max-width: 540px)").matches;
+              var short = window.matchMedia("(max-height: 460px)").matches;
+              if (phone) {
+                document
+                  .getElementById("app")
+                  .classList.add("mobile-compact-ui");
+              }
+              if (phone || short) {
+                document
+                  .getElementById("controls")
+                  .classList.add("is-collapsed");
+                var fold = document.getElementById("hud-collapse");
+                if (fold) fold.setAttribute("aria-expanded", "false");
+              }
+            })();
+          </script>
         </div>
         <p class="attribution">
           <span class="attribution__brief"

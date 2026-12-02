@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { LAYERS } from "./timeline";
+import {
+  FIRST_GLOBE_HEIGHT,
+  FIRST_GLOBE_WIDTH,
+  firstGlobeUrl,
+  primeGlobeUrl,
+} from "./firstGlobe";
+
+describe("primeGlobeUrl", () => {
+  it("asks for the small transparent composite, not the settled 2048 image", () => {
+    const url = primeGlobeUrl(LAYERS.ndvi, { year: 2024, month: 8 });
+    const params = new URL(url).searchParams;
+    expect(params.get("WIDTH")).toBe(String(FIRST_GLOBE_WIDTH));
+    expect(params.get("HEIGHT")).toBe(String(FIRST_GLOBE_HEIGHT));
+    expect(params.get("FORMAT")).toBe("image/png");
+    expect(params.get("TRANSPARENT")).toBe("TRUE");
+    expect(params.get("LAYERS")).toBe(LAYERS.ndvi.wmsLayer);
+    expect(params.get("TIME")).toBe("2024-08-01");
+  });
+});
+
+describe("firstGlobeUrl", () => {
+  it("defaults to vegetation when nothing is shared or stored", () => {
+    const url = firstGlobeUrl("", null);
+    const params = new URL(url).searchParams;
+    expect(params.get("LAYERS")).toBe(LAYERS.ndvi.wmsLayer);
+    expect(params.get("WIDTH")).toBe("512");
+    expect(params.get("TIME")).toBe(
+      `${LAYERS.ndvi.latest?.year}-${String(LAYERS.ndvi.latest?.month).padStart(2, "0")}-01`
+    );
+  });
+
+  it("follows a shared layer and month", () => {
+    const url = firstGlobeUrl("#layer=lst&t=2020-01", null);
+    const params = new URL(url).searchParams;
+    expect(params.get("LAYERS")).toBe(LAYERS.lst.wmsLayer);
+    expect(params.get("TIME")).toBe("2020-01-01");
+  });
+
+  it("omits TIME for a static layer such as terrain", () => {
+    const url = firstGlobeUrl("#layer=terrain", null);
+    const params = new URL(url).searchParams;
+    expect(params.get("LAYERS")).toBe(LAYERS.terrain.wmsLayer);
+    expect(params.get("TIME")).toBeNull();
+  });
+
+  it("uses the stored session when the hash does not name a layer", () => {
+    const url = firstGlobeUrl(
+      "",
+      JSON.stringify({ layer: "snow", month: { year: 2019, month: 2 } })
+    );
+    const params = new URL(url).searchParams;
+    expect(params.get("LAYERS")).toBe(LAYERS.snow.wmsLayer);
+    expect(params.get("TIME")).toBe("2019-02-01");
+  });
+
+  it("lets the hash beat the stored session", () => {
+    const url = firstGlobeUrl(
+      "#layer=ndvi&t=2021-06",
+      JSON.stringify({ layer: "snow", month: { year: 2019, month: 2 } })
+    );
+    expect(new URL(url).searchParams.get("LAYERS")).toBe(LAYERS.ndvi.wmsLayer);
+    expect(new URL(url).searchParams.get("TIME")).toBe("2021-06-01");
+  });
+});

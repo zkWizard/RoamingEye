@@ -61,7 +61,7 @@ import {
   isOnline,
   OfflineError,
 } from "./lib/net";
-import { nextPixelRatio } from "./lib/perf";
+import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { ProbeSampler } from "./probe/ProbeSampler";
 import type { ProbePanel } from "./ui/ProbePanel";
 import type { SearchHandlers } from "./ui/mountSearch";
@@ -199,6 +199,8 @@ declare global {
     __RENDER_ACTIVE__?: boolean;
     /** GPU-resource counters for the soak e2e's leak canary. */
     __RENDERER_STATS__?: () => { textures: number; geometries: number };
+    /** "prime" until the settled composite replaces the small first image. */
+    __GLOBE_QUALITY__?: "prime" | "sharp";
   }
 }
 
@@ -212,10 +214,11 @@ const loaderEl = document.querySelector<HTMLElement>("#loader");
 const loaderSlowEl = document.querySelector<HTMLElement>("#loader-slow");
 
 // The boot curtain's orb: a dotted globe, searching, while the real one loads.
-// Every module script on the page is one entry chunk, so nothing here runs
-// until three.js has arrived too; the curtain shows "Loading Earth…" alone for
-// that moment and the orb fades in (style.css), rather than a CSS spinner
-// being swapped out from under the reader mid-boot.
+// This module waits on three.js, so the curtain shows "Loading Earth…" alone
+// until then and the orb fades in (style.css), rather than a CSS spinner
+// being swapped out from under the reader mid-boot. The first imagery request
+// is started earlier, by the head script from boot/globePreloadScript.ts, so
+// it overlaps that download.
 const bootOrb = new ThinkingOrb("searching", 64);
 document.querySelector("#loader-orb")?.append(bootOrb.canvas);
 bootOrb.start();
@@ -383,18 +386,25 @@ function setTerrainSampling(active: boolean): void {
   terrainGlobe?.setSampling(active);
 }
 
-void import("./scene/TerrainGlobe")
-  .then(({ TerrainGlobe: Terrain }) => {
-    terrainGlobe = new Terrain(camera, renderer, EARTH_RADIUS);
-    terrainGlobe.setSampling(terrainSampling);
-    scene.add(terrainGlobe.object);
-    if (terrainView) {
-      terrainGlobe.setScience(terrainView.layer, terrainView.ym);
-    }
-  })
-  .catch((err: unknown) => {
-    console.warn("RoamingEye: terrain globe failed to load", err);
-  });
+let terrainBootStarted = false;
+function startTerrain(): void {
+  if (terrainBootStarted) return;
+  terrainBootStarted = true;
+  // After the first image is on screen. Starting it with the curtain would
+  // spend the phone's bandwidth on elevation tiles before the globe appears.
+  void import("./scene/TerrainGlobe")
+    .then(({ TerrainGlobe: Terrain }) => {
+      terrainGlobe = new Terrain(camera, renderer, EARTH_RADIUS);
+      terrainGlobe.setSampling(terrainSampling);
+      scene.add(terrainGlobe.object);
+      if (terrainView) {
+        terrainGlobe.setScience(terrainView.layer, terrainView.ym);
+      }
+    })
+    .catch((err: unknown) => {
+      console.warn("RoamingEye: terrain globe failed to load", err);
+    });
+}
 
 // --- Map overlays (toolbar-toggleable) --------------------------------------
 // Tiled streaming (RFC-001, on by default): re-drapes the visible globe with
@@ -611,6 +621,9 @@ const textures = new GlobeTextureManager(
   {
     preview: { width: 1024, height: 512 }, // prefetched for every month → instant, crisp scrub
     sharp: { width: 2048, height: 1024 }, // loaded for the settled month (final refinement)
+    onDisplayed: (quality) => {
+      window.__GLOBE_QUALITY__ = quality;
+    },
     onLoadingChange: (loading) => {
       imageryReady = !loading;
       // A later month that does arrive clears a chip left by one that did
@@ -966,31 +979,39 @@ if (layerEl) {
 }
 
 refreshGlobe(); // kick off the initial month
-resetPrefetch(); // warm the preview cache for instant scrubbing
-
-// --- Timeline freshness -------------------------------------------------------
-// NASA publishes a new month of composites every few weeks; probe GIBS once at
-// boot and grow the timeline to the newest published month, so the deployed
-// site stays current without a code bump (see lib/freshness.ts).
-void refreshDataLatest().then((grew) => {
-  if (!grew) return;
-  // Freshness pins each product family separately — rebuild only if the
-  // *current* layer's own record actually grew (a compiled-`latest`
-  // reanalysis layer, or a lagging family, is unaffected).
-  const fresh = monthRangeForLayer(LAYERS[currentLayer]);
-  if (ymEqual(fresh[fresh.length - 1], months[months.length - 1])) return;
-  const selected = months[currentIndex];
-  const wasAtEnd = currentIndex === months.length - 1;
-  months = fresh;
-  // Follow the newest month if the user was already on it (the default view);
-  // otherwise stay on whatever month they had selected.
-  currentIndex = wasAtEnd
-    ? months.length - 1
-    : nearestMonthIndex(months, selected);
-  buildTimeline();
-  refreshGlobe();
-  resetPrefetch();
-  scheduleHashSync();
+// Preview warming, the freshness probe, and the terrain mesh wait until that
+// first image is up. They share the connection the curtain is waiting on.
+// NASA publishes a new month every few weeks; the probe grows the timeline
+// to that month so the deployed site stays current (see lib/freshness.ts).
+afterFirstLoad.push(() => {
+  startTerrain();
+  void refreshDataLatest()
+    .then((grew) => {
+      if (!grew) {
+        resetPrefetch();
+        return;
+      }
+      // Each product family is pinned on its own. Rebuild only when the
+      // current layer's record actually grew.
+      const fresh = monthRangeForLayer(LAYERS[currentLayer]);
+      if (ymEqual(fresh[fresh.length - 1], months[months.length - 1])) {
+        resetPrefetch();
+        return;
+      }
+      const selected = months[currentIndex];
+      const wasAtEnd = currentIndex === months.length - 1;
+      months = fresh;
+      // Follow the newest month if the user was already on it (the default
+      // view); otherwise stay on whatever month they had selected.
+      currentIndex = wasAtEnd
+        ? months.length - 1
+        : nearestMonthIndex(months, selected);
+      buildTimeline();
+      refreshGlobe();
+      resetPrefetch();
+      scheduleHashSync();
+    })
+    .catch(() => resetPrefetch());
 });
 
 // --- Provenance & export ------------------------------------------------------
@@ -5003,7 +5024,33 @@ canvas.addEventListener("webglcontextrestored", () => {
 const MAX_PIXEL_RATIO = Math.min(window.devicePixelRatio, 2);
 let fpsWindowStart = performance.now();
 let fpsFrames = 0;
+let lastFrameAt = performance.now();
+let quickStepAt = 0;
+const recentFrameMs: number[] = [];
 function adaptResolution(now: number): void {
+  const frameMs = now - lastFrameAt;
+  lastFrameAt = now;
+  // Ignore a hidden-tab gap. That is not the GPU.
+  if (frameMs > 0 && frameMs < 500) {
+    recentFrameMs.push(frameMs);
+    if (recentFrameMs.length > 12) recentFrameMs.shift();
+  }
+  // One early step, then the 2 s window owns the rest. Stepping on every
+  // short hitch walks the ratio to the floor during boot and never climbs
+  // back, because a recovered 30 fps sits inside the hold band.
+  const quick =
+    now - quickStepAt < 2000
+      ? renderer.getPixelRatio()
+      : nextPixelRatioForFrames(renderer.getPixelRatio(), recentFrameMs);
+  if (quick !== renderer.getPixelRatio()) {
+    quickStepAt = now;
+    recentFrameMs.length = 0;
+    renderer.setPixelRatio(quick);
+    syncRendererSize();
+    fpsWindowStart = now;
+    fpsFrames = 0;
+    return;
+  }
   fpsFrames++;
   const elapsed = now - fpsWindowStart;
   if (elapsed < 2000) return;
@@ -5245,9 +5292,12 @@ document.addEventListener("visibilitychange", () => {
     window.__RENDER_ACTIVE__ = false;
   } else {
     timer.reset();
-    // Restart the FPS window too — the hidden gap must not read as low FPS.
+    // Restart the FPS window too. The hidden gap must not read as low FPS.
     fpsWindowStart = performance.now();
     fpsFrames = 0;
+    lastFrameAt = fpsWindowStart;
+    quickStepAt = 0;
+    recentFrameMs.length = 0;
     renderer.setAnimationLoop(renderFrame);
     window.__RENDER_ACTIVE__ = true;
   }

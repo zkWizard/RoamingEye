@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { nextPixelRatio, LOW_FPS, HIGH_FPS, MIN_PIXEL_RATIO } from "./perf";
+import {
+  nextPixelRatio,
+  nextPixelRatioForFrames,
+  LOW_FPS,
+  HIGH_FPS,
+  MIN_PIXEL_RATIO,
+} from "./perf";
 
 describe("nextPixelRatio", () => {
   it("steps down under sustained low FPS", () => {
@@ -23,5 +29,23 @@ describe("nextPixelRatio", () => {
     for (const fps of [LOW_FPS, 40, HIGH_FPS]) {
       expect(nextPixelRatio(1.6, fps)).toBe(1.6);
     }
+  });
+});
+
+describe("nextPixelRatioForFrames", () => {
+  const slow = Array.from({ length: 12 }, () => 50);
+  const fine = Array.from({ length: 12 }, () => 30);
+
+  it("steps down when the recent frames are slower than 25 fps", () => {
+    expect(nextPixelRatioForFrames(2, slow)).toBe(1.6);
+    expect(nextPixelRatioForFrames(0.8, slow)).toBe(MIN_PIXEL_RATIO);
+  });
+
+  it("holds when the median is already inside the steady band", () => {
+    expect(nextPixelRatioForFrames(1.28, fine)).toBe(1.28);
+  });
+
+  it("ignores a window too short to trust", () => {
+    expect(nextPixelRatioForFrames(2, [80, 80, 80])).toBe(2);
   });
 });

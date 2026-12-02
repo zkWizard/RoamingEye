@@ -14,6 +14,8 @@ export interface FetchOptions {
   backoffMs?: number;
   /** Caller's abort signal — cancels retries immediately. */
   signal?: AbortSignal;
+  /** Browser fetch priority. The first globe image uses "high". */
+  priority?: RequestPriority;
 }
 
 /** Exponential backoff for a given attempt (pure — unit-tested). */
@@ -212,7 +214,8 @@ const delay = (ms: number): Promise<void> =>
 async function fetchWithTimeout(
   url: string,
   timeoutMs: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  priority?: RequestPriority
 ): Promise<Response> {
   const controller = new AbortController();
   const abort = (): void => controller.abort();
@@ -226,7 +229,10 @@ async function fetchWithTimeout(
   // reported as (408 Request Timeout), so the two can never drift apart.
   const timer = setTimeout(() => controller.abort(408), timeoutMs);
   try {
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(url, {
+      signal: controller.signal,
+      ...(priority ? { priority } : {}),
+    });
     if (!res.ok) {
       throw new HttpError(
         url,
@@ -261,13 +267,19 @@ export async function fetchWithRetry(
   url: string,
   options: FetchOptions = {}
 ): Promise<Response> {
-  const { retries = 2, timeoutMs = 15000, backoffMs = 400, signal } = options;
+  const {
+    retries = 2,
+    timeoutMs = 15000,
+    backoffMs = 400,
+    signal,
+    priority,
+  } = options;
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     // Checked per attempt: connectivity can drop between backoff waits.
     if (!isOnline()) throw new OfflineError(url);
     try {
-      return await fetchWithTimeout(url, timeoutMs, signal);
+      return await fetchWithTimeout(url, timeoutMs, signal, priority);
     } catch (err) {
       lastError = err;
       if (signal?.aborted || isAbortError(err)) throw err;
