@@ -11,8 +11,16 @@ import {
   Vector3,
 } from "three";
 import { cityCard } from "../lib/cityCard";
-import { metresAboveEllipsoid, obliqueMetresPerPixel } from "../lib/cameraZoom";
-import { geodeticLatLngToVector3, vector3ToLatLng } from "../lib/geo";
+import {
+  ellipsoidRadiusUnits,
+  metresAboveEllipsoid,
+  nadirMetresPerPixel,
+} from "../lib/cameraZoom";
+import {
+  geodeticLatLngToVector3,
+  globeLatitude,
+  vector3ToLatLng,
+} from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import {
   parseCityList,
@@ -36,6 +44,15 @@ import {
 
 /** A label must face the camera at least this much to show (hides the limb). */
 const FRONT_FACING_DOT = 0.25;
+/**
+ * Metres-scale lift above the ellipsoid photograph, in globe radii.
+ * About 130 m: under the 250 m camera floor, so a street view does not
+ * look up at the name, and enough that the dot is not coplanar with the
+ * mesh. The orbital photo uses the constructor radius instead (1.004),
+ * which clears the science sphere. A 25 km float on the close photograph
+ * draws the city a few hundred pixels above the ground.
+ */
+const TERRAIN_LIFT = 0.00002;
 
 interface CityLabel {
   el: HTMLSpanElement;
@@ -64,6 +81,8 @@ export class CitiesOverlay implements MapOverlay {
   private labels: CityLabel[] = [];
   private readonly projected = new Vector3();
   private readonly cameraDir = new Vector3();
+  /** Which photograph the dots are pinned to. The orbital sphere until told. */
+  private anchor: "sphere" | "terrain" = "sphere";
 
   constructor(
     // BASE_URL-aware so the fetch works when the site is hosted on a subpath.
@@ -88,8 +107,13 @@ export class CitiesOverlay implements MapOverlay {
   update(
     camera: PerspectiveCamera,
     viewportHeightPx: number,
-    pitchDeg = 0
+    pitchDeg = 0,
+    anchor: "sphere" | "terrain" = this.anchor
   ): void {
+    if (anchor !== this.anchor) {
+      this.anchor = anchor;
+      this.reposition();
+    }
     const layer = this.labelLayer;
     if (!layer) return;
     const eye = vector3ToLatLng(camera.position);
@@ -97,11 +121,14 @@ export class CitiesOverlay implements MapOverlay {
       1,
       metresAboveEllipsoid(camera.position.length(), eye.lat)
     );
-    const metresPerPixel = obliqueMetresPerPixel(
+    // Overhead resolution, not the tilted one. A 60 degree tilt halves the
+    // oblique figure and would hide the city name at 170 km, which is still
+    // a city overview. Street scale is what should hand the name off, and
+    // the tilt boost below keeps it readable once the view pitches.
+    const metresPerPixel = nadirMetresPerPixel(
       altitude,
       viewportHeightPx,
-      camera.fov,
-      pitchDeg
+      camera.fov
     );
     const opacity = this.object.visible
       ? labelOpacity(camera.position.length()) *
@@ -177,6 +204,10 @@ export class CitiesOverlay implements MapOverlay {
       map: makeDotTexture(),
       transparent: true,
       depthWrite: false,
+      // Draw just in front of the photograph so a coplanar dot does not flicker.
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
     const points = new Points(geometry, material);
     this.markers = points;
@@ -221,9 +252,35 @@ export class CitiesOverlay implements MapOverlay {
    * geodetic for cards, distances, local time, hover text, and selection.
    * Placement goes through the shared helper so it cannot drift from the
    * other flat layers.
+   *
+   * The radius follows the photograph. From orbit that is the science sphere.
+   * Up close the photograph is the scaled ellipsoid, and a dot left on the
+   * sphere sits hundreds of pixels above the city.
    */
   private place(lat: number, lon: number): Vector3 {
-    return geodeticLatLngToVector3(lat, lon, this.radius);
+    const radius =
+      this.anchor === "terrain"
+        ? ellipsoidRadiusUnits(globeLatitude(lat)) + TERRAIN_LIFT
+        : this.radius;
+    return geodeticLatLngToVector3(lat, lon, radius);
+  }
+
+  /** Move dots and names onto the current photograph. */
+  private reposition(): void {
+    if (!this.markers) return;
+    const attr = this.markers.geometry.getAttribute("position");
+    this.cities.forEach((city, index) => {
+      const v = this.place(city.lat, city.lon);
+      attr.setXYZ(index, v.x, v.y, v.z);
+    });
+    attr.needsUpdate = true;
+    for (let i = 0; i < this.labels.length; i++) {
+      const city = this.cities[i];
+      const label = this.labels[i];
+      if (!city || !label) continue;
+      label.position.copy(this.place(city.lat, city.lon));
+      label.normal.copy(label.position).normalize();
+    }
   }
 }
 

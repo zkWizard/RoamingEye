@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PerspectiveCamera, Vector3, type Points } from "three";
-import { globeLatitude, latLngToVector3, vector3ToLatLng } from "../lib/geo";
+import { ellipsoidRadiusUnits } from "../lib/cameraZoom";
+import { poseVectors } from "../lib/cameraPose";
+import {
+  geodeticLatLngToVector3,
+  globeLatitude,
+  latLngToVector3,
+  vector3ToLatLng,
+} from "../lib/geo";
 import { GLOBE_RADIUS } from "./types";
 import { CitiesOverlay } from "./CitiesOverlay";
 
 const TOKYO = { name: "Tokyo", lat: 35.687, lon: 139.7495 };
+const LONDON = { name: "London", lat: 51.5074, lon: -0.1278 };
 
 interface StubNode {
   textContent: string;
@@ -13,14 +21,14 @@ interface StubNode {
   appendChild(child: StubNode): StubNode;
 }
 
-function cityUrl(): string {
+function cityUrl(city = TOKYO, country = "Japan"): string {
   return (
     "data:application/json," +
     encodeURIComponent(
       JSON.stringify([
         {
-          ...TOKYO,
-          country: "Japan",
+          ...city,
+          country,
           pop: 35676000,
           capital: true,
         },
@@ -167,5 +175,66 @@ describe("CitiesOverlay placement", () => {
 
     expect(overlay.hoverSource?.describe(0)).toBe("Tokyo · Japan");
     expect(overlay.nearbyBundle().cities[0]?.lat).toBe(TOKYO.lat);
+  });
+
+  it("sits the tilted fly-view dot on the ellipsoid, not hundreds of pixels above it", async () => {
+    const body = stubDom();
+    const overlay = new CitiesOverlay(cityUrl(LONDON, "United Kingdom"));
+    overlay.object.visible = true;
+    await overlay.ensureLoaded();
+
+    const globe = globeLatitude(LONDON.lat);
+    const surface = ellipsoidRadiusUnits(globe);
+    const { eye, target } = poseVectors(
+      {
+        lat: globe,
+        lon: LONDON.lon,
+        distance: surface + 0.027,
+        pitch: 60,
+        heading: 0,
+      },
+      surface
+    );
+    const camera = new PerspectiveCamera(45, 1, 0.01, 100);
+    camera.position.copy(eye);
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const onPhoto = geodeticLatLngToVector3(LONDON.lat, LONDON.lon, surface);
+    const photoPx = project(camera, onPhoto, 800);
+
+    const dot = (): Vector3 => {
+      const points = overlay.object.children[0] as Points;
+      const attr = points.geometry.getAttribute("position");
+      return new Vector3(attr.getX(0), attr.getY(0), attr.getZ(0));
+    };
+
+    overlay.update(camera, 800, 60, "sphere");
+    const floated = dot();
+    expect(floated.length()).toBeCloseTo(GLOBE_RADIUS * 1.004, 4);
+    expect(
+      Math.hypot(
+        project(camera, floated, 800).x - photoPx.x,
+        project(camera, floated, 800).y - photoPx.y
+      )
+    ).toBeGreaterThan(200);
+
+    overlay.update(camera, 800, 60, "terrain");
+    const pinned = dot();
+    expect(Math.abs(pinned.length() - surface)).toBeLessThan(0.001);
+    const pinnedPx = project(camera, pinned, 800);
+    expect(
+      Math.hypot(pinnedPx.x - photoPx.x, pinnedPx.y - photoPx.y)
+    ).toBeLessThan(8);
+
+    const span = body.children[0]?.children.find(
+      (node) => node.textContent === "London"
+    ) as (StubNode & { hidden: boolean }) | undefined;
+    expect(span?.hidden).toBe(false);
+    const drawn = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(
+      span?.style.transform ?? ""
+    );
+    expect(drawn).not.toBeNull();
+    expect(Math.abs(Number(drawn?.[2]) - photoPx.y)).toBeLessThan(8);
   });
 });
