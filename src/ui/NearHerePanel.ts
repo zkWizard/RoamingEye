@@ -1,4 +1,4 @@
-import { PanelFocus } from "./panelFocus";
+import { PanelFocus, visitorHasActed } from "./panelFocus";
 
 export interface NearHereRow {
   id: string;
@@ -132,7 +132,7 @@ export class NearHerePanel {
     this.emptyEl.hidden = !model.empty;
     this.emptyEl.textContent = model.empty ?? "";
     this.place();
-    if (opening) this.focus.enter();
+    if (opening) this.focus.enter({ takeFocus: visitorHasActed() });
   }
 
   setWeather(weather: string, localTime?: string): void {
