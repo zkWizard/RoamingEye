@@ -774,12 +774,15 @@ html.is-footage[data-theme="light"] .brand span {
  * the keyboard-stop walk rather than a standing one. A control that is usually
  * hidden is still a keyboard stop when it appears, and that is exactly when the
  * reader is recovering from an error and least able to lose the cursor.
+ *
+ * The open button on a view card is not in this list. The card clips overflow,
+ * so an outside ring would be cut off. That button draws an inset ring next
+ * to `.view-card__open` instead.
  */
 .toolbar__item:focus-visible,
 .toolbar__handle:focus-visible,
 .toolbar__fold summary:focus-visible,
 .toolbar__story:focus-visible,
-.view-card__open:focus-visible,
 .view-card__action:focus-visible,
 .intro__skip:focus-visible,
 .intro__example:focus-visible,
@@ -2302,6 +2305,19 @@ a:focus-visible {
   background: transparent;
   border: 0;
   cursor: pointer;
+}
+
+/* The shared focus ring sits 3px outside this button. The card clips
+   overflow, so the left, top and right of that ring are cut off and only
+   a thin line shows under the description. On the selected card that line
+   blends into the accent border. Draw the same 2px stroke inside the
+   button instead, a few pixels clear of the card edge, and round the top
+   corners with the card (12px radius, 1px border) so the stroke follows
+   the curve. Keyboard focus only. An outline does not move the card. */
+.view-card__open:focus-visible {
+  border-radius: 11px 11px 0 0;
+  outline: 2px solid var(--accent);
+  outline-offset: -5px;
 }
 
 /* The gradient lives on the box, not the img. A failed <img> paints the
