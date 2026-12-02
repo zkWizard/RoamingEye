@@ -97,10 +97,29 @@ export function countryLabelOpacity(distance: number): number {
   return (distance - 1.85) / (2.3 - 1.85);
 }
 
-/** Ocean names, only while a hemisphere is in view. */
+/**
+ * A name fainter than this is a smudge on the coast. The sprite stays off
+ * until the fade is strong enough to read, so a resting view is either
+ * clear or has no name.
+ */
+export const READABLE_LABEL_OPACITY = 0.6;
+
+/**
+ * Ocean names, only while a hemisphere is in view.
+ *
+ * A search for a country stops near distance 2.8, and the tour frames top
+ * out at 3.15. Both sit below this fade, so a resting country view has no
+ * ocean name. The fade up to the boot view (distance 3.2) is short.
+ */
 export function oceanLabelOpacity(distance: number): number {
-  if (distance < 2.7 || distance > 5.2) return 0;
-  if (distance >= 3.2 && distance <= 4.6) return 0.9;
-  if (distance < 3.2) return ((distance - 2.7) / 0.5) * 0.9;
-  return ((5.2 - distance) / 0.6) * 0.9;
+  const nearOff = 3.15;
+  const nearFull = 3.2;
+  const farFull = 4.6;
+  const farOff = 5.2;
+  if (distance <= nearOff || distance >= farOff) return 0;
+  if (distance >= nearFull && distance <= farFull) return 0.9;
+  if (distance < nearFull) {
+    return ((distance - nearOff) / (nearFull - nearOff)) * 0.9;
+  }
+  return ((farOff - distance) / (farOff - farFull)) * 0.9;
 }

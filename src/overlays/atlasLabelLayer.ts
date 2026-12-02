@@ -8,6 +8,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
+import { READABLE_LABEL_OPACITY } from "../lib/atlasBorders";
 import { geodeticLatLngToVector3 } from "../lib/geo";
 import {
   globeDiskPx,
@@ -123,7 +124,8 @@ export class AtlasLabelLayer {
       const entry = this.painted[i];
       if (!entry) continue;
       const fade = entry.place.kind === "ocean" ? oceanOpacity : countryOpacity;
-      const show = on[i] === true && fade > 0.05;
+      // Below the readable floor the letters are a ghost on the coast.
+      const show = on[i] === true && fade >= READABLE_LABEL_OPACITY;
       entry.sprite.visible = show;
       if (!show) continue;
       const material = entry.sprite.material;
