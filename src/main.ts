@@ -5399,7 +5399,12 @@ const renderFrame = (): void => {
   flyer.takeDone()?.();
   if (orbitArmed && !orbitPending && !flyer.isFlying) setOrbitArmed(false);
   wasFlying = flyer.isFlying;
-  highlight.update(camera.position.length()); // keep the marker a constant size
+  highlight.update(
+    camera.position.length(),
+    renderer.domElement.clientHeight || window.innerHeight,
+    camera.fov,
+    camera.position
+  );
   frameComparePins(camera);
   // City dots follow the photograph on screen. Inside the science sphere,
   // or once that sphere has stopped drawing, the photograph is the ellipsoid.

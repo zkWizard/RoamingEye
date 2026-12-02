@@ -24,6 +24,7 @@ import {
   type EruptionClass,
   type Volcano,
 } from "../lib/volcanoes";
+import { MARKER_CSS_PX } from "../scene/markerScale";
 import { ICONS } from "../ui/icons";
 import { pickMarkers } from "./markerPick";
 import {
@@ -141,9 +142,11 @@ export class VolcanoesOverlay implements MapOverlay {
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
 
     const material = new PointsMaterial({
-      size: 0.024,
+      // CSS pixels, same target as a searched place. Attenuation on kept a
+      // fixed world size, so a city zoom drew each volcano as a huge disc.
+      size: MARKER_CSS_PX,
       vertexColors: true,
-      sizeAttenuation: true,
+      sizeAttenuation: false,
       map: makeTriangleTexture(),
       transparent: true,
       depthWrite: false,

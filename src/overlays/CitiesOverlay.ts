@@ -32,6 +32,7 @@ import {
   type City,
 } from "../lib/cities";
 import { formatLocalClock, offsetFromLongitude } from "../lib/zoneClock";
+import { MARKER_CSS_PX } from "../scene/markerScale";
 import { ICONS } from "../ui/icons";
 import { pickMarkers } from "./markerPick";
 import {
@@ -199,8 +200,10 @@ export class CitiesOverlay implements MapOverlay {
     geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
     const material = new PointsMaterial({
       color: 0x9fe8ff,
-      size: 0.022,
-      sizeAttenuation: true,
+      // CSS pixels. Attenuation on would grow this with zoom, the same way
+      // the search pin used to, and three.js already accounts for pixel ratio.
+      size: MARKER_CSS_PX,
+      sizeAttenuation: false,
       map: makeDotTexture(),
       transparent: true,
       depthWrite: false,
