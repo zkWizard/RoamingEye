@@ -2,6 +2,7 @@ import type { Group, PerspectiveCamera, WebGLRenderer } from "three";
 import { vector3ToLatLng } from "../../lib/geo";
 import type { MapOverlay } from "../../overlays/types";
 import { cssRamp, SPEED_STOPS, TEMP_STOPS } from "./ramp";
+import { assessDataDelay, windCardDelayCopy } from "../../lib/dataDelay";
 import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { formatWindReadout } from "./readout";
 import { loadWindField } from "./loader";
@@ -24,10 +25,29 @@ export async function mountWindOverlay(
   host.append(hud.root);
   let showTemperature = false;
   let lastReadout = "";
-  let lastAgeAt = 0;
   let radar: {
     update(camera: PerspectiveCamera, active: boolean): void;
+    notice: DataDelayNotice;
+    observedAt(now?: number): number | null;
+    visible(): boolean;
   } | null = null;
+
+  const paintDelay = (now: number, shown: boolean): void => {
+    const wind = assessDataDelay(
+      { feed: "wind", updatedAt: field.header.time },
+      now
+    );
+    const radarState =
+      shown && radar?.visible()
+        ? assessDataDelay(
+            { feed: "radar", updatedAt: radar.observedAt(now) },
+            now
+          )
+        : null;
+    const copy = windCardDelayCopy(wind, radarState);
+    hud.notice.showLine(shown ? copy.windText : "", shown && copy.windDelayed);
+    radar?.notice.showLine(copy.radarText, copy.radarDelayed);
+  };
   void import("../radar/mount").then(
     ({ mountRadar }) => {
       radar = mountRadar(root, hud.extra);
@@ -56,25 +76,8 @@ export async function mountWindOverlay(
       hud.root.hidden = !root.visible;
       simulation.update(performance.now(), active, camera.position.length());
       radar?.update(camera, active);
+      paintDelay(Date.now(), active);
       if (!active) return;
-      const now = Date.now();
-      if (active) {
-        if (now - lastAgeAt > 30_000) {
-          lastAgeAt = now;
-          hud.notice.render(
-            { feed: "wind", updatedAt: field.header.time },
-            true,
-            now
-          );
-        }
-      } else if (lastAgeAt !== 0) {
-        lastAgeAt = 0;
-        hud.notice.render(
-          { feed: "wind", updatedAt: field.header.time },
-          false,
-          now
-        );
-      }
       const aim = vector3ToLatLng(camera.position);
       const sample = sampleWind(field, aim.lat, aim.lon);
       const text = sample

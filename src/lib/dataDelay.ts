@@ -104,3 +104,45 @@ export function assessDataDelay(
     ageLabel: delayed ? text : `Updated ${relativeAgePhrase(ageMs)}`,
   };
 }
+
+export interface WindCardDelayCopy {
+  windText: string;
+  windDelayed: boolean;
+  radarText: string;
+  radarDelayed: boolean;
+}
+
+/**
+ * Copy for the wind card, on a phone and on a desktop.
+ * One sentence when both feeds are late by the same rounded age.
+ * Two named sentences when the ages differ, so the lines are not twins.
+ * Radar stays quiet when it is on time or not on the card yet.
+ */
+export function windCardDelayCopy(
+  wind: DataDelayState,
+  radar: DataDelayState | null
+): WindCardDelayCopy {
+  const windAlone = wind.delayed ? wind.text : wind.ageLabel;
+  if (!radar?.delayed) {
+    return {
+      windText: windAlone,
+      windDelayed: wind.delayed,
+      radarText: "",
+      radarDelayed: false,
+    };
+  }
+  if (wind.delayed && wind.relative === radar.relative) {
+    return {
+      windText: `Wind and radar delayed, ${wind.relative}`,
+      windDelayed: true,
+      radarText: "",
+      radarDelayed: false,
+    };
+  }
+  return {
+    windText: wind.delayed ? `Wind delayed, ${wind.relative}` : wind.ageLabel,
+    windDelayed: wind.delayed,
+    radarText: `Radar delayed, ${radar.relative}`,
+    radarDelayed: true,
+  };
+}
