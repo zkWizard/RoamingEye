@@ -11,9 +11,11 @@ import {
   PointsMaterial,
   SphereGeometry,
 } from "three";
+import { ellipsoidRadiusUnits } from "../lib/cameraZoom";
 import { latLngToVector3 } from "../lib/geo";
 import { geometryToRings, type GeoGeometry } from "../lib/geojson";
 import { GLOBE_RADIUS } from "../overlays/types";
+import { MARKER_CSS_PX, pinPlacement } from "./markerScale";
 
 export interface HighlightTarget {
   lat: number;
@@ -30,6 +32,8 @@ export class LocationHighlight {
   readonly object = new Group();
   private current: Group | undefined;
   private marker: Mesh | undefined;
+  private lat = 0;
+  private lon = 0;
 
   show(target: HighlightTarget): void {
     this.clear();
@@ -56,6 +60,8 @@ export class LocationHighlight {
       points.renderOrder = 10;
       group.add(line, points);
     } else {
+      this.lat = target.lat;
+      this.lon = target.lon;
       this.marker = this.makeMarker(target.lat, target.lon);
       group.add(this.marker);
     }
@@ -72,22 +78,61 @@ export class LocationHighlight {
   }
 
   /**
-   * Keep the marker a roughly constant on-screen size at any zoom. Scaling by
-   * height above the surface (distance − globe radius), not distance to centre,
-   * so it shrinks correctly as you get right down to the surface.
+   * Hold the pin at {@link MARKER_CSS_PX} CSS pixels. The old scale used
+   * height above radius 1 with a floor of 0.0006, so a city frame (camera
+   * only ~0.027 above that radius, pin out at 1.013) drew an ~87 px disc
+   * and the disc grew as the camera came closer.
    */
-  update(cameraDistance: number): void {
-    const aboveSurface = Math.max(0, cameraDistance - GLOBE_RADIUS);
-    this.marker?.scale.setScalar(Math.max(0.0006, aboveSurface * 0.0045));
+  update(
+    cameraDistance: number,
+    viewportHeightPx: number,
+    fovDeg: number,
+    cameraPosition?: { x: number; y: number; z: number }
+  ): void {
+    const marker = this.marker;
+    if (!marker) return;
+    // Outside the unit sphere the science shell is the surface in front of
+    // the camera, and a pin left on the terrain sits behind it and vanishes
+    // as soon as that shell is drawn. Inside the shell (street level) it is
+    // behind the camera, so the pin sits on the terrain instead.
+    const surface =
+      cameraDistance > GLOBE_RADIUS
+        ? GLOBE_RADIUS
+        : ellipsoidRadiusUnits(this.lat);
+    const placed = pinPlacement(
+      cameraDistance,
+      surface,
+      MARKER_CSS_PX,
+      viewportHeightPx,
+      fovDeg
+    );
+    marker.position.copy(latLngToVector3(this.lat, this.lon, placed.center));
+    marker.scale.setScalar(placed.radius);
+    if (cameraPosition) {
+      const dot =
+        marker.position.x * cameraPosition.x +
+        marker.position.y * cameraPosition.y +
+        marker.position.z * cameraPosition.z;
+      // In front of the camera when the outward normal points toward it.
+      marker.visible = dot > marker.position.lengthSq();
+    }
   }
 
   private makeMarker(lat: number, lon: number): Mesh {
     const marker = new Mesh(
       new SphereGeometry(1, 16, 16), // unit sphere; sized via update()
-      new MeshBasicMaterial({ color: 0xffd166 })
+      new MeshBasicMaterial({
+        color: 0xffd166,
+        depthWrite: false,
+        // Drawn after the globe and only while the place faces the camera,
+        // so a close zoom cannot bury the dot in the shell and a spin cannot
+        // show it through the far side.
+        depthTest: false,
+      })
     );
-    marker.position.copy(latLngToVector3(lat, lon, GLOBE_RADIUS * 1.013));
-    marker.scale.setScalar(0.009);
+    marker.renderOrder = 10;
+    marker.position.copy(latLngToVector3(lat, lon, GLOBE_RADIUS * 1.004));
+    marker.scale.setScalar(1e-5);
     return marker;
   }
 }

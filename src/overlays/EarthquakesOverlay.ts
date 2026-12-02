@@ -50,9 +50,11 @@ const DEPTH_COLORS = Object.fromEntries(
 ) as Record<DepthClass, Color>;
 
 /**
- * Magnitude buckets → point size (unit-sphere scene units), largest first.
+ * Magnitude buckets → point diameter in CSS pixels, largest first.
  * Shared with the legend key (lib/earthquakes.ts) exactly as the depth colors
  * are, so the sizes on the globe and the sizes in the key stay one definition.
+ * Drawn with size attenuation off: a world-unit size grew as the camera
+ * approached the ground, and these numbers are pixels, not scene units.
  */
 const SIZE_BUCKETS = MAGNITUDE_SIZE_BUCKETS;
 
@@ -128,10 +130,9 @@ export class EarthquakesOverlay implements MapOverlay {
       this.markerClouds.push({ points, quakes: inBucket });
       this.hoverSources[bucketIndex] = {
         points,
-        // Magnitude is drawn as marker size, so each bucket answers over its
-        // own radius. Without this the largest events — the ones the size
-        // channel exists to make prominent — are the hardest to name.
-        hitRadius: bucket.size / 2,
+        // Size is a CSS-pixel diameter, not a world radius. The shared hover
+        // threshold stays in world units; using size/2 here would make every
+        // quake a planet-sized hit target.
         describe: (pointIndex) => {
           const quake = inBucket[pointIndex];
           if (!quake) return undefined;
@@ -207,7 +208,7 @@ export class EarthquakesOverlay implements MapOverlay {
     const material = new PointsMaterial({
       size,
       vertexColors: true,
-      sizeAttenuation: true,
+      sizeAttenuation: false,
       map: makeRingTexture(),
       transparent: true,
       depthWrite: false,
