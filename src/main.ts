@@ -4856,18 +4856,64 @@ if (storiesEl) {
     },
   };
   let loadingCard: Promise<StoryCard | undefined> | undefined;
+  const storyStatusEl = storiesEl.querySelector<HTMLElement>("#stories-status");
+  const storyStatusText = storyStatusEl?.querySelector<HTMLElement>(
+    ".stories__status-text"
+  );
+  const storyStatusRetry = storyStatusEl?.querySelector<HTMLButtonElement>(
+    "#stories-status-retry"
+  );
+  let storyStatusTimer: ReturnType<typeof setTimeout> | undefined;
+  let storyStatusRetryAction: (() => void) | undefined;
+  const hideStoryStatus = (): void => {
+    clearTimeout(storyStatusTimer);
+    if (storyStatusEl) storyStatusEl.hidden = true;
+  };
+  const showStoryStatus = (
+    kind: "loading" | "error",
+    retry?: () => void
+  ): void => {
+    if (!storyStatusEl || !storyStatusText || !storyStatusRetry) return;
+    clearTimeout(storyStatusTimer);
+    storyStatusText.textContent =
+      kind === "loading"
+        ? "Loading story…"
+        : "Couldn't load the story. Check your connection and try again.";
+    storyStatusRetry.hidden = kind !== "error";
+    storyStatusRetryAction = retry;
+    storyStatusEl.hidden = false;
+  };
+  storyStatusRetry?.addEventListener("click", () => {
+    const retry = storyStatusRetryAction;
+    hideStoryStatus();
+    retry?.();
+  });
   const withCard = (use: (card: StoryCard) => void): void => {
+    hideStoryStatus();
+    // The card is its own chunk. A fast load should not flash a panel, but a
+    // slow one must not leave the corner blank.
+    if (!storyCard) {
+      storyStatusTimer = setTimeout(() => showStoryStatus("loading"), 200);
+    }
     loadingCard ??= import("./ui/StoryCard").then(
-      ({ StoryCard: Card }) => (storyCard = new Card(storiesEl, handlers)),
+      ({ StoryCard: Card }) => {
+        hideStoryStatus();
+        return (storyCard = new Card(storiesEl, handlers));
+      },
       () => {
         loadingCard = undefined; // the next ask tries again
+        showStoryStatus("error", () => withCard(use));
         errorToast.show(
           "Couldn't load the stories. Check the connection and try again."
         );
         return undefined;
       }
     );
-    void loadingCard.then((card) => card && use(card));
+    void loadingCard.then((card) => {
+      if (!card) return;
+      hideStoryStatus();
+      use(card);
+    });
   };
 
   playStory = (id) => {
