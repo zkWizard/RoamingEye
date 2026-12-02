@@ -4,6 +4,7 @@ import {
   assessDataDelay,
   parseLayerUpdatedAt,
   relativeAgePhrase,
+  windCardDelayCopy,
   type DataFeedId,
 } from "./dataDelay";
 
@@ -122,5 +123,66 @@ describe("relative age wording", () => {
     expect(assessDataDelay({ feed: "fires", updatedAt }, NOW).delayed).toBe(
       false
     );
+  });
+});
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+
+describe("wind card delay copy", () => {
+  function at(feed: DataFeedId, ageMs: number) {
+    return assessDataDelay({ feed, updatedAt: NOW - ageMs }, NOW);
+  }
+
+  it("uses one line when both ages round to the same words", () => {
+    const copy = windCardDelayCopy(
+      at("wind", 3 * DAY_MS + 2 * HOUR_MS),
+      at("radar", 3 * DAY_MS + 20 * HOUR_MS)
+    );
+    expect(copy).toEqual({
+      windText: "Wind and radar delayed, last updated 3 days ago",
+      windDelayed: true,
+      radarText: "",
+      radarDelayed: false,
+    });
+  });
+
+  it("names each feed when the ages do not match", () => {
+    const copy = windCardDelayCopy(
+      at("wind", 4 * DAY_MS),
+      at("radar", 3 * DAY_MS)
+    );
+    expect(copy.windText).toBe("Wind delayed, last updated 4 days ago");
+    expect(copy.windDelayed).toBe(true);
+    expect(copy.radarText).toBe("Radar delayed, last updated 3 days ago");
+    expect(copy.radarDelayed).toBe(true);
+  });
+
+  it("keeps the plain wind sentence when radar is on time", () => {
+    const copy = windCardDelayCopy(
+      at("wind", 3 * DAY_MS),
+      at("radar", 10 * 60_000)
+    );
+    expect(copy.windText).toBe("Data delayed, last updated 3 days ago");
+    expect(copy.windDelayed).toBe(true);
+    expect(copy.radarText).toBe("");
+    expect(copy.radarDelayed).toBe(false);
+  });
+
+  it("names radar alone when the wind field is still fresh", () => {
+    const copy = windCardDelayCopy(
+      at("wind", HOUR_MS),
+      at("radar", 2 * HOUR_MS)
+    );
+    expect(copy.windText).toBe("Updated 1 hour ago");
+    expect(copy.windDelayed).toBe(false);
+    expect(copy.radarText).toBe("Radar delayed, last updated 2 hours ago");
+    expect(copy.radarDelayed).toBe(true);
+  });
+
+  it("leaves radar off the card until that feed is present", () => {
+    const copy = windCardDelayCopy(at("wind", 3 * DAY_MS), null);
+    expect(copy.windText).toBe("Data delayed, last updated 3 days ago");
+    expect(copy.radarText).toBe("");
   });
 });

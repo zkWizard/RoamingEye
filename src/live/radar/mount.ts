@@ -12,6 +12,9 @@ export function mountRadar(
   slot: HTMLElement
 ): {
   update(camera: PerspectiveCamera, active: boolean): void;
+  notice: DataDelayNotice;
+  observedAt(now?: number): number | null;
+  visible(): boolean;
 } {
   const drape = new RadarDrape();
   parent.add(drape.object);
@@ -42,6 +45,7 @@ export function mountRadar(
   legend.append(light, bar, heavy);
   chip.append(toggle, legend, credit);
   const notice = new DataDelayNotice({ variant: "inline" });
+  notice.root.dataset.feed = "radar";
   slot.append(chip, notice.root);
 
   toggle.addEventListener("click", () => {
@@ -58,14 +62,16 @@ export function mountRadar(
   });
 
   return {
+    notice,
+    observedAt(now) {
+      return drape.observedAtMs(now);
+    },
+    visible() {
+      return !failed && !chip.hidden;
+    },
     update(camera, active) {
       chip.hidden = failed || !active;
       drape.update(camera, active);
-      const shown = active && !failed;
-      notice.render(
-        { feed: "radar", updatedAt: shown ? drape.observedAtMs() : null },
-        shown
-      );
     },
   };
 }
