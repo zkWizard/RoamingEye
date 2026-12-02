@@ -5,6 +5,7 @@ import {
   countryLabelOpacity,
   countryLineOpacity,
   oceanLabelOpacity,
+  READABLE_LABEL_OPACITY,
   STATE_DETAIL_FADE,
   stateLineOpacity,
   stateMeshOpacity,
@@ -75,10 +76,25 @@ describe("atlas line fade", () => {
     expect(handoff.coarse + handoff.detail).toBeCloseTo(strength);
   });
 
-  it("names countries on those shots and oceans only on the wider one", () => {
+  it("names countries on those shots and oceans only on a hemisphere", () => {
     expect(countryLabelOpacity(2.5)).toBe(1);
     expect(countryLabelOpacity(3.15)).toBe(1);
+    // A country search stops near 2.8. Tour frames top out at 3.15.
     expect(oceanLabelOpacity(2.5)).toBe(0);
-    expect(oceanLabelOpacity(3.4)).toBeGreaterThan(0.5);
+    expect(oceanLabelOpacity(2.8)).toBe(0);
+    expect(oceanLabelOpacity(3.15)).toBe(0);
+    // Boot view and the wide Atlantic shot are fully named.
+    expect(oceanLabelOpacity(3.2)).toBe(0.9);
+    expect(oceanLabelOpacity(3.4)).toBe(0.9);
+    expect(oceanLabelOpacity(3.5)).toBe(0.9);
+    const wide = oceanLabelOpacity(3.5) * countryLineOpacity(3.5);
+    expect(wide).toBeGreaterThanOrEqual(READABLE_LABEL_OPACITY);
+  });
+
+  it("fades ocean names across a short band, not a long ramp", () => {
+    const mid = oceanLabelOpacity(3.17);
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(READABLE_LABEL_OPACITY);
+    expect(oceanLabelOpacity(3.2) - mid).toBeGreaterThan(0.4);
   });
 });
