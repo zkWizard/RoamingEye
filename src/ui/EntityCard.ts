@@ -1,3 +1,5 @@
+import { PanelFocus } from "./panelFocus";
+
 export interface EntityCardModel {
   title: string;
   fields: { label: string; value: string }[];
@@ -18,6 +20,7 @@ export class EntityCard {
   readonly root: HTMLElement;
   onFollow: (() => void) | null = null;
   onClose: (() => void) | null = null;
+  private readonly focus: PanelFocus;
   private readonly titleEl: HTMLElement;
   private readonly fieldsEl: HTMLElement;
   private readonly noteEl: HTMLElement;
@@ -38,7 +41,7 @@ export class EntityCard {
     close.className = "entity-card__close";
     close.setAttribute("aria-label", "Close");
     close.textContent = "Close";
-    close.addEventListener("click", () => this.onClose?.());
+    close.addEventListener("click", () => this.dismiss());
     head.append(this.titleEl, close);
 
     this.fieldsEl = document.createElement("dl");
@@ -55,9 +58,17 @@ export class EntityCard {
     root.append(head, this.fieldsEl, this.noteEl, this.followBtn);
     parent.append(root);
     this.root = root;
+    this.focus = new PanelFocus(root, () => this.dismiss());
+  }
+
+  /** Close button and Escape. The host clears the selection. */
+  private dismiss(): void {
+    this.onClose?.();
+    if (!this.root.hidden) this.hide();
   }
 
   show(model: EntityCardModel): void {
+    const opening = this.root.hidden;
     this.root.hidden = false;
     this.root.dataset.following = String(model.following);
     this.titleEl.textContent = model.title;
@@ -76,6 +87,7 @@ export class EntityCard {
     this.followBtn.hidden = model.followable === false;
     this.followBtn.setAttribute("aria-pressed", String(model.following));
     this.followBtn.textContent = model.following ? "Following" : "Follow";
+    if (opening) this.focus.enter();
   }
 
   setNote(note: string): void {
@@ -84,6 +96,8 @@ export class EntityCard {
   }
 
   hide(): void {
+    if (this.root.hidden) return;
+    this.focus.leave();
     this.root.hidden = true;
     delete this.root.dataset.following;
   }

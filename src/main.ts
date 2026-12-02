@@ -68,6 +68,10 @@ import type { ProbeSampler } from "./probe/ProbeSampler";
 import type { ProbePanel } from "./ui/ProbePanel";
 import type { SearchHandlers } from "./ui/mountSearch";
 import { dismissPlaceCompare, frameComparePins } from "./ui/placeCompareBridge";
+// The sheet modules load on demand, which is after the search field has
+// already taken focus. Importing this now is what lets Escape hand focus
+// back to that field instead of the page body.
+import "./ui/panelFocus";
 import { CompareController } from "./scene/CompareController";
 import { CompareControls } from "./ui/CompareControls";
 import {

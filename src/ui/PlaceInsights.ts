@@ -13,6 +13,7 @@ import {
   type YearRange,
 } from "../lib/placeChange";
 import { ICONS } from "./icons";
+import { PanelFocus } from "./panelFocus";
 
 export interface PlaceInsightsHandlers {
   onClose(): void;
@@ -50,6 +51,7 @@ export class PlaceInsights {
   private readonly plates: StatElements;
   private readonly quakeLabel: HTMLElement;
   private readonly downloadButton: HTMLButtonElement;
+  private readonly focus: PanelFocus;
   private csv: string | undefined;
   private bounds: YearRange = { from: 0, to: 0 };
   private range: YearRange = { from: 0, to: 0 };
@@ -75,6 +77,7 @@ export class PlaceInsights {
     close.setAttribute("aria-label", "Close place insights");
     close.innerHTML = ICONS.close;
     close.addEventListener("click", () => this.close());
+    this.focus = new PanelFocus(container, () => this.close());
     header.append(this.title, close);
 
     const rangeBar = document.createElement("div");
@@ -206,6 +209,7 @@ export class PlaceInsights {
   }
 
   open(name: string, bounds: YearRange, range: YearRange): void {
+    const opening = !this.root.classList.contains("is-open");
     this.title.textContent = name;
     this.bounds = bounds;
     this.fillYears(this.fromSelect, bounds.from, bounds.to - 1);
@@ -213,10 +217,12 @@ export class PlaceInsights {
     this.showRange(range);
     this.root.classList.add("is-open");
     this.root.setAttribute("aria-hidden", "false");
+    if (opening) this.focus.enter();
   }
 
   close(): void {
     if (!this.root.classList.contains("is-open")) return;
+    this.focus.leave();
     this.root.classList.remove("is-open");
     this.root.setAttribute("aria-hidden", "true");
     this.handlers.onClose();
