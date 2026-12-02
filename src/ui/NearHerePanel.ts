@@ -1,0 +1,178 @@
+export interface NearHereRow {
+  id: string;
+  kindLabel: string;
+  title: string;
+  detail: string;
+  distanceWords: string;
+  lat: number;
+  lon: number;
+}
+
+export interface NearHereModel {
+  place: string;
+  localTime: string;
+  weather: string;
+  items: NearHereRow[];
+  empty: string | null;
+}
+
+/**
+ * Compact list of what is close to the place in view. On a phone it sits
+ * above the dock, the same way a city card does, so the globe stays visible.
+ */
+export class NearHerePanel {
+  readonly root: HTMLElement;
+  onFly: ((row: NearHereRow) => void) | null = null;
+  onClose: (() => void) | null = null;
+  private readonly placeEl: HTMLElement;
+  private readonly timeEl: HTMLElement;
+  private readonly weatherEl: HTMLElement;
+  private readonly listEl: HTMLElement;
+  private readonly emptyEl: HTMLElement;
+
+  constructor(parent: HTMLElement = document.body) {
+    const root = document.createElement("aside");
+    root.className = "near-here";
+    root.hidden = true;
+    root.setAttribute("role", "region");
+    root.setAttribute("aria-label", "Near here");
+
+    const head = document.createElement("div");
+    head.className = "near-here__head";
+    const titles = document.createElement("div");
+    const heading = document.createElement("h2");
+    heading.className = "near-here__title";
+    heading.textContent = "Near here";
+    this.placeEl = document.createElement("p");
+    this.placeEl.className = "near-here__place";
+    titles.append(heading, this.placeEl);
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "near-here__close";
+    close.textContent = "Close";
+    close.setAttribute("aria-label", "Close Near here");
+    close.addEventListener("click", () => this.onClose?.());
+    head.append(titles, close);
+
+    this.timeEl = document.createElement("p");
+    this.timeEl.className = "near-here__time";
+    this.weatherEl = document.createElement("p");
+    this.weatherEl.className = "near-here__weather";
+
+    this.listEl = document.createElement("ul");
+    this.listEl.className = "near-here__list";
+
+    this.emptyEl = document.createElement("p");
+    this.emptyEl.className = "near-here__empty";
+
+    const credit = document.createElement("p");
+    credit.className = "near-here__credit";
+    credit.textContent = "Weather by Open-Meteo";
+
+    root.append(
+      head,
+      this.timeEl,
+      this.weatherEl,
+      this.listEl,
+      this.emptyEl,
+      credit
+    );
+    parent.append(root);
+    this.root = root;
+
+    const place = () => {
+      if (!this.root.hidden) this.place();
+    };
+    new MutationObserver(place).observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden", "class"],
+    });
+    window.addEventListener("resize", place);
+  }
+
+  show(model: NearHereModel): void {
+    this.root.hidden = false;
+    this.placeEl.textContent = model.place;
+    this.timeEl.textContent = model.localTime;
+    this.weatherEl.textContent = model.weather;
+    this.listEl.replaceChildren();
+    for (const row of model.items) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "near-here__item";
+      button.setAttribute(
+        "aria-label",
+        `${row.kindLabel}, ${row.title}, ${row.distanceWords}. Fly there.`
+      );
+      const kind = document.createElement("span");
+      kind.className = "near-here__kind";
+      kind.textContent = row.kindLabel;
+      const title = document.createElement("span");
+      title.className = "near-here__item-title";
+      title.textContent = row.title;
+      const detail = document.createElement("span");
+      detail.className = "near-here__detail";
+      detail.textContent = row.detail;
+      const distance = document.createElement("span");
+      distance.className = "near-here__distance";
+      distance.textContent = row.distanceWords;
+      button.append(kind, title, detail, distance);
+      button.addEventListener("click", () => this.onFly?.(row));
+      item.append(button);
+      this.listEl.append(item);
+    }
+    this.emptyEl.hidden = !model.empty;
+    this.emptyEl.textContent = model.empty ?? "";
+    this.place();
+  }
+
+  setWeather(weather: string, localTime?: string): void {
+    this.weatherEl.textContent = weather;
+    if (localTime) this.timeEl.textContent = localTime;
+  }
+
+  hide(): void {
+    this.root.hidden = true;
+    this.root.style.top = "";
+    this.root.classList.remove(
+      "near-here--beside-card",
+      "near-here--with-insights"
+    );
+  }
+
+  /**
+   * Keep the list off the middle of the globe. A city card owns the top left
+   * on a desktop, and the place panel owns the left column, so this list
+   * steps aside for whichever of those is open.
+   */
+  place(): void {
+    const phone = window.matchMedia(
+      "(max-width: 540px), (max-height: 460px)"
+    ).matches;
+    const card = document.querySelector<HTMLElement>(
+      ".entity-card:not([hidden])"
+    );
+    const insights = document.querySelector(".place-insights.is-open");
+    const beside = !phone && !!card && !insights;
+    const withInsights = !phone && !!insights;
+    this.root.classList.toggle("near-here--beside-card", beside);
+    this.root.classList.toggle("near-here--with-insights", withInsights);
+    if (beside && card) {
+      const bottom = card.getBoundingClientRect().bottom;
+      this.root.style.top = `${Math.round(bottom + 10)}px`;
+    } else {
+      this.root.style.top = "";
+    }
+  }
+}
+
+export const NEAR_KIND_LABEL = {
+  quake: "Quake",
+  volcano: "Volcano",
+  fire: "Fire",
+  cyclone: "Storm",
+  city: "City",
+} as const;

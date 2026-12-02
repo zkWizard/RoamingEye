@@ -158,6 +158,11 @@ export class CyclonesOverlay implements MapOverlay {
     return this.loadOnce();
   }
 
+  /** Active storms already parsed. Empty until loaded. */
+  nearbyBundle(): { storms: CycloneStorm[] } {
+    return { storms: this.storms };
+  }
+
   get empty(): boolean {
     return this.storms.length === 0;
   }

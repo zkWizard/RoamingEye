@@ -25,6 +25,8 @@ export interface MarkerInspectHost {
   overlays: () => readonly MapOverlay[];
   /** True when a tap belongs to something else, such as the region drawer. */
   quiet?: () => boolean;
+  /** A quake, volcano, or city was tapped, or the tap missed. */
+  onInspect?: (selection: OverlaySelection | null) => void;
 }
 
 interface MarkerInspectApi {
@@ -122,6 +124,7 @@ export function installMarkerInspect(host: MarkerInspectHost): void {
       );
       const gen = ++generation;
       if (!hit) {
+        host.onInspect?.(null);
         if (!api && !loading) return;
         void loadApi().then((mod) => {
           if (gen !== generation) return;
@@ -130,6 +133,7 @@ export function installMarkerInspect(host: MarkerInspectHost): void {
         return;
       }
       claimMarkerTap(event);
+      host.onInspect?.(hit);
       void loadApi().then((mod) => {
         if (gen !== generation) return;
         mod.showMarkerInspect(hit, host.scene);

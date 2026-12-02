@@ -46,6 +46,9 @@ export function lazyMapOverlay(
       if (!object.visible) return null;
       return impl?.pick?.(x, y, camera, viewportWidth, viewportHeight) ?? null;
     },
+    nearbyBundle() {
+      return impl?.nearbyBundle?.() ?? null;
+    },
     get hoverSource() {
       return impl?.hoverSource;
     },

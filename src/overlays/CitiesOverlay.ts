@@ -77,6 +77,11 @@ export class CitiesOverlay implements MapOverlay {
     return this.loadOnce();
   }
 
+  /** Cities already parsed. Empty until loaded. */
+  nearbyBundle(): { cities: readonly City[] } {
+    return { cities: this.cities };
+  }
+
   /** Project the label positions for the current view (render-loop hook). */
   update(
     camera: PerspectiveCamera,
