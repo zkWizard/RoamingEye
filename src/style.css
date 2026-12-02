@@ -1704,9 +1704,12 @@ a:focus-visible {
   top: 22px;
   transform: translateX(-50%);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  /* --muted at 10px disappears into the dock. A step toward the foreground
+     keeps the year readable without competing with the month readout. */
+  color: var(--fg);
+  opacity: 0.78;
   white-space: nowrap;
 }
 
@@ -1830,6 +1833,25 @@ a:focus-visible {
   text-align: left;
   font-size: 0.68rem;
   color: var(--muted);
+}
+
+/* Loading and failures are the line a person is waiting on. The resting
+   "newest data" note can stay quiet; these cannot. */
+.timeline-status[data-transient] {
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* The status row grows to fill the dock, which used to park Retry at the
+   far end of that empty space, away from "Imagery failed to load". Keep the
+   chip against the sentence and let the citation take the spare room. */
+.controls__meta:has(.status-retry:not([hidden])) .timeline-status {
+  flex: 0 1 auto;
+}
+
+.controls__meta:has(.status-retry:not([hidden])) .provenance {
+  margin-left: auto;
 }
 
 /* A status light before the freshness note (main.ts setStatus sets the state).
@@ -5246,13 +5268,13 @@ a:focus-visible {
 .status-retry {
   flex: none; /* the meta line's status ellipsises; the button never does */
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
   border: 1px solid var(--accent-strong);
   border-radius: 999px;
-  padding: 0.1rem 0.6rem;
+  padding: 0.22rem 0.7rem;
   cursor: pointer;
 }
 
@@ -5994,7 +6016,9 @@ a:focus-visible {
 
   #app.mobile-compact-ui
     .controls.is-collapsed
-    > :not(.controls__collapse):not(#layer-selector):not(#timeline) {
+    > :not(.controls__collapse):not(#layer-selector):not(#timeline):not(
+      .controls__meta
+    ) {
     display: none;
   }
 
@@ -6012,13 +6036,83 @@ a:focus-visible {
 
   #app.mobile-compact-ui
     .controls.is-collapsed
-    > :not(.controls__collapse):not(#layer-selector):not(#timeline) {
+    > :not(.controls__collapse):not(#layer-selector):not(#timeline):not(
+      .controls__meta
+    ) {
     display: none;
   }
 
   #app.mobile-compact-ui .controls.is-collapsed #legend,
   #app.mobile-compact-ui .controls.is-collapsed .controls__meta {
     display: none;
+  }
+
+  /* The compact dock hides the meta row, which also hid "Loading imagery…"
+     and "Imagery failed to load" plus its Retry chip. Float just that
+     sentence above the bar. The resting freshness note stays hidden. */
+  #app.mobile-compact-ui
+    .controls.is-collapsed
+    .controls__meta:has(.timeline-status[data-transient]) {
+    display: flex;
+    position: absolute;
+    left: 0.45rem;
+    right: auto;
+    bottom: calc(100% + 0.4rem);
+    z-index: 4;
+    width: max-content;
+    max-width: calc(100% - 0.9rem);
+    margin: 0;
+    padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--panel-bg-strong);
+    border: 1px solid var(--control-border);
+    border-radius: 16px;
+    box-shadow: var(--surface-edge), var(--surface-shadow);
+    pointer-events: auto;
+  }
+
+  #app.mobile-compact-ui
+    .controls.is-collapsed
+    .controls__meta:has(.timeline-status[data-transient])
+    > :not(#timeline-status):not(.status-retry) {
+    display: none;
+  }
+
+  /* The short-screen fold hides every meta child except the citation.
+     Put the sentence and the chip back when this banner is the meta row. */
+  #app.mobile-compact-ui
+    .controls.is-collapsed
+    .controls__meta:has(.timeline-status[data-transient])
+    > #timeline-status {
+    display: block;
+  }
+
+  #app.mobile-compact-ui
+    .controls.is-collapsed
+    .controls__meta:has(.timeline-status[data-transient])
+    > .status-retry:not([hidden]) {
+    display: inline-block;
+  }
+
+  #app.mobile-compact-ui
+    .controls.is-collapsed
+    .controls__meta:has(.timeline-status[data-transient])
+    .timeline-status {
+    flex: 0 1 auto;
+    white-space: normal;
+    text-overflow: unset;
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+
+  /* The first-scrub hint already occupies the spot just above the dock. */
+  #app.mobile-compact-ui
+    .overlay--bottom:has(.time-hint:not([hidden]))
+    .controls.is-collapsed
+    .controls__meta:has(.timeline-status[data-transient]) {
+    bottom: calc(100% + 3.1rem);
   }
 
   #app.mobile-compact-ui .controls.is-collapsed .timeline__steps {
