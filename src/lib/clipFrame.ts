@@ -58,6 +58,11 @@ export interface ClipLayout {
   margin: number;
   /** Title and subtitle, top left. */
   title: { x: number; y: number; size: number; subtitleSize: number };
+  /**
+   * Shot caption, above the colour scale. A clip with no shot line leaves
+   * this blank; the spot stays clear of the scale either way.
+   */
+  caption: { x: number; y: number; size: number; room: number };
   /** The month, large, where a viewer's eye goes after the globe. */
   month: { x: number; y: number; size: number; align: "left" | "right" };
   /** The colour bar, bottom left, with its ticks under it. */
@@ -83,6 +88,7 @@ export function clipLayout(size: ClipSize): ClipLayout {
   const margin = Math.round(40 * unit);
   const portrait = size.height > size.width;
   const bottom = size.height - margin;
+  const legendY = bottom - Math.round((portrait ? 80 : 44) * unit);
   return {
     unit,
     margin,
@@ -91,6 +97,12 @@ export function clipLayout(size: ClipSize): ClipLayout {
       y: margin + Math.round(34 * unit),
       size: Math.round(34 * unit),
       subtitleSize: Math.round(19 * unit),
+    },
+    caption: {
+      x: margin,
+      y: legendY - Math.round(62 * unit),
+      size: Math.round(18 * unit),
+      room: size.width - 2 * margin,
     },
     // Landscape: top right, balancing the title. Portrait: under the title,
     // where a tall frame has room and a right-aligned month would crowd it.
@@ -109,7 +121,7 @@ export function clipLayout(size: ClipSize): ClipLayout {
         },
     legend: {
       x: margin,
-      y: bottom - Math.round((portrait ? 80 : 44) * unit),
+      y: legendY,
       width: Math.round(280 * unit),
       height: Math.round(10 * unit),
     },
@@ -148,6 +160,19 @@ export const CLIP_MIME_CANDIDATES = [
   "video/webm;codecs=vp8",
   "video/webm",
 ] as const;
+
+/**
+ * Whether this browser can record a clip. Callers pass the facts so the
+ * check stays free of the DOM.
+ */
+export function clipRecordingSupported(env: {
+  mediaRecorder: boolean;
+  captureStream: boolean;
+  isTypeSupported: (mime: string) => boolean;
+}): boolean {
+  if (!env.mediaRecorder || !env.captureStream) return false;
+  return pickClipMime(env.isTypeSupported) !== null;
+}
 
 export function pickClipMime(
   isSupported: (mime: string) => boolean

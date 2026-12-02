@@ -145,7 +145,7 @@ import {
   TIME_HINT_KEY,
   WELCOME_STORY_ID,
 } from "./lib/firstVisit";
-import type { ClipSubject } from "./ui/ClipRecorder";
+import type { ClipContext, ClipSubject } from "./ui/ClipRecorder";
 import { LEGENDS, legendTicks } from "./lib/legend";
 import { ActionMenu } from "./ui/ActionMenu";
 import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
@@ -4523,32 +4523,50 @@ function clipLayerCaption() {
 }
 
 let clipBusy = false;
+// The shot line and whether the tour being recorded has started. The scene
+// player fills these in; the tour recorder reads them.
+let shotCaption = "";
+let tourStarted = false;
+let resolveTourEnd: (() => void) | undefined;
+
+function finishTour(): void {
+  const resolve = resolveTourEnd;
+  resolveTourEnd = undefined;
+  resolve?.();
+}
+
+function nextTourEnd(): Promise<void> {
+  return new Promise((resolve) => {
+    resolveTourEnd = resolve;
+  });
+}
+
+function clipApp(): ClipContext {
+  return {
+    source: renderer.domElement,
+    onFrame: (draw) => {
+      frameHooks.add(draw);
+      return () => frameHooks.delete(draw);
+    },
+    ...clipLayerCaption(),
+    month: () => months[currentIndex],
+    monthLabel: () =>
+      formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]),
+    isPlaying: () => playing,
+    playbackEnded: nextPlaybackEnd,
+    announce: (message) => announcer.announce(message),
+    toast: (message) => errorToast.show(message),
+    version: __APP_VERSION__,
+  };
+}
+
 function saveClip(subject: ClipSubject): Promise<void> {
   if (clipBusy) return Promise.resolve();
   clipBusy = true;
   timelineEl?.classList.add("is-recording");
   return import("./ui/ClipRecorder")
     .then(
-      (clip) =>
-        clip.saveClip(
-          {
-            source: renderer.domElement,
-            onFrame: (draw) => {
-              frameHooks.add(draw);
-              return () => frameHooks.delete(draw);
-            },
-            ...clipLayerCaption(),
-            month: () => months[currentIndex],
-            monthLabel: () =>
-              formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]),
-            isPlaying: () => playing,
-            playbackEnded: nextPlaybackEnd,
-            announce: (message) => announcer.announce(message),
-            toast: (message) => errorToast.show(message),
-            version: __APP_VERSION__,
-          },
-          subject
-        ),
+      (clip) => clip.saveClip(clipApp(), subject),
       () =>
         errorToast.show(
           "Couldn't load the video recorder. Check the connection and try again."
@@ -4556,6 +4574,50 @@ function saveClip(subject: ClipSubject): Promise<void> {
     )
     .finally(() => {
       clipBusy = false;
+      timelineEl?.classList.remove("is-recording");
+    });
+}
+
+/** Play the tour from the start and record it. Cancel saves nothing. */
+function recordStoryTour(
+  story: Story,
+  replay: () => void,
+  signal: AbortSignal
+): Promise<void> {
+  if (clipBusy || signal.aborted) return Promise.resolve();
+  clipBusy = true;
+  tourStarted = false;
+  resolveTourEnd = undefined;
+  timelineEl?.classList.add("is-recording");
+  const onAbort = () => stopStoryMotion();
+  signal.addEventListener("abort", onAbort);
+  return import("./ui/ClipRecorder")
+    .then(
+      (clip) =>
+        clip.saveTour(
+          {
+            ...clipApp(),
+            isPlaying: () => tourStarted,
+            playbackEnded: nextTourEnd,
+            line: () => shotCaption,
+            signal,
+          },
+          {
+            title: story.title,
+            subtitle: plainLayerName(story.layer),
+            slug: story.id,
+            play: replay,
+          }
+        ),
+      () =>
+        errorToast.show(
+          "Couldn't load the video recorder. Check the connection and try again."
+        )
+    )
+    .finally(() => {
+      signal.removeEventListener("abort", onAbort);
+      clipBusy = false;
+      tourStarted = false;
       timelineEl?.classList.remove("is-recording");
     });
 }
@@ -4607,6 +4669,9 @@ if (storiesEl) {
   /** Fly a story's scene and play its months. Does not retire the welcome card. */
   const runStory = (story: Story): void => {
     dropScene();
+    // A recording waits until this play has actually started, not until a
+    // shot from the tour we just stopped reports in.
+    tourStarted = false;
     const token = sceneToken;
     // A story is its own view. Leaving a searched place in the hash would
     // reopen that chart on top of the story the link claims to play.
@@ -4617,7 +4682,15 @@ if (storiesEl) {
       if (token !== sceneToken) return;
       scenePlayback = playScene(story, {
         reduceMotion,
-        caption: (text) => storyCard?.setCaption(text),
+        caption: (text) => {
+          shotCaption = text;
+          storyCard?.setCaption(text);
+        },
+        shot: (index, count) => {
+          tourStarted = true;
+          storyCard?.setTourShot(index, count);
+        },
+        done: () => finishTour(),
         restore: restoreSceneLook,
         applyBeat: (playing, beat, index) => {
           if (currentLayer !== beat.layers.base) {
@@ -4666,6 +4739,7 @@ if (storiesEl) {
         slug: story.id,
         play: replay,
       }),
+    record: (story, replay, signal) => recordStoryTour(story, replay, signal),
     announce: (message) => announcer.announce(message),
     play: (story) => {
       dismissIntro();

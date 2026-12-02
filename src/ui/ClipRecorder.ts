@@ -7,6 +7,7 @@ import {
   type ClipLayout,
   type ClipSize,
 } from "../lib/clipFrame";
+import { TOUR_MARK, wrapCaption } from "../lib/tourRecord";
 // Deliberately no import of the app's data modules (lib/legend, lib/timeline):
 // a lazy chunk that reaches into them moves rolldown's shared-chunk grouping,
 // and once pulled 24 probe modules into the entry chunk (60 -> 76 kB). The
@@ -44,6 +45,13 @@ export interface ClipCaption {
   };
   /** Where the data comes from, short enough for one line. */
   cite: string;
+  /** The shot line, burned in above the colour scale. */
+  line?: string;
+  /**
+   * Corner mark. Tour recordings pass "RoamingEye". Other clips keep the
+   * site name.
+   */
+  mark?: string;
 }
 
 export interface ClipHost {
@@ -91,25 +99,43 @@ export interface ClipContext {
   version: string;
 }
 
+/** A tour recording: the same clip, plus the live shot line and a cancel. */
+export interface TourRecording extends ClipContext {
+  line(): string;
+  signal: AbortSignal;
+}
+
 /**
  * Record a playback and download it. Everything a clip needs beyond the frames
  * (the caption, the citation, the theme, the file name, what to say when it
  * cannot) lives here, in the lazily-loaded chunk, so the entry chunk carries
  * only the hook and the signal it lends.
  */
-export async function saveClip(
-  app: ClipContext,
-  subject: ClipSubject
-): Promise<void> {
-  app.announce(`Recording a video of ${subject.title}`);
+function pageTheme(): { fg: string; muted: string; scrim: string; bg: string } {
   const root = getComputedStyle(document.documentElement);
   const dark = document.documentElement.getAttribute("data-theme") !== "light";
-  const theme = {
+  return {
     fg: root.getPropertyValue("--fg").trim() || "#e8eef7",
     muted: root.getPropertyValue("--muted").trim() || "#8b97ab",
     bg: root.getPropertyValue("--bg").trim() || "#05070d",
     scrim: dark ? "rgba(5, 7, 13, 0.72)" : "rgba(234, 240, 248, 0.78)",
   };
+}
+
+function downloadClip(blob: Blob, name: string): void {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
+
+export async function saveClip(
+  app: ClipContext,
+  subject: ClipSubject
+): Promise<void> {
+  app.announce(`Recording a video of ${subject.title}`);
+  const theme = pageTheme();
   const base = {
     title: subject.title,
     subtitle: subject.subtitle ?? app.measures,
@@ -131,17 +157,16 @@ export async function saveClip(
       },
       playbackEnded: app.playbackEnded,
     });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = clipFilename(
-      subject.slug,
-      from ?? app.month(),
-      app.month(),
-      app.version,
-      ext
+    downloadClip(
+      blob,
+      clipFilename(
+        subject.slug,
+        from ?? app.month(),
+        app.month(),
+        app.version,
+        ext
+      )
     );
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     app.announce("Video saved");
   } catch (err) {
     app.toast(
@@ -156,18 +181,139 @@ export async function saveClip(
 
 export class ClipUnsupportedError extends Error {}
 export class ClipNothingToPlayError extends Error {}
+export class ClipCancelledError extends Error {}
+
+/**
+ * Record a tour from its first shot and download it. The shot line and a
+ * small RoamingEye mark are burned in. Cancelling (the signal) saves nothing.
+ */
+export async function saveTour(
+  app: TourRecording,
+  subject: ClipSubject
+): Promise<void> {
+  if (app.signal.aborted) return;
+  app.announce(`Recording ${subject.title}`);
+  const theme = pageTheme();
+  const base = {
+    title: subject.title,
+    subtitle: subject.subtitle ?? app.measures,
+    legend: app.legend,
+    cite: app.cite,
+    mark: TOUR_MARK,
+  };
+  let from: YearMonth | undefined;
+  try {
+    const { blob, ext } = await recordClip(
+      {
+        source: app.source,
+        onFrame: app.onFrame,
+        caption: () => ({ ...base, month: app.monthLabel(), line: app.line() }),
+        theme: () => theme,
+        play: subject.play,
+        isPlaying: () => {
+          const playing = app.isPlaying();
+          if (playing) from ??= app.month();
+          return playing;
+        },
+        playbackEnded: app.playbackEnded,
+      },
+      { playFirst: true, holdStartMs: 0, holdEndMs: 1000, signal: app.signal }
+    );
+    if (app.signal.aborted) {
+      app.announce("Recording cancelled");
+      return;
+    }
+    downloadClip(
+      blob,
+      clipFilename(
+        subject.slug,
+        from ?? app.month(),
+        app.month(),
+        app.version,
+        ext
+      )
+    );
+    app.announce("Video saved");
+  } catch (err) {
+    if (err instanceof ClipCancelledError || app.signal.aborted) {
+      app.announce("Recording cancelled");
+      return;
+    }
+    app.toast(
+      err instanceof ClipUnsupportedError
+        ? "This browser can't record video. Try a current Chrome, Edge, Firefox or Safari."
+        : err instanceof ClipNothingToPlayError
+          ? "There is nothing to record in this tour."
+          : "Couldn't record the video. Try again."
+    );
+  }
+}
 
 export interface ClipResult {
   blob: Blob;
   ext: "mp4" | "webm";
 }
 
-const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export interface RecordClipOptions {
+  holdStartMs?: number;
+  holdEndMs?: number;
+  /**
+   * Start the playback before the file opens, so the first frame is the
+   * tour and not whatever was on screen. A time-lapse leaves this off and
+   * holds the opening month first.
+   */
+  playFirst?: boolean;
+  signal?: AbortSignal;
+}
+
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(new ClipCancelledError());
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new ClipCancelledError());
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function untilEnded(ended: Promise<void>, signal?: AbortSignal): Promise<void> {
+  if (!signal) return ended;
+  if (signal.aborted) return Promise.reject(new ClipCancelledError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      signal.removeEventListener("abort", onAbort);
+      reject(new ClipCancelledError());
+    };
+    signal.addEventListener("abort", onAbort);
+    ended.then(
+      () => {
+        signal.removeEventListener("abort", onAbort);
+        resolve();
+      },
+      (err: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err instanceof Error ? err : new Error("Playback failed"));
+      }
+    );
+  });
+}
 
 export async function recordClip(
   host: ClipHost,
-  { holdStartMs = 800, holdEndMs = 1600 } = {}
+  {
+    holdStartMs = 800,
+    holdEndMs = 1600,
+    playFirst = false,
+    signal,
+  }: RecordClipOptions = {}
 ): Promise<ClipResult> {
+  if (signal?.aborted) throw new ClipCancelledError();
   const choice =
     typeof MediaRecorder === "undefined"
       ? null
@@ -184,7 +330,20 @@ export async function recordClip(
   await Promise.all([
     document.fonts?.load('600 34px "Geist Variable"'),
     document.fonts?.load('500 56px "Geist Mono Variable"'),
+    document.fonts?.load('500 18px "Geist Variable"'),
   ]).catch(() => undefined);
+  if (signal?.aborted) throw new ClipCancelledError();
+
+  // A tour starts before the file opens, so the recording is the flight
+  // itself. Fonts are already in, or the first caption would be a fallback.
+  let ended: Promise<void> | undefined;
+  if (playFirst) {
+    ended = host.playbackEnded();
+    host.play();
+    const started = await waitFor(() => host.isPlaying(), 5000, signal);
+    if (signal?.aborted) throw new ClipCancelledError();
+    if (!started) throw new ClipNothingToPlayError();
+  }
 
   const size = clipSize(window.innerWidth, window.innerHeight);
   const out = document.createElement("canvas");
@@ -211,34 +370,47 @@ export async function recordClip(
     recorder.addEventListener("stop", () => resolve(), { once: true })
   );
 
-  recorder.start(250);
+  let startedRecording = false;
   try {
-    await wait(holdStartMs);
-    const ended = host.playbackEnded();
-    host.play();
-    // A story starts its playback once the camera has arrived (~1.5 s); a
-    // layer with nothing to play (a static one) never starts at all.
-    const started = await waitFor(() => host.isPlaying(), 5000);
-    if (!started) throw new ClipNothingToPlayError();
-    await ended;
-    await wait(holdEndMs);
+    recorder.start(250);
+    startedRecording = true;
+    if (!playFirst) {
+      await wait(holdStartMs, signal);
+      ended = host.playbackEnded();
+      host.play();
+      // A story starts its playback once the camera has arrived (~1.5 s); a
+      // layer with nothing to play (a static one) never starts at all.
+      const started = await waitFor(() => host.isPlaying(), 5000, signal);
+      if (!started) throw new ClipNothingToPlayError();
+    }
+    if (!ended) throw new ClipNothingToPlayError();
+    await untilEnded(ended, signal);
+    await wait(holdEndMs, signal);
   } finally {
-    recorder.stop();
-    await stopped;
+    if (startedRecording && recorder.state !== "inactive") {
+      recorder.stop();
+      await stopped;
+    }
     unhook();
     for (const track of stream.getTracks()) track.stop();
   }
+  if (signal?.aborted) throw new ClipCancelledError();
   return {
     blob: new Blob(chunks, { type: choice.mime.split(";")[0] }),
     ext: choice.ext,
   };
 }
 
-async function waitFor(test: () => boolean, ms: number): Promise<boolean> {
+async function waitFor(
+  test: () => boolean,
+  ms: number,
+  signal?: AbortSignal
+): Promise<boolean> {
   const until = performance.now() + ms;
   while (!test()) {
+    if (signal?.aborted) throw new ClipCancelledError();
     if (performance.now() > until) return false;
-    await wait(100);
+    await wait(100, signal);
   }
   return true;
 }
@@ -266,7 +438,7 @@ function paintFrame(
   top.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, topH);
-  const botY = l.legend.y - 70 * u;
+  const botY = cap.line ? l.caption.y - 36 * u : l.legend.y - 70 * u;
   const bot = ctx.createLinearGradient(0, botY, 0, H);
   bot.addColorStop(0, "rgba(0,0,0,0)");
   bot.addColorStop(1, theme.scrim);
@@ -298,6 +470,22 @@ function paintFrame(
   ctx.font = `500 ${l.month.size}px ${mono}`;
   ctx.fillText(cap.month, l.month.x, l.month.y);
 
+  // The shot line, when this frame is part of a tour.
+  if (cap.line) {
+    ctx.textAlign = "left";
+    ctx.fillStyle = theme.fg;
+    ctx.font = `500 ${l.caption.size}px ${sans}`;
+    const lines = wrapCaption(
+      cap.line,
+      (sample) => ctx.measureText(sample).width,
+      l.caption.room,
+      2
+    );
+    lines.forEach((line, i) => {
+      ctx.fillText(line, l.caption.x, l.caption.y + i * l.caption.size * 1.35);
+    });
+  }
+
   // The colour scale, bottom left: what it measures, the bar, the values.
   if (cap.legend) {
     const { x, y, width, height } = l.legend;
@@ -325,11 +513,14 @@ function paintFrame(
     }
   }
 
-  // The watermark and the citation, bottom right.
+  // The watermark and the citation, bottom right. A tour passes its own
+  // small mark; every other clip keeps the site name.
+  const mark = cap.mark ?? "roamingeye.org";
+  const markSize = cap.mark ? Math.round(l.credit.size * 0.8) : l.credit.size;
   ctx.textAlign = "right";
   ctx.fillStyle = theme.fg;
-  ctx.font = `600 ${l.credit.size}px ${sans}`;
-  ctx.fillText("roamingeye.org", l.credit.x, l.credit.y);
+  ctx.font = `600 ${markSize}px ${sans}`;
+  ctx.fillText(mark, l.credit.x, l.credit.y);
   ctx.fillStyle = theme.muted;
   ctx.font = `400 ${l.cite.size}px ${mono}`;
   ctx.textAlign = l.cite.align;

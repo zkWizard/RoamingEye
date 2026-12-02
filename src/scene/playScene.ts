@@ -31,6 +31,10 @@ export interface ScenePlaybackHost {
   /** Put back a look the tour changed. */
   restore(): void;
   fly(cue: SceneFlight): void;
+  /** Shot on screen, 0-based, and how many the tour has. */
+  shot?(index: number, count: number): void;
+  /** The last shot has landed. */
+  done?(): void;
 }
 
 export interface ScenePlayback {
@@ -42,18 +46,25 @@ export function playScene(
   host: ScenePlaybackHost
 ): ScenePlayback {
   let stopped = false;
+  let ended = false;
   const stop = (): void => {
     if (stopped) return;
     stopped = true;
     host.restore();
+  };
+  const finish = (): void => {
+    if (stopped || ended) return;
+    ended = true;
+    host.done?.();
   };
 
   const frames = sceneForStory(story.id)?.keyframes ?? [];
   if (frames.length === 0) {
     const beat = stillBeat(story);
     host.caption(story.blurb);
+    host.shot?.(0, 1);
     host.applyBeat(story, beat, 0);
-    host.fly(flightFrom(beat, 0));
+    host.fly({ ...flightFrom(beat, 0), onDone: finish });
     return { stop };
   }
 
@@ -65,8 +76,9 @@ export function playScene(
           frame.camera.lon === story.camera.lon
       ) ?? frames[frames.length - 1];
     host.caption(frames[0].caption.text);
+    host.shot?.(0, frames.length);
     host.applyBeat(story, frames[0], 0);
-    host.fly(flightFrom(settle, 0));
+    host.fly({ ...flightFrom(settle, 0), onDone: finish });
     return { stop };
   }
 
@@ -75,14 +87,17 @@ export function playScene(
     if (stopped) return;
     const frame = frames[index];
     host.caption(frame.caption.text);
+    host.shot?.(index, frames.length);
     host.applyBeat(story, frame, index);
     host.fly({
       ...flightFrom(frame, frame.tilt),
       duration: frame.caption.duration,
       easing: frame.caption.easing,
       onDone: () => {
+        if (stopped) return;
         index += 1;
-        if (!stopped && index < frames.length) step();
+        if (index < frames.length) step();
+        else finish();
       },
     });
   };

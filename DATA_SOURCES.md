@@ -294,3 +294,6 @@ The story flights (`src/lib/scenes.ts`) are camera paths authored in the
 app. Each shot points at a month of a layer already listed above (MODIS
 NDVI, MODIS snow, MERRA-2 aerosol). There is no extra feed, no account, and
 no API key. The pictures are the same NASA GIBS imagery the footer credits.
+
+Recording a tour saves that same flight as a video in the browser. It does
+not fetch any new imagery.
