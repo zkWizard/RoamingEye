@@ -2,7 +2,12 @@ import { pauseForNominatimRateLimit } from "../lib/geocoding";
 import { FEEDS, CELESTRAK_MIN_ATTEMPT_MS } from "../live/feedHealth/config";
 import { evaluate } from "../live/feedHealth/evaluate";
 import { probeFeed } from "../live/feedHealth/probe";
-import { REFRESH_MS, due, type Reading } from "../live/feedHealth/schedule";
+import {
+  REFRESH_MS,
+  due,
+  nextRetryAt,
+  type Reading,
+} from "../live/feedHealth/schedule";
 import {
   REACHABLE_LABEL,
   STATUS_LABEL,
@@ -256,6 +261,7 @@ export class FleetDashboard {
   private render(): void {
     const counts = { healthy: 0, delayed: 0, down: 0, unchecked: 0 };
     let pending = 0;
+    const failed: { feed: (typeof FEEDS)[number]; reading: Reading }[] = [];
     for (const feed of FEEDS) {
       const card = this.cards.get(feed.id);
       if (!card) continue;
@@ -267,13 +273,14 @@ export class FleetDashboard {
       }
       const verdict = evaluate(feed, reading.result, Date.now());
       counts[verdict.status] += 1;
+      if (verdict.status === "down") failed.push({ feed, reading });
       this.paintVerdict(card, verdict);
     }
     for (const status of Object.keys(counts) as (keyof typeof counts)[]) {
       const node = this.summary.querySelector(`[data-summary="${status}"]`);
       if (node) node.textContent = String(counts[status]);
     }
-    this.status.textContent = this.statusLine(counts.down, pending);
+    this.status.textContent = this.statusLine(failed, pending);
     const ready =
       !this.checking &&
       this.lastCycleAt > 0 &&
@@ -286,9 +293,18 @@ export class FleetDashboard {
         : "Check again in a few minutes";
   }
 
-  private statusLine(down: number, pending: number): string {
+  private statusLine(
+    failed: readonly { feed: (typeof FEEDS)[number]; reading: Reading }[],
+    pending: number
+  ): string {
     if (this.checking || pending > 0) return "Checking the feeds...";
-    if (down > 0) {
+    if (failed.length > 0) {
+      // CelesTrak is asked at most once every two hours, even after a miss,
+      // so "reopen" would not retry it. Say when it will be tried instead.
+      const retryAt = nextRetryAt(failed, Date.now());
+      if (retryAt !== null) {
+        return `Some feeds are unavailable right now. To stay within each service's limits, they are checked again after ${formatWhen(retryAt, "instant")}.`;
+      }
       return "Some feeds are unavailable right now. Reopen this panel to try again.";
     }
     const when =

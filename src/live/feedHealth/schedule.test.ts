@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { feedById } from "./config";
-import { REFRESH_MS, due, type Reading } from "./schedule";
+import { REFRESH_MS, due, nextRetryAt, type Reading } from "./schedule";
 
 const usgs = feedById("usgs");
 const celestrak = feedById("celestrak");
@@ -44,5 +44,16 @@ describe("feed check schedule", () => {
     expect(due(celestrak, blocked, now + 2 * 60 * 60 * 1000, "open")).toBe(
       true
     );
+  });
+
+  it("says when a failure held back by its floor can be tried again", () => {
+    const now = 10 * 60 * 60 * 1000;
+    const failedAt = now - 60_000;
+    const satellites = { feed: celestrak, reading: reading(failedAt, false) };
+    const quakes = { feed: usgs, reading: reading(failedAt, false) };
+    expect(nextRetryAt([], now)).toBeNull();
+    expect(nextRetryAt([quakes], now)).toBeNull();
+    expect(nextRetryAt([satellites, quakes], now)).toBeNull();
+    expect(nextRetryAt([satellites], now)).toBe(failedAt + 2 * 60 * 60 * 1000);
   });
 });
