@@ -46,6 +46,39 @@ are cloudy and riddled with orbital-swath gaps. Vegetation and snow indices are
 the standard, purpose-built way to observe seasonal and multi-year change at
 global scale — which is why they drive the timeline.
 
+## Today's Earth: one day of true colour
+
+The Today's Earth toggle drapes a single recent day of photographic true
+colour on the globe. It is separate from the monthly timeline. The timeline
+stays on the cloud-free monthly composites above, because a daily mosaic is
+one weather day, not a record you can scrub across years.
+
+The day is yesterday in UTC. That day's orbits have finished; the calendar
+day still in progress has not. The label reads in plain words, for example
+"Satellite view from Nov 30". If yesterday has not been published, the app
+tries each older day up to three further days. If none of those days can be
+read, the globe keeps the usual monthly imagery and the label says the
+satellite view is unavailable. A tile that never arrives is left undrawn,
+so the monthly map shows through that gap.
+
+Imagery is NASA GIBS WMTS, keyless and CORS-open, in the public domain.
+No API key.
+
+The first request is `VIIRS_NOAA20_CorrectedReflectance_TrueColor` (VIIRS
+on NOAA-20, corrected reflectance, true colour). It is served as JPEG on
+the `250m` geographic tile matrix, levels 0 through 8. Checked against the
+EPSG:4326 GetCapabilities document on 2 December 2026, that layer's time
+range runs through the current day. Suomi NPP's
+`VIIRS_SNPP_CorrectedReflectance_TrueColor` stops at 2 November 2026 in the
+same document, so it is not used for the latest complete day.
+
+When the NOAA-20 day is missing, the fallback is
+`MODIS_Terra_CorrectedReflectance_TrueColor` (MODIS on Terra, the same
+250 m matrix and JPEG format).
+
+Cite NASA GIBS. The footer names NASA GIBS for imagery, including this
+daily true-colour view.
+
 ## Vector data — Natural Earth
 
 [Natural Earth](https://www.naturalearthdata.com/) (public domain), slimmed

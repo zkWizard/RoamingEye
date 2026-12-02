@@ -103,6 +103,7 @@ import { TiledImageryOverlay } from "./overlays/TiledImageryOverlay";
 import { createLiveWeatherOverlay } from "./live/weatherMenu";
 import { createLiveCyclonesOverlay } from "./live/cyclones/menu";
 import { createLiveFiresOverlay } from "./live/fires/menu";
+import { createTodayEarthOverlay } from "./live/today/menu";
 import { plainLayerName } from "./lib/plainLanguage";
 import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
@@ -395,6 +396,12 @@ const plateBoundariesOverlay = lazyPlateBoundaries();
 const volcanoesOverlay = lazyVolcanoes();
 const earthquakesOverlay = new EarthquakesOverlay();
 const atmosphereOverlay = new AtmosphereOverlay();
+const liveTodayRoot = new Group();
+liveTodayRoot.visible = false;
+const liveToday = createTodayEarthOverlay(
+  liveTodayRoot,
+  renderer.capabilities.getMaxAnisotropy()
+);
 const liveWeatherRoot = new Group();
 liveWeatherRoot.visible = false;
 const liveWeather = createLiveWeatherOverlay(liveWeatherRoot, renderer);
@@ -422,6 +429,7 @@ const overlays: MapOverlay[] = [
   volcanoesOverlay,
   earthquakesOverlay,
   lazyTimeZones(),
+  liveToday,
   liveWeather,
   liveCyclones,
   liveFires,
@@ -4600,6 +4608,7 @@ function installLooks(): void {
 // Set while a close view has hidden the HD-tile patches so the terrain drape
 // can show. Cleared by restoring the toolbar's own on/off choice.
 let hdHeldForDrape = false;
+let todayHeld = false;
 let atmosphereHeldForClose = false;
 const timer = new Timer();
 let signalledReady = false;
@@ -4671,6 +4680,16 @@ const renderFrame = (): void => {
   } else if (hdHeldForDrape) {
     hdTiles.object.visible = overlayState.has("hd");
     hdHeldForDrape = false;
+  }
+  // Today's Earth is a sphere of tiles, same as the HD patches. Step it
+  // aside for the terrain drape and for a month comparison, then put it
+  // back to whatever the toolbar asked for.
+  if (scienceDraped || compare.showing) {
+    liveToday.object.visible = false;
+    todayHeld = true;
+  } else if (todayHeld) {
+    liveToday.object.visible = overlayState.has("today-earth");
+    todayHeld = false;
   }
   // The glow is a shell around the globe. Inside it, the back faces cover
   // the whole view. Step aside up close and return to the toolbar's choice.
