@@ -2,8 +2,10 @@
  * Compact global wind field: a regular lat/lon grid of eastward wind (u),
  * northward wind (v), and 2 m temperature, stored as little-endian int16.
  *
- * The nightly job and the browser share this module. Open-Meteo reports
- * meteorological direction (where the wind comes from, degrees clockwise
+ * The nightly job and the browser share this module. The job requests
+ * GLOBAL_WIND_GRID (4 degrees). The file already in public/data/wind is
+ * whatever was last committed; the browser reads that file's own header.
+ * Open-Meteo reports meteorological direction (where the wind comes from, degrees clockwise
  * from north) and speed. u is positive east, v is positive north:
  *   u = -speed * sin(direction)
  *   v = -speed * cos(direction)
@@ -38,13 +40,21 @@ function trimCoord(value: number): string {
   return String(Math.round(value * 1000) / 1000);
 }
 
+/**
+ * 4 degree spacing. Open-Meteo's free API charges at least one call per
+ * coordinate (checked 2026-12-02: 1, 2, and 5 coordinates cost 1.0, 2.0,
+ * and 5.0, and X-RateLimit-Limit is 600 per 60 seconds). Published caps
+ * are 600 per minute, 5,000 per hour, and 10,000 per day. A 2.5 degree
+ * grid is 73 x 144 = 10,512 calls, over the hourly and daily caps.
+ * 46 x 90 = 4,140 calls fits both.
+ */
 export const GLOBAL_WIND_GRID: WindGridSpec = {
   lat0: -90,
   lon0: -180,
-  dLat: 2.5,
-  dLon: 2.5,
-  nLat: 73,
-  nLon: 144,
+  dLat: 4,
+  dLon: 4,
+  nLat: 46,
+  nLon: 90,
 };
 
 /** Coarse grid used only when the prebuilt file is missing. */
