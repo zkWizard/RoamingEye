@@ -1479,6 +1479,14 @@ a:focus-visible {
   :root[data-theme="light"] .layer-selector__panel {
     background: rgb(255, 255, 255);
   }
+
+  /* Near here is position:fixed at z-index 8. This sheet lives in the dock
+     overlay, which only reaches z-index 6, so the card paints over the rows
+     along the bottom. Hide it while the sheet is open. Closing the sheet
+     brings the card back. Desktop is outside this query, so it stays put. */
+  body:has(.layer-selector__panel.is-open) .near-here {
+    display: none;
+  }
 }
 
 /* Legend: what the colours on the globe mean. The scale in the dock is the bar
