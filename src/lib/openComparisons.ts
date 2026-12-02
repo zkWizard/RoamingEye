@@ -1,3 +1,4 @@
+import { globeLatitude } from "./geo";
 import { geocode, type GeoResult } from "./geocoding";
 import {
   flyToDistance,
@@ -359,8 +360,8 @@ export async function openPlaceCompare(
   host.fly(pose.lat, pose.lon, pose.distance);
   if (!still(token)) return;
   placePins(host).show(
-    { name: placeA.name, lat: placeA.lat, lon: placeA.lon },
-    { name: placeB.name, lat: placeB.lat, lon: placeB.lon }
+    { name: placeA.name, lat: globeLatitude(placeA.lat), lon: placeA.lon },
+    { name: placeB.name, lat: globeLatitude(placeB.lat), lon: placeB.lon }
   );
 
   const placeQuery = {

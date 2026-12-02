@@ -47,6 +47,8 @@ import {
   vector3ToLatLng,
   formatLatLng,
   geodeticLatitude,
+  globeLatitude,
+  globePlaceAim,
 } from "./lib/geo";
 import { bboxOutline, lookupPlace, type GeoResult } from "./lib/geocoding";
 import {
@@ -865,13 +867,15 @@ function syncNearHere(): void {
         ],
         flyTo: (lat, lon) => {
           nearPin = null;
+          // Nearby rows are catalog coordinates (WGS84). The radius helpers
+          // want that geodetic latitude; the camera wants the globe angle.
           const height = metresAboveEllipsoid(camera.position.length(), lat);
           const distance =
             height > NEAR_HERE_ZOOM_M
               ? ellipsoidRadiusUnits(lat) +
                 (800_000 / WGS84_EQUATORIAL_RADIUS_M) * TERRAIN_SURFACE_SCALE
               : camera.position.length();
-          flyToView(lat, lon, distance);
+          flyToView(globeLatitude(lat), lon, distance);
         },
       }),
     (err) => console.warn("RoamingEye: Near here failed to load", err)
@@ -2466,7 +2470,9 @@ function seekEvent(event: EarthEvent): void {
     : null;
   // Framing stays out of the first-paint chunk, same as a place pick.
   void import("./lib/placeFrame").then(({ flyToDistance }) => {
-    flyToView(event.lat, event.lon, flyToDistance(box));
+    // Event catalogs (USGS, EONET) are WGS84, same as a search result.
+    const aim = globePlaceAim(event.lat, box);
+    flyToView(aim.lat, event.lon, flyToDistance(aim.box));
   });
   timeSlider?.goTo(nearestMonthIndex(months, event.month));
   scheduleHashSync();
@@ -2497,16 +2503,16 @@ if (searchEl) {
                 LAYERS[currentLayer].static === true
               );
               if (monthIndex !== null) timeSlider?.seek(monthIndex);
+              // One boundary: geocoder and catalog latitudes are WGS84.
+              // The camera, the pin, and the hash that follows are globe angles.
+              const aim = globePlaceAim(result.lat, result.boundingBox);
               flyToView(
-                result.lat,
+                aim.lat,
                 result.lon,
-                flyToDistance(
-                  result.boundingBox,
-                  longitudesInGeometry(result.geometry)
-                )
+                flyToDistance(aim.box, longitudesInGeometry(result.geometry))
               );
               highlight.show({
-                lat: result.lat,
+                lat: aim.lat,
                 lon: result.lon,
                 geometry: result.geometry,
               });
@@ -2552,24 +2558,27 @@ if (searchEl) {
                 LAYERS[currentLayer].static === true
               );
               if (monthIndex !== null) timeSlider?.seek(monthIndex);
+              // Hotspot files store geographic latitude. The pad is a camera
+              // frame around the converted point, so the zoom stays put.
+              const lat = globeLatitude(hotspot.lat);
               const pad = 0.4;
               flyToView(
-                hotspot.lat,
+                lat,
                 hotspot.lon,
                 flyToDistance([
-                  hotspot.lat - pad,
-                  hotspot.lat + pad,
+                  lat - pad,
+                  lat + pad,
                   hotspot.lon - pad,
                   hotspot.lon + pad,
                 ])
               );
+              highlight.show({
+                lat,
+                lon: hotspot.lon,
+                geometry: null,
+              });
             }
           );
-          highlight.show({
-            lat: hotspot.lat,
-            lon: hotspot.lon,
-            geometry: null,
-          });
           studyRegion.hide();
           studyChip?.hide();
           // No outline, so the place panel closes rather than sampling a point.
@@ -2800,12 +2809,14 @@ function comparisonHost() {
       compareControls?.setLiveMonth(LAYERS[currentLayer], months[currentIndex]);
       scheduleHashSync();
     },
+    // Comparison places come from the geocoder, so they are WGS84.
+    // Story cameras and the share-link camera do not use this path.
     fly: (lat: number, lon: number, distance: number) =>
-      flyToView(lat, lon, distance),
+      flyToView(globeLatitude(lat), lon, distance),
     endFlight: () => endFlight(),
     showHighlight: (result: GeoResult) =>
       highlight.show({
-        lat: result.lat,
+        lat: globeLatitude(result.lat),
         lon: result.lon,
         geometry: result.geometry,
       }),
@@ -4037,20 +4048,21 @@ if (probeEl) {
         geometry = bboxOutline(sharedPlace.bbox);
       }
       const result = resultFromSharedPlace(sharedPlace, geometry);
+      // The place field in a link is the searched WGS84 point. The camera
+      // field is already a globe angle and is applied on its own, so a link
+      // that saved a view still opens on that view.
+      const aim = globePlaceAim(result.lat, result.boundingBox);
       if (!initialView.camera) {
         const { flyToDistance, longitudesInGeometry } =
           await import("./lib/placeFrame");
         flyToView(
-          result.lat,
+          aim.lat,
           result.lon,
-          flyToDistance(
-            result.boundingBox,
-            longitudesInGeometry(result.geometry)
-          )
+          flyToDistance(aim.box, longitudesInGeometry(result.geometry))
         );
       }
       highlight.show({
-        lat: result.lat,
+        lat: aim.lat,
         lon: result.lon,
         geometry: result.geometry,
       });
@@ -4813,6 +4825,7 @@ if (storiesEl) {
           scheduleHashSync();
         },
         fly: (cue) => {
+          // A scene cue is already a camera angle, same as a share-link camera.
           flyToView(
             cue.lat,
             cue.lon,
