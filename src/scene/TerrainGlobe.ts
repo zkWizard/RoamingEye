@@ -442,7 +442,7 @@ export class TerrainGlobe {
               );
               return typeof sampled === "number" && Number.isFinite(sampled)
                 ? sampled
-                : 0;
+                : null;
             },
             () => this.terrain.heightScale
           );

@@ -101,6 +101,16 @@ administrative boundary polygon**, which is highlighted on the globe.
 > for light use. A production deployment should self-host Nominatim or use a
 > commercial geocoding provider, and must display OpenStreetMap attribution.
 
+## 3D buildings: OpenStreetMap via OpenFreeMap
+
+Close tilted views extrude building footprints from
+[OpenFreeMap](https://openfreemap.org/) vector tiles
+(`https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf`, keyless,
+CORS-open). The schema is OpenMapTiles: the `building` layer carries the
+footprint plus `render_height` and `render_min_height`. The data is
+OpenStreetMap (**ODbL**). The tiles are © OpenFreeMap. The attribution footer
+credits both. No API key is used.
+
 ## Resolution ceiling (open data)
 
 | Tier                          | Best open source                     | Resolution |

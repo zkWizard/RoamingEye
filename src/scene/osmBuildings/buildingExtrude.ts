@@ -1,117 +1,146 @@
 import {
   BufferGeometry,
   Float32BufferAttribute,
-  Mesh,
-  MeshLambertMaterial,
+  Matrix4,
+  Quaternion,
+  Uint32BufferAttribute,
+  Vector3,
 } from "three";
 import { WGS84_ELLIPSOID } from "3d-tiles-renderer/three";
-import type { Matrix4, Quaternion, Vector3 } from "three";
+import { ensureCounterClockwise, type PlanPoint } from "./buildingPlacement";
+import type { Rgb } from "./buildingTint";
 
 const DEG2RAD = Math.PI / 180;
 const EARTH_M = 6_371_000;
+/** Curved facades past this are stepped. A city tile stays one modest mesh. */
+const MAX_RING = 40;
 
-function enuMetres(
+const _matrix = new Matrix4();
+const _quat = new Quaternion();
+const _origin = new Vector3();
+const _scale = new Vector3();
+const _pos = new Vector3();
+
+export interface FootprintPart {
+  ring: { lat: number; lon: number }[];
+  /** Metres of wall, from the part's base to its top. */
+  extrudeM: number;
+  /** Unscaled metres above the ellipsoid. The shader applies height scale. */
+  baseRawM: number;
+  color: Rgb;
+}
+
+function enu(
   latDeg: number,
   lonDeg: number,
   refLat: number,
   refLon: number
-): { east: number; north: number } {
+): PlanPoint {
   const north = (latDeg - refLat) * DEG2RAD * EARTH_M;
   const east =
     (lonDeg - refLon) * DEG2RAD * EARTH_M * Math.cos(refLat * DEG2RAD);
   return { east, north };
 }
 
-function prismGeometry(
-  ring: { east: number; north: number }[],
-  heightM: number
-): BufferGeometry {
-  const n = ring.length;
-  const verts: number[] = [];
-  const idx: number[] = [];
+function decimate<T>(ring: T[]): T[] {
+  if (ring.length <= MAX_RING) return ring;
+  const step = Math.ceil(ring.length / MAX_RING);
+  const out: T[] = [];
+  for (let i = 0; i < ring.length; i += step) out.push(ring[i]);
+  return out;
+}
 
-  // East-north-up: X east, Y north, Z up. Matches Ellipsoid.getEastNorthUpFrame.
-  for (const p of ring) {
-    verts.push(p.east, p.north, 0);
+function uniqueOpen(
+  ring: { lat: number; lon: number }[]
+): { lat: number; lon: number }[] {
+  const open = ring.slice();
+  const last = open[open.length - 1];
+  const first = open[0];
+  if (
+    last &&
+    first &&
+    last.lat === first.lat &&
+    last.lon === first.lon &&
+    open.length > 1
+  ) {
+    open.pop();
   }
-  for (const p of ring) {
-    verts.push(p.east, p.north, heightM);
-  }
-
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    const b0 = i;
-    const b1 = j;
-    const t0 = n + i;
-    const t1 = n + j;
-    idx.push(b0, b1, t0, b1, t1, t0);
-  }
-  for (let i = 1; i < n - 1; i++) {
-    idx.push(n, n + i, n + i + 1);
-  }
-  for (let i = 1; i < n - 1; i++) {
-    idx.push(0, i + 1, i);
-  }
-
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(verts, 3));
-  geometry.setIndex(idx);
-  geometry.computeVertexNormals();
-  return geometry;
+  return decimate(open);
 }
 
 /**
- * Extruded footprint in the local east-north-up frame at (refLat, refLon).
+ * One mesh for a tile: every footprint in the tile's east-north-up frame,
+ * sitting on the ellipsoid. Ground lift is a per-vertex `aBase` attribute.
  */
-export function extrudeFootprintMesh(
-  ring: { x: number; y: number }[],
-  latLngOf: (x: number, y: number) => { lat: number; lon: number },
-  heightM: number,
-  baseHeightM: number,
-  material: MeshLambertMaterial,
-  scratch: {
-    pos: Vector3;
-    matrix: Matrix4;
-    quat: Quaternion;
-    origin: Vector3;
-    scale: Vector3;
+export function buildTileGeometry(
+  parts: readonly FootprintPart[],
+  tileLat: number,
+  tileLon: number
+): BufferGeometry | null {
+  const positions: number[] = [];
+  const bases: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+
+  for (const part of parts) {
+    if (!(part.extrudeM > 0.5)) continue;
+    const open = uniqueOpen(part.ring);
+    if (open.length < 3) continue;
+    const plan = ensureCounterClockwise(
+      open.map((p) => enu(p.lat, p.lon, tileLat, tileLon))
+    );
+    if (plan.length < 3) continue;
+    const base = indices.length === 0 ? 0 : positions.length / 3;
+    const n = plan.length;
+    const h = part.extrudeM;
+    for (const p of plan) {
+      positions.push(p.east, p.north, 0);
+      bases.push(part.baseRawM);
+      colors.push(part.color.r, part.color.g, part.color.b);
+    }
+    for (const p of plan) {
+      positions.push(p.east, p.north, h);
+      bases.push(part.baseRawM);
+      colors.push(part.color.r, part.color.g, part.color.b);
+    }
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const b0 = base + i;
+      const b1 = base + j;
+      const t0 = base + n + i;
+      const t1 = base + n + j;
+      indices.push(b0, b1, t0, b1, t1, t0);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      indices.push(base + n, base + n + i, base + n + i + 1);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      indices.push(base, base + i + 1, base + i);
+    }
   }
-): Mesh | null {
-  if (ring.length < 3 || !(heightM > 0.5)) return null;
 
-  let sumLat = 0;
-  let sumLon = 0;
-  const pts: { lat: number; lon: number }[] = [];
-  for (const pt of ring) {
-    const ll = latLngOf(pt.x, pt.y);
-    pts.push(ll);
-    sumLat += ll.lat;
-    sumLon += ll.lon;
-  }
-  const refLat = sumLat / pts.length;
-  const refLon = sumLon / pts.length;
+  if (positions.length === 0) return null;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("aBase", new Float32BufferAttribute(bases, 1));
+  geometry.setAttribute("aColor", new Float32BufferAttribute(colors, 3));
+  geometry.setIndex(new Uint32BufferAttribute(indices, 1));
+  geometry.computeBoundingSphere();
+  if (geometry.boundingSphere) geometry.boundingSphere.radius += 500;
+  return geometry;
+}
 
-  const enuRing = pts.map((p) => enuMetres(p.lat, p.lon, refLat, refLon));
-  const geometry = prismGeometry(enuRing, heightM);
-
-  const mesh = new Mesh(geometry, material);
-  mesh.frustumCulled = false;
-  mesh.layers.enable(1);
-
-  WGS84_ELLIPSOID.getCartographicToPosition(
-    refLat * DEG2RAD,
-    refLon * DEG2RAD,
-    baseHeightM,
-    scratch.pos
-  );
-  mesh.position.copy(scratch.pos);
-  WGS84_ELLIPSOID.getEastNorthUpFrame(
-    refLat * DEG2RAD,
-    refLon * DEG2RAD,
-    baseHeightM,
-    scratch.matrix
-  );
-  scratch.matrix.decompose(scratch.origin, scratch.quat, scratch.scale);
-  mesh.quaternion.copy(scratch.quat);
-  return mesh;
+/** Place a tile mesh on the ellipsoid. Vertices are metres in the ENU frame. */
+export function placeOnEllipsoid(
+  target: { position: Vector3; quaternion: Quaternion },
+  latDeg: number,
+  lonDeg: number
+): void {
+  const lat = latDeg * DEG2RAD;
+  const lon = lonDeg * DEG2RAD;
+  WGS84_ELLIPSOID.getCartographicToPosition(lat, lon, 0, _pos);
+  target.position.copy(_pos);
+  WGS84_ELLIPSOID.getEastNorthUpFrame(lat, lon, 0, _matrix);
+  _matrix.decompose(_origin, _quat, _scale);
+  target.quaternion.copy(_quat);
 }
