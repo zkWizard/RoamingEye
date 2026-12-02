@@ -6,7 +6,9 @@ import { GlobeTextureManager } from "./GlobeTextureManager";
 /**
  * A story scrubs months that are not in the preview cache, and it aborts the
  * sharp image that was already in flight. Neither of those may raise the
- * Retry chip once a picture is on the globe, or once a newer request owns it.
+ * Retry chip once a picture of that same month is on the globe, or once a
+ * newer request owns it. A miss for a new layer or month still raises it,
+ * even while the previous picture is still showing.
  */
 
 const { loadAbortableTexture } = vi.hoisted(() => ({
@@ -100,6 +102,74 @@ describe("GlobeTextureManager story loads", () => {
     sharp?.reject(new Error("HTTP 408"));
     await flush();
     expect(onError).not.toHaveBeenCalled();
+    textures.dispose();
+  });
+
+  it("does not report a sharp miss over the same month's small image", async () => {
+    const onError = vi.fn();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const textures = manager(onError);
+    textures.show(LAYERS.aerosol, april);
+    await flush();
+    expect(widthOf(pending[0]?.url ?? "")).toBe("512");
+    pending[0]?.resolve(new Texture());
+    await flush();
+    const sharp = pending.find((item) => widthOf(item.url) === "2048");
+    expect(sharp).toBeDefined();
+    sharp?.reject(new Error("HTTP 408"));
+    await flush();
+    expect(onError).not.toHaveBeenCalled();
+    // The small image is the picture for this month, so the same selection
+    // stays put instead of starting another download.
+    const inflight = pending.length;
+    textures.show(LAYERS.aerosol, april);
+    await flush();
+    expect(pending).toHaveLength(inflight);
+    warn.mockRestore();
+    textures.dispose();
+  });
+
+  it("reports a sharp miss when another layer's picture is still showing", async () => {
+    const onError = vi.fn();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const textures = manager(onError);
+    textures.show(LAYERS.ndvi, april);
+    await flush();
+    const prime = pending.find((item) => widthOf(item.url) === "512");
+    expect(prime).toBeDefined();
+    prime?.resolve(new Texture());
+    await flush();
+    const sharp = pending.find((item) => widthOf(item.url) === "2048");
+    expect(sharp).toBeDefined();
+    sharp?.resolve(new Texture());
+    await flush();
+
+    textures.show(LAYERS.snow, may);
+    await flush();
+    const nextPrime = pending
+      .filter((item) => widthOf(item.url) === "512")
+      .at(-1);
+    expect(nextPrime).toBeDefined();
+    expect(nextPrime).not.toBe(prime);
+    nextPrime?.reject(new Error("HTTP 404"));
+    await flush();
+    expect(onError).not.toHaveBeenCalled();
+    const nextSharp = pending
+      .filter((item) => widthOf(item.url) === "2048")
+      .at(-1);
+    expect(nextSharp).toBeDefined();
+    expect(nextSharp).not.toBe(sharp);
+    nextSharp?.reject(new Error("HTTP 404"));
+    await flush();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith("snow:2023-5");
+    // Retry of the month that missed must fetch again.
+    const inflight = pending.length;
+    textures.show(LAYERS.snow, may);
+    await flush();
+    expect(pending.length).toBeGreaterThan(inflight);
+    expect(widthOf(pending.at(-1)?.url ?? "")).toBe("512");
+    warn.mockRestore();
     textures.dispose();
   });
 
