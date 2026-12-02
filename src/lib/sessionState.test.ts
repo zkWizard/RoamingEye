@@ -11,6 +11,14 @@ describe("session round-trip", () => {
     expect(parseSession(serializeSession(state))).toEqual(state);
   });
 
+  it("keeps an explicit coastline choice", () => {
+    const state = { atlasBorders: "off" as const, overlays: ["cities"] };
+    expect(parseSession(serializeSession(state)).atlasBorders).toBe("off");
+    expect(
+      parseSession(JSON.stringify({ atlasBorders: "maybe" })).atlasBorders
+    ).toBeUndefined();
+  });
+
   it("keeps an explicit empty overlay list (defaults stay off)", () => {
     expect(parseSession(serializeSession({ overlays: [] })).overlays).toEqual(
       []

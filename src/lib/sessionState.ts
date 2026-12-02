@@ -16,6 +16,11 @@ export interface SessionState {
   /** Overlay ids toggled on. Present (even empty) = authoritative — an
    * explicitly disabled default overlay stays off. */
   overlays?: string[];
+  /**
+   * The reader's choice for coastlines on data layers. Missing means follow
+   * the picture: on for a science layer, off for the true-colour photo.
+   */
+  atlasBorders?: "on" | "off";
   /** Searches this browser has chosen, newest first. */
   recent?: RecentSearch[];
 }
@@ -78,6 +83,10 @@ export function parseSession(raw: unknown): SessionState {
     out.overlays = o.overlays
       .filter((v): v is string => typeof v === "string")
       .slice(0, 32);
+  }
+
+  if (o.atlasBorders === "on" || o.atlasBorders === "off") {
+    out.atlasBorders = o.atlasBorders;
   }
 
   if (Array.isArray(o.recent)) {

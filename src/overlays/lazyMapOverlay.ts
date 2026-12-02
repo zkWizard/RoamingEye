@@ -61,7 +61,7 @@ export function lazyBorders(): MapOverlay {
     {
       id: "borders",
       label: "Borders",
-      detail: "Countries, states, US counties up close",
+      detail: "Coastlines and borders on the data",
       icon: ICONS.borders,
     },
     () => import("./BordersOverlay").then((mod) => new mod.BordersOverlay())

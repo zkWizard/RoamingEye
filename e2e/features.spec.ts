@@ -751,7 +751,8 @@ test("restores the last session; a URL hash still wins", async ({ page }) => {
   // network speed — give it room rather than letting GIBS latency decide.
   test.setTimeout(120_000);
 
-  // Change the working context: lush vegetation + Borders overlay.
+  // Change the working context: lush vegetation, and coastlines explicitly off.
+  // A science layer turns them on by itself, so the click is the choice.
   await page.locator(".layer-selector__trigger").click();
   await page
     .locator(".layer-selector__option", { hasText: "Lush vegetation" })
@@ -764,7 +765,9 @@ test("restores the last session; a URL hash still wins", async ({ page }) => {
     .poll(() =>
       page.evaluate(() => {
         const raw = localStorage.getItem("roamingeye:session") ?? "";
-        return raw.includes('"layer":"evi"') && raw.includes('"borders"');
+        return (
+          raw.includes('"layer":"evi"') && raw.includes('"atlasBorders":"off"')
+        );
       })
     )
     .toBe(true);
@@ -778,7 +781,7 @@ test("restores the last session; a URL hash still wins", async ({ page }) => {
   );
   await expect(
     page.locator('.toolbar__item[data-overlay="borders"]')
-  ).toHaveAttribute("aria-pressed", "true");
+  ).toHaveAttribute("aria-pressed", "false");
 
   // An explicit hash outranks the stored session.
   await page.goto("/#layer=snow", { waitUntil: "commit" });

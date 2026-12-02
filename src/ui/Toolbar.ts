@@ -21,6 +21,13 @@ export interface ToolbarHandlers {
 
 const PHONE_QUERY = "(max-width: 540px), (max-height: 460px)";
 
+type OverlayToggle = (
+  overlay: MapOverlay,
+  on: boolean,
+  /** False when code pressed the button. A real press is true. */
+  trusted?: boolean
+) => void;
+
 /**
  * The right-hand panel: picture cards for a first visit, a labeled list of
  * map details, and a settings fold for the two switches that don't change
@@ -41,7 +48,7 @@ export class Toolbar {
   constructor(
     container: HTMLElement,
     overlays: MapOverlay[],
-    onToggle: (overlay: MapOverlay, on: boolean) => void,
+    onToggle: OverlayToggle,
     isOn: (overlay: MapOverlay) => boolean = (o) => Boolean(o.defaultOn),
     private readonly handlers: ToolbarHandlers = {}
   ) {
@@ -254,7 +261,7 @@ export class Toolbar {
   private buildFold(
     title: string,
     overlays: MapOverlay[],
-    onToggle: (overlay: MapOverlay, on: boolean) => void,
+    onToggle: OverlayToggle,
     isOn: (overlay: MapOverlay) => boolean,
     group: "details" | "settings" | "live",
     open: boolean
@@ -282,7 +289,7 @@ export class Toolbar {
 
   private buildToggle(
     overlay: MapOverlay,
-    onToggle: (overlay: MapOverlay, on: boolean) => void,
+    onToggle: OverlayToggle,
     isOn: (overlay: MapOverlay) => boolean
   ): HTMLButtonElement {
     const button = document.createElement("button");
@@ -297,11 +304,11 @@ export class Toolbar {
       ? `<span class="toolbar__text"><span class="toolbar__label">${overlay.label}</span><span class="toolbar__detail">${overlay.detail}</span></span>`
       : `<span class="toolbar__text"><span class="toolbar__label">${overlay.label}</span></span>`;
     button.innerHTML = `<span class="toolbar__icon">${overlay.icon}</span>${text}`;
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       if (button.dataset.state === "pending") return;
       const on = button.getAttribute("aria-pressed") !== "true";
       button.setAttribute("aria-pressed", String(on));
-      onToggle(overlay, on);
+      onToggle(overlay, on, event.isTrusted);
     });
     this.buttons.set(overlay.id, button);
     return button;

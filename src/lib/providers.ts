@@ -557,7 +557,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "core",
     description:
-      "Public-domain vector basemap data — national borders, state lines as you zoom in, city labels, and time zones.",
+      "Public-domain vector basemap data: coastlines and national borders on science layers, state lines as you zoom in, a few country and ocean names, city labels, and time zones.",
   },
   {
     name: "U.S. Census Bureau",

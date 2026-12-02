@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import {
+  atlasBordersWanted,
+  atlasPhotoView,
+  countryLabelOpacity,
+  countryLineOpacity,
+  oceanLabelOpacity,
+  stateLineOpacity,
+} from "./atlasBorders";
+
+describe("atlas border policy", () => {
+  it("draws lines on a data layer and leaves the true-colour photo clear", () => {
+    expect(atlasBordersWanted("auto", false)).toBe(true);
+    expect(atlasBordersWanted("auto", true)).toBe(false);
+  });
+
+  it("lets an explicit choice win on either picture", () => {
+    expect(atlasBordersWanted("on", true)).toBe(true);
+    expect(atlasBordersWanted("off", false)).toBe(false);
+  });
+
+  it("treats Today's Earth and a faded close zoom as the photo", () => {
+    expect(
+      atlasPhotoView({ todayEarth: true, dataCover: 1, wasPhoto: false })
+    ).toBe(true);
+    expect(
+      atlasPhotoView({ todayEarth: false, dataCover: 0.1, wasPhoto: false })
+    ).toBe(true);
+    expect(
+      atlasPhotoView({ todayEarth: false, dataCover: 1, wasPhoto: false })
+    ).toBe(false);
+  });
+
+  it("does not flicker when the fade sits between the two gates", () => {
+    expect(
+      atlasPhotoView({ todayEarth: false, dataCover: 0.35, wasPhoto: true })
+    ).toBe(true);
+    expect(
+      atlasPhotoView({ todayEarth: false, dataCover: 0.35, wasPhoto: false })
+    ).toBe(false);
+  });
+});
+
+describe("atlas line fade", () => {
+  it("keeps country lines strong on the Canada smoke shots", () => {
+    // Camera distance is 1 + altitude. The tour flies from 2.15 down to 1.5.
+    expect(countryLineOpacity(3.15)).toBe(1);
+    expect(countryLineOpacity(2.5)).toBe(1);
+  });
+
+  it("brings states in on the closer Canada shot and not the wide one", () => {
+    expect(stateLineOpacity(3.15)).toBe(0);
+    expect(stateLineOpacity(2.5)).toBeGreaterThan(0.6);
+    expect(stateLineOpacity(2.3)).toBe(0.9);
+  });
+
+  it("names countries on those shots and oceans only on the wider one", () => {
+    expect(countryLabelOpacity(2.5)).toBe(1);
+    expect(countryLabelOpacity(3.15)).toBe(1);
+    expect(oceanLabelOpacity(2.5)).toBe(0);
+    expect(oceanLabelOpacity(3.4)).toBeGreaterThan(0.5);
+  });
+});

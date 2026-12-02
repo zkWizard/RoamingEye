@@ -120,6 +120,11 @@ export class TerrainGlobe {
   readonly object: Group;
   /** This frame the science sphere should not draw; the mesh is carrying the month. */
   scienceDraped = false;
+  /**
+   * 1 while a data colour covers the view, 0 when the satellite photo does.
+   * Coastlines follow this so they step aside on the plain photo.
+   */
+  dataCover = 1;
 
   private readonly tiles: TilesRenderer;
   private readonly terrain: TerrariumMeshPlugin;
@@ -407,6 +412,7 @@ export class TerrainGlobe {
     const draped = !comparing && inBand;
     if (this.science) this.science.opacity = draped && ready ? shown : 0;
     this.scienceDraped = draped;
+    this.dataCover = draped ? (ready ? shown : 0) : 1;
     return draped;
   }
 
