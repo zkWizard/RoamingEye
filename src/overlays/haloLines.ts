@@ -10,7 +10,7 @@ import {
   Vector3,
   type ColorRepresentation,
 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 
 /**
  * Political lines have to read on forest green, desert tan, snow, and the
@@ -155,8 +155,8 @@ export function haloLineMesh(
       const p = line[i];
       const q = line[i + 1];
       if (!p || !q) continue;
-      a.copy(latLngToVector3(p[1], p[0], radius));
-      b.copy(latLngToVector3(q[1], q[0], radius));
+      a.copy(geodeticLatLngToVector3(p[1], p[0], radius));
+      b.copy(geodeticLatLngToVector3(q[1], q[0], radius));
       const angle = a.angleTo(b);
       if (angle > MAX_SEGMENT_ANGLE || angle < 1e-5) continue;
       dirA.copy(a).normalize();

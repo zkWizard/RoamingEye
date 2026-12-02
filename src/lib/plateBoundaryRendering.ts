@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from "three";
-import { latLngToVector3 } from "./geo";
+import { geodeticLatLngToVector3 } from "./geo";
 import type { Position } from "./geojson";
 import type { PlateBoundary } from "./plates";
 
@@ -85,8 +85,8 @@ function appendGreatCircleEdge(
   radius: number,
   maxSegmentDegrees: number
 ): number {
-  const a = latLngToVector3(start[1], start[0], radius);
-  const b = latLngToVector3(end[1], end[0], radius);
+  const a = geodeticLatLngToVector3(start[1], start[0], radius);
+  const b = geodeticLatLngToVector3(end[1], end[0], radius);
   const angle = a.angleTo(b);
   if (!Number.isFinite(angle)) return 0;
 

@@ -12,7 +12,12 @@ import {
   Vector3,
 } from "three";
 import { resolveGroundPoint } from "../lib/cameraZoom";
-import { vector3ToLatLng, latLngToVector3, type LatLng } from "../lib/geo";
+import {
+  geodeticLatLngToVector3,
+  vector3ToGeodeticLatLng,
+  vector3ToLatLng,
+  type LatLng,
+} from "../lib/geo";
 import { dragBounds, boundsUsable } from "../lib/probe";
 import type { Bounds } from "../lib/imagery";
 import { GLOBE_RADIUS } from "../overlays/types";
@@ -170,7 +175,7 @@ export class RegionDrawer {
     const meshHit = this.raycaster.intersectObject(this.earth, false)[0];
     const length = this.camera.position.length();
     if (length >= 1) {
-      return meshHit ? vector3ToLatLng(meshHit.point) : undefined;
+      return meshHit ? vector3ToGeodeticLatLng(meshHit.point) : undefined;
     }
     const resolved = resolveGroundPoint(
       length,
@@ -182,14 +187,16 @@ export class RegionDrawer {
         : null
     );
     if (!resolved) return undefined;
-    return vector3ToLatLng(new Vector3(resolved.x, resolved.y, resolved.z));
+    return vector3ToGeodeticLatLng(
+      new Vector3(resolved.x, resolved.y, resolved.z)
+    );
   }
 
   private showOutline(bounds: Bounds): void {
     this.clear();
     const positions: number[] = [];
     const push = (lat: number, lon: number): void => {
-      const v = latLngToVector3(lat, lon, OUTLINE_RADIUS);
+      const v = geodeticLatLngToVector3(lat, lon, OUTLINE_RADIUS);
       positions.push(v.x, v.y, v.z);
     };
     // Four edges, each curved along the sphere: S edge W→E, E edge S→N,

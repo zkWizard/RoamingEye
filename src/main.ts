@@ -45,6 +45,7 @@ import type { LookId } from "./fx/looks";
 import {
   latLngToVector3,
   vector3ToLatLng,
+  vector3ToGeodeticLatLng,
   formatLatLng,
   geodeticLatitude,
   globeLatitude,
@@ -124,6 +125,7 @@ import {
   type FlightGaze,
 } from "./scene/CameraFlyer";
 import { GlobeMomentum } from "./scene/GlobeMomentum";
+import { remapEquirectangularGlobeRows } from "./scene/equirectangularRows";
 import { LocationHighlight } from "./scene/LocationHighlight";
 import { HoverInspector } from "./scene/HoverInspector";
 import type { RegionDrawer } from "./scene/RegionDrawer";
@@ -367,8 +369,11 @@ function mountThemeToggle(): Promise<void> {
 // until the first composite arrives (GlobeTextureManager tints it white).
 // The mesh stays the raycast target for hover, probe, and region drawing
 // even when a close view stops it drawing (see TerrainGlobe).
+const earthGeometry = new SphereGeometry(EARTH_RADIUS, 96, 96);
+// Plate carrée rows are WGS84. The sphere's rows are the globe angle.
+remapEquirectangularGlobeRows(earthGeometry);
 const earth = new Mesh(
-  new SphereGeometry(EARTH_RADIUS, 96, 96),
+  earthGeometry,
   new MeshStandardMaterial({
     color: 0x111418,
     roughness: 1,
@@ -1913,7 +1918,10 @@ canvas.addEventListener("keydown", (e) => {
   enforceCameraLimits();
   // With a corner already down, the box rubber-bands to the new subpoint —
   // the keyboard's version of dragging with the button held.
-  regionDrawer?.stretchTo({ lat: next.lat, lon: next.lon });
+  regionDrawer?.stretchTo({
+    lat: geodeticLatitude(next.lat),
+    lon: next.lon,
+  });
   // Draw mode holds the controls disabled, so `update()` above may not raise a
   // `change`; re-aim here so the readout tracks the keys either way.
   syncKeyboardAim(true);
@@ -4144,33 +4152,34 @@ if (probeEl) {
       camLength >= 1 && meshHit
         ? meshHit.point
         : new Vector3(resolved.x, resolved.y, resolved.z);
-    const { lat, lon } = vector3ToLatLng(point);
+    const place = vector3ToGeodeticLatLng(point);
     clearSharedSearch();
     record("probe");
-    runProbe(lat, lon);
+    runProbe(place.lat, place.lon);
   });
 
   // The keyboard equivalent of that click. A pointer names its own target;
   // a keyboard has to be given one, and the only point on the globe a
   // keyboard user has already aimed at is the one the arrow keys steer: the
-  // camera's subpoint, dead centre of the view. It is the same point the
-  // shareable hash records as the camera position, so a probe opened this way
-  // reproduces from the link like any other. The marker the search fly-to
-  // uses is shown at it, so the answer is not only in the panel — a sighted
-  // keyboard user can see which point was charted.
+  // camera's subpoint, dead centre of the view. The share hash keeps that
+  // globe angle. The chart and a drawn corner store the WGS84 place under
+  // it. The marker the search fly-to uses is shown on the globe angle, so
+  // the answer is not only in the panel. A sighted keyboard user can see
+  // which point was charted.
   canvas.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const { lat, lon } = aimLatLon();
+    const aim = aimLatLon();
+    const place = { lat: geodeticLatitude(aim.lat), lon: aim.lon };
     // In draw mode the same key takes a corner instead of a point: two
     // presses, with the arrows between them, are a drag a keyboard can make.
     if (drawer?.active) {
       e.preventDefault();
-      const outcome = drawer.markCorner({ lat, lon });
+      const outcome = drawer.markCorner(place);
       if (outcome === "anchored") {
         // Nothing is outlined yet — one corner is not a box — so the marker
         // is what a sighted keyboard user sees the corner land on.
-        highlight.show({ lat, lon, geometry: null });
+        highlight.show({ lat: aim.lat, lon: aim.lon, geometry: null });
         setStatus("Corner set — turn the globe, then Enter");
       } else if (outcome === "rejected") {
         setStatus("Too small — turn further, then Enter");
@@ -4182,9 +4191,9 @@ if (probeEl) {
     if (!controls.enabled) return; // a flight owns the camera
     e.preventDefault(); // Space would otherwise scroll the page
     clearSharedSearch();
-    highlight.show({ lat, lon, geometry: null });
+    highlight.show({ lat: aim.lat, lon: aim.lon, geometry: null });
     record("probe");
-    runProbe(lat, lon);
+    runProbe(place.lat, place.lon);
   });
 }
 

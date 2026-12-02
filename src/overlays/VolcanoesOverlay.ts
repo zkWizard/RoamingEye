@@ -10,7 +10,7 @@ import {
   Texture,
   type PerspectiveCamera,
 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import { volcanoCard } from "../lib/volcanoCard";
 import { fetchJson } from "../lib/net";
 import {
@@ -130,7 +130,7 @@ export class VolcanoesOverlay implements MapOverlay {
     const positions: number[] = [];
     const colors: number[] = [];
     for (const v of volcanoes) {
-      const p = latLngToVector3(v.lat, v.lon, this.radius);
+      const p = geodeticLatLngToVector3(v.lat, v.lon, this.radius);
       positions.push(p.x, p.y, p.z);
       const c = CLASS_COLORS[eruptionClass(v.lastEruptionYear)];
       colors.push(c.r, c.g, c.b);

@@ -13,7 +13,7 @@ import {
   type PerspectiveCamera,
 } from "three";
 import { fetchJson } from "../../lib/net";
-import { latLngToVector3 } from "../../lib/geo";
+import { geodeticLatLngToVector3 } from "../../lib/geo";
 import {
   GLOBE_RADIUS,
   once,
@@ -312,7 +312,7 @@ export class CyclonesOverlay implements MapOverlay {
       const samples =
         track && track.length > 0 ? track : [[storm.lon, storm.lat]];
       for (const position of samples) {
-        const point = latLngToVector3(
+        const point = geodeticLatLngToVector3(
           position[1],
           position[0],
           this.radius * 1.01
@@ -406,7 +406,7 @@ export class CyclonesOverlay implements MapOverlay {
     if (index === null) return null;
     const storm = this.storms[index];
     if (!storm) return null;
-    const v = latLngToVector3(storm.lat, storm.lon, this.radius);
+    const v = geodeticLatLngToVector3(storm.lat, storm.lon, this.radius);
     const point = this.screenPoints[index];
     if (!point) return null;
     return {
@@ -469,7 +469,7 @@ export class CyclonesOverlay implements MapOverlay {
       const storm = this.storms[index]!;
       const el = this.markerEls[index];
       if (!el) continue;
-      const normal = latLngToVector3(storm.lat, storm.lon, 1);
+      const normal = geodeticLatLngToVector3(storm.lat, storm.lon, 1);
       const facing = normal.dot(this.cameraDir) > FRONT_FACING_DOT;
       el.hidden = !facing;
       if (!facing) continue;
@@ -492,7 +492,9 @@ export class CyclonesOverlay implements MapOverlay {
     }
     for (let index = 0; index < this.storms.length; index += 1) {
       const storm = this.storms[index]!;
-      this.scratch.copy(latLngToVector3(storm.lat, storm.lon, this.radius));
+      this.scratch.copy(
+        geodeticLatLngToVector3(storm.lat, storm.lon, this.radius)
+      );
       this.scratch.project(camera);
       const x = (this.scratch.x * 0.5 + 0.5) * width;
       const y = (-this.scratch.y * 0.5 + 0.5) * height;
