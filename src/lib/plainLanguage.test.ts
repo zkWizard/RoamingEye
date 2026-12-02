@@ -14,9 +14,28 @@ const JARGON =
 
 describe("plain layer names", () => {
   it("names every catalog layer in everyday words", () => {
+    expect(PLAIN_LAYER_NAMES).toEqual({
+      ndvi: "Greenery",
+      evi: "Lush vegetation",
+      lst: "Land temperature",
+      airtemp: "Air temperature",
+      sst: "Ocean temperature",
+      precip: "Rain",
+      soil: "Ground moisture",
+      snow: "Snow & ice",
+      aerosol: "Smoke & dust",
+      landcover: "Land cover",
+      terrain: "Land shape",
+    });
+    const seen = new Set<string>();
     for (const id of LAYER_ORDER) {
-      expect(PLAIN_LAYER_NAMES[id].length).toBeGreaterThan(0);
-      expect(plainLayerName(id)).toBe(PLAIN_LAYER_NAMES[id]);
+      const name = plainLayerName(id);
+      expect(name).toBe(PLAIN_LAYER_NAMES[id]);
+      expect(name.length).toBeGreaterThan(0);
+      expect(name.length).toBeLessThanOrEqual(22);
+      expect(name).not.toContain("\u2014");
+      expect(seen.has(name)).toBe(false);
+      seen.add(name);
     }
   });
 
@@ -28,9 +47,7 @@ describe("plain layer names", () => {
 
     expect(layerAdvancedLine(LAYERS.aerosol)).toContain(LAYERS.aerosol.label);
     expect(layerAdvancedLine(LAYERS.sst)).toContain(LAYERS.sst.label);
-    expect(plainLayerName("ndvi")).toBe("Greenness");
-    expect(plainLayerName("aerosol")).toBe("Smoke & dust in the air");
-    expect(plainLayerName("sst")).toBe("Ocean temperature");
+    expect(plainLayerName("ndvi")).not.toBe(LAYERS.ndvi.label);
   });
 });
 

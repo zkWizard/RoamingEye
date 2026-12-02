@@ -63,6 +63,18 @@ describe("action link grammar", () => {
       steps: [{ verb: "layer", action: { type: "layer", layerId: "ndvi" } }],
     },
     {
+      hash: "#do=layer:Greenery",
+      steps: [{ verb: "layer", action: { type: "layer", layerId: "ndvi" } }],
+    },
+    {
+      hash: "#do=layer:Smoke%20%26%20dust%20in%20the%20air",
+      steps: [{ verb: "layer", action: { type: "layer", layerId: "aerosol" } }],
+    },
+    {
+      hash: "#do=layer:Smoke%20%26%20dust",
+      steps: [{ verb: "layer", action: { type: "layer", layerId: "aerosol" } }],
+    },
+    {
       hash: "#do=layer:ndvi",
       steps: [{ verb: "layer", action: { type: "layer", layerId: "ndvi" } }],
     },

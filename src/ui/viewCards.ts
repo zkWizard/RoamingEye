@@ -1,4 +1,4 @@
-import { plainLayerSubtitle } from "../lib/plainLanguage";
+import { plainLayerName, plainLayerSubtitle } from "../lib/plainLanguage";
 import { LAYERS, type LayerId } from "../lib/timeline";
 
 /**
@@ -20,14 +20,14 @@ export interface ViewCard {
 export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: "green",
-    title: "Forests & greenery",
+    title: plainLayerName("ndvi"),
     blurb: plainLayerSubtitle("ndvi"),
     layer: "ndvi",
     thumbnailLayer: "ndvi",
   },
   {
     id: "smoke",
-    title: "Wildfire smoke & dust",
+    title: plainLayerName("aerosol"),
     blurb: plainLayerSubtitle("aerosol"),
     layer: "aerosol",
     overlays: ["borders"],
@@ -35,35 +35,35 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   },
   {
     id: "snow",
-    title: "Snow & ice",
+    title: plainLayerName("snow"),
     blurb: plainLayerSubtitle("snow"),
     layer: "snow",
     thumbnailLayer: "snow",
   },
   {
     id: "ocean",
-    title: "Ocean heat",
+    title: plainLayerName("sst"),
     blurb: plainLayerSubtitle("sst"),
     layer: "sst",
     thumbnailLayer: "sst",
   },
   {
     id: "land-heat",
-    title: "Hot spots on land",
+    title: plainLayerName("lst"),
     blurb: plainLayerSubtitle("lst"),
     layer: "lst",
     thumbnailLayer: "lst",
   },
   {
     id: "rain",
-    title: "Rain",
+    title: plainLayerName("precip"),
     blurb: plainLayerSubtitle("precip"),
     layer: "precip",
     thumbnailLayer: "precip",
   },
   {
     id: "dry",
-    title: "Dry ground",
+    title: plainLayerName("soil"),
     blurb: plainLayerSubtitle("soil"),
     layer: "soil",
     thumbnailLayer: "soil",

@@ -47,15 +47,21 @@ const OVERLAYS: Readonly<Record<string, string>> = {
   activefires: "fires",
 };
 
-/** Names the command bar accepts that are not the layer id or the plain name. */
+/**
+ * Names the command bar accepts that are not the layer id or the plain name.
+ * `greenness` and `smokeanddustintheair` are the previous plain names, so an
+ * old action link still opens the same layer.
+ */
 const LAYER_EXTRAS: Readonly<Record<string, LayerId>> = {
   vegetation: "ndvi",
+  greenness: "ndvi",
   rain: "precip",
   precipitation: "precip",
   temperature: "airtemp",
   airtemperature: "airtemp",
   smoke: "aerosol",
   dust: "aerosol",
+  smokeanddustintheair: "aerosol",
   landshape: "terrain",
 };
 

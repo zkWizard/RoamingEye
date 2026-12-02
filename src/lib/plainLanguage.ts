@@ -1,12 +1,15 @@
 import { LAYERS, type LayerConfig, type LayerId } from "./timeline";
 
 /**
- * Names a non-technical visitor can act on. The catalog `label` stays the
- * precise scientific name (probe CSVs, citations, accuracy tests). This map
- * is what the layer picker, the probe title, and the view cards say out loud.
+ * One short name a visitor can say. The phone layer sheet, the desktop layer
+ * menu, and the "What do you want to see?" cards all read this map, so a
+ * layer cannot wear one name on the card and another in the list.
+ *
+ * The catalog `label` stays the scientific name (probe CSVs, citations,
+ * accuracy tests). Layer ids and share-link parameters are not these words.
  */
 export const PLAIN_LAYER_NAMES: Record<LayerId, string> = {
-  ndvi: "Greenness",
+  ndvi: "Greenery",
   evi: "Lush vegetation",
   lst: "Land temperature",
   airtemp: "Air temperature",
@@ -14,7 +17,7 @@ export const PLAIN_LAYER_NAMES: Record<LayerId, string> = {
   precip: "Rain",
   soil: "Ground moisture",
   snow: "Snow & ice",
-  aerosol: "Smoke & dust in the air",
+  aerosol: "Smoke & dust",
   landcover: "Land cover",
   terrain: "Land shape",
 };
