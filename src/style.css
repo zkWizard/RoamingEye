@@ -246,6 +246,16 @@ body {
   z-index: 6;
 }
 
+/* The hint is a sibling of the dock, painted at z-index 3, so it sits on
+   top of the open list. The list's own z-index stays trapped inside the
+   dock, because the dock's backdrop-filter is a stacking context. On a
+   first visit the hint stays until the timeline moves, and it drew across
+   the right-hand rows. Hide it only while the list is open. Closing the
+   list shows it again, and it still waits for a real move of the timeline. */
+.overlay--bottom:has(.layer-selector__panel.is-open) .time-hint {
+  visibility: hidden;
+}
+
 /* Tracking is size-specific. Display type wants it slightly negative, because
    letters drawn large read as spaced apart, while small labels (the toolbar's,
    the uppercase eyebrows) keep their positive tracking. The wordmark was the
