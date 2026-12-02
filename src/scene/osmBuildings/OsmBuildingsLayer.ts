@@ -1,4 +1,4 @@
-import { Group, Mesh } from "three";
+import { Group, Mesh, type ShaderMaterial } from "three";
 import {
   parseBuildingHeight,
   parseBuildingMinHeight,
@@ -21,11 +21,26 @@ import {
   tileKey,
 } from "./tileCoords";
 import { PlaceLabelLayer, type PlaceLabel } from "./placeLabels";
+import { cityNightFactor, streetLightAmount } from "./cityNight";
+import {
+  createNightGround,
+  nightGroundRadius,
+  placeNightGround,
+} from "./cityGround";
+import {
+  buildStreetGeometry,
+  createStreetMaterial,
+  roadGlow,
+  type RoadGlow,
+  type StreetLine,
+} from "./streetLights";
 
 const BUILDING_ZOOM = 14;
 const MAX_TILES = 9;
 /** One merged mesh per tile, so the cap can cover a whole Manhattan block. */
 const MAX_BUILDINGS = 1800;
+/** Road vertices kept per tile. Brighter classes win if a tile is over this. */
+const MAX_ROAD_POINTS = 4000;
 
 type Prepared = {
   ring: { lat: number; lon: number }[];
@@ -35,12 +50,18 @@ type Prepared = {
   colour: unknown;
 };
 
+type RoadLine = {
+  points: { lat: number; lon: number }[];
+  glow: RoadGlow;
+};
+
 type ParsedTile = {
   parts: Prepared[];
   places: PlaceLabel[];
+  roads: RoadLine[];
 };
 
-type TileRecord = { mesh: Mesh; key: string };
+type TileRecord = { mesh: Mesh | null; streets: Mesh | null; key: string };
 
 type FootprintJob = {
   feature: {
@@ -54,8 +75,10 @@ type FootprintJob = {
 /**
  * Extruded OSM building footprints (OpenFreeMap vector tiles) at city zoom.
  * Loaded lazily from TerrainGlobe; fetches only the tiles under the view aim.
- * Each tile is one mesh. The shader shades it from the real sun and draws
- * the windows, so a city tile stays one draw.
+ * Each tile is one building mesh. The shader shades it from the real sun
+ * and draws the windows, so the blocks stay one draw. At night one disc
+ * darkens the ground photo, and a second mesh per tile lays street-light
+ * glow on the roads from the same tile.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
@@ -65,6 +88,9 @@ export class OsmBuildingsLayer {
   private readonly inflight = new Set<string>();
   private readonly places = new PlaceLabelLayer();
   private readonly material = createBuildingMaterial();
+  private readonly streetsMaterial = createStreetMaterial();
+  private readonly nightGround: Mesh;
+  private readonly nightGroundMaterial: ShaderMaterial;
   private visible = false;
 
   constructor(
@@ -79,6 +105,10 @@ export class OsmBuildingsLayer {
     this.root.name = "osm-buildings";
     parent.add(this.root);
     this.root.visible = false;
+    const ground = createNightGround();
+    this.nightGround = ground.mesh;
+    this.nightGroundMaterial = ground.material;
+    this.root.add(this.nightGround);
   }
 
   shouldShow(obliqueMpp: number, pitchDeg: number): boolean {
@@ -98,9 +128,12 @@ export class OsmBuildingsLayer {
     this.visible = show;
     this.root.visible = show;
     this.places.update(view.camera, view.viewportHeightPx, view.pitchDeg, show);
+    this.syncNight(view);
     if (!show) return;
 
-    this.material.uniforms.uHeightScale.value = this.terrainHeightScale();
+    const heightScale = this.terrainHeightScale();
+    this.material.uniforms.uHeightScale.value = heightScale;
+    this.streetsMaterial.uniforms.uHeightScale.value = heightScale;
     this.material.uniforms.uSunDir.value.copy(buildingSunDirection());
 
     const [cx, cy] = tileIndex(view.lat, view.lon, BUILDING_ZOOM);
@@ -136,16 +169,65 @@ export class OsmBuildingsLayer {
   dispose(): void {
     for (const key of [...this.tiles.keys()]) this.dropTile(key);
     this.pending.clear();
+    this.nightGround.geometry.dispose();
+    this.nightGroundMaterial.dispose();
     this.material.dispose();
+    this.streetsMaterial.dispose();
     this.places.dispose();
     this.parent.remove(this.root);
+  }
+
+  /** Darken the ground photo, and fade the street lamps with the same sun. */
+  private syncNight(view: {
+    lat: number;
+    lon: number;
+    obliqueMpp: number;
+    pitchDeg: number;
+    viewportHeightPx: number;
+  }): void {
+    const sun = buildingSunDirection();
+    const night = cityNightFactor(
+      view.lat,
+      view.lon,
+      sun.x,
+      sun.y,
+      sun.z,
+      view.obliqueMpp,
+      view.pitchDeg
+    );
+    const lamps = streetLightAmount(night);
+    this.streetsMaterial.uniforms.uNight.value = lamps;
+    const draw = lamps > 0.02;
+    for (const entry of this.tiles.values()) {
+      if (entry.streets) entry.streets.visible = draw;
+    }
+    const dark = night > 0.02;
+    this.nightGround.visible = dark;
+    if (!dark) return;
+    const sampled = this.sampleElevation(view.lat, view.lon);
+    this.nightGroundMaterial.uniforms.uBase.value = sampled ?? 0;
+    this.nightGroundMaterial.uniforms.uHeightScale.value =
+      this.terrainHeightScale();
+    this.nightGroundMaterial.uniforms.uNight.value = night;
+    placeNightGround(
+      this.nightGround,
+      view.lat,
+      view.lon,
+      nightGroundRadius(view.obliqueMpp, view.viewportHeightPx)
+    );
   }
 
   private dropTile(key: string): void {
     const entry = this.tiles.get(key);
     if (!entry) return;
-    entry.mesh.geometry.dispose();
-    this.root.remove(entry.mesh);
+    if (entry.mesh) {
+      entry.mesh.geometry.dispose();
+      this.root.remove(entry.mesh);
+    }
+    if (entry.streets) {
+      entry.streets.geometry.dispose();
+      this.root.remove(entry.streets);
+    }
     this.tiles.delete(key);
   }
 
@@ -209,20 +291,64 @@ export class OsmBuildingsLayer {
       });
     }
     const geometry = buildTileGeometry(parts, center.lat, center.lon);
-    if (!geometry) {
+    const streets = this.buildStreets(parsed.roads, center, scale, ground);
+    if (!geometry && !streets) {
       this.pending.delete(key);
       if (parsed.places.length) this.places.setPlaces(parsed.places);
       return;
     }
-    const mesh = new Mesh(geometry, this.material);
-    mesh.frustumCulled = true;
-    mesh.layers.enable(1);
-    placeOnEllipsoid(mesh, center.lat, center.lon);
-    this.root.add(mesh);
-    this.tiles.set(key, { mesh, key });
+    let mesh: Mesh | null = null;
+    if (geometry) {
+      mesh = new Mesh(geometry, this.material);
+      mesh.frustumCulled = true;
+      mesh.layers.enable(1);
+      placeOnEllipsoid(mesh, center.lat, center.lon);
+      this.root.add(mesh);
+    }
+    this.tiles.set(key, { mesh, streets, key });
     this.pending.delete(key);
     if (parsed.places.length) this.places.setPlaces(parsed.places);
     this.root.updateMatrixWorld(true);
+  }
+
+  private buildStreets(
+    roads: readonly RoadLine[],
+    center: { lat: number; lon: number },
+    scale: number,
+    ground: number
+  ): Mesh | null {
+    if (roads.length === 0) return null;
+    const lines: { points: StreetLine[] }[] = [];
+    for (const road of roads) {
+      const points: StreetLine[] = [];
+      for (const point of road.points) {
+        let raw = ground;
+        const sampled = rawGroundMetres(
+          this.sampleElevation(point.lat, point.lon),
+          scale
+        );
+        if (sampled != null) raw = sampled;
+        points.push({
+          lat: point.lat,
+          lon: point.lon,
+          base: raw,
+          glow: road.glow,
+        });
+      }
+      if (points.length >= 2) lines.push({ points });
+    }
+    const geometry = buildStreetGeometry(lines, center.lat, center.lon);
+    if (!geometry) return null;
+    const mesh = new Mesh(geometry, this.streetsMaterial);
+    mesh.name = "street-lights";
+    mesh.frustumCulled = true;
+    mesh.layers.enable(1);
+    mesh.renderOrder = 4;
+    const lamps = this.streetsMaterial.uniforms.uNight.value;
+    mesh.visible = typeof lamps === "number" && lamps > 0.02;
+    placeOnEllipsoid(mesh, center.lat, center.lon);
+    this.root.add(mesh);
+    return mesh;
   }
 
   private async parseTile(
@@ -238,6 +364,7 @@ export class OsmBuildingsLayer {
     const tile = new VectorTile(new Pbf(new Uint8Array(buffer)));
     const parts: Prepared[] = [];
     const places: PlaceLabel[] = [];
+    const roads = this.parseRoads(tile, tileX, tileY, zoom);
     const layer = tile.layers.building;
     const jobs: FootprintJob[] = [];
     if (layer) {
@@ -298,6 +425,53 @@ export class OsmBuildingsLayer {
         places.push({ name, lat, lon, rank });
       }
     }
-    return { parts, places };
+    return { parts, places, roads };
+  }
+
+  private parseRoads(
+    tile: {
+      layers: {
+        transportation?: {
+          length: number;
+          extent: number;
+          feature: (index: number) => {
+            type: number;
+            properties: unknown;
+            loadGeometry: () => { x: number; y: number }[][];
+          };
+        };
+      };
+    },
+    tileX: number,
+    tileY: number,
+    zoom: number
+  ): RoadLine[] {
+    const layer = tile.layers.transportation;
+    if (!layer) return [];
+    const extent = layer.extent || 4096;
+    const collected: RoadLine[] = [];
+    for (let i = 0; i < layer.length; i++) {
+      const feature = layer.feature(i);
+      if (feature.type !== 2) continue;
+      const props = feature.properties as Record<string, unknown>;
+      const glow = roadGlow(props.class, props.brunnel);
+      if (!glow) continue;
+      for (const line of feature.loadGeometry()) {
+        if (!line || line.length < 2) continue;
+        const points = line.map((pt) =>
+          mvtToLatLon(pt.x, pt.y, tileX, tileY, zoom, extent)
+        );
+        collected.push({ points, glow });
+      }
+    }
+    collected.sort((a, b) => b.glow.gain - a.glow.gain);
+    const roads: RoadLine[] = [];
+    let budget = 0;
+    for (const road of collected) {
+      if (budget + road.points.length > MAX_ROAD_POINTS) continue;
+      roads.push(road);
+      budget += road.points.length;
+    }
+    return roads;
   }
 }

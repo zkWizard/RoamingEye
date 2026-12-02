@@ -107,9 +107,14 @@ Close tilted views extrude building footprints from
 [OpenFreeMap](https://openfreemap.org/) vector tiles
 (`https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf`, keyless,
 CORS-open). The schema is OpenMapTiles: the `building` layer carries the
-footprint plus `render_height` and `render_min_height`. The data is
-OpenStreetMap (**ODbL**). The tiles are © OpenFreeMap. The attribution footer
-credits both. No API key is used. Window grids, the brick, concrete, and glass
+footprint plus `render_height` and `render_min_height`. The same tile's
+`transportation` layer supplies road centerlines. When the sun is down in
+that close view, the satellite photo under the buildings is darkened and
+tinted, and those roads carry a street-light glow. NASA Black Marble is the
+globe's night-lights image, but one pixel of it covers tens of kilometres, so
+it is not stretched over a single street. The data is OpenStreetMap
+(**ODbL**). The tiles are © OpenFreeMap. The attribution footer credits both.
+No API key is used. Window grids, the brick, concrete, and glass
 wall tones, and the warm windows after sunset are drawn in the shader from the
 footprint. No facade image is downloaded.
 
