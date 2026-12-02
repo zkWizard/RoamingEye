@@ -5970,8 +5970,9 @@ a:focus-visible {
    left margin, above the dock on a desktop and above the sheet on a phone.
    On a desktop the card's bottom is the compass row's own offset, plus the
    row's height, plus --tilt-dock-gap. Those tokens live with the row, so a
-   taller or higher row cannot cover the RainViewer credit. Phones and short
-   windows pin the card from the top. Both exist only while Weather now is on. */
+   taller or higher row cannot cover the RainViewer credit. A short window
+   still pins the card from the top. A tall phone stacks the chip above the
+   card. Both exist only while Weather now is on. */
 .weather-hud[hidden] {
   display: none;
 }
@@ -6252,10 +6253,54 @@ a:focus-visible {
   }
 }
 
+/* A tall phone only. The rule above also covers a short desktop window, and
+   that window's card position is owned elsewhere. Here the centred chip
+   (about "2.5 m/s from the SSW (204°)") sits at 34% of the screen while the
+   Wind now card runs from 7.25rem down to roughly y=307, so the card paints
+   over the speed and leaves a fragment of the direction. The chip sits
+   above the card, in the gap under the search field. A longer sentence wraps
+   and the card moves down with it, so the two cannot land on each other. */
+@media (max-width: 540px) and (min-height: 461px) {
+  .weather-hud:not([hidden]) {
+    position: absolute;
+    z-index: 4;
+    top: 5.25rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    width: auto;
+    pointer-events: none;
+  }
+
+  .weather-hud .weather-readout {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    max-width: 100%;
+  }
+
+  .weather-hud .weather-card {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: min(210px, 100%);
+    pointer-events: auto;
+  }
+}
+
 /* The compass row publishes where it sits. The Wind now card reads the same
    tokens. Move the row by changing these, not by copying a new bottom onto
-   the card. A phone sets its own bottom on .tilt-dock and pins the card
-   from the top, so these lengths do not apply there. */
+   the card. A phone sets its own bottom on .tilt-dock. A tall phone stacks
+   the wind chip above the card, and a short window pins the card from the
+   top, so these lengths do not place the card there. */
 #app {
   --tilt-dock-bottom: 7.5rem;
   --tilt-dock-height: 2.75rem;
