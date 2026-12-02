@@ -16,6 +16,13 @@ import { markStoriesWelcomed } from "../lib/storiesWelcome";
  * line names the shot on screen. Record this tour is hidden where the
  * browser cannot record video. While a tour is recording, the card shows
  * how far along it is and a Cancel button.
+ *
+ * On a phone (600px wide or less, and tall enough to hold the timeline),
+ * the same card starts as a caption strip just above the timeline: the
+ * title, the shot line, "1 of 7", and one row of icon buttons. A tap on
+ * the words opens the full card. The strip tells the globe where it sits
+ * (`roamingeye-story-chrome`) so the subject stays in the open middle.
+ *
  * It is not a live region: starting a story announces its title once
  * (through the app's announcer), and the dock's month readout carries the
  * progress, as it does for any playback.
@@ -38,6 +45,26 @@ export interface StoryCardHandlers {
   announce?(message: string): void;
 }
 
+/** Phone widths, but not a short landscape screen that already folds the card. */
+const PHONE_STORY = "(max-width: 600px) and (min-height: 461px)";
+
+const glyph = (paths: string): string =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+
+const GLYPHS = {
+  replay: glyph(
+    `<path d="M4.8 12a7.2 7.2 0 1 0 2.1-5.1"/><path d="M4.8 4.6V9.2h4.6"/>`
+  ),
+  next: glyph(`<path d="m9 6 6 6-6 6"/>`),
+  save: glyph(
+    `<path d="M12 4.5v9"/><path d="m8.2 10.2 3.8 3.8 3.8-3.8"/><path d="M5 19h14"/>`
+  ),
+  record: glyph(
+    `<rect x="3.5" y="6.5" width="11" height="11" rx="2"/><path d="m14.5 10 5-2.6v9.2l-5-2.6"/>`
+  ),
+  more: glyph(`<path d="m6 14 6-6 6 6"/>`),
+};
+
 /** True when this browser can record a WebM or MP4 from a canvas. */
 export function thisBrowserRecords(): boolean {
   const media =
@@ -51,12 +78,44 @@ export function thisBrowserRecords(): boolean {
   });
 }
 
+function labeledButton(
+  className: string,
+  label: string,
+  icon: string
+): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  const mark = document.createElement("span");
+  mark.className = "stories__glyph";
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = icon;
+  const text = document.createElement("span");
+  text.className = "stories__label";
+  text.textContent = label;
+  button.append(mark, text);
+  button.title = label;
+  return button;
+}
+
+function setButtonLabel(button: HTMLButtonElement, label: string): void {
+  const text = button.querySelector(".stories__label");
+  if (text) text.textContent = label;
+  else button.textContent = label;
+  button.title = label;
+}
+
 export class StoryCard {
   private readonly card: HTMLElement;
   private readonly eyebrow: HTMLElement;
   private readonly title: HTMLElement;
   private readonly caption: HTMLElement;
   private readonly blurb: HTMLElement;
+  private readonly expandBtn: HTMLButtonElement;
+  private readonly expandCount: HTMLElement;
+  private readonly expandTitle: HTMLElement;
+  private readonly expandCaption: HTMLElement;
+  private readonly expandAction: HTMLElement;
   private readonly replayBtn: HTMLButtonElement;
   private readonly nextBtn: HTMLButtonElement;
   private readonly saveBtn: HTMLButtonElement;
@@ -66,12 +125,14 @@ export class StoryCard {
   private readonly meterValue: HTMLElement;
   private readonly status: HTMLElement;
   private index = -1;
+  private expanded = false;
   private recording = false;
   private recordingIndex = -1;
   private recordingAbort: AbortController | undefined;
+  private readonly stripMedia: MediaQueryList | undefined;
 
   constructor(
-    root: HTMLElement,
+    private readonly root: HTMLElement,
     private readonly handlers: StoryCardHandlers
   ) {
     this.card = document.createElement("section");
@@ -87,6 +148,37 @@ export class StoryCard {
     close.title = "Close stories";
     close.addEventListener("click", () => this.close());
 
+    this.expandBtn = document.createElement("button");
+    this.expandBtn.type = "button";
+    this.expandBtn.className = "stories__expand";
+    this.expandBtn.hidden = true;
+    this.expandBtn.setAttribute("aria-expanded", "false");
+    const expandBody = document.createElement("span");
+    expandBody.className = "stories__expand-body";
+    const expandLine = document.createElement("span");
+    expandLine.className = "stories__expand-line";
+    this.expandCount = document.createElement("span");
+    this.expandCount.className = "stories__count";
+    this.expandTitle = document.createElement("span");
+    this.expandTitle.className = "stories__expand-title";
+    const cue = document.createElement("span");
+    cue.className = "stories__expand-cue";
+    cue.setAttribute("aria-hidden", "true");
+    cue.innerHTML = GLYPHS.more;
+    expandLine.append(this.expandCount, this.expandTitle, cue);
+    this.expandCaption = document.createElement("span");
+    this.expandCaption.className = "stories__expand-caption";
+    this.expandCaption.hidden = true;
+    expandBody.append(expandLine, this.expandCaption);
+    this.expandAction = document.createElement("span");
+    this.expandAction.className = "stories__expand-action sr-only";
+    this.expandAction.textContent = "Show the full story card";
+    this.expandBtn.append(expandBody, this.expandAction);
+    this.expandBtn.addEventListener("click", () => {
+      this.expanded = !this.expanded;
+      this.syncChrome();
+    });
+
     this.eyebrow = document.createElement("p");
     this.eyebrow.className = "stories__eyebrow";
     this.title = document.createElement("h2");
@@ -99,33 +191,29 @@ export class StoryCard {
 
     const actions = document.createElement("div");
     actions.className = "stories__actions";
-    this.replayBtn = document.createElement("button");
-    this.replayBtn.type = "button";
-    this.replayBtn.className = "stories__button";
-    this.replayBtn.textContent = "Replay";
+    this.replayBtn = labeledButton("stories__button", "Replay", GLYPHS.replay);
     this.replayBtn.addEventListener("click", () => this.show(this.index));
-    this.nextBtn = document.createElement("button");
-    this.nextBtn.type = "button";
-    this.nextBtn.className = "stories__button stories__button--primary";
+    this.nextBtn = labeledButton(
+      "stories__button stories__button--primary",
+      "Next story",
+      GLYPHS.next
+    );
     this.nextBtn.addEventListener("click", () =>
       this.show((this.index + 1) % STORIES.length)
     );
     // Save video replays the story from the top and records it. While it
     // records, the button says so and waits; the recording ends when the
     // playback does, so Next or Close (which stop it) end it early.
-    this.saveBtn = document.createElement("button");
-    this.saveBtn.type = "button";
-    this.saveBtn.className = "stories__button";
-    this.saveBtn.textContent = "Save video";
+    this.saveBtn = labeledButton("stories__button", "Save video", GLYPHS.save);
     this.saveBtn.addEventListener("click", () => void this.save());
-    actions.append(this.replayBtn, this.nextBtn, this.saveBtn);
-
-    this.recordBtn = document.createElement("button");
-    this.recordBtn.type = "button";
-    this.recordBtn.className = "stories__record";
-    this.recordBtn.textContent = "Record this tour";
+    this.recordBtn = labeledButton(
+      "stories__record",
+      "Record this tour",
+      GLYPHS.record
+    );
     this.recordBtn.hidden = !thisBrowserRecords();
     this.recordBtn.addEventListener("click", () => void this.record());
+    actions.append(this.replayBtn, this.nextBtn, this.saveBtn, this.recordBtn);
 
     this.recordingPanel = document.createElement("div");
     this.recordingPanel.className = "stories__recording";
@@ -152,15 +240,18 @@ export class StoryCard {
     row.append(this.status, cancel);
     this.recordingPanel.append(this.meter, row);
 
+    const controls = document.createElement("div");
+    controls.className = "stories__controls";
+    controls.append(actions, this.recordingPanel);
+
     this.card.append(
       close,
+      this.expandBtn,
       this.eyebrow,
       this.title,
       this.caption,
       this.blurb,
-      actions,
-      this.recordBtn,
-      this.recordingPanel
+      controls
     );
     this.card.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
@@ -169,6 +260,18 @@ export class StoryCard {
     });
 
     root.append(this.card);
+
+    this.stripMedia = window.matchMedia?.(PHONE_STORY);
+    this.stripMedia?.addEventListener("change", () => this.syncChrome());
+    window.addEventListener("resize", () => {
+      if (this.index >= 0) this.syncChrome();
+    });
+    const dock = document.querySelector(".overlay--bottom");
+    if (dock && typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => {
+        if (this.index >= 0 && this.wantsStrip()) this.syncChrome();
+      }).observe(dock);
+    }
   }
 
   /** The story on screen, if any: the share link carries its id. */
@@ -184,17 +287,23 @@ export class StoryCard {
       this.recordingAbort?.abort();
     }
     this.index = index;
+    this.expanded = false;
     markStoriesWelcomed();
     this.card.hidden = false;
     this.eyebrow.textContent = `Story ${index + 1} of ${STORIES.length} · ${formatYm(story.from)} – ${formatYm(story.to)}`;
     this.title.textContent = story.title;
+    this.expandTitle.textContent = story.title;
+    this.expandCount.textContent = `${index + 1} of ${STORIES.length}`;
     this.blurb.textContent = story.blurb;
     this.setCaption(sceneForStory(story.id)?.keyframes[0]?.caption.text ?? "");
     const next = STORIES[(index + 1) % STORIES.length];
-    this.nextBtn.textContent = "Next story";
+    setButtonLabel(this.nextBtn, "Next story");
     this.nextBtn.title = `Next: ${next.title}`;
     this.handlers.announce?.(`Story: ${story.title}`);
+    // Play first: it clears the welcome card's inline placement, and the
+    // strip has to be the placement that remains.
     this.handlers.play(story);
+    this.syncChrome();
   }
 
   /** The shot line. Empty hides it, so a story with no scene keeps the blurb. */
@@ -202,6 +311,10 @@ export class StoryCard {
     const line = text.trim();
     this.caption.textContent = line;
     this.caption.hidden = line.length === 0;
+    this.expandCaption.textContent = line;
+    this.expandCaption.hidden = line.length === 0;
+    this.nameExpand();
+    this.noteStripHeight();
   }
 
   /** How far the recording is. Ignored unless a tour is being recorded. */
@@ -228,8 +341,130 @@ export class StoryCard {
     this.recordingAbort?.abort();
     if (this.index < 0) return;
     this.index = -1;
+    this.expanded = false;
     this.card.hidden = true;
+    this.syncChrome();
     this.handlers.end();
+  }
+
+  private wantsStrip(): boolean {
+    return (
+      this.stripMedia?.matches === true && this.index >= 0 && !this.card.hidden
+    );
+  }
+
+  /** Park the strip on the timeline, and tell the globe the open area changed. */
+  private syncChrome(): void {
+    const strip = this.wantsStrip();
+    if (!strip) this.expanded = false;
+    this.card.classList.toggle("is-strip", strip);
+    this.card.classList.toggle("is-open", strip && this.expanded);
+    this.expandBtn.hidden = !strip;
+    this.expandBtn.setAttribute(
+      "aria-expanded",
+      String(strip && this.expanded)
+    );
+    const openLabel = this.expanded ? "Show less" : "Show the full story card";
+    this.expandAction.textContent = openLabel;
+    this.expandAction.classList.toggle("sr-only", !(strip && this.expanded));
+    this.expandBtn.title = openLabel;
+    this.nameExpand();
+    this.placeStrip(strip);
+    if (!strip) delete this.card.dataset.stripHeight;
+    this.noteStripHeight();
+    this.publishStripClearance();
+    window.dispatchEvent(new Event("roamingeye-story-chrome"));
+  }
+
+  /** Plain-word name for the strip, including the title and the shot line. */
+  private nameExpand(): void {
+    if (this.expanded && this.wantsStrip()) {
+      this.expandBtn.setAttribute("aria-label", "Show less");
+      return;
+    }
+    const bits = [
+      "Show the full story card",
+      this.expandCount.textContent?.trim() ?? "",
+      this.expandTitle.textContent?.trim() ?? "",
+    ];
+    const caption = this.expandCaption.textContent?.trim() ?? "";
+    if (caption) bits.push(caption);
+    this.expandBtn.setAttribute("aria-label", bits.filter(Boolean).join(". "));
+  }
+
+  private noteStripHeight(): void {
+    if (!this.card.classList.contains("is-strip") || this.expanded) return;
+    const height = Math.round(this.card.getBoundingClientRect().height);
+    if (height <= 0) return;
+    if (this.card.dataset.stripHeight === String(height)) return;
+    this.card.dataset.stripHeight = String(height);
+    this.publishStripClearance();
+    window.dispatchEvent(new Event("roamingeye-story-chrome"));
+  }
+
+  /**
+   * How far the compass and Orbit buttons must sit above the bottom so they
+   * clear the strip. Cleared when the strip is gone.
+   */
+  private publishStripClearance(): void {
+    const root = document.documentElement;
+    if (!this.card.classList.contains("is-strip") || this.card.hidden) {
+      root.style.removeProperty("--story-strip-clearance");
+      return;
+    }
+    const app =
+      this.root.offsetParent instanceof HTMLElement
+        ? this.root.offsetParent
+        : null;
+    const appBottom = app?.getBoundingClientRect().bottom ?? window.innerHeight;
+    const top = this.card.getBoundingClientRect().top;
+    const clearance = Math.max(0, Math.round(appBottom - top + 12));
+    root.style.setProperty("--story-strip-clearance", `${clearance}px`);
+  }
+
+  /**
+   * Sit just above the timeline sheet. Only the styles this card wrote are
+   * cleared, so a welcome card's own placement is left alone.
+   */
+  private placeStrip(strip: boolean): void {
+    const root = this.root;
+    if (!strip) {
+      if (root.dataset.storyStrip === "1") {
+        root.style.top = "";
+        root.style.bottom = "";
+        root.style.left = "";
+        root.style.right = "";
+        root.style.width = "";
+        delete root.dataset.storyStrip;
+      }
+      return;
+    }
+    const dock = document.querySelector(".overlay--bottom");
+    const app =
+      root.offsetParent instanceof HTMLElement ? root.offsetParent : null;
+    const appBox = app?.getBoundingClientRect();
+    const dockTop =
+      dock?.getBoundingClientRect().top ??
+      (appBox?.bottom ?? window.innerHeight) - 220;
+    const appRight = appBox?.right ?? window.innerWidth;
+    const appBottom = appBox?.bottom ?? window.innerHeight;
+    let right = 10;
+    const panel = document.querySelector(".toolbar");
+    if (panel) {
+      const box = panel.getBoundingClientRect();
+      const overlaps =
+        box.width > 80 &&
+        box.left > 120 &&
+        box.bottom > dockTop - 160 &&
+        box.top < dockTop;
+      if (overlaps) right = Math.max(10, Math.round(appRight - box.left + 10));
+    }
+    root.dataset.storyStrip = "1";
+    root.style.top = "auto";
+    root.style.left = "10px";
+    root.style.right = `${right}px`;
+    root.style.width = "auto";
+    root.style.bottom = `${Math.max(8, Math.round(appBottom - dockTop + 8))}px`;
   }
 
   private async save(): Promise<void> {
@@ -243,13 +478,13 @@ export class StoryCard {
       return;
     const index = this.index;
     this.saveBtn.disabled = true;
-    this.saveBtn.textContent = "Recording…";
+    setButtonLabel(this.saveBtn, "Recording…");
     this.saveBtn.classList.add("is-recording");
     try {
       await this.handlers.save(story, () => this.show(index));
     } finally {
       this.saveBtn.disabled = false;
-      this.saveBtn.textContent = "Save video";
+      setButtonLabel(this.saveBtn, "Save video");
       this.saveBtn.classList.remove("is-recording");
     }
   }
@@ -298,6 +533,7 @@ export class StoryCard {
     this.status.textContent = "Recording…";
     this.meterValue.style.width = "0%";
     this.meter.setAttribute("aria-valuenow", "0");
+    this.noteStripHeight();
   }
 
   private leaveRecording(): void {
@@ -306,6 +542,7 @@ export class StoryCard {
     this.saveBtn.disabled = false;
     this.recordBtn.hidden = !thisBrowserRecords();
     this.recordingPanel.hidden = true;
+    this.noteStripHeight();
   }
 
   /** Story mode ends quietly when the reader goes elsewhere (a new layer). */

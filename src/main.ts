@@ -167,6 +167,7 @@ import {
   minimumCameraDistance,
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
+  storyStripBandBottom,
   pinchAltitudeFactor,
   resolveGroundPoint,
   wheelAltitudeFactor,
@@ -1702,9 +1703,19 @@ function syncRendererSize(): void {
   }
 }
 
-/** Top/bottom chrome bounding the globe on phones (css px). */
+/**
+ * Top and bottom chrome bounding the globe (css px).
+ * On a phone the band is the header down to the timeline sheet. While a
+ * story strip is up, the band stops at that strip so the subject sits in
+ * the open middle. A window wider than the phone sheet, up to 600px,
+ * uses this band only while that strip is on screen.
+ */
 function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
-  if (!window.matchMedia("(max-width: 540px)").matches) return null;
+  const card = document.querySelector<HTMLElement>(
+    ".stories__card.is-strip:not([hidden])"
+  );
+  const phone = window.matchMedia("(max-width: 540px)").matches;
+  if (!phone && !card) return null;
   const header = document.querySelector<HTMLElement>(".overlay--top");
   const dock = document.querySelector<HTMLElement>(".overlay--bottom");
   const search = document.querySelector<HTMLElement>(".search");
@@ -1713,7 +1724,16 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
     header.getBoundingClientRect().bottom,
     search?.getBoundingClientRect().bottom ?? 0
   );
-  const bottom = dock.getBoundingClientRect().top;
+  const dockTop = dock.getBoundingClientRect().top;
+  const bottom = card
+    ? storyStripBandBottom(
+        dockTop,
+        card.getBoundingClientRect().top,
+        card.classList.contains("is-open"),
+        Number(card.dataset.stripHeight)
+      )
+    : dockTop;
+  if (!(bottom > top + 32)) return { top, bottom: dockTop };
   return { top, bottom };
 }
 
@@ -1739,6 +1759,11 @@ function syncMobileViewOffset(): void {
   const aimY = (band.top + band.bottom) / 2;
   phoneGlobeShift = phoneGlobeVerticalPan(height, aimY);
 }
+
+// The story card measures itself, then asks the globe to reframe.
+window.addEventListener("roamingeye-story-chrome", () => {
+  syncMobileViewOffset();
+});
 
 function applyPhoneGlobeShift(): void {
   if (phoneGlobeShift === 0) {
