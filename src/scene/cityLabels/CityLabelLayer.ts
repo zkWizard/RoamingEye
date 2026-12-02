@@ -11,7 +11,7 @@ import {
   vector3ToLatLng,
 } from "../../lib/geo";
 import { tileIndex, tileKey } from "../osmBuildings/tileCoords";
-import { keepVisibleLabels } from "./collide";
+import { keepVisibleLabels, phoneControlBox } from "./collide";
 import {
   dedupeLabels,
   kindOpacity,
@@ -237,7 +237,8 @@ export class CityLabelLayer {
         orderedBoxes,
         viewport,
         this.compact ? 10 : 16,
-        this.compact ? 8 : 12
+        this.compact ? 8 : 12,
+        this.compact ? [phoneControlBox(width, height)] : []
       )
     );
     for (const [id, node] of this.nodes) {
