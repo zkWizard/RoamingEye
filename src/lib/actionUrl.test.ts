@@ -93,6 +93,66 @@ describe("action link grammar", () => {
       ],
     },
     {
+      hash: "#do=layer:quakes",
+      steps: [
+        { verb: "layer", action: { type: "overlay", overlayId: "quakes" } },
+      ],
+    },
+    {
+      hash: "#do=layer:earthquakes",
+      steps: [
+        { verb: "layer", action: { type: "overlay", overlayId: "quakes" } },
+      ],
+    },
+    {
+      hash: "#do=layer:cyclones",
+      steps: [
+        { verb: "layer", action: { type: "overlay", overlayId: "cyclones" } },
+      ],
+    },
+    {
+      hash: "#do=layer:today-earth",
+      steps: [
+        {
+          verb: "layer",
+          action: { type: "overlay", overlayId: "today-earth" },
+        },
+      ],
+    },
+    {
+      hash: "#do=layer:Today's%20Earth",
+      steps: [
+        {
+          verb: "layer",
+          action: { type: "overlay", overlayId: "today-earth" },
+        },
+      ],
+    },
+    {
+      hash: "#do=layer:true%20colour",
+      steps: [
+        {
+          verb: "layer",
+          action: { type: "overlay", overlayId: "today-earth" },
+        },
+      ],
+    },
+    {
+      hash: "#do=layer:true-color",
+      steps: [
+        {
+          verb: "layer",
+          action: { type: "overlay", overlayId: "today-earth" },
+        },
+      ],
+    },
+    {
+      hash: "#do=layer:Weather%20now",
+      steps: [
+        { verb: "layer", action: { type: "overlay", overlayId: "weather" } },
+      ],
+    },
+    {
       hash: "#do=layer:purple",
       steps: [{ ok: false, message: "Couldn't find that layer." }],
     },
