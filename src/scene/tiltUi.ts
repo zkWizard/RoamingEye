@@ -77,11 +77,35 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
   });
 
   dock.append(compass, tilt, orbit);
-  const app = document.querySelector("#app");
-  if (app) app.append(dock);
-  else document.body.append(dock);
+  const corner = document.querySelector<HTMLElement>("#corner-stack");
+  if (corner) {
+    corner.append(dock);
+    watchCornerStack(corner);
+  } else {
+    const app = document.querySelector("#app");
+    if (app) app.append(dock);
+    else document.body.append(dock);
+  }
   paint();
   window.addEventListener("pointerup", paint);
   // A command starts the circle without a press on this button.
   window.addEventListener("roamingeye-orbit", paint);
+}
+
+/**
+ * The place card stops above this column. The height changes when a legend
+ * opens, so the card reads the live size instead of a guess.
+ */
+function watchCornerStack(stack: HTMLElement): void {
+  const publish = (): void => {
+    const height = Math.round(stack.getBoundingClientRect().height);
+    document.documentElement.style.setProperty(
+      "--corner-stack-height",
+      `${height}px`
+    );
+  };
+  publish();
+  if (typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(publish);
+  observer.observe(stack);
 }

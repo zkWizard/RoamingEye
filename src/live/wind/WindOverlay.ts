@@ -20,7 +20,12 @@ export async function mountWindOverlay(
   root.add(simulation.object);
   const hud = createHud(field);
   const host = document.querySelector("#app") ?? document.body;
-  host.append(hud.root);
+  // The sentence stays on the globe. The card joins the shared legend
+  // stack, so a phone can hide the legend while the sheet is open and
+  // still leave the readout up.
+  host.append(hud.readout);
+  const stack = document.querySelector("#legend-stack");
+  (stack ?? host).append(hud.root);
   let showTemperature = false;
   let lastReadout = "";
   let lastAgeAt = 0;
@@ -52,7 +57,9 @@ export async function mountWindOverlay(
     object: root,
     update(camera: PerspectiveCamera) {
       const active = root.visible && !document.hidden;
-      hud.root.hidden = !root.visible;
+      const showing = root.visible;
+      hud.root.hidden = !showing;
+      hud.readout.hidden = !showing;
       simulation.update(performance.now(), active, camera.position.length());
       radar?.update(camera, active);
       if (!active) return;
@@ -139,7 +146,7 @@ function createHud(field: WindField): Hud {
   extra.dataset.weatherExtra = "";
 
   card.append(title, scale, age, temperature, extra);
-  root.append(readout, card);
+  root.append(card);
 
   const hud = { root, readout, ramp, low, high, age, temperature, extra };
   paintRamp(hud, false);

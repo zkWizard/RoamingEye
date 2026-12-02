@@ -216,6 +216,7 @@ const CHROME = [
   ".search",
   ".actions",
   ".tilt-dock",
+  ".corner-stack",
   ".brand",
 ];
 
