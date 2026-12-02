@@ -20,13 +20,25 @@ export interface ThumbDecision {
   showImage: boolean;
   /** The per-layer gradient in the thumbnail box is the picture. */
   fallback: boolean;
+  /** Wait this long before assigning `src`. Only a retry carries one. */
+  delayMs?: number;
 }
 
-/** One cache-busting retry. GIBS ignores the extra parameter. */
-export function thumbRetryUrl(url: string): string {
-  if (url.includes("retry=1")) return url;
-  const join = url.includes("?") ? "&" : "?";
-  return `${url}${join}retry=1`;
+/**
+ * GIBS now and then answers a burst of previews with a text error instead of
+ * a picture, and the browser reports that as a failed image. The burst is
+ * over in a moment, so an instant retry fails the same way. Two spaced
+ * retries ride it out before the gradient is shown.
+ */
+export const THUMB_RETRY_DELAYS_MS = [1500, 4000] as const;
+
+/** A cache-busting retry. GIBS ignores the extra parameter. */
+export function thumbRetryUrl(url: string, attempt = 1): string {
+  const base = url.replace(/([?&])retry=\d+(&|$)/, (_m, lead, tail) =>
+    tail === "&" ? lead : ""
+  );
+  const join = base.includes("?") ? "&" : "?";
+  return `${base}${join}retry=${attempt}`;
 }
 
 /** No URL yet: gradient immediately, and never assign an empty `src`. */
@@ -37,16 +49,22 @@ export function initialThumb(url: string): ThumbDecision {
 
 /**
  * `failuresSoFar` is how many errors this card has already observed.
- * The first one retries; the next one gives up.
+ * Each of the first two retries after a pause; the next one gives up.
  */
 export function thumbOnError(
   url: string,
   failuresSoFar: number
 ): ThumbDecision {
-  if (!url || failuresSoFar >= 1) {
+  const delayMs = THUMB_RETRY_DELAYS_MS[failuresSoFar];
+  if (!url || delayMs === undefined) {
     return { src: null, showImage: false, fallback: true };
   }
-  return { src: thumbRetryUrl(url), showImage: false, fallback: false };
+  return {
+    src: thumbRetryUrl(url, failuresSoFar + 1),
+    showImage: false,
+    fallback: false,
+    delayMs,
+  };
 }
 
 /** A zero-width decode is a failure that did not fire `error`. */
