@@ -3,6 +3,7 @@ import {
   candidateDays,
   resolveLatestCompleteDay,
   satelliteViewLabel,
+  timelineDayLabel,
   todayProbeAddress,
   todayTileIsImage,
   todayTileUrl,
@@ -28,6 +29,15 @@ describe("utc day for Today's Earth", () => {
       "2026-11-29",
       "2026-11-28",
     ]);
+  });
+});
+
+describe("timeline day label", () => {
+  it("names the day the timeline should show", () => {
+    expect(timelineDayLabel("2026-12-01", NOON)).toBe("Dec 1");
+    expect(
+      timelineDayLabel("2025-12-31", Date.parse("2026-01-02T00:00:00Z"))
+    ).toBe("Dec 31, 2025");
   });
 });
 

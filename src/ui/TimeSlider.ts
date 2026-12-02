@@ -54,6 +54,11 @@ export class TimeSlider {
   private readonly onUserScrub?: () => void;
   /** A drag counts as one scrub, on the first month it actually changes. */
   private scrubNoted = false;
+  /**
+   * Today's Earth is a single day, so the month slider is held. The readout
+   * shows that day instead of the monthly record.
+   */
+  private held = false;
 
   constructor(
     container: HTMLElement,
@@ -177,7 +182,28 @@ export class TimeSlider {
     this.update(Math.min(last, Math.max(0, index)), true);
   }
 
+  /**
+   * Hold the month slider and show `caption`, or let it go and restore the
+   * month. A held slider ignores play, steps, and drags.
+   */
+  setHeld(held: boolean, caption = ""): void {
+    this.held = held;
+    if (held) this.player.pause();
+    for (const el of [this.track, this.playBtn, this.prevBtn, this.nextBtn]) {
+      if (held) el.setAttribute("aria-hidden", "true");
+      else el.removeAttribute("aria-hidden");
+    }
+    if (held) {
+      this.track.tabIndex = -1;
+      this.readout.textContent = caption;
+      return;
+    }
+    this.track.tabIndex = 0;
+    this.update(this.index, false);
+  }
+
   toggle(): void {
+    if (this.held) return;
     const starting = !this.playing;
     this.player.toggle();
     if (starting && this.playing) this.onUserScrub?.();
@@ -222,6 +248,7 @@ export class TimeSlider {
     btn.setAttribute("aria-label", label);
     btn.title = label;
     btn.addEventListener("click", () => {
+      if (this.held) return;
       // At the ends the button is aria-disabled rather than disabled, so it
       // still receives the press — and has to decline it here.
       if (btn.getAttribute("aria-disabled") === "true") return;
@@ -299,6 +326,7 @@ export class TimeSlider {
 
   private attachEvents(): void {
     this.track.addEventListener("pointerdown", (e) => {
+      if (this.held) return;
       this.pause();
       this.dragging = true;
       this.track.setPointerCapture(e.pointerId);
@@ -319,6 +347,7 @@ export class TimeSlider {
     this.track.addEventListener("pointercancel", end);
 
     this.track.addEventListener("keydown", (e) => {
+      if (this.held) return;
       if (e.key === " ") {
         e.preventDefault(); // Space would otherwise scroll the page
         this.toggle();

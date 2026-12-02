@@ -6192,6 +6192,43 @@ html.is-footage body {
   display: none;
 }
 
+/* Today's Earth is one day, so the month slider steps aside. The pill says
+   Today's Earth and the readout says the day (Dec 1). */
+.controls.is-today-earth .timeline__track,
+.controls.is-today-earth .timeline__play,
+.controls.is-today-earth .timeline__steps,
+.controls.is-today-earth .legend__scale,
+.controls.is-today-earth .legend__classes {
+  display: none;
+}
+
+.controls.is-today-earth {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "keys keys keys keys keys"
+    "title title title title title"
+    "caption caption caption caption caption"
+    "classes classes classes classes classes"
+    "source source source source source"
+    "layer month scale scale fold"
+    "meta meta meta meta meta";
+}
+
+.controls.is-today-earth .timeline__readout {
+  text-align: left;
+  padding-left: 0.75rem;
+}
+
+.controls.is-today-earth .layer-selector__trigger::before {
+  background: #c5d8e8;
+}
+
+#app.mobile-compact-ui .controls.is-today-earth {
+  grid-template-columns: minmax(0, auto) auto minmax(0, 1fr) auto;
+  grid-template-areas: "layer month spacer fold";
+  row-gap: 0;
+}
+
 @media (max-width: 540px) {
   .today-earth-label {
     top: 6.6rem;

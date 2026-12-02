@@ -38,17 +38,23 @@ export function candidateDays(now = Date.now()): string[] {
 }
 
 /**
- * Plain date label. Same UTC year omits the year ("Satellite view from
- * Nov 30"). A day that belongs to the previous year keeps it.
+ * Short day for the timeline, "Dec 1", or "Dec 31, 2025" when the photo
+ * is from another year. Same words as the floating satellite label.
  */
-export function satelliteViewLabel(iso: string, now = Date.now()): string {
+export function timelineDayLabel(iso: string, now = Date.now()): string {
   const [year, month, day] = iso.split("-").map(Number);
   const monthName = MONTHS[(month ?? 1) - 1] ?? "Jan";
   const spoken = `${monthName} ${day}`;
   const sameYear = year === new Date(now).getUTCFullYear();
-  return sameYear
-    ? `Satellite view from ${spoken}`
-    : `Satellite view from ${spoken}, ${year}`;
+  return sameYear ? spoken : `${spoken}, ${year}`;
+}
+
+/**
+ * Plain date label. Same UTC year omits the year ("Satellite view from
+ * Nov 30"). A day that belongs to the previous year keeps it.
+ */
+export function satelliteViewLabel(iso: string, now = Date.now()): string {
+  return `Satellite view from ${timelineDayLabel(iso, now)}`;
 }
 
 export function unavailableLabel(): string {
