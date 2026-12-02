@@ -35,6 +35,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Open tabs still request the previous build's hashed chunks. Copy those
+      # files into this build, skip anything the new build already has, and
+      # drop carried files older than 7 days. index.html, the service worker,
+      # and other unhashed files stay from this build.
+      - name: Keep hashed assets from the previous publish
+        run: node scripts/retain-pages-assets.mjs --dist dist
       - name: Publish dist/ to gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
