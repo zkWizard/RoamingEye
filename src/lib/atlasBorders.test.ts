@@ -5,7 +5,9 @@ import {
   countryLabelOpacity,
   countryLineOpacity,
   oceanLabelOpacity,
+  STATE_DETAIL_FADE,
   stateLineOpacity,
+  stateMeshOpacity,
 } from "./atlasBorders";
 
 describe("atlas border policy", () => {
@@ -52,6 +54,25 @@ describe("atlas line fade", () => {
     expect(stateLineOpacity(3.15)).toBe(0);
     expect(stateLineOpacity(2.5)).toBeGreaterThan(0.35);
     expect(stateLineOpacity(2.3)).toBeCloseTo(0.62);
+  });
+
+  it("crossfades the two state meshes so they are never both fully on", () => {
+    const wide = stateMeshOpacity(2.5);
+    expect(wide.detail).toBe(0);
+    expect(wide.coarse).toBeCloseTo(stateLineOpacity(2.5));
+
+    const close = stateMeshOpacity(1.31);
+    expect(close.coarse).toBe(0);
+    expect(close.detail).toBeCloseTo(stateLineOpacity(1.31));
+
+    const mid = (STATE_DETAIL_FADE.far + STATE_DETAIL_FADE.near) / 2;
+    const handoff = stateMeshOpacity(mid);
+    const strength = stateLineOpacity(mid);
+    expect(handoff.coarse).toBeGreaterThan(0);
+    expect(handoff.detail).toBeGreaterThan(0);
+    expect(handoff.coarse).toBeLessThan(strength);
+    expect(handoff.detail).toBeLessThan(strength);
+    expect(handoff.coarse + handoff.detail).toBeCloseTo(strength);
   });
 
   it("names countries on those shots and oceans only on the wider one", () => {

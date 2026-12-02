@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parseCityList } from "./cities";
 import {
@@ -226,6 +226,68 @@ describe("bundled data files", () => {
         }
       }
     }
+  });
+
+  it("admin1 line extracts are simplified interior borders, not a coastline grid", () => {
+    const coarse = parseBorderLines(load("admin1-lines.json"));
+    const detail = parseBorderLines(load("admin1-detail.json"));
+    const vertices = (lines: Array<Array<[number, number]>>) =>
+      lines.reduce((sum, line) => sum + line.length, 0);
+    expect(vertices(coarse)).toBeLessThan(vertices(detail));
+    expect(statSync(join(DATA_DIR, "admin1-lines.json")).size).toBeLessThan(
+      550_000
+    );
+    expect(statSync(join(DATA_DIR, "admin1-detail.json")).size).toBeLessThan(
+      1_700_000
+    );
+
+    let onGrid = 0;
+    let offGrid = 0;
+    for (const line of detail) {
+      for (const [lon, lat] of line) {
+        const lonStep = Math.abs(lon / 0.15 - Math.round(lon / 0.15));
+        const latStep = Math.abs(lat / 0.15 - Math.round(lat / 0.15));
+        if (lonStep < 1e-6 && latStep < 1e-6) onGrid += 1;
+        else offGrid += 1;
+      }
+    }
+    expect(offGrid).toBeGreaterThan(onGrid);
+
+    // A segment within `tol` degrees of the point, not merely a vertex.
+    const passes = (
+      lines: Array<Array<[number, number]>>,
+      lat: number,
+      lon: number,
+      tol: number
+    ) => {
+      const tol2 = tol * tol;
+      return lines.some((line) => {
+        for (let i = 1; i < line.length; i++) {
+          const [ax, ay] = line[i - 1];
+          const [bx, by] = line[i];
+          const dx = bx - ax;
+          const dy = by - ay;
+          const len2 = dx * dx + dy * dy;
+          let t = len2 === 0 ? 0 : ((lon - ax) * dx + (lat - ay) * dy) / len2;
+          if (t < 0) t = 0;
+          else if (t > 1) t = 1;
+          const px = ax + t * dx - lon;
+          const py = ay + t * dy - lat;
+          if (px * px + py * py <= tol2) return true;
+        }
+        return false;
+      });
+    };
+    expect(passes(detail, 36.5, -101, 0.2), "Texas-Oklahoma border").toBe(true);
+    expect(passes(detail, 48.9, 10.2, 0.35), "a border inside Germany").toBe(
+      true
+    );
+    expect(passes(detail, 48, -79.5, 0.35), "Ontario-Quebec border").toBe(true);
+    expect(passes(detail, 27.6, -97.2, 0.35), "Texas gulf coast").toBe(false);
+    expect(passes(detail, 53.55, 7.15, 0.35), "German North Sea coast").toBe(
+      false
+    );
+    expect(passes(detail, 55.2, -84.5, 0.4), "Hudson Bay coast").toBe(false);
   });
 
   it("us-counties.json is a US-only line extract", () => {
