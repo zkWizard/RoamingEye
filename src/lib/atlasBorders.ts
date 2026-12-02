@@ -58,8 +58,8 @@ export function stateLineOpacity(distance: number): number {
   const start = 2.95;
   const full = 2.4;
   if (distance >= start) return 0;
-  if (distance <= full) return 0.9;
-  return ((start - distance) / (start - full)) * 0.9;
+  if (distance <= full) return 0.62;
+  return ((start - distance) / (start - full)) * 0.62;
 }
 
 /** Large country names. Gone up close, where the lines are enough. */

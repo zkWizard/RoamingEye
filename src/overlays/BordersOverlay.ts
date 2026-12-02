@@ -41,7 +41,8 @@ const DETAIL_DISTANCE = 1.5;
 const COUNTY_DISTANCE = 1.28;
 
 const BORDER_STYLE: HaloStyle = {
-  widthPx: 3.2,
+  // Outer width of the stroke, in CSS pixels. The light core is inside it.
+  widthPx: 2.15,
   core: 0xffffff,
   halo: 0x07090e,
 };
@@ -94,12 +95,12 @@ export class BordersOverlay implements MapOverlay {
       this.halo.setHaloOpacity(this.countryMesh, countries);
     }
     if (distance < STATE_ARM_DISTANCE) {
-      this.arm("statesStarted", "states", this.statesUrl, 1.0032, 2.5);
+      this.arm("statesStarted", "states", this.statesUrl, 1.0032, 1.55);
     }
     if (this.states && this.halo) this.halo.setHaloOpacity(this.states, states);
     const showDetail = distance < DETAIL_DISTANCE && states > 0.2;
     if (showDetail) {
-      this.arm("detailStarted", "detailMesh", this.detailUrl, 1.0036, 2.2);
+      this.arm("detailStarted", "detailMesh", this.detailUrl, 1.0036, 1.4);
     }
     if (this.detailMesh && this.halo) {
       this.halo.setHaloOpacity(this.detailMesh, showDetail ? states : 0);

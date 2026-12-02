@@ -85,6 +85,96 @@ export interface LabelCandidate {
   y: number;
 }
 
+export interface LabelBox {
+  x: number;
+  y: number;
+  halfW: number;
+  halfH: number;
+}
+
+export interface ScreenRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/**
+ * On-screen disk of the globe while the camera looks at its centre.
+ * A degree near the limb is only a few pixels, so the geocentric angle
+ * is the wrong test for whether the letters stay on the picture.
+ */
+export function globeDiskPx(input: {
+  camLen: number;
+  fovRad: number;
+  height: number;
+  cx: number;
+  cy: number;
+  radius?: number;
+}): { cx: number; cy: number; radius: number } {
+  const globe = input.radius ?? 1;
+  const alpha = Math.asin(
+    Math.min(0.999, globe / Math.max(globe + 1e-4, input.camLen))
+  );
+  const radius =
+    (Math.tan(alpha) / Math.tan(input.fovRad / 2)) * (input.height / 2);
+  return { cx: input.cx, cy: input.cy, radius };
+}
+
+/** Every corner of the word sits inside the disk, with a little room. */
+export function labelInsideDisk(
+  box: LabelBox,
+  disk: { cx: number; cy: number; radius: number },
+  margin = 8
+): boolean {
+  const limit = disk.radius - margin;
+  if (!(limit > 0)) return false;
+  const limit2 = limit * limit;
+  const xs = [box.x - box.halfW, box.x + box.halfW];
+  const ys = [box.y - box.halfH, box.y + box.halfH];
+  for (const x of xs) {
+    for (const y of ys) {
+      const dx = x - disk.cx;
+      const dy = y - disk.cy;
+      if (dx * dx + dy * dy > limit2) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The whole word has to sit on the picture, clear of the panels.
+ * A name that runs under the side panel or the timeline reads as cut off.
+ */
+export function labelClearsFrame(
+  box: LabelBox,
+  viewport: { width: number; height: number },
+  obstacles: readonly ScreenRect[],
+  margin = 8
+): boolean {
+  const left = box.x - box.halfW;
+  const right = box.x + box.halfW;
+  const top = box.y - box.halfH;
+  const bottom = box.y + box.halfH;
+  if (
+    left < margin ||
+    top < margin ||
+    right > viewport.width - margin ||
+    bottom > viewport.height - margin
+  ) {
+    return false;
+  }
+  for (const rect of obstacles) {
+    const clear =
+      right < rect.left - margin ||
+      left > rect.right + margin ||
+      bottom < rect.top - margin ||
+      top > rect.bottom + margin;
+    if (!clear) return false;
+  }
+  return true;
+}
+
 /**
  * Which names to draw this frame. The most face-on win, and two names that
  * would sit on top of each other collapse to one.
@@ -101,7 +191,7 @@ export function pickAtlasLabels(
 ): boolean[] {
   const limit = options.limit ?? 5;
   const gap = options.minGapPx ?? 76;
-  const minFacing = options.minFacing ?? 0.46;
+  const minFacing = options.minFacing ?? 0.5;
   const gap2 = gap * gap;
   const ranked = items
     .map((item, index) => ({ item, index }))

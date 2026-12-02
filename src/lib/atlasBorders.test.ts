@@ -50,8 +50,8 @@ describe("atlas line fade", () => {
 
   it("brings states in on the closer Canada shot and not the wide one", () => {
     expect(stateLineOpacity(3.15)).toBe(0);
-    expect(stateLineOpacity(2.5)).toBeGreaterThan(0.6);
-    expect(stateLineOpacity(2.3)).toBe(0.9);
+    expect(stateLineOpacity(2.5)).toBeGreaterThan(0.35);
+    expect(stateLineOpacity(2.3)).toBeCloseTo(0.62);
   });
 
   it("names countries on those shots and oceans only on the wider one", () => {

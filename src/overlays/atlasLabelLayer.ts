@@ -1,6 +1,7 @@
 import {
   CanvasTexture,
   Group,
+  LinearFilter,
   PerspectiveCamera,
   Sprite,
   SpriteMaterial,
@@ -9,9 +10,13 @@ import {
 } from "three";
 import { latLngToVector3 } from "../lib/geo";
 import {
+  globeDiskPx,
+  labelClearsFrame,
+  labelInsideDisk,
   pickAtlasLabels,
   type AtlasPlace,
   type LabelCandidate,
+  type ScreenRect,
 } from "../lib/atlasLabels";
 import { GLOBE_RADIUS } from "./types";
 
@@ -21,6 +26,9 @@ interface Painted {
   place: AtlasPlace;
   sprite: Sprite;
   aspect: number;
+  /** Share of the sprite that is ink, not the clear padding. */
+  inkX: number;
+  inkY: number;
   position: Vector3;
 }
 
@@ -34,6 +42,8 @@ export class AtlasLabelLayer {
   private readonly painted: Painted[] = [];
   private readonly scratch: LabelCandidate[] = [];
   private readonly projected = new Vector3();
+  private readonly origin = new Vector3();
+  private readonly look = new Vector3();
   private paintedFont = "";
 
   constructor(places: readonly AtlasPlace[]) {
@@ -57,6 +67,13 @@ export class AtlasLabelLayer {
       typeof window === "undefined" ? height : window.innerWidth || height;
     const cam = camera.position;
     const camLen = Math.max(1e-4, cam.length());
+    const fov = (camera.fov * Math.PI) / 180;
+    const worldPerPx = (2 * Math.tan(fov / 2) * camLen) / height;
+    const chrome = labelChrome();
+    const nadir = this.looksAtOrigin(camera);
+    const disk = nadir
+      ? this.screenDisk(camera, width, height, camLen, fov)
+      : null;
     this.scratch.length = 0;
     for (const entry of this.painted) {
       const facing =
@@ -66,19 +83,42 @@ export class AtlasLabelLayer {
         (GLOBE_RADIUS * camLen);
       this.projected.copy(entry.position).project(camera);
       const behind = this.projected.z < -1 || this.projected.z > 1;
+      const x = (this.projected.x * 0.5 + 0.5) * width;
+      const y = (-this.projected.y * 0.5 + 0.5) * height;
+      const px = entry.place.kind === "ocean" ? 15 : 18;
+      const halfW = (px * entry.aspect * entry.inkX) / 2;
+      const halfH = (px * entry.inkY) / 2;
+      let onDisk: boolean;
+      if (disk) {
+        // Screen space: the outer degrees of the globe are only a few
+        // pixels, so a name can sit "inside" the angle and still cross
+        // the limb. The letters themselves have to clear that edge.
+        onDisk = labelInsideDisk({ x, y, halfW, halfH }, disk, 10);
+      } else {
+        const spread = Math.atan2(
+          Math.hypot(halfW, halfH) * worldPerPx,
+          GLOBE_RADIUS
+        );
+        const theta = Math.acos(Math.min(1, Math.max(-1, facing)));
+        const limb = Math.acos(Math.min(0.999, GLOBE_RADIUS / camLen));
+        onDisk = theta + spread < limb - 0.1;
+      }
+      const inFrame = labelClearsFrame(
+        { x, y, halfW, halfH },
+        { width, height },
+        chrome
+      );
       this.scratch.push({
         kind: entry.place.kind,
-        facing: behind ? -1 : facing,
-        x: (this.projected.x * 0.5 + 0.5) * width,
-        y: (-this.projected.y * 0.5 + 0.5) * height,
+        facing: behind || !onDisk || !inFrame ? -1 : facing,
+        x,
+        y,
       });
     }
     const on = pickAtlasLabels(this.scratch, {
       countryOpacity,
       oceanOpacity,
     });
-    const worldPerPx =
-      (2 * Math.tan((camera.fov * Math.PI) / 180 / 2) * camLen) / height;
     for (let i = 0; i < this.painted.length; i++) {
       const entry = this.painted[i];
       if (!entry) continue;
@@ -100,7 +140,10 @@ export class AtlasLabelLayer {
       map: painted.texture,
       transparent: true,
       depthWrite: false,
-      depthTest: true,
+      // A billboard centered on the surface fails the depth test on one
+      // side, which slices the word ("anada", "d States"). Draw the whole
+      // name. The picker keeps it off the limb.
+      depthTest: false,
       toneMapped: false,
     });
     const sprite = new Sprite(material);
@@ -115,7 +158,39 @@ export class AtlasLabelLayer {
       place,
       sprite,
       aspect: painted.aspect,
+      inkX: painted.inkX,
+      inkY: painted.inkY,
       position: sprite.position.clone(),
+    });
+  }
+
+  /** True when the lens points at the centre, so the disk math holds. */
+  private looksAtOrigin(camera: PerspectiveCamera): boolean {
+    camera.getWorldDirection(this.look);
+    this.origin.copy(camera.position);
+    const len = this.origin.length();
+    if (len < 1e-4) return false;
+    this.origin.multiplyScalar(-1 / len);
+    return this.look.dot(this.origin) > 0.985;
+  }
+
+  private screenDisk(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    camLen: number,
+    fov: number
+  ): { cx: number; cy: number; radius: number } {
+    this.origin.set(0, 0, 0).project(camera);
+    const cx = (this.origin.x * 0.5 + 0.5) * width;
+    const cy = (-this.origin.y * 0.5 + 0.5) * height;
+    return globeDiskPx({
+      camLen,
+      fovRad: fov,
+      height,
+      cx,
+      cy,
+      radius: GLOBE_RADIUS,
     });
   }
 
@@ -127,38 +202,92 @@ export class AtlasLabelLayer {
       material.map = next.texture;
       material.needsUpdate = true;
       entry.aspect = next.aspect;
+      entry.inkX = next.inkX;
+      entry.inkY = next.inkY;
     }
     this.paintedFont = FONT;
   }
 }
 
-function paintName(name: string): { texture: CanvasTexture; aspect: number } {
+const CHROME = [
+  "#stories",
+  "#toolbar",
+  ".overlay--bottom",
+  ".search",
+  ".actions",
+  ".tilt-dock",
+  ".brand",
+];
+
+/** Panels that would cover a name. Empty or hidden chrome is ignored. */
+function labelChrome(): ScreenRect[] {
+  if (typeof document === "undefined") return [];
+  const rects: ScreenRect[] = [];
+  for (const selector of CHROME) {
+    const el = document.querySelector(selector);
+    if (!(el instanceof HTMLElement) || el.hidden) continue;
+    const style = getComputedStyle(el);
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      Number(style.opacity) === 0
+    ) {
+      continue;
+    }
+    const box = el.getBoundingClientRect();
+    if (box.width < 8 || box.height < 8) continue;
+    rects.push({
+      left: box.left,
+      top: box.top,
+      right: box.right,
+      bottom: box.bottom,
+    });
+  }
+  return rects;
+}
+
+function paintName(name: string): {
+  texture: CanvasTexture;
+  aspect: number;
+  inkX: number;
+  inkY: number;
+} {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     canvas.width = 4;
     canvas.height = 4;
     const texture = new CanvasTexture(canvas);
-    return { texture, aspect: 1 };
+    return { texture, aspect: 1, inkX: 1, inkY: 1 };
   }
+  const scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
   ctx.font = FONT;
   const textWidth = Math.ceil(ctx.measureText(name).width);
-  const width = Math.max(8, textWidth + 32);
+  const width = Math.max(8, textWidth + 36);
   const height = 72;
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.ceil(width * scale);
+  canvas.height = Math.ceil(height * scale);
+  ctx.scale(scale, scale);
   ctx.font = FONT;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
   ctx.miterLimit = 2;
   ctx.lineWidth = 8;
-  ctx.strokeStyle = "rgba(6, 8, 14, 0.9)";
+  ctx.strokeStyle = "rgba(6, 8, 14, 0.85)";
   ctx.strokeText(name, width / 2, height / 2 + 1);
   ctx.fillStyle = "#f6f3ec";
   ctx.fillText(name, width / 2, height / 2 + 1);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = false;
   texture.needsUpdate = true;
-  return { texture, aspect: width / height };
+  return {
+    texture,
+    aspect: width / height,
+    inkX: textWidth / width,
+    inkY: 48 / height,
+  };
 }

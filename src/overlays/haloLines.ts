@@ -32,36 +32,62 @@ const VERTEX = /* glsl */ `
   attribute float along;
   uniform float uWidth;
   uniform vec2 uResolution;
-  varying float vSide;
+  varying float vAcross;
+  varying float vAlong;
+  varying float vSeg;
+  varying float vFacing;
   void main() {
     vec4 clipA = projectionMatrix * modelViewMatrix * vec4(start, 1.0);
     vec4 clipB = projectionMatrix * modelViewMatrix * vec4(end, 1.0);
     vec2 ndcA = clipA.xy / clipA.w;
     vec2 ndcB = clipB.xy / clipB.w;
     vec2 dir = ndcB - ndcA;
-    float len = length(dir);
-    vec2 nrm = len < 1e-6 ? vec2(0.0, 1.0) : vec2(-dir.y, dir.x) / len;
-    vec2 offset = nrm * side * uWidth / uResolution;
-    vec4 clip = mix(clipA, clipB, along);
-    gl_Position = vec4(clip.xy + offset * clip.w, clip.z, clip.w);
-    vSide = side;
+    vec2 px = vec2(2.0 / max(uResolution.x, 1.0), 2.0 / max(uResolution.y, 1.0));
+    vec2 dirPx = dir / px;
+    float segPx = length(dirPx);
+    vec2 alongDir = segPx < 0.25 ? vec2(1.0, 0.0) : dirPx / segPx;
+    vec2 nrm = vec2(-alongDir.y, alongDir.x);
+    // Half the stroke, plus a fringe so the antialias has pixels to land in.
+    float reach = max(uWidth, 0.5) * 0.5 + 1.35;
+    float across = side * reach;
+    float alongPx = mix(-reach, segPx + reach, along);
+    float onSeg = clamp(alongPx, 0.0, max(segPx, 0.001));
+    float t = segPx < 0.25 ? along : onSeg / segPx;
+    vec4 clip = mix(clipA, clipB, clamp(t, 0.0, 1.0));
+    vec2 shiftPx = nrm * across + alongDir * (alongPx - onSeg);
+    gl_Position = vec4(clip.xy + shiftPx * px * clip.w, clip.z, clip.w);
+    vAcross = across;
+    vAlong = alongPx;
+    vSeg = segPx;
+    vec3 world = mix(start, end, clamp(t, 0.0, 1.0));
+    vFacing = dot(normalize(world), normalize(cameraPosition));
   }
 `;
 
 const FRAGMENT = /* glsl */ `
-  varying float vSide;
+  varying float vAcross;
+  varying float vAlong;
+  varying float vSeg;
+  varying float vFacing;
+  uniform float uWidth;
   uniform vec3 uCore;
   uniform vec3 uHalo;
   uniform float uOpacity;
   void main() {
-    if (uOpacity < 0.02) discard;
-    float d = abs(vSide);
-    float edge = smoothstep(0.18, 0.42, d);
-    vec3 color = mix(uCore, uHalo, edge);
-    float alpha = mix(1.0, 0.8, edge);
-    alpha *= 1.0 - smoothstep(0.72, 1.0, d);
-    alpha *= uOpacity;
-    if (alpha < 0.02) discard;
+    if (uOpacity < 0.02 || vFacing < 0.02) discard;
+    float dist = abs(vAcross);
+    if (vAlong < 0.0) dist = length(vec2(vAlong, vAcross));
+    else if (vAlong > vSeg) dist = length(vec2(vAlong - vSeg, vAcross));
+    // One device pixel of softness at any pixel ratio. fwidth is in CSS
+    // pixels per fragment, so a 3x screen keeps a crisp edge.
+    float aa = max(fwidth(dist), 0.45);
+    float haloR = max(uWidth, 0.5) * 0.5;
+    float coreR = haloR * 0.42;
+    float haloA = 1.0 - smoothstep(haloR - aa, haloR + aa, dist);
+    float coreA = 1.0 - smoothstep(coreR - aa, coreR + aa, dist);
+    if (haloA < 0.02) discard;
+    vec3 color = mix(uHalo, uCore, coreA);
+    float alpha = haloA * mix(0.5, 0.92, coreA) * uOpacity;
     gl_FragColor = vec4(color, alpha);
   }
 `;
@@ -77,6 +103,27 @@ const CORNERS: ReadonlyArray<readonly [number, number]> = [
 
 /** A chord longer than this is an antimeridian jump, not a border. */
 const MAX_SEGMENT_ANGLE = 0.35;
+/** Split a long edge so the stroke follows the curve instead of cutting a chord. */
+const MAX_STEP = 0.055;
+
+/** Unit-vector slerp. three r187 dropped Vector3.slerp. */
+function place(
+  out: Vector3,
+  from: Vector3,
+  to: Vector3,
+  t: number,
+  angle: number,
+  sinAngle: number,
+  radius: number
+): void {
+  const w1 = Math.sin((1 - t) * angle) / sinAngle;
+  const w2 = Math.sin(t * angle) / sinAngle;
+  out.set(
+    (from.x * w1 + to.x * w2) * radius,
+    (from.y * w1 + to.y * w2) * radius,
+    (from.z * w1 + to.z * w2) * radius
+  );
+}
 
 export function haloLineMesh(
   polylines: ReadonlyArray<ReadonlyArray<readonly [number, number]>>,
@@ -89,6 +136,19 @@ export function haloLineMesh(
   const alongs: number[] = [];
   const a = new Vector3();
   const b = new Vector3();
+  const dirA = new Vector3();
+  const dirB = new Vector3();
+  const startV = new Vector3();
+  const endV = new Vector3();
+
+  const pushSegment = (): void => {
+    for (const [side, along] of CORNERS) {
+      starts.push(startV.x, startV.y, startV.z);
+      ends.push(endV.x, endV.y, endV.z);
+      sides.push(side);
+      alongs.push(along);
+    }
+  };
 
   for (const line of polylines) {
     for (let i = 0; i + 1 < line.length; i++) {
@@ -97,12 +157,16 @@ export function haloLineMesh(
       if (!p || !q) continue;
       a.copy(latLngToVector3(p[1], p[0], radius));
       b.copy(latLngToVector3(q[1], q[0], radius));
-      if (a.angleTo(b) > MAX_SEGMENT_ANGLE) continue;
-      for (const [side, along] of CORNERS) {
-        starts.push(a.x, a.y, a.z);
-        ends.push(b.x, b.y, b.z);
-        sides.push(side);
-        alongs.push(along);
+      const angle = a.angleTo(b);
+      if (angle > MAX_SEGMENT_ANGLE || angle < 1e-5) continue;
+      dirA.copy(a).normalize();
+      dirB.copy(b).normalize();
+      const steps = Math.max(1, Math.ceil(angle / MAX_STEP));
+      const sinAngle = Math.sin(angle);
+      for (let step = 0; step < steps; step++) {
+        place(startV, dirA, dirB, step / steps, angle, sinAngle, radius);
+        place(endV, dirA, dirB, (step + 1) / steps, angle, sinAngle, radius);
+        pushSegment();
       }
     }
   }
@@ -120,8 +184,10 @@ export function haloLineMesh(
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    depthTest: true,
-    // The quad is clockwise on screen, so the default front face culls it.
+    // The stroke is a screen-space ribbon. Testing depth against the globe
+    // punches holes through the middle of a long edge. The facing test in
+    // the shader hides the far side instead.
+    depthTest: false,
     side: DoubleSide,
     toneMapped: false,
     uniforms: {
