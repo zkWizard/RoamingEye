@@ -22,6 +22,7 @@ import {
   type MapOverlay,
   type OverlaySelection,
 } from "../../overlays/types";
+import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { ICONS } from "../../ui/icons";
 import { EntityCard } from "../../ui/EntityCard";
 import {
@@ -29,6 +30,7 @@ import {
   detectionNote,
   detectionTitle,
   firesStatus,
+  firesUpdatedAtMs,
   perimeterFields,
   perimeterNote,
 } from "./format";
@@ -74,6 +76,8 @@ export class FiresOverlay implements MapOverlay {
   private readonly ndc = new Vector2();
   private readonly sphere = new Sphere(new Vector3(), GLOBE_RADIUS);
   private readonly scratch = new Vector3();
+  private readonly delay = new DataDelayNotice();
+  private updatedAt: number | null = null;
   private detections: FireDetection[] = [];
   private perimeters: FirePerimeter[] = [];
   private positions = new Float32Array(0);
@@ -107,6 +111,10 @@ export class FiresOverlay implements MapOverlay {
     const bundle = await loadActiveFires();
     this.detections = bundle.detections;
     this.perimeters = bundle.perimeters;
+    this.updatedAt = firesUpdatedAtMs({
+      date: bundle.date,
+      detections: bundle.detections,
+    });
     this.draw();
     this.onDetail(
       firesStatus({
@@ -209,6 +217,10 @@ export class FiresOverlay implements MapOverlay {
   }
 
   update(camera: PerspectiveCamera): void {
+    this.delay.render(
+      { feed: "fires", updatedAt: this.updatedAt },
+      this.object.visible
+    );
     if (!this.object.visible && !this.card.root.hidden) this.card.hide();
     if (!this.heatMaterial || !this.object.visible) return;
     // Point size follows the view matrix already. This only tracks the

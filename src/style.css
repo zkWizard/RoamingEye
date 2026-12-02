@@ -5866,7 +5866,7 @@ a:focus-visible {
   z-index: 4;
   left: clamp(0.75rem, 2vw, 1.25rem);
   bottom: 8.75rem;
-  width: min(220px, calc(100vw - 23rem));
+  width: min(280px, calc(100vw - 23rem));
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -5879,19 +5879,10 @@ a:focus-visible {
   backdrop-filter: var(--material-blur);
 }
 
-.weather-card__title,
-.weather-card__age {
-  margin: 0;
-}
-
 .weather-card__title {
+  margin: 0;
   font-size: 0.78rem;
   font-weight: 600;
-}
-
-.weather-card__age {
-  font-size: 0.72rem;
-  color: var(--muted);
 }
 
 .weather-card__scale {
@@ -6032,6 +6023,60 @@ a:focus-visible {
   letter-spacing: 0.01em;
   white-space: nowrap;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+}
+
+/* Late live feeds. The stack holds one live region per layer. Empty
+   regions take no space. The pill is inserted only while there is a
+   sentence to read, the same split as the offline banner. */
+.data-delay-stack {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: 9.5rem;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(22rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.data-delay {
+  margin: 0;
+}
+
+.data-delay__pill {
+  margin: 0.2rem 0;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--fg);
+  background: var(--panel-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.data-delay--inline .data-delay__pill {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.data-delay--inline .data-delay__pill.is-delayed {
+  color: var(--warn);
+}
+
+.near-here__delay .data-delay__pill {
+  margin-top: 0.2rem;
 }
 
 .cyclones-empty {

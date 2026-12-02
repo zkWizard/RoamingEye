@@ -41,15 +41,21 @@ describe("wind readout", () => {
     );
   });
 
-  it("says how many hours ago the field was built", () => {
+  it("says how long ago the field was built, in words", () => {
     const now = Date.parse("2026-11-22T08:30:00Z");
     expect(updatedAgoLabel("2026-11-22T06:00:00Z", now)).toBe(
-      "updated 2 h ago"
+      "Updated 2 hours ago"
     );
     expect(updatedAgoLabel("2026-11-22T08:10:00Z", now)).toBe(
-      "updated 0 h ago"
+      "Updated 20 minutes ago"
     );
-    expect(updatedAgoLabel("not-a-time", now)).toBe("updated time unknown");
+    expect(updatedAgoLabel("not-a-time", now)).toBe("Updated time unknown");
+    expect(
+      updatedAgoLabel(
+        "2026-11-22T06:15:00Z",
+        Date.parse("2026-12-02T08:36:00Z")
+      )
+    ).toBe("Data delayed, last updated 10 days ago");
   });
 });
 

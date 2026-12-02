@@ -29,6 +29,7 @@ import {
 } from "../../lib/tiles";
 import { loadAbortableTexture } from "../../lib/textures";
 import { GLOBE_RADIUS } from "../../overlays/types";
+import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { setLiveDetail } from "../satellites/menu";
 import {
   resolveLatestCompleteDay,
@@ -85,6 +86,7 @@ export class TodayEarthDrape {
   private lastUpdate = 0;
   private generation = 0;
   private abort = new AbortController();
+  private readonly delay = new DataDelayNotice();
 
   constructor(private readonly maxAnisotropy: number) {
     this.object.name = "today-earth";
@@ -106,6 +108,13 @@ export class TodayEarthDrape {
   update(camera: PerspectiveCamera, viewportHeightPx: number): void {
     const on = this.object.parent?.visible ?? false;
     this.label.hidden = !on;
+    this.delay.render(
+      {
+        feed: "trueColor",
+        updatedAt: this.iso ? Date.parse(`${this.iso}T00:00:00.000Z`) : null,
+      },
+      on
+    );
     if (!on || !this.product || !this.iso) return;
     const now = performance.now();
     if (now - this.lastUpdate < 250) return;

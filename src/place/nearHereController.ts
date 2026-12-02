@@ -56,6 +56,7 @@ let weatherKey = "";
 /** The clock line the weather answer named, for the place weatherKey names. */
 let weatherClock = "";
 let weatherLine = "Checking the local weather…";
+let weatherUpdatedAt: number | null = null;
 let openKey = "";
 let dismissedKey: string | null = null;
 let watchingInsights = false;
@@ -159,6 +160,10 @@ async function refresh(host: NearHereHost): Promise<void> {
   }
   openKey = key;
   const rounded = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  if (weatherKey !== rounded) {
+    weatherUpdatedAt = null;
+    panel?.setWeatherUpdatedAt(null);
+  }
   const guessedTime = formatLocalClock(Date.now(), offsetFromLongitude(lon));
   // The weather answer names the real time zone. The longitude guess is only
   // good until it arrives (Paris is an hour off it, India half an hour).
@@ -251,6 +256,7 @@ async function loadWeather(lat: number, lon: number): Promise<void> {
     weatherLine = weather
       ? weather.phrase
       : "Weather is not available right now.";
+    weatherUpdatedAt = weather?.updatedAt ?? null;
     weatherClock =
       weather?.offsetHours === null || weather === null
         ? ""
@@ -259,12 +265,15 @@ async function loadWeather(lat: number, lon: number): Promise<void> {
       weatherLine,
       weatherClock ? `Local time ${weatherClock}` : undefined
     );
+    panel?.setWeatherUpdatedAt(weatherUpdatedAt);
   } catch (error) {
     if (isAbortError(error) || abort.signal.aborted) return;
     if (weatherKey !== key) return;
     weatherKey = "";
     weatherLine = "Weather is not available right now.";
+    weatherUpdatedAt = null;
     console.warn("RoamingEye: place weather failed", error);
     panel?.setWeather(weatherLine);
+    panel?.setWeatherUpdatedAt(null);
   }
 }

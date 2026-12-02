@@ -18,6 +18,7 @@ import {
   type OverlaySelection,
 } from "./types";
 import { pickMarkers } from "./markerPick";
+import { DataDelayNotice } from "../ui/DataDelayNotice";
 import { ICONS } from "../ui/icons";
 import { earthquakeCard } from "../lib/earthquakeCard";
 import { geodeticLatLngToVector3 } from "../lib/geo";
@@ -75,6 +76,7 @@ export class EarthquakesOverlay implements MapOverlay {
     SIZE_BUCKETS.length
   );
   private feedSnapshot: EarthquakeFeedSnapshot | null = null;
+  private readonly delay = new DataDelayNotice();
   private readonly markerClouds: { points: Points; quakes: Earthquake[] }[] =
     [];
   /** Major cities, for "how far" when the USGS place has no distance. */
@@ -91,6 +93,16 @@ export class EarthquakesOverlay implements MapOverlay {
 
   ensureLoaded(): Promise<void> {
     return this.loadOnce();
+  }
+
+  update(): void {
+    this.delay.render(
+      {
+        feed: "earthquakes",
+        updatedAt: this.feedSnapshot?.metadata.generatedTime ?? null,
+      },
+      this.object.visible
+    );
   }
 
   /** The source-aware snapshot retained after a successful fetch and parse. */

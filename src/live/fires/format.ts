@@ -190,6 +190,69 @@ export function perimeterNote(perimeter: FirePerimeter): string {
   return `${contained}Outline mapped by U.S. fire agencies.`;
 }
 
+/**
+ * When the hot-spot pass was acquired. Uses the newest clock in the
+ * tiles. A day with no clock is noon UTC, the middle of that composite,
+ * so "today" is not called late just because midnight was 12 hours ago.
+ */
+export function firesUpdatedAtMs(input: {
+  date: string | null;
+  detections: readonly {
+    acquiredDate: string | null;
+    acquiredTime: string | null;
+  }[];
+}): number | null {
+  let newest: number | null = null;
+  for (const detection of input.detections) {
+    const clock = clockParts(detection.acquiredTime);
+    if (!clock) continue;
+    const instant = dayInstant(
+      detection.acquiredDate,
+      clock.hours,
+      clock.minutes
+    );
+    if (instant === null) continue;
+    if (newest === null || instant > newest) newest = instant;
+  }
+  if (newest !== null) return newest;
+  return dayInstant(input.date, 12, 0);
+}
+
+function clockParts(
+  time: string | null
+): { hours: number; minutes: number } | null {
+  if (!time) return null;
+  const clock = /^(\d{1,2}):(\d{2})/.exec(time.trim());
+  if (clock) {
+    return { hours: Number(clock[1]), minutes: Number(clock[2]) };
+  }
+  const compact = /^(\d{3,4})$/.exec(time.trim());
+  if (!compact) return null;
+  const digits = compact[1]!.padStart(4, "0");
+  return {
+    hours: Number(digits.slice(0, 2)),
+    minutes: Number(digits.slice(2)),
+  };
+}
+
+function dayInstant(
+  date: string | null,
+  hours: number,
+  minutes: number
+): number | null {
+  if (!date) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) return null;
+  if (hours > 23 || minutes > 59) return null;
+  return Date.UTC(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+    hours,
+    minutes
+  );
+}
+
 export function firesStatus(input: {
   detections: number;
   perimeters: number;

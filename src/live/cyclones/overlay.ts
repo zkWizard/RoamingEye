@@ -20,6 +20,7 @@ import {
   type MapOverlay,
   type OverlaySelection,
 } from "../../overlays/types";
+import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { ICONS } from "../../ui/icons";
 import { EntityCard } from "../../ui/EntityCard";
 import { pickNearest } from "../satellites/pick";
@@ -130,6 +131,7 @@ export class CyclonesOverlay implements MapOverlay {
   private readonly scratch = new Vector3();
   private readonly cameraDir = new Vector3();
   private emptyNote: HTMLElement | null = null;
+  private readonly delay = new DataDelayNotice();
   private readonly markerLayer: HTMLDivElement;
   private readonly markerEls: HTMLElement[] = [];
   private readonly coneFills: MeshBasicMaterial[] = [];
@@ -423,6 +425,10 @@ export class CyclonesOverlay implements MapOverlay {
   }
 
   update(camera: PerspectiveCamera): void {
+    this.delay.render(
+      { feed: "cyclones", updatedAt: this.bundle?.generated || null },
+      this.object.visible
+    );
     if (this.emptyNote) {
       this.emptyNote.hidden = !this.object.visible || this.storms.length > 0;
     }
