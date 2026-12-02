@@ -3,7 +3,8 @@ import {
   countryLabelOpacity,
   countryLineOpacity,
   oceanLabelOpacity,
-  stateLineOpacity,
+  STATE_DETAIL_FADE,
+  stateMeshOpacity,
 } from "../lib/atlasBorders";
 import {
   countryDisplayName,
@@ -28,15 +29,17 @@ interface FeatureCollection {
  *
  * Country coasts load with the toggle and draw above the science colour, with
  * a light core and a dark edge so they read on a bright or a dark layer.
- * State and province lines fade in once a country fills the view, then a
- * tighter set up close. US county lines are a further step, and only while
+ * State and province lines fade in once a country fills the view. A coarser
+ * set hands off to a tighter set as you move in, so the two meshes are never
+ * both at full strength. US county lines are a further step, and only while
  * the view is over the United States. A few large country and ocean names
  * sit on the same view. Zoom fades the weight so a whole-Earth picture stays
  * quiet and a closer one stays crisp.
  */
 /** Start fetching state lines just before they fade in. */
 const STATE_ARM_DISTANCE = 3.05;
-const DETAIL_DISTANCE = 1.5;
+/** Start fetching the close set just before the crossfade reaches it. */
+const DETAIL_ARM_DISTANCE = STATE_DETAIL_FADE.far + 0.2;
 /** Close enough that a state fills the view and county lines are readable. */
 const COUNTY_DISTANCE = 1.28;
 
@@ -90,20 +93,26 @@ export class BordersOverlay implements MapOverlay {
     if (!this.object.visible) return;
     const distance = camera.position.length();
     const countries = countryLineOpacity(distance);
-    const states = stateLineOpacity(distance);
+    const states = stateMeshOpacity(distance);
     if (this.countryMesh && this.halo) {
       this.halo.setHaloOpacity(this.countryMesh, countries);
     }
     if (distance < STATE_ARM_DISTANCE) {
       this.arm("statesStarted", "states", this.statesUrl, 1.0032, 1.55);
     }
-    if (this.states && this.halo) this.halo.setHaloOpacity(this.states, states);
-    const showDetail = distance < DETAIL_DISTANCE && states > 0.2;
-    if (showDetail) {
+    if (this.states && this.halo) {
+      // Until the closer mesh has loaded, keep the coarse lines at the full
+      // state strength so the handoff does not open a gap.
+      const coarse = this.detailMesh
+        ? states.coarse
+        : states.coarse + states.detail;
+      this.halo.setHaloOpacity(this.states, coarse);
+    }
+    if (distance < DETAIL_ARM_DISTANCE) {
       this.arm("detailStarted", "detailMesh", this.detailUrl, 1.0036, 1.4);
     }
     if (this.detailMesh && this.halo) {
-      this.halo.setHaloOpacity(this.detailMesh, showDetail ? states : 0);
+      this.halo.setHaloOpacity(this.detailMesh, states.detail);
     }
     if (distance < COUNTY_DISTANCE) {
       if (this.us) this.us(camera);
