@@ -1,6 +1,24 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { catalogFromJson, matchPlaces } from "./catalog";
+import type { SearchHit } from "./provider";
+
+function placed(hits: readonly SearchHit[]): {
+  lat: number;
+  lon: number;
+  boundingBox: [number, number, number, number];
+} {
+  const hit = hits[0];
+  expect(hit?.data.type).toBe("place");
+  if (hit?.data.type !== "place" || !hit.data.boundingBox) {
+    throw new Error("expected a place with a bounding box");
+  }
+  return {
+    lat: hit.data.lat,
+    lon: hit.data.lon,
+    boundingBox: hit.data.boundingBox,
+  };
+}
 
 describe("catalogFromJson", () => {
   const countries = JSON.parse(
@@ -33,6 +51,33 @@ describe("catalogFromJson", () => {
                 [-78, 0],
                 [-79, 0],
                 [-79, -1],
+              ],
+            ],
+          },
+        },
+        {
+          type: "Feature",
+          properties: { name: "Splitland", admin: "Test" },
+          geometry: {
+            type: "MultiPolygon",
+            coordinates: [
+              [
+                [
+                  [-102, 28],
+                  [-94, 28],
+                  [-94, 36],
+                  [-102, 36],
+                  [-102, 28],
+                ],
+              ],
+              [
+                [
+                  [-156, 19],
+                  [-155, 19],
+                  [-155, 20],
+                  [-156, 20],
+                  [-156, 19],
+                ],
               ],
             ],
           },
@@ -87,6 +132,44 @@ describe("catalogFromJson", () => {
         ? russiaBox![3] - russiaBox![2]
         : russiaBox![3] + 360 - russiaBox![2];
     expect(russiaSpan).toBeGreaterThan(100);
+  });
+
+  it("frames France and the United States on the main landmass", () => {
+    const france = placed(
+      matchPlaces(catalog.countries, "France", "Countries")
+    );
+    // Mainland box center, near 46.6N, 2.2E. Not the ocean at 26.6N, 22.5W.
+    expect(Math.abs(france.lat - 46.6)).toBeLessThan(1);
+    expect(Math.abs(france.lon - 2.2)).toBeLessThan(1);
+    expect(france.boundingBox[0]).toBeGreaterThan(40);
+    expect(france.boundingBox[2]).toBeGreaterThan(-10);
+
+    const america = placed(
+      matchPlaces(catalog.countries, "United States", "Countries")
+    );
+    expect(america.lat).toBeGreaterThan(32);
+    expect(america.lat).toBeLessThan(42);
+    expect(america.lon).toBeGreaterThan(-110);
+    expect(america.lon).toBeLessThan(-85);
+    expect(america.boundingBox[0]).toBeGreaterThan(24);
+    expect(america.boundingBox[1]).toBeLessThan(52);
+    expect(america.boundingBox[2]).toBeGreaterThan(-130);
+
+    // Russia still reaches the date line on the short arc.
+    const russia = placed(
+      matchPlaces(catalog.countries, "Russia", "Countries")
+    );
+    const [, , west, east] = russia.boundingBox;
+    const span = east >= west ? east - west : east + 360 - west;
+    expect(span).toBeGreaterThan(100);
+    expect(span).toBeLessThan(180);
+    expect(russia.lon).toBeGreaterThan(60);
+    expect(russia.lon).toBeLessThan(140);
+
+    const split = placed(matchPlaces(catalog.states, "Splitland", "States"));
+    expect(split.lat).toBeCloseTo(32, 0);
+    expect(split.lon).toBeCloseTo(-98, 0);
+    expect(split.boundingBox[2]).toBeGreaterThan(-110);
   });
 
   it("indexes a city, a state, and a volcano from the files the site ships", () => {
