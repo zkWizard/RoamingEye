@@ -1,4 +1,5 @@
 import type { Group, PerspectiveCamera } from "three";
+import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { RadarDrape } from "./RadarDrape";
 
 const RAINVIEWER_HOME = "https://www.rainviewer.com/";
@@ -40,7 +41,8 @@ export function mountRadar(
   heavy.textContent = "Heavy";
   legend.append(light, bar, heavy);
   chip.append(toggle, legend, credit);
-  slot.append(chip);
+  const notice = new DataDelayNotice({ variant: "inline" });
+  slot.append(chip, notice.root);
 
   toggle.addEventListener("click", () => {
     drape.toggle();
@@ -59,6 +61,11 @@ export function mountRadar(
     update(camera, active) {
       chip.hidden = failed || !active;
       drape.update(camera, active);
+      const shown = active && !failed;
+      notice.render(
+        { feed: "radar", updatedAt: shown ? drape.observedAtMs() : null },
+        shown
+      );
     },
   };
 }

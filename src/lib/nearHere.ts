@@ -267,6 +267,27 @@ export interface PlaceWeather {
   /** Null when the response did not name an offset. */
   offsetHours: number | null;
   phrase: string;
+  /** Epoch milliseconds of `current.time`, or null when it was omitted. */
+  updatedAt: number | null;
+}
+
+/**
+ * Open-Meteo `current.time` is local when the request asked for `timezone=auto`,
+ * and carries no zone suffix. `utc_offset_seconds` turns that clock into UTC.
+ */
+export function placeWeatherUpdatedAt(
+  time: unknown,
+  offsetSeconds: number | null
+): number | null {
+  if (typeof time !== "string" || !time.trim()) return null;
+  const trimmed = time.trim();
+  if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(trimmed)) {
+    const parsed = Date.parse(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  const parsed = Date.parse(`${trimmed}Z`);
+  if (!Number.isFinite(parsed)) return null;
+  return parsed - (offsetSeconds ?? 0) * 1000;
 }
 
 export function parsePlaceWeather(json: unknown): PlaceWeather | null {
@@ -286,6 +307,7 @@ export function parsePlaceWeather(json: unknown): PlaceWeather | null {
     code,
     offsetHours: offsetSeconds === null ? null : offsetSeconds / 3600,
     phrase,
+    updatedAt: placeWeatherUpdatedAt(block.time, offsetSeconds),
   };
 }
 

@@ -81,6 +81,23 @@ export function latestFrameIsFresh(manifest: RadarManifest): boolean {
   return manifest.newest - latestFrame(manifest).time <= TWENTY_MIN_SEC;
 }
 
+/**
+ * Newest frame that is not still in the future. Nowcast frames sit ahead
+ * of now, so they are not the observation time.
+ */
+export function radarObservedAtMs(
+  frames: readonly { time: number }[],
+  nowMs: number
+): number | null {
+  const nowSec = nowMs / 1000;
+  let best = Number.NEGATIVE_INFINITY;
+  for (const frame of frames) {
+    if (!Number.isFinite(frame.time) || frame.time > nowSec) continue;
+    if (frame.time > best) best = frame.time;
+  }
+  return best === Number.NEGATIVE_INFINITY ? null : best * 1000;
+}
+
 export function radarTileUrl(
   host: string,
   path: string,

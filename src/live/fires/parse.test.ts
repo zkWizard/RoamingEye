@@ -4,6 +4,7 @@ import {
   detectionFields,
   detectionNote,
   firesStatus,
+  firesUpdatedAtMs,
   formatAcquired,
   formatAcres,
   formatConfidence,
@@ -171,6 +172,25 @@ describe("fire wording", () => {
     expect(formatHeat(null)).toBe("Not reported");
     expect(formatConfidence("h")).toBe("High");
     expect(formatConfidence(null)).toBe("Not reported");
+  });
+
+  it("uses the newest hot-spot clock, or noon when the day has none", () => {
+    expect(
+      firesUpdatedAtMs({
+        date: "2026-12-02",
+        detections: [
+          { acquiredDate: "2026-12-02", acquiredTime: "02:10" },
+          { acquiredDate: "2026-12-02", acquiredTime: "14:40" },
+        ],
+      })
+    ).toBe(Date.UTC(2026, 11, 2, 14, 40));
+    expect(
+      firesUpdatedAtMs({
+        date: "2026-12-02",
+        detections: [{ acquiredDate: "2026-12-02", acquiredTime: null }],
+      })
+    ).toBe(Date.UTC(2026, 11, 2, 12, 0));
+    expect(firesUpdatedAtMs({ date: null, detections: [] })).toBeNull();
   });
 
   it("describes an empty day and a mixed day", () => {

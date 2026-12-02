@@ -2,7 +2,8 @@ import type { Group, PerspectiveCamera, WebGLRenderer } from "three";
 import { vector3ToLatLng } from "../../lib/geo";
 import type { MapOverlay } from "../../overlays/types";
 import { cssRamp, SPEED_STOPS, TEMP_STOPS } from "./ramp";
-import { formatWindReadout, updatedAgoLabel } from "./readout";
+import { DataDelayNotice } from "../../ui/DataDelayNotice";
+import { formatWindReadout } from "./readout";
 import { loadWindField } from "./loader";
 import { sampleWind, type WindField } from "./field";
 import { WindSimulation } from "./simulation";
@@ -57,9 +58,22 @@ export async function mountWindOverlay(
       radar?.update(camera, active);
       if (!active) return;
       const now = Date.now();
-      if (now - lastAgeAt > 30_000) {
-        lastAgeAt = now;
-        hud.age.textContent = updatedAgoLabel(field.header.time, now);
+      if (active) {
+        if (now - lastAgeAt > 30_000) {
+          lastAgeAt = now;
+          hud.notice.render(
+            { feed: "wind", updatedAt: field.header.time },
+            true,
+            now
+          );
+        }
+      } else if (lastAgeAt !== 0) {
+        lastAgeAt = 0;
+        hud.notice.render(
+          { feed: "wind", updatedAt: field.header.time },
+          false,
+          now
+        );
       }
       const aim = vector3ToLatLng(camera.position);
       const sample = sampleWind(field, aim.lat, aim.lon);
@@ -80,7 +94,7 @@ interface Hud {
   ramp: HTMLElement;
   low: HTMLElement;
   high: HTMLElement;
-  age: HTMLElement;
+  notice: DataDelayNotice;
   temperature: HTMLButtonElement;
   extra: HTMLElement;
 }
@@ -124,9 +138,15 @@ function createHud(field: WindField): Hud {
   const high = document.createElement("span");
   scale.append(low, ramp, high);
 
-  const age = document.createElement("p");
-  age.className = "weather-card__age";
-  age.textContent = updatedAgoLabel(field.header.time, Date.now());
+  const notice = new DataDelayNotice({
+    variant: "inline",
+    showWhenFresh: true,
+  });
+  notice.render(
+    { feed: "wind", updatedAt: field.header.time },
+    false,
+    Date.now()
+  );
 
   const temperature = document.createElement("button");
   temperature.type = "button";
@@ -138,10 +158,10 @@ function createHud(field: WindField): Hud {
   extra.className = "weather-card__extra";
   extra.dataset.weatherExtra = "";
 
-  card.append(title, scale, age, temperature, extra);
+  card.append(title, scale, notice.root, temperature, extra);
   root.append(readout, card);
 
-  const hud = { root, readout, ramp, low, high, age, temperature, extra };
+  const hud = { root, readout, ramp, low, high, notice, temperature, extra };
   paintRamp(hud, false);
   return hud;
 }

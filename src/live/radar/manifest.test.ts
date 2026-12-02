@@ -5,6 +5,7 @@ import {
   latestFrame,
   latestFrameIsFresh,
   parseRainViewerMaps,
+  radarObservedAtMs,
   radarTileAt,
   radarTileBounds,
   radarTileUrl,
@@ -83,6 +84,23 @@ describe("radar tiles", () => {
     expect(bounds.east).toBeGreaterThanOrEqual(-0.1);
     expect(bounds.south).toBeLessThanOrEqual(51.5);
     expect(bounds.north).toBeGreaterThanOrEqual(51.5);
+  });
+});
+
+describe("radar observation time", () => {
+  it("ignores a nowcast that is still in the future", () => {
+    const now = (1_700_000_000 + 5 * 60) * 1000;
+    expect(
+      radarObservedAtMs(
+        [
+          { time: 1_700_000_000 - 40 * 60 },
+          { time: 1_700_000_000 },
+          { time: 1_700_000_000 + 10 * 60 },
+        ],
+        now
+      )
+    ).toBe(1_700_000_000 * 1000);
+    expect(radarObservedAtMs([], now)).toBeNull();
   });
 });
 

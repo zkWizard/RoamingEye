@@ -1,3 +1,4 @@
+import { DataDelayNotice } from "./DataDelayNotice";
 import { PanelFocus } from "./panelFocus";
 
 export interface NearHereRow {
@@ -30,6 +31,8 @@ export class NearHerePanel {
   private readonly placeEl: HTMLElement;
   private readonly timeEl: HTMLElement;
   private readonly weatherEl: HTMLElement;
+  private readonly delay = new DataDelayNotice({ variant: "inline" });
+  private weatherUpdatedAt: number | null = null;
   private readonly listEl: HTMLElement;
   private readonly emptyEl: HTMLElement;
 
@@ -61,6 +64,7 @@ export class NearHerePanel {
     this.timeEl.className = "near-here__time";
     this.weatherEl = document.createElement("p");
     this.weatherEl.className = "near-here__weather";
+    this.delay.root.classList.add("near-here__delay");
 
     this.listEl = document.createElement("ul");
     this.listEl.className = "near-here__list";
@@ -76,6 +80,7 @@ export class NearHerePanel {
       head,
       this.timeEl,
       this.weatherEl,
+      this.delay.root,
       this.listEl,
       this.emptyEl,
       credit
@@ -131,6 +136,7 @@ export class NearHerePanel {
     }
     this.emptyEl.hidden = !model.empty;
     this.emptyEl.textContent = model.empty ?? "";
+    this.renderDelay(true);
     this.place();
     if (opening) this.focus.enter();
   }
@@ -138,6 +144,12 @@ export class NearHerePanel {
   setWeather(weather: string, localTime?: string): void {
     this.weatherEl.textContent = weather;
     if (localTime) this.timeEl.textContent = localTime;
+  }
+
+  /** Timestamp of the Open-Meteo observation, or null when it did not name one. */
+  setWeatherUpdatedAt(updatedAt: number | null): void {
+    this.weatherUpdatedAt = updatedAt;
+    this.renderDelay(!this.root.hidden);
   }
 
   /** Close button and Escape. The host decides what hiding means. */
@@ -150,10 +162,18 @@ export class NearHerePanel {
     if (this.root.hidden) return;
     this.focus.leave();
     this.root.hidden = true;
+    this.renderDelay(false);
     this.root.style.top = "";
     this.root.classList.remove(
       "near-here--beside-card",
       "near-here--with-insights"
+    );
+  }
+
+  private renderDelay(visible: boolean): void {
+    this.delay.render(
+      { feed: "weather", updatedAt: this.weatherUpdatedAt },
+      visible
     );
   }
 

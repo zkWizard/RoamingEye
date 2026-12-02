@@ -17,6 +17,7 @@ import { GLOBE_RADIUS } from "../../overlays/types";
 import {
   latestFrameIsFresh,
   parseRainViewerMaps,
+  radarObservedAtMs,
   RAINVIEWER_MAPS,
   radarTileBounds,
   radarTilesForView,
@@ -92,6 +93,12 @@ export class RadarDrape {
 
   playing(): boolean {
     return this.play.playing;
+  }
+
+  /** Epoch milliseconds of the newest frame that is not still ahead of now. */
+  observedAtMs(now = Date.now()): number | null {
+    if (!this.manifest) return null;
+    return radarObservedAtMs(this.manifest.frames, now);
   }
 
   toggle(): void {

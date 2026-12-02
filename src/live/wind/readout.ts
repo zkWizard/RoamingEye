@@ -1,3 +1,4 @@
+import { assessDataDelay } from "../../lib/dataDelay";
 import type { WindSample } from "./field";
 
 const COMPASS_16 = [
@@ -37,10 +38,7 @@ export function formatWindReadout(
   return `${wind}, ${sample.t.toFixed(0)}\u00b0C`;
 }
 
-/** "updated X h ago" from the field header time. */
+/** Age line for the wind card, in words. Days once the field is a day old. */
 export function updatedAgoLabel(time: string, nowMs: number): string {
-  const then = Date.parse(time);
-  if (!Number.isFinite(then)) return "updated time unknown";
-  const hours = Math.max(0, Math.floor((nowMs - then) / 3_600_000));
-  return `updated ${hours} h ago`;
+  return assessDataDelay({ feed: "wind", updatedAt: time }, nowMs).ageLabel;
 }

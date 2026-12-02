@@ -8,6 +8,7 @@ import {
   nearHereRadiusKm,
   openMeteoPlaceUrl,
   parsePlaceWeather,
+  placeWeatherUpdatedAt,
   shouldOfferNearHere,
   weatherPhrase,
   type NearCandidate,
@@ -217,7 +218,14 @@ describe("place weather", () => {
       code: 2,
       offsetHours: 9,
       phrase: "18°C, partly cloudy",
+      updatedAt: null,
     });
+    expect(placeWeatherUpdatedAt("2026-12-02T08:00", 9 * 3600)).toBe(
+      Date.parse("2026-12-01T23:00:00Z")
+    );
+    expect(placeWeatherUpdatedAt("2026-12-02T08:00:00Z", 9 * 3600)).toBe(
+      Date.parse("2026-12-02T08:00:00Z")
+    );
     expect(weatherPhrase(3.2, 71)).toBe("3°C, light snow");
     expect(parsePlaceWeather({ current: {} })).toBeNull();
     expect(parsePlaceWeather(null)).toBeNull();
