@@ -1,16 +1,21 @@
 # Phone load and frame time
 
-Same views before and after the phone performance work. Nothing in the settled
-picture is meant to change: same month, same dock, same buildings.
+Same views before and after the phone performance work. The default view is
+the same settled picture. The Manhattan frames were retaken after this branch
+was rebased onto the facade shader: day is a June afternoon, night is 10:30 pm
+in New York, when the warm windows turn on. That is the same Midtown camera as
+the facade frames.
 
 Shots are CSS pixels, 1440 by 900 and 390 by 844.
 
-| View                  | Before                         | After                         |
-| --------------------- | ------------------------------ | ----------------------------- |
-| Default, desktop      | `before-desktop-default.png`   | `after-desktop-default.png`   |
-| Default, phone        | `before-phone-default.png`     | `after-phone-default.png`     |
-| Manhattan 3D, desktop | `before-desktop-manhattan.png` | `after-desktop-manhattan.png` |
-| Manhattan 3D, phone   | `before-phone-manhattan.png`   | `after-phone-manhattan.png`   |
+| View                         | Before                         | After                               |
+| ---------------------------- | ------------------------------ | ----------------------------------- |
+| Default, desktop             | `before-desktop-default.png`   | `after-desktop-default.png`         |
+| Default, phone               | `before-phone-default.png`     | `after-phone-default.png`           |
+| Manhattan 3D, desktop, day   | `before-desktop-manhattan.png` | `after-desktop-manhattan-day.png`   |
+| Manhattan 3D, phone, day     | `before-phone-manhattan.png`   | `after-phone-manhattan-day.png`     |
+| Manhattan 3D, desktop, night | `before-desktop-manhattan.png` | `after-desktop-manhattan-night.png` |
+| Manhattan 3D, phone, night   | `before-phone-manhattan.png`   | `after-phone-manhattan-night.png`   |
 
 ## How the numbers were taken
 
@@ -50,10 +55,10 @@ hides earlier, and the wait keeps the two samples on the same settled view.
 | Metric                   | Before  | After   |
 | ------------------------ | ------- | ------- |
 | First globe              | 3.17 s  | 2.66 s  |
-| Median frame             | 33.4 ms | 49.9 ms |
-| 95th percentile frame    | 83.3 ms | 83.3 ms |
-| Largest contentful paint | 0.98 s  | 1.16 s  |
-| Total blocking time      | 503 ms  | 917 ms  |
+| Median frame             | 33.4 ms | 33.4 ms |
+| 95th percentile frame    | 83.3 ms | 66.8 ms |
+| Largest contentful paint | 0.98 s  | 1.15 s  |
+| Total blocking time      | 503 ms  | 626 ms  |
 | Cumulative layout shift  | 0.397   | 0.004   |
 | Draw calls in one frame  | 10      | 6       |
 
@@ -63,28 +68,31 @@ to the bottom when the script arrived. Lighthouse's simulated run did not
 catch that jump (its CLS was already about 0). The real throttle did.
 
 Frame time on the default view did not get faster on this software renderer.
-The median moved from 33 ms to 50 ms and the 95th stayed at 83 ms. Draws
-dropped because the photo terrain had not filled in yet at the sample.
+An earlier run of the same trace measured a 50 ms median. This retake, after
+the facade rebase, measured 33 ms, the same as before, and a 95th of 67 ms.
+Draws dropped because the photo terrain had not filled in yet at the sample.
 
 ### Manhattan 3D
 
 | Metric                   | Before   | After   |
 | ------------------------ | -------- | ------- |
-| First globe              | 92.7 s   | 19.9 s  |
+| First globe              | 92.7 s   | 19.8 s  |
 | Median frame             | 133.4 ms | 50.0 ms |
 | 95th percentile frame    | 150.1 ms | 83.4 ms |
-| Largest contentful paint | 0.54 s   | 7.08 s  |
-| Total blocking time      | 6,082 ms | 546 ms  |
-| Cumulative layout shift  | 0        | 0       |
-| Draw calls in one frame  | 5,336    | 18      |
+| Largest contentful paint | 0.54 s   | 7.06 s  |
+| Total blocking time      | 6,082 ms | 603 ms  |
+| Cumulative layout shift  | 0        | 0.009   |
+| Draw calls in one frame  | 5,336    | 12      |
 
 The old Manhattan curtain waited on a full-size shaded-relief image while
 elevation tiles and building tiles shared the same slow connection. The first
 picture is now a small one, so the curtain lifts while the sharp image and the
-3D tiles finish. Building footprints in a tile are one mesh, so the settled
-view draws 18 times instead of 5,336 and the frames are shorter. The blocks
-are in the same places (see the shots). LCP on this trace got later: with the
-welcome dismissed it is a late text paint, not the globe.
+3D tiles finish. Each building tile is one mesh. That grouping belongs to the
+facade shader on main, and this branch leaves it in place, so the window grid,
+the wall materials, and the lit night windows render the same way. The settled
+view draws 12 times instead of 5,336 and the frames are shorter. LCP on this
+trace got later: with the welcome dismissed it is a late text paint, not the
+globe.
 
 ## What changed
 
@@ -96,7 +104,8 @@ welcome dismissed it is a late text paint, not the globe.
   is waiting on.
 - On a phone, the dock is already folded before the bundle runs, so the first
   paint matches the settled layout.
-- Each building tile is one draw. The shared material is unchanged.
+- Each building tile stays one draw, which is how the facade shader already
+  draws the window grid, the wall materials, and the lit night windows.
 - If a short run of frames is slower than 25 fps, the resolution steps down
   once, then the existing two-second check takes over. A boot hitch cannot
   walk the resolution to the floor and leave it there.
