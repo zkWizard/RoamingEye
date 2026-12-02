@@ -88,3 +88,17 @@ export function labelTiltBoost(pitchDeg: number): number {
   const t = Math.min(1, (pitchDeg - 5) / 50);
   return 1 + t * 0.35;
 }
+
+/**
+ * City names fade out once the view is close enough for neighbourhood,
+ * road, park, and water labels. `metresPerPixel` is the ground resolution.
+ * 1 keeps the city name, 0 hands the map to the closer labels.
+ */
+export function cityNameHandoff(metresPerPixel: number): number {
+  if (!(metresPerPixel > 0)) return 1;
+  const full = 180;
+  const gone = 90;
+  if (metresPerPixel >= full) return 1;
+  if (metresPerPixel <= gone) return 0;
+  return (metresPerPixel - gone) / (full - gone);
+}

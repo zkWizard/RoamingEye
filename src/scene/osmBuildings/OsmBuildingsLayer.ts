@@ -1,9 +1,5 @@
 import { Group, Mesh, type ShaderMaterial } from "three";
-import {
-  parseBuildingHeight,
-  parseBuildingMinHeight,
-  placeLabelName,
-} from "./buildingHeight";
+import { parseBuildingHeight, parseBuildingMinHeight } from "./buildingHeight";
 import {
   baseRawMetres,
   extrudeMetres,
@@ -14,13 +10,6 @@ import { createBuildingMaterial } from "./buildingMaterial";
 import { buildingSunDirection } from "./buildingSun";
 import { facadeKind, facadeSeedUnit, facadeWallRgb } from "./buildingFacade";
 import { parseOsmColour } from "./buildingTint";
-import {
-  mvtToLatLon,
-  tileCenterLatLon,
-  tileIndex,
-  tileKey,
-} from "./tileCoords";
-import { PlaceLabelLayer, type PlaceLabel } from "./placeLabels";
 import { cityNightFactor, streetLightAmount } from "./cityNight";
 import {
   createNightGround,
@@ -34,7 +23,12 @@ import {
   type RoadGlow,
   type StreetLine,
 } from "./streetLights";
-
+import {
+  mvtToLatLon,
+  tileCenterLatLon,
+  tileIndex,
+  tileKey,
+} from "./tileCoords";
 const BUILDING_ZOOM = 14;
 const MAX_TILES = 9;
 /** One merged mesh per tile, so the cap can cover a whole Manhattan block. */
@@ -57,7 +51,6 @@ type RoadLine = {
 
 type ParsedTile = {
   parts: Prepared[];
-  places: PlaceLabel[];
   roads: RoadLine[];
 };
 
@@ -86,7 +79,6 @@ export class OsmBuildingsLayer {
   private readonly tiles = new Map<string, TileRecord>();
   private readonly pending = new Map<string, ParsedTile>();
   private readonly inflight = new Set<string>();
-  private readonly places = new PlaceLabelLayer();
   private readonly material = createBuildingMaterial();
   private readonly streetsMaterial = createStreetMaterial();
   private readonly nightGround: Mesh;
@@ -127,7 +119,6 @@ export class OsmBuildingsLayer {
     const show = this.shouldShow(view.obliqueMpp, view.pitchDeg);
     this.visible = show;
     this.root.visible = show;
-    this.places.update(view.camera, view.viewportHeightPx, view.pitchDeg, show);
     this.syncNight(view);
     if (!show) return;
 
@@ -173,7 +164,6 @@ export class OsmBuildingsLayer {
     this.nightGroundMaterial.dispose();
     this.material.dispose();
     this.streetsMaterial.dispose();
-    this.places.dispose();
     this.parent.remove(this.root);
   }
 
@@ -294,7 +284,6 @@ export class OsmBuildingsLayer {
     const streets = this.buildStreets(parsed.roads, center, scale, ground);
     if (!geometry && !streets) {
       this.pending.delete(key);
-      if (parsed.places.length) this.places.setPlaces(parsed.places);
       return;
     }
     let mesh: Mesh | null = null;
@@ -307,7 +296,6 @@ export class OsmBuildingsLayer {
     }
     this.tiles.set(key, { mesh, streets, key });
     this.pending.delete(key);
-    if (parsed.places.length) this.places.setPlaces(parsed.places);
     this.root.updateMatrixWorld(true);
   }
 
@@ -363,7 +351,6 @@ export class OsmBuildingsLayer {
     ]);
     const tile = new VectorTile(new Pbf(new Uint8Array(buffer)));
     const parts: Prepared[] = [];
-    const places: PlaceLabel[] = [];
     const roads = this.parseRoads(tile, tileX, tileY, zoom);
     const layer = tile.layers.building;
     const jobs: FootprintJob[] = [];
@@ -401,31 +388,7 @@ export class OsmBuildingsLayer {
         count++;
       }
     }
-    const placeLayer = tile.layers.place;
-    if (placeLayer) {
-      const extent = placeLayer.extent || 4096;
-      for (let i = 0; i < placeLayer.length; i++) {
-        const feature = placeLayer.feature(i);
-        if (feature.type !== 1) continue;
-        const props = feature.properties as Record<string, unknown>;
-        const name = placeLabelName(props);
-        const rank =
-          typeof props.rank === "number" ? (props.rank as number) : 99;
-        if (!name || rank > 14) continue;
-        const pt = feature.loadGeometry()[0]?.[0];
-        if (!pt) continue;
-        const { lat, lon } = mvtToLatLon(
-          pt.x,
-          pt.y,
-          tileX,
-          tileY,
-          zoom,
-          extent
-        );
-        places.push({ name, lat, lon, rank });
-      }
-    }
-    return { parts, places, roads };
+    return { parts, roads };
   }
 
   private parseRoads(

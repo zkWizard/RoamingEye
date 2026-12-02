@@ -1,0 +1,65 @@
+/* City-zoom cartography. Screen-space, so a tilt never rotates the words.
+   Geist is the site face; kind is told by weight, tracking, and a light tint. */
+.city-cartography {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  font-family: var(--font-sans);
+}
+
+.city-cartography__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  white-space: nowrap;
+  color: var(--fg);
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  text-shadow:
+    0 0 2px rgba(6, 10, 16, 0.95),
+    0 0 4px rgba(6, 10, 16, 0.9),
+    0 1px 1px rgba(6, 10, 16, 0.95);
+}
+
+.city-cartography__label--neighbourhood {
+  font-size: 13px;
+  font-weight: 640;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.city-cartography__label--road {
+  font-size: 12px;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+}
+
+.city-cartography__label--park {
+  font-size: 12px;
+  font-weight: 560;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  color: #e7f6df;
+}
+
+.city-cartography__label--water {
+  font-size: 13px;
+  font-weight: 560;
+  font-style: italic;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #d7ecff;
+}
+
+.city-cartography--compact .city-cartography__label--neighbourhood,
+.city-cartography--compact .city-cartography__label--water {
+  font-size: 11px;
+}
+
+.city-cartography--compact .city-cartography__label--road,
+.city-cartography--compact .city-cartography__label--park {
+  font-size: 10px;
+}

@@ -5109,6 +5109,51 @@ function installLooks(): void {
   });
 }
 
+// City-zoom names (neighbourhoods, roads, parks, water). The module stays
+// out of the entry chunk until the camera is close enough to need it.
+type CityCartography = {
+  update(
+    view: {
+      camera: PerspectiveCamera;
+      lat: number;
+      lon: number;
+      pitchDeg: number;
+      viewportWidthPx: number;
+      viewportHeightPx: number;
+    } | null
+  ): void;
+};
+let cityCartography: CityCartography | null = null;
+let cityCartographyBoot: Promise<void> | null = null;
+
+function updateCityCartography(): void {
+  if (camera.position.length() > 1.05) {
+    cityCartography?.update(null);
+    return;
+  }
+  if (!cityCartographyBoot) {
+    cityCartographyBoot = import("./scene/cityLabels/CityLabelLayer")
+      .then(({ CityLabelLayer }) => {
+        cityCartography = new CityLabelLayer();
+      })
+      .catch((err: unknown) => {
+        console.warn("RoamingEye: city labels failed to load", err);
+        cityCartographyBoot = null;
+      });
+  }
+  const aim = aimLatLon();
+  void cityCartographyBoot.then(() => {
+    cityCartography?.update({
+      camera,
+      lat: aim.lat,
+      lon: aim.lon,
+      pitchDeg: gazePitch,
+      viewportWidthPx: window.innerWidth,
+      viewportHeightPx: window.innerHeight,
+    });
+  });
+}
+
 // --- Render loop ------------------------------------------------------------
 // Set while a close view has hidden the HD-tile patches so the terrain drape
 // can show. Cleared by restoring the toolbar's own on/off choice.
@@ -5165,6 +5210,7 @@ const renderFrame = (): void => {
   frameComparePins(camera);
   for (const overlay of overlays)
     overlay.update?.(camera, window.innerHeight, gazePitch);
+  updateCityCartography();
   // Up close the month is draped on the terrain, so the sphere must not
   // cover it. It stays in the scene: hover, probe, and region drawing
   // raycast it. HD tiles are sphere patches and would hide the relief, so

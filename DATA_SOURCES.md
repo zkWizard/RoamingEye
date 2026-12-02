@@ -118,6 +118,11 @@ No API key is used. Window grids, the brick, concrete, and glass
 wall tones, and the warm windows after sunset are drawn in the shader from the
 footprint. No facade image is downloaded.
 
+The same tiles supply the city-zoom labels: neighbourhoods, major roads,
+parks, rivers, lakes, and bays. Those names are OpenStreetMap data in the
+OpenMapTiles `place`, `transportation_name`, `poi`, `water_name`, and
+`waterway` layers. No extra key and no extra provider.
+
 ## Resolution ceiling (open data)
 
 | Tier                          | Best open source                     | Resolution |

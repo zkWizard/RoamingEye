@@ -4,6 +4,7 @@ import {
   cityHoverLabel,
   labelOpacity,
   labelTiltBoost,
+  cityNameHandoff,
   LABEL_COUNT,
 } from "./cities";
 
@@ -80,6 +81,14 @@ describe("labelOpacity", () => {
     expect(mid).toBeGreaterThan(0.49);
     expect(mid).toBeLessThan(0.51);
     expect(labelOpacity(2.0)).toBeGreaterThan(labelOpacity(2.1));
+  });
+
+  it("hands city names off once the view reaches city zoom", () => {
+    expect(cityNameHandoff(400)).toBe(1);
+    expect(cityNameHandoff(180)).toBe(1);
+    expect(cityNameHandoff(90)).toBe(0);
+    expect(cityNameHandoff(4)).toBe(0);
+    expect(cityNameHandoff((180 + 90) / 2)).toBeCloseTo(0.5);
   });
 
   it("labels a bounded number of cities", () => {
