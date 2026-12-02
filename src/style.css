@@ -779,6 +779,24 @@ html.is-footage[data-theme="light"] .brand span {
   outline-offset: 2px;
 }
 
+/*
+ * Controls that never listed themselves above fell back to the browser ring.
+ * That ring is `outline-style: auto`, about 1px, and it changes with the
+ * browser. On the glass panels it does not match the accent ring every other
+ * stop uses. This covers the ones that open later and so never showed up in
+ * the resting tab walk: layer choices, the probe and place panels, Near here,
+ * the selected-thing card, Looks, the study chip, and the close buttons on
+ * sheets. The globe, the inline credits, and the search field set their own
+ * offset and stay more specific than this.
+ */
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 /* --- Press feedback ----------------------------------------------------------
  * Only the globe's grab cursor used to answer a press, and that's a cursor, not
  * the control. Every button now gives on pointer-down and eases back on
