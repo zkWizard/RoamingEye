@@ -39,3 +39,23 @@ export function due(
   const reuse = Math.max(REFRESH_MS, feed.minAttemptMs ?? 0);
   return now - reading.at >= reuse;
 }
+
+/**
+ * When the next open can actually try a failed feed again.
+ *
+ * `null` means at least one of them is retried on the very next open. A time
+ * means every one is held back by its own floor (CelesTrak's two hours), so
+ * "reopen to try again" would not be true and the panel should say when.
+ */
+export function nextRetryAt(
+  failed: readonly { feed: FeedDefinition; reading: Reading }[],
+  now: number
+): number | null {
+  let earliest: number | null = null;
+  for (const { feed, reading } of failed) {
+    if (due(feed, reading, now, "open")) return null;
+    const at = reading.at + (feed.minAttemptMs ?? 0);
+    if (earliest === null || at < earliest) earliest = at;
+  }
+  return earliest;
+}
