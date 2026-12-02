@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pkg from "./package.json";
 import { ANALYTICS_ENABLED } from "./src/analytics/config.ts";
+import { chunkReloadSource } from "./src/boot/chunkReload.ts";
 
 // 3d-tiles-renderer resolves to its ES sources rather than its prebuilt bundles,
 // so the fixes in patches/ (applied by patch-package on install) take effect.
@@ -40,6 +41,23 @@ export default defineConfig({
     __ANALYTICS_ENABLED__: JSON.stringify(ANALYTICS_ENABLED),
   },
   plugins: [
+    {
+      // Classic script in the head, before the module graph. A stale lazy
+      // chunk asks Vite to fire vite:preloadError; this reloads once.
+      name: "chunk-reload",
+      transformIndexHtml: {
+        order: "pre",
+        handler() {
+          return [
+            {
+              tag: "script",
+              injectTo: "head-prepend",
+              children: chunkReloadSource(),
+            },
+          ];
+        },
+      },
+    },
     {
       // A classic script, not a module: Vite would otherwise fold it into the
       // main graph, which cannot run until three.js has downloaded.
