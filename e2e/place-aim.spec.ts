@@ -39,6 +39,30 @@ test("Times Square still aims at Midtown", async ({ page }) => {
     .toBeCloseTo(40.568, 2);
 });
 
+test("flying to Paris names the map latitude in the center readout", async ({
+  page,
+}) => {
+  await page.goto("/#do=fly:paris;tilt:60");
+  await awaitAppInteractive(page);
+  // The camera and the hash stay on the globe angle. The chip is the
+  // everyday map latitude of that same point.
+  await expect
+    .poll(() => aimLat(page, 2.353), { timeout: 20_000 })
+    .toBeCloseTo(48.667, 2);
+
+  // The center chip is the keyboard aim. It is drawn only while the globe
+  // holds keyboard focus.
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#globe")).toBeFocused();
+  const tooltip = page.locator("#hover-tooltip");
+  await expect(tooltip).toHaveClass(/is-visible/);
+  await expect(tooltip).toContainText(/48\.86°N, 2\.35°E/);
+
+  const hashLat = await aimLat(page, 2.353);
+  expect(hashLat).toBeCloseTo(48.667, 2);
+  expect(hashLat).toBeLessThan(48.7);
+});
+
 test("a saved camera link opens on the latitude it stored", async ({
   page,
 }) => {
