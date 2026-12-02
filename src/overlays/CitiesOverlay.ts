@@ -11,11 +11,13 @@ import {
   Vector3,
 } from "three";
 import { cityCard } from "../lib/cityCard";
-import { latLngToVector3 } from "../lib/geo";
+import { metresAboveEllipsoid, obliqueMetresPerPixel } from "../lib/cameraZoom";
+import { latLngToVector3, vector3ToLatLng } from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import {
   parseCityList,
   cityHoverLabel,
+  cityNameHandoff,
   labelOpacity,
   labelTiltBoost,
   LABEL_COUNT,
@@ -90,8 +92,21 @@ export class CitiesOverlay implements MapOverlay {
   ): void {
     const layer = this.labelLayer;
     if (!layer) return;
+    const eye = vector3ToLatLng(camera.position);
+    const altitude = Math.max(
+      1,
+      metresAboveEllipsoid(camera.position.length(), eye.lat)
+    );
+    const metresPerPixel = obliqueMetresPerPixel(
+      altitude,
+      viewportHeightPx,
+      camera.fov,
+      pitchDeg
+    );
     const opacity = this.object.visible
-      ? labelOpacity(camera.position.length()) * labelTiltBoost(pitchDeg)
+      ? labelOpacity(camera.position.length()) *
+        cityNameHandoff(metresPerPixel) *
+        labelTiltBoost(pitchDeg)
       : 0;
     if (opacity === 0) {
       layer.hidden = true;

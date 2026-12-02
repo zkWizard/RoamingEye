@@ -534,7 +534,7 @@ export const PROVIDERS: Provider[] = [
     license: "ODbL",
     use: "core",
     description:
-      "The open map of the world. Place search and administrative boundaries come from Nominatim. Close-up 3D buildings and the night street lights under them are OpenStreetMap data served as vector tiles by OpenFreeMap.",
+      "The open map of the world. Place search and administrative boundaries come from Nominatim. Close-up 3D buildings, the night street lights under them, and city labels (neighbourhoods, major roads, parks, and water) are OpenStreetMap data served as vector tiles by OpenFreeMap.",
   },
   {
     name: "OpenFreeMap",
@@ -546,7 +546,7 @@ export const PROVIDERS: Provider[] = [
     licenseUrl: "https://www.openstreetmap.org/copyright",
     use: "core",
     description:
-      "Keyless OpenStreetMap vector tiles (OpenMapTiles schema) used for the 3D building footprints at city zoom, and for the road lines that glow as street lights after dark. Buildings and roads: © OpenStreetMap contributors, tiles © OpenFreeMap.",
+      "Keyless OpenStreetMap vector tiles (OpenMapTiles schema) used for the 3D building footprints at city zoom, the road lines that glow as street lights after dark, and neighbourhood, road, park, and water labels. Buildings, roads, and names: © OpenStreetMap contributors, tiles © OpenFreeMap.",
   },
   {
     name: "Natural Earth",
