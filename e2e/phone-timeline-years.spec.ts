@@ -45,6 +45,12 @@ for (const phone of PHONES) {
         texts: labels.map((label) => label.text),
         minGap: minGap === Infinity ? null : minGap,
         overlapsCredits: credits ? lowest > credits.top + 1 : false,
+        // The "now" end of the track, where the handle rests, has to stay
+        // inside the sheet with the same side room as the left end.
+        trackRight:
+          document.querySelector(".timeline__track")?.getBoundingClientRect()
+            .right ?? 0,
+        viewportWidth: window.innerWidth,
       };
     });
 
@@ -52,5 +58,6 @@ for (const phone of PHONES) {
     expect(ruler.display).not.toBe("none");
     expect(ruler.minGap).toBeGreaterThan(8);
     expect(ruler.overlapsCredits).toBe(false);
+    expect(ruler.trackRight).toBeLessThanOrEqual(ruler.viewportWidth - 12);
   });
 }
