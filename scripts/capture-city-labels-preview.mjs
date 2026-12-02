@@ -20,6 +20,9 @@ const VIEWS = [
   {
     id: "manhattan",
     hash: "layer=terrain&lat=40.5678&lon=-73.9855&alt=-0.00522&pitch=58&hdg=28",
+    // Mid-November solar noon over New York, so the towers stay in daylight
+    // the way the before shots were taken. The live clock is before dawn there.
+    clock: "2026-11-15T17:00:00.000Z",
   },
   {
     id: "san-francisco-bay",
@@ -49,10 +52,22 @@ async function snap(page, name) {
   console.log(`wrote ${path}`);
 }
 
-async function arm(page) {
-  await page.addInitScript(() => {
+async function arm(page, clock) {
+  await page.addInitScript((iso) => {
     globalThis.localStorage?.setItem("roamingeye:stories-welcome", "done");
-  });
+    if (!iso) return;
+    const fixed = new Date(iso).getTime();
+    const Orig = Date;
+    function PinnedDate(...args) {
+      if (args.length === 0) return new Orig(fixed);
+      return new Orig(...args);
+    }
+    PinnedDate.prototype = Orig.prototype;
+    PinnedDate.now = () => fixed;
+    PinnedDate.UTC = Orig.UTC;
+    PinnedDate.parse = Orig.parse;
+    globalThis.Date = PinnedDate;
+  }, clock ?? null);
 }
 
 async function settle(page, tileWait) {
@@ -69,9 +84,20 @@ async function settle(page, tileWait) {
   });
   await tileWait;
   await page.waitForTimeout(8_000);
+  const imagery = page.locator("#timeline-status");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const text = ((await imagery.textContent().catch(() => "")) ?? "").trim();
+    if (!/failed to load|Loading imagery/i.test(text)) break;
+    const retry = page.locator(".status-retry");
+    if (await retry.isVisible().catch(() => false)) await retry.click();
+    await page.waitForTimeout(6_000);
+  }
   const nearClose = page.locator(".near-here__close");
   if (await nearClose.isVisible().catch(() => false)) await nearClose.click();
   await page.mouse.move(8, 8);
+  await page.evaluate(() => {
+    document.querySelector("#hover-tooltip")?.classList.remove("is-visible");
+  });
 }
 
 function watchTiles(page) {
@@ -99,14 +125,17 @@ async function foldPhone(page) {
   }
 }
 
+const only = process.env.ONLY;
+const views = only ? VIEWS.filter((view) => view.id === only) : VIEWS;
+
 const browser = await chromium.launch({ args: GL });
 
-for (const view of VIEWS) {
+for (const view of views) {
   const desktop = await browser.newPage({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
   });
-  await arm(desktop);
+  await arm(desktop, view.clock);
   const desktopTiles = watchTiles(desktop);
   await desktop.goto(`${URL.replace(/\/$/, "")}/#${view.hash}`);
   await settle(desktop, desktopTiles);
@@ -119,7 +148,7 @@ for (const view of VIEWS) {
     isMobile: true,
     hasTouch: true,
   });
-  await arm(phone);
+  await arm(phone, view.clock);
   const phoneTiles = watchTiles(phone);
   await phone.goto(`${URL.replace(/\/$/, "")}/#${view.hash}`);
   await settle(phone, phoneTiles);

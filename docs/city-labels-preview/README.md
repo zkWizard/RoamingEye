@@ -3,7 +3,8 @@
 Tilted city views at desktop (1440x900) and phone (390x844). Before shots are
 the previous map: a city name, and no names for neighbourhoods, roads, parks,
 or water. After shots add those labels from OpenFreeMap. Words stay upright
-when the globe is tilted.
+when the globe is tilted, with a light fill and a dark ring so they stay
+readable on grey buildings and on dark water.
 
 | View                       | Before                                 | After                                 |
 | -------------------------- | -------------------------------------- | ------------------------------------- |

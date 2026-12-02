@@ -223,6 +223,18 @@ describe("orderForCollision", () => {
     ]);
   });
 
+  it("keeps only a handful of roads when downtown is dense", () => {
+    const roads = Array.from({ length: 8 }, (_, i) =>
+      label("road", `Street ${i}`, 7)
+    );
+    expect(
+      orderForCollision(roads, false).filter((item) => item.kind === "road")
+    ).toHaveLength(4);
+    expect(
+      orderForCollision(roads, true).filter((item) => item.kind === "road")
+    ).toHaveLength(3);
+  });
+
   it("uses the score to keep a road in view over a higher priority one far away", () => {
     const far = Array.from({ length: 10 }, (_, i) =>
       label("road", `Far ${i}`, 1)
