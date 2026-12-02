@@ -6472,10 +6472,12 @@ a:focus-visible {
 
   #app.mobile-compact-ui .timeline__track {
     /* Tall enough for the year under the line, so it does not sit on
-       the credits. Side room keeps the end years on screen. */
+       the credits. Side room keeps the end years on screen. The width
+       takes the side room back out, so the "now" end and its handle stay
+       inside the sheet instead of running off the right edge. */
     height: 40px;
     margin: 0 0.85rem;
-    width: 100%;
+    width: calc(100% - 1.7rem);
     min-width: 0;
   }
 
