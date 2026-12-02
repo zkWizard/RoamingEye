@@ -1,3 +1,5 @@
+import { READABLE_LABEL_OPACITY } from "./atlasBorders";
+
 /**
  * A few large place names drawn on data layers.
  *
@@ -177,7 +179,8 @@ export function labelClearsFrame(
 
 /**
  * Which names to draw this frame. The most face-on win, and two names that
- * would sit on top of each other collapse to one.
+ * would sit on top of each other collapse to one. A fade too faint to read
+ * is left off, so a resting view never shows a ghost of a name.
  */
 export function pickAtlasLabels(
   items: readonly LabelCandidate[],
@@ -198,7 +201,7 @@ export function pickAtlasLabels(
     .filter(({ item }) => {
       const fade =
         item.kind === "ocean" ? options.oceanOpacity : options.countryOpacity;
-      return fade > 0.05 && item.facing >= minFacing;
+      return fade >= READABLE_LABEL_OPACITY && item.facing >= minFacing;
     })
     .sort((a, b) => b.item.facing - a.item.facing);
   const chosen: { x: number; y: number }[] = [];

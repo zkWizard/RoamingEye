@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { READABLE_LABEL_OPACITY } from "./atlasBorders";
 import {
   countryDisplayName,
   globeDiskPx,
@@ -99,5 +100,28 @@ describe("atlas place names", () => {
       oceanOpacity: 0,
     });
     expect(on).toEqual([false]);
+  });
+
+  it("drops a name too faint to read and keeps a clear one", () => {
+    const ocean = { kind: "ocean" as const, facing: 1, x: 220, y: 220 };
+    const country = { kind: "country" as const, facing: 1, x: 220, y: 220 };
+    expect(
+      pickAtlasLabels([ocean], {
+        countryOpacity: 1,
+        oceanOpacity: READABLE_LABEL_OPACITY - 0.01,
+      })
+    ).toEqual([false]);
+    expect(
+      pickAtlasLabels([ocean], {
+        countryOpacity: 1,
+        oceanOpacity: READABLE_LABEL_OPACITY,
+      })
+    ).toEqual([true]);
+    expect(
+      pickAtlasLabels([country], {
+        countryOpacity: 0.18,
+        oceanOpacity: 1,
+      })
+    ).toEqual([false]);
   });
 });
