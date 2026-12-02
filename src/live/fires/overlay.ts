@@ -1,15 +1,13 @@
 import {
   BufferGeometry,
-  CanvasTexture,
   Float32BufferAttribute,
   Group,
   LineSegments,
   LineBasicMaterial,
   Points,
-  PointsMaterial,
   Raycaster,
+  ShaderMaterial,
   Sphere,
-  SRGBColorSpace,
   Vector2,
   Vector3,
   type PerspectiveCamera,
@@ -34,43 +32,17 @@ import {
 import { loadActiveFires } from "./load";
 import { pointInRing } from "./parse";
 import { ringsToSegments } from "./render";
+import {
+  FIRE_POINT_FRAGMENT,
+  FIRE_POINT_VERTEX,
+  fireDrawOrder,
+  fireIntensity,
+  fireScreenFit,
+} from "./style";
 import type { FireDetection, FirePerimeter } from "./types";
 
 const HIT_PX = 14;
 const PERIMETER_HIT_PX = 18;
-
-const BUCKETS = [
-  { id: "high", color: 0xffe14a, size: 0.055 },
-  { id: "nominal", color: 0xff4a1a, size: 0.04 },
-  { id: "low", color: 0xd08a62, size: 0.026 },
-] as const;
-
-type BucketId = (typeof BUCKETS)[number]["id"];
-
-let sprite: CanvasTexture | undefined;
-
-function fireSprite(): CanvasTexture {
-  if (sprite) return sprite;
-  const size = 64;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (ctx) {
-    const half = size / 2;
-    const gradient = ctx.createRadialGradient(half, half, 0, half, half, half);
-    gradient.addColorStop(0, "rgba(255,255,255,0.95)");
-    gradient.addColorStop(0.35, "rgba(255,255,255,0.8)");
-    gradient.addColorStop(0.7, "rgba(255,255,255,0.28)");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, size, size);
-  }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  sprite = texture;
-  return texture;
-}
 
 export interface FiresHost {
   canvas: HTMLCanvasElement;
@@ -79,7 +51,9 @@ export interface FiresHost {
 
 /**
  * Active fires: VIIRS hot spots worldwide, and NIFC outlines in the US.
- * The card opens on a tap. Data loads the first time the layer is turned on.
+ * Hot spots are one point cloud. Size and fade follow fire radiative power,
+ * and the points grow as the camera comes closer. The card opens on a tap.
+ * Data loads the first time the layer is turned on.
  */
 export class FiresOverlay implements MapOverlay {
   readonly id = "fires";
@@ -100,6 +74,7 @@ export class FiresOverlay implements MapOverlay {
   private detections: FireDetection[] = [];
   private perimeters: FirePerimeter[] = [];
   private positions = new Float32Array(0);
+  private heatMaterial: ShaderMaterial | null = null;
 
   constructor(
     object: Group,
@@ -134,41 +109,51 @@ export class FiresOverlay implements MapOverlay {
 
   private draw(): void {
     this.clearGeometry();
-    const positions = new Float32Array(this.detections.length * 3);
-    const buckets: Record<BucketId, number[]> = {
-      high: [],
-      nominal: [],
-      low: [],
-    };
-    for (let index = 0; index < this.detections.length; index += 1) {
+    const count = this.detections.length;
+    const positions = new Float32Array(count * 3);
+    const heats = new Float32Array(count);
+    for (let index = 0; index < count; index += 1) {
       const detection = this.detections[index]!;
       const point = latLngToVector3(detection.lat, detection.lon, this.radius);
       positions[index * 3] = point.x;
       positions[index * 3 + 1] = point.y;
       positions[index * 3 + 2] = point.z;
-      buckets[bucketFor(detection.confidence)].push(point.x, point.y, point.z);
+      heats[index] = fireIntensity(detection.frp);
     }
     this.positions = positions;
-    const map = fireSprite();
-    for (const bucket of BUCKETS) {
-      const coords = buckets[bucket.id];
-      if (coords.length === 0) continue;
+    if (count > 0) {
+      const order = fireDrawOrder(heats);
+      const drawnPos = new Float32Array(count * 3);
+      const drawnHeat = new Float32Array(count);
+      for (let index = 0; index < count; index += 1) {
+        const src = order[index]!;
+        drawnPos[index * 3] = positions[src * 3]!;
+        drawnPos[index * 3 + 1] = positions[src * 3 + 1]!;
+        drawnPos[index * 3 + 2] = positions[src * 3 + 2]!;
+        drawnHeat[index] = heats[src]!;
+      }
       const geometry = new BufferGeometry();
-      geometry.setAttribute("position", new Float32BufferAttribute(coords, 3));
-      const points = new Points(
-        geometry,
-        new PointsMaterial({
-          color: bucket.color,
-          size: bucket.size,
-          sizeAttenuation: true,
-          map,
-          transparent: true,
-          depthWrite: false,
-          toneMapped: false,
-        })
+      geometry.setAttribute(
+        "position",
+        new Float32BufferAttribute(drawnPos, 3)
       );
+      geometry.setAttribute("aHeat", new Float32BufferAttribute(drawnHeat, 1));
+      const material = new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+        uniforms: {
+          uFit: { value: 1 },
+          uPixelRatio: { value: 1 },
+        },
+        vertexShader: FIRE_POINT_VERTEX,
+        fragmentShader: FIRE_POINT_FRAGMENT,
+      });
+      this.heatMaterial = material;
+      const points = new Points(geometry, material);
       points.renderOrder = 4;
       this.object.add(points);
+      this.syncPointScale();
     }
     const segments = ringsToSegments(
       this.perimeters.flatMap((perimeter) => perimeter.rings),
@@ -196,6 +181,7 @@ export class FiresOverlay implements MapOverlay {
   }
 
   private clearGeometry(): void {
+    this.heatMaterial = null;
     while (this.object.children.length > 0) {
       const child = this.object.children[0]!;
       this.object.remove(child);
@@ -207,8 +193,24 @@ export class FiresOverlay implements MapOverlay {
     }
   }
 
-  update(): void {
+  update(camera: PerspectiveCamera): void {
     if (!this.object.visible && !this.card.root.hidden) this.card.hide();
+    if (!this.heatMaterial || !this.object.visible) return;
+    // Point size follows the view matrix already. This only tracks the
+    // viewport, which changes when the window is resized.
+    void camera;
+    this.syncPointScale();
+  }
+
+  private syncPointScale(): void {
+    const material = this.heatMaterial;
+    if (!material) return;
+    const canvas = this.host.canvas;
+    const minSide = Math.min(canvas.clientWidth || 0, canvas.clientHeight || 0);
+    material.uniforms.uFit!.value = fireScreenFit(minSide || 900);
+    const ratio =
+      typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+    material.uniforms.uPixelRatio!.value = Math.min(ratio, 2);
   }
 
   pick(
@@ -413,11 +415,4 @@ export class FiresOverlay implements MapOverlay {
       true
     );
   }
-}
-
-function bucketFor(confidence: string | null): BucketId {
-  const key = confidence?.trim().toLowerCase();
-  if (key === "high" || key === "h") return "high";
-  if (key === "low" || key === "l") return "low";
-  return "nominal";
 }
