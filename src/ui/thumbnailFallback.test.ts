@@ -26,21 +26,30 @@ describe("view-card thumbnail fallback", () => {
     });
   });
 
-  it("retries once, still hidden, then falls back", () => {
+  it("retries twice after a pause, still hidden, then falls back", () => {
     const first = thumbOnError(URL, 0);
     expect(first).toEqual({
-      src: thumbRetryUrl(URL),
+      src: `${URL}&retry=1`,
       showImage: false,
       fallback: false,
+      delayMs: 1500,
     });
-    expect(first.src).toBe(`${URL}&retry=1`);
-    expect(thumbRetryUrl(`${URL}&retry=1`)).toBe(`${URL}&retry=1`);
-
     expect(thumbOnError(URL, 1)).toEqual({
+      src: `${URL}&retry=2`,
+      showImage: false,
+      fallback: false,
+      delayMs: 4000,
+    });
+    expect(thumbOnError(URL, 2)).toEqual({
       src: null,
       showImage: false,
       fallback: true,
     });
+  });
+
+  it("swaps the retry number instead of stacking it", () => {
+    expect(thumbRetryUrl(`${URL}&retry=1`, 2)).toBe(`${URL}&retry=2`);
+    expect(thumbRetryUrl(`${URL}&retry=1&x=1`, 2)).toBe(`${URL}&x=1&retry=2`);
   });
 
   it("falls back when there is nothing to retry", () => {

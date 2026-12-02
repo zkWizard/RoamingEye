@@ -224,7 +224,12 @@ export class Toolbar {
       box.classList.toggle("is-fallback", decision.fallback);
       if (decision.src === null) img.removeAttribute("src");
       else if (decision.src && img.getAttribute("src") !== decision.src) {
-        img.src = decision.src;
+        const next = decision.src;
+        if (decision.delayMs) {
+          window.setTimeout(() => {
+            if (!box.classList.contains("is-fallback")) img.src = next;
+          }, decision.delayMs);
+        } else img.src = next;
       }
     };
     img.addEventListener("load", () => {
