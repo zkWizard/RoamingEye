@@ -340,3 +340,21 @@ export function phoneGlobeFitDistance(
   const ratio = height / (box * tanHalf);
   return radius * Math.sqrt(1 + ratio * ratio);
 }
+
+/**
+ * Amount to add to a symmetric perspective matrix element 9 so the globe's
+ * centre lands on `aimY` (css pixels from the top of the canvas).
+ *
+ * A view offset that crops the canvas height stretches that circle into an
+ * oval, because the shorter frustum is mapped onto the full buffer. A pure
+ * vertical pan leaves both scales alone, so the limb stays round and only
+ * slides into the gap between the header and the bottom sheet.
+ */
+export function phoneGlobeVerticalPan(
+  canvasHeight: number,
+  aimY: number
+): number {
+  const height = Math.max(canvasHeight, 1);
+  const aim = Math.min(height, Math.max(0, aimY));
+  return (2 * aim) / height - 1;
+}

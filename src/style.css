@@ -250,15 +250,30 @@ body {
    only large text in the app set wide. Tightening it narrows the line and never
    heightens it, so nothing below it moves. */
 .brand {
+  display: inline-block;
   font-size: clamp(1.4rem, 4vw, 2rem);
-  font-weight: 500;
+  font-weight: 650;
   letter-spacing: -0.02em;
+  line-height: 1.05;
+  /* A chip, not a bare word. "Roaming" at weight 500 disappeared into the
+     globe: thin strokes antialias down to grey, and either ink (light on
+     clouds and building faces, dark on the ocean) fails when the backdrop
+     is the imagery itself. The plate is the readable surface in both themes
+     and every look. Padding stays inside the line the search field already
+     clears. */
+  padding: 0.08rem 0.5rem 0.1rem;
+  border-radius: 999px;
+  background: rgba(6, 10, 18, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 22px rgba(0, 0, 0, 0.35);
 }
 
 :root[data-theme="dark"] .brand {
-  /* The wordmark floats on the space canvas, so it keeps light ink. */
-  color: #e8eef7;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  /* Near-white, not the body grey. The plate does the contrast work; the
+     heavier weight keeps the stroke from dissolving into the shadow. */
+  color: #f7fafc;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
 }
 
 :root[data-theme="dark"] .brand span {
@@ -267,6 +282,11 @@ body {
 
 :root[data-theme="light"] .brand {
   color: var(--fg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 8px 22px rgba(14, 22, 38, 0.2);
+  text-shadow: none;
 }
 
 :root[data-theme="light"] .brand span {
@@ -274,14 +294,34 @@ body {
 }
 
 /* A one-tap look darkens the page (`is-footage`). Light-theme chrome still
-   follows --fg, which would read as dark ink on that backdrop. */
+   follows --fg, which would read as dark ink on that backdrop. The plate
+   switches with the ink so the word stays on a contrasting chip. */
 html.is-footage[data-theme="light"] .brand {
   color: #e8eef7;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+  background: rgba(6, 10, 18, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 8px 22px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
 }
 
 html.is-footage[data-theme="light"] .brand span {
   color: #4ea1ff;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme="dark"] .brand,
+  html.is-footage[data-theme="light"] .brand {
+    background: rgb(8, 12, 20);
+  }
+
+  :root[data-theme="light"] .brand {
+    background: rgb(255, 255, 255);
+  }
+
+  html.is-footage[data-theme="light"] .brand {
+    background: rgb(8, 12, 20);
+  }
 }
 
 /* --- Actions: one pill of view actions, top right --------------------------
@@ -2343,6 +2383,8 @@ html.is-footage[data-theme="light"] .brand span {
     left: 0.6rem;
     right: 0.6rem;
     width: auto;
+    max-height: calc(100dvh - var(--toolbar-height, 4.5rem) - 6.5rem);
+    overflow-y: auto;
   }
 
   .entity-card__close,
@@ -5489,7 +5531,11 @@ html.is-footage[data-theme="light"] .brand span {
   }
 
   #app.mobile-compact-ui .brand {
-    display: block;
+    /* Hug the word. display:block stretched the plate into a bar that
+       covered the whole header and crowded the search field. */
+    display: inline-block;
+    width: fit-content;
+    max-width: calc(100% - 3rem);
     font-size: 1.15rem;
     line-height: 1.2;
     pointer-events: auto;
@@ -5792,6 +5838,18 @@ html.is-footage[data-theme="light"] .brand span {
     height: 44px;
   }
 
+  /* The compact dock is the bottom sheet. A readout anchored on
+     --toolbar-height sat under that dock, because compact mode publishes
+     the toolbar height as 0 while the timeline bar is still on screen.
+     The city card is a child of body, not of #app, so the rule has to
+     reach it from the outside. Park the card and the place chart on the
+     dock, and let them scroll inside their own box. */
+  body:has(#app.mobile-compact-ui) .entity-card {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
+    z-index: 8;
+    max-height: calc(100dvh - var(--phone-readout-gap, 8.5rem) - 8rem);
+  }
+
   #app.mobile-compact-ui .probe {
     top: clamp(6.5rem, 18vh, 9.25rem);
     bottom: auto;
@@ -5802,6 +5860,22 @@ html.is-footage[data-theme="light"] .brand span {
     overflow-y: auto;
     overscroll-behavior: contain;
     z-index: 3;
+  }
+
+  /* While a city, quake, or volcano card is open the map sheet and the
+     expanded legend step aside. The card is what the tap was for; the sheet
+     can come back from More. The place chart keeps the legend, because
+     folding the timeline is how that chart stays clear of the layer chip. */
+  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden]))
+    #toolbar
+    .toolbar__body {
+    display: none;
+  }
+
+  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden]))
+    .controls
+    :is(#legend, .controls__meta) {
+    display: none;
   }
 }
 

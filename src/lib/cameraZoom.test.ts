@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
 import { latLngToVector3 } from "./geo";
 import {
   ALTITUDE_ZOOM_STEP,
@@ -17,6 +17,7 @@ import {
   raySpherePoint,
   resolveGroundPoint,
   phoneGlobeFitDistance,
+  phoneGlobeVerticalPan,
   terrainErrorTarget,
   terrainHeightScale,
   wheelAltitudeFactor,
@@ -268,5 +269,47 @@ describe("phoneGlobeFitDistance", () => {
     const capped =
       (1 / Math.sqrt(MAX_CAMERA_DISTANCE ** 2 - 1) / tanHalf) * canvasH;
     expect(capped).toBeGreaterThan(canvasW);
+  });
+});
+
+describe("phoneGlobeVerticalPan", () => {
+  it("is zero when the globe stays in the middle of the canvas", () => {
+    expect(phoneGlobeVerticalPan(844, 422)).toBeCloseTo(0, 5);
+  });
+
+  it("slides the limb without stretching it into an oval", () => {
+    const width = 390;
+    const height = 844;
+    const camera = new PerspectiveCamera(45, width / height, 0.01, 100);
+    camera.position.set(0, 0, 3.2);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    const aimY = 330;
+    camera.projectionMatrix.elements[9] += phoneGlobeVerticalPan(height, aimY);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+
+    const d = camera.position.z;
+    const z = 1 / d;
+    const radius = Math.sqrt(1 - z * z);
+    const point = new Vector3();
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let step = 0; step < 64; step += 1) {
+      const angle = (step / 64) * Math.PI * 2;
+      point.set(Math.cos(angle) * radius, Math.sin(angle) * radius, z);
+      point.project(camera);
+      const px = ((point.x + 1) / 2) * width;
+      const py = ((1 - point.y) / 2) * height;
+      minX = Math.min(minX, px);
+      maxX = Math.max(maxX, px);
+      minY = Math.min(minY, py);
+      maxY = Math.max(maxY, py);
+    }
+    const pixelW = maxX - minX;
+    const pixelH = maxY - minY;
+    expect(Math.abs(pixelW - pixelH)).toBeLessThan(1.5);
+    expect((minY + maxY) / 2).toBeCloseTo(aimY, 0);
   });
 });

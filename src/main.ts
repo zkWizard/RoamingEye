@@ -149,6 +149,7 @@ import {
   ellipsoidRadiusUnits,
   minimumCameraDistance,
   phoneGlobeFitDistance,
+  phoneGlobeVerticalPan,
   pinchAltitudeFactor,
   resolveGroundPoint,
   wheelAltitudeFactor,
@@ -1480,24 +1481,40 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
   return { top, bottom };
 }
 
+/** NDC pan applied at draw time. 0 keeps the globe in the middle. */
+let phoneGlobeShift = 0;
+
 /**
- * Slide the round globe into the chrome band. The sub-view stays the full
- * canvas, so the frustum aspect matches the buffer and the limb stays a circle.
- * Cropping the view height stretched that circle to fill the tall canvas.
+ * Slide the round globe into the chrome band without cropping the frustum.
+ * A shorter view offset maps a squashed vertical field onto the full canvas
+ * and the limb becomes an oval. The pan only moves the circle.
  */
 function syncMobileViewOffset(): void {
   const { width, height } = viewCssSize();
   const band = mobileGlobeChromeBand();
+  camera.clearViewOffset();
+  camera.aspect = width / Math.max(height, 1);
+  camera.updateProjectionMatrix();
   if (!band) {
-    camera.clearViewOffset();
+    phoneGlobeShift = 0;
     controls.maxDistance = MAX_CAMERA_DISTANCE;
-    camera.aspect = width / Math.max(height, 1);
-    camera.updateProjectionMatrix();
     return;
   }
   const aimY = (band.top + band.bottom) / 2;
-  const offsetY = height / 2 - aimY;
-  camera.setViewOffset(width, height, 0, offsetY, width, height);
+  phoneGlobeShift = phoneGlobeVerticalPan(height, aimY);
+}
+
+function applyPhoneGlobeShift(): void {
+  if (phoneGlobeShift === 0) {
+    // A resize off the phone leaves the previous pan in the matrix.
+    if (camera.projectionMatrix.elements[9] !== 0 && !camera.view?.enabled) {
+      camera.updateProjectionMatrix();
+    }
+    return;
+  }
+  camera.updateProjectionMatrix();
+  camera.projectionMatrix.elements[9] += phoneGlobeShift;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
 /** Frame the whole globe between the header and the bottom dock on phones. */
@@ -4078,6 +4095,15 @@ const syncMobileDockHeight = (): void => {
   if (!appShellEl || !controlsEl || !mobileCompactMq?.matches) return;
   const h = controlsEl.getBoundingClientRect().height;
   appShellEl.style.setProperty("--mobile-dock-height", `${Math.round(h)}px`);
+  // The inspect card is mounted on document.body, so a variable on #app
+  // never reaches it. The gap is the whole bottom dock, credits included,
+  // which is taller than the timeline bar alone.
+  const dock = document.querySelector(".overlay--bottom");
+  const gap = dock?.getBoundingClientRect().height ?? h;
+  document.documentElement.style.setProperty(
+    "--phone-readout-gap",
+    `${Math.round(gap)}px`
+  );
 };
 
 const syncMobileCompact = (): void => {
@@ -4102,6 +4128,45 @@ if (controlsEl) {
     box: "border-box",
   });
 }
+
+// A city, quake, volcano, or fire card opens on top of the phone sheet.
+// Fold the sheet and the legend so the card is the thing on screen. The
+// place chart has its own fold and must not be folded again after the
+// reader opens the legend on purpose.
+const yieldChromeForInspect = (): void => {
+  if (!mobileCompactMq?.matches) return;
+  const open = document.querySelector(".entity-card:not([hidden])");
+  if (!open) return;
+  toolbar?.closeSheet();
+  foldHudForOverlay?.();
+  syncMobileDockHeight();
+};
+
+const inspectChromeWatch = new MutationObserver((records) => {
+  for (const record of records) {
+    if (record.type === "childList") {
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.classList.contains("entity-card")) {
+          yieldChromeForInspect();
+          return;
+        }
+      }
+      continue;
+    }
+    if (!(record.target instanceof Element)) continue;
+    if (record.target.classList.contains("entity-card")) {
+      yieldChromeForInspect();
+      return;
+    }
+  }
+});
+inspectChromeWatch.observe(document.body, {
+  subtree: true,
+  childList: true,
+  attributes: true,
+  attributeFilter: ["class", "hidden"],
+});
 
 if (attributionInfoEl && providersLinkEl) {
   attributionInfoEl.addEventListener("click", () => providersLinkEl.click());
@@ -4561,13 +4626,16 @@ function adaptResolution(now: number): void {
   const target = nextPixelRatio(current, fps, undefined, MAX_PIXEL_RATIO);
   if (target !== current) {
     renderer.setPixelRatio(target);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    // Same css size the camera was fitted to. A raw innerWidth/innerHeight
+    // here can disagree with the visual viewport and stretch the limb.
+    syncRendererSize();
   }
 }
 
 // The scene, then a look when one is selected. Natural draws the scene and
 // stops, so the extra pass is not run and its chunk stays unloaded.
 function drawScene(): void {
+  applyPhoneGlobeShift();
   const draw = (gl: WebGLRenderer): void => {
     if (compare.showing) {
       compare.renderSplit(gl, scene, camera, [hdTiles.object]);
