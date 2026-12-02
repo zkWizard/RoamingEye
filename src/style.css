@@ -6125,6 +6125,21 @@ a:focus-visible {
     height: 44px;
   }
 
+  /* Opening the map sheet sets --toolbar-height to the sheet's full height.
+     N, 3D, and Orbit here add that height and land on the search field.
+     The sheet already covers the globe, so the column waits until it closes. */
+  body:has(#toolbar.toolbar:not(.is-collapsed)) .tilt-dock {
+    display: none;
+  }
+
+  #app.mobile-compact-ui
+    #toolbar.toolbar:not(.is-collapsed)
+    .toolbar__handle-label {
+    font-size: 0.95rem;
+    font-weight: 650;
+    color: var(--fg);
+  }
+
   /* The compact dock is the bottom sheet. A readout anchored on
      --toolbar-height sat under that dock, because compact mode publishes
      the toolbar height as 0 while the timeline bar is still on screen.
