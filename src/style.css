@@ -3825,6 +3825,25 @@ a:focus-visible {
   margin-inline: auto;
 }
 
+/* Close is first in the DOM so opening the panel focuses it, including on a
+   phone where the explanation toggle is also a button. Order keeps Close on
+   the right. */
+.fleet__header > .providers__close {
+  order: 1;
+}
+
+.fleet__header > div {
+  min-width: 0;
+}
+
+.fleet__intro-toggle {
+  display: none;
+}
+
+.fleet__intro-more::before {
+  content: " ";
+}
+
 .fleet__body {
   display: flex;
   flex-direction: column;
@@ -3993,8 +4012,64 @@ a:focus-visible {
   }
 }
 
+/* 540px is the width the rest of the app treats as a phone. The long
+   explanation folds behind one line there. Wider windows keep the full
+   paragraph, with the toggle out of the way. */
+@media (max-width: 540px) {
+  .fleet__intro {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+  }
+
+  .fleet__intro-lead-more,
+  .fleet__intro-more {
+    display: none;
+  }
+
+  .fleet__intro-more::before {
+    content: none;
+  }
+
+  .fleet__intro-toggle {
+    display: inline-flex;
+    align-self: flex-start;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 0.15rem;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 650;
+    line-height: 1.2;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .fleet__intro-toggle:hover {
+    color: var(--fg);
+  }
+
+  .fleet__intro-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .fleet__intro-toggle[aria-expanded="true"] + .fleet__intro-more {
+    display: block;
+  }
+}
+
 @media (max-width: 420px) {
-  .fleet__summary,
+  /* Counts stay a 2x2 grid. One box per row pushed the feeds down the page.
+     Feed cards still stack, because two of those side by side are too narrow. */
   .fleet__feeds {
     grid-template-columns: 1fr;
   }

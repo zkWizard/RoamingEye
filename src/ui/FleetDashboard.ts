@@ -10,25 +10,11 @@ import {
   type ProbeResult,
   type Verdict,
 } from "../live/feedHealth/types";
+import { formatWhen } from "./fleetTime";
 import { ICONS } from "./icons";
 import { FocusTrap } from "./modal";
 
 const CELESTRAK_KEY = "roamingeye:feed-celestrak";
-
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
 
 interface CardEls {
   article: HTMLElement;
@@ -67,16 +53,16 @@ export class FleetDashboard {
     container.innerHTML = `
       <div class="providers__backdrop"></div>
       <div class="providers__panel fleet__panel">
-        <header class="providers__header">
+        <header class="providers__header fleet__header">
+          <button class="providers__close" type="button" aria-label="Close">${ICONS.close}</button>
           <div>
             <h2 class="providers__title fleet__title">Data status</h2>
-            <p class="providers__intro">Each feed this globe uses, in plain words.
-              Healthy means recent enough for its usual schedule. Delayed means it
-              answered, but the newest data is late. Down means it did not answer.
-              A check runs when you open this page, then no more than once every
-              few minutes.</p>
+            <p class="providers__intro fleet__intro">
+              <span class="fleet__intro-lead">Each feed this globe uses<span class="fleet__intro-lead-more">, in plain words</span>.</span>
+              <button type="button" class="fleet__intro-toggle" aria-expanded="false" aria-controls="fleet-intro-more">What do these mean?</button>
+              <span id="fleet-intro-more" class="fleet__intro-more">Healthy means recent enough for its usual schedule. Delayed means it answered, but the newest data is late. Down means it did not answer. A check runs when you open this page, then no more than once every few minutes.</span>
+            </p>
           </div>
-          <button class="providers__close" type="button" aria-label="Close">${ICONS.close}</button>
         </header>
         <div class="providers__body fleet__body">
           <div class="fleet__toolbar">
@@ -104,6 +90,13 @@ export class FleetDashboard {
     (
       container.querySelector(".providers__close") as HTMLButtonElement
     ).addEventListener("click", () => this.close());
+    const introToggle = container.querySelector(
+      ".fleet__intro-toggle"
+    ) as HTMLButtonElement;
+    introToggle.addEventListener("click", () => {
+      const open = introToggle.getAttribute("aria-expanded") === "true";
+      introToggle.setAttribute("aria-expanded", open ? "false" : "true");
+    });
     (
       container.querySelector(".providers__backdrop") as HTMLElement
     ).addEventListener("click", () => this.close());
@@ -337,18 +330,6 @@ function newestText(verdict: Verdict): string {
     return "Not in this check";
   }
   return formatWhen(verdict.newestMs, verdict.newestKind);
-}
-
-function formatWhen(ms: number, kind: "instant" | "day"): string {
-  if (kind === "day") {
-    const date = new Date(ms);
-    const month = MONTHS[date.getUTCMonth()] ?? "Jan";
-    return `${date.getUTCDate()} ${month} ${date.getUTCFullYear()} UTC`;
-  }
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(ms));
 }
 
 function loadCelesTrak(now: number): Reading | null {
