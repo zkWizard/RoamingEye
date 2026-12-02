@@ -83,6 +83,7 @@ const MENU_ROWS = [
   '.export__button[aria-label*="imagery URL"]',
   "#clip-link",
   "#software-link",
+  "#data-status-link",
   "#shortcuts-link",
   ".theme-toggle",
 ];
