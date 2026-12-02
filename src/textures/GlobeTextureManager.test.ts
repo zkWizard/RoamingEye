@@ -126,7 +126,15 @@ describe("GlobeTextureManager story loads", () => {
     const textures = manager(onError);
     textures.show(LAYERS.aerosol, april);
     await flush();
+    // The curtain uses the small image. A miss there still tries the sharp
+    // composite, and only a miss of both raises the retry chip.
+    expect(widthOf(pending[0]?.url ?? "")).toBe("512");
     pending[0]?.reject(new Error("HTTP 404"));
+    await flush();
+    const sharp = pending.find((item) => widthOf(item.url) === "2048");
+    expect(sharp).toBeDefined();
+    expect(onError).not.toHaveBeenCalled();
+    sharp?.reject(new Error("HTTP 404"));
     await flush();
     expect(onError).toHaveBeenCalledTimes(1);
     warn.mockRestore();

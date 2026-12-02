@@ -39,6 +39,29 @@ export default defineConfig({
     // that every visit would download.
     __ANALYTICS_ENABLED__: JSON.stringify(ANALYTICS_ENABLED),
   },
+  plugins: [
+    {
+      // A classic script, not a module: Vite would otherwise fold it into the
+      // main graph, which cannot run until three.js has downloaded.
+      name: "globe-image-preload",
+      transformIndexHtml: {
+        order: "pre",
+        async handler() {
+          // Loaded here, not at the top of the config, so test runs do not
+          // pull the layer catalog through the config loader.
+          const { globePreloadSource } =
+            await import("./src/boot/globePreloadScript.ts");
+          return [
+            {
+              tag: "script",
+              injectTo: "head-prepend",
+              children: globePreloadSource(),
+            },
+          ];
+        },
+      },
+    },
+  ],
   resolve: { alias: tilesAliases },
   // Pre-bundling would read the prebuilt bundles and skip the patched sources.
   // three is excluded too, or the patched sources would import a second copy.

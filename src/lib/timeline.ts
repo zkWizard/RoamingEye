@@ -1,4 +1,4 @@
-import type { WmtsConfig } from "./tiles";
+import type { WmtsConfig } from "./tiles.ts";
 
 /**
  * Timeline model for the temporal scrubber.

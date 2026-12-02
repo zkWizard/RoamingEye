@@ -5,6 +5,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three";
+import { primeGlobeUrl } from "../lib/firstGlobe";
 import { isAbortError, isBenignGlobeError } from "../lib/net";
 import { loadAbortableTexture } from "../lib/textures";
 
@@ -27,6 +28,10 @@ import {
  *  - **Sharp**: a full-resolution image loaded (debounced) only for the month
  *    the user settles on, then swapped in to crisp up the view.
  *
+ * The very first paint, when neither cache has the month, uses a still
+ * smaller image (lib/firstGlobe.ts) so the curtain can lift, then upgrades
+ * to the sharp composite. The settled picture is the sharp one.
+ *
  * It also ignores stale loads (only the latest selection wins) and disposes
  * textures it no longer needs to bound GPU memory.
  */
@@ -47,6 +52,8 @@ interface ManagerOptions {
   prefetchConcurrency?: number;
   onLoadingChange?: (loading: boolean) => void;
   onError?: (key: string) => void;
+  /** "prime" is the small first image; "sharp" is the settled composite. */
+  onDisplayed?: (quality: "prime" | "sharp") => void;
 }
 
 export class GlobeTextureManager {
@@ -66,6 +73,10 @@ export class GlobeTextureManager {
   private readonly prefetchConcurrency: number;
   private readonly onLoadingChange?: (loading: boolean) => void;
   private readonly onError?: (key: string) => void;
+  private readonly onDisplayed?: (quality: "prime" | "sharp") => void;
+  /** The small first image, disposed once the sharp composite replaces it. */
+  private primeShown: Texture | undefined;
+  private primeAbort: AbortController | undefined;
 
   private currentKey: string | undefined;
   private sharpSeq = 0;
@@ -95,6 +106,7 @@ export class GlobeTextureManager {
     this.prefetchConcurrency = options.prefetchConcurrency ?? 6;
     this.onLoadingChange = options.onLoadingChange;
     this.onError = options.onError;
+    this.onDisplayed = options.onDisplayed;
   }
 
   /**
@@ -108,15 +120,19 @@ export class GlobeTextureManager {
     this.currentKey = key;
     this.lastShown = { layer, ym, key };
     this.heldAbort?.abort();
+    this.primeAbort?.abort();
 
     const sharp = this.sharpCache.get(key);
     if (sharp) {
       this.touchSharp(key, sharp);
       this.apply(sharp);
+      this.discardPrime();
       this.cancelSharp();
       // A cached hit also makes any in-flight sharp download for a previous
       // month pointless — stop paying for it.
       this.sharpAbort?.abort();
+      this.primeAbort?.abort();
+      this.onDisplayed?.("sharp");
       this.onLoadingChange?.(false);
       return;
     }
@@ -125,6 +141,7 @@ export class GlobeTextureManager {
     if (preview) {
       this.touchPreview(key, preview); // keep hot months at the LRU tail
       this.apply(preview); // instant — this is what makes scrubbing real-time
+      this.discardPrime();
       this.onLoadingChange?.(false);
       // Playing, each month is on screen for a fraction of a second; a
       // full-resolution load per frame would be abandoned by the next one.
@@ -138,7 +155,11 @@ export class GlobeTextureManager {
       this.loadHeldPreview(layer, ym, key);
       return;
     } else {
-      this.onLoadingChange?.(true); // nothing cached yet for this month
+      // Nothing cached. A small image lifts the curtain; the sharp composite
+      // replaces it. Playback that is waiting uses the preview path above.
+      this.onLoadingChange?.(true);
+      this.loadPrime(layer, ym, key);
+      return;
     }
 
     this.scheduleSharp(layer, ym, key);
@@ -200,6 +221,7 @@ export class GlobeTextureManager {
           {
             signal,
             retries: 0,
+            priority: "low",
           }
         )
           .then((texture) => {
@@ -229,6 +251,8 @@ export class GlobeTextureManager {
     this.cancelSharp();
     this.sharpAbort?.abort();
     this.heldAbort?.abort();
+    this.primeAbort?.abort();
+    this.discardPrime(true);
     this.prefetchSeq++; // stop any in-flight prefetch pumps
     this.prefetchAbort?.abort();
     for (const texture of this.previewCache.values()) texture.dispose();
@@ -238,6 +262,64 @@ export class GlobeTextureManager {
   }
 
   // --- internals ------------------------------------------------------------
+
+  /**
+   * Fetch the small first image and, once it is on the globe, start the
+   * sharp upgrade. The sharp request is issued before the loading callback
+   * so a prefetch kicked off by that callback cannot take the connection
+   * the upgrade needs.
+   */
+  private loadPrime(layer: LayerConfig, ym: YearMonth, key: string): void {
+    this.primeAbort?.abort();
+    this.primeAbort = new AbortController();
+    const signal = this.primeAbort.signal;
+    loadAbortableTexture(primeGlobeUrl(layer, ym), {
+      signal,
+      retries: 0,
+      priority: "high",
+    })
+      .then((texture) => {
+        if (signal.aborted || key !== this.currentKey) {
+          texture.dispose();
+          return;
+        }
+        if (this.sharpCache.has(key)) {
+          texture.dispose();
+          return;
+        }
+        this.prep(texture, true);
+        // Apply first so the previous small image is no longer the map and
+        // discardPrime can free it.
+        this.apply(texture);
+        this.discardPrime();
+        this.primeShown = texture;
+        this.onDisplayed?.("prime");
+        if (!this.refinementHeld) this.loadSharpNow(layer, ym, key);
+        this.onLoadingChange?.(false);
+      })
+      .catch((err: unknown) => {
+        if (isAbortError(err) || isBenignGlobeError(err)) return;
+        if (key !== this.currentKey) return;
+        // The small image missed. The sharp composite is the only way this
+        // month arrives, held or not.
+        this.loadSharpNow(layer, ym, key);
+      });
+  }
+
+  private discardPrime(force = false): void {
+    const prime = this.primeShown;
+    this.primeShown = undefined;
+    if (!prime) return;
+    if (!force && prime === this.material.map) return;
+    prime.dispose();
+  }
+
+  /** Start the sharp download immediately (no scrub debounce). */
+  private loadSharpNow(layer: LayerConfig, ym: YearMonth, key: string): void {
+    this.cancelSharp();
+    const seq = ++this.sharpSeq;
+    this.loadSharp(layer, ym, key, seq);
+  }
 
   private scheduleSharp(layer: LayerConfig, ym: YearMonth, key: string): void {
     this.cancelSharp();
@@ -269,6 +351,7 @@ export class GlobeTextureManager {
       {
         signal,
         retries: 0,
+        priority: "high",
       }
     )
       .then((texture) => {
@@ -281,6 +364,8 @@ export class GlobeTextureManager {
         this.touchSharp(key, texture);
         this.evictSharp();
         this.apply(texture);
+        this.discardPrime();
+        this.onDisplayed?.("sharp");
         this.onLoadingChange?.(false);
       })
       .catch((err: unknown) => {
@@ -304,10 +389,13 @@ export class GlobeTextureManager {
         // External/network failure is recoverable — warn, don't error, so it
         // doesn't trip the e2e "no console errors" smoke test.
         console.warn(`RoamingEye: failed to load imagery for ${key}`);
+        this.onLoadingChange?.(false);
+        // The small image or a preview is already up. A failed upgrade is
+        // not a blank globe, and the retry button would only confuse it.
+        if (this.material.map) return;
         // Forget the failed key so a retry of the same month reloads
         // instead of hitting the top-of-show() dedupe.
         this.currentKey = undefined;
-        this.onLoadingChange?.(false);
         this.onError?.(key);
       });
   }

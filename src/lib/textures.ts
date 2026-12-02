@@ -25,6 +25,8 @@ export interface LoadTextureOptions {
   signal?: AbortSignal;
   retries?: number;
   timeoutMs?: number;
+  /** Passed through to fetch. The first globe image is "high". */
+  priority?: "high" | "low" | "auto";
 }
 
 /**
@@ -43,6 +45,7 @@ export async function loadAbortableBitmap(
     retries: options.retries ?? 2,
     timeoutMs: options.timeoutMs,
     signal: options.signal,
+    priority: options.priority,
   });
   const bitmap = await createImageBitmap(
     blob,

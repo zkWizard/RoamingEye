@@ -1,5 +1,5 @@
-import { LAYERS, type LayerId, type YearMonth } from "./timeline";
-import type { SearchAction } from "./search/provider";
+import { LAYERS, type LayerId, type YearMonth } from "./timeline.ts";
+import type { SearchAction } from "./search/provider.ts";
 
 /**
  * Cross-visit session persistence: the working context (layer, month,
