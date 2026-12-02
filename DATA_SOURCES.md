@@ -246,7 +246,7 @@ terrain layer) put the whole plate-tectonics narrative on one globe.
 
 The Weather now overlay draws animated wind from a global grid of 10 m wind
 and 2 m temperature. `GLOBAL_WIND_GRID` in `src/live/wind/field.ts` is a
-2.5 degree grid (73 by 144, 10,512 cells). The file visitors load is
+4 degree grid (46 by 90, 4,140 cells). The file visitors load is
 `public/data/wind/latest.bin` plus `latest.json`. The committed header is
 still the 2026-11-22 field (`dLat` 2.5, `nLat` 73, `nLon` 144).
 
