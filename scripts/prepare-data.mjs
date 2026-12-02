@@ -15,9 +15,10 @@
  * timezones | counties; omit for all.)
  * The slimmed outputs are committed so the app needs no network for overlays.
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { interiorAdminLines, simplifyFlatLines } from "./adminLines.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public", "data");
@@ -195,8 +196,9 @@ async function main() {
   if (want("admin1")) {
     // --- Admin-1 (states/provinces): name + country + snapped geometry --------
     // Only the 1:10m dataset has GLOBAL admin-1 coverage (50m carries just 9
-    // big countries). Powers the hover readout's "Ontario, Canada" — lookup
-    // only, never drawn — so the linework is snapped to a 0.05° (~5 km) grid:
+    // big countries). Powers the hover readout's "Ontario, Canada". This
+    // file is lookup only (the borders overlay draws the admin-lines extract,
+    // not these polygons), so the linework is snapped to a 0.05° (~5 km) grid:
     // a hover within 5 km of a boundary may name the neighbour, which is the
     // honest limit of pointing a cursor at a globe anyway.
     console.log("Fetching admin-1 states/provinces (1:10m)…");
@@ -334,24 +336,32 @@ async function main() {
   }
 
   if (want("admin-lines")) {
-    // State and province outlines, derived from the admin-1 extract already
-    // vendored for the hover readout. Two snaps: a light one for the zoom
-    // where a country fills the view, and a tighter one for close zoom.
-    // Neither file is fetched at boot — BordersOverlay asks for them only
+    // State and province lines, from the 1:10m admin-1 theme (global; the
+    // 50m theme does not cover every country). Interior borders only, then
+    // Douglas-Peucker. The detail tolerance is what a close zoom can tell
+    // apart (~2 km). The regional file simplifies that result again, so its
+    // vertices sit on the detail line. `step` is that tolerance in degrees.
+    // Neither file is fetched at boot. BordersOverlay asks for them only
     // after the visitor turns borders on and moves in.
-    console.log("Building admin-1 boundary lines…");
-    const admin1 = JSON.parse(
-      readFileSync(join(OUT, "admin1.geojson"), "utf8")
+    // 0.02° up close and 0.08° for a country-sized view stay under the
+    // previous file sizes (about 1.6 MB and 0.5 MB). Coarser than that and
+    // a state border visibly cuts corners at the zoom it is drawn.
+    const detailTolerance = 0.02;
+    const regionalTolerance = 0.08;
+    console.log("Fetching admin-1 states/provinces (1:10m) for lines…");
+    const admin1 = await getJson(
+      `${BASE}/ne_10m_admin_1_states_provinces.geojson`
     );
-    const regional = boundaryLines(admin1.features, 0.4);
-    const close = boundaryLines(admin1.features, 0.15);
+    console.log("Building admin-1 boundary lines…");
+    const close = interiorAdminLines(admin1.features, detailTolerance);
+    const regional = simplifyFlatLines(close, regionalTolerance);
     writeFileSync(
       join(OUT, "admin1-lines.json"),
-      JSON.stringify({ step: 0.4, lines: regional })
+      JSON.stringify({ step: regionalTolerance, lines: regional })
     );
     writeFileSync(
       join(OUT, "admin1-detail.json"),
-      JSON.stringify({ step: 0.15, lines: close })
+      JSON.stringify({ step: detailTolerance, lines: close })
     );
     console.log(
       `  → admin1-lines.json (${regional.length} lines), admin1-detail.json (${close.length} lines)`
