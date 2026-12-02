@@ -4864,7 +4864,7 @@ if (storiesEl) {
   let loadingCard: Promise<StoryCard | undefined> | undefined;
   const storyStatusEl = storiesEl.querySelector<HTMLElement>("#stories-status");
   const storyStatusText = storyStatusEl?.querySelector<HTMLElement>(
-    ".stories__status-text"
+    ".stories__load-text"
   );
   const storyStatusRetry = storyStatusEl?.querySelector<HTMLButtonElement>(
     "#stories-status-retry"
