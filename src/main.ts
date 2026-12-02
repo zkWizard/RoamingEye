@@ -4453,8 +4453,9 @@ if (moreButtonEl && moreMenuEl) {
   mobileCompactMq?.addEventListener("change", syncMobileActions);
   syncMobileActions();
   mapOverlaysLinkEl?.addEventListener("click", () => {
+    // ActionMenu already closes the menu when an item is chosen. Clicking
+    // the trigger here as well opened it again over the sheet.
     toolbar?.openSheet();
-    moreButtonEl.click();
   });
   // The theme row is built by a chunk that is not on the first-frame path.
   const mountMoreTools = (): void => {

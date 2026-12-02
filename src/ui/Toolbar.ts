@@ -398,7 +398,9 @@ export class Toolbar {
   private applySheetMode(): void {
     const phone = this.phone.matches;
     const compact = this.usesCompactChrome();
-    this.handle.hidden = !phone || compact;
+    // Compact chrome hides the handle while the sheet is closed (More opens
+    // it). Once it is open the handle is the only way to put it away again.
+    this.handle.hidden = !phone || (compact && !this.sheetOpen);
     this.container.classList.toggle("is-collapsed", phone && !this.sheetOpen);
     this.handle.setAttribute("aria-expanded", String(!phone || this.sheetOpen));
     this.updateOverflow();

@@ -5897,6 +5897,13 @@ html.is-footage[data-theme="light"] .brand span {
     pointer-events: auto;
   }
 
+  /* Compass, 3D and Orbit ride above the bottom dock. With the sheet open the
+     dock is the sheet, so they climbed to the top of the screen and sat on the
+     search bar and the More button. Put them away until the sheet closes. */
+  #app.mobile-compact-ui:has(#toolbar.toolbar:not(.is-collapsed)) .tilt-dock {
+    display: none;
+  }
+
   #app.mobile-compact-ui .attribution::before {
     content: none;
   }

@@ -56,6 +56,32 @@ test(
   }
 );
 
+test("phone map sheet opens from More, then can be closed again", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const toolbar = page.locator(".toolbar");
+  await expect(toolbar).toHaveClass(/is-collapsed/);
+  const compact = await page.evaluate(() =>
+    document.getElementById("app")?.classList.contains("mobile-compact-ui")
+  );
+  test.skip(!compact, "compact chrome only");
+
+  await page.locator("#more-button").click();
+  await page.locator("#map-overlays-link").click();
+  await expect(toolbar).not.toHaveClass(/is-collapsed/);
+  // The More menu is put away, not reopened over the sheet.
+  await expect(page.locator("#more-menu")).toBeHidden();
+  // Compass, 3D and Orbit must not climb onto the search bar.
+  await expect(page.locator(".tilt-dock")).toBeHidden();
+  // The handle is the way back.
+  const handle = page.locator(".toolbar__handle");
+  await expect(handle).toBeVisible();
+  await handle.click();
+  await expect(toolbar).toHaveClass(/is-collapsed/);
+  await expect(page.locator(".tilt-dock")).toBeVisible();
+});
+
 test(
   "phone sheet advertises the toggles hidden past its edge",
   { tag: "@smoke" },
