@@ -5336,13 +5336,18 @@ const renderFrame = (): void => {
   wasFlying = flyer.isFlying;
   highlight.update(camera.position.length()); // keep the marker a constant size
   frameComparePins(camera);
+  // City dots follow the photograph on screen. Inside the science sphere,
+  // or once that sphere has stopped drawing, the photograph is the ellipsoid.
+  const cityAnchor =
+    camera.position.length() < 1 || terrainDrawn ? "terrain" : "sphere";
   for (const overlay of overlays)
-    overlay.update?.(camera, window.innerHeight, gazePitch);
+    overlay.update?.(camera, window.innerHeight, gazePitch, cityAnchor);
   updateCityCartography();
   // Up close the month is draped on the terrain, so the sphere must not
-  // cover it. It stays in the scene: hover, probe, and region drawing
-  // raycast it. HD tiles are sphere patches and would hide the relief, so
-  // they step aside for the drape and return to whatever the toolbar asked.
+  // cover it. The mesh stays in the scene for the orbital photo. Hover,
+  // probe, and region drawing use the ground pick, not this mesh. HD tiles
+  // are sphere patches and would hide the relief, so they step aside for
+  // the drape and return to whatever the toolbar asked.
   const groundAim = aimLatLon();
   const scienceDraped =
     terrainGlobe?.update(
