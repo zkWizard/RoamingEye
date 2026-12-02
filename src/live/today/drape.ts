@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  CanvasTexture,
   DoubleSide,
   Float32BufferAttribute,
   Group,
@@ -24,7 +25,7 @@ import {
   type TileAddress,
   type UvRect,
 } from "../../lib/tiles";
-import { loadAbortableTexture } from "../../lib/textures";
+import { loadAbortableBitmap } from "../../lib/textures";
 import { GLOBE_RADIUS } from "../../overlays/types";
 import { setLiveDetail } from "../satellites/menu";
 import {
@@ -38,7 +39,8 @@ import {
   utcDay,
   type ResolvedDay,
 } from "./day";
-import type { TodayProduct } from "./sources";
+import { onGlobePixelSize, punchTrueColorGaps } from "./gaps";
+import { TODAY_GAP_LABEL, type TodayProduct } from "./sources";
 
 /** Just above the monthly HD tiles (1.0008), just under the graticule (1.001). */
 const DRAPE_RADIUS = GLOBE_RADIUS * 1.00092;
@@ -60,7 +62,10 @@ interface QueuedTile {
 /**
  * Yesterday's true-colour mosaic draped on the globe. A tile that never
  * arrives is left undrawn, so the monthly base imagery shows through.
- * A coarser tile of the same day stands in while a finer one loads.
+ * Black pixels inside a tile are the same kind of gap (polar night, or a
+ * swath the satellite missed). They are cleared, and the monthly map
+ * shows through them. A coarser tile of the same day stands in while a
+ * finer one loads.
  */
 export class TodayEarthDrape {
   readonly object = new Group();
@@ -82,6 +87,10 @@ export class TodayEarthDrape {
   private lastUpdate = 0;
   private generation = 0;
   private abort = new AbortController();
+  private gapsNoted = false;
+  private labelText = "";
+  /** Sentinel so the first publish, even with an empty day, still notifies. */
+  private publishedDay = "\0";
 
   constructor(private readonly maxAnisotropy: number) {
     this.object.name = "today-earth";
@@ -171,6 +180,7 @@ export class TodayEarthDrape {
     this.product = found.product;
     this.iso = found.iso;
     this.lockedTo = utcDay(0);
+    this.gapsNoted = false;
     this.publish(satelliteViewLabel(found.iso), timelineDayLabel(found.iso));
 
     const probe = todayProbeAddress();
@@ -179,15 +189,16 @@ export class TodayEarthDrape {
     const generation = this.generation;
     this.loading.add(key);
     try {
-      const texture = await loadAbortableTexture(
+      const loaded = await this.loadPunched(
         todayTileUrl(found.product, found.iso, probe),
-        { retries: 0, signal: this.abort.signal }
+        probe
       );
       if (generation !== this.generation) {
-        texture.dispose();
+        loaded.texture.dispose();
         return;
       }
-      this.hold(key, texture);
+      this.hold(key, loaded.texture);
+      if (loaded.gaps > 0) this.markGaps();
     } catch (err: unknown) {
       if (isAbortError(err)) return;
       // The day was published. This fetch can still fail. update() retries,
@@ -198,11 +209,36 @@ export class TodayEarthDrape {
   }
 
   private publish(text: string, day = ""): void {
-    this.label.textContent = text;
+    this.labelText = text;
+    this.renderLabel();
     setLiveDetail(OVERLAY_ID, text);
+    if (day === this.publishedDay) return;
+    this.publishedDay = day;
     document.dispatchEvent(
       new CustomEvent("roamingeye-today-earth", { detail: { day } })
     );
+  }
+
+  /** The date line grows a short note once a tile has unimaged ground. */
+  private markGaps(): void {
+    if (this.gapsNoted) return;
+    this.gapsNoted = true;
+    this.renderLabel();
+  }
+
+  private renderLabel(): void {
+    let day = this.label.querySelector(".today-earth-label__day");
+    let note = this.label.querySelector(".today-earth-label__note");
+    if (!day || !note) {
+      day = document.createElement("span");
+      day.className = "today-earth-label__day";
+      note = document.createElement("span");
+      note.className = "today-earth-label__note";
+      this.label.replaceChildren(day, note);
+    }
+    if (day.textContent !== this.labelText) day.textContent = this.labelText;
+    note.textContent = this.gapsNoted ? TODAY_GAP_LABEL : "";
+    note.toggleAttribute("hidden", !this.gapsNoted);
   }
 
   private clearDay(): void {
@@ -217,6 +253,8 @@ export class TodayEarthDrape {
     this.queue = [];
     this.wantedKeys.clear();
     this.lastSignature = "";
+    this.gapsNoted = false;
+    this.publishedDay = "\0";
   }
 
   private dropTextures(): void {
@@ -276,20 +314,18 @@ export class TodayEarthDrape {
       if (!job) break;
       const generation = this.generation;
       this.loading.add(job.key);
-      loadAbortableTexture(job.url, {
-        signal: this.abort.signal,
-        retries: 0,
-      })
-        .then((texture) => {
+      this.loadPunched(job.url, job.tile)
+        .then((loaded) => {
           this.loading.delete(job.key);
           if (generation !== this.generation) {
-            texture.dispose();
+            loaded.texture.dispose();
             return;
           }
           this.retries.recordSuccess(job.key);
-          this.hold(job.key, texture);
+          this.hold(job.key, loaded.texture);
+          if (loaded.gaps > 0) this.markGaps();
           if (this.wantedKeys.has(job.key)) {
-            this.show(job.tile, job.key, texture, null);
+            this.show(job.tile, job.key, loaded.texture, null);
           }
           this.evict();
           this.pump();
@@ -361,6 +397,9 @@ export class TodayEarthDrape {
         map: texture,
         side: DoubleSide,
         toneMapped: false,
+        // Cleared no-data stays see-through. Discard keeps the photo in the
+        // opaque pass, so it still covers the monthly layer where it has data.
+        alphaTest: 0.5,
       })
     );
     this.shown.set(akey, { mesh, textureKey, provisional });
@@ -411,6 +450,56 @@ export class TodayEarthDrape {
   private keyFor(tile: TileAddress): string {
     return `${this.product?.id}:${this.iso}:${tile.level}:${tile.row}:${tile.col}`;
   }
+
+  /**
+   * Fetch one JPEG and clear its black no-data. `gaps` counts cleared
+   * pixels that fall on the globe, not the padding past the map edge.
+   */
+  private async loadPunched(
+    url: string,
+    tile: TileAddress
+  ): Promise<{ texture: Texture; gaps: number }> {
+    const bitmap = await loadAbortableBitmap(url, {
+      signal: this.abort.signal,
+      retries: 0,
+    });
+    try {
+      return textureFromPunchedBitmap(bitmap, tile, this.maxAnisotropy);
+    } finally {
+      bitmap.close();
+    }
+  }
+}
+
+/**
+ * Copy a north-up JPEG into a canvas and clear the black mask. flipY on
+ * the canvas texture matches the tile UVs (v = 0 at the south).
+ */
+function textureFromPunchedBitmap(
+  bitmap: ImageBitmap,
+  tile: TileAddress,
+  anisotropy: number
+): { texture: Texture; gaps: number } {
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("Today's Earth could not read a tile");
+  ctx.drawImage(bitmap, 0, 0);
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const globe = onGlobePixelSize(tile, canvas.width, canvas.height);
+  const gaps = punchTrueColorGaps(
+    image.data,
+    canvas.width,
+    globe.cols,
+    globe.rows
+  );
+  ctx.putImageData(image, 0, 0);
+  const texture = new CanvasTexture(canvas);
+  texture.anisotropy = anisotropy;
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return { texture, gaps };
 }
 
 function addrKey(tile: TileAddress): string {
