@@ -31,6 +31,7 @@ export class Legend {
   private readonly minLabel: HTMLSpanElement;
   private readonly maxLabel: HTMLSpanElement;
   private values!: HTMLDivElement;
+  private readonly reading: HTMLParagraphElement;
   private readonly valueTicks: Partial<
     Record<"min" | "mid" | "max", HTMLSpanElement>
   > = {};
@@ -75,9 +76,12 @@ export class Legend {
       this.values.append(tick);
     }
 
+    this.reading = document.createElement("p");
+    this.reading.className = "legend__reading";
+
     const barWrap = document.createElement("div");
     barWrap.className = "legend__bar-wrap";
-    barWrap.append(this.bar, this.values);
+    barWrap.append(this.bar, this.values, this.reading);
 
     this.maxLabel = document.createElement("span");
     this.maxLabel.className = "legend__end";
@@ -160,6 +164,9 @@ export class Legend {
     );
     this.measures.textContent = spec.measures;
     this.caption.textContent = LAYERS[id].description;
+    const reading = spec.kind === "classes" ? "" : (spec.reading ?? "");
+    this.reading.textContent = reading;
+    this.reading.hidden = reading.length === 0;
     // Every layer that names a source product cites it here, not only the ones
     // whose colours also need a caveat (lib/legend legendProvenance).
     const provenance = id === "terrain" ? null : legendProvenance(id);
@@ -231,9 +238,10 @@ export class Legend {
     const scaleLabel = ticks
       ? `Color scale from ${spec.minLabel} (${ticks.min}) to ${spec.maxLabel} (${ticks.max})`
       : `Color scale from ${spec.minLabel} to ${spec.maxLabel}`;
+    const spoken = spec.reading ? `${scaleLabel}. ${spec.reading}` : scaleLabel;
     this.bar.setAttribute(
       "aria-label",
-      barCaveat ? `${scaleLabel} — ${barCaveat}` : scaleLabel
+      barCaveat ? `${spoken} — ${barCaveat}` : spoken
     );
   }
 
