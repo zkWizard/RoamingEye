@@ -53,6 +53,8 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let generation = 0;
 let weatherAbort: AbortController | undefined;
 let weatherKey = "";
+/** The clock line the weather answer named, for the place weatherKey names. */
+let weatherClock = "";
 let weatherLine = "Checking the local weather…";
 let openKey = "";
 let dismissedKey: string | null = null;
@@ -156,14 +158,17 @@ async function refresh(host: NearHereHost): Promise<void> {
     return;
   }
   openKey = key;
-  const localTime = formatLocalClock(Date.now(), offsetFromLongitude(lon));
-  const weatherNow = () => {
-    const rounded = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-    return weatherKey === rounded ? weatherLine : "Checking the local weather…";
-  };
+  const rounded = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const guessedTime = formatLocalClock(Date.now(), offsetFromLongitude(lon));
+  // The weather answer names the real time zone. The longitude guess is only
+  // good until it arrives (Paris is an hour off it, India half an hour).
+  const clockNow = () =>
+    `Local time ${weatherKey === rounded && weatherClock ? weatherClock : guessedTime}`;
+  const weatherNow = () =>
+    weatherKey === rounded ? weatherLine : "Checking the local weather…";
   panel?.show({
     place: pin?.title ?? "This view",
-    localTime: `Local time ${localTime}`,
+    localTime: clockNow(),
     weather: weatherNow(),
     items: [],
     empty: null,
@@ -196,7 +201,7 @@ async function refresh(host: NearHereHost): Promise<void> {
     }));
     panel?.show({
       place: focus.title,
-      localTime: `Local time ${localTime}`,
+      localTime: clockNow(),
       weather: weatherNow(),
       items: rows,
       empty: rows.length === 0 ? "Nothing else nearby right now." : null,
@@ -230,6 +235,7 @@ async function loadWeather(lat: number, lon: number): Promise<void> {
   const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   if (key === weatherKey) return;
   weatherKey = key;
+  weatherClock = "";
   weatherLine = "Checking the local weather…";
   weatherAbort?.abort();
   const abort = new AbortController();
@@ -245,11 +251,14 @@ async function loadWeather(lat: number, lon: number): Promise<void> {
     weatherLine = weather
       ? weather.phrase
       : "Weather is not available right now.";
-    const localTime =
+    weatherClock =
       weather?.offsetHours === null || weather === null
-        ? undefined
-        : `Local time ${formatLocalClock(Date.now(), weather.offsetHours)}`;
-    panel?.setWeather(weatherLine, localTime);
+        ? ""
+        : formatLocalClock(Date.now(), weather.offsetHours);
+    panel?.setWeather(
+      weatherLine,
+      weatherClock ? `Local time ${weatherClock}` : undefined
+    );
   } catch (error) {
     if (isAbortError(error) || abort.signal.aborted) return;
     if (weatherKey !== key) return;
