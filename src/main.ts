@@ -4518,6 +4518,15 @@ if (fleetPageEl && fleetLinkEl) {
   );
 }
 
+// The footer link sits with the project links, which a phone hides, so the
+// More menu carries a second way in. It forwards to the footer link so the
+// chunk loading and the pending state stay in one place.
+const dataStatusLinkEl =
+  document.querySelector<HTMLElement>("#data-status-link");
+if (dataStatusLinkEl && fleetLinkEl) {
+  dataStatusLinkEl.addEventListener("click", () => fleetLinkEl.click());
+}
+
 // --- The actions pill's More menu --------------------------------------------
 const moreButtonEl = document.querySelector<HTMLElement>("#more-button");
 const moreMenuEl = document.querySelector<HTMLElement>("#more-menu");

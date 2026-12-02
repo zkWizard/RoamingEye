@@ -221,6 +221,28 @@
               </span>
               Find software
             </button>
+            <!-- The footer's Data status link is hidden on a phone with the
+                 rest of the project links, so the panel opens from here too.
+                 main.ts forwards this press to #fleet-link. -->
+            <button
+              id="data-status-link"
+              type="button"
+              class="data-status-link"
+            >
+              <span class="actions__item-icon" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M3 12h4l2.5-6 5 12 2.5-6h4" />
+                </svg>
+              </span>
+              Data status
+            </button>
             <button
               id="shortcuts-link"
               type="button"
