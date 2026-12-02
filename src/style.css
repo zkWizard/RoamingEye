@@ -5494,6 +5494,10 @@ a:focus-visible {
     z-index: 6;
   }
 
+  #app:has(.stories__card.is-strip) {
+    --tilt-dock-bottom: var(--story-strip-clearance, 16rem);
+  }
+
   #app:has(.stories__card.is-strip) .tilt-dock {
     bottom: var(--story-strip-clearance, 16rem);
   }
@@ -5889,7 +5893,10 @@ a:focus-visible {
 
 /* Live wind. The readout sits under the map centre. The card stays in the
    left margin, above the dock on a desktop and above the sheet on a phone.
-   Both exist only while Weather now is on. */
+   On a desktop the card's bottom is the compass row's own offset, plus the
+   row's height, plus --tilt-dock-gap. Those tokens live with the row, so a
+   taller or higher row cannot cover the RainViewer credit. Phones and short
+   windows pin the card from the top. Both exist only while Weather now is on. */
 .weather-hud[hidden] {
   display: none;
 }
@@ -5919,7 +5926,9 @@ a:focus-visible {
   position: absolute;
   z-index: 4;
   left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: 8.75rem;
+  bottom: calc(
+    var(--tilt-dock-bottom) + var(--tilt-dock-height) + var(--tilt-dock-gap)
+  );
   width: min(280px, calc(100vw - 23rem));
   display: flex;
   flex-direction: column;
@@ -6168,10 +6177,20 @@ a:focus-visible {
   }
 }
 
+/* The compass row publishes where it sits. The Wind now card reads the same
+   tokens. Move the row by changing these, not by copying a new bottom onto
+   the card. A phone sets its own bottom on .tilt-dock and pins the card
+   from the top, so these lengths do not apply there. */
+#app {
+  --tilt-dock-bottom: 7.5rem;
+  --tilt-dock-height: 2.75rem;
+  --tilt-dock-gap: 1.25rem;
+}
+
 .tilt-dock {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: 7.5rem;
+  bottom: var(--tilt-dock-bottom);
   z-index: 5;
   display: flex;
   gap: 0.45rem;
@@ -6182,13 +6201,14 @@ a:focus-visible {
    Orbit here covers the layer chip (measured at 1024, 1100 and 1180).
    At 1280 the chip has moved clear, and phones park the row on the right,
    so those stay at 7.5rem. 10rem lifts the row just above the timeline.
+   The Wind now card reads --tilt-dock-bottom, so it rises with the row.
    Where the row stays at 7.5rem the place card ends 11.5rem from the
    bottom: the row's top (7.5rem + 2.75rem) plus a 1.25rem gap. The same
    gap above a 10rem row is 14rem, and only in this band. Short landscape
    windows already restack the dock and are left alone. */
 @media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
-  .tilt-dock {
-    bottom: 10rem;
+  #app {
+    --tilt-dock-bottom: 10rem;
   }
 
   .place-insights {
@@ -6742,8 +6762,8 @@ a:focus-visible {
 
 .tilt-dock__compass,
 .tilt-dock__3d {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--tilt-dock-height);
+  height: var(--tilt-dock-height);
   border: 0;
   border-radius: 999px;
   background: rgba(6, 10, 18, 0.82);
@@ -6778,8 +6798,8 @@ a:focus-visible {
 }
 
 .tilt-dock__orbit {
-  min-width: 2.75rem;
-  height: 2.75rem;
+  min-width: var(--tilt-dock-height);
+  height: var(--tilt-dock-height);
   padding: 0 0.9rem;
   border: 0;
   border-radius: 999px;
