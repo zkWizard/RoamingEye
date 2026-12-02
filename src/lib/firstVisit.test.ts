@@ -68,7 +68,7 @@ describe("welcome copy", () => {
       "Earth from satellites. Watch the green spread north, or try a place."
     );
     expect(block).toContain("Earth from satellites. Try one of these.");
-    expect(html).toContain("Drag to travel through time");
+    expect(html).toContain("Slide this bar to move through the years");
   });
 
   it("has no em dash", () => {
