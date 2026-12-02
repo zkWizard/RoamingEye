@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { LAYERS, LAYER_ORDER } from "./timeline";
+import { LAYERS, LAYER_ORDER, type LayerId } from "./timeline";
 import {
   layerAdvancedLine,
+  layerMethodNote,
   plainLayerName,
+  plainLayerSubtitle,
   PLAIN_LAYER_NAMES,
+  PLAIN_LAYER_SUBTITLES,
 } from "./plainLanguage";
+
+const JARGON =
+  /MERRA|GLDAS|MODIS|IGBP|ASTER|Noah|reanalysis|composite|max-value|\u2014/i;
 
 describe("plain layer names", () => {
   it("names every catalog layer in everyday words", () => {
@@ -25,5 +31,57 @@ describe("plain layer names", () => {
     expect(plainLayerName("ndvi")).toBe("Greenness");
     expect(plainLayerName("aerosol")).toBe("Smoke & dust in the air");
     expect(plainLayerName("sst")).toBe("Ocean temperature");
+  });
+});
+
+describe("plain layer subtitles", () => {
+  it("gives every catalog layer one short sentence about what you see", () => {
+    for (const id of LAYER_ORDER) {
+      const subtitle = plainLayerSubtitle(id);
+      expect(subtitle).toBe(PLAIN_LAYER_SUBTITLES[id]);
+      expect(subtitle.length).toBeGreaterThan(20);
+      expect(subtitle.length).toBeLessThan(60);
+      expect(subtitle).not.toMatch(JARGON);
+      expect(subtitle).not.toContain("\u2014");
+    }
+  });
+
+  it("keeps the dataset, model, and composite method in the method note", () => {
+    expect(layerMethodNote(LAYERS.ndvi.description)).toBe(
+      "Greenness. Clear-sky max-value composite, not a monthly mean."
+    );
+    expect(layerMethodNote(LAYERS.evi.description)).toBe(
+      "Enhanced index, less canopy saturation. Clear-sky composite."
+    );
+    expect(layerMethodNote(LAYERS.soil.description)).toBe(
+      "Soil moisture, 0-10 cm (GLDAS Noah land model). Not root zone."
+    );
+    expect(layerMethodNote(LAYERS.aerosol.description)).toBe(
+      "Aerosol optical thickness. Dust, smoke (MERRA-2 reanalysis)."
+    );
+    expect(layerMethodNote(LAYERS.airtemp.description)).toContain(
+      "MERRA-2 reanalysis"
+    );
+    expect(layerMethodNote(LAYERS.precip.description)).toContain("land model");
+    expect(layerMethodNote(LAYERS.lst.description)).toBe(
+      LAYERS.lst.description
+    );
+    for (const id of LAYER_ORDER) {
+      expect(layerMethodNote(LAYERS[id].description)).not.toContain("\u2014");
+    }
+  });
+
+  it("does not drop a word when it breaks an em dash into two sentences", () => {
+    const words = (text: string) =>
+      text
+        .replaceAll("\u2014", " ")
+        .replaceAll(".", " ")
+        .replaceAll(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    for (const id of Object.keys(LAYERS) as LayerId[]) {
+      const description = LAYERS[id].description;
+      expect(words(layerMethodNote(description))).toBe(words(description));
+    }
   });
 });

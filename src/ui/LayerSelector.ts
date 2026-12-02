@@ -1,4 +1,9 @@
-import { layerAdvancedLine, plainLayerName } from "../lib/plainLanguage";
+import {
+  layerAdvancedLine,
+  layerMethodNote,
+  plainLayerName,
+  plainLayerSubtitle,
+} from "../lib/plainLanguage";
 import { LAYERS, layersByCategory, type LayerId } from "../lib/timeline";
 
 /**
@@ -66,22 +71,17 @@ export class LayerSelector {
         const name = document.createElement("span");
         name.className = "layer-selector__option-name";
         name.textContent = plainLayerName(id);
-        // The layer's caption is its instrument and its qualifier — "not a
-        // monthly mean", "not root zone" — and `.legend__caption` drops it
-        // below 541px wide, where the HUD has no room for it. `title` was the
-        // only other copy, and a touch screen cannot hover, so a phone reader
-        // could not reach it at all. This second line is that same string,
-        // shown at exactly the widths the legend drops it (style.css). It
-        // costs the HUD nothing: the panel is absolutely positioned and
-        // scrolls itself, so the height goes to the dropdown, not the globe.
-        // It stays inside the button rather than moving to aria-describedby so
-        // the qualifier is announced with the choice it qualifies, and so the
-        // visible text and the accessible name stay identical.
+        // One plain sentence, the same string the desktop menu and the view
+        // cards use. The dataset, model, and composite method stay in About
+        // (the legend caption) and in the Advanced fold below, so a phone
+        // can still read them without a hover. The sentence stays inside the
+        // button rather than moving to aria-describedby, so it is announced
+        // with the choice and the visible text matches the accessible name.
         const description = document.createElement("span");
         description.className = "layer-selector__option-desc";
-        description.textContent = LAYERS[id].description;
+        description.textContent = plainLayerSubtitle(id);
         option.append(name, description);
-        option.title = LAYERS[id].description;
+        option.title = plainLayerSubtitle(id);
         option.addEventListener("click", () => {
           this.select(id);
           this.close({ restoreFocus: true });
@@ -211,7 +211,11 @@ export class LayerSelector {
         const plain = document.createElement("span");
         plain.className = "layer-selector__advanced-plain";
         plain.textContent = plainLayerName(id);
-        line.append(plain, ` — ${layerAdvancedLine(LAYERS[id])}`);
+        const layer = LAYERS[id];
+        line.append(
+          plain,
+          `: ${layerAdvancedLine(layer)}. ${layerMethodNote(layer.description)}`
+        );
         fold.appendChild(line);
       }
     }

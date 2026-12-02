@@ -1,3 +1,4 @@
+import { plainLayerSubtitle } from "../lib/plainLanguage";
 import { LAYERS, type LayerId } from "../lib/timeline";
 
 /**
@@ -20,14 +21,14 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: "green",
     title: "Forests & greenery",
-    blurb: "Where plants are thriving",
+    blurb: plainLayerSubtitle("ndvi"),
     layer: "ndvi",
     thumbnailLayer: "ndvi",
   },
   {
     id: "smoke",
     title: "Wildfire smoke & dust",
-    blurb: "Smoke and dust in the air",
+    blurb: plainLayerSubtitle("aerosol"),
     layer: "aerosol",
     overlays: ["borders"],
     thumbnailLayer: "aerosol",
@@ -35,35 +36,35 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: "snow",
     title: "Snow & ice",
-    blurb: "Where snow covers the ground",
+    blurb: plainLayerSubtitle("snow"),
     layer: "snow",
     thumbnailLayer: "snow",
   },
   {
     id: "ocean",
     title: "Ocean heat",
-    blurb: "How warm the sea surface is",
+    blurb: plainLayerSubtitle("sst"),
     layer: "sst",
     thumbnailLayer: "sst",
   },
   {
     id: "land-heat",
     title: "Hot spots on land",
-    blurb: "Daytime temperature of the ground",
+    blurb: plainLayerSubtitle("lst"),
     layer: "lst",
     thumbnailLayer: "lst",
   },
   {
     id: "rain",
     title: "Rain",
-    blurb: "Where water fell on the land",
+    blurb: plainLayerSubtitle("precip"),
     layer: "precip",
     thumbnailLayer: "precip",
   },
   {
     id: "dry",
     title: "Dry ground",
-    blurb: "How much water is in the soil",
+    blurb: plainLayerSubtitle("soil"),
     layer: "soil",
     thumbnailLayer: "soil",
   },

@@ -1335,8 +1335,8 @@ a:focus-visible {
   bottom: calc(100% + 0.5rem);
   left: 0;
   transform: translateY(6px);
-  width: min(440px, 86vw);
-  max-height: 46vh;
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(72vh, calc(100dvh - 8.5rem));
   overflow-y: auto;
   display: none;
   grid-template-columns: 1fr 1fr;
@@ -1351,6 +1351,14 @@ a:focus-visible {
   backdrop-filter: var(--material-blur);
   box-shadow: var(--surface-edge), var(--surface-shadow);
   z-index: 6;
+}
+
+/* Below this width the side cards sit close to the dock. The wide menu,
+   which keeps each subtitle on one line, would cover them. */
+@media (max-width: 1200px) {
+  .layer-selector__panel {
+    width: min(440px, calc(100vw - 2rem));
+  }
 }
 
 /* No fade-in: a fading list is text at partial contrast for as long as it
@@ -1416,13 +1424,10 @@ a:focus-visible {
   cursor: pointer;
 }
 
-/* The layer's caption, shown inside the option it belongs to on a phone. On a
-   desktop the picker stays a compact two-column list a mouse can sweep, and the
-   caption is one click away under "About this layer"; on a phone the picker is
-   one column with its own scroll anyway, so the caption rides along at no cost
-   and a thumb gets it without the extra step. */
+/* The plain subtitle, the same sentence on the phone sheet and in this menu.
+   About this layer still holds the dataset and method caption. */
 .layer-selector__option-desc {
-  display: none;
+  display: block;
   margin-top: 0.25rem;
   font-size: 0.75rem;
   line-height: 1.4;
@@ -1451,10 +1456,6 @@ a:focus-visible {
 @media (max-width: 540px) {
   .layer-selector__list {
     grid-template-columns: 1fr;
-  }
-
-  .layer-selector__option-desc {
-    display: block;
   }
 
   /* A floating card left a strip of globe down the right, and N, 3D, and
