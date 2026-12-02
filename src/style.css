@@ -4965,6 +4965,12 @@ a:focus-visible {
   backdrop-filter: var(--material-blur);
 }
 
+/* The invite is a small pill. The card holds a paragraph, and a translucent
+   fill let the bright globe wash the blurb out. */
+.stories__card {
+  background: var(--panel-bg-strong);
+}
+
 .stories__invite {
   display: inline-flex;
   align-items: center;
@@ -4990,19 +4996,43 @@ a:focus-visible {
 
 .stories__card {
   position: relative;
-  padding: 0.85rem 1rem 1rem;
-  border-radius: 20px;
+  padding: 1rem 1.05rem 1rem;
+  border-radius: var(--radius-panel);
+}
+
+.stories__status {
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--radius-panel);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+.stories__status[hidden] {
+  display: none;
+}
+
+.stories__status-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--fg);
+}
+
+#stories-status-retry:not([hidden]) {
+  margin-top: 0.75rem;
 }
 
 .stories__eyebrow {
-  margin: 0 2rem 0.35rem 0;
+  margin: 0 2.6rem 0.4rem 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  color: var(--fg);
+  opacity: 0.75;
 }
 
 .stories__title {
-  margin: 0 2rem 0.35rem 0;
+  margin: 0 2.6rem 0.5rem 0;
   font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -5010,9 +5040,9 @@ a:focus-visible {
 }
 
 .stories__caption {
-  margin: 0 0 0.4rem;
-  font-size: 0.84rem;
-  font-weight: 500;
+  margin: 0 0 0.55rem;
+  font-size: 0.86rem;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--fg);
 }
@@ -5022,10 +5052,11 @@ a:focus-visible {
 }
 
 .stories__blurb {
-  margin: 0 0 0.85rem;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--muted);
+  margin: 0 0 1rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--fg);
+  opacity: 0.88;
 }
 
 .stories__actions {
@@ -5045,7 +5076,7 @@ a:focus-visible {
   font-weight: 500;
   color: var(--fg);
   background: var(--control-bg);
-  border: 1px solid var(--control-border);
+  border: 1px solid var(--control-border-hover);
   border-radius: 999px;
   cursor: pointer;
 }
@@ -5159,17 +5190,17 @@ a:focus-visible {
 
 .stories__close {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: 0.65rem;
+  right: 0.65rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
   padding: 0;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   cursor: pointer;
 }

@@ -250,6 +250,17 @@
 
       <!-- Curated time-lapses (StoryCard.ts) and the first-visit welcome. -->
       <div id="stories" class="stories">
+        <div id="stories-status" class="stories__status" hidden>
+          <p class="stories__status-text"></p>
+          <button
+            id="stories-status-retry"
+            type="button"
+            class="stories__button stories__button--primary"
+            hidden
+          >
+            Try again
+          </button>
+        </div>
         <div id="intro" class="intro" hidden role="region" aria-label="Welcome">
           <div class="intro__top">
             <p
