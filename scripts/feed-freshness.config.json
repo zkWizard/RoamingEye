@@ -1,0 +1,87 @@
+{
+  "userAgent": "RoamingEye-feed-freshness/1.0 (+https://github.com/zkWizard/RoamingEye)",
+  "nominatimMinIntervalMs": 1000,
+  "timeoutMs": 45000,
+  "retryDelayMs": 2000,
+  "feeds": [
+    {
+      "id": "usgs-4.5-month",
+      "name": "USGS 4.5_month.geojson",
+      "kind": "json-timestamp",
+      "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson",
+      "path": "metadata.generated",
+      "unit": "ms",
+      "maxAge": "1h"
+    },
+    {
+      "id": "gibs-truecolor-noaa20",
+      "name": "GIBS true colour NOAA-20",
+      "kind": "gibs-yesterday-tile",
+      "urlTemplate": "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/{date}/250m/0/0/0.jpg"
+    },
+    {
+      "id": "gibs-fires-noaa20-21",
+      "name": "GIBS fires NOAA-20/21",
+      "kind": "gibs-capabilities-time",
+      "url": "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml",
+      "layers": [
+        "VIIRS_NOAA20_Thermal_Anomalies_375m_All",
+        "VIIRS_NOAA21_Thermal_Anomalies_375m_All"
+      ],
+      "maxAge": "2d"
+    },
+    {
+      "id": "wfigs-perimeters",
+      "name": "NIFC WFIGS perimeters",
+      "kind": "json-timestamp",
+      "url": "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Interagency_Perimeters_Current/FeatureServer/0?f=json",
+      "path": "editingInfo.lastEditDate",
+      "unit": "ms",
+      "maxAge": "24h"
+    },
+    {
+      "id": "cyclones",
+      "name": "roamingeye.org cyclones.json",
+      "kind": "json-timestamp",
+      "url": "https://roamingeye.org/data/cyclones.json",
+      "path": "generated",
+      "unit": "iso",
+      "maxAge": "6h"
+    },
+    {
+      "id": "wind-grid",
+      "name": "roamingeye.org wind grid",
+      "kind": "json-timestamp",
+      "url": "https://roamingeye.org/data/wind/latest.json",
+      "path": "time",
+      "unit": "iso",
+      "maxAge": "36h"
+    },
+    {
+      "id": "rainviewer",
+      "name": "RainViewer weather maps",
+      "kind": "rainviewer-newest",
+      "url": "https://api.rainviewer.com/public/weather-maps.json",
+      "maxAge": "30m"
+    },
+    {
+      "id": "open-meteo",
+      "name": "Open-Meteo forecast",
+      "kind": "open-meteo-reachable",
+      "url": "https://api.open-meteo.com/v1/forecast?latitude=0&longitude=0&current=temperature_2m&wind_speed_unit=ms&timezone=UTC"
+    },
+    {
+      "id": "celestrak-stations",
+      "name": "CelesTrak gp.php stations",
+      "kind": "celestrak-epoch",
+      "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json",
+      "maxAge": "2d"
+    },
+    {
+      "id": "nominatim",
+      "name": "Nominatim search",
+      "kind": "nominatim-reachable",
+      "url": "https://nominatim.openstreetmap.org/search?q=Reykjavik&format=jsonv2&limit=1"
+    }
+  ]
+}

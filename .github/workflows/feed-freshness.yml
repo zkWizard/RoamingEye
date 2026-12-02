@@ -1,0 +1,45 @@
+name: Feed freshness
+
+# Every six hours, and when someone runs it by hand. The script reads the
+# live feeds the globe uses. A stale or down feed opens one issue. A later
+# run updates that open issue. A run that finds the feed fresh closes it.
+#
+# Auth is the built-in GITHUB_TOKEN with issues: write. There is no
+# repository secret. The checkout is read-only, and this workflow does not
+# push. main stays protected.
+#
+# The job exits non-zero when any feed is stale or down, after the issues
+# are updated, so the Actions run stays red until those feeds recover.
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feed-freshness
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check feeds and file issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Check feeds, then open, update, or close issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          FEED_FRESHNESS_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/check-feed-freshness.mjs --sync
