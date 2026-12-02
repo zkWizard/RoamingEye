@@ -38,6 +38,12 @@ export interface GradientLegendSpec {
   minLabel: string;
   /** Label under the high end of the bar. */
   maxLabel: string;
+  /**
+   * One plain sentence shown with the bar. The numbers and end labels stay
+   * for a precise reading. This is the sentence a new visitor can use
+   * without knowing the unit.
+   */
+  reading?: string;
   /** Gradient stops, sorted by `at`, spanning 0 → 1. */
   stops: LegendStop[];
   /** Optional guardrail shown with the legend when colors need interpretation. */
@@ -59,6 +65,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Vegetation greenness (NDVI)",
     minLabel: "lower NDVI",
     maxLabel: "higher NDVI",
+    reading: "Darker green is where plants are thriving.",
     interpretationNote: vegetationIndexLegendNote("ndvi"),
     // Sampled from GIBS's own MODIS_L3_NDVI colormap — the document its WMTS
     // capabilities ties to MODIS_Terra_L3_NDVI_Monthly — rather than drawn by
@@ -85,6 +92,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Vegetation greenness (EVI)",
     minLabel: "lower EVI",
     maxLabel: "higher EVI",
+    reading: "Darker green means lusher vegetation.",
     interpretationNote: vegetationIndexLegendNote("evi"),
     stops: [
       { color: "#a97c50", at: 0 },
@@ -98,6 +106,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Snow cover (monthly average)",
     minLabel: "0%",
     maxLabel: "100%",
+    reading: "Yellow is a little snow. Red is full cover.",
     interpretationNote:
       "GIBS renders this layer in 20-point bands below 81%, and draws no colour at all for 0% — so snow-free ground and an unobserved pixel look the same. Cloud, night, water and fill are drawn as flag colours, not snow amounts.",
     // GIBS renders these tiles with the MODIS_NDSI_Snow_Cover colormap — a
@@ -124,6 +133,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Land surface temperature (day)",
     minLabel: "cold",
     maxLabel: "hot",
+    reading: "Purple is cold ground. Red is hot ground.",
     // Sampled from GIBS's own MODIS_Land_Surface_Temp colormap — the document
     // the LST tiles are rendered with — rather than drawn by hand. GIBS paints
     // this layer as a *full-spectrum rainbow* (magenta → violet → blue → cyan
@@ -166,6 +176,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Air temperature at 2 m",
     minLabel: "cold",
     maxLabel: "hot",
+    reading: "Blue is cold air. Red is hot air.",
     interpretationNote:
       "The bar covers 220–310 K only. GIBS paints anything colder violet and anything warmer dark crimson — neither is on this ramp, so both read as no-data rather than as the end of the scale.",
     // Colours published in MERRA2_2m_Air_Temperature_Monthly (the colormap the
@@ -205,6 +216,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Sea surface temperature (9 km)",
     minLabel: "polar",
     maxLabel: "tropical",
+    reading: "Purple is cold water. Red is warm water.",
     // Taken from the ramp GIBS renders MODIS_Sea_Surface_Temperature with
     // (0–32 °C), sampled every ~2 °C. It is a spectral ramp — magenta and
     // deep blue for cold water, green/yellow through the subtropics, red at
@@ -243,6 +255,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Precipitation rate",
     minLabel: "dry",
     maxLabel: "wet",
+    reading: "Red is dry land. Blue is heavy rain.",
     interpretationNote:
       "GIBS renders this layer on a spectral ramp where dry is red and wet is blue — the reverse of the usual rain palette. Red is the driest colour on the globe, not the heaviest rainfall.",
     // Colours published in GLDAS_Surface_Total_Precipitation_Rate_Monthly (the
@@ -270,6 +283,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Soil moisture (0-10 cm)",
     minLabel: "dry",
     maxLabel: "saturated",
+    reading: "Red is dry ground. Blue is wet ground.",
     // Taken from the colormap GIBS actually renders the layer with
     // (colormaps/v1.3/GLDAS_Underground_Soil_Moisture_Monthly.xml): a reversed
     // *spectral* ramp — red = dry, yellow-green mid, blue = wet — not the
@@ -293,6 +307,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Aerosol optical thickness (550 nm)",
     minLabel: "clear air",
     maxLabel: "thick haze",
+    reading: "Paler is clearer air. Darker is thicker haze.",
     stops: [
       { color: "#f5f2e9", at: 0 }, // clean atmosphere
       { color: "#e8c977", at: 0.35 },

@@ -76,6 +76,31 @@ describe("LEGENDS", () => {
     expect(labels.some((l) => l.includes("urban"))).toBe(true);
   });
 
+  it("gives a plain sentence to every numbered color bar", () => {
+    for (const id of LAYER_ORDER) {
+      const spec = LEGENDS[id];
+      if (spec.kind === "classes") {
+        expect("reading" in spec).toBe(false);
+        continue;
+      }
+      if (id === "terrain") {
+        expect(spec.reading).toBeUndefined();
+        continue;
+      }
+      expect(spec.reading, id).toBeTruthy();
+      expect(spec.reading, id).not.toMatch(/\u2014/);
+    }
+    expect(LEGENDS.ndvi.kind === "classes" ? "" : LEGENDS.ndvi.reading).toBe(
+      "Darker green is where plants are thriving."
+    );
+    expect(
+      LEGENDS.precip.kind === "classes" ? "" : LEGENDS.precip.reading
+    ).toBe("Red is dry land. Blue is heavy rain.");
+    expect(LEGENDS.snow.kind === "classes" ? "" : LEGENDS.snow.reading).toBe(
+      "Yellow is a little snow. Red is full cover."
+    );
+  });
+
   it("describes vegetation-index colors without inferring cover or condition", () => {
     // The exact sentence is derived from the measured GIBS ramp and pinned in
     // vegetationIndexRenderedRange.test.ts. What this suite guards is the
