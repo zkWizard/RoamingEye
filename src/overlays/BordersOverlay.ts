@@ -1,10 +1,19 @@
-import { Group, Object3D, PerspectiveCamera } from "three";
+import { Group, Mesh, Object3D, PerspectiveCamera } from "three";
 import {
   countryLabelOpacity,
   countryLineOpacity,
   oceanLabelOpacity,
   stateLineOpacity,
 } from "../lib/atlasBorders";
+import {
+  COAST_GENERAL_DISTANCE,
+  coastLodWeights,
+  coastWideOptions,
+  generalizeCoastLines,
+  indexCoast,
+  inlandBorders,
+  type CoastIndex,
+} from "../lib/coastLod";
 import {
   countryDisplayName,
   longestRingCentroid,
@@ -28,6 +37,11 @@ interface FeatureCollection {
  *
  * Country coasts load with the toggle and draw above the science colour, with
  * a light core and a dark edge so they read on a bright or a dark layer.
+ * Far away that coast is a quieter copy of the same lines: a bend or an
+ * island only a few pixels across is left out, so a ragged archipelago does
+ * not turn into a scribble. Each border is drawn once. State and province
+ * lines that repeat the country shore are left out, so the coast stays one
+ * stroke. The full line fades in as the camera comes closer.
  * State and province lines fade in once a country fills the view, then a
  * tighter set up close. US county lines are a further step, and only while
  * the view is over the United States. A few large country and ocean names
@@ -55,7 +69,17 @@ export class BordersOverlay implements MapOverlay {
   readonly object = new Group();
 
   private countryMesh: Object3D | null = null;
+  /** Full country rings, kept so the wide copy can be rebuilt for a new screen. */
+  private countryLines: ReadonlyArray<
+    ReadonlyArray<readonly [number, number]>
+  > = [];
+  /** Quieter coast, drawn only while the camera is far out. */
+  private wideMesh: Object3D | null = null;
+  private wideHeight = 0;
+  private wideFov = 0;
   private states: Object3D | null = null;
+  /** Country shore, so a province line that repeats it can be left out. */
+  private coastIndex: CoastIndex = indexCoast([]);
   private detailMesh: Object3D | null = null;
   private labels: AtlasLabelLayer | null = null;
   private statesStarted = false;
@@ -91,8 +115,21 @@ export class BordersOverlay implements MapOverlay {
     const distance = camera.position.length();
     const countries = countryLineOpacity(distance);
     const states = stateLineOpacity(distance);
+    if (this.countryLines.length > 0 && this.halo) {
+      this.rebuildWide(camera.fov, viewportHeightPx);
+    }
+    const weights = coastLodWeights(distance);
+    // No wide mesh yet (or it failed): keep the full line, so the coast
+    // never disappears.
+    const detailOpacity = this.wideMesh
+      ? countries * weights.detail
+      : countries;
+    const wideOpacity = this.wideMesh ? countries * weights.general : 0;
     if (this.countryMesh && this.halo) {
-      this.halo.setHaloOpacity(this.countryMesh, countries);
+      this.halo.setHaloOpacity(this.countryMesh, detailOpacity);
+    }
+    if (this.wideMesh && this.halo) {
+      this.halo.setHaloOpacity(this.wideMesh, wideOpacity);
     }
     if (distance < STATE_ARM_DISTANCE) {
       this.arm("statesStarted", "states", this.statesUrl, 1.0032, 1.55);
@@ -148,11 +185,15 @@ export class BordersOverlay implements MapOverlay {
       });
     }
     places.push(...OCEAN_LABELS);
+    this.countryLines = lines;
+    this.coastIndex = indexCoast(lines);
     this.countryMesh = await this.addLines(
       lines,
       GLOBE_RADIUS * 1.003,
       BORDER_STYLE.widthPx
     );
+    const height = typeof window === "undefined" ? 900 : window.innerHeight;
+    this.rebuildWide(45, height);
     this.labels = new AtlasLabelLayer(places);
     this.object.add(this.labels.object);
   }
@@ -164,10 +205,17 @@ export class BordersOverlay implements MapOverlay {
     lift: number,
     widthPx: number
   ): void {
-    if (this[flag]) return;
+    // The shore index comes from the country file. Filtering before it
+    // arrives would keep every province line, including the coast again.
+    if (this[flag] || this.countryLines.length === 0) return;
     this[flag] = true;
-    void this.loadLineFile(url, GLOBE_RADIUS * lift, widthPx)
-      .then((mesh) => {
+    void this.fetchLines(url)
+      .then(async (lines) => {
+        const mesh = await this.addLines(
+          inlandBorders(lines, this.coastIndex),
+          GLOBE_RADIUS * lift,
+          widthPx
+        );
         this[slot] = mesh;
         if (mesh) mesh.visible = true;
       })
@@ -176,13 +224,63 @@ export class BordersOverlay implements MapOverlay {
       });
   }
 
-  private async loadLineFile(
-    url: string,
-    radius: number,
-    widthPx: number
-  ): Promise<Object3D | null> {
-    const lines = parseBorderLines(await fetchJson<unknown>(url));
-    return this.addLines(lines, radius, widthPx);
+  private async fetchLines(
+    url: string
+  ): Promise<Array<Array<[number, number]>>> {
+    return parseBorderLines(await fetchJson<unknown>(url));
+  }
+
+  /**
+   * Build the quiet coast for this screen. The tolerance is the one at
+   * {@link COAST_GENERAL_DISTANCE}, the closest the quiet line is shown
+   * alone, so farther out it only gets cleaner. A small resize keeps the
+   * mesh; a real one (turning a phone) rebuilds it.
+   */
+  private rebuildWide(fovDeg: number, viewportHeightPx: number): void {
+    if (!this.halo || this.countryLines.length === 0) return;
+    const height = Math.max(1, viewportHeightPx);
+    const fov = Number.isFinite(fovDeg) && fovDeg > 1 ? fovDeg : 45;
+    if (
+      this.wideMesh &&
+      Math.abs(height - this.wideHeight) / Math.max(this.wideHeight, 1) <
+        0.12 &&
+      Math.abs(fov - this.wideFov) < 0.5
+    ) {
+      return;
+    }
+    const lines = generalizeCoastLines(
+      this.countryLines,
+      coastWideOptions({
+        distance: COAST_GENERAL_DISTANCE,
+        fovDeg: fov,
+        viewportHeightPx: height,
+      })
+    );
+    const mesh = this.halo.haloLineMesh(lines, GLOBE_RADIUS * 1.003, {
+      ...BORDER_STYLE,
+    });
+    this.disposeWide();
+    this.wideHeight = height;
+    this.wideFov = fov;
+    this.wideMesh = mesh;
+    if (mesh) this.object.add(mesh);
+  }
+
+  private disposeWide(): void {
+    this.disposeMesh(this.wideMesh);
+    this.wideMesh = null;
+  }
+
+  private disposeMesh(mesh: Object3D | null): void {
+    if (!mesh) return;
+    this.object.remove(mesh);
+    mesh.traverse((child) => {
+      const drawn = child as Mesh;
+      drawn.geometry?.dispose();
+      const material = drawn.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material?.dispose();
+    });
   }
 
   private async addLines(

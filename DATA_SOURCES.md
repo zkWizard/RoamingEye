@@ -84,7 +84,7 @@ daily true-colour view.
 [Natural Earth](https://www.naturalearthdata.com/) (public domain), slimmed
 into `public/data/` by `scripts/prepare-data.mjs`:
 
-- `ne_110m_admin_0_countries` → national borders and coastlines drawn on top of science layers, the large country names on those layers, and the hover country lookup. The five ocean names on a wide view are a short list in the app, not a separate download.
+- `ne_110m_admin_0_countries` → national borders and coastlines drawn on top of science layers, the large country names on those layers, and the hover country lookup. The five ocean names on a wide view are a short list in the app, not a separate download. On a wide view the app simplifies those coastlines in the browser (a bend or an island only a few pixels across is left out) and fades the full line back in as you zoom closer. A state or province line that repeats the country shore is left out, so the coast is drawn once.
 - `ne_110m_populated_places_simple` → cities overlay.
 - `ne_10m_admin_1_states_provinces` → hover province/state lookup ("Ontario,
   Canada"). Lookup-only (never drawn), so the linework is snapped to a 0.05°
