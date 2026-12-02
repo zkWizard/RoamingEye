@@ -6421,6 +6421,18 @@ a:focus-visible {
     margin: 0.15rem 0.1rem 0;
   }
 
+  /* The citation is flex: none, so it never shrank. Smoke & dust has a
+     63 character product ID, wider than a phone, and the line ran past the
+     screen edge with the month cut off. Let it break inside the ID instead,
+     so the whole citation, month included, stays on screen. */
+  #app.mobile-compact-ui .controls__meta .provenance {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
   #app.mobile-compact-ui .controls__info {
     min-height: 44px;
     padding: 0.35rem 0.45rem;
