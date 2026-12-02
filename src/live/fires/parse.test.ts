@@ -206,8 +206,8 @@ describe("fire source addresses", () => {
     expect(VIIRS_THERMAL_LAYERS).toEqual([
       "VIIRS_NOAA20_Thermal_Anomalies_375m_All",
       "VIIRS_NOAA21_Thermal_Anomalies_375m_All",
-      "VIIRS_SNPP_Thermal_Anomalies_375m_All",
     ]);
+    expect(VIIRS_THERMAL_LAYERS.join(" ")).not.toContain("VIIRS_SNPP_");
     const url = viirsTileUrl(VIIRS_THERMAL_LAYERS[1], "2026-12-01", 1);
     expect(url).toBe(
       "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/" +
