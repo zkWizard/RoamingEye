@@ -3,11 +3,15 @@
 // Usage: node scripts/deploy.mjs
 //
 // Publishes a single fresh commit each run (gh-pages history is disposable).
+// Before that commit, scripts/retain-pages-assets.mjs copies hashed files
+// from the previous publish into dist/assets so an open tab can still load
+// the chunks it already asked for. Unhashed files (index.html, the service
+// worker, the web manifest) always come from this build.
 // The site is served at the custom domain below (root path), so the build
 // runs with DEPLOY_BASE=/ (see vite.config.ts). Because every deploy
 // force-pushes a fresh gh-pages branch, the CNAME file GitHub Pages needs to
-// keep the custom domain attached must be re-written into dist/ each run —
-// without it, one deploy would silently detach roamingeye.org.
+// keep the custom domain attached must be re-written into dist/ each run.
+// Without it, one deploy would silently detach roamingeye.org.
 import { execSync } from "node:child_process";
 import { writeFileSync, rmSync, existsSync } from "node:fs";
 
@@ -27,6 +31,11 @@ run("npm run build", { env: { ...process.env, DEPLOY_BASE: base } });
 // .nojekyll disables that and serves the Vite output verbatim.
 writeFileSync("dist/.nojekyll", "");
 writeFileSync("dist/CNAME", `${DOMAIN}\n`);
+
+console.log("Keeping hashed assets from the previous publish …");
+execSync("node scripts/retain-pages-assets.mjs --dist dist", {
+  stdio: "inherit",
+});
 
 console.log("Publishing dist/ to gh-pages …");
 if (existsSync("dist/.git"))
