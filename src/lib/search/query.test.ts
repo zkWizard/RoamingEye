@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SearchHit, SearchProvider } from "./provider";
-import { enterTarget, groupHits } from "./query";
+import { enterTarget, groupHits, omitCityStateTwins } from "./query";
 
 function hit(group: string, title: string, score: number): SearchHit {
   return {
@@ -31,6 +31,51 @@ describe("groupHits", () => {
       "Iquitos",
       "Quito",
     ]);
+  });
+});
+
+function place(
+  group: string,
+  title: string,
+  lat: number,
+  lon: number
+): SearchHit {
+  return {
+    id: `${group}:${title}`,
+    group,
+    title,
+    score: 1000,
+    data: {
+      type: "place",
+      name: title,
+      subtitle: group,
+      lat,
+      lon,
+      boundingBox: null,
+      geometry: null,
+    },
+  };
+}
+
+describe("omitCityStateTwins", () => {
+  it("drops a state that is the same place as the city", () => {
+    const kept = omitCityStateTwins([
+      place("Cities", "Paris", 48.858, 2.353),
+      place("States", "Paris", 48.86, 2.35),
+      place("States", "Île-de-France", 48.5, 2.5),
+    ]);
+    expect(kept.map((hit) => `${hit.group}:${hit.title}`)).toEqual([
+      "Cities:Paris",
+      "States:Île-de-France",
+    ]);
+  });
+
+  it("keeps a state that only shares the city's name", () => {
+    const kept = omitCityStateTwins([
+      place("Cities", "New York", 40.71, -74.0),
+      place("States", "New York", 42.9, -75.5),
+    ]);
+    expect(kept.map((hit) => hit.group)).toEqual(["Cities", "States"]);
   });
 });
 
