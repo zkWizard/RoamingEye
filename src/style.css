@@ -6105,13 +6105,43 @@ a:focus-visible {
     display: flex;
   }
 
+  /* The row had no shared menu styles, so the browser drew a grey
+     boxed button that looked taller than Stories and the rows below. */
   #app.mobile-compact-ui .map-overlays-link {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     width: 100%;
-    min-height: 44px;
+    min-height: 36px;
     padding: 0 0.75rem;
+    font: inherit;
     font-size: 0.8rem;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--fg);
+    background: transparent;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: none;
+    appearance: none;
+    cursor: pointer;
     justify-content: flex-start;
-    gap: 0.5rem;
+  }
+
+  #app.mobile-compact-ui .map-overlays-link:hover {
+    background: var(--control-bg);
+  }
+
+  #app.mobile-compact-ui .map-overlays-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  /* Touch uses the same 44px row as Stories. A fine pointer keeps 36px. */
+  @media (pointer: coarse) {
+    #app.mobile-compact-ui .map-overlays-link {
+      min-height: 44px;
+    }
   }
 
   #app.mobile-compact-ui .overlay--top {
