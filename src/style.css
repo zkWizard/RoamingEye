@@ -6178,6 +6178,13 @@ a:focus-visible {
     pointer-events: auto;
   }
 
+  /* The welcome card is tall on a phone and reaches the right edge, where the
+     compass, 3D and Orbit buttons sit. They drew over its example buttons.
+     Hold them back until the card is closed. */
+  #app.mobile-compact-ui:has(#intro:not([hidden])) .tilt-dock {
+    display: none;
+  }
+
   #app.mobile-compact-ui .attribution::before {
     content: none;
   }
