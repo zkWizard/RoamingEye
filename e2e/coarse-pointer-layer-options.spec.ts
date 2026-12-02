@@ -5,22 +5,16 @@ import { awaitAppInteractive } from "./boot";
  * The layer options were the last coarse target left on the AA floor.
  *
  * `@media (pointer: coarse)` grows every other piece of chrome to the 44px
- * touch guidance, but `.layer-selector__option` was never on that list, and on
- * main it measured 197x30.2 at 667x375, 768x1024, 820x1180 and 1024x1366 —
- * i.e. at every size that gets the panel's two-column layout. Picking a data
- * layer is the primary action of the app, so this was the smallest target on
- * the most-used control.
+ * touch guidance. The options themselves use a real `min-height: 44px` on a
+ * coarse pointer, because they are block children of `.layer-selector__group`
+ * with no gap between them: the vertical pitch IS the box, and any area grown
+ * downward is taken back by the next option, which wins on DOM order. A
+ * transparent `::after` cannot buy that height.
  *
- * Why a width-keyed check never caught it: below 541px the panel drops to one
- * column and turns the layer caption on, which pushes each option to 47-62px
- * on its own. The blind spot is exactly the widths where the caption is off,
- * so the phone sizes are asserted here too — as the regression guard for the
- * layout that was already correct, not as the defect.
- *
- * The fix is real height rather than the transparent `::after` used for the
- * keyboard-hint badge: options are block children of `.layer-selector__group`
- * with no gap between them, so the vertical pitch IS the box, and any area
- * grown downward is taken back by the next option, which wins on DOM order.
+ * Every option also shows the plain subtitle, on a phone and with a mouse.
+ * That sentence is what makes the row taller than the old name-only line.
+ * The phone sizes stay in this sweep as the guard that the sheet still
+ * clears the same 44px floor.
  */
 
 /** Every option in the panel is a target; the smallest one is the claim. */
@@ -182,11 +176,13 @@ test.describe("layer options on a coarse pointer", () => {
 });
 
 /**
- * The rule is scoped to `pointer: coarse`, so a mouse must see exactly the
- * geometry it saw before. This is what lets the rest of the suite — every
- * project of which runs a fine pointer — stand as evidence that nothing moved.
+ * A mouse reads the same subtitle as the phone sheet. The row is taller than
+ * the old name-only line because that sentence is in the option, and it stays
+ * a sentence: a wrapped method paragraph would blow past the upper bound.
  */
-test("a fine pointer keeps the compact option height", async ({ page }) => {
+test("a fine pointer shows the plain subtitle on each option", async ({
+  page,
+}) => {
   test.skip(
     test.info().project.name !== "chromium",
     "paired with the coarse assertions above"
@@ -203,7 +199,14 @@ test("a fine pointer keeps the compact option height", async ({ page }) => {
   await openPanel(page);
   const heights = (await measure(page)).map((o) => o.height);
   expect(
+    Math.min(...heights),
+    "the subtitle must make every row taller than the old name-only line"
+  ).toBeGreaterThan(44);
+  expect(
     Math.max(...heights),
-    "a mouse must keep the compact rows"
-  ).toBeLessThan(44);
+    "the subtitle must stay one short sentence, not a method paragraph"
+  ).toBeLessThan(96);
+  await expect(page.locator(".layer-selector__option-desc").first()).toHaveText(
+    "Where plants are thriving"
+  );
 });
