@@ -13,7 +13,8 @@ import { gibsWmtsTileUrl } from "../../lib/tiles";
  *
  * Cadence, freshness, and the request itself live here so a new source is
  * one entry, not a scavenger hunt. Keep the requests small: one Nominatim
- * call, one Open-Meteo point, one CelesTrak group, and no tile bodies.
+ * call, one Open-Meteo point, one CelesTrak group, and no tile bodies except
+ * the one elevation tile, whose host allows only GET.
  */
 
 const MINUTE = 60_000;
@@ -89,7 +90,13 @@ export type FeedProbe =
   | { type: "rainviewer"; url: string }
   | { type: "celestrak"; url: string }
   | { type: "nominatim-search"; url: string }
-  | { type: "tile"; url: string; useLastModified: boolean };
+  | {
+      type: "tile";
+      url: string;
+      useLastModified: boolean;
+      /** The host's CORS rule allows GET only, so a HEAD is blocked. */
+      getOnly?: boolean;
+    };
 
 export interface FeedDefinition {
   id: string;
@@ -374,7 +381,15 @@ export const FEEDS: readonly FeedDefinition[] = [
     about: "The elevation picture used for 3D ground.",
     cadence: "Static. These tiles are not refreshed on a schedule.",
     freshness: { mode: "reachable" },
-    probe: { type: "tile", url: TERRAIN_TILE, useLastModified: true },
+    // The AWS bucket answers CORS for GET only. A HEAD is blocked in the
+    // browser and read as Down whenever the tile is not already cached. The
+    // globe has usually fetched this same tile, so the GET is often a cache hit.
+    probe: {
+      type: "tile",
+      url: TERRAIN_TILE,
+      useLastModified: true,
+      getOnly: true,
+    },
     copy: {
       healthy:
         "An elevation tile answered. An old file date is normal for this dataset.",

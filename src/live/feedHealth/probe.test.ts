@@ -151,4 +151,34 @@ describe("probeFeed", () => {
       newestMs: Date.parse("2026-11-22T06:15:00Z"),
     });
   });
+
+  it("reads the elevation tile with GET, since its host blocks HEAD in a browser", async () => {
+    const methods: string[] = [];
+    const result = await probeFeed(
+      feed("terrain"),
+      ctx(async (_input, init) => {
+        methods.push(init?.method ?? "GET");
+        return new Response("png", {
+          headers: { "last-modified": "Sat, 02 Dec 2017 02:55:39 GMT" },
+        });
+      })
+    );
+    expect(methods).toEqual(["GET"]);
+    expect(result).toMatchObject({
+      ok: true,
+      newestMs: Date.parse("2017-12-02T02:55:39Z"),
+    });
+  });
+
+  it("still asks the base map with HEAD", async () => {
+    const methods: string[] = [];
+    await probeFeed(
+      feed("basemap"),
+      ctx(async (_input, init) => {
+        methods.push(init?.method ?? "GET");
+        return new Response(null);
+      })
+    );
+    expect(methods).toEqual(["HEAD"]);
+  });
 });
