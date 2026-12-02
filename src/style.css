@@ -6320,7 +6320,8 @@ a:focus-visible {
       "track track track track track";
     padding: 0.35rem 0.35rem 0.35rem;
     min-height: 64px;
-    max-height: 78px;
+    /* Room for the year numbers under the scrubber. */
+    max-height: 100px;
   }
 
   #app.mobile-compact-ui
@@ -6433,8 +6434,10 @@ a:focus-visible {
   }
 
   #app.mobile-compact-ui .timeline__track {
-    height: 28px;
-    margin: 0 0.1rem;
+    /* Tall enough for the year under the line, so it does not sit on
+       the credits. Side room keeps the end years on screen. */
+    height: 40px;
+    margin: 0 0.85rem;
     width: 100%;
     min-width: 0;
   }
@@ -6445,10 +6448,6 @@ a:focus-visible {
     max-width: min(18rem, calc(100vw - 2.5rem));
     white-space: normal;
     text-align: center;
-  }
-
-  #app.mobile-compact-ui .timeline__year {
-    display: none;
   }
 
   #app.mobile-compact-ui .timeline__readout {
