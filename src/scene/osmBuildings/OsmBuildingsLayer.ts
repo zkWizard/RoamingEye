@@ -12,7 +12,8 @@ import {
 import { buildTileGeometry, placeOnEllipsoid } from "./buildingExtrude";
 import { createBuildingMaterial } from "./buildingMaterial";
 import { buildingSunDirection } from "./buildingSun";
-import { buildingTint } from "./buildingTint";
+import { facadeKind, facadeSeedUnit, facadeWallRgb } from "./buildingFacade";
+import { parseOsmColour } from "./buildingTint";
 import {
   mvtToLatLon,
   tileCenterLatLon,
@@ -53,7 +54,8 @@ type FootprintJob = {
 /**
  * Extruded OSM building footprints (OpenFreeMap vector tiles) at city zoom.
  * Loaded lazily from TerrainGlobe; fetches only the tiles under the view aim.
- * Each tile is one mesh, shaded by the real sun.
+ * Each tile is one mesh. The shader shades it from the real sun and draws
+ * the windows, so a city tile stays one draw.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
@@ -201,7 +203,9 @@ export class OsmBuildingsLayer {
         ring: part.ring,
         extrudeM: extrude,
         baseRawM: baseRawMetres(raw, part.minH),
-        color: buildingTint(part.top, part.seed, part.colour),
+        color: facadeWallRgb(part.top, part.seed, parseOsmColour(part.colour)),
+        kind: facadeKind(part.top, part.seed),
+        seedUnit: facadeSeedUnit(part.seed),
       });
     }
     const geometry = buildTileGeometry(parts, center.lat, center.lon);

@@ -1,7 +1,10 @@
 /**
- * A quiet facade colour. Short buildings lean warm (stone, brick), tall ones
- * lean cool (glass). An OSM colour, when the tile has one, only tints that.
+ * Wall colour for an extruded footprint. The hue comes from the facade
+ * material (brick, concrete, or glass). An OSM colour, when the tile has
+ * one, only tints that.
  */
+
+import { facadeWallRgb } from "./buildingFacade";
 
 export interface Rgb {
   r: number;
@@ -24,15 +27,6 @@ const NAMED: Record<string, Rgb> = {
   pink: { r: 0.72, g: 0.56, b: 0.58 },
   tan: { r: 0.72, g: 0.62, b: 0.46 },
 };
-
-function clamp01(n: number): number {
-  return Math.min(0.86, Math.max(0.32, n));
-}
-
-function hashUnit(n: number): number {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
 
 /** `#rgb` or `#rrggbb`. Null when the string is not a hex colour. */
 export function parseHexColour(value: string): Rgb | null {
@@ -73,17 +67,5 @@ export function buildingTint(
   seed: number,
   osmColour: unknown
 ): Rgb {
-  const t = Math.min(1, Math.max(0, (heightM - 10) / 170));
-  const warm = hashUnit(seed) - 0.5;
-  const cool = hashUnit(seed + 17) - 0.5;
-  let r = 0.78 - t * 0.14 + warm * 0.05;
-  let g = 0.73 - t * 0.06 + cool * 0.03;
-  let b = 0.64 + t * 0.08 - warm * 0.03;
-  const osm = parseOsmColour(osmColour);
-  if (osm) {
-    r = r * 0.8 + osm.r * 0.2;
-    g = g * 0.8 + osm.g * 0.2;
-    b = b * 0.8 + osm.b * 0.2;
-  }
-  return { r: clamp01(r), g: clamp01(g), b: clamp01(b) };
+  return facadeWallRgb(heightM, seed, parseOsmColour(osmColour));
 }
