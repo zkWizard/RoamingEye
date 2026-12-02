@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { DATA_LATEST, LAYERS, indexToYm, ymToIndex } from "../src/lib/timeline";
 import { HIRES_LAYER } from "../src/lib/imagery";
+import { TODAY_PRODUCTS } from "../src/live/today/sources";
 import { degreesPerPixel, tileGridSize, TILE_SIZE } from "../src/lib/tiles";
 
 /**
@@ -100,6 +101,13 @@ const CATALOG = [
     set: undefined,
     timed: true,
   },
+  // Today's Earth: one finished day of true colour, not a timeline layer.
+  ...TODAY_PRODUCTS.map((product) => ({
+    id: product.id,
+    label: product.name,
+    set: product.wmts.set,
+    timed: true,
+  })),
 ];
 
 describe("GIBS catalog contract (live GetCapabilities)", () => {

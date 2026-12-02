@@ -72,9 +72,9 @@ test(
 
     const live = page.locator(".toolbar__fold--live");
     await expect(live).toContainText("Live");
-    // Weather now, Cyclones, and Active fires are already in the fold. The
-    // six satellite classes join it.
-    await expect(live.locator(".toolbar__item")).toHaveCount(9);
+    // Today's Earth, Weather now, Cyclones, and Active fires are already in
+    // the fold. The six satellite classes join it.
+    await expect(live.locator(".toolbar__item")).toHaveCount(10);
 
     const starlink = page.locator(
       '.toolbar__item[data-overlay="sat-starlink"]'

@@ -68,7 +68,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "core",
     description:
-      "Global Imagery Browse Services, the open, CORS-friendly imagery backbone RoamingEye streams (MODIS, HLS, MERRA-2, GLDAS, and hundreds more layers). Active fires reads the VIIRS thermal anomaly vector tiles from this same service.",
+      "Global Imagery Browse Services, the open, CORS-friendly imagery backbone RoamingEye streams (MODIS, HLS, MERRA-2, GLDAS, and hundreds more layers). Active fires reads the VIIRS thermal anomaly vector tiles from this same service. Today's Earth drapes yesterday's VIIRS NOAA-20 true-colour mosaic from it, and MODIS Terra when that day is missing.",
   },
   {
     name: "NASA Earthdata / EOSDIS DAACs",

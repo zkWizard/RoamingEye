@@ -5907,3 +5907,35 @@ html.is-footage,
 html.is-footage body {
   background: #05070d;
 }
+
+/* Date of the Today's Earth mosaic. Sits under the wordmark, and under the
+   search field on a phone, so the globe stays the picture. */
+.today-earth-label {
+  position: absolute;
+  z-index: 3;
+  top: 4.75rem;
+  left: clamp(1rem, 3vw, 2rem);
+  margin: 0;
+  max-width: min(16rem, 72vw);
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--fg);
+  border: 1px solid var(--control-border);
+  box-shadow: var(--surface-edge);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.today-earth-label[hidden] {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .today-earth-label {
+    top: 6.6rem;
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    font-size: 0.72rem;
+  }
+}
