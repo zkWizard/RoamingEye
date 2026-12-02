@@ -31,11 +31,12 @@ export const COAST_MIN_ISLAND_PX = 28;
 
 /**
  * At this camera distance (from the globe centre, in globe radii) the
- * generalized line is all you see. The Canada smoke frame sits at 2.5 and
- * the Atlantic ocean view is farther out, so both are fully generalized.
- * Closer than {@link COAST_DETAIL_DISTANCE} the full line has taken over.
+ * generalized line is all you see. A tilted Canada smoke frame puts the
+ * eye near 2.23, and the Atlantic view is farther, so both are fully
+ * generalized. Closer than {@link COAST_DETAIL_DISTANCE} the full line
+ * has taken over.
  */
-export const COAST_GENERAL_DISTANCE = 2.3;
+export const COAST_GENERAL_DISTANCE = 2.15;
 export const COAST_DETAIL_DISTANCE = 1.55;
 
 /**
@@ -49,12 +50,13 @@ export const MAX_COAST_CHORD_RAD = 0.28;
 const KEEP_SPAN_DEG = 15;
 
 /**
- * An open line shorter than this, in degrees, is a scrap. Province files
- * break a shore into many short pieces, and those pieces redraw a ragged
- * coast the wide view just simplified. A real state or province border is
- * longer and stays.
+ * A province or state line this close to the country shore, in degrees,
+ * is the same coast drawn again. The detailed shore wanders about a
+ * degree off the country line inside a fjord, so the match has to cover
+ * that. Leaving those lines in draws a second stroke, and the pair reads
+ * as a ladder. An inland border is farther away and stays.
  */
-const OPEN_SCRAP_SPAN_DEG = 6;
+export const COAST_MATCH_DEG = 1.8;
 
 export interface CoastSimplifyOptions {
   /** Drop a vertex within this great-circle distance of the chord, in radians. */
@@ -404,14 +406,135 @@ function splitLongChords(
   return out;
 }
 
+function pointKey(lon: number, lat: number): string {
+  return `${lon.toFixed(5)},${lat.toFixed(5)}`;
+}
+
+/**
+ * One copy of every shared border, in the order the shoreline was drawn.
+ * Neighbouring countries store the same shore twice. Simplifying each copy
+ * on its own pulls them apart, and two strokes a pixel apart look like a
+ * ladder. The second copy of an edge is left out. The first copy keeps its
+ * place in the ring, so the coast stays one chain instead of a zigzag
+ * joined up from whichever edge came next.
+ */
+function dedupeSharedEdges(
+  lines: ReadonlyArray<ReadonlyArray<LonLat>>
+): [number, number][][] {
+  const seen = new Set<string>();
+  const out: [number, number][][] = [];
+  for (const line of lines) {
+    let current: [number, number][] = [];
+    const flush = (): void => {
+      if (current.length >= 2) out.push(current);
+      current = [];
+    };
+    for (let i = 0; i + 1 < line.length; i++) {
+      const p = line[i];
+      const q = line[i + 1];
+      if (!p || !q) continue;
+      const a = pointKey(p[0], p[1]);
+      const b = pointKey(q[0], q[1]);
+      if (a === b) continue;
+      const edge = a < b ? `${a}|${b}` : `${b}|${a}`;
+      if (seen.has(edge)) {
+        flush();
+        continue;
+      }
+      seen.add(edge);
+      if (current.length === 0) current.push([p[0], p[1]]);
+      current.push([q[0], q[1]]);
+    }
+    flush();
+  }
+  return out;
+}
+
+export interface CoastIndex {
+  cells: Map<string, Array<[number, number]>>;
+}
+
+/** Points of the country shore, grouped so a nearby border can be found. */
+export function indexCoast(
+  lines: ReadonlyArray<ReadonlyArray<LonLat>>
+): CoastIndex {
+  const cells = new Map<string, Array<[number, number]>>();
+  for (const line of lines) {
+    for (const point of line) {
+      if (!point) continue;
+      const key = `${Math.floor(point[0])},${Math.floor(point[1])}`;
+      const bucket = cells.get(key);
+      if (bucket) bucket.push([point[0], point[1]]);
+      else cells.set(key, [[point[0], point[1]]]);
+    }
+  }
+  return { cells };
+}
+
+function nearCoast(point: LonLat, index: CoastIndex, maxDeg: number): boolean {
+  const x0 = Math.floor(point[0]);
+  const y0 = Math.floor(point[1]);
+  const reach = Math.max(1, Math.ceil(maxDeg));
+  for (let dx = -reach; dx <= reach; dx++) {
+    for (let dy = -reach; dy <= reach; dy++) {
+      const bucket = index.cells.get(`${x0 + dx},${y0 + dy}`);
+      if (!bucket) continue;
+      for (const other of bucket) {
+        let dLon = point[0] - other[0];
+        if (dLon > 180) dLon -= 360;
+        else if (dLon < -180) dLon += 360;
+        if (Math.hypot(dLon, point[1] - other[1]) <= maxDeg) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Province and state lines with the country shore taken off. A run that
+ * lies on the shore is the coast again, so it is left out. The inland part
+ * of the same line stays, with its original points, so a border that leaves
+ * the coast is still one continuous stroke and the interior grid is not
+ * broken into dashes.
+ */
+export function inlandBorders(
+  lines: ReadonlyArray<ReadonlyArray<LonLat>>,
+  index: CoastIndex,
+  maxDeg = COAST_MATCH_DEG
+): [number, number][][] {
+  const limit = Number.isFinite(maxDeg) ? Math.max(0, maxDeg) : 0;
+  const out: [number, number][][] = [];
+  for (const line of lines) {
+    if (line.length < 2) continue;
+    if (limit <= 0) {
+      out.push(line.map((point) => [point[0], point[1]]));
+      continue;
+    }
+    let run: [number, number][] = [];
+    const flush = (): void => {
+      if (run.length >= 2) out.push(run);
+      run = [];
+    };
+    for (const point of line) {
+      if (!point) continue;
+      if (nearCoast(point, index, limit)) {
+        flush();
+        continue;
+      }
+      run.push([point[0], point[1]]);
+    }
+    flush();
+  }
+  return out;
+}
+
 /**
  * Generalized coastlines for a wide view.
  * Closed rings under the area threshold are dropped, unless the ring spans
- * a continent (a polar ring can report a tiny area). An open scrap shorter
- * than a few degrees is dropped too, so a pile of tiny province shores
- * does not redraw the scribble the coast just lost. What remains is
- * simplified, then split so no edge is long enough for the line mesh to
- * skip it.
+ * a continent (a polar ring can report a tiny area). A shared border is
+ * kept from the first ring that draws it, in that ring's order, so a
+ * neighbour cannot draw a second stroke. What remains is simplified, then
+ * split so no edge is long enough for the line mesh to skip it.
  */
 export function generalizeCoastLines(
   lines: ReadonlyArray<ReadonlyArray<LonLat>>,
@@ -423,20 +546,26 @@ export function generalizeCoastLines(
   const minArea = Number.isFinite(options.minAreaKm2)
     ? Math.max(0, options.minAreaKm2)
     : 0;
-  const out: [number, number][][] = [];
+  const kept: LonLat[][] = [];
   for (const line of lines) {
     const cleaned = finiteRing(line);
     if (cleaned.length < 2) continue;
+    if (
+      isClosed(cleaned) &&
+      ringSpanDeg(cleaned) < KEEP_SPAN_DEG &&
+      ringAreaKm2(cleaned) < minArea
+    ) {
+      continue;
+    }
+    kept.push(cleaned);
+  }
+  const out: [number, number][][] = [];
+  for (const line of dedupeSharedEdges(kept)) {
     let simplified: [number, number][] | null;
-    if (isClosed(cleaned)) {
-      const span = ringSpanDeg(cleaned);
-      if (span < KEEP_SPAN_DEG && ringAreaKm2(cleaned) < minArea) continue;
-      const open = cleaned.slice(0, -1);
-      simplified = simplifyClosed(open, tolerance);
+    if (isClosed(line)) {
+      simplified = simplifyClosed(line.slice(0, -1), tolerance);
     } else {
-      const span = ringSpanDeg(cleaned);
-      if (span < OPEN_SCRAP_SPAN_DEG && span < KEEP_SPAN_DEG) continue;
-      simplified = simplifyOpen(cleaned, tolerance);
+      simplified = simplifyOpen(line, tolerance);
     }
     if (!simplified || simplified.length < 2) continue;
     const split = splitLongChords(simplified, MAX_COAST_CHORD_RAD);

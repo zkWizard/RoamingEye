@@ -10,6 +10,9 @@ import {
   coastLodWeights,
   coastWideOptions,
   generalizeCoastLines,
+  indexCoast,
+  inlandBorders,
+  type CoastIndex,
 } from "../lib/coastLod";
 import {
   countryDisplayName,
@@ -36,10 +39,9 @@ interface FeatureCollection {
  * a light core and a dark edge so they read on a bright or a dark layer.
  * Far away that coast is a quieter copy of the same lines: a bend or an
  * island only a few pixels across is left out, so a ragged archipelago does
- * not turn into a scribble. State and province lines get the same quiet
- * copy, or their fine shores would draw the scribble back. The full line
- * fades in as the camera comes closer, and the two crossfade so the stroke
- * never pops or doubles.
+ * not turn into a scribble. Each border is drawn once. State and province
+ * lines that repeat the country shore are left out, so the coast stays one
+ * stroke. The full line fades in as the camera comes closer.
  * State and province lines fade in once a country fills the view, then a
  * tighter set up close. US county lines are a further step, and only while
  * the view is over the United States. A few large country and ocean names
@@ -76,12 +78,8 @@ export class BordersOverlay implements MapOverlay {
   private wideHeight = 0;
   private wideFov = 0;
   private states: Object3D | null = null;
-  /** Full province lines, kept so the quiet copy can be rebuilt. */
-  private stateLines: ReadonlyArray<ReadonlyArray<readonly [number, number]>> =
-    [];
-  private stateWide: Object3D | null = null;
-  private stateWideHeight = 0;
-  private stateWideFov = 0;
+  /** Country shore, so a province line that repeats it can be left out. */
+  private coastIndex: CoastIndex = indexCoast([]);
   private detailMesh: Object3D | null = null;
   private labels: AtlasLabelLayer | null = null;
   private statesStarted = false;
@@ -136,17 +134,7 @@ export class BordersOverlay implements MapOverlay {
     if (distance < STATE_ARM_DISTANCE) {
       this.arm("statesStarted", "states", this.statesUrl, 1.0032, 1.55);
     }
-    if (this.stateLines.length > 0 && this.halo) {
-      this.rebuildStateWide(camera.fov, viewportHeightPx);
-    }
-    const stateDetail = this.stateWide ? states * weights.detail : states;
-    const stateGeneral = this.stateWide ? states * weights.general : 0;
-    if (this.states && this.halo) {
-      this.halo.setHaloOpacity(this.states, stateDetail);
-    }
-    if (this.stateWide && this.halo) {
-      this.halo.setHaloOpacity(this.stateWide, stateGeneral);
-    }
+    if (this.states && this.halo) this.halo.setHaloOpacity(this.states, states);
     const showDetail = distance < DETAIL_DISTANCE && states > 0.2;
     if (showDetail) {
       this.arm("detailStarted", "detailMesh", this.detailUrl, 1.0036, 1.4);
@@ -198,6 +186,7 @@ export class BordersOverlay implements MapOverlay {
     }
     places.push(...OCEAN_LABELS);
     this.countryLines = lines;
+    this.coastIndex = indexCoast(lines);
     this.countryMesh = await this.addLines(
       lines,
       GLOBE_RADIUS * 1.003,
@@ -216,21 +205,19 @@ export class BordersOverlay implements MapOverlay {
     lift: number,
     widthPx: number
   ): void {
-    if (this[flag]) return;
+    // The shore index comes from the country file. Filtering before it
+    // arrives would keep every province line, including the coast again.
+    if (this[flag] || this.countryLines.length === 0) return;
     this[flag] = true;
     void this.fetchLines(url)
       .then(async (lines) => {
-        const mesh = await this.addLines(lines, GLOBE_RADIUS * lift, widthPx);
+        const mesh = await this.addLines(
+          inlandBorders(lines, this.coastIndex),
+          GLOBE_RADIUS * lift,
+          widthPx
+        );
         this[slot] = mesh;
         if (mesh) mesh.visible = true;
-        if (slot === "states") {
-          this.stateLines = lines;
-          this.rebuildStateWide(
-            this.wideFov || 45,
-            this.wideHeight ||
-              (typeof window === "undefined" ? 900 : window.innerHeight)
-          );
-        }
       })
       .catch(() => {
         this[flag] = false;
@@ -276,39 +263,6 @@ export class BordersOverlay implements MapOverlay {
     this.wideHeight = height;
     this.wideFov = fov;
     this.wideMesh = mesh;
-    if (mesh) this.object.add(mesh);
-  }
-
-  /** Same quiet treatment for province lines. Same width as the full set. */
-  private rebuildStateWide(fovDeg: number, viewportHeightPx: number): void {
-    if (!this.halo || this.stateLines.length === 0) return;
-    const height = Math.max(1, viewportHeightPx);
-    const fov = Number.isFinite(fovDeg) && fovDeg > 1 ? fovDeg : 45;
-    if (
-      this.stateWide &&
-      Math.abs(height - this.stateWideHeight) /
-        Math.max(this.stateWideHeight, 1) <
-        0.12 &&
-      Math.abs(fov - this.stateWideFov) < 0.5
-    ) {
-      return;
-    }
-    const lines = generalizeCoastLines(
-      this.stateLines,
-      coastWideOptions({
-        distance: COAST_GENERAL_DISTANCE,
-        fovDeg: fov,
-        viewportHeightPx: height,
-      })
-    );
-    const mesh = this.halo.haloLineMesh(lines, GLOBE_RADIUS * 1.0032, {
-      ...BORDER_STYLE,
-      widthPx: 1.55,
-    });
-    this.disposeMesh(this.stateWide);
-    this.stateWideHeight = height;
-    this.stateWideFov = fov;
-    this.stateWide = mesh;
     if (mesh) this.object.add(mesh);
   }
 

@@ -11,6 +11,8 @@ import {
   coastRadiansPerPixel,
   coastWideOptions,
   generalizeCoastLines,
+  indexCoast,
+  inlandBorders,
   ringAreaKm2,
 } from "./coastLod";
 
@@ -111,13 +113,21 @@ describe("coastline simplification", () => {
       toleranceRad: 0.5 * DEG,
       minAreaKm2: 0,
     });
-    expect(out[0]).toEqual([
+    const corners = out[0] ?? [];
+    expect(corners).toHaveLength(5);
+    expect(corners[0]).toEqual(corners.at(-1));
+    for (const corner of [
       [0, 0],
       [10, 0],
       [10, 10],
       [0, 10],
-      [0, 0],
-    ]);
+    ] as const) {
+      expect(
+        corners.some(
+          (point) => point[0] === corner[0] && point[1] === corner[1]
+        )
+      ).toBe(true);
+    }
   });
 
   it("drops an island under the area threshold and keeps a large one", () => {
@@ -130,7 +140,8 @@ describe("coastline simplification", () => {
       minAreaKm2: 20_000,
     });
     expect(out).toHaveLength(1);
-    expect(out[0]?.[0]?.[1]).toBe(0);
+    expect(out[0]?.some((point) => point[1] === 0)).toBe(true);
+    expect(out[0]?.some((point) => point[1] === 70)).toBe(false);
   });
 
   it("keeps a continent-sized ring even when the area comes back tiny", () => {
@@ -201,30 +212,61 @@ describe("wide-view threshold", () => {
     );
   });
 
-  it("drops a short open scrap and keeps a long border", () => {
-    const scrap: [number, number][] = [
-      [0, 70],
-      [0.2, 70.1],
-      [0.4, 70],
-      [0.6, 70.1],
-    ];
-    const medium: [number, number][] = [
-      [0, 50],
-      [2, 50.2],
-      [4, 50],
-    ];
-    const border: [number, number][] = [
-      [0, 40],
-      [4, 40],
-      [8, 40.2],
-    ];
-    const out = generalizeCoastLines([scrap, medium, border], {
-      toleranceRad: 0.2 * (Math.PI / 180),
-      minAreaKm2: 50_000,
+  it("draws a shared border once", () => {
+    const ring = square(0, 0, 8);
+    const reversed = [...ring].reverse();
+    const once = generalizeCoastLines([ring], {
+      toleranceRad: 0.2 * DEG,
+      minAreaKm2: 0,
     });
-    // Under 6 degrees is a scrap. 8 degrees is a border and stays.
-    expect(out).toHaveLength(1);
-    expect(out[0]?.some((point) => Math.abs(point[1] - 40) < 1)).toBe(true);
+    const twice = generalizeCoastLines([ring, reversed], {
+      toleranceRad: 0.2 * DEG,
+      minAreaKm2: 0,
+    });
+    expect(twice).toHaveLength(once.length);
+    expect(twice.reduce((sum, line) => sum + line.length, 0)).toBe(
+      once.reduce((sum, line) => sum + line.length, 0)
+    );
+  });
+
+  it("leaves out a province line that repeats the country shore", () => {
+    const shore: [number, number][] = [
+      [0, 40],
+      [2, 40],
+      [4, 40],
+      [6, 40],
+    ];
+    const repeat: [number, number][] = [
+      [0, 40.1],
+      [2, 40.05],
+      [4, 40.1],
+      [6, 40],
+    ];
+    const fjord: [number, number][] = [
+      [0, 41],
+      [2, 41],
+      [4, 41.2],
+      [6, 41],
+    ];
+    const inland: [number, number][] = [
+      [0, 45],
+      [3, 45],
+      [6, 46],
+    ];
+    const mixed: [number, number][] = [
+      [0, 40.1],
+      [2, 40.1],
+      [4, 45],
+      [6, 46],
+      [8, 47],
+    ];
+    const kept = inlandBorders(
+      [repeat, fjord, inland, mixed],
+      indexCoast([shore])
+    );
+    expect(kept).toHaveLength(2);
+    expect(kept[0]?.[0]?.[1]).toBe(45);
+    expect(kept[1]?.[0]?.[1]).toBe(45);
   });
 
   it("uses a tolerance coarser than a fjord tooth and finer than a gulf", () => {
@@ -254,8 +296,9 @@ describe("wide-view threshold", () => {
   });
 
   it("shows only the generalized line on the wide frames, and the full line up close", () => {
-    // Distance is 1 + altitude. The smoke frame is 2.5. An Atlantic
-    // overview is farther. A Norway or British Columbia coast is near 1.4.
+    // The tilted Canada frame puts the eye near 2.23. An Atlantic overview
+    // is farther. A Norway coast is near 1.32.
+    expect(coastLodWeights(2.23)).toEqual({ general: 1, detail: 0 });
     expect(coastLodWeights(2.5)).toEqual({ general: 1, detail: 0 });
     expect(coastLodWeights(3.2)).toEqual({ general: 1, detail: 0 });
     expect(coastLodWeights(1.4)).toEqual({ general: 0, detail: 1 });
