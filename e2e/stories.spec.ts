@@ -54,7 +54,7 @@ test("a story plays its months on its layer, and closing undoes it", async ({
     "Canada's smoke summer"
   );
   await expect(page.locator(".layer-selector__current")).toHaveText(
-    "Smoke & dust in the air"
+    "Smoke & dust"
   );
   // The aerosol field hides the coastlines, so the story draws borders.
   await expect(borders(page)).toHaveAttribute("aria-pressed", "true");

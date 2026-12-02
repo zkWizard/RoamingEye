@@ -14,9 +14,9 @@ test("the layer button names itself and the current layer", async ({
   await awaitAppInteractive(page);
 
   const trigger = page.locator(".layer-selector__trigger");
-  await expect(trigger).toHaveAccessibleName("Data layer: Greenness");
+  await expect(trigger).toHaveAccessibleName("Data layer: Greenery");
   await expect(trigger.locator(".layer-selector__current")).toHaveText(
-    "Greenness"
+    "Greenery"
   );
   await expect(trigger).toHaveAttribute("aria-controls", "layer-selector-list");
 

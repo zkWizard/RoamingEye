@@ -38,14 +38,14 @@ The map underneath stays.
 | `layer:wind`              | Animated wind     |
 | `layer:weather`           | Same as wind      |
 | `layer:fires`             | Active fires      |
-| `layer:greenness`         | Greenness (NDVI)  |
-| `layer:ndvi`              | Same as greenness |
+| `layer:greenness`         | Greenery (NDVI)   |
+| `layer:ndvi`              | Same as greenery  |
 | `layer:rain`              | Rain              |
 | `layer:snow`              | Snow and ice      |
 | `layer:temperature`       | Air temperature   |
 | `layer:land-temperature`  | Land temperature  |
 | `layer:ocean-temperature` | Ocean temperature |
-| `layer:smoke`             | Smoke and dust    |
+| `layer:smoke`             | Smoke & dust      |
 | `layer:land-cover`        | Land cover        |
 | `layer:terrain`           | Land shape        |
 | `layer:evi`               | Lush vegetation   |
