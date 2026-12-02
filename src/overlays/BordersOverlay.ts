@@ -1,44 +1,62 @@
 import { Group, Object3D, PerspectiveCamera } from "three";
+import {
+  countryLabelOpacity,
+  countryLineOpacity,
+  oceanLabelOpacity,
+  stateLineOpacity,
+} from "../lib/atlasBorders";
+import {
+  countryDisplayName,
+  longestRingCentroid,
+  OCEAN_LABELS,
+  type AtlasPlace,
+} from "../lib/atlasLabels";
 import { parseBorderLines } from "../lib/borderLines";
 import { geometryToRings, type GeoGeometry } from "../lib/geojson";
 import { fetchJson } from "../lib/net";
 import { ICONS } from "../ui/icons";
+import { AtlasLabelLayer } from "./atlasLabelLayer";
 import type { HaloStyle } from "./haloLines";
 import { GLOBE_RADIUS, once, type MapOverlay } from "./types";
 
 interface FeatureCollection {
-  features: { geometry: GeoGeometry }[];
+  features: { properties?: { name?: string }; geometry: GeoGeometry }[];
 }
 
 /**
- * Borders from Natural Earth (public domain).
+ * Coastlines and borders from Natural Earth (public domain).
  *
- * Countries load with the toggle. State and province lines (admin-1) wait
- * until the camera has moved in, in two snaps: a light one when a country
- * fills the view, a tighter one up close. US county lines are a third snap,
- * and only while the view is over the United States: there is no similarly
- * small global admin-2 extract, so other countries stay at admin-1.
+ * Country coasts load with the toggle and draw above the science colour, with
+ * a light core and a dark edge so they read on a bright or a dark layer.
+ * State and province lines fade in once a country fills the view, then a
+ * tighter set up close. US county lines are a further step, and only while
+ * the view is over the United States. A few large country and ocean names
+ * sit on the same view. Zoom fades the weight so a whole-Earth picture stays
+ * quiet and a closer one stays crisp.
  */
-const STATE_DISTANCE = 2.35;
+/** Start fetching state lines just before they fade in. */
+const STATE_ARM_DISTANCE = 3.05;
 const DETAIL_DISTANCE = 1.5;
 /** Close enough that a state fills the view and county lines are readable. */
 const COUNTY_DISTANCE = 1.28;
 
 const BORDER_STYLE: HaloStyle = {
-  widthPx: 4.5,
-  core: 0xf6f3ec,
-  halo: 0x12161e,
+  widthPx: 3.2,
+  core: 0xffffff,
+  halo: 0x07090e,
 };
 
 export class BordersOverlay implements MapOverlay {
   readonly id = "borders";
   readonly label = "Borders";
-  readonly detail = "Countries, states, US counties up close";
+  readonly detail = "Coastlines and borders on the data";
   readonly icon = ICONS.borders;
   readonly object = new Group();
 
+  private countryMesh: Object3D | null = null;
   private states: Object3D | null = null;
   private detailMesh: Object3D | null = null;
+  private labels: AtlasLabelLayer | null = null;
   private statesStarted = false;
   private detailStarted = false;
   private halo: typeof import("./haloLines") | undefined;
@@ -59,7 +77,10 @@ export class BordersOverlay implements MapOverlay {
     return this.loadOnce();
   }
 
-  update(camera: PerspectiveCamera): void {
+  update(
+    camera: PerspectiveCamera,
+    viewportHeightPx = window.innerHeight
+  ): void {
     this.halo?.setHaloResolution(
       this.object,
       window.innerWidth,
@@ -67,18 +88,32 @@ export class BordersOverlay implements MapOverlay {
     );
     if (!this.object.visible) return;
     const distance = camera.position.length();
-    const showStates = distance < STATE_DISTANCE;
-    const showDetail = distance < DETAIL_DISTANCE;
-    if (this.states) this.states.visible = showStates;
-    if (this.detailMesh) this.detailMesh.visible = showDetail && showStates;
-    if (showStates)
-      this.arm("statesStarted", "states", this.statesUrl, 1.0026, 3.4);
-    if (showDetail)
-      this.arm("detailStarted", "detailMesh", this.detailUrl, 1.0031, 2.8);
+    const countries = countryLineOpacity(distance);
+    const states = stateLineOpacity(distance);
+    if (this.countryMesh && this.halo) {
+      this.halo.setHaloOpacity(this.countryMesh, countries);
+    }
+    if (distance < STATE_ARM_DISTANCE) {
+      this.arm("statesStarted", "states", this.statesUrl, 1.0032, 2.5);
+    }
+    if (this.states && this.halo) this.halo.setHaloOpacity(this.states, states);
+    const showDetail = distance < DETAIL_DISTANCE && states > 0.2;
+    if (showDetail) {
+      this.arm("detailStarted", "detailMesh", this.detailUrl, 1.0036, 2.2);
+    }
+    if (this.detailMesh && this.halo) {
+      this.halo.setHaloOpacity(this.detailMesh, showDetail ? states : 0);
+    }
     if (distance < COUNTY_DISTANCE) {
       if (this.us) this.us(camera);
       else this.loadUs(camera);
     }
+    this.labels?.update(
+      camera,
+      viewportHeightPx,
+      countryLabelOpacity(distance) * countries,
+      oceanLabelOpacity(distance) * countries
+    );
   }
 
   private loadUs(camera: PerspectiveCamera): void {
@@ -95,10 +130,30 @@ export class BordersOverlay implements MapOverlay {
 
   private async loadCountries(): Promise<void> {
     const data = await fetchJson<FeatureCollection>(this.countriesUrl);
-    const lines = data.features.flatMap((feature) =>
-      geometryToRings(feature.geometry)
+    const lines: ReturnType<typeof geometryToRings> = [];
+    const places: AtlasPlace[] = [];
+    for (const feature of data.features) {
+      const rings = geometryToRings(feature.geometry);
+      lines.push(...rings);
+      const name = countryDisplayName(feature.properties?.name);
+      if (!name) continue;
+      const anchor = longestRingCentroid(rings);
+      if (!anchor) continue;
+      places.push({
+        name,
+        lat: anchor.lat,
+        lon: anchor.lon,
+        kind: "country",
+      });
+    }
+    places.push(...OCEAN_LABELS);
+    this.countryMesh = await this.addLines(
+      lines,
+      GLOBE_RADIUS * 1.003,
+      BORDER_STYLE.widthPx
     );
-    await this.addLines(lines, GLOBE_RADIUS * 1.002, BORDER_STYLE.widthPx);
+    this.labels = new AtlasLabelLayer(places);
+    this.object.add(this.labels.object);
   }
 
   private arm(

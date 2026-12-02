@@ -149,6 +149,11 @@ import type { ClipContext, ClipSubject } from "./ui/ClipRecorder";
 import { LEGENDS, legendTicks } from "./lib/legend";
 import { ActionMenu } from "./ui/ActionMenu";
 import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
+import {
+  atlasBordersWanted,
+  atlasPhotoView,
+  type AtlasChoice,
+} from "./lib/atlasBorders";
 import { rotateSpeedForDistance, stepGlobeView } from "./lib/navigation";
 import {
   MAX_CAMERA_DISTANCE,
@@ -1067,6 +1072,15 @@ const overlayState = new Set<string>(
     overlays.filter((o) => o.defaultOn).map((o) => o.id)
   ).filter((id) => !ephemeralOverlayIds.has(id))
 );
+/** Reader's coastline choice. Auto follows the picture. */
+let atlasUser: AtlasChoice = storedSession.atlasBorders ?? "auto";
+/** True while the frame is the satellite photo, not a data colour. */
+let atlasPhoto = overlayState.has("today-earth");
+/** A story is forcing its own overlays. Don't fight it until it ends. */
+let atlasStory = false;
+let atlasWasInStory = false;
+if (atlasBordersWanted(atlasUser, atlasPhoto)) overlayState.add("borders");
+else overlayState.delete("borders");
 
 function saveSession(): void {
   try {
@@ -1077,6 +1091,7 @@ function saveSession(): void {
         month: months[currentIndex],
         overlays: [...overlayState],
         recent: recentSearches,
+        ...(atlasUser === "auto" ? {} : { atlasBorders: atlasUser }),
       })
     );
   } catch {
@@ -1126,6 +1141,24 @@ async function toggleOverlay(
   }
   overlay.object.visible = on;
   return true;
+}
+
+/**
+ * Coastlines follow the picture unless the reader has chosen. On for a
+ * science layer, off for the true-colour photo. A story holds them itself.
+ */
+function syncAtlasBorders(): void {
+  if (atlasStory) return;
+  const want = atlasBordersWanted(atlasUser, atlasPhoto);
+  if (overlayState.has("borders") === want) return;
+  const overlay = overlays.find((item) => item.id === "borders");
+  if (!overlay) return;
+  if (want) overlayState.add("borders");
+  else overlayState.delete("borders");
+  toolbar?.setPressed("borders", want);
+  legend?.setOverlayKey("borders", want);
+  void toggleOverlay(overlay, want);
+  saveSession();
 }
 
 // Hoisted out of the `if` below so the session restore that follows can correct
@@ -1313,7 +1346,16 @@ function syncTodayTimeline(): void {
   updateProvenance();
 }
 
-function onOverlayToggle(overlay: MapOverlay, on: boolean): void {
+function onOverlayToggle(
+  overlay: MapOverlay,
+  on: boolean,
+  trusted = false
+): void {
+  // A real press remembers the coastline choice. A story's press does not,
+  // so closing the story can put the picture's own choice back.
+  if (overlay.id === "borders" && trusted) {
+    atlasUser = on ? "on" : "off";
+  }
   // Ephemeral overlays (geolocation) are never persisted — a returning
   // visitor shouldn't be silently re-prompted for their location.
   if (!overlay.ephemeral) {
@@ -1324,6 +1366,12 @@ function onOverlayToggle(overlay: MapOverlay, on: boolean): void {
   if (overlay.id === "today-earth") {
     todayEarthOn = overlayState.has("today-earth");
     syncTodayTimeline();
+    atlasPhoto = atlasPhotoView({
+      todayEarth: todayEarthOn,
+      dataCover: terrainGlobe?.dataCover ?? 1,
+      wasPhoto: atlasPhoto,
+    });
+    syncAtlasBorders();
   }
   legend?.setOverlayKey(overlay.id, on);
 
@@ -4653,6 +4701,7 @@ if (storiesEl) {
     sceneToken += 1;
     scenePlayback?.stop();
     scenePlayback = undefined;
+    atlasStory = false;
   };
   stopStoryMotion = () => {
     dropScene();
@@ -4672,6 +4721,7 @@ if (storiesEl) {
     // A recording waits until this play has actually started, not until a
     // shot from the tour we just stopped reports in.
     tourStarted = false;
+    atlasStory = true;
     const token = sceneToken;
     // A story is its own view. Leaving a searched place in the hash would
     // reopen that chart on top of the story the link claims to play.
@@ -4749,6 +4799,7 @@ if (storiesEl) {
       stopStoryMotion();
       for (const id of storyOverlays) toolbar?.press(id, false);
       storyOverlays = [];
+      syncAtlasBorders();
       scheduleHashSync();
     },
   };
@@ -5091,6 +5142,19 @@ const renderFrame = (): void => {
   // Today's Earth is a sphere of tiles, same as the HD patches. Step it
   // aside for the terrain drape and for a month comparison, then put it
   // back to whatever the toolbar asked for.
+  const cover = terrainGlobe?.dataCover ?? 1;
+  const photo = atlasPhotoView({
+    todayEarth: todayEarthOn,
+    dataCover: cover,
+    wasPhoto: atlasPhoto,
+  });
+  const photoChanged = photo !== atlasPhoto;
+  atlasPhoto = photo;
+  if (atlasStory) atlasWasInStory = true;
+  else if (atlasWasInStory || photoChanged) {
+    atlasWasInStory = false;
+    syncAtlasBorders();
+  }
   if (scienceDraped || compare.showing) {
     liveToday.object.visible = false;
     todayHeld = true;

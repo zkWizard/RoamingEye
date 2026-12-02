@@ -255,25 +255,27 @@ test("an overlay toggle reports that it is waiting on its data", async ({
     release = resolve;
   });
 
-  await page.route("**/data/countries.geojson", async (route) => {
+  await page.route("**/data/cities.json", async (route) => {
     await held;
     await route.continue();
   });
 
   await awaitAppInteractive(page);
 
-  const borders = page.locator(".toolbar__item", { hasText: "Borders" });
-  await expect(borders).toHaveAttribute("aria-pressed", "false");
-  await expect(borders).not.toHaveAttribute("aria-busy", "true");
+  // Borders now load on their own for a science layer. Cities still wait
+  // for a press, which is the wait this test watches.
+  const cities = page.locator(".toolbar__item", { hasText: "Cities" });
+  await expect(cities).toHaveAttribute("aria-pressed", "false");
+  await expect(cities).not.toHaveAttribute("aria-busy", "true");
 
-  await borders.click();
+  await cities.click();
 
   // Waiting: busy for assistive tech, spinner for everyone else.
-  await expect(borders).toHaveAttribute("aria-busy", "true");
-  await expect(borders).toHaveAttribute("data-state", "pending");
-  await expect(borders).toHaveAttribute("aria-pressed", "true");
+  await expect(cities).toHaveAttribute("aria-busy", "true");
+  await expect(cities).toHaveAttribute("data-state", "pending");
+  await expect(cities).toHaveAttribute("aria-pressed", "true");
 
-  const spinner = await borders.locator(".toolbar__icon").evaluate((el) => {
+  const spinner = await cities.locator(".toolbar__icon").evaluate((el) => {
     const ring = getComputedStyle(el, "::after");
     return { content: ring.content, width: ring.width };
   });
@@ -283,16 +285,16 @@ test("an overlay toggle reports that it is waiting on its data", async ({
 
   // A second click while busy must not start a duplicate load, nor desync the
   // pressed state from what is actually drawn.
-  await borders.click();
-  await expect(borders).toHaveAttribute("aria-pressed", "true");
-  await expect(borders).toHaveAttribute("aria-busy", "true");
+  await cities.click();
+  await expect(cities).toHaveAttribute("aria-pressed", "true");
+  await expect(cities).toHaveAttribute("aria-busy", "true");
 
   release?.();
 
   // Settled: the busy state clears and never lingers.
-  await expect(borders).not.toHaveAttribute("aria-busy", "true");
-  await expect(borders).not.toHaveAttribute("data-state", "pending");
-  await expect(borders).toHaveAttribute("aria-pressed", "true");
+  await expect(cities).not.toHaveAttribute("aria-busy", "true");
+  await expect(cities).not.toHaveAttribute("data-state", "pending");
+  await expect(cities).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the timeline says how current the layer is, and why it stops", async ({

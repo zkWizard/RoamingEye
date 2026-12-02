@@ -42,6 +42,10 @@ test("a story plays its months on its layer, and closing undoes it", async ({
 }) => {
   await page.goto("/");
   await awaitAppInteractive(page);
+  // A science layer draws coastlines on its own. Turn them off so the story
+  // is what switches them on, and closing the story switches them off again.
+  await expect(borders(page)).toHaveAttribute("aria-pressed", "true");
+  await borders(page).click();
   await expect(borders(page)).toHaveAttribute("aria-pressed", "false");
 
   await page.locator("#more-button").click();

@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   Color,
+  DoubleSide,
   Float32BufferAttribute,
   Mesh,
   Object3D,
@@ -39,8 +40,8 @@ const VERTEX = /* glsl */ `
     vec2 ndcB = clipB.xy / clipB.w;
     vec2 dir = ndcB - ndcA;
     float len = length(dir);
-    vec2 normal = len < 1e-6 ? vec2(0.0, 1.0) : vec2(-dir.y, dir.x) / len;
-    vec2 offset = normal * side * uWidth / uResolution;
+    vec2 nrm = len < 1e-6 ? vec2(0.0, 1.0) : vec2(-dir.y, dir.x) / len;
+    vec2 offset = nrm * side * uWidth / uResolution;
     vec4 clip = mix(clipA, clipB, along);
     gl_Position = vec4(clip.xy + offset * clip.w, clip.z, clip.w);
     vSide = side;
@@ -51,12 +52,15 @@ const FRAGMENT = /* glsl */ `
   varying float vSide;
   uniform vec3 uCore;
   uniform vec3 uHalo;
+  uniform float uOpacity;
   void main() {
+    if (uOpacity < 0.02) discard;
     float d = abs(vSide);
-    float edge = smoothstep(0.28, 0.58, d);
+    float edge = smoothstep(0.18, 0.42, d);
     vec3 color = mix(uCore, uHalo, edge);
-    float alpha = mix(0.95, 0.82, edge);
-    alpha *= 1.0 - smoothstep(0.84, 1.0, d);
+    float alpha = mix(1.0, 0.8, edge);
+    alpha *= 1.0 - smoothstep(0.72, 1.0, d);
+    alpha *= uOpacity;
     if (alpha < 0.02) discard;
     gl_FragColor = vec4(color, alpha);
   }
@@ -105,6 +109,9 @@ export function haloLineMesh(
   if (starts.length === 0) return null;
 
   const geometry = new BufferGeometry();
+  // three r187 skips a draw when the geometry has no position attribute
+  // (the draw range stays infinite). The shader reads start and end.
+  geometry.setAttribute("position", new Float32BufferAttribute(starts, 3));
   geometry.setAttribute("start", new Float32BufferAttribute(starts, 3));
   geometry.setAttribute("end", new Float32BufferAttribute(ends, 3));
   geometry.setAttribute("side", new Float32BufferAttribute(sides, 1));
@@ -113,6 +120,10 @@ export function haloLineMesh(
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    depthTest: true,
+    // The quad is clockwise on screen, so the default front face culls it.
+    side: DoubleSide,
+    toneMapped: false,
     uniforms: {
       uWidth: { value: style.widthPx },
       uResolution: {
@@ -123,6 +134,7 @@ export function haloLineMesh(
       },
       uCore: { value: new Color(style.core) },
       uHalo: { value: new Color(style.halo) },
+      uOpacity: { value: 1 },
     },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -130,6 +142,9 @@ export function haloLineMesh(
 
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
+  // Imagery tiles are transparent and arrive later, so equal render order
+  // paints them over these lines. Stay above the tiles and under markers.
+  mesh.renderOrder = 2;
   return mesh;
 }
 
@@ -142,6 +157,18 @@ export function setHaloResolution(
     const material = (child as Mesh).material;
     if (material instanceof ShaderMaterial && material.uniforms.uResolution) {
       material.uniforms.uResolution.value.set(width, height);
+    }
+  });
+}
+
+/** Fade one line mesh. Below a hair of opacity it stops drawing. */
+export function setHaloOpacity(object: Object3D, opacity: number): void {
+  const shown = opacity > 0.02;
+  object.traverse((child) => {
+    const material = (child as Mesh).material;
+    if (material instanceof ShaderMaterial && material.uniforms.uOpacity) {
+      material.uniforms.uOpacity.value = opacity;
+      child.visible = shown;
     }
   });
 }
