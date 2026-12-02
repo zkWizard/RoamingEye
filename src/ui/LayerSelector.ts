@@ -162,6 +162,16 @@ export class LayerSelector {
     if (restoreFocus && hadFocusInside) this.trigger.focus();
   }
 
+  /**
+   * Show a stand-in name on the pill without changing the chosen layer.
+   * Pass null to put the chosen layer's name back.
+   */
+  setStandIn(label: string | null): void {
+    this.current.textContent = label ?? plainLayerName(this.selected);
+    if (label) this.trigger.title = label;
+    else this.trigger.removeAttribute("title");
+  }
+
   /** Show a layer as chosen without firing onChange (the app switched it). */
   select(id: LayerId): void {
     this.selected = id;

@@ -30,6 +30,7 @@ import { setLiveDetail } from "../satellites/menu";
 import {
   resolveLatestCompleteDay,
   satelliteViewLabel,
+  timelineDayLabel,
   todayProbeAddress,
   todayTileIsImage,
   todayTileUrl,
@@ -138,7 +139,7 @@ export class TodayEarthDrape {
   private async resolve(): Promise<void> {
     const today = utcDay(0);
     if (this.lockedTo === today && this.product && this.iso) {
-      this.publish(satelliteViewLabel(this.iso));
+      this.publish(satelliteViewLabel(this.iso), timelineDayLabel(this.iso));
       return;
     }
     const signal = this.abort.signal;
@@ -152,7 +153,7 @@ export class TodayEarthDrape {
     });
     if (!found) {
       this.clearDay();
-      this.publish(unavailableLabel());
+      this.publish(unavailableLabel(), "");
       return;
     }
     await this.apply(found);
@@ -170,7 +171,7 @@ export class TodayEarthDrape {
     this.product = found.product;
     this.iso = found.iso;
     this.lockedTo = utcDay(0);
-    this.publish(satelliteViewLabel(found.iso));
+    this.publish(satelliteViewLabel(found.iso), timelineDayLabel(found.iso));
 
     const probe = todayProbeAddress();
     const key = this.keyFor(probe);
@@ -196,9 +197,12 @@ export class TodayEarthDrape {
     }
   }
 
-  private publish(text: string): void {
+  private publish(text: string, day = ""): void {
     this.label.textContent = text;
     setLiveDetail(OVERLAY_ID, text);
+    document.dispatchEvent(
+      new CustomEvent("roamingeye-today-earth", { detail: { day } })
+    );
   }
 
   private clearDay(): void {
