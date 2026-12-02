@@ -109,7 +109,9 @@ Close tilted views extrude building footprints from
 CORS-open). The schema is OpenMapTiles: the `building` layer carries the
 footprint plus `render_height` and `render_min_height`. The data is
 OpenStreetMap (**ODbL**). The tiles are © OpenFreeMap. The attribution footer
-credits both. No API key is used.
+credits both. No API key is used. Window grids, the brick, concrete, and glass
+wall tones, and the warm windows after sunset are drawn in the shader from the
+footprint. No facade image is downloaded.
 
 ## Resolution ceiling (open data)
 

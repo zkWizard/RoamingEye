@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
+import { facadeKind } from "./buildingFacade";
 import { buildingTint, parseHexColour, parseOsmColour } from "./buildingTint";
 
 describe("buildingTint", () => {
-  it("keeps short buildings warmer than tall ones", () => {
-    const low = buildingTint(8, 3, null);
-    const high = buildingTint(220, 3, null);
-    expect(low.r).toBeGreaterThan(low.b);
-    expect(high.b).toBeGreaterThan(high.r);
-    expect(low.r).toBeGreaterThan(high.r);
+  it("paints brick warm and glass cool", () => {
+    const found: {
+      brick?: ReturnType<typeof buildingTint>;
+      glass?: ReturnType<typeof buildingTint>;
+    } = {};
+    for (let seed = 0; seed < 400; seed++) {
+      const kind = facadeKind(40, seed);
+      if (kind === 0 && !found.brick)
+        found.brick = buildingTint(40, seed, null);
+      if (kind === 2 && !found.glass)
+        found.glass = buildingTint(40, seed, null);
+    }
+    expect(found.brick).toBeDefined();
+    expect(found.glass).toBeDefined();
+    expect(found.brick!.r).toBeGreaterThan(found.brick!.b + 0.08);
+    expect(found.glass!.b).toBeGreaterThan(found.glass!.r);
   });
 
   it("stays in a mid range so blocks are not white or black", () => {

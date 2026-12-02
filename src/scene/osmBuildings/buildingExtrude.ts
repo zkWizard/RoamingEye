@@ -28,6 +28,10 @@ export interface FootprintPart {
   /** Unscaled metres above the ellipsoid. The shader applies height scale. */
   baseRawM: number;
   color: Rgb;
+  /** 0 brick, 1 concrete, 2 glass. */
+  kind: number;
+  /** 0..1. Shifts window columns. Floors stay locked to the ground. */
+  seedUnit: number;
 }
 
 function enu(
@@ -80,6 +84,7 @@ export function buildTileGeometry(
   const positions: number[] = [];
   const bases: number[] = [];
   const colors: number[] = [];
+  const facades: number[] = [];
   const indices: number[] = [];
 
   for (const part of parts) {
@@ -93,16 +98,14 @@ export function buildTileGeometry(
     const base = indices.length === 0 ? 0 : positions.length / 3;
     const n = plan.length;
     const h = part.extrudeM;
-    for (const p of plan) {
-      positions.push(p.east, p.north, 0);
+    const pushVert = (east: number, north: number, z: number) => {
+      positions.push(east, north, z);
       bases.push(part.baseRawM);
       colors.push(part.color.r, part.color.g, part.color.b);
-    }
-    for (const p of plan) {
-      positions.push(p.east, p.north, h);
-      bases.push(part.baseRawM);
-      colors.push(part.color.r, part.color.g, part.color.b);
-    }
+      facades.push(h, part.seedUnit, part.kind);
+    };
+    for (const p of plan) pushVert(p.east, p.north, 0);
+    for (const p of plan) pushVert(p.east, p.north, h);
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const b0 = base + i;
@@ -124,6 +127,7 @@ export function buildTileGeometry(
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("aBase", new Float32BufferAttribute(bases, 1));
   geometry.setAttribute("aColor", new Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("aFacade", new Float32BufferAttribute(facades, 3));
   geometry.setIndex(new Uint32BufferAttribute(indices, 1));
   geometry.computeBoundingSphere();
   if (geometry.boundingSphere) geometry.boundingSphere.radius += 500;
