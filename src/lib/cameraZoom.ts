@@ -358,3 +358,24 @@ export function phoneGlobeVerticalPan(
   const aim = Math.min(height, Math.max(0, aimY));
   return (2 * aim) / height - 1;
 }
+
+/**
+ * Lower edge of the globe a reader can still see while a phone story strip
+ * sits above the timeline. An open card is taller than that strip. Framing
+ * keeps the strip's height so the subject does not jump when the card opens.
+ * `gap` is the space between the strip and the timeline sheet.
+ */
+export function storyStripBandBottom(
+  dockTop: number,
+  cardTop: number,
+  open: boolean,
+  reservedHeight: number,
+  gap = 8
+): number {
+  if (!(dockTop > 0)) return dockTop;
+  const reserved =
+    open && Number.isFinite(reservedHeight) ? Math.max(0, reservedHeight) : 0;
+  const edge = reserved > 0 ? dockTop - reserved - Math.max(0, gap) : cardTop;
+  if (edge > 0 && edge < dockTop) return edge;
+  return dockTop;
+}

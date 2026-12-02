@@ -18,6 +18,7 @@ import {
   resolveGroundPoint,
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
+  storyStripBandBottom,
   terrainErrorTarget,
   terrainHeightScale,
   wheelAltitudeFactor,
@@ -269,6 +270,21 @@ describe("phoneGlobeFitDistance", () => {
     const capped =
       (1 / Math.sqrt(MAX_CAMERA_DISTANCE ** 2 - 1) / tanHalf) * canvasH;
     expect(capped).toBeGreaterThan(canvasW);
+  });
+});
+
+describe("storyStripBandBottom", () => {
+  it("uses the strip top while the caption stays compact", () => {
+    expect(storyStripBandBottom(520, 400, false, 110)).toBe(400);
+  });
+
+  it("keeps the compact height when the full card is open", () => {
+    expect(storyStripBandBottom(520, 180, true, 110)).toBe(402);
+  });
+
+  it("falls back to the dock when the strip has no box yet", () => {
+    expect(storyStripBandBottom(520, 0, false, 0)).toBe(520);
+    expect(storyStripBandBottom(520, 180, true, Number.NaN)).toBe(180);
   });
 });
 
