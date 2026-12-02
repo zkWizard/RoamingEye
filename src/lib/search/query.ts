@@ -1,4 +1,9 @@
+import { greatCircleDistance } from "../geo";
 import type { SearchHit, SearchProvider } from "./provider";
+import { fold } from "./rank";
+
+/** A state this close to a same-named city is the city again (Paris). */
+const CITY_STATE_TWIN_M = 50_000;
 
 export interface ResultRow {
   kind: "hit" | "explicit";
@@ -9,6 +14,32 @@ export interface ResultRow {
 export interface HitGroup {
   group: string;
   hits: SearchHit[];
+}
+
+/**
+ * Drop a state that is the same place as a city already in the list.
+ * Paris is both a city and a department a kilometre apart, so search
+ * showed it twice. New York the city and New York the state stay, because
+ * they are not the same place.
+ */
+export function omitCityStateTwins(hits: readonly SearchHit[]): SearchHit[] {
+  const cities = hits.filter(
+    (hit) => hit.group === "Cities" && hit.data.type === "place"
+  );
+  if (cities.length === 0) return [...hits];
+  return hits.filter((hit) => {
+    if (hit.group !== "States" || hit.data.type !== "place") return true;
+    const state = hit.data;
+    const name = fold(hit.title);
+    return !cities.some((city) => {
+      if (city.data.type !== "place" || fold(city.title) !== name) return false;
+      const town = city.data;
+      return (
+        greatCircleDistance(town.lat, town.lon, state.lat, state.lon) <=
+        CITY_STATE_TWIN_M
+      );
+    });
+  });
 }
 
 /** Group hits in first-seen order. Within a group, higher scores come first. */

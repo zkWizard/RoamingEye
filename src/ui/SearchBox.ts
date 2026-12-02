@@ -3,6 +3,7 @@ import {
   collectSuggestions,
   enterTarget,
   groupHits,
+  omitCityStateTwins,
 } from "../lib/search/query";
 import { commandChipLabel, isCommandHit } from "../lib/search/intents";
 import type { SearchHit, SearchProvider } from "../lib/search/provider";
@@ -320,7 +321,8 @@ export class SearchBox {
     this.options = [];
     this.rows = [];
 
-    for (const group of groupHits(hits)) {
+    const shown = omitCityStateTwins(hits);
+    for (const group of groupHits(shown)) {
       const header = document.createElement("li");
       header.className = "search__group";
       header.setAttribute("role", "presentation");
@@ -333,7 +335,7 @@ export class SearchBox {
     }
 
     this.setActive(-1);
-    this.renderChips(hits);
+    this.renderChips(shown);
     this.setOpen(this.rows.length > 0);
     // Suggestions open because the field took focus, including a tab stop on
     // the way to another control. A count in the shared announcer would be
@@ -341,8 +343,8 @@ export class SearchBox {
     // copied"). The list itself is the suggestion. A query still announces
     // how many matches came back.
     if (mode === "matches") {
-      if (hits.length === 1) this.announce("1 match");
-      else if (hits.length > 1) this.announce(`${hits.length} matches`);
+      if (shown.length === 1) this.announce("1 match");
+      else if (shown.length > 1) this.announce(`${shown.length} matches`);
       else if (explicit.length > 0) {
         this.announce(explicit[0].label?.(query) ?? "Search all places");
       }
