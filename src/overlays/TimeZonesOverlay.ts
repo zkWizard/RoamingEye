@@ -1,5 +1,5 @@
 import { Group, PerspectiveCamera, Vector3 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import { ICONS } from "../ui/icons";
 import { GLOBE_RADIUS, once, type MapOverlay } from "./types";
@@ -93,7 +93,7 @@ export class TimeZonesOverlay implements MapOverlay {
       el.textContent = formatUtcOffset(anchor.offset);
       el.hidden = true;
       layer.appendChild(el);
-      const position = latLngToVector3(
+      const position = geodeticLatLngToVector3(
         anchor.label[1],
         anchor.label[0],
         this.radius

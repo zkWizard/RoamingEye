@@ -9,7 +9,10 @@ import {
   Texture,
   type PerspectiveCamera,
 } from "three";
-import { latLngToVector3, vector3ToLatLng } from "../../lib/geo";
+import {
+  geodeticLatLngToVector3,
+  vector3ToGeodeticLatLng,
+} from "../../lib/geo";
 import { isAbortError } from "../../lib/net";
 import {
   ancestorOf,
@@ -109,7 +112,7 @@ export class TodayEarthDrape {
     this.lastUpdate = now;
 
     const distance = camera.position.length();
-    const subpoint = vector3ToLatLng(camera.position);
+    const subpoint = vector3ToGeodeticLatLng(camera.position);
     const signature = [
       this.product.id,
       this.iso,
@@ -336,7 +339,7 @@ export class TodayEarthDrape {
       for (let j = 0; j <= segsU; j += 1) {
         const lon = bounds.west + ((bounds.east - bounds.west) * j) / segsU;
         const uFrac = (lon - raw.west) / (raw.east - raw.west);
-        const point = latLngToVector3(lat, lon, DRAPE_RADIUS);
+        const point = geodeticLatLngToVector3(lat, lon, DRAPE_RADIUS);
         positions.push(point.x, point.y, point.z);
         uvs.push(
           rect.u0 + (rect.u1 - rect.u0) * uFrac,

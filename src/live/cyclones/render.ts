@@ -1,5 +1,5 @@
 import { MathUtils, Vector3 } from "three";
-import { latLngToVector3 } from "../../lib/geo";
+import { geodeticLatLngToVector3 } from "../../lib/geo";
 import type { Position } from "../../lib/geojson";
 
 const SCRATCH_A = new Vector3();
@@ -31,8 +31,8 @@ function appendGreatCircleSegment(
   end: Position,
   radius: number
 ): void {
-  const a = latLngToVector3(start[1], start[0], radius);
-  const b = latLngToVector3(end[1], end[0], radius);
+  const a = geodeticLatLngToVector3(start[1], start[0], radius);
+  const b = geodeticLatLngToVector3(end[1], end[0], radius);
   const angleDeg = a.angleTo(b) * MathUtils.RAD2DEG;
   const steps = Math.max(1, Math.ceil(angleDeg / MAX_SEGMENT_DEG));
   for (let step = 0; step <= steps; step += 1) {
@@ -222,8 +222,8 @@ export function triangulateRing(points: readonly FlatPoint[]): number[] {
 const MAX_FILL_EDGE_DEG = 2.5;
 
 function edgeDegrees(a: FlatPoint, b: FlatPoint): number {
-  const start = latLngToVector3(a.lat, a.lon, 1);
-  const end = latLngToVector3(b.lat, b.lon, 1);
+  const start = geodeticLatLngToVector3(a.lat, a.lon, 1);
+  const end = geodeticLatLngToVector3(b.lat, b.lon, 1);
   return start.angleTo(end) * MathUtils.RAD2DEG;
 }
 
@@ -236,7 +236,7 @@ function pushVertex(
   point: FlatPoint,
   radius: number
 ): void {
-  const vector = latLngToVector3(point.lat, point.lon, radius);
+  const vector = geodeticLatLngToVector3(point.lat, point.lon, radius);
   positions.push(vector.x, vector.y, vector.z);
 }
 

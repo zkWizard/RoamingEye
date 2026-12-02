@@ -8,7 +8,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import { ICONS } from "../ui/icons";
 import { GLOBE_RADIUS, type HoverPointSource, type MapOverlay } from "./types";
 
@@ -117,7 +117,7 @@ export class UserLocationOverlay implements MapOverlay {
 
   private placePin(lat: number, lon: number): void {
     this.object.clear();
-    const p = latLngToVector3(lat, lon, this.radius);
+    const p = geodeticLatLngToVector3(lat, lon, this.radius);
     const geometry = new BufferGeometry();
     geometry.setAttribute(
       "position",

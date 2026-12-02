@@ -8,7 +8,10 @@ import {
   TextureLoader,
 } from "three";
 import type { PerspectiveCamera } from "three";
-import { latLngToVector3, vector3ToLatLng } from "../../lib/geo";
+import {
+  geodeticLatLngToVector3,
+  vector3ToGeodeticLatLng,
+} from "../../lib/geo";
 import { meshSegmentsForSpan } from "../../lib/tiles";
 import { GLOBE_RADIUS } from "../../overlays/types";
 import {
@@ -77,7 +80,7 @@ export class RadarDrape {
       this.lastStep = now;
       this.viewKey = "";
     }
-    const aim = vector3ToLatLng(camera.position);
+    const aim = vector3ToGeodeticLatLng(camera.position);
     const zoom = radarZoomForDistance(camera.position.length());
     const frame = this.manifest.frames[this.play.index];
     if (!frame) return;
@@ -169,7 +172,7 @@ function buildTileMesh(bounds: {
     for (let j = 0; j <= segsU; j++) {
       const lon = bounds.west + ((bounds.east - bounds.west) * j) / segsU;
       const u = j / segsU;
-      const p = latLngToVector3(lat, lon, RADIUS);
+      const p = geodeticLatLngToVector3(lat, lon, RADIUS);
       positions.push(p.x, p.y, p.z);
       uvs.push(u, v);
     }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Vector3 } from "three";
-import { latLngToVector3 } from "../../lib/geo";
+import { geodeticLatitude, latLngToVector3 } from "../../lib/geo";
 import fixture from "./fixtures/irma-2017.snapshot.json";
 import {
   coneFillGeometry,
@@ -54,7 +54,8 @@ describe("cyclone cone fill", () => {
         mesh!.positions[index + 1],
         mesh!.positions[index + 2]
       );
-      const lat = (Math.asin(point.y / point.length()) * 180) / Math.PI;
+      const globeLat = (Math.asin(point.y / point.length()) * 180) / Math.PI;
+      const lat = geodeticLatitude(globeLat);
       expect(lat).toBeGreaterThan(20);
       expect(lat).toBeLessThan(35);
     }

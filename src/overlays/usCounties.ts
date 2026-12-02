@@ -1,6 +1,6 @@
 import type { Object3D, PerspectiveCamera } from "three";
 import { parseBorderLines } from "../lib/borderLines";
-import { vector3ToLatLng } from "../lib/geo";
+import { vector3ToGeodeticLatLng } from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import { viewingUnitedStates } from "../lib/usExtent";
 import { GLOBE_RADIUS } from "./types";
@@ -28,7 +28,7 @@ export function syncUsCounties(
     if (slot?.mesh) slot.mesh.visible = false;
     return;
   }
-  const { lat, lon } = vector3ToLatLng(camera.position);
+  const { lat, lon } = vector3ToGeodeticLatLng(camera.position);
   if (!viewingUnitedStates(lat, lon)) {
     if (slot?.mesh) slot.mesh.visible = false;
     return;

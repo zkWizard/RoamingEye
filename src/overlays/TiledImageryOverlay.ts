@@ -9,7 +9,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three";
-import { latLngToVector3, vector3ToLatLng } from "../lib/geo";
+import { geodeticLatLngToVector3, vector3ToGeodeticLatLng } from "../lib/geo";
 import { loadAbortableTexture } from "../lib/textures";
 import {
   ancestorOf,
@@ -155,7 +155,7 @@ export class TiledImageryOverlay implements MapOverlay {
     this.lastUpdate = now;
 
     const distance = camera.position.length();
-    const subpoint = vector3ToLatLng(camera.position);
+    const subpoint = vector3ToGeodeticLatLng(camera.position);
 
     const center = `${subpoint.lat.toFixed(1)}:${subpoint.lon.toFixed(1)}`;
     const signature = `${this.layer.id}:${this.time}:${center}:${distance.toFixed(2)}`;
@@ -447,7 +447,8 @@ export class TiledImageryOverlay implements MapOverlay {
       for (let j = 0; j <= segsU; j++) {
         const lon = b.west + ((b.east - b.west) * j) / segsU;
         const uFrac = (lon - raw.west) / (raw.east - raw.west);
-        const p = latLngToVector3(lat, lon, radius);
+        // Image rows stay on the geographic latitude. The vertex is the globe angle.
+        const p = geodeticLatLngToVector3(lat, lon, radius);
         positions.push(p.x, p.y, p.z);
         uvs.push(
           rect.u0 + (rect.u1 - rect.u0) * uFrac,

@@ -8,7 +8,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import {
   globeDiskPx,
   labelClearsFrame,
@@ -148,7 +148,7 @@ export class AtlasLabelLayer {
     });
     const sprite = new Sprite(material);
     sprite.position.copy(
-      latLngToVector3(place.lat, place.lon, GLOBE_RADIUS * 1.008)
+      geodeticLatLngToVector3(place.lat, place.lon, GLOBE_RADIUS * 1.008)
     );
     sprite.renderOrder = 3;
     sprite.frustumCulled = false;

@@ -11,7 +11,7 @@ import {
   PointsMaterial,
   SphereGeometry,
 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3, latLngToVector3 } from "../lib/geo";
 import { geometryToRings, type GeoGeometry } from "../lib/geojson";
 import { GLOBE_RADIUS } from "../overlays/types";
 
@@ -44,8 +44,12 @@ export class LocationHighlight {
       const pointPositions: number[] = [];
       for (const ring of geometryToRings(target.geometry)) {
         for (let i = 0; i + 1 < ring.length; i++) {
-          const a = latLngToVector3(ring[i][1], ring[i][0], radius);
-          const b = latLngToVector3(ring[i + 1][1], ring[i + 1][0], radius);
+          const a = geodeticLatLngToVector3(ring[i][1], ring[i][0], radius);
+          const b = geodeticLatLngToVector3(
+            ring[i + 1][1],
+            ring[i + 1][0],
+            radius
+          );
           linePositions.push(a.x, a.y, a.z, b.x, b.y, b.z);
         }
         appendInterpolatedRingPoints(ring, radius, pointPositions);
@@ -143,7 +147,7 @@ function appendInterpolatedRingPoints(
     );
     for (let step = 0; step < steps; step++) {
       const progress = step / steps;
-      const point = latLngToVector3(
+      const point = geodeticLatLngToVector3(
         startLat + (endLat - startLat) * progress,
         startLon + lonSpan * progress,
         radius

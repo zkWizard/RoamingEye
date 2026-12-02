@@ -6,7 +6,7 @@ import {
   SphereGeometry,
   Vector3,
 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import { GLOBE_RADIUS } from "../overlays/types";
 
 export interface PinPlace {
@@ -59,7 +59,7 @@ export class ComparePins {
         })
       );
       marker.position.copy(
-        latLngToVector3(place.lat, place.lon, GLOBE_RADIUS * 1.012)
+        geodeticLatLngToVector3(place.lat, place.lon, GLOBE_RADIUS * 1.012)
       );
       marker.renderOrder = 30;
       marker.frustumCulled = false;
@@ -71,8 +71,12 @@ export class ComparePins {
       this.labels.push({
         el,
         marker,
-        position: latLngToVector3(place.lat, place.lon, GLOBE_RADIUS * 1.02),
-        normal: latLngToVector3(place.lat, place.lon, 1).normalize(),
+        position: geodeticLatLngToVector3(
+          place.lat,
+          place.lon,
+          GLOBE_RADIUS * 1.02
+        ),
+        normal: geodeticLatLngToVector3(place.lat, place.lon, 1).normalize(),
       });
     });
   }

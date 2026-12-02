@@ -20,7 +20,7 @@ import {
 import { pickMarkers } from "./markerPick";
 import { ICONS } from "../ui/icons";
 import { earthquakeCard } from "../lib/earthquakeCard";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import type { CityPoint } from "../lib/nearestCity";
 import {
@@ -194,7 +194,7 @@ export class EarthquakesOverlay implements MapOverlay {
     const positions: number[] = [];
     const colors: number[] = [];
     for (const q of quakes) {
-      const v = latLngToVector3(q.lat, q.lon, this.radius);
+      const v = geodeticLatLngToVector3(q.lat, q.lon, this.radius);
       positions.push(v.x, v.y, v.z);
       const c = DEPTH_COLORS[depthClass(q.depthKm)];
       colors.push(c.r, c.g, c.b);

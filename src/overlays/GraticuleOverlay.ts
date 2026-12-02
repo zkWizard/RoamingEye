@@ -1,5 +1,5 @@
 import { BufferGeometry, Group, Line, LineBasicMaterial, Vector3 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import { ICONS } from "../ui/icons";
 import { GLOBE_RADIUS, type MapOverlay } from "./types";
 
@@ -33,7 +33,7 @@ export class GraticuleOverlay implements MapOverlay {
     for (let lon = -180; lon < 180; lon += 30) {
       const pts: Vector3[] = [];
       for (let lat = -90; lat <= 90; lat += 2) {
-        pts.push(latLngToVector3(lat, lon, radius));
+        pts.push(geodeticLatLngToVector3(lat, lon, radius));
       }
       const line = new Line(
         new BufferGeometry().setFromPoints(pts),
@@ -46,7 +46,7 @@ export class GraticuleOverlay implements MapOverlay {
     for (let lat = -60; lat <= 60; lat += 30) {
       const pts: Vector3[] = [];
       for (let lon = -180; lon <= 180; lon += 2) {
-        pts.push(latLngToVector3(lat, lon, radius));
+        pts.push(geodeticLatLngToVector3(lat, lon, radius));
       }
       const line = new Line(
         new BufferGeometry().setFromPoints(pts),

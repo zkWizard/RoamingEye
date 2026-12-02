@@ -12,7 +12,10 @@ import {
   Vector3,
   type PerspectiveCamera,
 } from "three";
-import { latLngToVector3, vector3ToLatLng } from "../../lib/geo";
+import {
+  geodeticLatLngToVector3,
+  vector3ToGeodeticLatLng,
+} from "../../lib/geo";
 import {
   GLOBE_RADIUS,
   once,
@@ -122,7 +125,11 @@ export class FiresOverlay implements MapOverlay {
     const heats = new Float32Array(count);
     for (let index = 0; index < count; index += 1) {
       const detection = this.detections[index]!;
-      const point = latLngToVector3(detection.lat, detection.lon, this.radius);
+      const point = geodeticLatLngToVector3(
+        detection.lat,
+        detection.lon,
+        this.radius
+      );
       positions[index * 3] = point.x;
       positions[index * 3 + 1] = point.y;
       positions[index * 3 + 2] = point.z;
@@ -324,7 +331,7 @@ export class FiresOverlay implements MapOverlay {
         perimeter.rings.some((ring) =>
           pointInRing(ground.lon, ground.lat, ring)
         );
-      const anchor = latLngToVector3(
+      const anchor = geodeticLatLngToVector3(
         perimeter.lat,
         perimeter.lon,
         this.lineRadius
@@ -372,7 +379,7 @@ export class FiresOverlay implements MapOverlay {
     this.raycaster.setFromCamera(this.ndc, camera);
     const hit = this.raycaster.ray.intersectSphere(this.sphere, this.scratch);
     if (!hit) return null;
-    return vector3ToLatLng(hit);
+    return vector3ToGeodeticLatLng(hit);
   }
 
   private wired = false;

@@ -9,7 +9,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three";
-import { latLngToVector3 } from "../lib/geo";
+import { geodeticLatLngToVector3 } from "../lib/geo";
 import {
   allocateBoundsPartWidths,
   gibsRegionUrl,
@@ -242,7 +242,7 @@ export class StudyRegion {
       for (let j = 0; j <= segments; j++) {
         const u = j / segments;
         const lon = bounds.west + (bounds.east - bounds.west) * u;
-        const p = latLngToVector3(lat, lon, radius);
+        const p = geodeticLatLngToVector3(lat, lon, radius);
         positions.push(p.x, p.y, p.z);
         uvs.push(u, v);
       }
