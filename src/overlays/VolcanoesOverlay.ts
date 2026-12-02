@@ -75,6 +75,11 @@ export class VolcanoesOverlay implements MapOverlay {
     return this.loadOnce();
   }
 
+  /** Holocene volcanoes already parsed. Empty until loaded. */
+  nearbyBundle(): { volcanoes: readonly Volcano[] } {
+    return { volcanoes: this.volcanoes };
+  }
+
   private async load(): Promise<void> {
     const snapshot = parseVolcanoCatalog(await fetchJson<unknown>(this.url));
     this.catalogSnapshot = snapshot;

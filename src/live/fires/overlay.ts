@@ -92,6 +92,14 @@ export class FiresOverlay implements MapOverlay {
     return this.loadOnce();
   }
 
+  /** Hot spots and mapped fires already parsed. Empty until loaded. */
+  nearbyBundle(): {
+    detections: FireDetection[];
+    perimeters: FirePerimeter[];
+  } {
+    return { detections: this.detections, perimeters: this.perimeters };
+  }
+
   private async load(): Promise<void> {
     const bundle = await loadActiveFires();
     this.detections = bundle.detections;

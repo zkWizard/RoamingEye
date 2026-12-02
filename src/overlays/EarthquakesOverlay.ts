@@ -98,6 +98,11 @@ export class EarthquakesOverlay implements MapOverlay {
     return this.feedSnapshot;
   }
 
+  /** Quakes already parsed from the summary feed. Empty until loaded. */
+  nearbyBundle(): { quakes: Earthquake[] } {
+    return { quakes: this.feedSnapshot?.events ?? [] };
+  }
+
   private async load(): Promise<void> {
     const citiesUrl = `${import.meta.env.BASE_URL}data/cities.json`;
     const [depthMod, networkMod, citiesMod, feed, cityJson] = await Promise.all(

@@ -45,5 +45,8 @@ export function createLiveFiresOverlay(
     update(camera: PerspectiveCamera) {
       impl?.update?.(camera, 0);
     },
+    nearbyBundle() {
+      return impl?.nearbyBundle?.() ?? null;
+    },
   };
 }

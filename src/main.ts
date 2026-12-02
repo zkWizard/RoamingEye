@@ -91,7 +91,11 @@ import {
   EARTHQUAKE_HOVER_SOURCE_COUNT,
   EarthquakesOverlay,
 } from "./overlays/EarthquakesOverlay";
-import { installMarkerInspect, markerTapClaimed } from "./overlays/inspectTap";
+import {
+  installMarkerInspect,
+  markerTapClaimed,
+  welcomeInspectBlocked,
+} from "./overlays/inspectTap";
 import {
   lazyBorders,
   lazyCities,
@@ -143,10 +147,13 @@ import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
 import { rotateSpeedForDistance, stepGlobeView } from "./lib/navigation";
 import {
   MAX_CAMERA_DISTANCE,
+  TERRAIN_SURFACE_SCALE,
+  WGS84_EQUATORIAL_RADIUS_M,
   altitudeZoomDistance,
   clipPlanes,
   easedAltitudeDistance,
   ellipsoidRadiusUnits,
+  metresAboveEllipsoid,
   minimumCameraDistance,
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
@@ -756,12 +763,97 @@ let chartedPlace: GeoResult | undefined;
 let regionDrawer: RegionDrawer | undefined;
 // Tap a quake, volcano, or city for a plain-language card. The welcome
 // flow is ignored inside the installer. A hit skips the probe chart.
+// Same cut as NEAR_HERE_ZOOM_M in lib/nearHere.ts. The number lives here so
+// the Near here chunk stays unloaded until a place is actually in view.
+const NEAR_HERE_ZOOM_M = 2_000_000;
+
+interface NearPinState {
+  id: string;
+  title: string;
+  lat: number;
+  lon: number;
+  lock: boolean;
+}
+
+let nearPin: NearPinState | null = null;
+let nearHereModule:
+  Promise<typeof import("./place/nearHereController")> | undefined;
+
+function rememberNearPlace(
+  id: string,
+  title: string,
+  lat: number,
+  lon: number,
+  lock: boolean
+): void {
+  nearPin = { id, title, lat, lon, lock };
+  syncNearHere();
+}
+
+function syncNearHere(): void {
+  if (welcomeInspectBlocked()) return;
+  const aim = aimLatLon();
+  const altitudeM = metresAboveEllipsoid(camera.position.length(), aim.lat);
+  if (!nearPin && altitudeM > NEAR_HERE_ZOOM_M) return;
+  nearHereModule ??= import("./place/nearHereController");
+  void nearHereModule.then(
+    (mod) =>
+      mod.syncNearHere({
+        welcomeBlocked: welcomeInspectBlocked,
+        view: () => {
+          const where = aimLatLon();
+          return {
+            lat: where.lat,
+            lon: where.lon,
+            distance: camera.position.length(),
+          };
+        },
+        pinned: () => nearPin,
+        clearPin: () => {
+          nearPin = null;
+        },
+        sources: () => [
+          citiesOverlay,
+          volcanoesOverlay,
+          earthquakesOverlay,
+          liveFires,
+          liveCyclones,
+        ],
+        flyTo: (lat, lon) => {
+          nearPin = null;
+          const height = metresAboveEllipsoid(camera.position.length(), lat);
+          const distance =
+            height > NEAR_HERE_ZOOM_M
+              ? ellipsoidRadiusUnits(lat) +
+                (800_000 / WGS84_EQUATORIAL_RADIUS_M) * TERRAIN_SURFACE_SCALE
+              : camera.position.length();
+          flyToView(lat, lon, distance);
+        },
+      }),
+    (err) => console.warn("RoamingEye: Near here failed to load", err)
+  );
+}
+
 installMarkerInspect({
   canvas,
   camera,
   scene,
   overlays: () => overlays,
   quiet: () => regionDrawer?.active === true,
+  onInspect: (selection) => {
+    if (!selection) {
+      nearPin = null;
+      syncNearHere();
+      return;
+    }
+    rememberNearPlace(
+      selection.id,
+      selection.title,
+      selection.lat,
+      selection.lon,
+      true
+    );
+  },
 });
 let compareControls: CompareControls | undefined;
 // The pinned month behind the divider, for surfaces that run before the
@@ -1155,6 +1247,7 @@ function dismissIntro(): void {
   }
   intro.hidden = true;
   requestAnimationFrame(() => fitMobileGlobeInChrome());
+  syncNearHere();
 }
 
 function applyView(
@@ -1764,6 +1857,7 @@ const reduceMotion = window.matchMedia(
 ).matches;
 const flyer = new CameraFlyer(camera, controls, reduceMotion);
 controls.addEventListener("change", scheduleHashSync);
+controls.addEventListener("end", () => syncNearHere());
 
 // Satellites stay out of the entry chunk. The chunk loads when a link asks
 // to track one, when search asks, or the first time the map menu is touched.
@@ -2236,6 +2330,13 @@ if (searchEl) {
                 studyRegion.hide();
                 studyChip?.hide();
                 runPlaceInsights(result);
+                rememberNearPlace(
+                  `place:${result.lat.toFixed(3)}:${result.lon.toFixed(3)}`,
+                  result.name,
+                  result.lat,
+                  result.lon,
+                  false
+                );
               }
             );
           },
@@ -2284,6 +2385,13 @@ if (searchEl) {
             studyRegion.hide();
             studyChip?.hide();
             // No outline, so the place panel closes rather than sampling a point.
+            rememberNearPlace(
+              `hotspot:${hotspot.lat.toFixed(3)}:${hotspot.lon.toFixed(3)}`,
+              hotspot.name,
+              hotspot.lat,
+              hotspot.lon,
+              false
+            );
             void placeInsightsModule?.then(
               (m) =>
                 m.runPlaceInsights(
@@ -4135,7 +4243,9 @@ if (controlsEl) {
 // reader opens the legend on purpose.
 const yieldChromeForInspect = (): void => {
   if (!mobileCompactMq?.matches) return;
-  const open = document.querySelector(".entity-card:not([hidden])");
+  const open = document.querySelector(
+    ".entity-card:not([hidden]), .near-here:not([hidden])"
+  );
   if (!open) return;
   toolbar?.closeSheet();
   foldHudForOverlay?.();
@@ -4147,7 +4257,10 @@ const inspectChromeWatch = new MutationObserver((records) => {
     if (record.type === "childList") {
       for (const node of record.addedNodes) {
         if (!(node instanceof Element)) continue;
-        if (node.classList.contains("entity-card")) {
+        if (
+          node.classList.contains("entity-card") ||
+          node.classList.contains("near-here")
+        ) {
           yieldChromeForInspect();
           return;
         }
@@ -4155,7 +4268,10 @@ const inspectChromeWatch = new MutationObserver((records) => {
       continue;
     }
     if (!(record.target instanceof Element)) continue;
-    if (record.target.classList.contains("entity-card")) {
+    if (
+      record.target.classList.contains("entity-card") ||
+      record.target.classList.contains("near-here")
+    ) {
       yieldChromeForInspect();
       return;
     }
@@ -4534,6 +4650,10 @@ if (storiesEl) {
           if (welcome && intro.hidden === false) runStory(welcome);
         });
       }
+    } else {
+      // A shared link or a return visit can already be zoomed in. The
+      // welcome path asks again when the card closes.
+      syncNearHere();
     }
   });
 }
@@ -4717,6 +4837,7 @@ const renderFrame = (): void => {
   if (wasFlying && !flyer.isFlying) {
     endFlight(); // landed: re-assert the drawer's hold on the drag if armed
     scheduleHashSync();
+    syncNearHere();
   }
   // A finished flight may start an orbit. Read it after the landing gaze is on.
   flyer.takeDone()?.();

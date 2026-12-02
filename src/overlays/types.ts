@@ -58,6 +58,11 @@ export interface MapOverlay {
     viewportWidth: number,
     viewportHeight: number
   ): OverlaySelection | null;
+  /**
+   * Records this overlay has already parsed, for the Near here list.
+   * Absent until `ensureLoaded` has finished.
+   */
+  nearbyBundle?(): unknown;
 }
 
 /** One selectable thing an overlay can hand to the tracker card. */

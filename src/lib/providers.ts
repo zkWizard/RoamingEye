@@ -326,7 +326,7 @@ export const PROVIDERS: Provider[] = [
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
     use: "core",
     description:
-      "Keyless forecast API for 10 m wind and 2 m temperature. A nightly job stores a 2.5 degree global grid so a visit loads one file. The grid is the forecast, not the ERA5 archive.",
+      "Keyless forecast API for 10 m wind and 2 m temperature. A nightly job stores a 2.5 degree global grid so a visit loads one file. The grid is the forecast, not the ERA5 archive. Near here also asks for the temperature, sky, and local time at one place.",
   },
   {
     name: "RainViewer",

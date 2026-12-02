@@ -185,6 +185,12 @@ uses the forecast API (`wind_speed_10m`, `wind_direction_10m`,
 `temperature_2m`). It does not use the ERA5 historical archive, so it does
 not carry a Copernicus credit.
 
+Near here asks the same forecast API for one coordinate when a place is in
+view: `temperature_2m`, `weather_code`, and `timezone=auto` (the local clock).
+That call is keyless and CORS-open. The panel credits Open-Meteo, and the
+footer link covers it. It is a current forecast for that point, not a climate
+normal and not the wind grid.
+
 Wind direction in the file is the meteorological convention (the direction the
 wind comes from). The components are eastward `u` and northward `v`, in metres
 per second, derived from `wind_speed_10m` and `wind_direction_10m`. Temperature
