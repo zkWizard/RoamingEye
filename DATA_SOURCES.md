@@ -261,19 +261,22 @@ identifiers were read from the EPSG:4326 WMTS GetCapabilities document on
 
 - `VIIRS_NOAA20_Thermal_Anomalies_375m_All`
 - `VIIRS_NOAA21_Thermal_Anomalies_375m_All`
-- `VIIRS_SNPP_Thermal_Anomalies_375m_All`
 
 Each title in that document is "Thermal Anomalies and Fires (375m, All,
-VIIRS, ...)" for NOAA-20, NOAA-21, and Suomi NPP. The format is
+VIIRS, ...)" for NOAA-20, NOAA-21, and Suomi NPP. The app reads the first
+two only (see below). The format is
 `application/vnd.mapbox-vector-tile` on the `500m` matrix. "All" is the day
 and night composite for one UTC day, so the separate Day and Night layer
 ids are not requested. Level 0 of that matrix is two tiles and carries the
 day's points (latitude, longitude, fire radiative power, confidence,
 acquisition time, satellite). The app asks for today and, if that day has
-not published yet, yesterday. Suomi NPP tiles were HTTP 404 on
-1 December 2026, and that error response does not send
-`Access-Control-Allow-Origin`, so the browser reports a network failure.
-A failed tile is skipped. NOAA-20 and NOAA-21 still draw.
+not published yet, yesterday. The Suomi NPP layer
+(`VIIRS_SNPP_Thermal_Anomalies_375m_All`) is not requested: its tiles have
+been HTTP 404 since late October 2026 (last day with data about
+20 October), and that error response does not send
+`Access-Control-Allow-Origin`, so every load logged red CORS errors in the
+console. NOAA-20 and NOAA-21 draw the hot spots. A failed tile is still
+skipped.
 
 The FIRMS global CSV mirror of the same detections does **not** send
 `Access-Control-Allow-Origin`, so the browser does not call it.

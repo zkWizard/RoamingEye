@@ -206,7 +206,6 @@ describe("fire source addresses", () => {
     expect(VIIRS_THERMAL_LAYERS).toEqual([
       "VIIRS_NOAA20_Thermal_Anomalies_375m_All",
       "VIIRS_NOAA21_Thermal_Anomalies_375m_All",
-      "VIIRS_SNPP_Thermal_Anomalies_375m_All",
     ]);
     const url = viirsTileUrl(VIIRS_THERMAL_LAYERS[1], "2026-12-01", 1);
     expect(url).toBe(

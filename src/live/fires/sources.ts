@@ -12,10 +12,11 @@
  * Each layer is a Mapbox vector tile (application/vnd.mapbox-vector-tile)
  * on the 500m geographic matrix, default time the latest day. "All" is the
  * day and night composite, so the separate Day and Night layers are not
- * requested (they would draw the same pixels twice). Suomi NPP tiles were
- * 404 on that date, and the error response omits CORS headers, so the
- * browser reports a network failure. That tile is skipped; NOAA-20 and
- * NOAA-21 still draw.
+ * requested (they would draw the same pixels twice). Suomi NPP is not
+ * requested at all: its tiles have been 404 since late October 2026
+ * (the last day with data was around 20 October), and the 404 response omits
+ * CORS headers, so every load logged a red CORS error per tile. NOAA-20 and
+ * NOAA-21 carry the day.
  *
  * Tiles and the capabilities document send Access-Control-Allow-Origin: *.
  * The FIRMS global CSV mirror does not, so the browser reads the GIBS tiles.
@@ -24,7 +25,6 @@
 export const VIIRS_THERMAL_LAYERS = [
   "VIIRS_NOAA20_Thermal_Anomalies_375m_All",
   "VIIRS_NOAA21_Thermal_Anomalies_375m_All",
-  "VIIRS_SNPP_Thermal_Anomalies_375m_All",
 ] as const;
 
 /** Tile matrix set named in GetCapabilities for these layers. */
