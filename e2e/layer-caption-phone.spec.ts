@@ -2,21 +2,18 @@ import { test, expect } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * A phone must be able to reach the layer's caption.
+ * A phone must be able to read what a layer shows, and still reach the
+ * dataset and method.
  *
- * `LAYERS[id].description` is the layer's instrument and its qualifier —
- * "clear-sky max-value composite, not a monthly mean", "0-10 cm (GLDAS Noah)
- * — not root zone". `.legend__caption` hides it below 541px wide because the
- * HUD has no room (see the rule's comment in style.css for the arithmetic),
- * and its only other copy was the option's `title`, which needs a hover a
- * touch screen cannot make. So the caveat was unreachable on the widths where
- * a reader is least likely to check twice — the one class of text this app
- * should never drop.
+ * The second line of each option is the plain subtitle (`plainLayerSubtitle`),
+ * the same string the desktop menu and the view cards use. The catalog
+ * description (clear-sky max-value composite, GLDAS Noah, MERRA-2) stays in
+ * About and in the Advanced fold of this sheet, because `.legend__caption`
+ * hides until the dock details open and a touch screen cannot hover a title.
  *
- * It now renders as the second line of each option in the layer dropdown,
- * which is out of flow and scrolls itself, so the HUD keeps its height. These
- * assert the two halves that matter: the caveat is READABLE on a phone, and
- * the panel did NOT grow to pay for it.
+ * The subtitle is out of flow and the sheet scrolls itself, so the HUD keeps
+ * its height. These assert the subtitle is readable, it matches the shared
+ * string, the method is still in Advanced, and the panel did not grow.
  */
 
 test.describe("phone", () => {
@@ -44,12 +41,10 @@ test.describe("phone", () => {
       )
       .first();
     await expect(desc).toBeVisible();
-    // The caveat itself, not merely some text: this is the half of the
-    // sentence that stops a reader treating the composite as a monthly mean.
-    await expect(desc).toContainText("not a monthly mean");
-    // And it is the caption verbatim rather than a paraphrase — `title` holds
-    // the same LAYERS[id].description, so comparing the two pins the visible
-    // line to the source string without copying it into this file.
+    await expect(desc).toHaveText("Where plants are thriving");
+    expect((await desc.textContent()) ?? "").not.toContain("\u2014");
+    // `title` holds the same plainLayerSubtitle string, so comparing the two
+    // pins the visible line to that one source without a second copy here.
     const selected = page
       .locator('.layer-selector__option[aria-selected="true"]')
       .first();
@@ -57,7 +52,7 @@ test.describe("phone", () => {
       await selected.getAttribute("title")
     );
 
-    // Every layer carries one — the caveat is not just on the default.
+    // Every layer carries one. The subtitle is not just on the default.
     const options = page.locator(".layer-selector__option");
     const count = await options.count();
     expect(count).toBeGreaterThan(5);
@@ -67,7 +62,18 @@ test.describe("phone", () => {
         .locator(".layer-selector__option-desc")
         .textContent();
       expect((text ?? "").length).toBeGreaterThan(20);
+      expect(text ?? "").not.toContain("\u2014");
     }
+
+    // The method the subtitle no longer carries is still in this sheet.
+    await page.locator(".layer-selector__advanced summary").click();
+    const advanced = page.locator(".layer-selector__advanced");
+    await expect(advanced).toContainText(
+      "Clear-sky max-value composite, not a monthly mean"
+    );
+    await expect(advanced).toContainText("GLDAS Noah land model");
+    await expect(advanced).toContainText("MERRA-2 reanalysis");
+    expect(await advanced.innerText()).not.toContain("\u2014");
 
     // The HUD paid nothing for it: the dropdown is out of flow, so the panel
     // that sits over the globe is exactly where it was. This is the assertion
@@ -101,24 +107,29 @@ test.describe("phone", () => {
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("the desktop dropdown does not repeat the legend caption", async ({
+  test("the desktop menu uses the same subtitle, and About keeps the method", async ({
     page,
   }) => {
     await page.goto("/");
     await awaitAppInteractive(page);
-    // Above 540px the caption is one click away under "About this layer", and
-    // the dropdown stays a compact list rather than carrying a second copy.
-    // The caption must be reachable, not merely present in the DOM.
     await expect(page.locator(".legend__caption")).toBeHidden();
     await page.locator("#hud-info").click();
     await expect(page.locator("#hud-info")).toHaveAttribute(
       "aria-expanded",
       "true"
     );
-    await expect(page.locator(".legend__caption")).toBeVisible();
+    const caption = page.locator(".legend__caption");
+    await expect(caption).toBeVisible();
+    await expect(caption).toContainText(
+      "Clear-sky max-value composite, not a monthly mean"
+    );
+    expect(await caption.innerText()).not.toContain("\u2014");
     await page.locator(".layer-selector__trigger").click();
-    await expect(
-      page.locator(".layer-selector__option-desc").first()
-    ).toBeHidden();
+    const desc = page.locator(".layer-selector__option-desc").first();
+    await expect(desc).toBeVisible();
+    await expect(desc).toHaveText("Where plants are thriving");
+    await expect(page.locator(".view-card__blurb").first()).toHaveText(
+      "Where plants are thriving"
+    );
   });
 });

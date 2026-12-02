@@ -1,4 +1,5 @@
 import { doiResolverUrl } from "../lib/doiLink";
+import { layerMethodNote } from "../lib/plainLanguage";
 import { LAYERS, type LayerId } from "../lib/timeline";
 import {
   LEGENDS,
@@ -163,7 +164,7 @@ export class Legend {
       swatchCss(spec)
     );
     this.measures.textContent = spec.measures;
-    this.caption.textContent = LAYERS[id].description;
+    this.caption.textContent = layerMethodNote(LAYERS[id].description);
     const reading = spec.kind === "classes" ? "" : (spec.reading ?? "");
     this.reading.textContent = reading;
     this.reading.hidden = reading.length === 0;
