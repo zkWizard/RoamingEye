@@ -6,7 +6,7 @@ was rebased onto the facade shader: day is a June afternoon, night is 10:30 pm
 in New York, when the warm windows turn on. That is the same Midtown camera as
 the facade frames.
 
-Shots are CSS pixels, 1440 by 900 and 390 by 844.
+Shots are CSS pixels, 1440 by 900 and 390 by 844, except the prime frame below.
 
 | View                         | Before                         | After                               |
 | ---------------------------- | ------------------------------ | ----------------------------------- |
@@ -16,6 +16,12 @@ Shots are CSS pixels, 1440 by 900 and 390 by 844.
 | Manhattan 3D, phone, day     | `before-phone-manhattan.png`   | `after-phone-manhattan-day.png`     |
 | Manhattan 3D, desktop, night | `before-desktop-manhattan.png` | `after-desktop-manhattan-night.png` |
 | Manhattan 3D, phone, night   | `before-phone-manhattan.png`   | `after-phone-manhattan-night.png`   |
+
+`after-phone-prime.png` is the default view on a 3x phone (390 by 844 CSS
+pixels, the file is 1170 by 2532), taken 300 ms after the 512 by 256 image
+appears and before the sharp composite replaces it. The globe draws that
+canvas at 2x, which is its pixel cap, so the small image is soft on a 3x
+screen. The loading curtain has already hidden.
 
 ## How the numbers were taken
 
