@@ -6568,6 +6568,15 @@ a:focus-visible {
     width: auto;
   }
 
+  /* The suggestions list drops over N and 3D. An open field and the tilt
+     column both sit at z-index 5, and the column comes later in the DOM,
+     so a tap on the lower right of a row hit the compass. Lift the open
+     field above the column. Closed, the field returns to 4 and the
+     buttons stay where they were. */
+  #app.mobile-compact-ui .search.is-open {
+    z-index: 6;
+  }
+
   #app.mobile-compact-ui .actions {
     left: auto;
     width: auto;
