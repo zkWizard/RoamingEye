@@ -86,10 +86,14 @@ into `public/data/` by `scripts/prepare-data.mjs`:
 
 - `ne_110m_admin_0_countries` → national borders and coastlines drawn on top of science layers, the large country names on those layers, and the hover country lookup. The five ocean names on a wide view are a short list in the app, not a separate download.
 - `ne_110m_populated_places_simple` → cities overlay.
-- `ne_10m_admin_1_states_provinces` → hover province/state lookup ("Ontario,
-  Canada"). Lookup-only (never drawn), so the linework is snapped to a 0.05°
-  (~5 km) grid to keep the lazy-loaded file small; within ~5 km of a boundary
-  the hover may name the neighbouring region.
+- `ne_10m_admin_1_states_provinces` → state and province lines drawn on science
+  layers, and the hover province/state lookup ("Ontario, Canada"). The hover
+  file (`admin1.geojson`) is snapped to a 0.05° (~5 km) grid and is
+  lookup-only; within ~5 km of a boundary the hover may name the neighbouring
+  region. The drawn lines (`admin1-lines.json` when a country fills the view,
+  `admin1-detail.json` up close) are simplified from the real boundaries of
+  that theme. They keep only the border shared by two provinces of one
+  country, so a coastline or a national border is not drawn a second time.
 
 ## Geocoding — OpenStreetMap Nominatim
 

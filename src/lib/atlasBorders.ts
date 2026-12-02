@@ -62,6 +62,33 @@ export function stateLineOpacity(distance: number): number {
   return ((start - distance) / (start - full)) * 0.62;
 }
 
+/**
+ * Camera distance where the coarser state lines hand off to the closer set.
+ * At `far` and beyond only the coarse mesh is drawn. At `near` and closer
+ * only the detail mesh is drawn. Between them the two fade through each other.
+ */
+export const STATE_DETAIL_FADE = { far: 1.66, near: 1.5 } as const;
+
+/**
+ * How strongly each state mesh draws. The weights add up to
+ * {@link stateLineOpacity}, and they are never both at that full strength
+ * at the same distance.
+ */
+export function stateMeshOpacity(distance: number): {
+  coarse: number;
+  detail: number;
+} {
+  const strength = stateLineOpacity(distance);
+  const { far, near } = STATE_DETAIL_FADE;
+  let detailShare = 0;
+  if (distance <= near) detailShare = 1;
+  else if (distance < far) detailShare = (far - distance) / (far - near);
+  return {
+    coarse: strength * (1 - detailShare),
+    detail: strength * detailShare,
+  };
+}
+
 /** Large country names. Gone up close, where the lines are enough. */
 export function countryLabelOpacity(distance: number): number {
   if (distance >= 4.8 || distance <= 1.85) return 0;
