@@ -1,3 +1,9 @@
+import {
+  actionNote,
+  parseActionHash,
+  stepMovesCamera,
+  type ActionStep,
+} from "../lib/actionUrl";
 import { geocode, type GeoResult } from "../lib/geocoding";
 import type { GeoGeometry } from "../lib/geojson";
 import type { PlaceComparePick, ThenNowPick } from "../lib/openComparisons";
@@ -7,7 +13,7 @@ import { isLookId } from "../fx/looks";
 import { cityFrameForQuery } from "../lib/search/cityFrames";
 import { loadPlaceCatalog, matchPlaces } from "../lib/search/catalog";
 import { recentSearchProvider } from "../lib/search/recent";
-import type { SearchHit } from "../lib/search/provider";
+import type { SearchAction, SearchHit } from "../lib/search/provider";
 import { searchProviders } from "../lib/search/providers";
 import type { RecentSearch } from "../lib/sessionState";
 import { LAYERS, type LayerId } from "../lib/timeline";
@@ -142,7 +148,15 @@ function applyHit(
   announce?: (message: string) => void
 ): void {
   handlers.onSearch?.();
-  const data = hit.data;
+  void performSearchAction(hit.data, handlers, announce);
+}
+
+/** Run one command the search box already understands. False when it could not. */
+export async function performSearchAction(
+  data: SearchAction,
+  handlers: SearchHandlers,
+  announce?: (message: string) => void
+): Promise<boolean> {
   switch (data.type) {
     case "place":
       handlers.onPlace({
@@ -155,25 +169,27 @@ function applyHit(
         boundingBox: data.boundingBox,
         geometry: data.geometry,
       });
-      return;
+      return true;
     case "layer":
-      if (isLayerId(data.layerId)) handlers.onLayer(data.layerId);
-      return;
+      if (!isLayerId(data.layerId)) return false;
+      handlers.onLayer(data.layerId);
+      return true;
     case "month":
       handlers.onMonth(data.year, data.month);
-      return;
+      return true;
     case "story":
       handlers.onStory(data.storyId);
-      return;
+      return true;
     case "hotspot":
       handlers.onHotspot(data);
-      return;
+      return true;
     case "event":
       handlers.onEvent(data.eventId);
-      return;
+      return true;
     case "satellite":
-      handlers.onSatellite?.(data.noradId, data.name);
-      return;
+      if (!handlers.onSatellite) return false;
+      handlers.onSatellite(data.noradId, data.name);
+      return true;
     case "then-now":
       handlers.onThenNow({
         place: data.place,
@@ -183,7 +199,7 @@ function applyHit(
         laterYear: data.laterYear,
         laterMonth: data.laterMonth,
       });
-      return;
+      return true;
     case "place-compare":
       handlers.onPlaceCompare({
         placeA: data.placeA,
@@ -194,28 +210,78 @@ function applyHit(
         defaultMonth: data.defaultMonth,
         query: data.query,
       });
-      return;
+      return true;
     case "look":
-      if (isLookId(data.lookId)) handlers.onLook?.(data.lookId);
-      return;
+      if (!isLookId(data.lookId)) return false;
+      handlers.onLook?.(data.lookId);
+      return true;
     case "overlay":
       handlers.onOverlay?.(data.overlayId);
-      if (data.flyQuery) void runFlyQuery(data.flyQuery, false, handlers);
-      return;
+      if (!data.flyQuery) return true;
+      return runFlyQuery(data.flyQuery, false, handlers);
     case "tilt":
       handlers.onTilt?.();
-      return;
+      return true;
     case "fly-query":
-      void runFlyQuery(data.query, data.tilt3d === true, handlers);
-      return;
+      return runFlyQuery(data.query, data.tilt3d === true, handlers);
     case "orbit":
       if (!data.query) {
         handlers.onOrbit?.();
-        return;
+        return true;
       }
-      void runOrbitQuery(data.query, handlers, announce ?? (() => undefined));
-      return;
+      return runOrbitQuery(data.query, handlers, announce);
   }
+}
+
+export interface ActionUrlHost {
+  tiltTo(degrees: number): void;
+  /** Resolves when the camera has landed, or immediately when it is still. */
+  whenFlightDone(): Promise<void>;
+  toast(message: string): void;
+}
+
+/**
+ * Run a `#do=` list after load, through the same handlers as the command bar.
+ * A share link with no `do` field does nothing. One toast covers every skip.
+ */
+export async function runHashActions(
+  hash: string,
+  handlers: SearchHandlers,
+  host: ActionUrlHost
+): Promise<void> {
+  const steps = parseActionHash(hash);
+  if (!steps || steps.length === 0) return;
+  const skipped: string[] = [];
+  for (const step of steps) {
+    const message = await runOneStep(step, handlers, host);
+    if (message) skipped.push(message);
+  }
+  const note = actionNote(skipped);
+  if (note) host.toast(note);
+}
+
+async function runOneStep(
+  step: ActionStep,
+  handlers: SearchHandlers,
+  host: ActionUrlHost
+): Promise<string | null> {
+  if (!step.ok) return step.message;
+  if (step.verb === "tilt") {
+    host.tiltTo(step.degrees);
+    return null;
+  }
+  if (step.verb === "time") {
+    handlers.onMonth(step.year, step.month);
+    return null;
+  }
+  const ok = await performSearchAction(step.action, handlers);
+  if (!ok) {
+    return step.verb === "fly" || step.verb === "orbit"
+      ? "Couldn't find that place."
+      : "Couldn't do that step.";
+  }
+  if (stepMovesCamera(step)) await host.whenFlightDone();
+  return null;
 }
 
 function isLayerId(id: string): id is LayerId {
@@ -271,38 +337,42 @@ async function runFlyQuery(
   query: string,
   tilt3d: boolean,
   handlers: SearchHandlers
-): Promise<void> {
+): Promise<boolean> {
   const frame = cityFrameForQuery(query);
   if (frame) {
     if (tilt3d) handlers.onTilt3d?.();
     handlers.onPlace(placeFromFrame(frame));
-    return;
+    return true;
   }
   const found = await lookupPlace(query);
-  if (!found) return;
+  if (!found) return false;
   if (tilt3d) handlers.onTilt3d?.();
-  if (found.kind === "hit") applyHit(found.hit, handlers);
-  else handlers.onPlace(found.place);
+  if (found.kind === "hit")
+    return performSearchAction(found.hit.data, handlers);
+  handlers.onPlace(found.place);
+  return true;
 }
 
 async function runOrbitQuery(
   query: string,
   handlers: SearchHandlers,
-  announce: (message: string) => void
-): Promise<void> {
+  announce?: (message: string) => void
+): Promise<boolean> {
   const frame = cityFrameForQuery(query);
   if (frame) {
     handlers.onArmOrbit?.();
     handlers.onPlace(placeFromFrame(frame));
-    return;
+    return true;
   }
   const found = await lookupPlace(query);
   if (!found) {
-    announce(`Couldn't find ${query}.`);
-    return;
+    announce?.(`Couldn't find ${query}.`);
+    return false;
   }
-  if (found.kind === "hit" && found.hit.data.type !== "place") return;
+  if (found.kind === "hit" && found.hit.data.type !== "place") return false;
   handlers.onArmOrbit?.();
-  if (found.kind === "hit") applyHit(found.hit, handlers);
-  else handlers.onPlace(found.place);
+  if (found.kind === "hit")
+    return performSearchAction(found.hit.data, handlers);
+  handlers.onPlace(found.place);
+  return true;
 }

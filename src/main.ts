@@ -64,6 +64,7 @@ import {
 import { nextPixelRatio } from "./lib/perf";
 import type { ProbeSampler } from "./probe/ProbeSampler";
 import type { ProbePanel } from "./ui/ProbePanel";
+import type { SearchHandlers } from "./ui/mountSearch";
 import { dismissPlaceCompare, frameComparePins } from "./ui/placeCompareBridge";
 import { CompareController } from "./scene/CompareController";
 import { CompareControls } from "./ui/CompareControls";
@@ -500,6 +501,10 @@ if (tooltipEl) {
 // per-layer (the hash layer is resolved first) and the slider rebuilds on
 // layer switch.
 const initialView = decodeViewState(window.location.hash);
+// Captured before any later hash rewrite. A share link has no `do` field.
+const actionHash = window.location.hash.includes("do=")
+  ? window.location.hash
+  : "";
 let currentLook: LookId = initialView.look ?? "natural";
 let presentLook: ((draw: (gl: WebGLRenderer) => void) => void) | null = null;
 if (currentLook !== "natural") setFootage(true);
@@ -544,6 +549,10 @@ const afterFirstLoad: Array<() => void> = [];
 let imageryReady = true;
 let playing = false;
 let timeSlider: TimeSlider | undefined;
+/** Today's Earth is on, so the month slider names that day instead. */
+let todayEarthOn = false;
+let todayEarthDay = "";
+let todayEarthHeard = false;
 // The stories card (StoryCard.ts), built near the end of this module. Declared
 // here because a layer switch the reader makes ends story mode.
 let storyCard: StoryCard | undefined;
@@ -717,6 +726,7 @@ function buildTimeline(): void {
       .querySelector(".timeline__track")
       ?.setAttribute("aria-describedby", "time-hint");
   }
+  if (todayEarthOn) syncTodayTimeline();
 }
 buildTimeline();
 
@@ -970,6 +980,12 @@ void refreshDataLatest().then((grew) => {
 // --- Provenance & export ------------------------------------------------------
 function updateProvenance(): void {
   if (!provenanceEl) return;
+  if (todayEarthOn) {
+    provenanceEl.textContent = todayEarthDay
+      ? `NASA GIBS true colour · ${todayEarthDay}`
+      : "NASA GIBS true colour";
+    return;
+  }
   const layer = LAYERS[currentLayer];
   provenanceEl.textContent = `${layer.wmsLayer} · ${provenanceMonths(
     layer,
@@ -1269,6 +1285,23 @@ function applyView(
   }
 }
 
+/** Name the day on the timeline while Today's Earth is on, and put the month slider back when it is off. */
+function syncTodayTimeline(): void {
+  controlsEl?.classList.toggle("is-today-earth", todayEarthOn);
+  if (!todayEarthOn) {
+    layerSelector?.setStandIn(null);
+    timeSlider?.setHeld(false);
+    setStatus("");
+    updateProvenance();
+    return;
+  }
+  layerSelector?.setStandIn("Today's Earth");
+  const date = todayEarthHeard ? todayEarthDay || "No photo" : "Loading";
+  timeSlider?.setHeld(true, date);
+  setStatus("");
+  updateProvenance();
+}
+
 function onOverlayToggle(overlay: MapOverlay, on: boolean): void {
   // Ephemeral overlays (geolocation) are never persisted — a returning
   // visitor shouldn't be silently re-prompted for their location.
@@ -1276,6 +1309,10 @@ function onOverlayToggle(overlay: MapOverlay, on: boolean): void {
     if (on) overlayState.add(overlay.id);
     else overlayState.delete(overlay.id);
     saveSession();
+  }
+  if (overlay.id === "today-earth") {
+    todayEarthOn = overlayState.has("today-earth");
+    syncTodayTimeline();
   }
   legend?.setOverlayKey(overlay.id, on);
 
@@ -1319,6 +1356,10 @@ function onOverlayToggle(overlay: MapOverlay, on: boolean): void {
 
 function restoreOverlay(overlay: MapOverlay): void {
   if (!overlayState.has(overlay.id)) return;
+  if (overlay.id === "today-earth") {
+    todayEarthOn = true;
+    syncTodayTimeline();
+  }
   legend?.setOverlayKey(overlay.id, true);
   void toggleOverlay(overlay, true).then((ok) => {
     if (ok) return;
@@ -1356,6 +1397,13 @@ if (toolbarEl) {
   );
   toolbar.setActiveLayer(currentLayer);
 }
+document.addEventListener("roamingeye-today-earth", (event) => {
+  const detail = (event as CustomEvent<{ day?: string }>).detail;
+  todayEarthHeard = true;
+  todayEarthDay = detail?.day ?? "";
+  if (todayEarthOn) syncTodayTimeline();
+});
+
 for (const overlay of overlays) restoreOverlay(overlay);
 
 // --- Controls (rotate + zoom) -----------------------------------------------
@@ -1912,8 +1960,32 @@ function endFlight(): void {
   if (!flyer.isFlying) return;
   if (poseIsTilted()) restoreNadirCamera();
   flyer.cancel();
+  settleFlight();
   if (regionDrawer?.active) controls.enabled = false;
   else if (poseIsTilted()) enforceCameraLimits();
+}
+
+const flightSettled: Array<() => void> = [];
+
+function settleFlight(): void {
+  const waiters = flightSettled.splice(0);
+  for (const waiter of waiters) waiter();
+}
+
+/** Resolves when the current flight lands, or immediately if the camera is still. */
+function whenFlightDone(): Promise<void> {
+  if (!flyer.isFlying) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(finish, 4000);
+    flightSettled.push(finish);
+  });
 }
 
 /** Set when a command should circle the place its flight is heading for. */
@@ -1951,7 +2023,10 @@ function flyToView(
       pitch: gazePitch,
       heading: gazeHeading,
     },
-    chainOrbit ? () => beginOrbit() : undefined
+    () => {
+      if (chainOrbit) beginOrbit();
+      settleFlight();
+    }
   );
   if (!flyer.isFlying) {
     const landed = flyer.takeGaze();
@@ -2284,201 +2359,206 @@ let presentEvent = (event: EarthEvent): void => {
 
 if (searchEl) {
   void import("./ui/mountSearch").then(
-    ({ mountSearch }) => {
+    ({ mountSearch, runHashActions }) => {
+      const handlers: SearchHandlers = {
+        onPlace: (result) => {
+          dismissPlaceCompare();
+          adoptSearchResult(result, true);
+          // A search flies to the place. It does not chart the record:
+          // that sample is hundreds of months and pauses the basemap for
+          // as long as it runs, so the arrival was a coarse tile on a
+          // black sky. The chart stays a click, a drawn box, or Enter.
+          closeProbe?.();
+          // Framing stays out of the first-paint chunk.
+          void import("./lib/placeFrame").then(
+            ({ flyToDistance, longitudesInGeometry, placePickMonthIndex }) => {
+              const monthIndex = placePickMonthIndex(
+                months.length,
+                LAYERS[currentLayer].static === true
+              );
+              if (monthIndex !== null) timeSlider?.seek(monthIndex);
+              flyToView(
+                result.lat,
+                result.lon,
+                flyToDistance(
+                  result.boundingBox,
+                  longitudesInGeometry(result.geometry)
+                )
+              );
+              highlight.show({
+                lat: result.lat,
+                lon: result.lon,
+                geometry: result.geometry,
+              });
+              // A search result can be a postcode, city, state, or country.
+              // Nominatim returns its polygon when one is mapped, and
+              // LocationHighlight traces that geometry. A local hit has no
+              // outline: the highlight is a pin, and the place panel stays shut
+              // because it needs an area. Do not drape the old fixed study patch.
+              studyRegion.hide();
+              studyChip?.hide();
+              runPlaceInsights(result);
+              rememberNearPlace(
+                `place:${result.lat.toFixed(3)}:${result.lon.toFixed(3)}`,
+                result.name,
+                result.lat,
+                result.lon,
+                false
+              );
+            }
+          );
+        },
+        onLayer: (id) => switchLayer(id),
+        onMonth: (year, month) => {
+          timeSlider?.seek(nearestMonthIndex(months, { year, month }));
+        },
+        onStory: (storyId) => {
+          dismissPlaceCompare();
+          openStory(storyId);
+        },
+        onHotspot: (hotspot) => {
+          dismissPlaceCompare();
+          if (
+            Object.hasOwn(LAYERS, hotspot.layerId) &&
+            hotspot.layerId !== currentLayer
+          ) {
+            switchLayer(hotspot.layerId as LayerId);
+          }
+          // Same chunk as a place pick: framing stays out of first paint.
+          void import("./lib/placeFrame").then(
+            ({ placePickMonthIndex, flyToDistance }) => {
+              const monthIndex = placePickMonthIndex(
+                months.length,
+                LAYERS[currentLayer].static === true
+              );
+              if (monthIndex !== null) timeSlider?.seek(monthIndex);
+              const pad = 0.4;
+              flyToView(
+                hotspot.lat,
+                hotspot.lon,
+                flyToDistance([
+                  hotspot.lat - pad,
+                  hotspot.lat + pad,
+                  hotspot.lon - pad,
+                  hotspot.lon + pad,
+                ])
+              );
+            }
+          );
+          highlight.show({
+            lat: hotspot.lat,
+            lon: hotspot.lon,
+            geometry: null,
+          });
+          studyRegion.hide();
+          studyChip?.hide();
+          // No outline, so the place panel closes rather than sampling a point.
+          rememberNearPlace(
+            `hotspot:${hotspot.lat.toFixed(3)}:${hotspot.lon.toFixed(3)}`,
+            hotspot.name,
+            hotspot.lat,
+            hotspot.lon,
+            false
+          );
+          void placeInsightsModule?.then(
+            (m) =>
+              m.runPlaceInsights(
+                {
+                  name: hotspot.name,
+                  displayName: hotspot.name,
+                  lat: hotspot.lat,
+                  lon: hotspot.lon,
+                  type: "",
+                  category: "",
+                  boundingBox: null,
+                  geometry: null,
+                },
+                {
+                  activeLayer: currentLayer,
+                  onSelectLayer: (id) => {
+                    if (id !== currentLayer) switchLayer(id);
+                  },
+                }
+              ),
+            () => undefined
+          );
+        },
+        onRemember: (hit) => rememberSearch(hit),
+        recent: () => recentSearches,
+        previewChange: (geometry, lat, lon, signal) => {
+          // Same promise as the place panel. A rejected fetch stays held,
+          // so highlighting another area does not request the chunk again.
+          placeInsightsModule ??= import("./place/placeInsightsController");
+          return placeInsightsModule.then(
+            (m) => {
+              if (signal.aborted) return null;
+              return m.previewPlaceChange(geometry, lat, lon, signal);
+            },
+            () => null
+          );
+        },
+        onSatellite: (noradId) => {
+          void ensureLiveSatellites().then((api) => api.followNorad(noradId));
+        },
+        onEvent: (eventId) => {
+          void import("./lib/eventSearch").then(({ eventFromId }) => {
+            const event = eventFromId(eventId);
+            if (event) presentEvent(event);
+          });
+        },
+        onThenNow: (pick) => {
+          void import("./lib/openComparisons").then(
+            ({ openThenNow }) => {
+              void openThenNow(pick, comparisonHost());
+            },
+            (err) => console.warn("RoamingEye: comparison failed to load", err)
+          );
+        },
+        onPlaceCompare: (pick) => {
+          void import("./lib/openComparisons").then(
+            ({ openPlaceCompare }) => {
+              void openPlaceCompare(pick, comparisonHost());
+            },
+            (err) => console.warn("RoamingEye: comparison failed to load", err)
+          );
+        },
+        layer: () => currentLayer,
+        onSearch: () => record("search"),
+        onLook: (id) => {
+          installLooks();
+          void looksReady?.then(() => applyLook?.(id));
+        },
+        onOverlay: (id) => {
+          toolbar?.press(id, true);
+        },
+        onTilt: () => {
+          gazePitch = gazePitch >= 5 ? 0 : PITCH_3D_DEG;
+          commitTilt();
+        },
+        onTilt3d: () => {
+          if (gazePitch >= 5) return;
+          gazePitch = PITCH_3D_DEG;
+          commitTilt();
+        },
+        onOrbit: () => toggleOrbit(),
+        onArmOrbit: () => armOrbitAfterFlight(),
+      };
       const mounted = mountSearch(
         searchEl,
         (message) => announcer.announce(message),
-        {
-          onPlace: (result) => {
-            dismissPlaceCompare();
-            adoptSearchResult(result, true);
-            // A search flies to the place. It does not chart the record:
-            // that sample is hundreds of months and pauses the basemap for
-            // as long as it runs, so the arrival was a coarse tile on a
-            // black sky. The chart stays a click, a drawn box, or Enter.
-            closeProbe?.();
-            // Framing stays out of the first-paint chunk.
-            void import("./lib/placeFrame").then(
-              ({
-                flyToDistance,
-                longitudesInGeometry,
-                placePickMonthIndex,
-              }) => {
-                const monthIndex = placePickMonthIndex(
-                  months.length,
-                  LAYERS[currentLayer].static === true
-                );
-                if (monthIndex !== null) timeSlider?.seek(monthIndex);
-                flyToView(
-                  result.lat,
-                  result.lon,
-                  flyToDistance(
-                    result.boundingBox,
-                    longitudesInGeometry(result.geometry)
-                  )
-                );
-                highlight.show({
-                  lat: result.lat,
-                  lon: result.lon,
-                  geometry: result.geometry,
-                });
-                // A search result can be a postcode, city, state, or country.
-                // Nominatim returns its polygon when one is mapped, and
-                // LocationHighlight traces that geometry. A local hit has no
-                // outline: the highlight is a pin, and the place panel stays shut
-                // because it needs an area. Do not drape the old fixed study patch.
-                studyRegion.hide();
-                studyChip?.hide();
-                runPlaceInsights(result);
-                rememberNearPlace(
-                  `place:${result.lat.toFixed(3)}:${result.lon.toFixed(3)}`,
-                  result.name,
-                  result.lat,
-                  result.lon,
-                  false
-                );
-              }
-            );
-          },
-          onLayer: (id) => switchLayer(id),
-          onMonth: (year, month) => {
-            timeSlider?.seek(nearestMonthIndex(months, { year, month }));
-          },
-          onStory: (storyId) => {
-            dismissPlaceCompare();
-            openStory(storyId);
-          },
-          onHotspot: (hotspot) => {
-            dismissPlaceCompare();
-            if (
-              Object.hasOwn(LAYERS, hotspot.layerId) &&
-              hotspot.layerId !== currentLayer
-            ) {
-              switchLayer(hotspot.layerId as LayerId);
-            }
-            // Same chunk as a place pick: framing stays out of first paint.
-            void import("./lib/placeFrame").then(
-              ({ placePickMonthIndex, flyToDistance }) => {
-                const monthIndex = placePickMonthIndex(
-                  months.length,
-                  LAYERS[currentLayer].static === true
-                );
-                if (monthIndex !== null) timeSlider?.seek(monthIndex);
-                const pad = 0.4;
-                flyToView(
-                  hotspot.lat,
-                  hotspot.lon,
-                  flyToDistance([
-                    hotspot.lat - pad,
-                    hotspot.lat + pad,
-                    hotspot.lon - pad,
-                    hotspot.lon + pad,
-                  ])
-                );
-              }
-            );
-            highlight.show({
-              lat: hotspot.lat,
-              lon: hotspot.lon,
-              geometry: null,
-            });
-            studyRegion.hide();
-            studyChip?.hide();
-            // No outline, so the place panel closes rather than sampling a point.
-            rememberNearPlace(
-              `hotspot:${hotspot.lat.toFixed(3)}:${hotspot.lon.toFixed(3)}`,
-              hotspot.name,
-              hotspot.lat,
-              hotspot.lon,
-              false
-            );
-            void placeInsightsModule?.then(
-              (m) =>
-                m.runPlaceInsights(
-                  {
-                    name: hotspot.name,
-                    displayName: hotspot.name,
-                    lat: hotspot.lat,
-                    lon: hotspot.lon,
-                    type: "",
-                    category: "",
-                    boundingBox: null,
-                    geometry: null,
-                  },
-                  {
-                    activeLayer: currentLayer,
-                    onSelectLayer: (id) => {
-                      if (id !== currentLayer) switchLayer(id);
-                    },
-                  }
-                ),
-              () => undefined
-            );
-          },
-          onRemember: (hit) => rememberSearch(hit),
-          recent: () => recentSearches,
-          previewChange: (geometry, lat, lon, signal) => {
-            // Same promise as the place panel. A rejected fetch stays held,
-            // so highlighting another area does not request the chunk again.
-            placeInsightsModule ??= import("./place/placeInsightsController");
-            return placeInsightsModule.then(
-              (m) => {
-                if (signal.aborted) return null;
-                return m.previewPlaceChange(geometry, lat, lon, signal);
-              },
-              () => null
-            );
-          },
-          onSatellite: (noradId) => {
-            void ensureLiveSatellites().then((api) => api.followNorad(noradId));
-          },
-          onEvent: (eventId) => {
-            void import("./lib/eventSearch").then(({ eventFromId }) => {
-              const event = eventFromId(eventId);
-              if (event) presentEvent(event);
-            });
-          },
-          onThenNow: (pick) => {
-            void import("./lib/openComparisons").then(
-              ({ openThenNow }) => {
-                void openThenNow(pick, comparisonHost());
-              },
-              (err) =>
-                console.warn("RoamingEye: comparison failed to load", err)
-            );
-          },
-          onPlaceCompare: (pick) => {
-            void import("./lib/openComparisons").then(
-              ({ openPlaceCompare }) => {
-                void openPlaceCompare(pick, comparisonHost());
-              },
-              (err) =>
-                console.warn("RoamingEye: comparison failed to load", err)
-            );
-          },
-          layer: () => currentLayer,
-          onSearch: () => record("search"),
-          onLook: (id) => {
-            installLooks();
-            void looksReady?.then(() => applyLook?.(id));
-          },
-          onOverlay: (id) => {
-            toolbar?.press(id, true);
-          },
-          onTilt: () => {
-            gazePitch = gazePitch >= 5 ? 0 : PITCH_3D_DEG;
-            commitTilt();
-          },
-          onTilt3d: () => {
-            if (gazePitch >= 5) return;
-            gazePitch = PITCH_3D_DEG;
-            commitTilt();
-          },
-          onOrbit: () => toggleOrbit(),
-          onArmOrbit: () => armOrbitAfterFlight(),
-        }
+        handlers
       );
       focusSearch = () => mounted.focus();
+      if (actionHash) {
+        void runHashActions(actionHash, handlers, {
+          tiltTo: (degrees) => {
+            gazePitch = clampPitch(degrees);
+            commitTilt();
+          },
+          whenFlightDone: () => whenFlightDone(),
+          toast: (message) => errorToast.show(message),
+        });
+      }
     },
     (err) => console.warn("RoamingEye: search failed to load", err)
   );
@@ -4992,6 +5072,16 @@ window.visualViewport?.addEventListener("resize", onViewportChange);
  */
 function setStatus(text: string): void {
   if (!statusEl) return;
+  if (!text && todayEarthOn) {
+    const next =
+      todayEarthHeard && !todayEarthDay
+        ? "No recent photo. The usual map is showing."
+        : "One recent day of satellite colour.";
+    if (statusEl.textContent !== next) statusEl.textContent = next;
+    if (statusEl.title !== "") statusEl.title = "";
+    delete statusEl.dataset.currency;
+    return;
+  }
   const note = dataCurrencyNote(
     LAYERS[currentLayer],
     months[months.length - 1],
