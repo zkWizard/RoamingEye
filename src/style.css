@@ -2544,6 +2544,9 @@ a:focus-visible {
 
 .near-here__close {
   border: 0;
+  /* The card corner is 14px. The same radius on Close turns the keyboard
+     ring into a rounded outline instead of a square around the word. */
+  border-radius: 14px;
   background: transparent;
   color: var(--muted);
   font: inherit;
