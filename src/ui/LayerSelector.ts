@@ -46,6 +46,8 @@ export class LayerSelector {
     const list = document.createElement("div");
     list.className = "layer-selector__list";
     list.setAttribute("role", "listbox");
+    list.id = "layer-selector-list";
+    this.trigger.setAttribute("aria-controls", list.id);
     // A role=listbox is an ARIA input and must carry an accessible name
     // (WCAG 4.1.2) — the first violation the axe gate caught.
     list.setAttribute("aria-label", "Data layer");
@@ -167,7 +169,9 @@ export class LayerSelector {
    * Pass null to put the chosen layer's name back.
    */
   setStandIn(label: string | null): void {
-    this.current.textContent = label ?? plainLayerName(this.selected);
+    const visible = label ?? plainLayerName(this.selected);
+    this.current.textContent = visible;
+    this.syncName(visible);
     if (label) this.trigger.title = label;
     else this.trigger.removeAttribute("title");
   }
@@ -175,11 +179,22 @@ export class LayerSelector {
   /** Show a layer as chosen without firing onChange (the app switched it). */
   select(id: LayerId): void {
     this.selected = id;
-    this.current.textContent = plainLayerName(id);
+    const visible = plainLayerName(this.selected);
+    this.current.textContent = visible;
+    this.syncName(visible);
     for (const [optionId, button] of this.options) {
       button.setAttribute("aria-selected", String(optionId === id));
     }
     this.container.dataset.category = LAYERS[id].category;
+  }
+
+  /**
+   * The spoken name leads with what the button is, then the words on it.
+   * The visible label stays the plain name, and the name has to contain
+   * those words (WCAG 2.5.3), including a temporary stand-in.
+   */
+  private syncName(visible: string): void {
+    this.trigger.setAttribute("aria-label", `Data layer: ${visible}`);
   }
 
   /** Scientific names and dataset ids, folded away from the choice itself. */
