@@ -384,6 +384,12 @@ export class Toolbar {
     this.setSheetOpen(true);
   }
 
+  /** Drop the map sheet so a readout can use the globe. */
+  closeSheet(): void {
+    if (!this.sheetOpen) return;
+    this.setSheetOpen(false);
+  }
+
   /** Re-measure chrome when `mobile-compact-ui` or viewport changes. */
   syncChrome(): void {
     this.applySheetMode();
