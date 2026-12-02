@@ -4740,6 +4740,61 @@ a:focus-visible {
   }
 }
 
+/* A searched place on a desktop opens the place card, the layer picker, and
+   Near here together. The card used to end 9rem from the bottom. The compass
+   row sits 7.5rem up and is 2.75rem tall, so the card covered N, 3D, and
+   Orbit here whenever the readings filled it (20px at 1440x900 and 1280x720).
+   Near here was 16rem tall and only 6.25rem off the bottom, while the picker
+   stops 16rem short of the window, so the list covered the lower layer cards
+   (100px) and, at 1280px wide, the right end of the timeline. Phones and short
+   landscape windows keep their own sheet rules and are not part of this query.
+
+   11.5rem clears the compass row with a 1.25rem gap. On the right, the two
+   panels share the band between the action pill and a 10.5rem dock clearance
+   (the timeline's top is 8rem up at 1440 and 9rem up at 1280, where the
+   credits wrap). Near here takes about half of that band, capped at 20rem,
+   unless that would leave the picker shorter than one row of cards. Each
+   panel already scrolls inside itself. */
+@media (min-width: 541px) and (min-height: 640px) {
+  .place-insights {
+    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 11.5rem);
+  }
+
+  body:has(.near-here--with-insights:not([hidden])) {
+    --side-top: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.5rem);
+    --dock-clear: 10.5rem;
+    --stack-gap: 0.75rem;
+    --stack-room: calc(
+      100vh - var(--side-top) - var(--dock-clear) - var(--stack-gap)
+    );
+    /* 55% of the band, and never so much that the picker loses the heading
+       plus one full row of cards (15rem). Near here stays at least 9rem so
+       its own heading and the first place remain on screen. */
+    --near-pref: clamp(9rem, calc(var(--stack-room) * 0.55), 20rem);
+    --near-slot: min(var(--near-pref), max(9rem, var(--stack-room) - 15rem));
+  }
+
+  .near-here--with-insights {
+    right: 0.75rem;
+    bottom: var(--dock-clear, 10.5rem);
+    width: min(21rem, calc(100vw - 1.5rem));
+    max-height: var(--near-slot, 16rem);
+  }
+
+  body:has(.near-here--with-insights:not([hidden])) .toolbar {
+    max-height: calc(var(--stack-room) - var(--near-slot));
+  }
+}
+
+/* The picker narrows between 541px and 700px so it leaves the centre of the
+   globe free. Near here has to use that same width or it sticks out past the
+   picker toward the timeline. */
+@media (min-width: 541px) and (max-width: 700px) and (min-height: 640px) {
+  .near-here--with-insights {
+    width: min(16rem, calc(50vw - 2.75rem));
+  }
+}
+
 /* --- Error toast (uncaught failures, bottom-center) --------------------------- */
 /* The live-region root is always rendered so screen readers can observe the
    message arriving; it carries only placement and paints nothing while empty.
