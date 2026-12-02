@@ -4,7 +4,9 @@ import { buildColormapLut, hexToRgb, invertColormap } from "./probe";
 import { LEGENDS } from "./legend";
 import {
   displayRgb,
+  NIGHT_CITY_CORE_LO,
   NIGHT_CITY_DAY_CUTOFF,
+  NIGHT_CITY_GAIN,
   NIGHT_FLOOR,
   SCIENCE_NIGHT_FLOOR,
   TERMINATOR_HI,
@@ -179,6 +181,12 @@ describe("realLightGlsl", () => {
     expect(source).toContain(String(SCIENCE_NIGHT_FLOOR));
     expect(source).toContain("reNightCityLights");
     expect(source).toContain(String(NIGHT_CITY_DAY_CUTOFF));
+    expect(source).toContain(String(NIGHT_CITY_CORE_LO));
+    expect(source).toContain(NIGHT_CITY_GAIN.toFixed(2));
+    // A non-zero gain paints city lights over the data. Tilted close shots
+    // turned those into white disks, so the contribution stays off.
+    expect(NIGHT_CITY_GAIN).toBe(0);
+    expect(NIGHT_CITY_CORE_LO).toBeGreaterThan(0.4);
   });
 
   it("still matches the overlay blend published by 3d-tiles-renderer", () => {

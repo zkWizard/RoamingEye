@@ -5,7 +5,7 @@ import {
   SRGBColorSpace,
   Texture,
 } from "three";
-import { isAbortError } from "../lib/net";
+import { isAbortError, isBenignGlobeError } from "../lib/net";
 import { loadAbortableTexture } from "../lib/textures";
 
 // The globe layer is drawn over satellite imagery: no-data must be see-through.
@@ -75,6 +75,8 @@ export class GlobeTextureManager {
   private lastShown:
     { layer: LayerConfig; ym: YearMonth; key: string } | undefined;
   private sharpAbort: AbortController | undefined;
+  /** Preview fetch used while a time-lapse is playing and nothing is cached. */
+  private heldAbort: AbortController | undefined;
   private prefetchSeq = 0;
   private prefetchAbort: AbortController | undefined;
 
@@ -105,6 +107,7 @@ export class GlobeTextureManager {
     if (key === this.currentKey) return;
     this.currentKey = key;
     this.lastShown = { layer, ym, key };
+    this.heldAbort?.abort();
 
     const sharp = this.sharpCache.get(key);
     if (sharp) {
@@ -126,9 +129,15 @@ export class GlobeTextureManager {
       // Playing, each month is on screen for a fraction of a second; a
       // full-resolution load per frame would be abandoned by the next one.
       if (this.refinementHeld) return;
+    } else if (this.refinementHeld) {
+      // Playback is waiting on this month. A full-resolution image with no
+      // retries is what used to time out and leave the Retry chip up after
+      // the time-lapse had already moved on. A preview is enough until the
+      // playhead rests.
+      this.onLoadingChange?.(true);
+      this.loadHeldPreview(layer, ym, key);
+      return;
     } else {
-      // No preview to show, so the full load is how this month arrives at
-      // all — held or not, or a playback waiting on it would wait forever.
       this.onLoadingChange?.(true); // nothing cached yet for this month
     }
 
@@ -219,6 +228,7 @@ export class GlobeTextureManager {
   dispose(): void {
     this.cancelSharp();
     this.sharpAbort?.abort();
+    this.heldAbort?.abort();
     this.prefetchSeq++; // stop any in-flight prefetch pumps
     this.prefetchAbort?.abort();
     for (const texture of this.previewCache.values()) texture.dispose();
@@ -253,10 +263,11 @@ export class GlobeTextureManager {
     // texture the seq guard would only dispose.
     this.sharpAbort?.abort();
     this.sharpAbort = new AbortController();
+    const signal = this.sharpAbort.signal;
     loadAbortableTexture(
       gibsWmsUrl(layer, ym, { ...this.sharp, ...GLOBE_IMAGE }),
       {
-        signal: this.sharpAbort.signal,
+        signal,
         retries: 0,
       }
     )
@@ -274,18 +285,69 @@ export class GlobeTextureManager {
       })
       .catch((err: unknown) => {
         // An abort is a non-event by design: the superseding request owns
-        // the loading state and the user surface.
-        if (isAbortError(err)) return;
+        // the loading state and the user surface. Chrome sometimes rejects
+        // a cancelled fetch as "signal is aborted without reason" rather
+        // than a named AbortError, which used to surface the Retry chip
+        // for a month the story had already left.
+        if (
+          signal.aborted ||
+          isAbortError(err) ||
+          isBenignGlobeError(err) ||
+          seq !== this.sharpSeq ||
+          key !== this.currentKey
+        ) {
+          return;
+        }
+        // A preview is already on the globe. The sharp image is only a
+        // refinement, so its failure must not look like the month failed.
+        if (this.previewCache.has(key)) return;
         // External/network failure is recoverable — warn, don't error, so it
         // doesn't trip the e2e "no console errors" smoke test.
         console.warn(`RoamingEye: failed to load imagery for ${key}`);
-        if (key === this.currentKey) {
-          // Forget the failed key so a retry of the same month reloads
-          // instead of hitting the top-of-show() dedupe.
-          this.currentKey = undefined;
-          this.onLoadingChange?.(false);
-          this.onError?.(key);
+        // Forget the failed key so a retry of the same month reloads
+        // instead of hitting the top-of-show() dedupe.
+        this.currentKey = undefined;
+        this.onLoadingChange?.(false);
+        this.onError?.(key);
+      });
+  }
+
+  /**
+   * Preview-sized fetch for a month playback is waiting on. Retries, unlike
+   * the settled sharp load, because this image is the one the frame shows.
+   */
+  private loadHeldPreview(
+    layer: LayerConfig,
+    ym: YearMonth,
+    key: string
+  ): void {
+    const controller = new AbortController();
+    this.heldAbort = controller;
+    const signal = controller.signal;
+    loadAbortableTexture(
+      gibsWmsUrl(layer, ym, { ...this.preview, ...GLOBE_IMAGE }),
+      { signal }
+    )
+      .then((texture) => {
+        if (signal.aborted || key !== this.currentKey) {
+          texture.dispose();
+          return;
         }
+        this.prep(texture, true);
+        this.touchPreview(key, texture);
+        this.evictPreviews();
+        this.apply(texture);
+        this.onLoadingChange?.(false);
+      })
+      .catch((err: unknown) => {
+        if (signal.aborted || isAbortError(err) || isBenignGlobeError(err)) {
+          return;
+        }
+        console.warn(`RoamingEye: failed to load imagery for ${key}`);
+        if (key !== this.currentKey) return;
+        this.currentKey = undefined;
+        this.onLoadingChange?.(false);
+        this.onError?.(key);
       });
   }
 

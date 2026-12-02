@@ -608,6 +608,9 @@ const textures = new GlobeTextureManager(
     sharp: { width: 2048, height: 1024 }, // loaded for the settled month (final refinement)
     onLoadingChange: (loading) => {
       imageryReady = !loading;
+      // A later month that does arrive clears a chip left by one that did
+      // not. onError runs after this on a real failure and shows it again.
+      if (!loading) retryBtn.hidden = true;
       setStatus(loading && !playing ? "Loading imagery…" : "");
       if (!loading && !firstLoadDone) {
         firstLoadDone = true;
@@ -714,7 +717,11 @@ function buildTimeline(): void {
         // for the month the playback comes to rest on.
         textures.holdRefinement(isPlaying);
         if (!isPlaying) {
-          setStatus(imageryReady ? "" : "Loading imagery…");
+          // A failure still on screen keeps its own sentence. Clearing it
+          // here used to leave the Retry chip beside "Newest data".
+          if (retryBtn.hidden) {
+            setStatus(imageryReady ? "" : "Loading imagery…");
+          }
           if (studyRegion.active) studyRegion.setMonth(months[currentIndex]);
         }
       },

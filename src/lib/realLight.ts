@@ -56,6 +56,26 @@ export const GLINT_COLOR: RgbUnit = { r: 1, g: 0.96, b: 0.88 };
  * premature glow.
  */
 export const NIGHT_CITY_DAY_CUTOFF = 0.22;
+/**
+ * Black Marble cores only. The 2016 composite's dim bloom is already above
+ * ~0.25, and a threshold down there plus a large gain paints whole metros
+ * as white disks. An oblique close view then magnifies each disk.
+ */
+export const NIGHT_CITY_CORE_LO = 0.7;
+export const NIGHT_CITY_CORE_HI = 0.95;
+/**
+ * Science colours do not draw city lights. The Black Marble map is 1024
+ * wide, and a tilted close view stretched each city into a white disk on
+ * top of the data. Night and day shading still runs; this gain stays 0 so
+ * the disks cannot come back by accident.
+ */
+export const NIGHT_CITY_GAIN = 0;
+/**
+ * Screen pixels one texel of the 1024x512 night map may cover before it
+ * fades. Past this, a tilted close shot would stretch a city into a blob.
+ */
+export const NIGHT_CITY_TEXEL_FADE_LO = 2;
+export const NIGHT_CITY_TEXEL_FADE_HI = 5;
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
@@ -153,14 +173,21 @@ const float RE_NIGHT_FLOOR = ${NIGHT_FLOOR};
 const float RE_SCIENCE_FLOOR = ${SCIENCE_NIGHT_FLOOR};
 const float RE_CITY_DAY_CUTOFF = ${NIGHT_CITY_DAY_CUTOFF};
 vec3 reNightCityLights(vec3 worldPos, float hasNight) {
-  if (hasNight < 0.5) return vec3(0.0);
+  if (hasNight < 0.5 || ${NIGHT_CITY_GAIN.toFixed(2)} <= 0.0) return vec3(0.0);
   vec3 p = normalize(worldPos);
   float u = atan(p.z, -p.x) / 6.2831853;
   if (u < 0.0) u += 1.0;
   float v = asin(clamp(p.y, -1.0, 1.0)) / 3.14159265 + 0.5;
   vec3 raw = texture2D(uNightMap, vec2(u, v)).rgb;
-  float city = smoothstep(0.18, 0.55, max(raw.r, max(raw.g, raw.b)));
-  return raw * vec3(1.15, 0.92, 0.62) * city * 5.0;
+  float luma = max(raw.r, max(raw.g, raw.b));
+  float city = smoothstep(${NIGHT_CITY_CORE_LO}, ${NIGHT_CITY_CORE_HI}, luma);
+  // nightLights.ts is a 1024x512 map. fwidth is texels per pixel; invert
+  // it to learn how many pixels one city texel covers. A zero derivative
+  // (a flat triangle) keeps the lights rather than blanking the night side.
+  float span = max(fwidth(u) * 1024.0, fwidth(v) * 512.0);
+  float pixels = span > 0.0 ? 1.0 / span : 1.0;
+  float detail = 1.0 - smoothstep(${NIGHT_CITY_TEXEL_FADE_LO}.0, ${NIGHT_CITY_TEXEL_FADE_HI}.0, pixels);
+  return raw * vec3(1.15, 0.92, 0.62) * city * ${NIGHT_CITY_GAIN.toFixed(2)} * detail;
 }
 vec3 reShade(vec3 albedo, vec3 sunWorld, float glintOn, float emissive, float nightFloor, float coolNight, vec3 nightLights, vec3 nrm, vec3 viewPos) {
   vec3 sunV = normalize((viewMatrix * vec4(sunWorld, 0.0)).xyz);
