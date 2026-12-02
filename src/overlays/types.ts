@@ -44,7 +44,12 @@ export interface MapOverlay {
   update?(
     camera: PerspectiveCamera,
     viewportHeightPx: number,
-    pitchDeg?: number
+    pitchDeg?: number,
+    /**
+     * Photograph the dots should sit on. "terrain" is the close-up ellipsoid.
+     * "sphere" is the orbital science photo. Omitted keeps the previous choice.
+     */
+    anchor?: "sphere" | "terrain"
   ): void;
   /**
    * Pointer pick. `x` and `y` are canvas-local pixels, with the canvas top

@@ -39,8 +39,13 @@ export function lazyMapOverlay(
     ...meta,
     object,
     ensureLoaded,
-    update(camera: PerspectiveCamera, viewportHeightPx: number): void {
-      impl?.update?.(camera, viewportHeightPx);
+    update(
+      camera: PerspectiveCamera,
+      viewportHeightPx: number,
+      pitchDeg?: number,
+      anchor?: "sphere" | "terrain"
+    ): void {
+      impl?.update?.(camera, viewportHeightPx, pitchDeg, anchor);
     },
     pick(x, y, camera, viewportWidth, viewportHeight) {
       if (!object.visible) return null;
