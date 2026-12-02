@@ -5417,6 +5417,7 @@ a:focus-visible {
     z-index: 6;
   }
 
+  #app:has(.stories__card.is-strip) .corner-stack,
   #app:has(.stories__card.is-strip) .tilt-dock {
     bottom: var(--story-strip-clearance, 16rem);
   }
@@ -5810,9 +5811,14 @@ a:focus-visible {
   }
 }
 
-/* Live wind. The readout sits under the map centre. The card stays in the
-   left margin, above the dock on a desktop and above the sheet on a phone.
-   Both exist only while Weather now is on. */
+/* Live wind. The readout sits under the map centre and is allowed to wrap,
+   so a long sentence stays whole. The card lives in the shared legend stack
+   (see .corner-stack), above N, 3D, and Orbit here. Both exist only while
+   Weather now is on. */
+.weather-hud {
+  width: 100%;
+}
+
 .weather-hud[hidden] {
   display: none;
 }
@@ -5824,7 +5830,7 @@ a:focus-visible {
   transform: translateX(-50%);
   z-index: 4;
   margin: 0;
-  max-width: min(28rem, calc(100vw - 2rem));
+  max-width: min(28rem, calc(100vw - 1.5rem));
   padding: 0.28rem 0.7rem;
   border-radius: 999px;
   background: var(--panel-bg);
@@ -5835,15 +5841,21 @@ a:focus-visible {
   letter-spacing: 0.01em;
   pointer-events: none;
   text-align: center;
-  white-space: nowrap;
+  /* Wrap onto another line instead of clipping the speed or the direction. */
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.weather-readout[hidden] {
+  display: none;
 }
 
 .weather-card {
-  position: absolute;
-  z-index: 4;
-  left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: 8.75rem;
-  width: min(220px, calc(100vw - 23rem));
+  position: relative;
+  z-index: 1;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -5854,6 +5866,10 @@ a:focus-visible {
   box-shadow: var(--surface-edge), var(--surface-shadow);
   color: var(--fg);
   backdrop-filter: var(--material-blur);
+}
+
+.weather-card[hidden] {
+  display: none;
 }
 
 .weather-card__title,
@@ -6037,23 +6053,84 @@ a:focus-visible {
     white-space: normal;
   }
 
-  .weather-card {
-    top: 7.25rem;
-    bottom: auto;
-    left: 0.5rem;
-    right: auto;
-    width: min(210px, calc(100vw - 1rem));
+  /* The open layer sheet covers the lower part of the phone. Hide every
+     legend in the stack, and park the wind sentence in the band under the
+     search so the cards and the full readout are both on screen. */
+  body:has(#toolbar.toolbar:not(.is-collapsed)) .legend-stack {
+    display: none;
+  }
+
+  body:has(#toolbar.toolbar:not(.is-collapsed)) .weather-readout {
+    top: 5.5rem;
+    z-index: 6;
   }
 }
 
-.tilt-dock {
+/* Bottom-left column. Legends go in #legend-stack. The compass row is the
+   last child, so the column grows upward and a legend cannot cover N, 3D,
+   or Orbit here. An empty stack takes no gap, and the buttons stay where
+   they were. On a phone the buttons leave this column and sit on the right.
+   A direct child of #app is the fallback when the column is missing. */
+.corner-stack {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
   bottom: 7.5rem;
   z-index: 5;
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+.legend-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: min(220px, max(12rem, calc(100vw - 23rem)));
+  pointer-events: none;
+}
+
+.legend-stack:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+.legend-stack > * {
+  pointer-events: auto;
+}
+
+.tilt-dock {
+  position: relative;
+  z-index: 1;
+  display: flex;
   gap: 0.45rem;
   pointer-events: auto;
+}
+
+#app > .tilt-dock {
+  position: absolute;
+  left: clamp(0.75rem, 2vw, 1.25rem);
+  bottom: 7.5rem;
+  z-index: 5;
+}
+
+/* While a legend is in the bottom-left column, the place card has to stop
+   above that column, not only above the compass. PR #1289 stops the card
+   11.5rem up on a desktop, which clears N, 3D, and Orbit here and then lands
+   on the wind card. This rule is the more specific one, so it applies only
+   while the legend is open. With the legend closed, that 11.5rem rule stays
+   in charge. The full-record chart moves the card onto the right rail, where
+   the column does not reach, so that case keeps its own height.
+   --corner-stack-height is the live column, compass row included. */
+@media (min-width: 541px) and (min-height: 640px) {
+  body:has(.weather-hud:not([hidden])):not(:has(.probe.is-open))
+    .place-insights {
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - 7.5rem -
+        var(--corner-stack-height, 16rem) - 0.75rem
+    );
+  }
 }
 
 /* --- Mobile compact chrome (≤540px) -------------------------------------------
@@ -6460,7 +6537,20 @@ a:focus-visible {
     align-self: center;
   }
 
+  /* The compass column moves to the right. position:fixed keeps that
+     offset on the screen, not inside the legend column. The legends stay
+     in the column, above the timeline, and clear of this column. */
+  .corner-stack {
+    left: 0.5rem;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.6rem);
+  }
+
+  .legend-stack {
+    width: min(210px, calc(100vw - 6.5rem));
+  }
+
   .tilt-dock {
+    position: fixed;
     left: auto;
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     bottom: calc(
