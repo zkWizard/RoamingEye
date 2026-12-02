@@ -36,15 +36,32 @@ export type ActionStep =
   | { ok: true; verb: "time"; year: number; month: number }
   | { ok: false; raw: string; message: string };
 
+/**
+ * Live toolbar ids, plus the names a link is likely to use.
+ * Keys are `token()` output: lowercase, with punctuation removed.
+ * Fires, earthquakes, cyclones, wind, and Today's Earth are overlays.
+ * The monthly layer underneath stays selected.
+ */
 const OVERLAYS: Readonly<Record<string, string>> = {
   wind: "weather",
   weather: "weather",
   animatedwind: "weather",
   livewind: "weather",
+  weathernow: "weather",
   fires: "fires",
   fire: "fires",
   wildfires: "fires",
   activefires: "fires",
+  quakes: "quakes",
+  quake: "quakes",
+  earthquake: "quakes",
+  earthquakes: "quakes",
+  cyclones: "cyclones",
+  cyclone: "cyclones",
+  todayearth: "today-earth",
+  todaysearth: "today-earth",
+  truecolour: "today-earth",
+  truecolor: "today-earth",
 };
 
 /**
