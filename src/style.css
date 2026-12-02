@@ -4977,6 +4977,18 @@ html.is-footage[data-theme="light"] .brand span {
   line-height: 1.25;
 }
 
+.stories__caption {
+  margin: 0 0 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--fg);
+}
+
+.stories__caption[hidden] {
+  display: none;
+}
+
 .stories__blurb {
   margin: 0 0 0.85rem;
   font-size: 0.82rem;
@@ -5087,6 +5099,7 @@ html.is-footage[data-theme="light"] .brand span {
 
   .stories__eyebrow,
   .stories__blurb,
+  .stories__caption,
   .stories__button:not(.stories__button--primary) {
     display: none;
   }

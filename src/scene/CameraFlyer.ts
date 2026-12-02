@@ -19,6 +19,12 @@ export interface FlightGaze {
 }
 
 /**
+ * How a straight flight spends its time. `ease-in-out` is the flight this
+ * class has always flown. A scene picks one per shot.
+ */
+export type FlightEasing = "linear" | "ease-in" | "ease-out" | "ease-in-out";
+
+/**
  * One sample on a camera path.
  * `alt` is the geocentric distance, the same number {@link CameraFlyer.flyTo}
  * takes as `distance` (the share link stores that distance minus 1).
@@ -54,6 +60,7 @@ export class CameraFlyer {
   private startHeading = 0;
   private endPitch = 0;
   private endHeading = 0;
+  private flightEasing: FlightEasing = "ease-in-out";
   private pitchNow = 0;
   private headingNow = 0;
   private gazing = false;
@@ -112,9 +119,11 @@ export class CameraFlyer {
     distance: number,
     duration = 1.4,
     gaze?: FlightGaze,
-    onDone?: () => void
+    onDone?: () => void,
+    easing?: FlightEasing
   ): void {
     this.stopMoving();
+    this.flightEasing = easing ?? "ease-in-out";
     this.pendingDone = onDone ?? null;
     this.startPos.copy(this.camera.position);
     this.endPos
@@ -233,7 +242,7 @@ export class CameraFlyer {
     }
     this.elapsed += delta;
     const t = Math.min(1, this.elapsed / this.duration);
-    const e = easeInOutCubic(t);
+    const e = easeFlight(this.flightEasing, t);
 
     // Spherical-ish blend: interpolate direction, then radius.
     const dir = this.startPos
@@ -447,4 +456,15 @@ function easedPathTime(elapsed: number, easeIn: number): number {
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+/** Map flight progress in 0..1 to how far the camera has moved. */
+function easeFlight(kind: FlightEasing, t: number): number {
+  if (kind === "linear") return t;
+  if (kind === "ease-in") return t * t * t;
+  if (kind === "ease-out") {
+    const remaining = 1 - t;
+    return 1 - remaining * remaining * remaining;
+  }
+  return easeInOutCubic(t);
 }

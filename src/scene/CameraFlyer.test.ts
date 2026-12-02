@@ -35,6 +35,29 @@ describe("CameraFlyer reduced-motion (instant) mode", () => {
   });
 });
 
+describe("CameraFlyer easing", () => {
+  function pitchAt(easing: "linear" | "ease-in" | "ease-out" | "ease-in-out") {
+    const flyer = new CameraFlyer(
+      new PerspectiveCamera(),
+      stubControls(),
+      false
+    );
+    flyer.armGaze(0, 0);
+    flyer.flyTo(10, 20, 2, 1, { pitch: 40, heading: 0 }, undefined, easing);
+    flyer.update(0.25);
+    return flyer.takeGaze()?.pitch ?? -1;
+  }
+
+  it("spends the start of an ease-in almost still, and an ease-out already moving", () => {
+    const linear = pitchAt("linear");
+    const easeIn = pitchAt("ease-in");
+    const easeOut = pitchAt("ease-out");
+    expect(linear).toBeCloseTo(10, 5);
+    expect(easeIn).toBeLessThan(2);
+    expect(easeOut).toBeGreaterThan(20);
+  });
+});
+
 describe("CameraFlyer gaze", () => {
   it("blends pitch and heading and lands on the nadir orbit", () => {
     const camera = new PerspectiveCamera();

@@ -1,3 +1,4 @@
+import { sceneForStory } from "../lib/scenes";
 import { STORIES, type Story } from "../lib/stories";
 import { formatYm } from "../lib/timeline";
 import { ICONS } from "./icons";
@@ -9,7 +10,8 @@ import { markStoriesWelcomed } from "../lib/storiesWelcome";
  * markup in index.html, so the stories cost the entry chunk nothing.
  *
  * The card names the story, says what to watch for, and offers Replay and
- * Next. It is not a live region: starting a story announces its title once
+ * Next. While the scene plays, a caption line names the shot on screen.
+ * It is not a live region: starting a story announces its title once
  * (through the app's announcer), and the dock's month readout carries the
  * progress, as it does for any playback.
  */
@@ -30,6 +32,7 @@ export class StoryCard {
   private readonly card: HTMLElement;
   private readonly eyebrow: HTMLElement;
   private readonly title: HTMLElement;
+  private readonly caption: HTMLElement;
   private readonly blurb: HTMLElement;
   private readonly replayBtn: HTMLButtonElement;
   private readonly nextBtn: HTMLButtonElement;
@@ -57,6 +60,9 @@ export class StoryCard {
     this.eyebrow.className = "stories__eyebrow";
     this.title = document.createElement("h2");
     this.title.className = "stories__title";
+    this.caption = document.createElement("p");
+    this.caption.className = "stories__caption";
+    this.caption.hidden = true;
     this.blurb = document.createElement("p");
     this.blurb.className = "stories__blurb";
 
@@ -83,7 +89,14 @@ export class StoryCard {
     this.saveBtn.addEventListener("click", () => void this.save());
     actions.append(this.replayBtn, this.nextBtn, this.saveBtn);
 
-    this.card.append(close, this.eyebrow, this.title, this.blurb, actions);
+    this.card.append(
+      close,
+      this.eyebrow,
+      this.title,
+      this.caption,
+      this.blurb,
+      actions
+    );
     this.card.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -108,11 +121,19 @@ export class StoryCard {
     this.eyebrow.textContent = `Story ${index + 1} of ${STORIES.length} · ${formatYm(story.from)} – ${formatYm(story.to)}`;
     this.title.textContent = story.title;
     this.blurb.textContent = story.blurb;
+    this.setCaption(sceneForStory(story.id)?.keyframes[0]?.caption.text ?? "");
     const next = STORIES[(index + 1) % STORIES.length];
     this.nextBtn.textContent = "Next story";
     this.nextBtn.title = `Next: ${next.title}`;
     this.handlers.announce?.(`Story: ${story.title}`);
     this.handlers.play(story);
+  }
+
+  /** The shot line. Empty hides it, so a story with no scene keeps the blurb. */
+  setCaption(text: string): void {
+    const line = text.trim();
+    this.caption.textContent = line;
+    this.caption.hidden = line.length === 0;
   }
 
   /** Play a story by its link id; false if there is no such story. */
