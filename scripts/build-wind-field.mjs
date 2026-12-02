@@ -14,16 +14,27 @@ import {
 } from "../src/live/wind/field.ts";
 
 /**
- * Node's global fetch uses undici's 10 second connect timeout. The
- * 2026-12-02 wind run died with ConnectTimeoutError
+ * Node's global fetch uses undici's 10 second connect timeout. The scheduled
+ * run on 2026-12-02 (actions/runs/46800618099) died with ConnectTimeoutError
  * (api.open-meteo.com:443, timeout: 10000ms) before any batch returned.
- * This client sets a longer socket timeout and retries with backoff.
+ * This client waits longer for the socket. A connect timeout, other network
+ * error, HTTP 429, or HTTP 5xx is tried up to 3 times. The waits are 10s
+ * then 30s, or Retry-After when that header is present. A successful
+ * response is not requested again.
  */
 export const CONNECT_TIMEOUT_MS = 30_000;
 export const RESPONSE_TIMEOUT_MS = 60_000;
 /** Leave headroom under the published 600 calls per minute. */
 const MINUTE_BUDGET = 500;
-const MAX_ATTEMPTS = 4;
+/** First try plus two retries. A clean response returns on the first try. */
+export const OPEN_METEO_MAX_ATTEMPTS = 3;
+/** Wait before the second try, then before the third. */
+export const OPEN_METEO_RETRY_DELAYS_MS = [10_000, 30_000];
+/**
+ * Cap on Retry-After. Two minutes covers Open-Meteo's 60 second window
+ * without letting a bad header stall the nightly job.
+ */
+export const OPEN_METEO_RETRY_AFTER_CAP_MS = 120_000;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -59,7 +70,12 @@ export function fetchOpenMeteo(url, timeouts = {}) {
       const chunks = [];
       timer = setTimeout(() => {
         req.destroy(
-          new Error(`Open-Meteo response timeout after ${responseTimeoutMs}ms`)
+          Object.assign(
+            new Error(
+              `Open-Meteo response timeout after ${responseTimeoutMs}ms`
+            ),
+            { code: "UND_ERR_BODY_TIMEOUT" }
+          )
         );
       }, responseTimeoutMs);
       res.on("data", (chunk) => chunks.push(chunk));
@@ -102,6 +118,121 @@ function headerNumber(response, name) {
   if (raw === null) return null;
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
+}
+
+const RETRYABLE_NETWORK_CODES = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ECONNABORTED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ETIMEDOUT",
+  "EPIPE",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_SOCKET",
+]);
+
+function failureChain(error) {
+  const chain = [];
+  let current = error;
+  for (let depth = 0; current && depth < 4; depth++) {
+    chain.push(current);
+    current = current.cause;
+  }
+  return chain;
+}
+
+/**
+ * True for a connect timeout, a socket or DNS failure, HTTP 429, or HTTP 5xx.
+ * A 4xx other than 408/429, and a body the parser cannot use, are final.
+ */
+export function isRetryableOpenMeteoFailure(error) {
+  if (!error || typeof error !== "object") return false;
+  if (typeof error.status === "number") {
+    return (
+      error.status === 408 ||
+      error.status === 429 ||
+      (error.status >= 500 && error.status <= 599)
+    );
+  }
+  for (const item of failureChain(error)) {
+    if (
+      typeof item.code === "string" &&
+      RETRYABLE_NETWORK_CODES.has(item.code)
+    ) {
+      return true;
+    }
+    if (item.name === "ConnectTimeoutError") return true;
+    const message = item instanceof Error ? item.message : "";
+    if (/timeout/i.test(message)) return true;
+    if (/fetch failed|socket hang up|network error/i.test(message)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parseRetryAfterMs(header, now) {
+  if (header == null) return null;
+  const trimmed = String(header).trim();
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) return Number(trimmed) * 1000;
+  const date = Date.parse(trimmed);
+  if (Number.isNaN(date)) return null;
+  return Math.max(0, date - now);
+}
+
+/**
+ * Delay before the next try. `failedAttempt` is 1 for the first failure.
+ * A usable Retry-After header replaces the 10s / 30s schedule.
+ */
+export function openMeteoRetryDelayMs(
+  failedAttempt,
+  retryAfterHeader,
+  now = Date.now()
+) {
+  const index = Math.max(0, failedAttempt - 1);
+  const fallback =
+    OPEN_METEO_RETRY_DELAYS_MS[index] ??
+    OPEN_METEO_RETRY_DELAYS_MS[OPEN_METEO_RETRY_DELAYS_MS.length - 1];
+  const headerDelay = parseRetryAfterMs(retryAfterHeader, now);
+  if (headerDelay === null) return { ms: fallback, source: "backoff" };
+  if (headerDelay > OPEN_METEO_RETRY_AFTER_CAP_MS) {
+    return {
+      ms: OPEN_METEO_RETRY_AFTER_CAP_MS,
+      source: "retry-after",
+      cappedFromMs: headerDelay,
+    };
+  }
+  return { ms: headerDelay, source: "retry-after" };
+}
+
+export function formatOpenMeteoRetryLog(attempt, maxAttempts, error, delay) {
+  const reason = error instanceof Error ? error.message : String(error);
+  if (attempt >= maxAttempts) {
+    return `Open-Meteo attempt ${attempt} of ${maxAttempts} failed (${reason}). No retries left.`;
+  }
+  const when =
+    delay.ms === 0 ? "immediately" : `in ${Math.round(delay.ms / 1000)}s`;
+  if (delay.source === "retry-after" && delay.cappedFromMs != null) {
+    const asked = Math.round(delay.cappedFromMs / 1000);
+    return `Open-Meteo attempt ${attempt} of ${maxAttempts} failed (${reason}). Retrying ${when} (Retry-After ${asked}s, capped).`;
+  }
+  if (delay.source === "retry-after") {
+    return `Open-Meteo attempt ${attempt} of ${maxAttempts} failed (${reason}). Retrying ${when} (Retry-After).`;
+  }
+  return `Open-Meteo attempt ${attempt} of ${maxAttempts} failed (${reason}). Retrying ${when}.`;
+}
+
+function openMeteoHttpError(response) {
+  return Object.assign(new Error(`Open-Meteo HTTP ${response.status}`), {
+    status: response.status,
+    retryAfter: response.headers.get("retry-after") ?? undefined,
+  });
 }
 
 /**
@@ -160,18 +291,14 @@ export async function buildWindField(
   async function fetchBatch(coords) {
     const url = openMeteoCurrentUrl(coords);
     let lastError = new Error("Open-Meteo request failed");
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    for (let attempt = 1; attempt <= OPEN_METEO_MAX_ATTEMPTS; attempt++) {
       try {
+        // Each try, including a retry, spends this batch against the
+        // minute budget from PR #1278. Success returns and is not sent again.
         await waitForBudget(coords.length);
         const response = await fetchImpl(url);
         noteRateLimit(response, coords.length);
-        if (response.status === 429) {
-          const retryAfter = headerNumber(response, "retry-after");
-          const waitMs =
-            retryAfter !== null ? retryAfter * 1000 + 750 : 15_000 * attempt;
-          throw Object.assign(new Error("Open-Meteo HTTP 429"), { waitMs });
-        }
-        if (!response.ok) throw new Error(`Open-Meteo HTTP ${response.status}`);
+        if (!response.ok) throw openMeteoHttpError(response);
         const places = parseOpenMeteoCurrentBody(await response.json());
         if (places.length !== coords.length) {
           throw new Error(
@@ -180,20 +307,23 @@ export async function buildWindField(
         }
         return places;
       } catch (err) {
-        lastError = err instanceof Error ? err : lastError;
-        const waitMs =
-          typeof lastError.waitMs === "number"
-            ? lastError.waitMs
-            : 1_000 * 2 ** (attempt - 1);
+        lastError = err instanceof Error ? err : new Error(String(err));
+        if (!isRetryableOpenMeteoFailure(lastError)) throw lastError;
+        const delay = openMeteoRetryDelayMs(attempt, lastError.retryAfter);
         console.log(
-          `Open-Meteo attempt ${attempt}/${MAX_ATTEMPTS} failed: ${lastError.message}`
+          formatOpenMeteoRetryLog(
+            attempt,
+            OPEN_METEO_MAX_ATTEMPTS,
+            lastError,
+            delay
+          )
         );
-        if (attempt === MAX_ATTEMPTS) break;
-        await sleepImpl(waitMs);
+        if (attempt === OPEN_METEO_MAX_ATTEMPTS) break;
+        await sleepImpl(delay.ms);
       }
     }
     throw new Error(
-      `Open-Meteo failed after ${MAX_ATTEMPTS} attempts: ${lastError.message}`,
+      `Open-Meteo failed after ${OPEN_METEO_MAX_ATTEMPTS} attempts: ${lastError.message}`,
       { cause: lastError }
     );
   }
