@@ -5000,7 +5000,7 @@ a:focus-visible {
   border-radius: var(--radius-panel);
 }
 
-.stories__status {
+.stories__load {
   padding: 0.95rem 1.05rem;
   border-radius: var(--radius-panel);
   background: var(--panel-bg-strong);
@@ -5008,11 +5008,11 @@ a:focus-visible {
   box-shadow: var(--surface-edge), var(--surface-shadow);
 }
 
-.stories__status[hidden] {
+.stories__load[hidden] {
   display: none;
 }
 
-.stories__status-text {
+.stories__load-text {
   margin: 0;
   font-size: 0.86rem;
   line-height: 1.45;
