@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clipFilename,
   clipLayout,
+  clipRecordingSupported,
   clipSize,
   coverCrop,
   pickClipMime,
@@ -67,6 +68,8 @@ describe("clipLayout", () => {
         y <= size.height - l.margin + 1;
       expect(inside(l.title.x, l.title.y)).toBe(true);
       expect(inside(l.month.x, l.month.y)).toBe(true);
+      expect(inside(l.caption.x, l.caption.y)).toBe(true);
+      expect(l.caption.y).toBeLessThan(l.legend.y);
       expect(inside(l.legend.x, l.legend.y)).toBe(true);
       expect(inside(l.legend.x + l.legend.width, l.legend.y)).toBe(true);
       expect(inside(l.credit.x, l.credit.y)).toBe(true);
@@ -88,6 +91,39 @@ describe("clipLayout", () => {
     const port = clipLayout({ width: 720, height: 1280 });
     expect(port.title.size).toBe(land.title.size);
     expect(port.credit.size).toBe(land.credit.size);
+  });
+});
+
+describe("clipRecordingSupported", () => {
+  it("needs a recorder, a capture stream, and a mime type", () => {
+    expect(
+      clipRecordingSupported({
+        mediaRecorder: true,
+        captureStream: true,
+        isTypeSupported: () => true,
+      })
+    ).toBe(true);
+    expect(
+      clipRecordingSupported({
+        mediaRecorder: false,
+        captureStream: true,
+        isTypeSupported: () => true,
+      })
+    ).toBe(false);
+    expect(
+      clipRecordingSupported({
+        mediaRecorder: true,
+        captureStream: false,
+        isTypeSupported: () => true,
+      })
+    ).toBe(false);
+    expect(
+      clipRecordingSupported({
+        mediaRecorder: true,
+        captureStream: true,
+        isTypeSupported: () => false,
+      })
+    ).toBe(false);
   });
 });
 

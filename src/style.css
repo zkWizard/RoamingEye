@@ -4998,6 +4998,7 @@ html.is-footage[data-theme="light"] .brand span {
 
 .stories__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -5032,6 +5033,89 @@ html.is-footage[data-theme="light"] .brand span {
 
 .stories__button:disabled {
   cursor: progress;
+}
+
+.stories__button[hidden] {
+  display: none;
+}
+
+/* Record this tour sits on its own row so the label stays whole. Hidden
+   where the browser cannot record video. */
+.stories__record {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 36px;
+  margin-top: 0.55rem;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.stories__record:hover {
+  border-color: var(--control-border-hover);
+}
+
+.stories__record[hidden] {
+  display: none;
+}
+
+.stories__recording {
+  margin-top: 0.7rem;
+}
+
+.stories__recording[hidden] {
+  display: none;
+}
+
+.stories__meter {
+  height: 6px;
+  overflow: hidden;
+  background: var(--control-bg);
+  border-radius: 999px;
+}
+
+.stories__meter > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.stories__recording-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.stories__status {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--fg);
+}
+
+.stories__status::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: #e5484d;
+  vertical-align: 0.05em;
 }
 
 .stories__button--primary {
@@ -5069,6 +5153,7 @@ html.is-footage[data-theme="light"] .brand span {
 
 .stories__invite:focus-visible,
 .stories__button:focus-visible,
+.stories__record:focus-visible,
 .stories__close:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -5100,6 +5185,8 @@ html.is-footage[data-theme="light"] .brand span {
   .stories__eyebrow,
   .stories__blurb,
   .stories__caption,
+  .stories__record,
+  .stories__recording,
   .stories__button:not(.stories__button--primary) {
     display: none;
   }

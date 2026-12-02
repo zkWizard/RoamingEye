@@ -11,7 +11,9 @@ function harness(story: Story, reduceMotion = false) {
   const flights: SceneFlight[] = [];
   const captions: string[] = [];
   const beats: number[] = [];
+  const shots: Array<[number, number]> = [];
   let restored = 0;
+  let finished = 0;
   let pending: (() => void) | undefined;
   const host: ScenePlaybackHost = {
     reduceMotion,
@@ -20,6 +22,12 @@ function harness(story: Story, reduceMotion = false) {
     },
     caption: (text) => {
       captions.push(text);
+    },
+    shot: (index, count) => {
+      shots.push([index, count]);
+    },
+    done: () => {
+      finished += 1;
     },
     restore: () => {
       restored += 1;
@@ -34,7 +42,9 @@ function harness(story: Story, reduceMotion = false) {
     flights,
     captions,
     beats,
+    shots,
     restored: () => restored,
+    finished: () => finished,
     advance: () => pending?.(),
     playback,
   };
@@ -70,6 +80,22 @@ describe("playScene", () => {
     expect(run.flights).toHaveLength(1);
     run.playback.stop();
     expect(run.restored()).toBe(1);
+    expect(run.finished()).toBe(0);
+  });
+
+  it("reports each shot and finishes once the last flight lands", () => {
+    const run = harness(story);
+    const count = scene.keyframes.length;
+    expect(run.shots).toEqual([[0, count]]);
+    for (let i = 1; i < count; i += 1) {
+      run.advance();
+      expect(run.finished()).toBe(0);
+    }
+    expect(run.shots.map(([index]) => index)).toEqual(
+      scene.keyframes.map((_, index) => index)
+    );
+    run.advance();
+    expect(run.finished()).toBe(1);
   });
 
   it("reduced motion lands once on the story place, straight down", () => {
@@ -80,7 +106,7 @@ describe("playScene", () => {
     expect(run.flights[0].alt).toBe(story.camera.alt);
     expect(run.flights[0].tilt).toBe(0);
     expect(run.flights[0].heading).toBe(0);
-    expect(run.flights[0].onDone).toBeUndefined();
+    expect(typeof run.flights[0].onDone).toBe("function");
     expect(run.captions).toEqual([scene.keyframes[0].caption.text]);
     expect(run.beats).toEqual([0]);
   });
