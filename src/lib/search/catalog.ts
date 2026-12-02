@@ -1,6 +1,11 @@
 import { parseCityList } from "../cities";
 import { matchScore } from "./rank";
-import { placeFixFromGeometry, pointBox } from "./outline";
+import {
+  longitudeArc,
+  placeFixFromGeometry,
+  pointBox,
+  type PlaceFix,
+} from "./outline";
 import type { SearchHit } from "./provider";
 
 interface IndexedPlace {
@@ -20,6 +25,81 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
+/** Longitude unfolded onto the short arc that begins at `west`. */
+function longitudeOnArc(lon: number, west: number): number {
+  const wrapped = ((((lon + 180) % 360) + 360) % 360) - 180;
+  // A sample that only rounds past `west` is still on this side of the cut.
+  return wrapped < west - 1e-4 ? wrapped + 360 : wrapped;
+}
+
+/**
+ * Area of an outer ring, on the short longitude arc.
+ *
+ * A date-line ring is stored with coordinates on both sides of ±180.
+ * Integrating those numbers in storage order measures the long way
+ * around the world, and a speck of an island can outrank the mainland.
+ */
+function outerRingArea(ring: unknown): number {
+  if (!Array.isArray(ring)) return 0;
+  const points: [number, number][] = [];
+  for (const point of ring) {
+    if (!Array.isArray(point)) continue;
+    const lon = point[0];
+    const lat = point[1];
+    if (typeof lon !== "number" || typeof lat !== "number") continue;
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    points.push([lon, lat]);
+  }
+  if (points.length < 3) return 0;
+  const arc = longitudeArc(points.map(([lon]) => lon));
+  if (!arc || arc.span === 0) return 0;
+  const toRad = Math.PI / 180;
+  let area = 0;
+  let prevLon = longitudeOnArc(points[0][0], arc.west);
+  let prevLat = points[0][1];
+  for (let i = 1; i < points.length; i++) {
+    const lon = longitudeOnArc(points[i][0], arc.west);
+    const lat = points[i][1];
+    area +=
+      (lon - prevLon) * (Math.sin(prevLat * toRad) + Math.sin(lat * toRad));
+    prevLon = lon;
+    prevLat = lat;
+  }
+  return Math.abs(area);
+}
+
+/**
+ * Where a country or state search should fly.
+ *
+ * The box of a whole MultiPolygon can sit in the ocean: France includes
+ * French Guiana, and the United States includes Alaska. The main part is
+ * the polygon with the largest outer ring. A single polygon is unchanged,
+ * and the chosen part still uses the short longitude arc.
+ */
+function mainPartFix(geometry: unknown): PlaceFix | null {
+  const record = asRecord(geometry);
+  const parts =
+    record?.type === "MultiPolygon" && Array.isArray(record.coordinates)
+      ? record.coordinates
+      : null;
+  if (!parts) return placeFixFromGeometry(geometry);
+  let best: PlaceFix | null = null;
+  let bestArea = 0;
+  for (const polygon of parts) {
+    if (!Array.isArray(polygon) || polygon.length === 0) continue;
+    const area = outerRingArea(polygon[0]);
+    if (area <= bestArea) continue;
+    const fix = placeFixFromGeometry({
+      type: "Polygon",
+      coordinates: polygon,
+    });
+    if (!fix) continue;
+    best = fix;
+    bestArea = area;
+  }
+  return best ?? placeFixFromGeometry(geometry);
+}
+
 function indexCountries(json: unknown, subtitle: string): IndexedPlace[] {
   const root = asRecord(json);
   const features = root && Array.isArray(root.features) ? root.features : [];
@@ -30,7 +110,7 @@ function indexCountries(json: unknown, subtitle: string): IndexedPlace[] {
     const name =
       properties && typeof properties.name === "string" ? properties.name : "";
     if (!name || !record) continue;
-    const fix = placeFixFromGeometry(record.geometry);
+    const fix = mainPartFix(record.geometry);
     if (!fix) continue;
     const admin =
       subtitle === "State"
