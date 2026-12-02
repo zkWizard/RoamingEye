@@ -3,7 +3,9 @@ name: Wind field
 # Nightly 2.5 degree global wind and temperature grid for the Weather now
 # overlay. The browser loads public/data/wind/latest.bin, so visitors do not
 # each call Open-Meteo. This workflow is the data producer. It does not change
-# the CI checks.
+# the CI checks. The job commits on bot/wind-field and opens or updates a
+# pull request. It does not push to main: ruleset "main protection" requires
+# a pull request, lets only Admin bypass, and GITHUB_TOKEN is not on that list.
 on:
   schedule:
     - cron: "30 6 * * *"
@@ -11,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: wind-field
@@ -27,8 +30,14 @@ jobs:
           node-version: 22
       - name: Fetch Open-Meteo and write the grid
         run: node --experimental-strip-types scripts/build-wind-field.mjs
-      - name: Commit the field
+      - name: Open or update a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          branch="bot/wind-field"
+          repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is required}"
+          owner="${GITHUB_REPOSITORY_OWNER:-${repo%%/*}}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/wind/latest.bin public/data/wind/latest.json
@@ -36,5 +45,29 @@ jobs:
             echo "Wind field is unchanged."
             exit 0
           fi
+          git checkout -B "$branch"
           git commit -s -m "Update the nightly wind field"
-          git push
+          git push --force origin "$branch"
+          existing="$(
+            gh pr list \
+              --repo "$repo" \
+              --head "${owner}:${branch}" \
+              --base main \
+              --state open \
+              --json number \
+              --jq '.[0].number // empty'
+          )"
+          if [ -n "$existing" ]; then
+            echo "Updated pull request #${existing}"
+            exit 0
+          fi
+          if gh pr create \
+            --repo "$repo" \
+            --base main \
+            --head "$branch" \
+            --title "Update the nightly wind field" \
+            --body "Automated wind field. Opened with the default GITHUB_TOKEN, so required checks may not start on their own. Re-run them, or approve a GitHub App token later. Adding that token needs approval first. This workflow does not add a secret."; then
+            exit 0
+          fi
+          echo "The wind field is on ${branch}. A pull request was not opened."
+          exit 1
