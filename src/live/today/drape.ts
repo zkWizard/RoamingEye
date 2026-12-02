@@ -14,7 +14,8 @@ import {
   geodeticLatLngToVector3,
   vector3ToGeodeticLatLng,
 } from "../../lib/geo";
-import { isAbortError } from "../../lib/net";
+import { fallbackTileUrl } from "../../lib/tileFallback";
+import { HttpError, isAbortError } from "../../lib/net";
 import {
   ancestorOf,
   ancestorUvRect,
@@ -33,6 +34,8 @@ import { GLOBE_RADIUS } from "../../overlays/types";
 import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { setLiveDetail } from "../satellites/menu";
 import {
+  recallToday,
+  rememberToday,
   resolveLatestCompleteDay,
   satelliteViewLabel,
   timelineDayLabel,
@@ -172,12 +175,18 @@ export class TodayEarthDrape {
         signal
       );
     });
-    if (!found) {
-      this.clearDay();
-      this.publish(unavailableLabel(), "");
+    if (found) {
+      await rememberToday(found);
+      await this.apply(found);
       return;
     }
-    await this.apply(found);
+    const cached = await recallToday();
+    if (cached) {
+      await this.apply(cached);
+      return;
+    }
+    this.clearDay();
+    this.publish(unavailableLabel(), "");
   }
 
   private async apply(found: ResolvedDay): Promise<void> {
@@ -471,10 +480,7 @@ export class TodayEarthDrape {
     url: string,
     tile: TileAddress
   ): Promise<{ texture: Texture; gaps: number }> {
-    const bitmap = await loadAbortableBitmap(url, {
-      signal: this.abort.signal,
-      retries: 0,
-    });
+    const bitmap = await loadTodayBitmap(url, this.abort.signal);
     try {
       return textureFromPunchedBitmap(bitmap, tile, this.maxAnisotropy);
     } finally {
@@ -512,6 +518,21 @@ function textureFromPunchedBitmap(
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
   return { texture, gaps };
+}
+
+async function loadTodayBitmap(
+  url: string,
+  signal: AbortSignal
+): Promise<ImageBitmap> {
+  try {
+    return await loadAbortableBitmap(url, { signal, retries: 0 });
+  } catch (err) {
+    if (isAbortError(err) || signal.aborted) throw err;
+    if (err instanceof HttpError && err.status === 404) throw err;
+    const alt = fallbackTileUrl(url);
+    if (!alt) throw err;
+    return loadAbortableBitmap(alt, { signal, retries: 0 });
+  }
 }
 
 function addrKey(tile: TileAddress): string {

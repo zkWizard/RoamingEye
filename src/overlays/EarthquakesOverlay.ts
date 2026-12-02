@@ -22,6 +22,7 @@ import { DataDelayNotice } from "../ui/DataDelayNotice";
 import { ICONS } from "../ui/icons";
 import { earthquakeCard } from "../lib/earthquakeCard";
 import { geodeticLatLngToVector3 } from "../lib/geo";
+import { loadEarthquakeFeed, usgsFdsnMonthUrl } from "../lib/earthquakes";
 import { fetchJson } from "../lib/net";
 import type { CityPoint } from "../lib/nearestCity";
 import {
@@ -124,7 +125,7 @@ export class EarthquakesOverlay implements MapOverlay {
         import("../lib/seismicFixedDepth"),
         import("../lib/seismicNetworkGeometry"),
         import("../lib/cities"),
-        fetchJson<unknown>(this.url),
+        loadEarthquakeFeed({ urls: [this.url, usgsFdsnMonthUrl()] }),
         fetchJson<unknown>(citiesUrl).catch(() => null),
       ]
     );

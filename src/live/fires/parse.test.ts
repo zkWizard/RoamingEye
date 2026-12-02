@@ -31,6 +31,7 @@ import {
   VIIRS_THERMAL_LAYERS,
   utcDateOffset,
   viirsTileUrl,
+  WFIGS_YEAR_TO_DATE_URL,
   wfigsPerimetersUrl,
 } from "./sources";
 import type { FireDetection } from "./types";
@@ -281,6 +282,9 @@ describe("fire source addresses", () => {
     expect(url).toContain("WFIGS_Interagency_Perimeters_Current");
     expect(url).toContain("Wildfire+Daily+Fire+Perimeter");
     expect(url).toContain("f=geojson");
+    expect(wfigsPerimetersUrl(0, WFIGS_YEAR_TO_DATE_URL)).toContain(
+      "WFIGS_Interagency_Perimeters_YearToDate"
+    );
   });
 
   it("tries today first and still has older days behind it", () => {
