@@ -37,7 +37,8 @@ function openDb(): Promise<IDBDatabase | null> {
 }
 
 export async function readWindCache(
-  now = Date.now()
+  now = Date.now(),
+  options?: { allowStale?: boolean }
 ): Promise<CachedWind | null> {
   const db = await openDb();
   if (!db) return null;
@@ -51,7 +52,7 @@ export async function readWindCache(
           resolve(null);
           return;
         }
-        if (now - value.savedAt > WIND_CACHE_MS) {
+        if (!options?.allowStale && now - value.savedAt > WIND_CACHE_MS) {
           resolve(null);
           return;
         }

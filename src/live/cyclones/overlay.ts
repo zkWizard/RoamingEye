@@ -12,7 +12,6 @@ import {
   Vector3,
   type PerspectiveCamera,
 } from "three";
-import { fetchJson } from "../../lib/net";
 import { geodeticLatLngToVector3 } from "../../lib/geo";
 import {
   GLOBE_RADIUS,
@@ -33,7 +32,8 @@ import {
   stormMarkerColor,
   stormTitle,
 } from "./format";
-import { cyclonesDataUrl, parseCyclonesBundle } from "./parse";
+import { loadCycloneBundle } from "./fallback";
+import { cyclonesDataUrl } from "./parse";
 import {
   coneFillGeometry,
   linePositionsFromLonLat,
@@ -173,7 +173,7 @@ export class CyclonesOverlay implements MapOverlay {
   }
 
   private async load(): Promise<void> {
-    this.bundle = parseCyclonesBundle(await fetchJson<unknown>(this.url));
+    this.bundle = await loadCycloneBundle(this.url);
     this.storms = this.bundle.storms;
     this.clearGeometry();
 

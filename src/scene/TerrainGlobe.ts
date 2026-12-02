@@ -30,6 +30,7 @@ import {
 } from "./terrainTextureSharpen";
 import { vector3ToLatLng } from "../lib/geo";
 import { imageryRequestPriority } from "../lib/imageryPriority";
+import { fetchTileWithFallback } from "../lib/tileFallback";
 import {
   gibsMercatorLevels,
   gibsMercatorTemplate,
@@ -178,6 +179,7 @@ export class TerrainGlobe {
       url: TERRARIUM_URL,
       maxZoom: 15,
     });
+    this.installTerrainFetchFallback(terrain);
     // Terrain first, so its meshes exist before the imagery plugin wraps them.
     tiles.registerPlugin(terrain);
     tiles.registerPlugin(imageOverlays);
@@ -562,11 +564,50 @@ export class TerrainGlobe {
       return this.downloadQueue.add(
         url,
         { priority },
-        () => fetch(url, request),
+        () => fetchTileWithFallback(url, request),
         options?.signal ?? null
       );
     };
     return overlay;
+  }
+
+  /**
+   * Terrarium builds its own fetch inside loadRootTileset. Wrap that method
+   * so elevation tiles use the second AWS host and the coarse-tile cache.
+   */
+  private installTerrainFetchFallback(terrain: TerrariumMeshPlugin): void {
+    const plugin = terrain as TerrariumMeshPlugin & {
+      loadRootTileset: () => Promise<unknown>;
+      _source: {
+        fetchData: (url: string, options?: RequestInit) => Promise<Response>;
+      } | null;
+      tiles: {
+        downloadQueue: {
+          add: (
+            url: string,
+            item: { priority: number },
+            callback: () => Promise<Response>,
+            signal?: AbortSignal | null
+          ) => Promise<Response>;
+        };
+      };
+    };
+    const original = plugin.loadRootTileset.bind(plugin);
+    plugin.loadRootTileset = async () => {
+      const tileset = await original();
+      const source = plugin._source;
+      if (!source) return tileset;
+      source.fetchData = (fetchUrl, options) => {
+        const signal = options?.signal ?? null;
+        return plugin.tiles.downloadQueue.add(
+          fetchUrl,
+          { priority: -performance.now() },
+          () => fetchTileWithFallback(fetchUrl, options ?? {}),
+          signal
+        );
+      };
+      return tileset;
+    };
   }
 
   private scheduleSwap(): void {

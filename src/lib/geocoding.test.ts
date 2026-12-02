@@ -10,6 +10,8 @@ import {
   buildLookupUrl,
   nominatimOsmId,
   bboxOutline,
+  parsePhotonCollection,
+  photonSearchUrl,
 } from "./geocoding";
 
 describe("buildSearchUrl", () => {
@@ -202,5 +204,51 @@ describe("pauseForNominatimRateLimit", () => {
     await vi.advanceTimersByTimeAsync(1);
     await second;
     expect(done).toBe(true);
+  });
+});
+
+describe("Photon fallback", () => {
+  it("builds a keyless search url", () => {
+    const url = photonSearchUrl("Lisbon", 5);
+    expect(url).toContain("https://photon.komoot.io/api/?");
+    expect(url).toContain("q=Lisbon");
+    expect(url).toContain("limit=5");
+  });
+
+  it("reads a point and converts extent to south, north, west, east", () => {
+    const results = parsePhotonCollection({
+      features: [
+        {
+          geometry: { coordinates: [-91.5, 41.6] },
+          properties: {
+            name: "Iowa",
+            state: "Iowa",
+            country: "United States",
+            osm_type: "R",
+            osm_id: 161650,
+            osm_key: "place",
+            osm_value: "state",
+            extent: [-96.6, 43.5, -90.1, 40.4],
+          },
+        },
+      ],
+    });
+    expect(results).toEqual([
+      {
+        name: "Iowa",
+        displayName: "Iowa, Iowa, United States",
+        lat: 41.6,
+        lon: -91.5,
+        type: "state",
+        category: "place",
+        boundingBox: [40.4, 43.5, -96.6, -90.1],
+        geometry: null,
+        osm: "R161650",
+      },
+    ]);
+  });
+
+  it("rejects a body that is not a feature collection", () => {
+    expect(parsePhotonCollection({ message: "nope" })).toBeNull();
   });
 });

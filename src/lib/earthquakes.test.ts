@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+  LAST_GOOD_FEEDS,
+  lastGoodStatus,
+  memoryLastGoodStore,
+  resetLastGoodForTests,
+} from "./lastGood";
+import {
   filterEarthquakes,
   parseEarthquakeFeed,
   parseEarthquakeFeedWithCoverage,
@@ -12,6 +18,8 @@ import {
   MAGNITUDE_SIZE_BUCKETS,
   summarizeEarthquakes,
   isValidEarthquakeObservation,
+  loadEarthquakeFeed,
+  usgsFdsnMonthUrl,
 } from "./earthquakes";
 
 describe("earthquakeHoverLabel", () => {
@@ -732,5 +740,47 @@ describe("MAGNITUDE_SIZE_BUCKETS", () => {
     for (const bucket of MAGNITUDE_SIZE_BUCKETS) {
       expect(MAGNITUDE_CLASS_ORDER).not.toContain(bucket.label);
     }
+  });
+});
+
+describe("USGS feed fallback", () => {
+  it("asks FDSN for M4.5 events starting 30 days before now", () => {
+    const url = usgsFdsnMonthUrl(Date.UTC(2026, 11, 2));
+    expect(url).toContain("earthquake.usgs.gov/fdsnws/event/1/query");
+    expect(url).toContain("starttime=2026-11-02");
+    expect(url).toContain("minmagnitude=4.5");
+    expect(url).toContain("format=geojson");
+  });
+
+  it("uses the FDSN body when the summary fails, then the stored copy", async () => {
+    resetLastGoodForTests();
+    const store = memoryLastGoodStore();
+    const fdsn = { features: [{ id: "fdsn" }] };
+    const first = await loadEarthquakeFeed({
+      store,
+      now: () => 10,
+      fetchJson: async (url) => {
+        if (url.includes("/summary/")) throw new Error("summary down");
+        return fdsn;
+      },
+    });
+    expect(first).toEqual(fdsn);
+    expect(lastGoodStatus(LAST_GOOD_FEEDS.earthquakes)).toMatchObject({
+      savedAt: 10,
+      delayed: false,
+    });
+
+    const second = await loadEarthquakeFeed({
+      store,
+      now: () => 20,
+      fetchJson: async () => {
+        throw new Error("both down");
+      },
+    });
+    expect(second).toEqual(fdsn);
+    expect(lastGoodStatus(LAST_GOOD_FEEDS.earthquakes)).toMatchObject({
+      savedAt: 10,
+      delayed: true,
+    });
   });
 });

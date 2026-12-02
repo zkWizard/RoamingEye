@@ -59,6 +59,15 @@ export const WFIGS_PERIMETERS_URL =
   "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/" +
   "WFIGS_Interagency_Perimeters_Current/FeatureServer/0/query";
 
+/**
+ * Same agency, same fields, the year-to-date service. Used when the current
+ * service does not answer. It includes older daily perimeters, which is
+ * still a map of the fires rather than an empty layer.
+ */
+export const WFIGS_YEAR_TO_DATE_URL =
+  "https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/" +
+  "WFIGS_Interagency_Perimeters_YearToDate/FeatureServer/0/query";
+
 const WFIGS_FIELDS = [
   "poly_IncidentName",
   "attr_IncidentName",
@@ -70,7 +79,10 @@ const WFIGS_FIELDS = [
   "attr_UniqueFireIdentifier",
 ].join(",");
 
-export function wfigsPerimetersUrl(offset = 0): string {
+export function wfigsPerimetersUrl(
+  offset = 0,
+  endpoint = WFIGS_PERIMETERS_URL
+): string {
   const params = new URLSearchParams({
     where: "poly_FeatureCategory='Wildfire Daily Fire Perimeter'",
     outFields: WFIGS_FIELDS,
@@ -82,7 +94,7 @@ export function wfigsPerimetersUrl(offset = 0): string {
     resultRecordCount: "2000",
     resultOffset: String(offset),
   });
-  return `${WFIGS_PERIMETERS_URL}?${params}`;
+  return `${endpoint}?${params}`;
 }
 
 /**

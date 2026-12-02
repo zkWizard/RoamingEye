@@ -1,6 +1,7 @@
 import { metresAboveEllipsoid } from "../lib/cameraZoom";
 import { greatCircleDistance } from "../lib/geo";
 import { formatLocalClock, offsetFromLongitude } from "../lib/zoneClock";
+import { LAST_GOOD_FEEDS, loadJsonWithLastGood } from "../lib/lastGood";
 import { fetchJson, isAbortError } from "../lib/net";
 import {
   candidatesFromBundles,
@@ -246,19 +247,24 @@ async function loadWeather(lat: number, lon: number): Promise<void> {
   const abort = new AbortController();
   weatherAbort = abort;
   try {
-    const json = await fetchJson<unknown>(openMeteoPlaceUrl(lat, lon), {
-      signal: abort.signal,
-      retries: 1,
-      timeoutMs: 8000,
+    const hit = await loadJsonWithLastGood({
+      feed: LAST_GOOD_FEEDS.openMeteo,
+      cacheKey: `open-meteo:place:${key}`,
+      urls: [openMeteoPlaceUrl(lat, lon)],
+      fetchJson: (url) =>
+        fetchJson<unknown>(url, {
+          signal: abort.signal,
+          retries: 1,
+          timeoutMs: 8000,
+        }),
+      accept: (body) => parsePlaceWeather(body),
     });
     if (abort.signal.aborted || weatherKey !== key) return;
-    const weather = parsePlaceWeather(json);
-    weatherLine = weather
-      ? weather.phrase
-      : "Weather is not available right now.";
-    weatherUpdatedAt = weather?.updatedAt ?? null;
+    const weather = hit.data;
+    weatherLine = weather.phrase;
+    weatherUpdatedAt = weather.updatedAt;
     weatherClock =
-      weather?.offsetHours === null || weather === null
+      weather.offsetHours === null
         ? ""
         : formatLocalClock(Date.now(), weather.offsetHours);
     panel?.setWeather(

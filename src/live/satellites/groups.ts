@@ -71,6 +71,17 @@ export function celestrakGroupUrl(groupId: string): string {
 }
 
 /**
+ * GP snapshot shipped in public/data/tle. CelesTrak has no second
+ * CORS-open host, so this file is what a first visit uses when the live
+ * feed does not answer. Starlink in that snapshot is a sample, not the
+ * full catalog.
+ */
+export function bundledElementsUrl(groupId: string, base = "/"): string {
+  const root = base.endsWith("/") ? base : `${base}/`;
+  return `${root}data/tle/${groupId}.json`;
+}
+
+/**
  * Camera distance (Earth radii from the origin) at which the whole disc still
  * fills the view. Starlink drops to every fourth satellite beyond this.
  */
