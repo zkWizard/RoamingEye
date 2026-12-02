@@ -112,7 +112,11 @@ import { createTodayEarthOverlay } from "./live/today/menu";
 import { plainLayerName } from "./lib/plainLanguage";
 import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
-import { CameraFlyer } from "./scene/CameraFlyer";
+import {
+  CameraFlyer,
+  type FlightEasing,
+  type FlightGaze,
+} from "./scene/CameraFlyer";
 import { GlobeMomentum } from "./scene/GlobeMomentum";
 import { LocationHighlight } from "./scene/LocationHighlight";
 import { HoverInspector } from "./scene/HoverInspector";
@@ -1548,6 +1552,17 @@ function rememberNadir(): void {
   }
 }
 
+/**
+ * A flight writes the nadir point, then the gaze tilts off it. Read that
+ * point before the tilt is applied, or a moving shot would tilt in place.
+ */
+function adoptFlyerNadir(): void {
+  const ll = vector3ToLatLng(camera.position);
+  nadirLat = ll.lat;
+  nadirLon = ll.lon;
+  nadirDistance = camera.position.length();
+}
+
 function applyGaze(): void {
   const surface = ellipsoidRadiusUnits(nadirLat);
   let distance = nadirDistance;
@@ -2003,12 +2018,18 @@ function setOrbitArmed(next: boolean): void {
   window.dispatchEvent(new Event("roamingeye-orbit"));
 }
 
-/** Fly the ground point. Pitch and heading ride along instead of snapping flat. */
+/**
+ * Fly the ground point. Pitch and heading ride along instead of snapping flat.
+ * A scene passes the shot's tilt, heading, easing, and what to do on arrival.
+ */
 function flyToView(
   lat: number,
   lon: number,
   distance: number,
-  duration?: number
+  duration?: number,
+  gaze?: FlightGaze,
+  onDone?: () => void,
+  easing?: FlightEasing
 ): void {
   const chainOrbit = orbitWhenFlightLands;
   orbitWhenFlightLands = false;
@@ -2019,20 +2040,21 @@ function flyToView(
     lon,
     distance,
     duration,
-    {
-      pitch: gazePitch,
-      heading: gazeHeading,
-    },
+    gaze ?? { pitch: gazePitch, heading: gazeHeading },
     () => {
       if (chainOrbit) beginOrbit();
+      else onDone?.();
+      // A command link waits on this landing. An orbit still counts as landed.
       settleFlight();
-    }
+    },
+    easing
   );
   if (!flyer.isFlying) {
     const landed = flyer.takeGaze();
     if (landed) {
       gazePitch = clampPitch(landed.pitch);
       gazeHeading = wrapHeading(landed.heading);
+      adoptFlyerNadir();
     }
     enforceCameraLimits();
     flyer.takeDone()?.();
@@ -4545,54 +4567,89 @@ document
   });
 
 // --- Stories -------------------------------------------------------------------
-// Curated time-lapses (lib/stories.ts): each switches the layer, flies to its
-// place and plays its months, with a card saying what to watch for. A first
-// visit with nothing to go on is offered them in one line; a shared
-// `#story=…` link plays its story once the first imagery is up. The card and
-// the stories' data load only then (a one-line invitation is plain markup),
-// so they cost the entry chunk nothing.
+// Curated time-lapses (lib/stories.ts) play as keyframed scenes
+// (lib/scenes.ts, loaded with the player). The camera eases from shot to
+// shot and the card caption changes with each one. A first visit autoplays
+// through the same runStory path. A shared `#story=…` link plays its story
+// once the first imagery is up. The card, the scenes, and the player load
+// only then, so they cost the entry chunk nothing.
 const storiesEl = document.querySelector<HTMLElement>("#stories");
 if (storiesEl) {
-  // Overlays a story switched on, to switch back off when story mode ends,
-  // and the playback it scheduled for after the camera arrives.
+  // Overlays a story switched on, to switch back off when story mode ends.
   let storyOverlays: string[] = [];
-  let storyStart: ReturnType<typeof setTimeout> | undefined;
+  let scenePlayback: { stop(): void } | undefined;
+  let sceneToken = 0;
+  let lookBeforeScene: LookId | undefined;
+  const dropScene = (): void => {
+    sceneToken += 1;
+    scenePlayback?.stop();
+    scenePlayback = undefined;
+  };
   stopStoryMotion = () => {
-    clearTimeout(storyStart);
+    dropScene();
     timeSlider?.pause();
     endFlight();
   };
-  /** Fly to a story and play its months. Does not retire the welcome card. */
+  const restoreSceneLook = (): void => {
+    if (lookBeforeScene === undefined) return;
+    const previous = lookBeforeScene;
+    lookBeforeScene = undefined;
+    if (previous === currentLook) return;
+    void looksReady?.then(() => applyLook?.(previous));
+  };
+  /** Fly a story's scene and play its months. Does not retire the welcome card. */
   const runStory = (story: Story): void => {
-    clearTimeout(storyStart);
+    dropScene();
+    const token = sceneToken;
     // A story is its own view. Leaving a searched place in the hash would
     // reopen that chart on top of the story the link claims to play.
     clearSharedSearch();
-    if (currentLayer !== story.layer) {
-      switchLayer(story.layer, { fromStory: true });
-    } else {
-      closeProbe?.();
-      compareControls?.exit();
-    }
-    for (const id of story.overlays ?? []) {
-      if (toolbar?.press(id, true)) storyOverlays.push(id);
-    }
-    endFlight();
-    flyToView(
-      story.camera.lat,
-      story.camera.lon,
-      EARTH_RADIUS + story.camera.alt
-    );
-    const from = nearestMonthIndex(months, story.from);
-    const to = nearestMonthIndex(months, story.to);
     timeSlider?.pause();
-    // Play once the camera has arrived, so the story opens on its place
-    // rather than on the flight there (instant under reduced motion).
-    storyStart = setTimeout(
-      () => timeSlider?.playRange(from, to),
-      reduceMotion ? 0 : 1500
-    );
-    scheduleHashSync();
+    endFlight();
+    void import("./scene/playScene").then(({ playScene }) => {
+      if (token !== sceneToken) return;
+      scenePlayback = playScene(story, {
+        reduceMotion,
+        caption: (text) => storyCard?.setCaption(text),
+        restore: restoreSceneLook,
+        applyBeat: (playing, beat, index) => {
+          if (currentLayer !== beat.layers.base) {
+            switchLayer(beat.layers.base, { fromStory: true });
+          } else if (index === 0) {
+            closeProbe?.();
+            compareControls?.exit();
+          }
+          for (const id of beat.layers.overlays ?? []) {
+            if (toolbar?.press(id, true)) storyOverlays.push(id);
+          }
+          if (beat.look !== currentLook) {
+            if (lookBeforeScene === undefined) lookBeforeScene = currentLook;
+            installLooks();
+            const next = beat.look;
+            void looksReady?.then(() => applyLook?.(next));
+          }
+          // One pass across the story's months. A later shot must not
+          // seek: that pauses the time-lapse, and a recording ends on a pause.
+          if (index === 0) {
+            const from = nearestMonthIndex(months, playing.from);
+            const to = nearestMonthIndex(months, playing.to);
+            timeSlider?.playRange(from, to);
+          }
+          scheduleHashSync();
+        },
+        fly: (cue) => {
+          flyToView(
+            cue.lat,
+            cue.lon,
+            EARTH_RADIUS + cue.alt,
+            cue.duration,
+            { pitch: cue.tilt, heading: cue.heading },
+            cue.onDone,
+            cue.easing
+          );
+        },
+      });
+    });
   };
   const handlers: StoryCardHandlers = {
     save: (story, replay) =>
@@ -4608,8 +4665,7 @@ if (storiesEl) {
       runStory(story);
     },
     end: () => {
-      clearTimeout(storyStart);
-      timeSlider?.pause();
+      stopStoryMotion();
       for (const id of storyOverlays) toolbar?.press(id, false);
       storyOverlays = [];
       scheduleHashSync();
@@ -4890,6 +4946,7 @@ const renderFrame = (): void => {
   if (flown) {
     gazePitch = clampPitch(flown.pitch);
     gazeHeading = wrapHeading(flown.heading);
+    adoptFlyerNadir();
   }
   // Follow moves the camera here, before OrbitControls reads that position.
   liveFrame?.();
