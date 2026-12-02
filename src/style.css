@@ -519,6 +519,7 @@ html.is-footage[data-theme="light"] .brand span {
 .clip-link,
 .export__button,
 .software-link,
+.data-status-link,
 .shortcuts-link,
 .theme-toggle {
   display: flex;
@@ -545,6 +546,7 @@ html.is-footage[data-theme="light"] .brand span {
 .clip-link:hover,
 .export__button:hover,
 .software-link:hover,
+.data-status-link:hover,
 .shortcuts-link:hover,
 .theme-toggle:hover {
   background: var(--control-bg);
@@ -556,6 +558,7 @@ html.is-footage[data-theme="light"] .brand span {
 .clip-link:focus-visible,
 .export__button:focus-visible,
 .software-link:focus-visible,
+.data-status-link:focus-visible,
 .shortcuts-link:focus-visible,
 .theme-toggle:focus-visible {
   outline: 2px solid var(--accent);
@@ -4228,6 +4231,7 @@ a:focus-visible {
   .stories__button,
   .stories__close,
   .software-link,
+  .data-status-link,
   .shortcuts-link,
   .theme-toggle,
   .share-button,

@@ -486,6 +486,7 @@ const TOUCH_TARGETS = [
   ".actions__more-button",
   ".export__button",
   ".software-link",
+  ".data-status-link",
   ".shortcuts-link",
   ".theme-toggle",
   ".layer-selector__trigger",

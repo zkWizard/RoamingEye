@@ -298,6 +298,16 @@ test("data status lists every live feed", async ({ page }) => {
   await expect(dashboard).not.toHaveClass(/is-open/);
 });
 
+// A phone hides the footer's project links, so the More menu is the way in.
+test("data status also opens from the More menu", async ({ page }) => {
+  await chooseFromMoreMenu(page, "#data-status-link");
+  const dashboard = page.locator("#fleet-page");
+  await expect(dashboard).toHaveClass(/is-open/);
+  await expect(dashboard.locator(".fleet__feed")).toHaveCount(14);
+  await dashboard.locator(".providers__close").click();
+  await expect(dashboard).not.toHaveClass(/is-open/);
+});
+
 test("toggling volcanoes surfaces its color key in the legend", async ({
   page,
 }) => {
