@@ -12,7 +12,7 @@ import {
 } from "three";
 import { cityCard } from "../lib/cityCard";
 import { metresAboveEllipsoid, obliqueMetresPerPixel } from "../lib/cameraZoom";
-import { latLngToVector3, vector3ToLatLng } from "../lib/geo";
+import { globeLatitude, latLngToVector3, vector3ToLatLng } from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import {
   parseCityList,
@@ -141,6 +141,9 @@ export class CitiesOverlay implements MapOverlay {
     if (!hit) return null;
     const city = this.cities[hit.index];
     if (!city) return null;
+    // hit is the globe position of the dot (the ring uses it). lat and lon
+    // stay the catalog's geodetic values. Hover text comes from the city
+    // record, not from converting the dot back with vector3ToLatLng.
     const clock = formatLocalClock(Date.now(), offsetFromLongitude(city.lon));
     const card = cityCard(city, clock);
     return {
@@ -161,7 +164,7 @@ export class CitiesOverlay implements MapOverlay {
 
     const positions: number[] = [];
     for (const c of cities) {
-      const v = latLngToVector3(c.lat, c.lon, this.radius);
+      const v = this.place(c.lat, c.lon);
       positions.push(v.x, v.y, v.z);
     }
 
@@ -198,7 +201,7 @@ export class CitiesOverlay implements MapOverlay {
       el.textContent = city.name;
       el.hidden = true;
       layer.appendChild(el);
-      const position = latLngToVector3(city.lat, city.lon, this.radius);
+      const position = this.place(city.lat, city.lon);
       this.labels.push({
         el,
         position,
@@ -207,6 +210,18 @@ export class CitiesOverlay implements MapOverlay {
     }
     (document.querySelector("#app") ?? document.body).appendChild(layer);
     this.labelLayer = layer;
+  }
+
+  /**
+   * Where a city dot and its name sit.
+   *
+   * Natural Earth stores geodetic latitude. The search pin and the camera
+   * use the globe angle (the same conversion CityLabelLayer applies), so the
+   * name would otherwise float north of the pin. `city.lat` itself stays
+   * geodetic for cards, distances, local time, hover text, and selection.
+   */
+  private place(lat: number, lon: number): Vector3 {
+    return latLngToVector3(globeLatitude(lat), lon, this.radius);
   }
 }
 
