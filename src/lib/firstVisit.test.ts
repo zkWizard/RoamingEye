@@ -64,8 +64,10 @@ describe("welcome copy", () => {
     expect(block).toContain("Houston vs Austin rainfall");
     expect(block).toContain("Watch the Arctic ice");
     expect(block).toContain("Then vs now: a fast-growing city");
-    expect(block).toContain("Watch the green spread north");
-    expect(block).toContain("Try one of these");
+    expect(block).toContain(
+      "Earth from satellites. Watch the green spread north, or try a place."
+    );
+    expect(block).toContain("Earth from satellites. Try one of these.");
     expect(html).toContain("Drag to travel through time");
   });
 

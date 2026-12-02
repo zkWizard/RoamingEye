@@ -4807,19 +4807,25 @@ html.is-footage[data-theme="light"] .brand span {
   color: var(--fg);
 }
 
+/* Quiet on purpose. The example searches are the first action; Stop only
+   ends the clip, so it should not outrank them. */
 .intro__skip {
   flex: none;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 0.95rem;
+  padding: 0 0.7rem;
   font: inherit;
   font-size: 0.84rem;
-  font-weight: 650;
-  color: var(--bg);
-  background: var(--fg);
+  font-weight: 600;
+  color: var(--fg);
+  background: transparent;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.intro__skip:hover {
+  background: var(--control-bg);
 }
 
 /* One row on a phone so the card stays in the thumb zone. A desktop window
