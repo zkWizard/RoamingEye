@@ -7033,6 +7033,17 @@ a:focus-visible {
     max-height: 11rem;
   }
 
+  /* N, 3D, and Orbit here sit in a column just above the timeline.
+     A full-width card covered that column, so the buttons disappeared
+     and a tap there hit the card. Leave the column clear. */
+  body:has(#app.mobile-compact-ui) :is(.near-here, .entity-card) {
+    right: calc(max(0.6rem, env(safe-area-inset-right, 0px)) + 6.35rem);
+  }
+
+  body:has(#app.mobile-compact-ui) .near-here__distance {
+    text-wrap: balance;
+  }
+
   /* A city card and Near here share the bottom. Cap both so the globe
      stays in view, and lift the list above the card. */
   body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden])) .near-here {
