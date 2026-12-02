@@ -5401,6 +5401,21 @@ a:focus-visible {
     display: none;
   }
 
+  /* The shot line wraps to two lines and then ellipsizes. A short line
+     keeps that same height, so the strip, the compass, and the globe
+     frame do not jump when the next shot is longer or shorter. The
+     :not([hidden]) guard leaves an empty caption hidden. The title on
+     the row above stays one line. */
+  .stories__card.is-strip:not(.is-open) .stories__expand-caption:not([hidden]) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow: hidden;
+    min-height: calc(1.35em * 2);
+  }
+
   .stories__card.is-strip:not(.is-open) .stories__controls {
     display: flex;
     flex-direction: column;
