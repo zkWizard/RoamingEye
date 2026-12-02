@@ -6,6 +6,7 @@ import {
   greatCircleDistance,
   globeLatitude,
   geodeticLatitude,
+  globePlaceAim,
 } from "./geo";
 
 describe("latLngToVector3", () => {
@@ -137,5 +138,24 @@ describe("globeLatitude", () => {
   it("round-trips with geodetic latitude", () => {
     expect(geodeticLatitude(globeLatitude(40.758))).toBeCloseTo(40.758, 4);
     expect(geodeticLatitude(0)).toBeCloseTo(0, 6);
+  });
+});
+
+describe("globePlaceAim", () => {
+  it("aims a Paris search at the globe latitude", () => {
+    const aim = globePlaceAim(48.8581, [48.4581, 49.2581, 1.953, 2.753]);
+    expect(aim.lat).toBeCloseTo(48.667, 2);
+    expect(aim.lat).toBeCloseTo(globeLatitude(48.8581), 6);
+    expect(aim.box?.[0]).toBeCloseTo(globeLatitude(48.4581), 6);
+    expect(aim.box?.[1]).toBeCloseTo(globeLatitude(49.2581), 6);
+    expect(aim.box?.[2]).toBe(1.953);
+    expect(aim.box?.[3]).toBe(2.753);
+  });
+
+  it("leaves a point place without a box", () => {
+    expect(globePlaceAim(40.758, null)).toEqual({
+      lat: globeLatitude(40.758),
+      box: null,
+    });
   });
 });

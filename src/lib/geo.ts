@@ -122,6 +122,25 @@ export function globeLatitude(geodeticDeg: number): number {
   return Math.atan(Math.tan(phi) * polarScale) * RAD2DEG;
 }
 
+/**
+ * Camera point and frame for a WGS84 place.
+ *
+ * Search, the city catalog, hotspots, and a shared place store geodetic
+ * latitude. The globe, the highlight pin, and `flyTo` use the geocentric
+ * angle. Longitude is unchanged. A missing box stays missing.
+ */
+export function globePlaceAim(
+  lat: number,
+  box?: readonly [number, number, number, number] | null
+): { lat: number; box: [number, number, number, number] | null } {
+  return {
+    lat: globeLatitude(lat),
+    box: box
+      ? [globeLatitude(box[0]), globeLatitude(box[1]), box[2], box[3]]
+      : null,
+  };
+}
+
 /** Inverse of {@link globeLatitude}: geodetic latitude for a unit-globe angle. */
 export function geodeticLatitude(globeDeg: number): number {
   if (!Number.isFinite(globeDeg)) return 0;
