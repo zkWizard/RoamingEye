@@ -6090,6 +6090,14 @@ html.is-footage[data-theme="light"] .brand span {
     z-index: 5;
   }
 
+  /* The welcome card is full width, just above the dock, and its example
+     rows fill that width. This column lands on the right-hand rows, so a
+     tap hits N or 3D instead of the example. The card is the first action;
+     the column comes back when the card closes. */
+  #app.is-welcome .tilt-dock {
+    display: none;
+  }
+
   .tilt-dock__compass,
   .tilt-dock__3d {
     width: 44px;
