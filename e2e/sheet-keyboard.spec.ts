@@ -4,8 +4,9 @@ import { awaitAppInteractive } from "./boot";
 /**
  * Near here, the selected-thing card, and the place-numbers panel used to
  * open under the pointer and leave the keyboard where it was. Escape did
- * nothing. Each one now takes focus when it opens and gives it back on
- * Escape.
+ * nothing. A search pick or a click moves focus into the panel, and Escape
+ * gives it back. A shared link opens Near here on its own, so focus stays
+ * on the page, and Escape still closes the card.
  */
 
 const ISS = {
@@ -40,21 +41,48 @@ test.beforeEach(async ({ page }) => {
   await awaitAppInteractive(page);
 });
 
-test("Near here takes focus and Escape returns it to the globe", async ({
+test("a shared link opens Near here without moving focus, and Escape closes it", async ({
   page,
 }) => {
   // A hash-only goto does not reload, and the camera is read at boot.
   await page.goto("about:blank");
-  await page.goto("/#lat=40.75&lon=-73.99&alt=0.08");
+  await page.goto("/#lat=48.8584&lon=2.2945&alt=0.008&pitch=60");
   await awaitAppInteractive(page);
   const panel = page.locator(".near-here");
   await expect(panel).toBeVisible({ timeout: 20_000 });
-  await expect(panel.locator(".near-here__close")).toBeFocused();
+  const close = panel.locator(".near-here__close");
+  await expect(close).not.toBeFocused();
+  const where = () =>
+    page.evaluate(() => {
+      const el = document.activeElement;
+      const card = document.querySelector(".near-here");
+      if (card?.contains(el)) return "card";
+      if (!el || el === document.body) return "page";
+      if (el.id === "globe") return "globe";
+      return "other";
+    });
+  const before = await where();
+  expect(before, "focus left the page").not.toBe("card");
+  expect(before, "focus left the page").not.toBe("other");
 
   await page.keyboard.press("Escape");
 
   await expect(panel).toBeHidden();
-  await expect(page.locator("#globe")).toBeFocused();
+  expect(await where(), "Escape moved focus").toBe(before);
+});
+
+test("a search pick moves Near here focus to Close", async ({ page }) => {
+  const input = page.locator(".search__input");
+  await input.fill("Paris");
+  await expect(
+    page.locator(".search__result-name", { hasText: /^Paris$/ }).first()
+  ).toBeVisible({ timeout: 15_000 });
+  await input.press("Enter");
+
+  const close = page.locator(".near-here__close");
+  await expect(page.locator(".near-here")).toBeVisible({ timeout: 20_000 });
+  await expect(close).toBeFocused();
+  await expect(close).toHaveCSS("border-radius", "14px");
 });
 
 test("the place panel takes focus and Escape returns it", async ({ page }) => {

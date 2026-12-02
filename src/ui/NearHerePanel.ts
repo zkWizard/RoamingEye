@@ -1,6 +1,6 @@
 import { DataDelayNotice } from "./DataDelayNotice";
 import { cuteIconBox, type CuteIconId } from "./cuteIcon";
-import { PanelFocus } from "./panelFocus";
+import { PanelFocus, visitorHasActed } from "./panelFocus";
 
 /** Pictures for the row kinds. The word stays, so the picture only helps scanning. */
 const KIND_ICON: Record<string, CuteIconId> = {
@@ -156,7 +156,7 @@ export class NearHerePanel {
     this.emptyText.textContent = model.empty ?? "";
     this.renderDelay(true);
     this.place();
-    if (opening) this.focus.enter();
+    if (opening) this.focus.enter({ takeFocus: visitorHasActed() });
   }
 
   setWeather(weather: string, localTime?: string): void {
