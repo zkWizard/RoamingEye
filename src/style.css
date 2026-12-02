@@ -6207,12 +6207,13 @@ a:focus-visible {
   }
 
   #app.mobile-compact-ui .attribution__brief {
-    display: inline;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: block;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
     min-width: 0;
     flex: 1 1 auto;
+    line-height: 1.35;
   }
 
   #app.mobile-compact-ui .attribution__long {
@@ -6273,9 +6274,15 @@ a:focus-visible {
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 0.45rem 0.25rem 0;
-    font-size: 0.66rem;
-    letter-spacing: -0.02em;
+    padding: 0.4rem 0.15rem 0.1rem;
+    /* The shared credit colour is light ink for a dark plate. This row sits
+       on the dock, whose plate is off, so that ink disappears in the light
+       theme. Follow the dock's own text, and wrap so the sources are not
+       cut off at the info button. */
+    color: var(--fg);
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    line-height: 1.35;
     pointer-events: auto;
     z-index: 0;
     border-top: 1px solid var(--control-border);
