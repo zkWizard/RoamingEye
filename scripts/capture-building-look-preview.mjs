@@ -31,9 +31,9 @@ const VIEWS = [
   },
 ];
 
-function isOpenFreeMapTile(url) {
+function isHost(url, host) {
   try {
-    return new URL(url).hostname === "tiles.openfreemap.org";
+    return new URL(url).hostname === host;
   } catch {
     return false;
   }
@@ -63,13 +63,15 @@ async function waitView(page) {
   await page.waitForSelector("#loader.is-hidden", { timeout: 60_000 });
   await page
     .waitForResponse(
-      (res) => isOpenFreeMapTile(res.url()) && res.request().method() === "GET",
+      (res) =>
+        isHost(res.url(), "tiles.openfreemap.org") &&
+        res.request().method() === "GET",
       { timeout: 40_000 }
     )
     .catch(() => undefined);
   await page
     .waitForResponse(
-      (res) => res.url().includes("arcgisonline.com") && res.ok(),
+      (res) => isHost(res.url(), "server.arcgisonline.com") && res.ok(),
       { timeout: 40_000 }
     )
     .catch(() => undefined);
