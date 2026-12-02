@@ -31,6 +31,38 @@ async function events(page: Page): Promise<string[]> {
   return page.evaluate(() => window.__reLog ?? []);
 }
 
+/**
+ * Where the hint and the open layer list share a box, is the hint the thing
+ * painted on top? The hint does not take taps, so a hit test would miss it
+ * even while it is drawn over the list. Hits are turned on for the check.
+ */
+async function hintPaintedOverList(
+  page: Page
+): Promise<{ overlaps: boolean; onTop: boolean }> {
+  return page.evaluate(() => {
+    const hint = document.getElementById("time-hint");
+    const panel = document.querySelector(".layer-selector__panel");
+    if (!hint || !panel) return { overlaps: false, onTop: false };
+    const previous = hint.style.pointerEvents;
+    hint.style.pointerEvents = "auto";
+    const hintBox = hint.getBoundingClientRect();
+    const panelBox = panel.getBoundingClientRect();
+    const left = Math.max(hintBox.left, panelBox.left);
+    const right = Math.min(hintBox.right, panelBox.right);
+    const top = Math.max(hintBox.top, panelBox.top);
+    const bottom = Math.min(hintBox.bottom, panelBox.bottom);
+    const overlaps = right > left && bottom > top;
+    const hit = overlaps
+      ? document.elementFromPoint((left + right) / 2, (top + bottom) / 2)
+      : null;
+    hint.style.pointerEvents = previous;
+    return {
+      overlaps,
+      onTop: !!hit && (hit === hint || hint.contains(hit)),
+    };
+  });
+}
+
 function centreCovered(
   cover: { x: number; y: number; width: number; height: number },
   target: { x: number; y: number; width: number; height: number }
@@ -82,6 +114,50 @@ test("a first visit autoplays, and Stop keeps the slider hint until a scrub", as
   await page.reload();
   await awaitAppInteractive(page, 30_000, { keepIntro: true });
   await expect(intro).toBeHidden();
+});
+
+test("opening the layer list does not leave the timeline hint drawn over it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  await page.locator("#intro-skip").click();
+  await expect(page.locator("#intro")).toBeHidden();
+  await expect(page.locator("#time-hint")).toBeVisible();
+
+  await page.locator(".layer-selector__trigger").click();
+  await expect(page.locator(".layer-selector__panel")).toHaveClass(/is-open/);
+
+  const desktop = await hintPaintedOverList(page);
+  expect(desktop.overlaps).toBe(true);
+  expect(desktop.onTop).toBe(false);
+  await expect(page.locator("#time-hint")).not.toHaveAttribute("hidden");
+  expect(
+    await page.evaluate(() => localStorage.getItem("roamingeye:time-hint"))
+  ).toBeNull();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".layer-selector__panel")).not.toHaveClass(
+    /is-open/
+  );
+  await expect(page.locator("#time-hint")).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem("roamingeye:time-hint"))
+  ).toBeNull();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#app")).toHaveClass(/mobile-compact-ui/);
+  await page.locator(".layer-selector__trigger").click();
+  await expect(page.locator(".layer-selector__panel")).toHaveClass(/is-open/);
+  const phone = await hintPaintedOverList(page);
+  expect(phone.overlaps).toBe(true);
+  expect(phone.onTop).toBe(false);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#time-hint")).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem("roamingeye:time-hint"))
+  ).toBeNull();
 });
 
 test("an example search opens Houston and Austin rainfall", async ({
