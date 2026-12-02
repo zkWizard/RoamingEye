@@ -4513,7 +4513,7 @@ if (softwarePageEl && softwareLinkEl) {
 }
 
 if (fleetPageEl && fleetLinkEl) {
-  lazyPanel(fleetPageEl, fleetLinkEl, "the fleet status", () =>
+  lazyPanel(fleetPageEl, fleetLinkEl, "the data status", () =>
     import("./ui/FleetDashboard").then((m) => m.FleetDashboard)
   );
 }

@@ -118,12 +118,12 @@ drift.
 
 **Platform & delivery** — how bytes reach the GPU, and how the app copes.
 
-| File            | Responsibility                                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `tiles.ts`      | WMTS tile math for RFC-001 tiled streaming: the GIBS EPSG:4326 pyramid, matrix sizes, and edge-tile overhang.         |
-| `textures.ts`   | Cancellable texture loading, so scrubbing across months stops paying for superseded downloads against a free service. |
-| `perf.ts`       | Adaptive render resolution — trades pixel ratio for frame rate to stay interactive on weak GPUs and lab machines.     |
-| `agentFleet.ts` | Parses the emitted fleet run status for the operator view (`ui/FleetDashboard.ts`).                                   |
+| File            | Responsibility                                                                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `tiles.ts`      | WMTS tile math for RFC-001 tiled streaming: the GIBS EPSG:4326 pyramid, matrix sizes, and edge-tile overhang.               |
+| `textures.ts`   | Cancellable texture loading, so scrubbing across months stops paying for superseded downloads against a free service.       |
+| `perf.ts`       | Adaptive render resolution — trades pixel ratio for frame rate to stay interactive on weak GPUs and lab machines.           |
+| `agentFleet.ts` | Parses the committed catalog-agent run artifacts. The footer page (`ui/FleetDashboard.ts`) checks live feed health instead. |
 
 #### Wired vs. staged modules — read this before picking a task
 

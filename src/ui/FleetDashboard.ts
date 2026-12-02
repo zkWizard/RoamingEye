@@ -1,89 +1,105 @@
+import { pauseForNominatimRateLimit } from "../lib/geocoding";
+import { FEEDS, CELESTRAK_MIN_ATTEMPT_MS } from "../live/feedHealth/config";
+import { evaluate } from "../live/feedHealth/evaluate";
+import { probeFeed } from "../live/feedHealth/probe";
+import { REFRESH_MS, due, type Reading } from "../live/feedHealth/schedule";
 import {
-  metric,
-  parseFleetHistory,
-  parseFleetStatus,
-  type FleetAgentStatus,
-  type FleetHistory,
-  type FleetHistoryRun,
-  type FleetStatus,
-} from "../lib/agentFleet";
+  REACHABLE_LABEL,
+  STATUS_LABEL,
+  type ProbeFailure,
+  type ProbeResult,
+  type Verdict,
+} from "../live/feedHealth/types";
 import { ICONS } from "./icons";
 import { FocusTrap } from "./modal";
 
-const REVIEW_QUEUE_URL =
-  "https://github.com/zkWizard/RoamingEye/blob/main/catalog/review-queue.json";
+const CELESTRAK_KEY = "roamingeye:feed-celestrak";
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
 
-function formatMetricName(value: string): string {
-  return value.replace(/-/g, " ");
-}
-
-function agentMetrics(agent: FleetAgentStatus): string {
-  const values = Object.entries(agent.metrics);
-  if (values.length === 0) return "No numeric output";
-  return values
-    .map(([name, value]) => `${value} ${formatMetricName(name)}`)
-    .join(" · ");
+interface CardEls {
+  article: HTMLElement;
+  state: HTMLElement;
+  reachable: HTMLElement;
+  newest: HTMLElement;
+  explain: HTMLElement;
+  detail: HTMLElement;
 }
 
 /**
- * Read-only operational view of the committed catalog-agent artifacts. Human
- * review stays in GitHub; this makes the automated handoffs easy to see.
+ * Live feed health for the footer status page.
+ *
+ * One pass when the page opens, then again only after a few minutes, and
+ * the space-station list no more than once every two hours. Failures are
+ * retried on the next open so a single dropped request does not stick.
  */
 export class FleetDashboard {
   private readonly container: HTMLElement;
   private readonly trap = new FocusTrap();
-  private readonly summary: HTMLElement;
-  private readonly agents: HTMLElement;
-  private readonly history: HTMLOListElement;
   private readonly status: HTMLElement;
-  private data: { status: FleetStatus; history: FleetHistory } | null = null;
-  private loading: Promise<void> | null = null;
+  private readonly summary: HTMLElement;
+  private readonly refreshButton: HTMLButtonElement;
+  private readonly cards = new Map<string, CardEls>();
+  private readonly readings = new Map<string, Reading>();
+  private cycle: Promise<void> | null = null;
+  private checking = false;
+  private lastCycleAt = 0;
 
   constructor(container: HTMLElement) {
     this.container = container;
     container.classList.add("providers", "fleet");
     container.setAttribute("role", "dialog");
     container.setAttribute("aria-modal", "true");
-    container.setAttribute("aria-label", "Catalog agent fleet status");
+    container.setAttribute("aria-label", "Data status");
     container.innerHTML = `
       <div class="providers__backdrop"></div>
       <div class="providers__panel fleet__panel">
         <header class="providers__header">
           <div>
-            <h2 class="providers__title fleet__title">Fleet status</h2>
-            <p class="providers__intro">Six review-gated catalog agents keep
-              the software finder current. Editorial approval remains human.</p>
+            <h2 class="providers__title fleet__title">Data status</h2>
+            <p class="providers__intro">Each feed this globe uses, in plain words.
+              Healthy means recent enough for its usual schedule. Delayed means it
+              answered, but the newest data is late. Down means it did not answer.
+              A check runs when you open this page, then no more than once every
+              few minutes.</p>
           </div>
           <button class="providers__close" type="button" aria-label="Close">${ICONS.close}</button>
         </header>
         <div class="providers__body fleet__body">
-          <p class="fleet__status" aria-live="polite">Loading latest fleet run...</p>
-          <section class="fleet__summary" aria-label="Fleet summary"></section>
-          <section class="fleet__agents" aria-label="Agent progress"></section>
-          <section class="fleet__history-panel" aria-labelledby="fleet-history-heading">
-            <h3 id="fleet-history-heading" class="fleet__section-title">Latest 12 runs</h3>
-            <ol class="fleet__history"></ol>
-          </section>
+          <div class="fleet__toolbar">
+            <p class="fleet__status" aria-live="polite">Checking the feeds...</p>
+            <button class="fleet__refresh" type="button" disabled>Check again in a few minutes</button>
+          </div>
+          <section class="fleet__summary" aria-label="Feed summary"></section>
+          <ul class="fleet__feeds"></ul>
         </div>
         <footer class="providers__legend">
-          <a href="${REVIEW_QUEUE_URL}" target="_blank" rel="noopener">Open review queue</a>
+          <span>These checks stay in your browser.</span>
           <span class="providers__version">RoamingEye v${__APP_VERSION__}</span>
         </footer>
       </div>`;
 
-    this.summary = container.querySelector(".fleet__summary") as HTMLElement;
-    this.agents = container.querySelector(".fleet__agents") as HTMLElement;
-    this.history = container.querySelector(
-      ".fleet__history"
-    ) as HTMLOListElement;
     this.status = container.querySelector(".fleet__status") as HTMLElement;
+    this.summary = container.querySelector(".fleet__summary") as HTMLElement;
+    this.refreshButton = container.querySelector(
+      ".fleet__refresh"
+    ) as HTMLButtonElement;
+    this.buildSummary();
+    this.buildCards();
+    this.hydrateCelesTrak();
 
     (
       container.querySelector(".providers__close") as HTMLButtonElement
@@ -91,18 +107,25 @@ export class FleetDashboard {
     (
       container.querySelector(".providers__backdrop") as HTMLElement
     ).addEventListener("click", () => this.close());
+    this.refreshButton.addEventListener("click", () => {
+      if (this.refreshButton.disabled) return;
+      void this.refresh("interval");
+    });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && this.trap.claims(event)) this.close();
     });
   }
 
   open(): void {
+    const opening = !this.container.classList.contains("is-open");
     this.container.classList.add("is-open");
     this.container.setAttribute("aria-hidden", "false");
     this.trap.activate(
       this.container.querySelector(".fleet__panel") as HTMLElement
     );
-    void this.ensureData();
+    if (!opening) return;
+    this.render();
+    void this.refresh("open");
   }
 
   close(): void {
@@ -112,150 +135,266 @@ export class FleetDashboard {
     this.trap.deactivate();
   }
 
-  /**
-   * Load the committed fleet artifacts, once per successful read.
-   *
-   * `this.loading` is the in-flight guard, and a REJECTED fetch used to sit in
-   * it for good: `this.data` stayed null, so every later open awaited a promise
-   * that had already settled into the failure message and asked the network for
-   * nothing. One dropped request left the panel reading "unavailable" for the
-   * rest of the session, with the artifacts back and a page reload the only way
-   * out of it. `main.ts` already clears its cached panel on failure so the next
-   * press gets a second chance at CONSTRUCTING this dialog; the fetch behind it
-   * now takes one too, which is what that second press was for.
-   */
-  private async ensureData(): Promise<void> {
-    if (this.data) return;
-    if (!this.loading) {
-      // Put the wait back on the line before asking again. Reopening onto the
-      // last failure reads as a dead control reprinting itself, which is a
-      // reason to press a third time rather than wait out the request.
-      this.status.textContent = "Loading latest fleet run...";
-      this.loading = Promise.all([
-        fetch("data/agent-status.json"),
-        fetch("data/agent-history.json"),
-      ])
-        .then(async ([statusResponse, historyResponse]) => {
-          if (!statusResponse.ok || !historyResponse.ok) {
-            throw new Error("Fleet artifacts are unavailable");
-          }
-          const [status, history] = await Promise.all([
-            statusResponse.json(),
-            historyResponse.json(),
-          ]);
-          this.data = {
-            status: parseFleetStatus(status),
-            history: parseFleetHistory(history),
-          };
-          this.render();
-        })
-        .catch(() => {
-          // Drop the guard so the next open retries instead of replaying this.
-          this.loading = null;
-          this.status.textContent =
-            "The latest fleet report is unavailable right now. Reopen this panel to try again.";
-        });
+  private buildSummary(): void {
+    for (const status of ["healthy", "delayed", "down", "unchecked"] as const) {
+      const item = document.createElement("div");
+      item.className = "fleet__summary-item";
+      const value = document.createElement("strong");
+      value.className = `fleet__summary-value fleet__summary-value--${status}`;
+      value.dataset.summary = status;
+      value.textContent = "0";
+      const caption = document.createElement("span");
+      caption.textContent = STATUS_LABEL[status];
+      item.append(value, caption);
+      this.summary.append(item);
     }
-    await this.loading;
+  }
+
+  private buildCards(): void {
+    const list = this.container.querySelector(".fleet__feeds") as HTMLElement;
+    for (const feed of FEEDS) {
+      const item = document.createElement("li");
+      const article = document.createElement("article");
+      article.className = "fleet__feed";
+      article.dataset.feed = feed.id;
+
+      const header = document.createElement("div");
+      header.className = "fleet__feed-head";
+      const heading = document.createElement("h3");
+      heading.className = "fleet__feed-name";
+      heading.textContent = feed.name;
+      const state = document.createElement("span");
+      state.className = "fleet__state fleet__state--checking";
+      state.textContent = "Checking";
+      header.append(heading, state);
+
+      const about = document.createElement("p");
+      about.className = "fleet__about";
+      about.textContent = feed.about;
+
+      const facts = document.createElement("dl");
+      facts.className = "fleet__facts";
+      const reachable = this.fact(facts, "Reachable", "Checking");
+      const newest = this.fact(facts, "Newest data", "Checking");
+      this.fact(facts, "Expected cadence", feed.cadence);
+
+      const explain = document.createElement("p");
+      explain.className = "fleet__explain";
+      explain.textContent = "Looking now.";
+      const detail = document.createElement("p");
+      detail.className = "fleet__detail";
+      detail.hidden = true;
+
+      article.append(header, about, facts, explain, detail);
+      item.append(article);
+      list.append(item);
+      this.cards.set(feed.id, {
+        article,
+        state,
+        reachable,
+        newest,
+        explain,
+        detail,
+      });
+    }
+  }
+
+  private fact(list: HTMLElement, term: string, value: string): HTMLElement {
+    const dt = document.createElement("dt");
+    dt.textContent = term;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    list.append(dt, dd);
+    return dd;
+  }
+
+  private hydrateCelesTrak(): void {
+    const reading = loadCelesTrak(Date.now());
+    if (reading) this.readings.set("celestrak", reading);
+  }
+
+  private async refresh(reason: "open" | "interval"): Promise<void> {
+    if (this.cycle) return this.cycle;
+    const run = this.run(reason);
+    this.cycle = run.finally(() => {
+      this.cycle = null;
+    });
+    return this.cycle;
+  }
+
+  private async run(reason: "open" | "interval"): Promise<void> {
+    const now = Date.now();
+    const pending = FEEDS.filter((feed) =>
+      due(feed, this.readings.get(feed.id), now, reason)
+    );
+    if (pending.length === 0) {
+      this.render();
+      return;
+    }
+    this.checking = true;
+    this.lastCycleAt = now;
+    this.render();
+    await Promise.all(pending.map((feed) => this.checkOne(feed, now)));
+    this.checking = false;
+    this.render();
+  }
+
+  private async checkOne(
+    feed: (typeof FEEDS)[number],
+    now: number
+  ): Promise<void> {
+    let result: ProbeResult;
+    try {
+      result = await probeFeed(feed, {
+        fetch: (input, init) => fetch(input, init),
+        now,
+        baseUrl: import.meta.env.BASE_URL,
+        pauseNominatim: pauseForNominatimRateLimit,
+      });
+    } catch {
+      result = { ok: false, failure: "network" };
+    }
+    const reading = { at: now, result };
+    this.readings.set(feed.id, reading);
+    if (feed.id === "celestrak") saveCelesTrak(reading);
+    this.render();
   }
 
   private render(): void {
-    if (!this.data) return;
-    const { status, history } = this.data;
-    this.status.textContent = `Last run ${status.status} · ${formatDate(status.completedAt)}`;
-    this.renderSummary(status);
-    this.renderAgents(status.agents);
-    this.renderHistory(history.runs);
-  }
-
-  private renderSummary(status: FleetStatus): void {
-    const scout = status.agents.find((agent) => agent.id === "scout");
-    const verifier = status.agents.find((agent) => agent.id === "verifier");
-    const builder = status.agents.find(
-      (agent) => agent.id === "experience-builder"
-    );
-    const values = [
-      ["Run", status.status],
-      ["Discovered", String(metric(scout, "added"))],
-      ["Needs review", String(metric(verifier, "review"))],
-      ["Published", String(metric(builder, "published"))],
-    ];
-    this.summary.replaceChildren(
-      ...values.map(([label, value]) =>
-        this.summaryItem(label, value, status.status)
-      )
-    );
-  }
-
-  private summaryItem(
-    label: string,
-    value: string,
-    status: FleetStatus["status"]
-  ): HTMLElement {
-    const item = document.createElement("div");
-    item.className = "fleet__summary-item";
-    const metric = document.createElement("strong");
-    metric.className = `fleet__summary-value fleet__summary-value--${status}`;
-    metric.textContent = value;
-    const caption = document.createElement("span");
-    caption.textContent = label;
-    item.append(metric, caption);
-    return item;
-  }
-
-  private renderAgents(agents: FleetAgentStatus[]): void {
-    this.agents.replaceChildren(
-      ...agents.map((agent) => this.agentItem(agent))
-    );
-  }
-
-  private agentItem(agent: FleetAgentStatus): HTMLElement {
-    const item = document.createElement("article");
-    item.className = "fleet__agent";
-
-    const heading = document.createElement("h3");
-    heading.className = "fleet__agent-name";
-    heading.textContent = agent.label;
-    const state = document.createElement("span");
-    state.className = `fleet__agent-state fleet__agent-state--${agent.status}`;
-    state.textContent = agent.status;
-    const metrics = document.createElement("p");
-    metrics.className = "fleet__agent-metrics";
-    metrics.textContent = agentMetrics(agent);
-    item.append(heading, state, metrics);
-
-    if (agent.message) {
-      const message = document.createElement("p");
-      message.className = "fleet__agent-message";
-      message.textContent = agent.message;
-      item.append(message);
+    const counts = { healthy: 0, delayed: 0, down: 0, unchecked: 0 };
+    let pending = 0;
+    for (const feed of FEEDS) {
+      const card = this.cards.get(feed.id);
+      if (!card) continue;
+      const reading = this.readings.get(feed.id);
+      if (!reading) {
+        pending += 1;
+        this.paintChecking(card);
+        continue;
+      }
+      const verdict = evaluate(feed, reading.result, Date.now());
+      counts[verdict.status] += 1;
+      this.paintVerdict(card, verdict);
     }
-    return item;
+    for (const status of Object.keys(counts) as (keyof typeof counts)[]) {
+      const node = this.summary.querySelector(`[data-summary="${status}"]`);
+      if (node) node.textContent = String(counts[status]);
+    }
+    this.status.textContent = this.statusLine(counts.down, pending);
+    const ready =
+      !this.checking &&
+      this.lastCycleAt > 0 &&
+      Date.now() - this.lastCycleAt >= REFRESH_MS;
+    this.refreshButton.disabled = !ready;
+    this.refreshButton.textContent = this.checking
+      ? "Checking..."
+      : ready
+        ? "Check again"
+        : "Check again in a few minutes";
   }
 
-  private renderHistory(runs: FleetHistoryRun[]): void {
-    this.history.replaceChildren();
-    if (runs.length === 0) {
-      const empty = document.createElement("li");
-      empty.className = "fleet__history-empty";
-      empty.textContent = "No completed fleet runs have been recorded yet.";
-      this.history.appendChild(empty);
-      return;
+  private statusLine(down: number, pending: number): string {
+    if (this.checking || pending > 0) return "Checking the feeds...";
+    if (down > 0) {
+      return "Some feeds are unavailable right now. Reopen this panel to try again.";
     }
-    for (const run of runs) {
-      const item = document.createElement("li");
-      item.className = "fleet__history-item";
-      const completed = document.createElement("time");
-      completed.dateTime = run.completedAt;
-      completed.textContent = formatDate(run.completedAt);
-      const result = document.createElement("span");
-      result.className = `fleet__history-status fleet__history-status--${run.status}`;
-      result.textContent = run.status;
-      const metrics = document.createElement("span");
-      metrics.className = "fleet__history-metrics";
-      metrics.textContent = `${run.published} published · ${run.review} review · ${run.discovered} discovered`;
-      item.append(completed, result, metrics);
-      this.history.appendChild(item);
-    }
+    const when =
+      this.lastCycleAt > 0
+        ? formatWhen(this.lastCycleAt, "instant")
+        : "the last saved check";
+    return `Checked at ${when}.`;
   }
+
+  private paintChecking(card: CardEls): void {
+    card.article.dataset.status = "checking";
+    card.article.removeAttribute("aria-busy");
+    card.article.setAttribute("aria-busy", "true");
+    card.state.className = "fleet__state fleet__state--checking";
+    card.state.textContent = "Checking";
+    card.reachable.textContent = "Checking";
+    card.newest.textContent = "Checking";
+    card.explain.textContent = "Looking now.";
+    card.detail.hidden = true;
+    card.detail.textContent = "";
+  }
+
+  private paintVerdict(card: CardEls, verdict: Verdict): void {
+    card.article.dataset.status = verdict.status;
+    card.article.removeAttribute("aria-busy");
+    card.state.className = `fleet__state fleet__state--${verdict.status}`;
+    card.state.textContent = STATUS_LABEL[verdict.status];
+    card.reachable.textContent = REACHABLE_LABEL[verdict.reachable];
+    card.newest.textContent = newestText(verdict);
+    card.explain.textContent = verdict.explanation;
+    card.detail.hidden = !verdict.detail;
+    card.detail.textContent = verdict.detail ?? "";
+  }
+}
+
+function newestText(verdict: Verdict): string {
+  if (verdict.newestKind === "undated") return "Not published as one time";
+  if (verdict.newestKind === "missing" || verdict.newestMs === null) {
+    return "Not in this check";
+  }
+  return formatWhen(verdict.newestMs, verdict.newestKind);
+}
+
+function formatWhen(ms: number, kind: "instant" | "day"): string {
+  if (kind === "day") {
+    const date = new Date(ms);
+    const month = MONTHS[date.getUTCMonth()] ?? "Jan";
+    return `${date.getUTCDate()} ${month} ${date.getUTCFullYear()} UTC`;
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(ms));
+}
+
+function loadCelesTrak(now: number): Reading | null {
+  try {
+    const raw = sessionStorage.getItem(CELESTRAK_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: unknown; result?: unknown };
+    if (typeof parsed.at !== "number") return null;
+    if (now - parsed.at >= CELESTRAK_MIN_ATTEMPT_MS) return null;
+    if (!isProbeResult(parsed.result)) return null;
+    return { at: parsed.at, result: parsed.result };
+  } catch {
+    return null;
+  }
+}
+
+function saveCelesTrak(reading: Reading): void {
+  try {
+    sessionStorage.setItem(
+      CELESTRAK_KEY,
+      JSON.stringify({ at: reading.at, result: reading.result })
+    );
+  } catch {
+    // Private mode can reject the write. The in-memory copy still covers this visit.
+  }
+}
+
+function isProbeResult(value: unknown): value is ProbeResult {
+  if (!value || typeof value !== "object") return false;
+  const row = value as {
+    ok?: unknown;
+    failure?: unknown;
+    newestMs?: unknown;
+    quiet?: unknown;
+  };
+  if (row.ok === true) {
+    const timeOk = row.newestMs === null || typeof row.newestMs === "number";
+    return timeOk && typeof row.quiet === "boolean";
+  }
+  if (row.ok !== false || typeof row.failure !== "string") return false;
+  const failures: ProbeFailure[] = [
+    "network",
+    "blocked",
+    "http",
+    "payload",
+    "rate-limit",
+  ];
+  return failures.includes(row.failure as ProbeFailure);
 }

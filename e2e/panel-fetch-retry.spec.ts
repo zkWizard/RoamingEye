@@ -5,7 +5,7 @@ import { chooseFromMoreMenu } from "./actions";
 /**
  * A dropped request must not retire a reference panel for the whole session.
  *
- * The software finder and the fleet dashboard each guard their one fetch with
+ * The software finder and the data status page each guard their fetch with
  * an in-flight promise, and a REJECTED fetch used to stay in that guard: the
  * parsed data was still null, so every later open awaited a promise that had
  * already settled into the failure message and asked the network for nothing.
@@ -43,13 +43,13 @@ const PANELS: Panel[] = [
     loaded: /\d+ verified projects?/,
   },
   {
-    name: "fleet dashboard",
-    artifact: "**/data/agent-status.json",
+    name: "data status",
+    artifact: "**/data/wind/latest.json",
     link: "#fleet-link",
     inMoreMenu: false,
     root: ".fleet",
     status: ".fleet__status",
-    loaded: /Last run/,
+    loaded: /Checked/,
   },
 ];
 

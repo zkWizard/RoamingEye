@@ -31,9 +31,10 @@ or access metadata also fails QA.
 
 ## Editorial workflow
 
-Open **Fleet status** from the RoamingEye header to see the latest six-agent
-run and a rolling history of the most recent 12 runs. It is a read-only view of
-the committed artifacts. Use the
+The footer **Data status** page checks whether the live map feeds are
+answering. It does not list these agent runs. The latest run is
+`public/data/agent-status.json`, with history in
+`public/data/agent-history.json`. Use the
 [Catalog Operations project template](agent-project-template.md) to create the
 GitHub Project where people assign, discuss, and approve queue items.
 

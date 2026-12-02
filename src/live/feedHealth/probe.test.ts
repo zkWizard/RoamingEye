@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import { feedById } from "./config";
+import { OPEN_METEO_POINT_URL, USGS_HOUR_URL } from "./config";
+import { probeFeed, type ProbeContext } from "./probe";
+
+function ctx(
+  fetchImpl: typeof fetch,
+  now = Date.parse("2026-12-02T12:00:00Z")
+): ProbeContext {
+  return {
+    fetch: fetchImpl,
+    now,
+    baseUrl: "https://example.test/",
+    pauseNominatim: async () => undefined,
+  };
+}
+
+function feed(id: string) {
+  const found = feedById(id);
+  if (!found) throw new Error(id);
+  return found;
+}
+
+describe("probeFeed", () => {
+  it("reads the small USGS hour list, not the month file", async () => {
+    const urls: string[] = [];
+    const result = await probeFeed(
+      feed("usgs"),
+      ctx(async (input) => {
+        urls.push(String(input));
+        return Response.json({
+          metadata: { generated: 1_700_000_000_000, count: 0 },
+        });
+      })
+    );
+    expect(urls).toEqual([USGS_HOUR_URL]);
+    expect(urls[0]).not.toContain("4.5_month");
+    expect(result).toMatchObject({
+      ok: true,
+      newestMs: 1_700_000_000_000,
+    });
+  });
+
+  it("keeps going when one satellite day is blocked and a later day answers", async () => {
+    const urls: string[] = [];
+    const result = await probeFeed(
+      feed("gibs-true-color"),
+      ctx(async (input) => {
+        const url = String(input);
+        urls.push(url);
+        if (url.includes("/2026-12-01/")) {
+          throw new TypeError("Failed to fetch");
+        }
+        return new Response(null, {
+          status: 200,
+          headers: { "layer-time-actual": "2026-11-30T00:00:00Z" },
+        });
+      })
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      newestMs: Date.parse("2026-11-30T00:00:00Z"),
+    });
+    expect(urls.some((url) => url.includes("/2026-12-01/"))).toBe(true);
+    expect(urls.some((url) => url.includes("/2026-11-30/"))).toBe(true);
+  });
+
+  it("asks Open-Meteo for one point", async () => {
+    const urls: string[] = [];
+    await probeFeed(
+      feed("open-meteo"),
+      ctx(async (input) => {
+        urls.push(String(input));
+        return Response.json({ current: { time: "2026-12-02T11:45" } });
+      })
+    );
+    expect(urls).toEqual([OPEN_METEO_POINT_URL]);
+    expect(urls[0]).toContain("latitude=0");
+    expect(urls[0]).toContain("forecast_days=1");
+    expect(urls[0]).not.toContain("longitude=1");
+  });
+
+  it("asks CelesTrak for stations only, and reports a browser block", async () => {
+    const urls: string[] = [];
+    const result = await probeFeed(
+      feed("celestrak"),
+      ctx(async (input) => {
+        urls.push(String(input));
+        throw new TypeError("Failed to fetch");
+      })
+    );
+    expect(urls).toEqual([
+      "https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=json",
+    ]);
+    expect(result).toEqual({ ok: false, failure: "blocked" });
+  });
+
+  it("pauses for Nominatim before one short search", async () => {
+    let paused = false;
+    let pausedBeforeFetch = false;
+    const urls: string[] = [];
+    const result = await probeFeed(feed("nominatim"), {
+      ...ctx(async (input) => {
+        urls.push(String(input));
+        pausedBeforeFetch = paused;
+        return Response.json([
+          { display_name: "Reykjavik, Iceland", lat: "64", lon: "-21" },
+        ]);
+      }),
+      pauseNominatim: async () => {
+        paused = true;
+      },
+    });
+    expect(pausedBeforeFetch).toBe(true);
+    expect(urls).toEqual([
+      "https://nominatim.openstreetmap.org/search?q=Reykjavik&format=jsonv2&limit=1",
+    ]);
+    expect(urls[0]).not.toContain("polygon_geojson");
+    expect(result).toMatchObject({ ok: true, newestMs: null });
+  });
+
+  it("treats an empty hurricane layer as quiet", async () => {
+    const result = await probeFeed(
+      feed("cyclones-noaa"),
+      ctx(async (input) => {
+        const url = String(input);
+        if (url.includes("returnCountOnly")) return Response.json({ count: 0 });
+        return Response.json({ editingInfo: { dataLastEditDate: 10 } });
+      })
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      quiet: true,
+      newestMs: 10,
+      detail: "No active storms.",
+    });
+  });
+
+  it("reads the saved wind clock from this site", async () => {
+    const result = await probeFeed(
+      feed("snapshot-wind"),
+      ctx(async (input) => {
+        expect(String(input)).toBe(
+          "https://example.test/data/wind/latest.json"
+        );
+        return Response.json({ time: "2026-11-22T06:15:00Z" });
+      })
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      newestMs: Date.parse("2026-11-22T06:15:00Z"),
+    });
+  });
+});

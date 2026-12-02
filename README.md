@@ -160,7 +160,7 @@ pageviews. The event names, the other adapters, and the privacy rules are in
 - 🏛️ [`GOVERNANCE.md`](GOVERNANCE.md) explains the trust ladder and how decisions get made.
 - 🌱 New to the project? Browse [**good first issues**](https://github.com/zkWizard/RoamingEye/labels/good%20first%20issue).
 - ➕ Want to add a dataset? [`docs/adding-a-data-layer.md`](docs/adding-a-data-layer.md) walks through it.
-- 🧰 Want to improve the software finder? [`docs/agent-fleet.md`](docs/agent-fleet.md) explains the six review-gated catalog agents, Fleet status view, and editorial approval flow.
+- 🧰 Want to improve the software finder? [`docs/agent-fleet.md`](docs/agent-fleet.md) explains the six review-gated catalog agents and the editorial approval flow. The footer Data status page checks the live map feeds.
 - 🚩 **The flagship engine:** [**RFC-001 — Tiled imagery streaming**](docs/rfcs/RFC-001-tiled-imagery-streaming.md) shipped — and its follow-ons (tile-edge skirts, polar handling, Sentinel-2 at 10 m) are great graphics projects. See the [roadmap](ROADMAP.md).
 
 Every change lands through a reviewed, CI-gated pull request. Be kind — see the [Code of Conduct](.github/CODE_OF_CONDUCT.md).

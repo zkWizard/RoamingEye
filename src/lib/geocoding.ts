@@ -166,6 +166,36 @@ export function makeGate(
 /** ≥1 s between Nominatim hits — the policy's absolute maximum. */
 const nominatimGate = makeGate(1000);
 
+let nominatimChain: Promise<void> = Promise.resolve();
+let nextNominatimAt = 0;
+
+/**
+ * Hold the next Nominatim call until one second after the previous one
+ * this page started. Search still uses {@link makeGate}, which drops stale
+ * keystrokes. That cancel must not drop the feed-health check, so both
+ * share this queue instead.
+ */
+export function pauseForNominatimRateLimit(): Promise<void> {
+  const ticket = nominatimChain.then(async () => {
+    const wait = Math.max(0, nextNominatimAt - Date.now());
+    if (wait > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, wait));
+    }
+    nextNominatimAt = Date.now() + 1000;
+  });
+  nominatimChain = ticket.then(
+    () => undefined,
+    () => undefined
+  );
+  return ticket;
+}
+
+/** Clears the shared Nominatim queue. Unit tests only. */
+export function resetNominatimRateLimitForTests(): void {
+  nominatimChain = Promise.resolve();
+  nextNominatimAt = 0;
+}
+
 /**
  * Build the Nominatim search URL (pure — unit-tested).
  */
@@ -246,6 +276,7 @@ export async function geocode(
       "AbortError"
     );
   }
+  await pauseForNominatimRateLimit();
   // One retry only — Nominatim's public endpoint is rate-limited.
   const items = await fetchJson<NominatimItem[]>(
     buildSearchUrl(query, 5, layer),
@@ -280,6 +311,7 @@ export async function lookupPlace(
       "AbortError"
     );
   }
+  await pauseForNominatimRateLimit();
   const payload = await fetchJson<NominatimItem[] | NominatimItem>(
     buildLookupUrl(osmId),
     { signal, retries: 1, timeoutMs: 12000 }

@@ -281,18 +281,18 @@ test("software finder loads reviewed records and filters locally", async ({
   await expect(finder).not.toHaveClass(/is-open/);
 });
 
-test("fleet dashboard reports the latest agent run", async ({ page }) => {
-  const statusLoaded = page.waitForResponse("**/data/agent-status.json");
-  const historyLoaded = page.waitForResponse("**/data/agent-history.json");
+test("data status lists every live feed", async ({ page }) => {
   await page.locator("#fleet-link").click();
-  expect((await statusLoaded).ok()).toBe(true);
-  expect((await historyLoaded).ok()).toBe(true);
-
   const dashboard = page.locator("#fleet-page");
   await expect(dashboard).toHaveClass(/is-open/);
-  await expect(dashboard.locator(".fleet__agent")).toHaveCount(6);
-  await expect(dashboard.locator(".fleet__summary")).toContainText("Published");
-  await expect(dashboard.locator(".fleet__history-item")).not.toHaveCount(0);
+  await expect(dashboard.locator(".fleet__feed")).toHaveCount(14);
+  await expect(dashboard.locator(".fleet__status")).toContainText(
+    /Checked|unavailable/,
+    { timeout: 30_000 }
+  );
+  await expect(
+    dashboard.getByRole("heading", { name: "Earthquakes" })
+  ).toBeVisible();
 
   await dashboard.locator(".providers__close").click();
   await expect(dashboard).not.toHaveClass(/is-open/);
