@@ -7,7 +7,7 @@ import {
   Vector3,
 } from "three";
 import { resolveGroundPoint } from "../lib/cameraZoom";
-import { vector3ToLatLng, formatLatLng } from "../lib/geo";
+import { vector3ToLatLng, formatLatLng, geodeticLatitude } from "../lib/geo";
 import type {
   Admin1Region,
   CountryIndex,
@@ -30,8 +30,35 @@ const LINE_THRESHOLD = 0.006;
 const FAR_SIDE_SLACK = 0.05;
 
 /**
+ * Coordinates and place name for a point on the unit globe.
+ *
+ * `point.lat` is the globe angle (geocentric), the same number the share
+ * hash stores. Everyday maps and the Natural Earth borders are WGS84
+ * geodetic latitude, about 0.2 degrees farther from the equator at
+ * mid-latitudes. Convert once here, before the text and before either
+ * lookup. Callers (the pointer ray and the keyboard aim) pass the globe
+ * angle and must not convert again. Longitude is already the same on both.
+ */
+export function describeGroundPoint(
+  point: { lat: number; lon: number },
+  admin1: RegionIndex<Admin1Region> | undefined,
+  country: CountryIndex | undefined
+): string {
+  const place = { lat: geodeticLatitude(point.lat), lon: point.lon };
+  let text = formatLatLng(place);
+  const region = admin1?.lookup(place.lat, place.lon);
+  if (region) {
+    text += ` · ${region.name}, ${region.country}`;
+  } else {
+    const name = country?.lookup(place.lat, place.lon);
+    if (name) text += ` · ${name}`;
+  }
+  return text;
+}
+
+/**
  * Shows a small readout near the cursor for whatever point of the globe is
- * under it — coordinates always, plus the country/territory once the lookup
+ * under it. Coordinates always, plus the country/territory once the lookup
  * index is available. Overlay point markers (cities, volcanoes) registered
  * via addPointSource take precedence with their own text. Hidden while
  * dragging (rotate/zoom) or off the globe.
@@ -120,25 +147,18 @@ export class HoverInspector {
 
   /**
    * Name a point of the globe: coordinates always, plus where they fall once
-   * the lookup indexes are in. Prefer the province/state ("Ontario, Canada")
-   * — first-level admin is how field sites and records are organized; fall
+   * the lookup indexes are in. Prefer the province/state ("Ontario, Canada").
+   * First-level admin is how field sites and records are organized. Fall
    * back to the country alone where admin-1 has no coverage (ocean, some
    * microstates), and to bare coordinates until the indexes lazy-load.
    *
    * Public because the pointer is not the only thing that aims at the globe:
    * `nameAim` falls back to this for the point the keyboard is on, and the two
-   * must read identically.
+   * must read identically. Both pass a unit-globe angle. The map latitude
+   * conversion happens once inside {@link describeGroundPoint}.
    */
   describe(point: { lat: number; lon: number }): string {
-    let text = formatLatLng(point);
-    const admin1 = this.admin1Index?.lookup(point.lat, point.lon);
-    if (admin1) {
-      text += ` · ${admin1.name}, ${admin1.country}`;
-    } else {
-      const country = this.countryIndex?.lookup(point.lat, point.lon);
-      if (country) text += ` · ${country}`;
-    }
-    return text;
+    return describeGroundPoint(point, this.admin1Index, this.countryIndex);
   }
 
   /** Text for the nearest visible overlay marker under the cursor, if any. */
