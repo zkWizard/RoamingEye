@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   countryDisplayName,
+  globeDiskPx,
+  labelClearsFrame,
+  labelInsideDisk,
   longestRingCentroid,
   pickAtlasLabels,
 } from "./atlasLabels";
@@ -44,6 +47,50 @@ describe("atlas place names", () => {
       { countryOpacity: 1, oceanOpacity: 0, limit: 5 }
     );
     expect(on).toEqual([true, false, false, false]);
+  });
+
+  it("drops a name that sits on the limb", () => {
+    const on = pickAtlasLabels(
+      [{ kind: "country", facing: 0.35, x: 40, y: 40 }],
+      { countryOpacity: 1, oceanOpacity: 1 }
+    );
+    expect(on).toEqual([false]);
+  });
+
+  it("keeps a centred name and drops one that crosses the limb", () => {
+    const disk = globeDiskPx({
+      camLen: 2.7,
+      fovRad: Math.PI / 4,
+      height: 900,
+      cx: 720,
+      cy: 450,
+    });
+    expect(disk.radius).toBeGreaterThan(420);
+    expect(disk.radius).toBeLessThan(445);
+    expect(
+      labelInsideDisk({ x: 720, y: 400, halfW: 50, halfH: 10 }, disk, 8)
+    ).toBe(true);
+    expect(
+      labelInsideDisk({ x: 320, y: 350, halfW: 40, halfH: 10 }, disk, 8)
+    ).toBe(false);
+  });
+
+  it("drops a name that runs under a panel or off the screen", () => {
+    const viewport = { width: 1440, height: 900 };
+    const panel = { left: 1090, top: 120, right: 1428, bottom: 700 };
+    expect(
+      labelClearsFrame({ x: 700, y: 400, halfW: 40, halfH: 10 }, viewport, [
+        panel,
+      ])
+    ).toBe(true);
+    expect(
+      labelClearsFrame({ x: 1070, y: 400, halfW: 40, halfH: 10 }, viewport, [
+        panel,
+      ])
+    ).toBe(false);
+    expect(
+      labelClearsFrame({ x: 30, y: 400, halfW: 40, halfH: 10 }, viewport, [])
+    ).toBe(false);
   });
 
   it("hides oceans while their fade is shut", () => {
