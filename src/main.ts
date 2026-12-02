@@ -1196,13 +1196,7 @@ let stopStoryMotion: () => void = () => undefined;
 /** Assigned once the stories block is up; view cards call it by id. */
 let playStory: (id: string) => void = () => undefined;
 
-let timeHintDismissTimer: ReturnType<typeof setTimeout> | undefined;
-
 function dismissTimeHint(): void {
-  if (timeHintDismissTimer !== undefined) {
-    clearTimeout(timeHintDismissTimer);
-    timeHintDismissTimer = undefined;
-  }
   const hint = document.getElementById("time-hint");
   if (hint) hint.hidden = true;
   document
@@ -1215,6 +1209,7 @@ function dismissTimeHint(): void {
   }
 }
 
+/** Stays up until the visitor moves the timeline themselves. */
 function showTimeHint(): void {
   try {
     if (localStorage.getItem(TIME_HINT_KEY) === "done") return;
@@ -1227,8 +1222,6 @@ function showTimeHint(): void {
   document
     .querySelector(".timeline__track")
     ?.setAttribute("aria-describedby", "time-hint");
-  if (timeHintDismissTimer !== undefined) clearTimeout(timeHintDismissTimer);
-  timeHintDismissTimer = setTimeout(() => dismissTimeHint(), 6_000);
 }
 
 /** Drop the inline phone placement so a later story card uses the stylesheet. */

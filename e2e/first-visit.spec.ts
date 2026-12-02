@@ -57,7 +57,7 @@ test("a first visit autoplays, and Stop keeps the slider hint until a scrub", as
   await expect(intro.locator(".intro__caption")).toContainText(/green/i);
   await expect(page.locator("#intro-skip")).toHaveText("Stop");
   await expect(page.locator("#time-hint")).toHaveText(
-    "Drag to travel through time"
+    "Slide this bar to move through the years"
   );
   await expect(page.locator(".stories__card")).toBeHidden();
 
