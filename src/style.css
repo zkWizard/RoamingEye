@@ -5964,7 +5964,9 @@ a:focus-visible {
 
 /* Live wind. The readout sits under the map centre. The card stays in the
    left margin, above the dock on a desktop and above the sheet on a phone.
-   Both exist only while Weather now is on. */
+   The compass row sits 7.5rem up and is 2.75rem tall, so the card clears it
+   at 11.5rem (the same 1.25rem gap the place card uses). Phones and short
+   windows pin the card from the top. Both exist only while Weather now is on. */
 .weather-hud[hidden] {
   display: none;
 }
@@ -5994,7 +5996,7 @@ a:focus-visible {
   position: absolute;
   z-index: 4;
   left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: 8.75rem;
+  bottom: 11.5rem;
   width: min(280px, calc(100vw - 23rem));
   display: flex;
   flex-direction: column;
