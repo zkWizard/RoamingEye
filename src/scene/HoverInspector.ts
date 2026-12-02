@@ -14,8 +14,8 @@ import type {
 } from "../lib/countryIndex";
 import type { HoverLineSource, HoverPointSource } from "../overlays/types";
 
-// Hit radius around a point marker, in world units — a little wider than the
-// markers themselves (~0.022) feel, so they don't demand pixel-perfect aim.
+// Hit radius around a point marker, in world units (about 0.69° on the unit
+// globe). CSS-pixel markers do not pass their pixel size as this radius.
 export const POINT_THRESHOLD = 0.012;
 
 // Hit radius around a line, in world units. Tighter than the point threshold:
@@ -166,12 +166,11 @@ export class HoverInspector {
     for (const get of this.sources) {
       const source = get();
       if (!source || !isShown(source.points)) continue;
-      // Markers are not all one size: the quake overlay draws its magnitude
-      // buckets at 0.02–0.055, so one radius for every source would leave an
-      // M6.5+ marker nameable only near its centre while the smallest answers
-      // past its own edge. Sources that vary size carry their own radius.
-      // The default stays a floor, so declaring a radius can only widen a hit
-      // region, never tighten one below the aim these markers already accept.
+      // A source that varies marker size in world units can pass its own
+      // radius. Declaring one can only widen a hit region, never tighten it
+      // below the aim these markers already accept. CSS-pixel markers (a
+      // searched place, quakes, volcanoes, cities) do not: those sizes are
+      // not world radii.
       this.raycaster.params.Points.threshold = Math.max(
         source.hitRadius ?? 0,
         POINT_THRESHOLD
@@ -263,10 +262,10 @@ export class HoverInspector {
    * marker-over-line precedence. Sharing the ray is what keeps the two
    * readouts from drifting.
    *
-   * A record is named without moving the aim or qualifying it, because the hit
-   * radius IS the marker's own drawn radius — `POINT_THRESHOLD` 0.012 against
-   * markers of size 0.022–0.024 — so a hit means the reticle is inside the dot
-   * on screen, not near it. Nor does naming one promise that Enter charts it:
+   * A record is named without moving the aim or qualifying it. The hit radius
+   * is `POINT_THRESHOLD`, 0.012 world units (about 0.69° on the unit globe),
+   * so a near miss stays unnamed and the reticle does not jump to the record.
+   * Nor does naming one promise that Enter charts it:
    * the pointer has always named a marker while its click probed the raw
    * surface point under the cursor (see the probe's `pointerup`), and Enter
    * charts the subpoint the same way. The alternative — snapping the aim to
