@@ -1,12 +1,11 @@
 import {
-  Mesh,
   Object3D,
   PerspectiveCamera,
   Raycaster,
   Vector2,
   Vector3,
 } from "three";
-import { resolveGroundPoint } from "../lib/cameraZoom";
+import { pickGround } from "../lib/groundPick";
 import { vector3ToLatLng, formatLatLng, geodeticLatitude } from "../lib/geo";
 import type {
   Admin1Region,
@@ -78,8 +77,8 @@ export class HoverInspector {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly camera: PerspectiveCamera,
-    private readonly earth: Mesh,
-    private readonly tooltip: HTMLElement
+    private readonly tooltip: HTMLElement,
+    private readonly groundRadius: () => number
   ) {
     this.raycaster.params.Points.threshold = POINT_THRESHOLD;
     this.raycaster.params.Line.threshold = LINE_THRESHOLD;
@@ -258,11 +257,11 @@ export class HoverInspector {
    * volcano, and the spoken aim said the same. That is 1,196 bundled GVP
    * volcanoes and the live USGS feed reachable by pointer alone.
    *
-   * The aim is the ground point in the middle of the view. Looking at that
-   * point (the origin, when the view is straight down) puts it at NDC (0, 0),
-   * so the pointer's own hit test answers for the
-   * reticle unchanged: same sources, same thresholds, same marker-over-line
-   * precedence. Sharing the ray is what keeps the two readouts from drifting.
+   * The aim is the ground point in the middle of the view. That point is at
+   * NDC (0, 0), so the pointer's own hit test answers for the reticle
+   * unchanged: same ground, same sources, same thresholds, same
+   * marker-over-line precedence. Sharing the ray is what keeps the two
+   * readouts from drifting.
    *
    * A record is named without moving the aim or qualifying it, because the hit
    * radius IS the marker's own drawn radius — `POINT_THRESHOLD` 0.012 against
@@ -278,40 +277,29 @@ export class HoverInspector {
     this.ndc.set(0, 0);
     this.raycaster.setFromCamera(this.ndc, this.camera);
     const ground = this.groundUnderRay();
-    return this.pickMarker(ground?.distance) ?? this.describe(point);
+    const named = this.pickMarker(ground?.distance);
+    if (named) return named;
+    if (!ground) return this.describe(point);
+    return this.describe(vector3ToLatLng(ground.point));
   }
 
   /**
-   * The point of the ground under the current ray.
+   * The point of the drawn ground under the current ray.
    *
-   * Outside the unit sphere that is the earth-mesh hit the inspector has
-   * always used. Inside it — street level — that mesh is behind the camera
-   * and a hit is the far side of the planet, so the ray meets the ellipsoid
-   * under the camera instead.
+   * The radius comes from the same choice click, Near here, and the center
+   * readout use. Up close that is the ellipsoid the camera is aimed at.
+   * The unit sphere sits about 25 km outside it, and a tilted ray hits that
+   * shell first, tens of kilometres toward the camera.
    */
   private groundUnderRay(): { point: Vector3; distance: number } | null {
-    const meshHit = this.raycaster.intersectObject(this.earth, false)[0];
-    const length = this.camera.position.length();
-    if (length >= 1) {
-      return meshHit
-        ? { point: meshHit.point, distance: meshHit.distance }
-        : null;
-    }
-    const resolved = resolveGroundPoint(
-      length,
-      vector3ToLatLng(this.camera.position).lat,
+    const hit = pickGround(
       this.raycaster.ray.origin,
       this.raycaster.ray.direction,
-      meshHit
-        ? { x: meshHit.point.x, y: meshHit.point.y, z: meshHit.point.z }
-        : null
+      this.groundRadius()
     );
-    if (!resolved) return null;
-    this.scratch.set(resolved.x, resolved.y, resolved.z);
-    return {
-      point: this.scratch,
-      distance: this.scratch.distanceTo(this.raycaster.ray.origin),
-    };
+    if (!hit) return null;
+    this.scratch.copy(hit.point);
+    return { point: this.scratch, distance: hit.distance };
   }
 
   /** Drop the keyboard aim — the globe has lost keyboard focus. */

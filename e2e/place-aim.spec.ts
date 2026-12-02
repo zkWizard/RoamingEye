@@ -63,6 +63,47 @@ test("flying to Paris names the map latitude in the center readout", async ({
   expect(hashLat).toBeLessThan(48.7);
 });
 
+test("a tilted hover names the same place as the center readout", async ({
+  page,
+}) => {
+  await page.goto("/#do=fly:paris;tilt:60");
+  await awaitAppInteractive(page);
+  await expect
+    .poll(() => aimLat(page, 2.353), { timeout: 20_000 })
+    .toBeCloseTo(48.667, 2);
+
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#globe")).toBeFocused();
+  const tooltip = page.locator("#hover-tooltip");
+  await expect(tooltip).toContainText(/48\.86°N, 2\.35°E/);
+  const center = (await tooltip.textContent()) ?? "";
+
+  const canvas = page.locator("#globe");
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("globe canvas has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(tooltip).toHaveText(center);
+  await expect(tooltip).not.toContainText("Essonne");
+});
+
+test("a tilted London hover stays on the Thames, not East Sussex", async ({
+  page,
+}) => {
+  await page.goto("/#do=fly:london;tilt:60");
+  await awaitAppInteractive(page);
+  await expect
+    .poll(() => aimLat(page, -0.119), { timeout: 20_000 })
+    .toBeCloseTo(51.314, 2);
+
+  const canvas = page.locator("#globe");
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("globe canvas has no box");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const tooltip = page.locator("#hover-tooltip");
+  await expect(tooltip).toContainText(/51\.5/);
+  await expect(tooltip).not.toContainText("East Sussex");
+});
+
 test("a saved camera link opens on the latitude it stored", async ({
   page,
 }) => {

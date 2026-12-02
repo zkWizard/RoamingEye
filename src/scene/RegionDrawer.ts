@@ -5,19 +5,12 @@ import {
   LineBasicMaterial,
   LineLoop,
   Material,
-  Mesh,
   PerspectiveCamera,
   Raycaster,
   Vector2,
-  Vector3,
 } from "three";
-import { resolveGroundPoint } from "../lib/cameraZoom";
-import {
-  geodeticLatLngToVector3,
-  vector3ToGeodeticLatLng,
-  vector3ToLatLng,
-  type LatLng,
-} from "../lib/geo";
+import { pickGround } from "../lib/groundPick";
+import { geodeticLatLngToVector3, type LatLng } from "../lib/geo";
 import { dragBounds, boundsUsable } from "../lib/probe";
 import type { Bounds } from "../lib/imagery";
 import { GLOBE_RADIUS } from "../overlays/types";
@@ -54,11 +47,12 @@ export class RegionDrawer {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly camera: PerspectiveCamera,
-    private readonly earth: Mesh,
     private readonly callbacks: {
       /** Fired when the drawer arms/disarms — disable OrbitControls while on. */
       onModeChange: (armed: boolean) => void;
       onComplete: (bounds: Bounds) => void;
+      /** Same ground radius hover, click, and the center readout use. */
+      groundRadius: () => number;
     }
   ) {
     canvas.addEventListener("pointerdown", (e) => this.onDown(e));
@@ -172,24 +166,11 @@ export class RegionDrawer {
     this.ndc.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     this.ndc.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.ndc, this.camera);
-    const meshHit = this.raycaster.intersectObject(this.earth, false)[0];
-    const length = this.camera.position.length();
-    if (length >= 1) {
-      return meshHit ? vector3ToGeodeticLatLng(meshHit.point) : undefined;
-    }
-    const resolved = resolveGroundPoint(
-      length,
-      vector3ToLatLng(this.camera.position).lat,
+    return pickGround(
       this.raycaster.ray.origin,
       this.raycaster.ray.direction,
-      meshHit
-        ? { x: meshHit.point.x, y: meshHit.point.y, z: meshHit.point.z }
-        : null
-    );
-    if (!resolved) return undefined;
-    return vector3ToGeodeticLatLng(
-      new Vector3(resolved.x, resolved.y, resolved.z)
-    );
+      this.callbacks.groundRadius()
+    )?.place;
   }
 
   private showOutline(bounds: Bounds): void {

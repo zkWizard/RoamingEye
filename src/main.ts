@@ -18,7 +18,6 @@ import {
   SphereGeometry,
   Timer,
   Vector2,
-  Vector3,
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -45,7 +44,6 @@ import type { LookId } from "./fx/looks";
 import {
   latLngToVector3,
   vector3ToLatLng,
-  vector3ToGeodeticLatLng,
   formatLatLng,
   geodeticLatitude,
   globeLatitude,
@@ -177,9 +175,13 @@ import {
   phoneGlobeVerticalPan,
   storyStripBandBottom,
   pinchAltitudeFactor,
-  resolveGroundPoint,
   wheelAltitudeFactor,
 } from "./lib/cameraZoom";
+import {
+  groundPickRadius,
+  groundSurfaceForView,
+  pickGround,
+} from "./lib/groundPick";
 import {
   PITCH_3D_DEG,
   applyPose,
@@ -367,8 +369,10 @@ function mountThemeToggle(): Promise<void> {
 // The science layer. A transparent PNG, so oceans and no-data show whatever
 // is behind the sphere instead of a dark fill. The dark colour holds only
 // until the first composite arrives (GlobeTextureManager tints it white).
-// The mesh stays the raycast target for hover, probe, and region drawing
-// even when a close view stops it drawing (see TerrainGlobe).
+// A close view stops this shell drawing (see TerrainGlobe). Hover, click,
+// and the center readout meet the ground in lib/groundPick, not this mesh:
+// the shell sits about 25 km outside the terrain, and a tilted ray that
+// hits it first names a place toward the camera.
 const earthGeometry = new SphereGeometry(EARTH_RADIUS, 96, 96);
 // Plate carrée rows are WGS84. The sphere's rows are the globe angle.
 remapEquirectangularGlobeRows(earthGeometry);
@@ -494,13 +498,20 @@ const studyRegion = lazyStudyRegion(renderer.capabilities.getMaxAnisotropy(), {
 });
 scene.add(studyRegion.object);
 
+/** The science sphere is hidden and the terrain mesh is the picture. */
+let terrainDrawn = false;
+/** A month comparison keeps the science sphere on purpose. */
+let compareShowing = false;
+
 // --- Hover inspector (coordinate + country readout) -------------------------
 // Hoisted out of the block: the pointer is not the only thing that aims at the
 // globe, and the keyboard section below puts the same readout on the point the
 // arrow keys are turning towards.
 let inspector: HoverInspector | undefined;
 if (tooltipEl) {
-  const hover = new HoverInspector(canvas, camera, earth, tooltipEl);
+  const hover = new HoverInspector(canvas, camera, tooltipEl, () =>
+    currentGroundRadius()
+  );
   inspector = hover;
   hover.addPointSource(() => citiesOverlay.hoverSource);
   hover.addPointSource(() => volcanoesOverlay.hoverSource);
@@ -856,7 +867,12 @@ function syncNearHere(): void {
       mod.syncNearHere({
         welcomeBlocked: welcomeInspectBlocked,
         view: () => {
-          const where = aimLatLon();
+          const hit = pickViewGround(0, 0);
+          const aim = aimLatLon();
+          const where = hit?.place ?? {
+            lat: geodeticLatitude(aim.lat),
+            lon: aim.lon,
+          };
           return {
             lat: where.lat,
             lon: where.lon,
@@ -1601,6 +1617,35 @@ function poseIsTilted(): boolean {
 function aimLatLon(): { lat: number; lon: number } {
   if (poseIsTilted()) return { lat: nadirLat, lon: nadirLon };
   return vector3ToLatLng(camera.position);
+}
+
+/**
+ * Radius of the surface under the cursor. Shared by hover, click, Near here,
+ * region drawing, and the center readout.
+ */
+function currentGroundRadius(): number {
+  const aim = aimLatLon();
+  const surface = groundSurfaceForView({
+    cameraDistance: camera.position.length(),
+    latDeg: geodeticLatitude(aim.lat),
+    terrainDrawn,
+    comparing: compareShowing,
+  });
+  return groundPickRadius(surface, aim.lat);
+}
+
+const viewRaycaster = new Raycaster();
+const viewNdc = new Vector2();
+
+/** The drawn ground under a screen point, in normalized device coordinates. */
+function pickViewGround(ndcX: number, ndcY: number) {
+  viewNdc.set(ndcX, ndcY);
+  viewRaycaster.setFromCamera(viewNdc, camera);
+  return pickGround(
+    viewRaycaster.ray.origin,
+    viewRaycaster.ray.direction,
+    currentGroundRadius()
+  );
 }
 
 /** Put the nadir camera back so OrbitControls can orbit the ground point. */
@@ -2915,7 +2960,7 @@ if (probeEl) {
       const globe = canvas;
       if (!globe) return;
       const { RegionDrawer: Drawer } = await import("./scene/RegionDrawer");
-      const next = new Drawer(globe, camera, earth, {
+      const next = new Drawer(globe, camera, {
         onModeChange: (armed) => {
           controls.enabled = !armed;
           regionButton?.setActive(armed);
@@ -2923,6 +2968,7 @@ if (probeEl) {
           if (armed) globe.focus();
         },
         onComplete: (bounds) => runRegionProbe(bounds),
+        groundRadius: () => currentGroundRadius(),
       });
       drawer = next;
       regionDrawer = next;
@@ -4117,7 +4163,6 @@ if (probeEl) {
   }
 
   // A click is a pointer that barely travels; anything longer is a rotate/zoom.
-  const probeRaycaster = new Raycaster();
   let probeDownX = 0;
   let probeDownY = 0;
   let probeSuppressed = false;
@@ -4133,29 +4178,14 @@ if (probeEl) {
     if (e.defaultPrevented) return;
     if (Math.hypot(e.clientX - probeDownX, e.clientY - probeDownY) > 6) return;
     const rect = canvas.getBoundingClientRect();
-    const ndc = new Vector2(
+    const hit = pickViewGround(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
-    probeRaycaster.setFromCamera(ndc, camera);
-    const meshHit = probeRaycaster.intersectObject(earth, false)[0];
-    const camLength = camera.position.length();
-    const resolved = resolveGroundPoint(
-      camLength,
-      vector3ToLatLng(camera.position).lat,
-      probeRaycaster.ray.origin,
-      probeRaycaster.ray.direction,
-      meshHit ? meshHit.point : null
-    );
-    if (!resolved) return;
-    const point =
-      camLength >= 1 && meshHit
-        ? meshHit.point
-        : new Vector3(resolved.x, resolved.y, resolved.z);
-    const place = vector3ToGeodeticLatLng(point);
+    if (!hit) return;
     clearSharedSearch();
     record("probe");
-    runProbe(place.lat, place.lon);
+    runProbe(hit.place.lat, hit.place.lon);
   });
 
   // The keyboard equivalent of that click. A pointer names its own target;
@@ -4169,8 +4199,12 @@ if (probeEl) {
   canvas.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const aim = aimLatLon();
-    const place = { lat: geodeticLatitude(aim.lat), lon: aim.lon };
+    const hit = pickViewGround(0, 0);
+    const aim = hit?.globe ?? aimLatLon();
+    const place = hit?.place ?? {
+      lat: geodeticLatitude(aim.lat),
+      lon: aim.lon,
+    };
     // In draw mode the same key takes a corner instead of a point: two
     // presses, with the arrows between them, are a drag a keyboard can make.
     if (drawer?.active) {
@@ -5321,6 +5355,8 @@ const renderFrame = (): void => {
     ) ?? false;
   earth.material.colorWrite = !scienceDraped;
   earth.material.depthWrite = !scienceDraped;
+  terrainDrawn = scienceDraped;
+  compareShowing = compare.showing;
   if (scienceDraped) {
     hdTiles.object.visible = false;
     hdHeldForDrape = true;
