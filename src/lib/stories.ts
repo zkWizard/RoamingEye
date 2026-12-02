@@ -11,6 +11,10 @@ import type { LayerId, YearMonth } from "./timeline";
  * globe scale (El Niño in raw sea-surface temperature, for one) is left out
  * rather than asked for with words. The captions state what the record shows
  * and name the event; the numbers stay in the probe.
+ *
+ * Playback is the keyframed scene with the same id (lib/scenes.ts). The
+ * camera, dates, and layer here are the place that scene settles on and the
+ * months it plays. The card's live line comes from the scene, shot by shot.
  */
 export interface Story {
   /** Deep-link id: `#story=<id>`. */
