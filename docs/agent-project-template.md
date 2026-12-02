@@ -1,8 +1,9 @@
 # RoamingEye Catalog Operations project
 
 Use a GitHub Project as the human operating board for the software-catalog
-fleet. The in-app **Fleet status** view reports what the agents did; this
-Project tracks the decisions, owners, and follow-up that require judgement.
+fleet. The in-app **Data status** page checks live map feeds. Agent runs
+are in `public/data/agent-status.json`. This Project tracks the decisions,
+owners, and follow-up that require judgement.
 
 ## Create the project
 
@@ -60,6 +61,6 @@ metadata, and human approval all agree.
 | Project is out of scope                   | Move to `Deferred` with a short rationale.                      |
 
 The weekly workflow may create a draft PR containing changed catalog artifacts.
-Review the `review-queue.json` link in Fleet status, update this Project, then
+Review `catalog/review-queue.json`, update this Project, then
 approve only the candidates that should reach the public finder. This keeps the
 agents useful without granting them editorial authority.

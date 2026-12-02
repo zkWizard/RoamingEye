@@ -131,8 +131,8 @@ export class SoftwareFinder {
   /**
    * Load the reviewed catalog, once per successful read.
    *
-   * See `FleetDashboard.ensureData`: the same in-flight guard latched the same
-   * way here, so one dropped request retired this panel for the session.
+   * A rejected fetch must not stay in `this.loading`, or the next open never
+   * retries and one dropped request retires this panel for the session.
    */
   private async ensureCatalog(): Promise<void> {
     if (this.catalog) return;

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   makeLru,
   makeGate,
+  pauseForNominatimRateLimit,
+  resetNominatimRateLimitForTests,
   buildSearchUrl,
   geocoderEndpoint,
   setGeocoderEndpoint,
@@ -174,5 +176,31 @@ describe("makeGate (Nominatim 1 req/s policy)", () => {
     });
     await vi.advanceTimersByTimeAsync(0);
     expect(passed).toBe(true);
+  });
+});
+
+describe("pauseForNominatimRateLimit", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetNominatimRateLimitForTests();
+  });
+  afterEach(() => {
+    resetNominatimRateLimitForTests();
+    vi.useRealTimers();
+  });
+
+  it("spaces two reservations by at least one second", async () => {
+    const first = pauseForNominatimRateLimit();
+    await vi.advanceTimersByTimeAsync(0);
+    await first;
+    let done = false;
+    const second = pauseForNominatimRateLimit().then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await second;
+    expect(done).toBe(true);
   });
 });
