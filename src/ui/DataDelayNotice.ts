@@ -60,6 +60,14 @@ export class DataDelayNotice {
     return state;
   }
 
+  /**
+   * Paint a sentence the caller already wrote.
+   * An empty string hides the pill and leaves the live region mounted.
+   */
+  showLine(text: string, delayed: boolean): void {
+    this.paint(text, delayed);
+  }
+
   private paint(text: string, delayed: boolean): void {
     if (!text) {
       if (this.painted === "") return;
