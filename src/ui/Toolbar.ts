@@ -405,9 +405,20 @@ export class Toolbar {
   private applySheetMode(): void {
     const phone = this.phone.matches;
     const compact = this.usesCompactChrome();
-    this.handle.hidden = !phone || compact;
+    // Compact chrome opens the sheet from More, so the grabber stays hidden
+    // until the sheet is up. It is then the way back: without it the sheet
+    // covers the timeline and nothing on screen closes it.
+    const showHandle = phone && (!compact || this.sheetOpen);
+    this.handle.hidden = !showHandle;
     this.container.classList.toggle("is-collapsed", phone && !this.sheetOpen);
     this.handle.setAttribute("aria-expanded", String(!phone || this.sheetOpen));
+    const label = this.handle.querySelector(".toolbar__handle-label");
+    if (label) label.textContent = compact && this.sheetOpen ? "Close" : "Map";
+    if (compact && this.sheetOpen) {
+      this.handle.setAttribute("aria-label", "Close map");
+    } else {
+      this.handle.removeAttribute("aria-label");
+    }
     this.updateOverflow();
     this.publishHeight();
   }

@@ -4523,7 +4523,9 @@ if (moreButtonEl && moreMenuEl) {
   syncMobileActions();
   mapOverlaysLinkEl?.addEventListener("click", () => {
     toolbar?.openSheet();
-    moreButtonEl.click();
+    // The menu already closed itself before this handler (ActionMenu closes
+    // on the item press). Clicking More again would open it back over the
+    // sheet, which covered Close and the cards on the right.
   });
   // The theme row is built by a chunk that is not on the first-frame path.
   const mountMoreTools = (): void => {
