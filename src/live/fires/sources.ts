@@ -1,21 +1,23 @@
 /**
  * Layer identifiers confirmed from the GIBS WMTS GetCapabilities document
- * (epsg:4326, 1 December 2026):
+ * (epsg:4326, 2 December 2026):
  *
  *   VIIRS_NOAA20_Thermal_Anomalies_375m_All
  *     Title: Thermal Anomalies and Fires (375m, All, VIIRS, NOAA-20)
  *   VIIRS_NOAA21_Thermal_Anomalies_375m_All
  *     Title: Thermal Anomalies and Fires (375m, All, VIIRS, NOAA-21)
  *   VIIRS_SNPP_Thermal_Anomalies_375m_All
- *     Title exists in the same capabilities document.
+ *     Time domain ends 2026-11-02. It is not requested.
  *
  * Each layer is a Mapbox vector tile (application/vnd.mapbox-vector-tile)
  * on the 500m geographic matrix, default time the latest day. "All" is the
  * day and night composite, so the separate Day and Night layers are not
- * requested (they would draw the same pixels twice). Suomi NPP tiles were
- * 404 on that date, and the error response omits CORS headers, so the
- * browser reports a network failure. That tile is skipped; NOAA-20 and
- * NOAA-21 still draw.
+ * requested (they would draw the same pixels twice). Suomi NPP's time
+ * domain in the capabilities document checked on 2 December 2026 ends
+ * 2026-11-02. Every tile after that date is HTTP 404, and the error
+ * response omits CORS headers, so the browser logs a network failure.
+ * The layer is left out of the request list. NOAA-20 and NOAA-21 still
+ * draw. Their domains ran through 2026-12-02 on that same check.
  *
  * Tiles and the capabilities document send Access-Control-Allow-Origin: *.
  * The FIRMS global CSV mirror does not, so the browser reads the GIBS tiles.
@@ -24,7 +26,6 @@
 export const VIIRS_THERMAL_LAYERS = [
   "VIIRS_NOAA20_Thermal_Anomalies_375m_All",
   "VIIRS_NOAA21_Thermal_Anomalies_375m_All",
-  "VIIRS_SNPP_Thermal_Anomalies_375m_All",
 ] as const;
 
 /** Tile matrix set named in GetCapabilities for these layers. */
