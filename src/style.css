@@ -4746,7 +4746,9 @@ a:focus-visible {
    (100px) and, at 1280px wide, the right end of the timeline. Phones and short
    landscape windows keep their own sheet rules and are not part of this query.
 
-   11.5rem clears the compass row with a 1.25rem gap. On the right, the two
+   11.5rem clears the compass row with a 1.25rem gap. From 900px to 1279px
+   the compass row sits at 10rem so it clears the timeline, and the card's
+   foot in that band is 14rem, the same gap. On the right, the two
    panels share the band between the action pill and a 10.5rem dock clearance
    (the timeline's top is 8rem up at 1440 and 9rem up at 1280, where the
    credits wrap). Near here takes about half of that band, capped at 20rem,
@@ -6174,6 +6176,24 @@ a:focus-visible {
   display: flex;
   gap: 0.45rem;
   pointer-events: auto;
+}
+
+/* From 900px to 1279px the centred timeline still runs under this row.
+   Orbit here covers the layer chip (measured at 1024, 1100 and 1180).
+   At 1280 the chip has moved clear, and phones park the row on the right,
+   so those stay at 7.5rem. 10rem lifts the row just above the timeline.
+   Where the row stays at 7.5rem the place card ends 11.5rem from the
+   bottom: the row's top (7.5rem + 2.75rem) plus a 1.25rem gap. The same
+   gap above a 10rem row is 14rem, and only in this band. Short landscape
+   windows already restack the dock and are left alone. */
+@media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
+  .tilt-dock {
+    bottom: 10rem;
+  }
+
+  .place-insights {
+    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 14rem);
+  }
 }
 
 /* --- Mobile compact chrome (≤540px) -------------------------------------------
