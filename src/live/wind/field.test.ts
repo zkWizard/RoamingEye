@@ -241,11 +241,17 @@ describe("Open-Meteo rows", () => {
 });
 
 describe("global wind grid", () => {
-  it("is the 2.5 degree field the nightly job requests", () => {
-    expect(GLOBAL_WIND_GRID.nLat * GLOBAL_WIND_GRID.nLon).toBe(73 * 144);
+  it("is the 4 degree field the nightly job requests", () => {
+    const cells = GLOBAL_WIND_GRID.nLat * GLOBAL_WIND_GRID.nLon;
+    expect(GLOBAL_WIND_GRID.dLat).toBe(4);
+    expect(GLOBAL_WIND_GRID.dLon).toBe(4);
+    expect(cells).toBe(46 * 90);
+    // One free-API call per coordinate must fit the 5,000 per hour cap.
+    expect(cells).toBeLessThanOrEqual(5000);
+    expect(cells).toBeLessThanOrEqual(10000);
     const coords = gridCoordinates(GLOBAL_WIND_GRID);
     expect(coords[0]).toEqual({ lat: -90, lon: -180 });
-    expect(coords[coords.length - 1]).toEqual({ lat: 90, lon: 177.5 });
+    expect(coords[coords.length - 1]).toEqual({ lat: 90, lon: 176 });
   });
 });
 
