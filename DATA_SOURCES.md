@@ -287,3 +287,10 @@ containment when the feed includes them.
 Cite NASA GIBS / FIRMS VIIRS and the National Interagency Fire Center. The
 footer names NASA GIBS and links NIFC. A hot spot is a satellite pixel, not
 a named wildfire, and the card says so.
+
+## Cinematic tours
+
+The story flights (`src/lib/scenes.ts`) are camera paths authored in the
+app. Each shot points at a month of a layer already listed above (MODIS
+NDVI, MODIS snow, MERRA-2 aerosol). There is no extra feed, no account, and
+no API key. The pictures are the same NASA GIBS imagery the footer credits.
