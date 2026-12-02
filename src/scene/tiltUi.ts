@@ -30,7 +30,9 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
   tilt.textContent = "3D";
   tilt.title = "Tilt the view";
   tilt.setAttribute("aria-pressed", "false");
-  tilt.setAttribute("aria-label", "Tilt the view");
+  // The face of the button is the word "3D". The accessible name has to
+  // include that word (WCAG 2.5.3), then say what the press does.
+  tilt.setAttribute("aria-label", "3D, tilt the view");
 
   const orbit = document.createElement("button");
   orbit.type = "button";
