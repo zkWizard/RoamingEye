@@ -29,6 +29,20 @@ async function settle(page) {
   await page.waitForTimeout(8000);
 }
 
+async function waitForCleanFrame(page) {
+  // Imagery up, and no Retry chip left over from a month the flight already left.
+  await page.waitForFunction(
+    () => {
+      const retry = document.querySelector(".status-retry");
+      const status = document.querySelector("#timeline-status");
+      const failed = status?.textContent?.includes("failed") ?? false;
+      return (!retry || retry.hidden) && !failed;
+    },
+    null,
+    { timeout: 20_000 }
+  );
+}
+
 async function openStory(page) {
   await page.locator("#more-button").click();
   await page.locator("#stories-link").click();
@@ -37,6 +51,7 @@ async function openStory(page) {
     .filter({ hasText: "Canada's smoke summer" })
     .waitFor({ timeout: 20_000 });
   await page.waitForTimeout(1200);
+  await waitForCleanFrame(page);
 }
 
 async function shoot(browser, viewport, name) {
@@ -58,7 +73,21 @@ async function shoot(browser, viewport, name) {
       .locator(".stories__status")
       .filter({ hasText: "shot 2 of" })
       .waitFor({ timeout: 30_000 });
-    await page.waitForTimeout(400);
+    // The months keep moving. Snap on the first frame where the picture is
+    // up and the Retry chip is gone, in the same turn as the check.
+    await page.waitForFunction(
+      () => {
+        const retry = document.querySelector(".status-retry");
+        const status = document.querySelector("#timeline-status");
+        const recording = document.querySelector(".stories__recording");
+        const failed = status?.textContent?.includes("failed") ?? false;
+        const clean = (!retry || retry.hidden) && !failed;
+        const still = recording && !recording.hidden;
+        return clean && still;
+      },
+      null,
+      { timeout: 25_000 }
+    );
   }
   await snap(page, name);
   await page.close();
