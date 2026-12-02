@@ -66,6 +66,16 @@ read, the globe keeps the usual monthly imagery and the label says the
 satellite view is unavailable. A tile that never arrives is left undrawn,
 so the monthly map shows through that gap.
 
+The JPEG has no alpha. Ground the satellite did not image is black. In a
+northern winter that is a wide cap, about everywhere north of 57°N on the
+1 December 2026 NOAA-20 mosaic, because the sun stays too low for a
+true-colour photo. Narrow swath gaps are black the same way. Those pixels
+are drawn see-through, so the usual monthly map shows through them. The
+three days before that one carry the same cap and fill about 1% of it, so
+the app does not download extra days to chase a photo that is not there.
+When a tile still has unimaged ground, the date label adds "Some areas
+not imaged".
+
 Imagery is NASA GIBS WMTS, keyless and CORS-open, in the public domain.
 No API key.
 
