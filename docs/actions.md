@@ -30,29 +30,39 @@ are the whole set.
 
 ## layer
 
-Switch the map, or turn on wind or fires. Wind and fires are overlays.
-The map underneath stays.
+Switch the map, or turn on a live overlay. Wind, fires, earthquakes,
+cyclones, and Today's Earth are overlays. The monthly map underneath
+stays selected. Today's Earth draws yesterday's true-colour photo on
+top of it.
 
-| Example                   | What it does      |
-| ------------------------- | ----------------- |
-| `layer:wind`              | Animated wind     |
-| `layer:weather`           | Same as wind      |
-| `layer:fires`             | Active fires      |
-| `layer:greenness`         | Greenery (NDVI)   |
-| `layer:ndvi`              | Same as greenery  |
-| `layer:rain`              | Rain              |
-| `layer:snow`              | Snow and ice      |
-| `layer:temperature`       | Air temperature   |
-| `layer:land-temperature`  | Land temperature  |
-| `layer:ocean-temperature` | Ocean temperature |
-| `layer:smoke`             | Smoke & dust      |
-| `layer:land-cover`        | Land cover        |
-| `layer:terrain`           | Land shape        |
-| `layer:evi`               | Lush vegetation   |
-| `layer:soil`              | Ground moisture   |
+| Example                   | What it does        |
+| ------------------------- | ------------------- |
+| `layer:wind`              | Animated wind       |
+| `layer:weather`           | Same as wind        |
+| `layer:fires`             | Active fires        |
+| `layer:quakes`            | Earthquakes         |
+| `layer:earthquakes`       | Same as quakes      |
+| `layer:cyclones`          | Cyclones            |
+| `layer:today-earth`       | Today's Earth       |
+| `layer:true-colour`       | Same as today-earth |
+| `layer:true-color`        | Same as today-earth |
+| `layer:greenness`         | Greenery (NDVI)     |
+| `layer:ndvi`              | Same as greenery    |
+| `layer:rain`              | Rain                |
+| `layer:snow`              | Snow and ice        |
+| `layer:temperature`       | Air temperature     |
+| `layer:land-temperature`  | Land temperature    |
+| `layer:ocean-temperature` | Ocean temperature   |
+| `layer:smoke`             | Smoke & dust        |
+| `layer:land-cover`        | Land cover          |
+| `layer:terrain`           | Land shape          |
+| `layer:evi`               | Lush vegetation     |
+| `layer:soil`              | Ground moisture     |
 
-The plain name works too (`layer:Snow%20%26%20ice`). A name the map
-does not have is skipped.
+The plain name works too (`layer:Snow%20%26%20ice`). So does the name
+on the button (`layer:Earthquakes`, `layer:Cyclones`,
+`layer:Today's%20Earth`, `layer:Weather%20now`). A name the map does
+not have is skipped.
 
 ## look
 
