@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { keepVisibleLabels, type LabelViewport } from "./collide";
+import {
+  keepVisibleLabels,
+  phoneControlBox,
+  type LabelViewport,
+} from "./collide";
 
 const view: LabelViewport = {
   width: 1000,
@@ -38,5 +42,30 @@ describe("keepVisibleLabels", () => {
       2
     );
     expect(ids).toEqual(["a", "b"]);
+  });
+
+  it("keeps a phone label off the 3D controls", () => {
+    const dock = phoneControlBox(390, 844);
+    const ids = keepVisibleLabels(
+      [
+        { id: "midtown", x: dock.x, y: dock.y, w: 90, h: 18 },
+        { id: "manhattan", x: 140, y: 420, w: 90, h: 18 },
+      ],
+      {
+        width: 390,
+        height: 844,
+        padLeft: 16,
+        padRight: 12,
+        padTop: 132,
+        padBottom: 176,
+      },
+      10,
+      8,
+      [dock]
+    );
+    expect(ids).toEqual(["manhattan"]);
+    expect(dock.x + dock.w / 2).toBeGreaterThan(360);
+    expect(dock.y).toBeGreaterThan(560);
+    expect(dock.y).toBeLessThan(640);
   });
 });

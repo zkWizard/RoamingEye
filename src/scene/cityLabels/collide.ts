@@ -24,10 +24,11 @@ export function keepVisibleLabels(
   ordered: readonly ScreenBox[],
   viewport: LabelViewport,
   gap: number,
-  limit: number
+  limit: number,
+  reserved: readonly ScreenBox[] = []
 ): string[] {
   if (limit <= 0) return [];
-  const kept: ScreenBox[] = [];
+  const kept: ScreenBox[] = [...reserved];
   const ids: string[] = [];
   for (const box of ordered) {
     if (ids.length >= limit) break;
@@ -37,6 +38,19 @@ export function keepVisibleLabels(
     ids.push(box.id);
   }
   return ids;
+}
+
+/** Compass, 3D, and Orbit here, stacked on the lower right of a phone. */
+export function phoneControlBox(width: number, height: number): ScreenBox {
+  const w = 168;
+  const h = 210;
+  return {
+    id: "tilt-dock",
+    x: Math.round(width - 8 - w / 2),
+    y: Math.round(height - 150 - h / 2),
+    w,
+    h,
+  };
 }
 
 function inside(box: ScreenBox, viewport: LabelViewport): boolean {
