@@ -1412,6 +1412,10 @@ a:focus-visible {
   font-size: 0.75rem;
   line-height: 1.45;
   color: var(--muted);
+  /* Dataset ids have no spaces. A long one runs past the panel padding, and
+     overflow-y: auto also makes the panel scroll sideways. Break the id
+     inside the line so the list only moves up and down. */
+  overflow-wrap: anywhere;
 }
 
 .layer-selector__advanced-plain {
