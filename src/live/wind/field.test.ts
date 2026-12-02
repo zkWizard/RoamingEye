@@ -11,6 +11,7 @@ import {
   gridCoordinates,
   normalizeOpenMeteoTime,
   parseOpenMeteoCurrentBody,
+  parseWindHeader,
   sampleWind,
   speedAndDirection,
   windFromOpenMeteo,
@@ -258,11 +259,39 @@ describe("global wind grid", () => {
 describe("bundled wind field", () => {
   it("decodes the committed file and stays inside a physical range", () => {
     const dir = join(__dirname, "..", "..", "..", "public", "data", "wind");
-    const header = JSON.parse(readFileSync(join(dir, "latest.json"), "utf8"));
-    const buffer = readFileSync(join(dir, "latest.bin")).buffer;
-    const field = decodeWindBinary(buffer.slice(0), header);
-    expect(field.header.nLat).toBe(73);
-    expect(field.header.nLon).toBe(144);
+    const header = parseWindHeader(
+      JSON.parse(readFileSync(join(dir, "latest.json"), "utf8"))
+    );
+    const bytes = readFileSync(join(dir, "latest.bin"));
+    const buffer = bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength
+    );
+
+    // Shape comes from this file's own origin and step, not a pinned
+    // resolution. Latitude includes both poles. Longitude is one full turn
+    // and does not repeat the date line.
+    expect(header.lat0).toBe(-90);
+    expect(header.lon0).toBe(-180);
+    expect(header.dLat).toBeGreaterThan(0);
+    expect(header.dLon).toBeGreaterThan(0);
+    const latSteps = (90 - header.lat0) / header.dLat;
+    const lonSteps = 360 / header.dLon;
+    expect(latSteps).toBeCloseTo(Math.round(latSteps), 6);
+    expect(lonSteps).toBeCloseTo(Math.round(lonSteps), 6);
+    expect(header.nLat).toBe(Math.round(latSteps) + 1);
+    expect(header.nLon).toBe(Math.round(lonSteps));
+    expect(header.lat0 + (header.nLat - 1) * header.dLat).toBeCloseTo(90, 6);
+    expect(header.nLon * header.dLon).toBeCloseTo(360, 6);
+
+    const cells = header.nLat * header.nLon;
+    expect(buffer.byteLength).toBe(cells * 6);
+    const field = decodeWindBinary(buffer, header);
+    expect(field.header.nLat).toBe(header.nLat);
+    expect(field.header.nLon).toBe(header.nLon);
+    expect(field.u).toHaveLength(cells);
+    expect(field.v).toHaveLength(cells);
+    expect(field.t).toHaveLength(cells);
     expect(field.header.source).toBe("open-meteo");
     let finite = 0;
     let speedSum = 0;
