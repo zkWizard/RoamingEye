@@ -1,0 +1,135 @@
+import { MeshStandardMaterial, Texture } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { LAYERS, type YearMonth } from "../lib/timeline";
+import { GlobeTextureManager } from "./GlobeTextureManager";
+
+/**
+ * A story scrubs months that are not in the preview cache, and it aborts the
+ * sharp image that was already in flight. Neither of those may raise the
+ * Retry chip once a picture is on the globe, or once a newer request owns it.
+ */
+
+const { loadAbortableTexture } = vi.hoisted(() => ({
+  loadAbortableTexture: vi.fn(),
+}));
+
+vi.mock("../lib/textures", () => ({
+  loadAbortableTexture,
+}));
+
+interface Pending {
+  url: string;
+  signal: AbortSignal | undefined;
+  resolve: (texture: Texture) => void;
+  reject: (err: unknown) => void;
+}
+
+const pending: Pending[] = [];
+
+function armLoader(): void {
+  loadAbortableTexture.mockImplementation(
+    (url: string, options?: { signal?: AbortSignal }) =>
+      new Promise<Texture>((resolve, reject) => {
+        pending.push({
+          url,
+          signal: options?.signal,
+          resolve,
+          reject,
+        });
+      })
+  );
+}
+
+function widthOf(url: string): string | null {
+  return new URL(url).searchParams.get("WIDTH");
+}
+
+const april: YearMonth = { year: 2023, month: 4 };
+const may: YearMonth = { year: 2023, month: 5 };
+
+describe("GlobeTextureManager story loads", () => {
+  afterEach(() => {
+    pending.length = 0;
+    loadAbortableTexture.mockReset();
+    vi.restoreAllMocks();
+  });
+
+  function manager(onError = vi.fn()): GlobeTextureManager {
+    armLoader();
+    return new GlobeTextureManager(new MeshStandardMaterial(), 1, {
+      preview: { width: 1024, height: 512 },
+      sharp: { width: 2048, height: 1024 },
+      debounceMs: 0,
+      onError,
+    });
+  }
+
+  async function flush(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  it("does not report a sharp load that a newer month already aborted", async () => {
+    const onError = vi.fn();
+    const textures = manager(onError);
+    textures.show(LAYERS.aerosol, april);
+    await flush();
+    const first = pending[0];
+    expect(first).toBeDefined();
+    textures.show(LAYERS.aerosol, may);
+    await flush();
+    // Chrome reports some cancelled fetches as a plain network error.
+    first?.reject(new TypeError("Failed to fetch"));
+    await flush();
+    expect(onError).not.toHaveBeenCalled();
+    textures.dispose();
+  });
+
+  it("does not report a sharp miss when the preview is already showing", async () => {
+    const onError = vi.fn();
+    const textures = manager(onError);
+    textures.prefetchPreviews(LAYERS.aerosol, [april]);
+    await flush();
+    const preview = pending[0];
+    expect(widthOf(preview?.url ?? "")).toBe("1024");
+    preview?.resolve(new Texture());
+    await flush();
+    textures.show(LAYERS.aerosol, april);
+    await flush();
+    const sharp = pending.find((item) => widthOf(item.url) === "2048");
+    expect(sharp).toBeDefined();
+    sharp?.reject(new Error("HTTP 408"));
+    await flush();
+    expect(onError).not.toHaveBeenCalled();
+    textures.dispose();
+  });
+
+  it("loads a preview, not a sharp image, while a time-lapse is playing", async () => {
+    const onError = vi.fn();
+    const textures = manager(onError);
+    textures.holdRefinement(true);
+    textures.show(LAYERS.aerosol, april);
+    await flush();
+    expect(pending).toHaveLength(1);
+    expect(widthOf(pending[0]?.url ?? "")).toBe("1024");
+    pending[0]?.resolve(new Texture());
+    await flush();
+    expect(onError).not.toHaveBeenCalled();
+    expect(pending.filter((item) => widthOf(item.url) === "2048")).toHaveLength(
+      0
+    );
+    textures.dispose();
+  });
+
+  it("reports a real miss when nothing is cached for the current month", async () => {
+    const onError = vi.fn();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const textures = manager(onError);
+    textures.show(LAYERS.aerosol, april);
+    await flush();
+    pending[0]?.reject(new Error("HTTP 404"));
+    await flush();
+    expect(onError).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    textures.dispose();
+  });
+});

@@ -10,7 +10,7 @@ After is the shot "Holding over central Canada, where the summer smoke
 is thickest." The caption is that line, the view is tilted, and the
 months are still the story's own range.
 
-|            | Before                         | After                         |
-| ---------- | ------------------------------ | ----------------------------- |
-| Desktop    | before-desktop-1440x900.png    | after-desktop-1440x900.png    |
-| Phone      | before-phone-390x844.png       | after-phone-390x844.png       |
+|         | Before                      | After                      |
+| ------- | --------------------------- | -------------------------- |
+| Desktop | before-desktop-1440x900.png | after-desktop-1440x900.png |
+| Phone   | before-phone-390x844.png    | after-phone-390x844.png    |

@@ -40,6 +40,18 @@ async function openStory(page) {
       .locator(".stories__caption")
       .filter({ hasText: "Holding over central Canada" })
       .waitFor({ timeout: 30_000 });
+    // The shot is the settled view: imagery up, and no Retry chip left over
+    // from a month the flight already left.
+    await page.waitForFunction(
+      () => {
+        const retry = document.querySelector(".status-retry");
+        const status = document.querySelector("#timeline-status");
+        const failed = status?.textContent?.includes("failed") ?? false;
+        return (!retry || retry.hidden) && !failed;
+      },
+      null,
+      { timeout: 20_000 }
+    );
     await page.waitForTimeout(900);
   } else {
     await page.waitForTimeout(650);
