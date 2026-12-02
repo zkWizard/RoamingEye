@@ -478,6 +478,12 @@
 
       <div id="shortcuts-page" class="shortcuts" aria-hidden="true"></div>
 
+      <!-- Legends share this column. The compass row is added under them, so
+           wind, radar, and any later legend stay above N, 3D, and Orbit here. -->
+      <div class="corner-stack" id="corner-stack">
+        <div class="legend-stack" id="legend-stack"></div>
+      </div>
+
       <div id="loader" class="loader">
         <!-- The orb (ThinkingOrb.ts) mounts here once main.ts runs. The box
              holds its place from the first paint so the caption never moves. -->
