@@ -1,3 +1,9 @@
+import {
+  LAST_GOOD_FEEDS,
+  noteLastGood,
+  recallLastGood,
+  rememberLastGood,
+} from "../../lib/lastGood";
 import { readWindCache, writeWindCache } from "./cache";
 import {
   COARSE_WIND_GRID,
@@ -152,11 +158,17 @@ export async function loadWindField(options?: {
   const useCache =
     options?.cache === true ||
     (options?.cache !== false && options?.fetch === undefined);
+  const now = options?.now ?? Date.now();
   if (useCache) {
-    const cached = await readWindCache(options?.now);
+    const cached = await readWindCache(now);
     if (cached) {
       try {
-        return await decodeField(cached.buffer, parseWindHeader(cached.header));
+        const field = await decodeField(
+          cached.buffer,
+          parseWindHeader(cached.header)
+        );
+        noteLastGood(LAST_GOOD_FEEDS.openMeteo, cached.savedAt, false);
+        return field;
       } catch {
         // A corrupt cache should not block the network copy.
       }
@@ -172,17 +184,89 @@ export async function loadWindField(options?: {
     const field = await decodeField(buffer, header);
     if (useCache) {
       void writeWindCache({
-        savedAt: options?.now ?? Date.now(),
+        savedAt: now,
         header,
         buffer,
       });
     }
+    noteLastGood(LAST_GOOD_FEEDS.openMeteo, now, false);
     return field;
   } catch (err) {
     console.warn(
       "RoamingEye: prebuilt wind field unavailable, asking Open-Meteo for a coarse grid",
       err
     );
-    return loadCoarseWindField(fetchImpl);
+    try {
+      const coarse = await loadCoarseWindField(fetchImpl);
+      if (useCache) {
+        await rememberLastGood(
+          LAST_GOOD_FEEDS.openMeteo,
+          {
+            header: coarse.header,
+            u: Array.from(coarse.u),
+            v: Array.from(coarse.v),
+            t: Array.from(coarse.t),
+          },
+          { cacheKey: "open-meteo-coarse", now: () => now }
+        );
+      } else {
+        noteLastGood(LAST_GOOD_FEEDS.openMeteo, now, false);
+      }
+      return coarse;
+    } catch (coarseErr) {
+      const stale = await staleWindField(useCache, now);
+      if (stale) return stale;
+      throw coarseErr;
+    }
+  }
+}
+
+interface CoarseSaved {
+  header: WindHeader;
+  u: number[];
+  v: number[];
+  t: number[];
+}
+
+async function staleWindField(
+  useCache: boolean,
+  now: number
+): Promise<WindField | null> {
+  if (!useCache) return null;
+  const stale = await readWindCache(now, { allowStale: true });
+  if (stale) {
+    try {
+      const field = await decodeField(
+        stale.buffer,
+        parseWindHeader(stale.header)
+      );
+      noteLastGood(LAST_GOOD_FEEDS.openMeteo, stale.savedAt, true);
+      return field;
+    } catch {
+      // Fall through to the coarse JSON copy.
+    }
+  }
+  const coarse = await recallLastGood<CoarseSaved>(LAST_GOOD_FEEDS.openMeteo, {
+    cacheKey: "open-meteo-coarse",
+  });
+  if (!coarse) return null;
+  try {
+    const header = parseWindHeader(coarse.data.header);
+    const count = header.nLat * header.nLon;
+    if (
+      coarse.data.u.length !== count ||
+      coarse.data.v.length !== count ||
+      coarse.data.t.length !== count
+    ) {
+      return null;
+    }
+    return {
+      header,
+      u: Float32Array.from(coarse.data.u),
+      v: Float32Array.from(coarse.data.v),
+      t: Float32Array.from(coarse.data.t),
+    };
+  } catch {
+    return null;
   }
 }

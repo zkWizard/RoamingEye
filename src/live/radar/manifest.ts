@@ -1,3 +1,10 @@
+import {
+  LAST_GOOD_FEEDS,
+  loadJsonWithLastGood,
+  noteLastGood,
+  type LastGoodStore,
+} from "../../lib/lastGood";
+
 /** RainViewer public radar manifest. Pure, so CI can stub the network. */
 
 export const RAINVIEWER_MAPS =
@@ -68,6 +75,38 @@ export function parseRainViewerMaps(body: unknown): RadarManifest {
   );
   const frames = [...recentPast, ...nowcast].sort((a, b) => a.time - b.time);
   return { host: root.host.replace(/\/$/, ""), frames, newest };
+}
+
+/**
+ * Live manifest, then the stored one. A live payload whose newest frame is
+ * not the frame on screen is still drawn, and the feed is marked delayed.
+ */
+export async function loadRainViewerManifest(
+  fetchImpl: typeof fetch = fetch,
+  options?: { store?: LastGoodStore; now?: () => number }
+): Promise<RadarManifest> {
+  const hit = await loadJsonWithLastGood({
+    feed: LAST_GOOD_FEEDS.radar,
+    urls: [RAINVIEWER_MAPS],
+    fetchJson: async (url) => {
+      const response = await fetchImpl.call(globalThis, url);
+      if (!response.ok) throw new Error(`RainViewer HTTP ${response.status}`);
+      return response.json() as Promise<unknown>;
+    },
+    accept: (body) => {
+      try {
+        return parseRainViewerMaps(body);
+      } catch {
+        return null;
+      }
+    },
+    store: options?.store,
+    now: options?.now,
+  });
+  if (!hit.delayed && !latestFrameIsFresh(hit.data)) {
+    noteLastGood(LAST_GOOD_FEEDS.radar, hit.savedAt, true);
+  }
+  return hit.data;
 }
 
 export function latestFrame(manifest: RadarManifest): RadarFrame {

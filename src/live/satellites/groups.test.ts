@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   SATELLITE_GROUPS,
+  bundledElementsUrl,
   celestrakGroupUrl,
   drawStride,
   groupCap,
@@ -23,6 +24,10 @@ describe("satellite groups", () => {
   it("builds the GP JSON url", () => {
     expect(celestrakGroupUrl("gps-ops")).toBe(
       "https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=json"
+    );
+    expect(bundledElementsUrl("gps-ops")).toBe("/data/tle/gps-ops.json");
+    expect(bundledElementsUrl("stations", "/app")).toBe(
+      "/app/data/tle/stations.json"
     );
   });
 

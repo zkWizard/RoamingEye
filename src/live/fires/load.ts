@@ -1,4 +1,15 @@
-import { fetchJson, fetchWithRetry, HttpError } from "../../lib/net";
+import {
+  LAST_GOOD_FEEDS,
+  recallLastGood,
+  rememberLastGood,
+} from "../../lib/lastGood";
+import {
+  fetchJson,
+  fetchWithRetry,
+  HttpError,
+  isAbortError,
+} from "../../lib/net";
+import { fallbackTileUrl } from "../../lib/tileFallback";
 import { parseViirsTile } from "./mvt";
 import {
   dedupeDetections,
@@ -11,6 +22,8 @@ import {
   VIIRS_Z0_COLUMNS,
   utcDateOffset,
   viirsTileUrl,
+  WFIGS_PERIMETERS_URL,
+  WFIGS_YEAR_TO_DATE_URL,
   wfigsPerimetersUrl,
 } from "./sources";
 import type { FireDetection, FirePerimeter } from "./types";
@@ -66,6 +79,23 @@ export async function loadActiveFires(now = Date.now()): Promise<FiresLoad> {
 async function loadDetections(
   now: number
 ): Promise<{ date: string; detections: FireDetection[] }> {
+  try {
+    const live = await loadDetectionDays(now);
+    await rememberLastGood(LAST_GOOD_FEEDS.fires, live);
+    return live;
+  } catch (err) {
+    const cached = await recallLastGood<{
+      date: string;
+      detections: FireDetection[];
+    }>(LAST_GOOD_FEEDS.fires);
+    if (cached) return cached.data;
+    throw err;
+  }
+}
+
+async function loadDetectionDays(
+  now: number
+): Promise<{ date: string; detections: FireDetection[] }> {
   let lastError: unknown = null;
   for (const offset of [0, -1]) {
     const date = utcDateOffset(offset, now);
@@ -95,23 +125,63 @@ async function loadDetections(
 
 async function fetchDetections(url: string): Promise<FireDetection[]> {
   try {
-    const response = await fetchWithRetry(url, {
-      retries: 1,
-      timeoutMs: 20000,
-    });
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.length === 0) return [];
-    return parseViirsTile(bytes);
+    return await fetchDetectionTile(url);
   } catch (err) {
-    if (err instanceof HttpError && err.status === 404) return [];
-    throw err;
+    if (isAbortError(err) || isMissingTile(err)) {
+      if (isMissingTile(err)) return [];
+      throw err;
+    }
+    const alt = fallbackTileUrl(url);
+    if (!alt) throw err;
+    try {
+      return await fetchDetectionTile(alt);
+    } catch (altErr) {
+      if (isMissingTile(altErr)) return [];
+      throw err;
+    }
   }
 }
 
+function isMissingTile(err: unknown): boolean {
+  return err instanceof HttpError && err.status === 404;
+}
+
+async function fetchDetectionTile(url: string): Promise<FireDetection[]> {
+  const response = await fetchWithRetry(url, {
+    retries: 1,
+    timeoutMs: 20000,
+  });
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.length === 0) return [];
+  return parseViirsTile(bytes);
+}
+
 async function loadPerimeters(): Promise<FirePerimeter[]> {
+  try {
+    const live = await loadPerimeterPages(WFIGS_PERIMETERS_URL);
+    await rememberLastGood(LAST_GOOD_FEEDS.perimeters, live);
+    return live;
+  } catch (primaryError) {
+    try {
+      const yearToDate = await loadPerimeterPages(WFIGS_YEAR_TO_DATE_URL);
+      await rememberLastGood(LAST_GOOD_FEEDS.perimeters, yearToDate);
+      return yearToDate;
+    } catch {
+      const cached = await recallLastGood<FirePerimeter[]>(
+        LAST_GOOD_FEEDS.perimeters
+      );
+      if (cached) return cached.data;
+      throw primaryError;
+    }
+  }
+}
+
+async function loadPerimeterPages(endpoint: string): Promise<FirePerimeter[]> {
   const all: FirePerimeter[] = [];
   for (let page = 0; page < 4; page += 1) {
-    const json = await fetchJson<unknown>(wfigsPerimetersUrl(page * 2000));
+    const json = await fetchJson<unknown>(
+      wfigsPerimetersUrl(page * 2000, endpoint)
+    );
     const batch = parseWfigsPerimeters(json);
     all.push(...batch);
     if (batch.length < 2000) break;

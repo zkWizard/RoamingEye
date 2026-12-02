@@ -13,7 +13,8 @@ import {
   geodeticLatLngToVector3,
   vector3ToGeodeticLatLng,
 } from "../../lib/geo";
-import { isAbortError } from "../../lib/net";
+import { fallbackTileUrl } from "../../lib/tileFallback";
+import { HttpError, isAbortError } from "../../lib/net";
 import {
   ancestorOf,
   ancestorUvRect,
@@ -32,6 +33,8 @@ import { GLOBE_RADIUS } from "../../overlays/types";
 import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { setLiveDetail } from "../satellites/menu";
 import {
+  recallToday,
+  rememberToday,
   resolveLatestCompleteDay,
   satelliteViewLabel,
   timelineDayLabel,
@@ -163,12 +166,18 @@ export class TodayEarthDrape {
         signal
       );
     });
-    if (!found) {
-      this.clearDay();
-      this.publish(unavailableLabel(), "");
+    if (found) {
+      await rememberToday(found);
+      await this.apply(found);
       return;
     }
-    await this.apply(found);
+    const cached = await recallToday();
+    if (cached) {
+      await this.apply(cached);
+      return;
+    }
+    this.clearDay();
+    this.publish(unavailableLabel(), "");
   }
 
   private async apply(found: ResolvedDay): Promise<void> {
@@ -191,9 +200,9 @@ export class TodayEarthDrape {
     const generation = this.generation;
     this.loading.add(key);
     try {
-      const texture = await loadAbortableTexture(
+      const texture = await loadTodayTexture(
         todayTileUrl(found.product, found.iso, probe),
-        { retries: 0, signal: this.abort.signal }
+        this.abort.signal
       );
       if (generation !== this.generation) {
         texture.dispose();
@@ -288,10 +297,7 @@ export class TodayEarthDrape {
       if (!job) break;
       const generation = this.generation;
       this.loading.add(job.key);
-      loadAbortableTexture(job.url, {
-        signal: this.abort.signal,
-        retries: 0,
-      })
+      loadTodayTexture(job.url, this.abort.signal)
         .then((texture) => {
           this.loading.delete(job.key);
           if (generation !== this.generation) {
@@ -422,6 +428,21 @@ export class TodayEarthDrape {
 
   private keyFor(tile: TileAddress): string {
     return `${this.product?.id}:${this.iso}:${tile.level}:${tile.row}:${tile.col}`;
+  }
+}
+
+async function loadTodayTexture(
+  url: string,
+  signal: AbortSignal
+): Promise<Texture> {
+  try {
+    return await loadAbortableTexture(url, { signal, retries: 0 });
+  } catch (err) {
+    if (isAbortError(err) || signal.aborted) throw err;
+    if (err instanceof HttpError && err.status === 404) throw err;
+    const alt = fallbackTileUrl(url);
+    if (!alt) throw err;
+    return loadAbortableTexture(alt, { signal, retries: 0 });
   }
 }
 

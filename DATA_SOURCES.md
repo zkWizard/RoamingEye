@@ -421,6 +421,47 @@ On 2 December 2026 a GET of EONET `/events` returned HTTP 500, so the live
 API was not serving the catalogue. The app keeps using the bundled index
 from 2026-10-26.
 
+## When a live feed fails
+
+Every live feed keeps the last response that parsed, with the time it was
+saved. If the live URL fails, the globe draws that copy and marks the feed
+delayed. `lastGoodStatus` exposes that timestamp for a data-delayed UI. It
+does not have to know how each feed is fetched.
+
+The footer Data status page is separate. It probes the live URLs on its own
+schedule (`src/live/feedHealth`) and does not read this cache. The page says
+whether a feed answers right now. This cache is the copy the globe draws
+when that request fails.
+
+The feed ids are fixed strings:
+
+| Feed id            | What it covers                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usgs-earthquakes` | USGS M4.5+ summary, then the FDSN event query for the same 30 days                                                                                  |
+| `gibs-true-color`  | Today's Earth day and product id. Tiles also try `gibs-a.earthdata.nasa.gov`                                                                        |
+| `gibs-fires`       | NOAA-20 and NOAA-21 detections. Suomi NPP is not requested. Tile hosts follow the same swap                                                         |
+| `wfigs-perimeters` | NIFC current perimeters, then the year-to-date service                                                                                              |
+| `nhc-cyclones`     | Same-origin snapshot, then NOAA Active Hurricanes on ArcGIS                                                                                         |
+| `open-meteo`       | Wind field and the place forecast. The nightly file is the 4 degree grid. A missing file uses the 10 degree grid, then a stale copy                 |
+| `rainviewer`       | RainViewer map manifest. There is one public API, so the stored manifest is the fallback                                                            |
+| `celestrak`        | Two-hour element cache, then `public/data/tle`. Starlink in that snapshot is a sample of 800                                                        |
+| `nominatim`        | Stored search or lookup, then Photon (`photon.komoot.io`) for an unrestricted search. Search still waits on the shared one-request-per-second queue |
+| `terrain-basemap`  | Esri `services.arcgisonline.com`, Terrarium virtual-hosted S3, and GIBS `gibs-a`. Zoom 0 to 2 tile bytes are stored                                 |
+
+Import the helpers from `src/lib/lastGood.ts`.
+
+- `lastGoodStatus(feed)` returns `{ feed, savedAt, delayed }` or null.
+- `listLastGood()` returns every feed that has a timestamp, sorted by id.
+- `savedAt` is epoch milliseconds of the stored copy, not the current clock.
+- `delayed` is true when that copy is on screen because the live sources failed. RainViewer is also marked delayed when its own newest frame is stale.
+- The window event `roamingeye:last-good` carries the same object on `detail`.
+- The timestamp index is JSON in localStorage under `roamingeye:last-good`.
+- Payloads at or under 80,000 characters stay in localStorage under `roamingeye:last-good:v1:` plus the feed id. Larger payloads go to IndexedDB database `roamingeye-last-good`, object store `entries`.
+- `loadJsonWithLastGood({ feed, urls, fetchJson, accept })` tries each URL, stores the first body `accept` keeps, and returns `{ data, savedAt, delayed, source }`. Pass `cacheAfter` to prefer a stored copy over a weaker later URL. An aborted request is rethrown and does not read the cache.
+- `rememberLastGood` and `recallLastGood` are the same store for feeds that are not a single JSON document (true colour, fires, wind, satellites).
+
+Photon is queried only after Nominatim fails and only when the search has no layer filter. Its results are points. The existing OpenStreetMap credit covers that geocoder. The bundled satellite elements are a CelesTrak GP snapshot taken 2026-12-02T08:45:42Z and are public domain.
+
 ## Cinematic tours
 
 The story flights (`src/lib/scenes.ts`) are camera paths authored in the

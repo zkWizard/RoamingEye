@@ -1,3 +1,10 @@
+import {
+  LAST_GOOD_FEEDS,
+  recallLastGood,
+  rememberLastGood,
+} from "../../lib/lastGood";
+import { isAbortError } from "../../lib/net";
+import { fallbackTileUrl } from "../../lib/tileFallback";
 import { gibsWmtsTileUrl, type TileAddress } from "../../lib/tiles";
 import {
   TODAY_LOOKBACK_DAYS,
@@ -97,20 +104,56 @@ export function todayTileUrl(
 }
 
 /**
- * True when the response is an image. A thrown fetch (offline, or a GIBS
- * 404 that omits CORS headers) is a miss, not an exception for the caller.
+ * True when the response is an image. A 404 is a miss for that day and does
+ * not try another host. A thrown fetch (offline, or a GIBS error that omits
+ * CORS headers) tries gibs-a once before reporting a miss.
  */
 export async function todayTileIsImage(
   fetchImpl: typeof fetch,
   url: string,
   signal?: AbortSignal
 ): Promise<boolean> {
+  const primary = await probeTile(fetchImpl, url, signal);
+  if (primary !== "error") return primary;
+  const alt = fallbackTileUrl(url);
+  if (!alt) return false;
+  return (await probeTile(fetchImpl, alt, signal)) === true;
+}
+
+async function probeTile(
+  fetchImpl: typeof fetch,
+  url: string,
+  signal?: AbortSignal
+): Promise<boolean | "error"> {
   try {
     const response = await fetchImpl(url, { signal });
     await response.body?.cancel();
     const type = response.headers.get("content-type") ?? "";
     return response.ok && type.includes("image");
-  } catch {
-    return false;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    return "error";
   }
+}
+
+/** Remember the day that just resolved, so a later outage can ask for it. */
+export async function rememberToday(found: ResolvedDay): Promise<void> {
+  await rememberLastGood(LAST_GOOD_FEEDS.trueColor, {
+    iso: found.iso,
+    productId: found.product.id,
+  });
+}
+
+/** Last resolved day, or null. Marks the true-colour feed delayed. */
+export async function recallToday(): Promise<ResolvedDay | null> {
+  const cached = await recallLastGood<{ iso?: unknown; productId?: unknown }>(
+    LAST_GOOD_FEEDS.trueColor
+  );
+  if (!cached) return null;
+  const iso = cached.data.iso;
+  const productId = cached.data.productId;
+  if (typeof iso !== "string" || typeof productId !== "string") return null;
+  const product = TODAY_PRODUCTS.find((item) => item.id === productId);
+  if (!product) return null;
+  return { iso, product };
 }
