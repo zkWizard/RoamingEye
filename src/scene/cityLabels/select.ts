@@ -51,16 +51,16 @@ const KIND_ORDER: readonly LabelKind[] = [
 
 const CAP: Record<LabelKind, number> = {
   water: 6,
-  neighbourhood: 14,
-  park: 6,
-  road: 10,
+  neighbourhood: 10,
+  park: 5,
+  road: 4,
 };
 
 const CAP_COMPACT: Record<LabelKind, number> = {
   water: 4,
-  neighbourhood: 8,
+  neighbourhood: 6,
   park: 3,
-  road: 5,
+  road: 3,
 };
 
 interface ZoomWindow {
@@ -102,7 +102,9 @@ export function kindOpacity(kind: LabelKind, metresPerPixel: number): number {
   return (metresPerPixel - w.gone) / (w.near - w.gone);
 }
 
-/** Screen-pixel box used for collision. Matches the CSS sizes. */
+/** Screen-pixel box used for collision. Matches the CSS sizes.
+ *  Roads claim a taller lane so parallel downtown streets knock each other
+ *  out and only a handful remain. */
 export function labelBoxSize(
   name: string,
   kind: LabelKind,
@@ -111,7 +113,7 @@ export function labelBoxSize(
   const spec = BOX[kind];
   const px = compact ? spec.compact : spec.desktop;
   const w = Math.ceil(name.length * px * (spec.em + spec.track)) + 8;
-  const h = Math.ceil(px * 1.5);
+  const h = Math.ceil(px * (kind === "road" ? 3.4 : 1.6));
   return { w, h };
 }
 
@@ -119,8 +121,8 @@ export function labelBoxSize(
 export function labelLiftPx(kind: LabelKind, pitchDeg: number): number {
   const pitch = Math.max(0, pitchDeg);
   if (kind === "water") return Math.round(2 + pitch * 0.06);
-  if (kind === "road") return Math.round(6 + pitch * 0.16);
-  return Math.round(10 + pitch * 0.28);
+  if (kind === "road") return Math.round(14 + pitch * 0.42);
+  return Math.round(12 + pitch * 0.32);
 }
 
 export function labelName(

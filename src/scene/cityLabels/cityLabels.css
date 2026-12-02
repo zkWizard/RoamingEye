@@ -1,11 +1,14 @@
 /* City-zoom cartography. Screen-space, so a tilt never rotates the words.
-   Geist is the site face; kind is told by weight, tracking, and a light tint. */
+   Geist is the site face; kind is told by weight, tracking, and a light tint.
+   Ink stays light in both themes, with a dark ring, so a name still reads on
+   a grey tower, a shadow, or the night side of the globe. */
 .city-cartography {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  z-index: 2;
+  /* Above the canvas, below the wordmark, search, and panels. */
+  z-index: 1;
   font-family: var(--font-sans);
 }
 
@@ -15,13 +18,21 @@
   top: 0;
   margin: 0;
   white-space: nowrap;
-  color: var(--fg);
+  color: #f5f8ff;
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px rgba(6, 10, 18, 0.92);
   text-shadow:
-    0 0 2px rgba(6, 10, 16, 0.95),
-    0 0 4px rgba(6, 10, 16, 0.9),
-    0 1px 1px rgba(6, 10, 16, 0.95);
+    -1px -1px 0 #070c16,
+    1px -1px 0 #070c16,
+    -1px 1px 0 #070c16,
+    1px 1px 0 #070c16,
+    0 -2px 0 #070c16,
+    0 2px 0 #070c16,
+    -2px 0 0 #070c16,
+    2px 0 0 #070c16,
+    0 0 4px rgba(7, 12, 22, 0.95);
 }
 
 .city-cartography__label--neighbourhood {

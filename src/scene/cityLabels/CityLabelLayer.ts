@@ -179,9 +179,10 @@ export class CityLabelLayer {
     const viewport = {
       width,
       height,
-      padLeft: 12,
+      padLeft: this.compact ? 16 : 20,
       padRight,
-      padTop: this.compact ? 76 : 72,
+      // Below the wordmark and the search field, and clear of the bottom bar.
+      padTop: this.compact ? 132 : 128,
       padBottom: this.compact ? 176 : 124,
     };
     const onScreen: MapLabel[] = [];
@@ -235,8 +236,8 @@ export class CityLabelLayer {
       keepVisibleLabels(
         orderedBoxes,
         viewport,
-        this.compact ? 5 : 8,
-        this.compact ? 9 : 16
+        this.compact ? 10 : 16,
+        this.compact ? 8 : 12
       )
     );
     for (const [id, node] of this.nodes) {
