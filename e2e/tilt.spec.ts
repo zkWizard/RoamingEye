@@ -21,6 +21,8 @@ test("a tilt link pitches the view and a click probes the near ground", async ({
 
   const tilt = page.locator(".tilt-dock__3d");
   await expect(tilt).toBeVisible();
+  // The word on the button has to be part of the name a screen reader speaks.
+  await expect(tilt).toHaveAccessibleName(/3D/);
   await tilt.click();
   await expect
     .poll(() => page.evaluate(() => window.__VIEW_PITCH__ ?? 0))
