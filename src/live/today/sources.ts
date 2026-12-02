@@ -37,7 +37,12 @@ export const TODAY_PRODUCTS: readonly TodayProduct[] = [
  * How many finished UTC days to try, starting at yesterday. Today is
  * skipped: the satellite is still flying that day's orbits, and a
  * half-empty mosaic would paint black over the monthly map.
+ * Black inside a published day is a different case: the drape clears it
+ * so the monthly map shows through, instead of asking GIBS for older days.
  */
 export const TODAY_LOOKBACK_DAYS = 4;
 
 export const TODAY_UNAVAILABLE_LABEL = "Satellite view unavailable";
+
+/** Shown with the date when the day still has unimaged ground. */
+export const TODAY_GAP_LABEL = "Some areas not imaged";
