@@ -12,7 +12,7 @@ import {
 } from "three";
 import { cityCard } from "../lib/cityCard";
 import { metresAboveEllipsoid, obliqueMetresPerPixel } from "../lib/cameraZoom";
-import { globeLatitude, latLngToVector3, vector3ToLatLng } from "../lib/geo";
+import { geodeticLatLngToVector3, vector3ToLatLng } from "../lib/geo";
 import { fetchJson } from "../lib/net";
 import {
   parseCityList,
@@ -219,9 +219,11 @@ export class CitiesOverlay implements MapOverlay {
    * use the globe angle (the same conversion CityLabelLayer applies), so the
    * name would otherwise float north of the pin. `city.lat` itself stays
    * geodetic for cards, distances, local time, hover text, and selection.
+   * Placement goes through the shared helper so it cannot drift from the
+   * other flat layers.
    */
   private place(lat: number, lon: number): Vector3 {
-    return latLngToVector3(globeLatitude(lat), lon, this.radius);
+    return geodeticLatLngToVector3(lat, lon, this.radius);
   }
 }
 
