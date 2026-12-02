@@ -6201,13 +6201,14 @@ a:focus-visible {
    Orbit here covers the layer chip (measured at 1024, 1100 and 1180).
    At 1280 the chip has moved clear, and phones park the row on the right,
    so those stay at 7.5rem. 10rem lifts the row just above the timeline.
+   The Wind now card reads --tilt-dock-bottom, so it rises with the row.
    Where the row stays at 7.5rem the place card ends 11.5rem from the
    bottom: the row's top (7.5rem + 2.75rem) plus a 1.25rem gap. The same
    gap above a 10rem row is 14rem, and only in this band. Short landscape
    windows already restack the dock and are left alone. */
 @media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
-  .tilt-dock {
-    bottom: 10rem;
+  #app {
+    --tilt-dock-bottom: 10rem;
   }
 
   .place-insights {
