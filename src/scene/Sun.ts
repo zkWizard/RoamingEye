@@ -24,6 +24,7 @@ import {
   patchTerrainMaterial,
   type RealEarthUniforms,
 } from "./realEarthMaterial";
+import { setBuildingSun } from "./osmBuildings/buildingSun";
 
 /** A terrain globe that can restamp lighting onto tiles as they load. */
 export interface TerrainLightTarget {
@@ -112,8 +113,10 @@ export function attachSun(hooks: SunHooks): SunHandle {
 
     if (realLight) {
       hooks.sunLight.position.copy(toVector(aim, scratch)).multiplyScalar(8);
+      setBuildingSun(aim.x, aim.y, aim.z);
     } else {
       hooks.sunLight.position.copy(FIXED);
+      setBuildingSun(FIXED.x, FIXED.y, FIXED.z);
     }
 
     if (!terrainBound) {

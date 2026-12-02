@@ -534,7 +534,19 @@ export const PROVIDERS: Provider[] = [
     license: "ODbL",
     use: "core",
     description:
-      "The open map of the world — powers our place search and administrative-boundary highlights (via Nominatim).",
+      "The open map of the world. Place search and administrative boundaries come from Nominatim. Close-up 3D buildings are OpenStreetMap footprints served as vector tiles by OpenFreeMap.",
+  },
+  {
+    name: "OpenFreeMap",
+    org: "OpenFreeMap",
+    region: "Global",
+    group: "Vector & base maps",
+    url: "https://openfreemap.org/",
+    license: "ODbL (data), BSD (tiles)",
+    licenseUrl: "https://www.openstreetmap.org/copyright",
+    use: "core",
+    description:
+      "Keyless OpenStreetMap vector tiles (OpenMapTiles schema) used for the 3D building footprints at city zoom. Buildings: © OpenStreetMap contributors, tiles © OpenFreeMap.",
   },
   {
     name: "Natural Earth",

@@ -24,9 +24,10 @@ export function mvtToLatLon(
   y: number,
   tileX: number,
   tileY: number,
-  zoom: number
+  zoom: number,
+  extent = TILE_EXTENT
 ): { lat: number; lon: number } {
-  const scale = TILE_EXTENT;
+  const scale = extent > 0 ? extent : TILE_EXTENT;
   const worldX = tileX + x / scale;
   const worldY = tileY + y / scale;
   const n = 2 ** zoom;
@@ -38,4 +39,14 @@ export function mvtToLatLon(
 
 export function tileKey(z: number, x: number, y: number): string {
   return `${z}/${x}/${y}`;
+}
+
+/** Geographic centre of an XYZ tile. The merged mesh is rooted here. */
+export function tileCenterLatLon(
+  tileX: number,
+  tileY: number,
+  zoom: number,
+  extent = TILE_EXTENT
+): { lat: number; lon: number } {
+  return mvtToLatLon(extent / 2, extent / 2, tileX, tileY, zoom, extent);
 }

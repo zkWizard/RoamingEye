@@ -1,53 +1,45 @@
-import {
-  DoubleSide,
-  Group,
-  Matrix4,
-  Mesh,
-  MeshLambertMaterial,
-  Quaternion,
-  Vector3,
-} from "three";
+import { Group, Mesh } from "three";
 import {
   parseBuildingHeight,
   parseBuildingMinHeight,
   placeLabelName,
 } from "./buildingHeight";
-import { extrudeFootprintMesh } from "./buildingExtrude";
-import { mvtToLatLon, tileIndex, tileKey } from "./tileCoords";
+import {
+  baseRawMetres,
+  extrudeMetres,
+  rawGroundMetres,
+} from "./buildingPlacement";
+import { buildTileGeometry, placeOnEllipsoid } from "./buildingExtrude";
+import { createBuildingMaterial } from "./buildingMaterial";
+import { buildingSunDirection } from "./buildingSun";
+import { buildingTint } from "./buildingTint";
+import {
+  mvtToLatLon,
+  tileCenterLatLon,
+  tileIndex,
+  tileKey,
+} from "./tileCoords";
 import { PlaceLabelLayer, type PlaceLabel } from "./placeLabels";
 
 const BUILDING_ZOOM = 14;
 const MAX_TILES = 9;
-const MAX_BUILDINGS = 320;
+/** One merged mesh per tile, so the cap can cover a whole Manhattan block. */
+const MAX_BUILDINGS = 1800;
 
-const sharedMaterial = new MeshLambertMaterial({
-  // Emissive so the blocks stay readable over the photograph. The terrain
-  // group does not refresh child matrices unless its own transform changes.
-  color: 0xf2efe6,
-  emissive: 0xe4dfd4,
-  emissiveIntensity: 1,
-  flatShading: true,
-  side: DoubleSide,
-  polygonOffset: true,
-  polygonOffsetFactor: -1,
-  polygonOffsetUnits: -1,
-});
-
-const _matrix = new Matrix4();
-const _pos = new Vector3();
-const _quat = new Quaternion();
-const _scale = new Vector3();
-const _origin = new Vector3();
-
-const scratch = {
-  pos: _pos,
-  matrix: _matrix,
-  quat: _quat,
-  origin: _origin,
-  scale: _scale,
+type Prepared = {
+  ring: { lat: number; lon: number }[];
+  top: number;
+  minH: number;
+  seed: number;
+  colour: unknown;
 };
 
-type TileRecord = { group: Group; key: string };
+type ParsedTile = {
+  parts: Prepared[];
+  places: PlaceLabel[];
+};
+
+type TileRecord = { mesh: Mesh; key: string };
 
 type FootprintJob = {
   feature: {
@@ -61,13 +53,16 @@ type FootprintJob = {
 /**
  * Extruded OSM building footprints (OpenFreeMap vector tiles) at city zoom.
  * Loaded lazily from TerrainGlobe; fetches only the tiles under the view aim.
+ * Each tile is one mesh, shaded by the real sun.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
 
   private readonly tiles = new Map<string, TileRecord>();
+  private readonly pending = new Map<string, ParsedTile>();
   private readonly inflight = new Set<string>();
   private readonly places = new PlaceLabelLayer();
+  private readonly material = createBuildingMaterial();
   private visible = false;
 
   constructor(
@@ -75,7 +70,7 @@ export class OsmBuildingsLayer {
     private readonly sampleElevation: (
       latDeg: number,
       lonDeg: number
-    ) => number,
+    ) => number | null,
     private readonly terrainHeightScale: () => number
   ) {
     this.root = new Group();
@@ -103,6 +98,9 @@ export class OsmBuildingsLayer {
     this.places.update(view.camera, view.viewportHeightPx, view.pitchDeg, show);
     if (!show) return;
 
+    this.material.uniforms.uHeightScale.value = this.terrainHeightScale();
+    this.material.uniforms.uSunDir.value.copy(buildingSunDirection());
+
     const [cx, cy] = tileIndex(view.lat, view.lon, BUILDING_ZOOM);
     const wanted = new Set<string>();
     for (let dx = -1; dx <= 1; dx++) {
@@ -113,11 +111,21 @@ export class OsmBuildingsLayer {
     for (const key of this.tiles.keys()) {
       if (!wanted.has(key)) this.dropTile(key);
     }
+    for (const key of this.pending.keys()) {
+      if (!wanted.has(key)) this.pending.delete(key);
+    }
     for (const key of wanted) {
-      if (this.tiles.has(key) || this.inflight.has(key)) continue;
-      if (this.tiles.size + this.inflight.size >= MAX_TILES) break;
+      if (
+        this.tiles.has(key) ||
+        this.inflight.has(key) ||
+        this.pending.has(key)
+      )
+        continue;
+      if (this.tiles.size + this.inflight.size + this.pending.size >= MAX_TILES)
+        break;
       void this.loadTile(key);
     }
+    for (const key of this.pending.keys()) this.materialize(key);
     // TilesGroup only recomputes child matrices when the terrain transform
     // itself changes, so a footprint added afterwards would sit at the origin.
     this.root.updateMatrixWorld(true);
@@ -125,6 +133,8 @@ export class OsmBuildingsLayer {
 
   dispose(): void {
     for (const key of [...this.tiles.keys()]) this.dropTile(key);
+    this.pending.clear();
+    this.material.dispose();
     this.places.dispose();
     this.parent.remove(this.root);
   }
@@ -132,12 +142,8 @@ export class OsmBuildingsLayer {
   private dropTile(key: string): void {
     const entry = this.tiles.get(key);
     if (!entry) return;
-    entry.group.traverse((child) => {
-      if (child instanceof Mesh) {
-        child.geometry.dispose();
-      }
-    });
-    this.root.remove(entry.group);
+    entry.mesh.geometry.dispose();
+    this.root.remove(entry.mesh);
     this.tiles.delete(key);
   }
 
@@ -151,18 +157,10 @@ export class OsmBuildingsLayer {
       const buffer = await res.arrayBuffer();
       if (buffer.byteLength === 0) return;
       if (!this.visible) return;
-      const { meshes, places } = await this.parseTile(buffer, x, y, z);
-      if (!this.visible) {
-        for (const mesh of meshes) mesh.geometry.dispose();
-        return;
-      }
-      const group = new Group();
-      for (const mesh of meshes) group.add(mesh);
-      this.root.add(group);
-      this.tiles.set(key, { group, key });
-      if (places.length) {
-        this.places.setPlaces(places);
-      }
+      const parsed = await this.parseTile(buffer, x, y, z);
+      if (!this.visible) return;
+      this.pending.set(key, parsed);
+      this.materialize(key);
     } catch {
       /* empty tile or a dropped request */
     } finally {
@@ -170,22 +168,76 @@ export class OsmBuildingsLayer {
     }
   }
 
+  /**
+   * Elevation tiles can arrive after the vector tile. Hold the footprints
+   * until a sample exists, then seat them on that ground.
+   */
+  private materialize(key: string): void {
+    const parsed = this.pending.get(key);
+    if (!parsed || this.tiles.has(key)) return;
+    const [z, x, y] = key.split("/").map(Number);
+    const center = tileCenterLatLon(x, y, z);
+    const scale = this.terrainHeightScale();
+    const ground = rawGroundMetres(
+      this.sampleElevation(center.lat, center.lon),
+      scale
+    );
+    if (ground == null) return;
+
+    const parts = [];
+    for (const part of parsed.parts) {
+      let raw = ground;
+      const mid = part.ring[0];
+      if (mid) {
+        const sampled = rawGroundMetres(
+          this.sampleElevation(mid.lat, mid.lon),
+          scale
+        );
+        if (sampled != null) raw = sampled;
+      }
+      const extrude = extrudeMetres(part.top, part.minH);
+      if (!(extrude > 0.5)) continue;
+      parts.push({
+        ring: part.ring,
+        extrudeM: extrude,
+        baseRawM: baseRawMetres(raw, part.minH),
+        color: buildingTint(part.top, part.seed, part.colour),
+      });
+    }
+    const geometry = buildTileGeometry(parts, center.lat, center.lon);
+    if (!geometry) {
+      this.pending.delete(key);
+      if (parsed.places.length) this.places.setPlaces(parsed.places);
+      return;
+    }
+    const mesh = new Mesh(geometry, this.material);
+    mesh.frustumCulled = true;
+    mesh.layers.enable(1);
+    placeOnEllipsoid(mesh, center.lat, center.lon);
+    this.root.add(mesh);
+    this.tiles.set(key, { mesh, key });
+    this.pending.delete(key);
+    if (parsed.places.length) this.places.setPlaces(parsed.places);
+    this.root.updateMatrixWorld(true);
+  }
+
   private async parseTile(
     buffer: ArrayBuffer,
     tileX: number,
     tileY: number,
     zoom: number
-  ): Promise<{ meshes: Mesh[]; places: PlaceLabel[] }> {
+  ): Promise<ParsedTile> {
     const [{ VectorTile }, { default: Pbf }] = await Promise.all([
       import("@mapbox/vector-tile"),
       import("pbf"),
     ]);
     const tile = new VectorTile(new Pbf(new Uint8Array(buffer)));
-    const meshes: Mesh[] = [];
+    const parts: Prepared[] = [];
     const places: PlaceLabel[] = [];
     const layer = tile.layers.building;
     const jobs: FootprintJob[] = [];
     if (layer) {
+      const extent = layer.extent || 4096;
       for (let i = 0; i < layer.length; i++) {
         const feature = layer.feature(i);
         if (feature.type !== 3) continue;
@@ -201,21 +253,26 @@ export class OsmBuildingsLayer {
       let count = 0;
       for (const job of jobs) {
         if (count >= MAX_BUILDINGS) break;
-        const mesh = this.meshForFootprint(
-          job.feature,
-          tileX,
-          tileY,
-          zoom,
-          job.props
+        const ring = job.feature.loadGeometry()[0];
+        if (!ring || ring.length < 3) continue;
+        const latLng = ring.map((pt) =>
+          mvtToLatLon(pt.x, pt.y, tileX, tileY, zoom, extent)
         );
-        if (mesh) {
-          meshes.push(mesh);
-          count++;
-        }
+        let seed = 0;
+        for (const p of latLng) seed += p.lat * 1000 + p.lon;
+        parts.push({
+          ring: latLng,
+          top: job.sortHeight,
+          minH: parseBuildingMinHeight(job.props),
+          seed,
+          colour: job.props.colour,
+        });
+        count++;
       }
     }
     const placeLayer = tile.layers.place;
     if (placeLayer) {
+      const extent = placeLayer.extent || 4096;
       for (let i = 0; i < placeLayer.length; i++) {
         const feature = placeLayer.feature(i);
         if (feature.type !== 1) continue;
@@ -226,53 +283,17 @@ export class OsmBuildingsLayer {
         if (!name || rank > 14) continue;
         const pt = feature.loadGeometry()[0]?.[0];
         if (!pt) continue;
-        const { lat, lon } = mvtToLatLon(pt.x, pt.y, tileX, tileY, zoom);
+        const { lat, lon } = mvtToLatLon(
+          pt.x,
+          pt.y,
+          tileX,
+          tileY,
+          zoom,
+          extent
+        );
         places.push({ name, lat, lon, rank });
       }
     }
-    return { meshes, places };
-  }
-
-  private meshForFootprint(
-    feature: {
-      loadGeometry: () => { x: number; y: number }[][];
-      properties: unknown;
-    },
-    tileX: number,
-    tileY: number,
-    zoom: number,
-    props: Record<string, unknown>
-  ): Mesh | null {
-    const rings = feature.loadGeometry();
-    const ring = rings[0];
-    if (!ring || ring.length < 3) return null;
-
-    const latLngOf = (x: number, y: number) =>
-      mvtToLatLon(x, y, tileX, tileY, zoom);
-
-    let sumLat = 0;
-    let sumLon = 0;
-    for (const pt of ring) {
-      const { lat, lon } = latLngOf(pt.x, pt.y);
-      sumLat += lat;
-      sumLon += lon;
-    }
-    const refLat = sumLat / ring.length;
-    const refLon = sumLon / ring.length;
-
-    const height = parseBuildingHeight(props);
-    const scale = this.terrainHeightScale();
-    const ground = this.sampleElevation(refLat, refLon) * scale;
-    // A metre of lift keeps the footprint off the displaced terrain.
-    const minH = parseBuildingMinHeight(props) * scale + ground + 1.5;
-
-    return extrudeFootprintMesh(
-      ring,
-      latLngOf,
-      height,
-      minH,
-      sharedMaterial,
-      scratch
-    );
+    return { parts, places };
   }
 }

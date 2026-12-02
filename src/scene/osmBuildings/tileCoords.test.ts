@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { mvtToLatLon, tileIndex, tileKey } from "./tileCoords";
+import {
+  mvtToLatLon,
+  tileCenterLatLon,
+  tileIndex,
+  tileKey,
+} from "./tileCoords";
 
 describe("tileIndex", () => {
   it("indexes Manhattan near z14", () => {
@@ -16,6 +21,15 @@ describe("mvtToLatLon", () => {
     expect(lat).toBeLessThan(45);
     expect(lon).toBeGreaterThan(-80);
     expect(lon).toBeLessThan(-70);
+  });
+});
+
+describe("tileCenterLatLon", () => {
+  it("sits inside the Manhattan tile that holds it", () => {
+    const { lat, lon } = tileCenterLatLon(4824, 6157, 14);
+    const [x, y] = tileIndex(lat, lon, 14);
+    expect(x).toBe(4824);
+    expect(y).toBe(6157);
   });
 });
 
