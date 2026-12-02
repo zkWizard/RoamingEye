@@ -83,12 +83,13 @@ describe("labelOpacity", () => {
     expect(labelOpacity(2.0)).toBeGreaterThan(labelOpacity(2.1));
   });
 
-  it("hands city names off once the view reaches city zoom", () => {
+  it("keeps city names until neighbourhood labels are at full strength", () => {
     expect(cityNameHandoff(400)).toBe(1);
-    expect(cityNameHandoff(180)).toBe(1);
-    expect(cityNameHandoff(90)).toBe(0);
+    expect(cityNameHandoff(100)).toBe(1);
+    expect(cityNameHandoff(70)).toBe(1);
+    expect(cityNameHandoff(35)).toBe(0);
     expect(cityNameHandoff(4)).toBe(0);
-    expect(cityNameHandoff((180 + 90) / 2)).toBeCloseTo(0.5);
+    expect(cityNameHandoff((70 + 35) / 2)).toBeCloseTo(0.5);
   });
 
   it("labels a bounded number of cities", () => {
