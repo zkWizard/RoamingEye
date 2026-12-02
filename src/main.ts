@@ -653,6 +653,10 @@ const retryBtn = document.createElement("button");
 retryBtn.type = "button";
 retryBtn.className = "status-retry";
 retryBtn.textContent = "Retry";
+// The visible word stays short. The accessible name says what it retries,
+// and the status sentence beside it is the explanation a sighted reader sees.
+retryBtn.setAttribute("aria-label", "Retry loading imagery");
+retryBtn.setAttribute("aria-describedby", "timeline-status");
 retryBtn.hidden = true;
 statusEl?.insertAdjacentElement("afterend", retryBtn);
 retryBtn.addEventListener("click", () => refreshGlobe());
@@ -5380,6 +5384,7 @@ function setStatus(text: string): void {
     if (statusEl.textContent !== next) statusEl.textContent = next;
     if (statusEl.title !== "") statusEl.title = "";
     delete statusEl.dataset.currency;
+    delete statusEl.dataset.transient;
     return;
   }
   const note = dataCurrencyNote(
@@ -5395,7 +5400,11 @@ function setStatus(text: string): void {
   if (statusEl.title !== detail) statusEl.title = detail;
   // The status dot: green when the record is as new as the product can be,
   // amber for a publication delay, none while transient text holds the row.
+  // `data-transient` is that same split for CSS: loading and failures need
+  // a readable line, including on the phone dock that hides the resting note.
   const currency = text ? "" : note.fresh ? "fresh" : "delayed";
   if (currency) statusEl.dataset.currency = currency;
   else delete statusEl.dataset.currency;
+  if (text) statusEl.dataset.transient = "1";
+  else delete statusEl.dataset.transient;
 }
