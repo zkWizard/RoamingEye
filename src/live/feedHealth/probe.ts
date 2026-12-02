@@ -65,7 +65,8 @@ async function readJson(
 
 async function readHead(
   fetchImpl: typeof fetch,
-  url: string
+  url: string,
+  getOnly = false
 ): Promise<
   { ok: true; headers: Headers } | { ok: false; failure: ProbeFailure }
 > {
@@ -78,8 +79,8 @@ async function readHead(
     return response;
   };
   try {
-    let response = await once("HEAD");
-    if (response.status === 405 || response.status === 501) {
+    let response = await once(getOnly ? "GET" : "HEAD");
+    if (!getOnly && (response.status === 405 || response.status === 501)) {
       response = await once("GET");
     }
     if (!response.ok) return { ok: false, failure: "http" };
@@ -228,7 +229,7 @@ export async function probeFeed(
       };
     }
     case "tile": {
-      const head = await readHead(ctx.fetch, spec.url);
+      const head = await readHead(ctx.fetch, spec.url, spec.getOnly);
       if (!head.ok) return { ok: false, failure: head.failure };
       const newestMs = spec.useLastModified
         ? readHttpDate(head.headers.get("last-modified"))
