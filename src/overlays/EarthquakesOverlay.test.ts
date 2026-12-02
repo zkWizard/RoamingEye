@@ -3,17 +3,13 @@ import { MAGNITUDE_SIZE_BUCKETS } from "../lib/earthquakes";
 import type { Earthquake, EarthquakeSourceRecord } from "../lib/earthquakes";
 import { reportedDepthBasisNote } from "../lib/seismicFixedDepth";
 import { networkGeometryNote } from "../lib/seismicNetworkGeometry";
-import { POINT_THRESHOLD } from "../scene/HoverInspector";
 
 /**
- * The quake overlay is the only one that varies marker size per record, so it
- * is the only one whose hover hit radius cannot be a single constant. These
- * pin the relationship the overlay declares through `HoverPointSource.hitRadius`
- * — not the seismology, which lives in lib/earthquakes.test.ts.
+ * Magnitude still reads as marker size, but the diameter is CSS pixels in a
+ * tight band. The old world-unit sizes (0.02 to 0.055) became discs hundreds
+ * of pixels across once a search flew close to the ground.
  */
-describe("magnitude marker hit radius", () => {
-  const radiusOf = (size: number) => size / 2;
-
+describe("magnitude marker screen size", () => {
   it("draws a larger marker for a larger magnitude", () => {
     const sizes = MAGNITUDE_SIZE_BUCKETS.map((b) => b.size);
     const descendingByMinimum = [...MAGNITUDE_SIZE_BUCKETS]
@@ -23,23 +19,11 @@ describe("magnitude marker hit radius", () => {
     expect(new Set(sizes).size).toBe(sizes.length);
   });
 
-  it("leaves the strongest events smaller than their marker under one radius", () => {
-    // The defect this radius closes: at the shared default, an M6.5+ marker is
-    // nameable only well inside its own edge, so the events the size channel
-    // exists to make prominent were the hardest to identify.
-    const strongest = MAGNITUDE_SIZE_BUCKETS[0];
-    expect(strongest.min).toBe(6.5);
-    expect(radiusOf(strongest.size)).toBeGreaterThan(POINT_THRESHOLD * 2);
-  });
-
-  it("keeps the default as a floor for the smallest markers", () => {
-    // Below the default the inspector clamps, so declaring a radius can only
-    // widen a hit region — the smallest bucket keeps the aim it accepts today.
-    const smallest = MAGNITUDE_SIZE_BUCKETS[MAGNITUDE_SIZE_BUCKETS.length - 1];
-    expect(radiusOf(smallest.size)).toBeLessThan(POINT_THRESHOLD);
-    expect(Math.max(radiusOf(smallest.size), POINT_THRESHOLD)).toBe(
-      POINT_THRESHOLD
-    );
+  it("keeps every band inside a tidy pin", () => {
+    for (const bucket of MAGNITUDE_SIZE_BUCKETS) {
+      expect(bucket.size).toBeGreaterThanOrEqual(20);
+      expect(bucket.size).toBeLessThanOrEqual(28);
+    }
   });
 });
 

@@ -5061,7 +5061,12 @@ const renderFrame = (): void => {
   flyer.takeDone()?.();
   if (orbitArmed && !orbitPending && !flyer.isFlying) setOrbitArmed(false);
   wasFlying = flyer.isFlying;
-  highlight.update(camera.position.length()); // keep the marker a constant size
+  highlight.update(
+    camera.position.length(),
+    renderer.domElement.clientHeight || window.innerHeight,
+    camera.fov,
+    camera.position
+  );
   frameComparePins(camera);
   for (const overlay of overlays)
     overlay.update?.(camera, window.innerHeight, gazePitch);

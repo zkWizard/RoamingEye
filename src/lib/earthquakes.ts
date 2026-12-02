@@ -290,7 +290,7 @@ export const DEPTH_CLASS_COLORS: Record<DepthClass, string> = {
 };
 
 /**
- * Marker diameter per reported-magnitude band, in scene units — the overlay's
+ * Marker diameter per reported-magnitude band, in CSS pixels. The overlay's
  * second visual channel, alongside the depth colors above.
  *
  * A rendered earthquake encodes two different quantities at once: color is the
@@ -309,20 +309,25 @@ export const DEPTH_CLASS_COLORS: Record<DepthClass, string> = {
  * Ordered largest first, and matched with `magnitude >= min`, so each band is
  * half-open: [5.5, 6.5) renders at the middle size. Labels are written in the
  * one-decimal convention USGS uses for its own magnitude bands ("M5.5–6.4").
+ *
+ * `size` is the point's diameter in CSS pixels. The overlay draws with
+ * size attenuation off, so a city zoom does not turn an epicenter into a
+ * disc and a high-resolution screen does not draw a bigger one. The spread
+ * stays inside a pin you can tap without covering the place.
  */
 export interface MagnitudeSizeBucket {
   /** Inclusive lower bound on reported magnitude. */
   min: number;
-  /** Rendered point diameter in unit-sphere scene units. */
+  /** Rendered point diameter in CSS pixels. */
   size: number;
   /** Compact band label for the legend key. */
   label: string;
 }
 
 export const MAGNITUDE_SIZE_BUCKETS: readonly MagnitudeSizeBucket[] = [
-  { min: 6.5, size: 0.055, label: "M6.5+" },
-  { min: 5.5, size: 0.035, label: "M5.5–6.4" },
-  { min: 0, size: 0.02, label: "< M5.5" },
+  { min: 6.5, size: 28, label: "M6.5+" },
+  { min: 5.5, size: 24, label: "M5.5–6.4" },
+  { min: 0, size: 20, label: "< M5.5" },
 ];
 
 /**
