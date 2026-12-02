@@ -1,0 +1,146 @@
+import { test, expect, type Page } from "@playwright/test";
+import { awaitAppInteractive } from "./boot";
+
+/**
+ * Near here, the selected-thing card, and the place-numbers panel used to
+ * open under the pointer and leave the keyboard where it was. Escape did
+ * nothing. Each one now takes focus when it opens and gives it back on
+ * Escape.
+ */
+
+const ISS = {
+  OBJECT_NAME: "ISS (ZARYA)",
+  OBJECT_ID: "1998-067A",
+  EPOCH: "2026-11-21T18:49:58.655424",
+  MEAN_MOTION: 15.4953829,
+  ECCENTRICITY: 0.0007379,
+  INCLINATION: 51.6319,
+  RA_OF_ASC_NODE: 240.1895,
+  ARG_OF_PERICENTER: 51.3703,
+  MEAN_ANOMALY: 15,
+  EPHEMERIS_TYPE: 0,
+  CLASSIFICATION_TYPE: "U",
+  NORAD_CAT_ID: 25544,
+  ELEMENT_SET_NO: 999,
+  REV_AT_EPOCH: 59618,
+  BSTAR: 0.00018759,
+  MEAN_MOTION_DOT: 0.00010099,
+  MEAN_MOTION_DDOT: 0,
+};
+
+function inside(page: Page, selector: string): Promise<boolean> {
+  return page.evaluate((sel) => {
+    const root = document.querySelector(sel);
+    return !!root && root.contains(document.activeElement);
+  }, selector);
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await awaitAppInteractive(page);
+});
+
+test("Near here takes focus and Escape returns it to the globe", async ({
+  page,
+}) => {
+  // A hash-only goto does not reload, and the camera is read at boot.
+  await page.goto("about:blank");
+  await page.goto("/#lat=40.75&lon=-73.99&alt=0.08");
+  await awaitAppInteractive(page);
+  const panel = page.locator(".near-here");
+  await expect(panel).toBeVisible({ timeout: 20_000 });
+  await expect(panel.locator(".near-here__close")).toBeFocused();
+
+  await page.keyboard.press("Escape");
+
+  await expect(panel).toBeHidden();
+  await expect(page.locator("#globe")).toBeFocused();
+});
+
+test("the place panel takes focus and Escape returns it", async ({ page }) => {
+  await page.route("**nominatim**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          name: "Exactville",
+          display_name: "Exactville, Example State, Example Country",
+          lat: "34.0000",
+          lon: "-118.0000",
+          type: "city",
+          category: "boundary",
+          boundingbox: ["33.9", "34.1", "-118.2", "-117.8"],
+          geojson: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [-118.2, 33.9],
+                [-117.8, 33.9],
+                [-117.8, 34.1],
+                [-118.2, 33.9],
+              ],
+            ],
+          },
+        },
+      ]),
+    })
+  );
+
+  const input = page.locator(".search__input");
+  await input.fill("Exactville");
+  await expect(page.locator(".search__result--world")).toBeVisible({
+    timeout: 15_000,
+  });
+  await input.press("Enter");
+  await page.locator(".search__result", { hasText: "Exactville" }).click();
+
+  const insights = page.locator("#place-insights");
+  await expect(insights).toHaveClass(/is-open/);
+  await expect(insights.locator(".place-insights__close")).toBeFocused();
+
+  await page.keyboard.press("Escape");
+
+  await expect(insights).not.toHaveClass(/is-open/);
+  await expect(input).toBeFocused();
+});
+
+test("the selected place card takes focus and Escape closes it", async ({
+  page,
+}) => {
+  await page.route("https://celestrak.org/**", async (route) => {
+    const group = new URL(route.request().url()).searchParams.get("GROUP");
+    const body =
+      group === "stations"
+        ? [ISS]
+        : [{ ...ISS, NORAD_CAT_ID: 99999, OBJECT_NAME: "OTHER" }];
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+
+  const input = page.locator(".search__input");
+  await input.fill("where is the ISS");
+  const row = page.getByRole("option", {
+    name: "ISS Follow the space station",
+  });
+  await expect(row).toBeVisible();
+  await row.click();
+
+  const card = page.locator(".entity-card:visible");
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card.locator(".entity-card__close")).toBeFocused();
+
+  await page.keyboard.press("Escape");
+
+  await expect(card).toBeHidden();
+  expect(await inside(page, ".entity-card")).toBe(false);
+  const home = await page.evaluate(() => {
+    const el = document.activeElement;
+    return (
+      el?.id === "globe" || el?.classList.contains("search__input") === true
+    );
+  });
+  expect(home, "focus left the page").toBe(true);
+});

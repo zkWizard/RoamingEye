@@ -1,3 +1,5 @@
+import { PanelFocus } from "./panelFocus";
+
 export interface NearHereRow {
   id: string;
   kindLabel: string;
@@ -24,6 +26,7 @@ export class NearHerePanel {
   readonly root: HTMLElement;
   onFly: ((row: NearHereRow) => void) | null = null;
   onClose: (() => void) | null = null;
+  private readonly focus: PanelFocus;
   private readonly placeEl: HTMLElement;
   private readonly timeEl: HTMLElement;
   private readonly weatherEl: HTMLElement;
@@ -51,7 +54,7 @@ export class NearHerePanel {
     close.className = "near-here__close";
     close.textContent = "Close";
     close.setAttribute("aria-label", "Close Near here");
-    close.addEventListener("click", () => this.onClose?.());
+    close.addEventListener("click", () => this.dismiss());
     head.append(titles, close);
 
     this.timeEl = document.createElement("p");
@@ -79,6 +82,7 @@ export class NearHerePanel {
     );
     parent.append(root);
     this.root = root;
+    this.focus = new PanelFocus(root, () => this.dismiss());
 
     const place = () => {
       if (!this.root.hidden) this.place();
@@ -93,6 +97,7 @@ export class NearHerePanel {
   }
 
   show(model: NearHereModel): void {
+    const opening = this.root.hidden;
     this.root.hidden = false;
     this.placeEl.textContent = model.place;
     this.timeEl.textContent = model.localTime;
@@ -127,6 +132,7 @@ export class NearHerePanel {
     this.emptyEl.hidden = !model.empty;
     this.emptyEl.textContent = model.empty ?? "";
     this.place();
+    if (opening) this.focus.enter();
   }
 
   setWeather(weather: string, localTime?: string): void {
@@ -134,7 +140,15 @@ export class NearHerePanel {
     if (localTime) this.timeEl.textContent = localTime;
   }
 
+  /** Close button and Escape. The host decides what hiding means. */
+  private dismiss(): void {
+    this.onClose?.();
+    if (!this.root.hidden) this.hide();
+  }
+
   hide(): void {
+    if (this.root.hidden) return;
+    this.focus.leave();
     this.root.hidden = true;
     this.root.style.top = "";
     this.root.classList.remove(
