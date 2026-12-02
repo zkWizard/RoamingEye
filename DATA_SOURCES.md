@@ -6,10 +6,14 @@ so observations made in the tool are reproducible and citable.
 
 ## Imagery — NASA GIBS
 
-All imagery is served by **NASA's Global Imagery Browse Services (GIBS)** via its
-WMS endpoint (`https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi`). GIBS
-imagery is in the **public domain**, and the service is CORS-open, so it streams
-straight into the browser with no backend or API key.
+The monthly science layers, the study patch, and Today's Earth come from
+**NASA's Global Imagery Browse Services (GIBS)** via its WMS endpoint
+(`https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi`). GIBS imagery
+is in the **public domain**, and the service is CORS-open, so it streams
+straight into the browser with no backend or API key. The photographic
+base map under those layers is Esri World Imagery, not a GIBS mosaic.
+Terrain height and city lights are separate sources, listed under
+[Base map, terrain, and night lights](#base-map-terrain-and-night-lights).
 
 | Layer (GIBS identifier)                          | Instrument         | Variable          | Native res. | Temporal         | Notes                                                            |
 | ------------------------------------------------ | ------------------ | ----------------- | ----------- | ---------------- | ---------------------------------------------------------------- |
@@ -29,9 +33,10 @@ straight into the browser with no backend or API key.
 
 ### How the layers are used
 
-- **Global base & timeline** — the monthly MODIS composites (NDVI/EVI/snow). They
+- **Timeline.** The monthly MODIS composites (NDVI/EVI/snow). They
   are cloud-free and gap-free, which is exactly what's needed to scrub smoothly
-  across years. Native 1 km caps the achievable sharpness of the base globe.
+  across years. Native 1 km caps the achievable sharpness of that science
+  layer. The photograph underneath is the Esri base map.
 - **High-resolution study patch** — HLS (Harmonized Landsat-Sentinel), ~30 m. HLS
   is per-scene daily imagery, so a given day may be cloudy or off-swath.
   RoamingEye probes ~10 candidate acquisition dates per month, scores each
@@ -79,6 +84,45 @@ When the NOAA-20 day is missing, the fallback is
 Cite NASA GIBS. The footer names NASA GIBS for imagery, including this
 daily true-colour view.
 
+### GIBS colormaps and the boot probe
+
+The place probe does not invent a colour scale. It reads the colormap
+document GIBS renders with,
+`https://gibs.earthdata.nasa.gov/colormaps/v1.3/<doc>.xml`
+(`colormapUrl` in `src/lib/colormap.ts`). A weekly contract test compares
+those documents with the pinned scales.
+
+At boot, `src/lib/freshness.ts` asks GIBS WMTS **DescribeDomains** (one
+small XML request per product family: MOD13A3, MOD11C3, MOD10CM, MERRA-2
+air temperature, MERRA-2 aerosol, GLDAS, and MODIS Aqua SST) so the
+timeline can move forward when a new month is published. A failed probe
+stays on that family's compiled latest. It does not guess from another
+product.
+
+## Base map, terrain, and night lights
+
+The globe the visitor sees before a science layer is draped is not a GIBS
+mosaic.
+
+**Esri World Imagery** is the photographic base
+(`src/scene/TerrainGlobe.ts`). The tile template is
+`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}`.
+It is keyless. Esri publishes zooms 0 through 19. Credit Esri, Maxar,
+Earthstar Geographics, and the GIS User Community. The licence is Esri's,
+and attribution is required.
+
+**AWS Open Data Terrarium** supplies the terrain height in the same file.
+The template is
+`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`
+(zoom 0 through 15). The encoding is Terrarium, originally Mapzen, hosted
+as AWS Open Data. No API key.
+
+**GIBS Black Marble** is the city-lights image on the night side
+(`src/scene/nightLights.ts`). One WMS GetMap of
+`VIIRS_Black_Marble` at `TIME=2016-01-01`, a 1024 by 512 JPEG. Public
+domain, keyless. If it fails to load, the terminator still draws without
+the cities.
+
 ## Vector data — Natural Earth
 
 [Natural Earth](https://www.naturalearthdata.com/) (public domain), slimmed
@@ -90,6 +134,17 @@ into `public/data/` by `scripts/prepare-data.mjs`:
   Canada"). Lookup-only (never drawn), so the linework is snapped to a 0.05°
   (~5 km) grid to keep the lazy-loaded file small; within ~5 km of a boundary
   the hover may name the neighbouring region.
+
+## US counties: Census Bureau via us-atlas
+
+Close views of the borders overlay draw US county lines from the Census
+Bureau's 2017 cartographic county boundaries. The geometry is the
+unprojected `counties-10m.json` topology in **us-atlas 3.0.1**, fetched by
+`scripts/prepare-data.mjs` from
+`https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/counties-10m.json` and written
+to `public/data/us-counties.json`. The provenance constants live in
+`src/lib/censusCountiesSource.ts`. No API key. The browser reads the
+prepared file, not the Census site.
 
 ## Geocoding — OpenStreetMap Nominatim
 
@@ -139,8 +194,8 @@ just in a focused study patch) requires tiled streaming — see
 ## Seismicity — USGS
 
 The live earthquakes overlay streams the **USGS Earthquake Hazards Program**
-GeoJSON summary feed (M4.5+, last 30 days — ~400 kB, CORS-open, public domain,
-no key):
+GeoJSON summary feed (M4.5+, last 30 days, CORS-open, public domain,
+no key). On 2 December 2026 the body was 334,992 bytes (about 335 KB):
 
 `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson`
 
@@ -148,6 +203,14 @@ Markers are sized by magnitude and colored by hypocenter depth using the
 seismological convention — shallow (< 70 km) red, intermediate (70–300 km)
 amber, deep (> 300 km) blue — so plate boundaries and subduction zones read
 directly off the globe.
+
+A place's quake count over a year range does not use that summary file.
+`quakeQueryUrl` in `src/lib/placeChange.ts` calls the USGS FDSN event
+service, `https://earthquake.usgs.gov/fdsnws/event/1/query`, as text
+(not GeoJSON), magnitude 4.5 and up, inside the place's bounding box.
+Keyless and CORS-open. The bundled event index uses the same FDSN URL
+for a different query: magnitude 7.5 and up since 1980, GeoJSON, at most
+200 rows (`scripts/build-events-index.mjs`).
 
 ## Plate boundaries — Bird (2003)
 
@@ -181,13 +244,24 @@ terrain layer) put the whole plate-tectonics narrative on one globe.
 
 ## Live wind: Open-Meteo
 
-The Weather now overlay draws animated wind from a 2.5 degree global grid of
-10 m wind and 2 m temperature. A nightly GitHub Action
-(`.github/workflows/wind-field.yml`, `scripts/build-wind-field.mjs`) fetches the
-[Open-Meteo](https://open-meteo.com/) forecast API in batched multi-coordinate
-requests and commits `public/data/wind/latest.bin` plus a JSON header. The
-browser loads that pair in one visit. Open-Meteo is only called from the
-browser when the file is missing, and then only for a coarser grid.
+The Weather now overlay draws animated wind from a global grid of 10 m wind
+and 2 m temperature. `GLOBAL_WIND_GRID` in `src/live/wind/field.ts` is a
+2.5 degree grid (73 by 144, 10,512 cells). The file visitors load is
+`public/data/wind/latest.bin` plus `latest.json`. The committed header is
+still the 2026-11-22 field (`dLat` 2.5, `nLat` 73, `nLon` 144).
+
+`.github/workflows/wind-field.yml` is written to build that file nightly
+with `scripts/build-wind-field.mjs` and commit it. As of 2 December 2026
+the workflow has never succeeded: nine scheduled runs, every one a failure
+or a cancellation. The latest,
+[run 46800618099](https://github.com/zkWizard/RoamingEye/actions/runs/46800618099),
+stopped on a connect timeout to `api.open-meteo.com` and never reached
+its `git push`. That push targets `main`, which the ruleset rejects. The
+change that opens a pull request instead is
+[#1277](https://github.com/zkWizard/RoamingEye/pull/1277). Until a run
+lands, the browser keeps the 2026-11-22 file. Open-Meteo is only called
+from the browser when that file is missing, and then only for a coarser
+10 degree grid.
 
 Open-Meteo is keyless and CORS-open. The forecast data is
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit: Weather data
@@ -210,6 +284,18 @@ is `temperature_2m` in degrees Celsius. The centre readout samples this grid
 with bilinear interpolation, so it matches the Open-Meteo point at a grid node
 within the 0.01 storage step, and between nodes it follows the grid.
 
+## Then and now: Open-Meteo archive
+
+The Then & now comparison (the card action in `src/ui/Toolbar.ts`, opened
+from `src/lib/openComparisons.ts`) does call the Open-Meteo historical
+archive. `era5DailyUrl` in `src/lib/compareClimate.ts` builds
+`https://archive-api.open-meteo.com/v1/archive` with `models=era5` and
+daily `precipitation_sum` and `temperature_2m_mean`. `src/lib/openMeteoClimate.ts`
+fetches that URL from the browser. It is keyless and CORS-open. Results
+are cached for the session. The comparison labels the numbers "ERA5
+reanalysis via Open-Meteo" (`src/lib/openComparisons.ts`). It is separate
+from the forecast grid above, which does not call the archive.
+
 ## Live radar: RainViewer
 
 The same Weather now entry loops global radar for the past two hours and the
@@ -218,6 +304,12 @@ nowcast. The browser reads
 (keyless, CORS-open) and drapes the XYZ tiles up to RainViewer's maximum zoom
 of 7. The play/pause chip is separate from the monthly timeline and does not
 change the selected month.
+
+On 2 December 2026 the manifest's `radar.nowcast` list was empty and
+`radar.past` had 13 frames. The app still reads both lists
+(`parseRainViewerMaps` in `src/live/radar/manifest.ts`). An empty nowcast
+means the loop is the recent past only, until RainViewer publishes
+nowcast frames again.
 
 RainViewer requires attribution wherever the tiles are shown. The chip links
 to [RainViewer](https://www.rainviewer.com/), and the Data providers panel
@@ -245,14 +337,26 @@ names, current position, 1-minute sustained wind, forecast track, and the
 official error cone when NHC publishes them. The status index is the NHC
 Tropical Cyclone Status JSON at
 `https://www.nhc.noaa.gov/CurrentStorms.json` (public domain, keyless, no
-login). Track and cone linework come from NOAA's Active Hurricanes ArcGIS
-FeatureServer (layers 2 and 4), which is also keyless.
+login). Track and cone linework come from NOAA's ArcGIS FeatureServer
+`Active_Hurricanes_v1` on `services9.arcgis.com` (layer 2 is the forecast
+track, layer 4 is the error cone). The service is keyless. The browser
+does not call it. `scripts/build-cyclones-snapshot.mjs` does, server-side.
 
 NHC does **not** send `Access-Control-Allow-Origin` on `CurrentStorms.json`,
-so browsers cannot call it directly. A hourly GitHub Action
-(`.github/workflows/cyclones-snapshot.yml`, `scripts/build-cyclones-snapshot.mjs`)
-fetches the live NHC index and the ArcGIS layers server-side and commits
-`public/data/cyclones.json`. The app reads that snapshot path on first enable.
+so browsers cannot call it directly.
+`.github/workflows/cyclones-snapshot.yml` is written to fetch the live NHC
+index and those ArcGIS layers and commit `public/data/cyclones.json`. The
+cron is `15 * * * *`. As of 2 December 2026 the workflow has never
+succeeded (three runs, all failures). GitHub has been starting it about
+once a day, not every hour: 2026-11-30 16:53Z, 2026-12-01 07:43Z, and
+2026-12-02 05:46Z. The latest run,
+[46819552853](https://github.com/zkWizard/RoamingEye/actions/runs/46819552853),
+wrote a snapshot and was rejected pushing to `main` (`GH013`: changes must
+be made through a pull request). The same pull request as the wind job,
+[#1277](https://github.com/zkWizard/RoamingEye/pull/1277), points both
+workflows at a bot branch. The file in the repo was generated
+`2026-11-30T03:31:47.802Z` and lists no storms. The app reads that snapshot
+on first enable.
 When no storms are active the file lists an empty `storms` array and the layer
 shows a friendly idle message instead of an error.
 
@@ -267,11 +371,11 @@ The Active fires overlay draws two things.
 **Hot spots, worldwide.** NASA GIBS publishes VIIRS thermal anomalies as
 Mapbox vector tiles (keyless, `Access-Control-Allow-Origin: *`). The layer
 identifiers were read from the EPSG:4326 WMTS GetCapabilities document on
-1 December 2026:
+2 December 2026:
 
-- `VIIRS_NOAA20_Thermal_Anomalies_375m_All`
-- `VIIRS_NOAA21_Thermal_Anomalies_375m_All`
-- `VIIRS_SNPP_Thermal_Anomalies_375m_All`
+- `VIIRS_NOAA20_Thermal_Anomalies_375m_All` (time domain through 2026-12-02)
+- `VIIRS_NOAA21_Thermal_Anomalies_375m_All` (time domain through 2026-12-02)
+- `VIIRS_SNPP_Thermal_Anomalies_375m_All` (time domain ends 2026-11-02)
 
 Each title in that document is "Thermal Anomalies and Fires (375m, All,
 VIIRS, ...)" for NOAA-20, NOAA-21, and Suomi NPP. The format is
@@ -280,10 +384,11 @@ and night composite for one UTC day, so the separate Day and Night layer
 ids are not requested. Level 0 of that matrix is two tiles and carries the
 day's points (latitude, longitude, fire radiative power, confidence,
 acquisition time, satellite). The app asks for today and, if that day has
-not published yet, yesterday. Suomi NPP tiles were HTTP 404 on
-1 December 2026, and that error response does not send
-`Access-Control-Allow-Origin`, so the browser reports a network failure.
-A failed tile is skipped. NOAA-20 and NOAA-21 still draw.
+not published yet, yesterday. Suomi NPP's time domain ends 2026-11-02.
+That is the layer ending, not a temporary 404. A tile after that date is
+HTTP 404, and the error response does not send
+`Access-Control-Allow-Origin`, so the browser reports a network failure
+if the layer is requested. NOAA-20 and NOAA-21 still have current days.
 
 The FIRMS global CSV mirror of the same detections does **not** send
 `Access-Control-Allow-Origin`, so the browser does not call it.
@@ -299,6 +404,22 @@ containment when the feed includes them.
 Cite NASA GIBS / FIRMS VIIRS and the National Interagency Fire Center. The
 footer names NASA GIBS and links NIFC. A hot spot is a satellite pixel, not
 a named wildfire, and the card says so.
+
+## Named events: bundled EONET index
+
+Search for a named hurricane, fire season, eruption, or large earthquake
+reads `public/data/events.json` (`loadEventIndex` in `src/lib/events.ts`).
+The browser does not call EONET at search time. The file is built by
+`scripts/build-events-index.mjs`. Its `generated` field is `2026-10-26`.
+The sources recorded in the file are:
+
+- NASA EONET v3, `https://eonet.gsfc.nasa.gov/api/v3/events`
+- USGS FDSN event query, magnitude 7.5 and above since 1980 (see Seismicity)
+- Curated stories in `src/lib/stories.ts`
+
+On 2 December 2026 a GET of EONET `/events` returned HTTP 500, so the live
+API was not serving the catalogue. The app keeps using the bundled index
+from 2026-10-26.
 
 ## Cinematic tours
 
