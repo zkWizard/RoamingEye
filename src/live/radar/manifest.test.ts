@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  LAST_GOOD_FEEDS,
+  lastGoodStatus,
+  memoryLastGoodStore,
+  resetLastGoodForTests,
+} from "../../lib/lastGood";
+import {
   RADAR_MAX_ZOOM,
   clampRadarZoom,
   latestFrame,
   latestFrameIsFresh,
+  loadRainViewerManifest,
   parseRainViewerMaps,
   radarObservedAtMs,
   radarTileAt,
@@ -52,6 +59,35 @@ describe("RainViewer manifest", () => {
       },
     });
     expect(latestFrameIsFresh(manifest)).toBe(true);
+  });
+
+  it("returns the stored manifest when the live feed fails", async () => {
+    resetLastGoodForTests();
+    const store = memoryLastGoodStore();
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response(JSON.stringify(FIXTURE), { status: 200 });
+      }
+      throw new Error("offline");
+    };
+    const first = await loadRainViewerManifest(fetchImpl as typeof fetch, {
+      store,
+      now: () => 100,
+    });
+    const second = await loadRainViewerManifest(fetchImpl as typeof fetch, {
+      store,
+      now: () => 200,
+    });
+    expect(second.host).toBe(first.host);
+    expect(second.frames.map((frame) => frame.path)).toEqual(
+      first.frames.map((frame) => frame.path)
+    );
+    expect(lastGoodStatus(LAST_GOOD_FEEDS.radar)).toMatchObject({
+      savedAt: 100,
+      delayed: true,
+    });
   });
 });
 

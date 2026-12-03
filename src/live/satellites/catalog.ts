@@ -1,6 +1,8 @@
-import { loadGroup, type GroupStore } from "./cache";
+import { LAST_GOOD_FEEDS, noteLastGood } from "../../lib/lastGood";
+import { loadGroup, type BundledGroup, type GroupStore } from "./cache";
 import { parseGpList, type GpRecord } from "./elements";
 import {
+  bundledElementsUrl,
   celestrakGroupUrl,
   groupCap,
   isLowTier,
@@ -28,6 +30,30 @@ async function fetchGpGroup(group: string): Promise<GpRecord[]> {
     throw new Error(`CelesTrak ${group} returned ${response.status}`);
   }
   return parseGpList(await response.json());
+}
+
+async function fetchBundledGroup(group: string): Promise<BundledGroup | null> {
+  try {
+    const response = await fetch(
+      bundledElementsUrl(group, import.meta.env.BASE_URL)
+    );
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      generated?: unknown;
+      records?: unknown;
+    };
+    const records = parseGpList(body.records);
+    if (records.length === 0) return null;
+    const savedAt = Date.parse(
+      typeof body.generated === "string" ? body.generated : ""
+    );
+    return {
+      records,
+      savedAt: Number.isFinite(savedAt) ? savedAt : Date.now(),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -158,6 +184,9 @@ export class SatelliteCatalog {
       now: () => Date.now(),
       store,
       fetchRecords: fetchGpGroup,
+      fetchBundled: fetchBundledGroup,
+      onLoaded: (meta) =>
+        noteLastGood(LAST_GOOD_FEEDS.satellites, meta.savedAt, meta.delayed),
     });
     const cap = groupCap(groupId, this.tier());
     const capped = Number.isFinite(cap) ? records.slice(0, cap) : records;

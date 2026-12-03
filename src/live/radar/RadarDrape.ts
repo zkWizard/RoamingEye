@@ -15,10 +15,8 @@ import {
 import { meshSegmentsForSpan } from "../../lib/tiles";
 import { GLOBE_RADIUS } from "../../overlays/types";
 import {
-  latestFrameIsFresh,
-  parseRainViewerMaps,
+  loadRainViewerManifest,
   radarObservedAtMs,
-  RAINVIEWER_MAPS,
   radarTileBounds,
   radarTilesForView,
   radarTileUrl,
@@ -56,12 +54,7 @@ export class RadarDrape {
   }
 
   async load(): Promise<void> {
-    const response = await this.fetchImpl.call(globalThis, RAINVIEWER_MAPS);
-    if (!response.ok) throw new Error(`RainViewer HTTP ${response.status}`);
-    this.manifest = parseRainViewerMaps(await response.json());
-    if (!latestFrameIsFresh(this.manifest)) {
-      throw new Error("RainViewer newest frame is older than 20 minutes");
-    }
+    this.manifest = await loadRainViewerManifest(this.fetchImpl);
     this.play = startRadarPlay(this.manifest.frames.length);
     this.viewKey = "";
   }

@@ -1,5 +1,11 @@
 import type { GeoGeometry } from "./geojson";
-import { fetchJson } from "./net";
+import {
+  LAST_GOOD_FEEDS,
+  loadJsonWithLastGood,
+  recallLastGood,
+  rememberLastGood,
+} from "./lastGood";
+import { fetchJson, isAbortError } from "./net";
 import { NOMINATIM_OSM_ID } from "./viewState";
 
 /**
@@ -18,6 +24,8 @@ import { NOMINATIM_OSM_ID } from "./viewState";
 
 const PUBLIC_ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const LOOKUP_ENDPOINT = "https://nominatim.openstreetmap.org/lookup";
+/** Free OSM geocoder. Used only after Nominatim fails and no stored hit exists. */
+const PHOTON_ENDPOINT = "https://photon.komoot.io/api/";
 
 /**
  * Where place search sends an explicit query. The public Nominatim service is
@@ -260,6 +268,87 @@ export function bboxOutline(
   return { type: "Polygon", coordinates: [ring] };
 }
 
+/** Photon search URL. Point results only: it does not return admin polygons. */
+export function photonSearchUrl(query: string, limit = 5): string {
+  const params = new URLSearchParams({
+    q: query,
+    limit: String(limit),
+    lang: "en",
+  });
+  return `${PHOTON_ENDPOINT}?${params}`;
+}
+
+const PHOTON_OSM: Record<string, string> = {
+  N: "node",
+  W: "way",
+  R: "relation",
+  node: "node",
+  way: "way",
+  relation: "relation",
+};
+
+/**
+ * Photon GeoJSON into the same result shape as Nominatim. Extent is
+ * `[west, north, east, south]`. A body that is not a feature collection
+ * returns null so the caller can try another source.
+ */
+export function parsePhotonCollection(body: unknown): GeoResult[] | null {
+  if (!body || typeof body !== "object" || !("features" in body)) return null;
+  const features = (body as { features?: unknown }).features;
+  if (!Array.isArray(features)) return null;
+  return features
+    .map((feature) => parsePhotonFeature(feature))
+    .filter((result): result is GeoResult => result !== null);
+}
+
+function parsePhotonFeature(feature: unknown): GeoResult | null {
+  if (!feature || typeof feature !== "object") return null;
+  const row = feature as {
+    geometry?: { coordinates?: unknown };
+    properties?: Record<string, unknown>;
+  };
+  const coords = row.geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return null;
+  const lon = typeof coords[0] === "number" ? coords[0] : Number.NaN;
+  const lat = typeof coords[1] === "number" ? coords[1] : Number.NaN;
+  const props = row.properties ?? {};
+  const name = textProp(props.name);
+  const state = textProp(props.state);
+  const country = textProp(props.country);
+  const label = [name, state, country].filter((part) => part !== null);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || label.length === 0) {
+    return null;
+  }
+  const osmType = textProp(props.osm_type);
+  const osmKind = osmType ? PHOTON_OSM[osmType] : undefined;
+  return {
+    name: name ?? label[0]!,
+    displayName: label.join(", "),
+    lat,
+    lon,
+    type: textProp(props.osm_value) ?? textProp(props.type) ?? "",
+    category: textProp(props.osm_key) ?? "",
+    boundingBox: photonBox(props.extent),
+    geometry: null,
+    osm: nominatimOsmId(osmKind, props.osm_id as number | string | undefined),
+  };
+}
+
+function textProp(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+/** Photon extent is west, north, east, south. */
+function photonBox(extent: unknown): [number, number, number, number] | null {
+  if (!Array.isArray(extent) || extent.length < 4) return null;
+  const west = Number(extent[0]);
+  const north = Number(extent[1]);
+  const east = Number(extent[2]);
+  const south = Number(extent[3]);
+  if (![south, north, west, east].every((n) => Number.isFinite(n))) return null;
+  return [south, north, west, east];
+}
+
 export async function geocode(
   query: string,
   signal?: AbortSignal,
@@ -277,18 +366,26 @@ export async function geocode(
     );
   }
   await pauseForNominatimRateLimit();
-  // One retry only — Nominatim's public endpoint is rate-limited.
-  const items = await fetchJson<NominatimItem[]>(
-    buildSearchUrl(query, 5, layer),
-    {
-      signal,
-      retries: 1,
-      timeoutMs: 12000,
-    }
-  );
-  const results = items.map(toResult);
-  resultCache.set(key, results); // successful responses only
-  return results;
+  // A layer-restricted query stays on Nominatim. Photon has no equivalent
+  // filter, so it would answer a different question. An unrestricted query
+  // prefers a stored polygon over Photon, then asks Photon if nothing is stored.
+  const nominatimUrl = buildSearchUrl(query, 5, layer);
+  const urls = layer ? [nominatimUrl] : [nominatimUrl, photonSearchUrl(query)];
+  const hit = await loadJsonWithLastGood({
+    feed: LAST_GOOD_FEEDS.geocode,
+    cacheKey: `nominatim:${key}`,
+    urls,
+    cacheAfter: layer ? undefined : 1,
+    fetchJson: (url) =>
+      fetchJson<unknown>(url, {
+        signal,
+        retries: url.includes("photon.komoot.io") ? 0 : 1,
+        timeoutMs: 12000,
+      }),
+    accept: acceptGeocodeBody,
+  });
+  resultCache.set(key, hit.data);
+  return hit.data;
 }
 
 /**
@@ -312,16 +409,48 @@ export async function lookupPlace(
     );
   }
   await pauseForNominatimRateLimit();
-  const payload = await fetchJson<NominatimItem[] | NominatimItem>(
-    buildLookupUrl(osmId),
-    { signal, retries: 1, timeoutMs: 12000 }
+  const cacheKey = `nominatim:lookup:${osmId}`;
+  try {
+    const payload = await fetchJson<NominatimItem[] | NominatimItem>(
+      buildLookupUrl(osmId),
+      { signal, retries: 1, timeoutMs: 12000 }
+    );
+    const items = Array.isArray(payload) ? payload : [payload];
+    const item = items[0];
+    if (!item?.display_name) return null;
+    const result = toResult(item);
+    resultCache.set(key, [result]);
+    await rememberLastGood(LAST_GOOD_FEEDS.geocode, result, { cacheKey });
+    return result;
+  } catch (err) {
+    if (isAbortError(err)) throw err;
+    const stored = await recallLastGood<GeoResult>(LAST_GOOD_FEEDS.geocode, {
+      cacheKey,
+    });
+    if (!stored || !usableResult(stored.data)) throw err;
+    resultCache.set(key, [stored.data]);
+    return stored.data;
+  }
+}
+
+function acceptGeocodeBody(body: unknown): GeoResult[] | null {
+  if (Array.isArray(body)) {
+    const results = body
+      .map((item) => toResult(item as NominatimItem))
+      .filter(usableResult);
+    if (body.length > 0 && results.length === 0) return null;
+    return results;
+  }
+  return parsePhotonCollection(body);
+}
+
+function usableResult(result: GeoResult): boolean {
+  return (
+    Number.isFinite(result.lat) &&
+    Math.abs(result.lat) <= 90 &&
+    Number.isFinite(result.lon) &&
+    Math.abs(result.lon) <= 180
   );
-  const items = Array.isArray(payload) ? payload : [payload];
-  const item = items[0];
-  if (!item?.display_name) return null;
-  const result = toResult(item);
-  resultCache.set(key, [result]);
-  return result;
 }
 
 function toResult(item: NominatimItem): GeoResult {

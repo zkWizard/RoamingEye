@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  LAST_GOOD_FEEDS,
+  lastGoodStatus,
+  resetLastGoodForTests,
+} from "../../lib/lastGood";
+import {
   candidateDays,
+  recallToday,
+  rememberToday,
   resolveLatestCompleteDay,
   satelliteViewLabel,
   timelineDayLabel,
@@ -126,5 +133,45 @@ describe("GIBS tile address", () => {
         "https://example.test/missing"
       )
     ).resolves.toBe(false);
+  });
+
+  it("tries gibs-a only when the first fetch throws", async () => {
+    const probe = todayTileUrl(
+      TODAY_PRODUCTS[0],
+      "2026-12-01",
+      todayProbeAddress()
+    );
+    const missing = vi.fn(async () => new Response(null, { status: 404 }));
+    await expect(
+      todayTileIsImage(missing as unknown as typeof fetch, probe)
+    ).resolves.toBe(false);
+    expect(missing).toHaveBeenCalledTimes(1);
+
+    const thrown = vi.fn(async (url: string) => {
+      if (url.includes("gibs-a.earthdata.nasa.gov")) {
+        return new Response(new Uint8Array([1]), {
+          status: 200,
+          headers: { "content-type": "image/jpeg" },
+        });
+      }
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(
+      todayTileIsImage(thrown as unknown as typeof fetch, probe)
+    ).resolves.toBe(true);
+    expect(thrown).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("stored true-colour day", () => {
+  it("recalls the day that resolved and marks the feed delayed", async () => {
+    resetLastGoodForTests();
+    const found = { iso: "2026-12-01", product: TODAY_PRODUCTS[0] };
+    await rememberToday(found);
+    expect(lastGoodStatus(LAST_GOOD_FEEDS.trueColor)?.delayed).toBe(false);
+    await expect(recallToday()).resolves.toEqual(found);
+    expect(lastGoodStatus(LAST_GOOD_FEEDS.trueColor)).toMatchObject({
+      delayed: true,
+    });
   });
 });

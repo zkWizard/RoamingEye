@@ -110,4 +110,35 @@ describe("loadGroup", () => {
     expect(store.saved).toBeNull();
     expect(inflight.size).toBe(0);
   });
+
+  it("returns a stale copy when the refresh fails and does not rewrite it", async () => {
+    const store = memoryStore({ fetchedAt: 0, records: [RECORD] });
+    const notes: { savedAt: number; delayed: boolean }[] = [];
+    const records = await loadGroup("stations", {
+      now: () => CELESTRAK_TTL_MS,
+      store,
+      fetchRecords: async () => {
+        throw new Error("offline");
+      },
+      onLoaded: (meta) => notes.push(meta),
+    });
+    expect(records).toEqual([RECORD]);
+    expect(store.saved?.fetchedAt).toBe(0);
+    expect(notes).toEqual([{ savedAt: 0, delayed: true }]);
+  });
+
+  it("uses the bundled snapshot without writing the two-hour cache", async () => {
+    const store = memoryStore();
+    const bundled = { NORAD_CAT_ID: 9 } as GpRecord;
+    const records = await loadGroup("stations", {
+      now: () => 10,
+      store,
+      fetchRecords: async () => {
+        throw new Error("offline");
+      },
+      fetchBundled: async () => ({ records: [bundled], savedAt: 5 }),
+    });
+    expect(records).toEqual([bundled]);
+    expect(store.saved).toBeNull();
+  });
 });

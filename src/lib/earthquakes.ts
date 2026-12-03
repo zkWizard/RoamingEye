@@ -1,13 +1,21 @@
 /**
  * USGS earthquake feed model.
  *
- * Pure, render-free parsing of the USGS GeoJSON summary feed (see
- * earthquakes.test.ts). The overlay in overlays/EarthquakesOverlay.ts fetches
- * the feed and renders what this module extracts.
+ * Parsing is render-free (see earthquakes.test.ts). The overlay in
+ * overlays/EarthquakesOverlay.ts renders what this module extracts.
+ * {@link loadEarthquakeFeed} tries the summary GeoJSON, then the FDSN
+ * event query for the same window, then the last-good copy.
  *
  * Feed docs: https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php
  * Served with permissive CORS, no key required. M4.5+/30-days is ~400 kB.
  */
+
+import {
+  LAST_GOOD_FEEDS,
+  loadJsonWithLastGood,
+  type LastGoodStore,
+} from "./lastGood";
+import { fetchJson } from "./net";
 
 import { formatReportedMagnitude } from "./magnitudeScale";
 
@@ -236,6 +244,52 @@ export function isValidEarthquakeObservation(earthquake: Earthquake): boolean {
 /** Magnitude 4.5+, last 30 days in the USGS global summary feed. */
 export const USGS_FEED_URL =
   "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_month.geojson";
+
+const FDSN_QUERY = "https://earthquake.usgs.gov/fdsnws/event/1/query";
+
+/**
+ * FDSN event query for the same window as {@link USGS_FEED_URL}: global
+ * M4.5+ from 30 days ago. The body is USGS GeoJSON, so the summary parser
+ * reads it. Used when the summary file itself does not answer.
+ */
+export function usgsFdsnMonthUrl(now = Date.now()): string {
+  const start = new Date(now - 30 * 86_400_000).toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    format: "geojson",
+    starttime: start,
+    minmagnitude: "4.5",
+    orderby: "time",
+  });
+  return `${FDSN_QUERY}?${params}`;
+}
+
+/** True when a body is a GeoJSON feature collection the parser can read. */
+export function isEarthquakeFeedBody(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  return Array.isArray((body as { features?: unknown }).features);
+}
+
+/**
+ * Summary feed, then the FDSN query, then the stored copy. The return value
+ * is the raw GeoJSON object `parseEarthquakeFeedSnapshot` expects.
+ */
+export async function loadEarthquakeFeed(options?: {
+  urls?: readonly string[];
+  fetchJson?: (url: string) => Promise<unknown>;
+  store?: LastGoodStore;
+  now?: () => number;
+}): Promise<unknown> {
+  const now = options?.now ?? (() => Date.now());
+  const hit = await loadJsonWithLastGood({
+    feed: LAST_GOOD_FEEDS.earthquakes,
+    urls: options?.urls ?? [USGS_FEED_URL, usgsFdsnMonthUrl(now())],
+    fetchJson: options?.fetchJson ?? ((url) => fetchJson(url)),
+    accept: (body) => (isEarthquakeFeedBody(body) ? body : null),
+    store: options?.store,
+    now,
+  });
+  return hit.data;
+}
 
 /**
  * Which earthquakes the globe is drawing, for the legend key.

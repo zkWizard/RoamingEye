@@ -23,12 +23,25 @@ export function cacheFresh(
   );
 }
 
+export interface GroupLoadMeta {
+  savedAt: number;
+  delayed: boolean;
+}
+
+export interface BundledGroup {
+  records: GpRecord[];
+  savedAt: number;
+}
+
 export interface LoadGroupDeps {
   now: () => number;
   store: GroupStore;
   fetchRecords: (group: string) => Promise<GpRecord[]>;
   /** Tests pass their own map. The page shares one, so two toggles do not double-fetch. */
   inflight?: Map<string, Promise<GpRecord[]>>;
+  /** Snapshot shipped with the app. Used when the network and the store are both empty. */
+  fetchBundled?: (group: string) => Promise<BundledGroup | null>;
+  onLoaded?: (meta: GroupLoadMeta) => void;
 }
 
 const pageInflight = new Map<string, Promise<GpRecord[]>>();
@@ -60,13 +73,31 @@ async function loadOnce(
 ): Promise<GpRecord[]> {
   const cached = await deps.store.read(group);
   const now = deps.now();
-  if (cached && cacheFresh(cached.fetchedAt, now)) return cached.records;
-  const records = await deps.fetchRecords(group);
-  try {
-    await deps.store.write(group, { fetchedAt: deps.now(), records });
-  } catch {
-    // A full disk or a private-mode quota miss still leaves the page with
-    // the elements. The next load will try the network again.
+  if (cached && cacheFresh(cached.fetchedAt, now)) {
+    deps.onLoaded?.({ savedAt: cached.fetchedAt, delayed: false });
+    return cached.records;
   }
-  return records;
+  try {
+    const records = await deps.fetchRecords(group);
+    const fetchedAt = deps.now();
+    try {
+      await deps.store.write(group, { fetchedAt, records });
+    } catch {
+      // A full disk or a private-mode quota miss still leaves the page with
+      // the elements. The next load will try the network again.
+    }
+    deps.onLoaded?.({ savedAt: fetchedAt, delayed: false });
+    return records;
+  } catch (err) {
+    if (cached && cached.records.length > 0) {
+      deps.onLoaded?.({ savedAt: cached.fetchedAt, delayed: true });
+      return cached.records;
+    }
+    const bundled = await deps.fetchBundled?.(group);
+    if (bundled && bundled.records.length > 0) {
+      deps.onLoaded?.({ savedAt: bundled.savedAt, delayed: true });
+      return bundled.records;
+    }
+    throw err;
+  }
 }
