@@ -8,20 +8,20 @@ import { subZeroSstCapBound } from "./seawaterFreezingPoint";
  * and every SST at or above 32.00 °C in another ("≥ 32.00"). Those two caps
  * carry no finite range, so `parseColormapEntries` skips them and the probe's
  * nearest-entry inversion resolves them to the closest finite ramp colour
- * instead — 2.8 RGB units away at the cold end, 3.2 at the warm end, far
+ * instead: 2.8 RGB units away at the cold end, 3.2 at the warm end, far
  * inside any usable inversion threshold.
  *
  * The consequence for ocean work is a silent CENSORING, not a rejection: a
  * sub-zero polar or sub-polar pixel (seawater freezes near −1.9 °C at 35 PSU,
  * and MODIS/Aqua L3 retrievals routinely report below 0 °C in the Barents,
  * Bering, Labrador, Ross, and Weddell seas in winter) is decoded and reported
- * as ≈ 0.1 °C — a warm bias of a couple of degrees in exactly the waters where
+ * as ≈ 0.1 °C: a warm bias of a couple of degrees in exactly the waters where
  * the sea-ice margin sits. The warm cap censors the other way in the tropical
  * warm pool.
  *
  * The two caps are NOT symmetric, and the floor qualifier must say so without
  * overstating it. Liquid seawater has a freezing point, so the cold cap is a
- * closed interval — but only where the pixel is open water. Over sea ice a
+ * closed interval: but only where the pixel is open water. Over sea ice a
  * thermal-infrared retrieval measures the ice skin, which can sit far below
  * the freezing point of the water beneath, and this app cannot tell the two
  * surfaces apart from the rendered imagery. The bound is therefore reported
@@ -29,7 +29,7 @@ import { subZeroSstCapBound } from "./seawaterFreezingPoint";
  * {@link describeSstDifferenceCensoring} still treats two floor-bin endpoints
  * as unbounded in both directions instead of differencing them.
  *
- * This module does not undo the censoring — the information is genuinely gone
+ * This module does not undo the censoring: the information is genuinely gone
  * from the imagery. It names it, so a decoded value that lands in a terminal
  * ramp bin is reported as a BOUND rather than as a point measurement. It is a
  * statement about the rendered colour ramp only: not a marine-biology,
@@ -58,7 +58,7 @@ export type SstRampCensoringStatus =
   | "at-ramp-floor"
   /** In the ramp's highest bin, indistinguishable from censored warmer water. */
   | "at-ramp-ceiling"
-  /** Outside the published ramp entirely — not a value this ramp can render. */
+  /** Outside the published ramp entirely: not a value this ramp can render. */
   | "outside-published-ramp"
   /** No value, or a non-finite one. */
   | "no-value";
@@ -99,7 +99,7 @@ export interface SstRampCensoringSummary {
  * pixel: a censored cold pixel always decodes warmer than it truly is, so a
  * mean sitting in the floor bin can only overstate the true mean (and
  * symmetrically at the ceiling). Values inside the ramp are returned
- * unqualified — this never adds doubt the colormap does not justify.
+ * unqualified: this never adds doubt the colormap does not justify.
  */
 export function summarizeSstRampCensoring(
   observedValue: number | null | undefined
@@ -178,8 +178,8 @@ export interface SstDifferenceCensoring {
  * Subtraction flips the earlier endpoint's bound: if the true earlier value can
  * only be COLDER than decoded (floor bin, an upper bound on the observation),
  * then the true difference can only be LARGER than computed. The later endpoint
- * enters with its own direction. When the two surviving directions agree — or
- * only one endpoint is censored — the computed difference is a genuine one-sided
+ * enters with its own direction. When the two surviving directions agree: or
+ * only one endpoint is censored: the computed difference is a genuine one-sided
  * bound. When they disagree (both endpoints at the same cap, the common case for
  * a warm pool or a polar boundary sampled twice) the difference is unbounded in
  * both directions and MUST be withheld: two censored endpoints that decode to
@@ -231,7 +231,7 @@ function invertBound(
 
 function differenceQualifierFor(bound: SstDifferenceBound): string | null {
   if (bound === "indeterminate") {
-    return "both endpoints sit in a terminal bin of the published colormap, which collapses every colder (or warmer) observation into one colour — the true difference is unbounded in both directions, so none is stated";
+    return "both endpoints sit in a terminal bin of the published colormap, which collapses every colder (or warmer) observation into one colour: the true difference is unbounded in both directions, so none is stated";
   }
   if (bound === "lower") {
     return "one endpoint sits in a terminal bin of the published colormap, so the true difference can only be larger than the one computed";
@@ -260,10 +260,10 @@ function qualifierFor(status: SstRampCensoringStatus): string | null {
   const unit = SST_PUBLISHED_RAMP.unit;
   if (status === "at-ramp-floor") {
     const cap = subZeroSstCapBound();
-    return `at the published colormap's lowest bin — NASA renders every SST below ${floorBin.lo.toFixed(1)} ${unit} in a single colour, so this is an upper bound on a possibly colder observation; open seawater cannot be colder than ${cap.lowerC.toFixed(2)} ${unit} (${cap.method.series} ${cap.method.number}, at ${cap.boundSalinityPsu} PSU), but this app cannot rule out sea ice, over which a thermal retrieval reads the ice skin and can be far colder still`;
+    return `at the published colormap's lowest bin: NASA renders every SST below ${floorBin.lo.toFixed(1)} ${unit} in a single colour, so this is an upper bound on a possibly colder observation; open seawater cannot be colder than ${cap.lowerC.toFixed(2)} ${unit} (${cap.method.series} ${cap.method.number}, at ${cap.boundSalinityPsu} PSU), but this app cannot rule out sea ice, over which a thermal retrieval reads the ice skin and can be far colder still`;
   }
   if (status === "at-ramp-ceiling") {
-    return `at the published colormap's highest bin — NASA renders every SST at or above ${ceilingBin.hi.toFixed(1)} ${unit} in a single colour, so this is a lower bound on a possibly warmer observation`;
+    return `at the published colormap's highest bin: NASA renders every SST at or above ${ceilingBin.hi.toFixed(1)} ${unit} in a single colour, so this is a lower bound on a possibly warmer observation`;
   }
   if (status === "outside-published-ramp") {
     return `outside the published colormap's ${floorBin.lo.toFixed(1)}–${ceilingBin.hi.toFixed(1)} ${unit} range, so it cannot have been decoded from this ramp`;

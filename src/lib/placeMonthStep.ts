@@ -21,7 +21,7 @@ import { ymToIndex, type YearMonth } from "./timeline";
  *    monthly observation in native units, and the panel attaches no
  *    climatological baseline. At most latitudes a one-month step in air
  *    temperature, precipitation, or soil moisture is dominated by the annual
- *    cycle — more so than the NDVI step the panel already qualifies — so a
+ *    cycle: more so than the NDVI step the panel already qualifies: so a
  *    signed difference must not be read as a departure from normal. Only the
  *    vegetation card said so, which left the panel's most strongly seasonal
  *    quantities as its least qualified ones.
@@ -44,7 +44,7 @@ import { ymToIndex, type YearMonth } from "./timeline";
 export const PLACE_MONTH_STEP_LIMITATIONS = [
   "The descriptor reports the calendar interval between two sampled months and whether that interval is one month; it reads no value and changes none.",
   "A consecutive pair is a month-over-month step, not a deseasonalized one: the panel attaches no climatological baseline, so the difference is a plain difference of two absolute observations and cannot be read as above or below normal.",
-  "A non-consecutive pair is refused rather than rescaled — the panel holds no intervening months, so a multi-month step cannot be converted into a per-month rate.",
+  "A non-consecutive pair is refused rather than rescaled: the panel holds no intervening months, so a multi-month step cannot be converted into a per-month rate.",
   "The interval is calendar arithmetic on the two supplied months; it says nothing about the products' coverage, resolution, latency, or agreement.",
 ] as const;
 

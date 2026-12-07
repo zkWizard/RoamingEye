@@ -25,8 +25,8 @@ import type { DatasetRef } from "./timeline";
  *    a cloudy month yields reduced or zero coverage.
  *  - The product carries no retrieval over sea ice. Sampling the rendered layer
  *    confirms it: at 66°S, 45°W (Weddell Sea) the September 2023 monthly image
- *    carries the colormap's no-data entry, while February 2023 — the austral
- *    summer, when that water is open — renders a real SST bin; at 85°N, 0°E the
+ *    carries the colormap's no-data entry, while February 2023: the austral
+ *    summer, when that water is open: renders a real SST bin; at 85°N, 0°E the
  *    image is no-data in both months. The absence is the ice, not an outage.
  *
  * Cloud and ice do not drop years at random with respect to temperature, and
@@ -36,8 +36,8 @@ import type { DatasetRef } from "./timeline";
  *    its freezing point, so an ice-dropped year is necessarily one of the
  *    *coldest* candidate years. Removing it can only raise the mean of what
  *    remains. Wherever ice dropout is physically admissible, the baseline mean
- *    is therefore biased warm, and the anomaly measured against it — target
- *    minus baseline — is correspondingly biased cold.
+ *    is therefore biased warm, and the anomaly measured against it: target
+ *    minus baseline: is correspondingly biased cold.
  *  - **Cloud does not.** The correlation between cloud cover and SST varies by
  *    region and season and is not of one sign globally, so a cloud-dropped year
  *    licenses no directional claim at all.
@@ -47,7 +47,7 @@ import type { DatasetRef } from "./timeline";
  * point, and declines to state a direction otherwise. It never estimates a
  * magnitude, never imputes a value for a dropped year, never corrects the
  * baseline mean or the anomaly, and never claims that ice was actually present
- * in any particular month — only that, at the temperatures observed, ice
+ * in any particular month: only that, at the temperatures observed, ice
  * dropout is or is not physically admissible.
  *
  * Like every descriptor in this module family it is temperature-only: it infers
@@ -110,13 +110,13 @@ export interface OceanBaselineDropoutCounts {
    * Same-calendar-month candidate years inside the baseline window: the
    * retained years plus every year the filter dropped from that window.
    * Candidates outside the window or on the wrong calendar month are not
-   * counted — they were never eligible.
+   * counted: they were never eligible.
    */
   withinWindowCandidates: number;
   /** Years retained in the baseline mean. */
   retained: number;
   /**
-   * Years dropped by an *observation-side* mechanism — the ones cloud and ice
+   * Years dropped by an *observation-side* mechanism: the ones cloud and ice
    * act through. Sums the comparison's `insufficientCoverage` (partial view of
    * the boundary) and `footprintMismatch` (no usable value at the target's
    * footprint at all, which is where a fully ice-covered month lands).
@@ -131,7 +131,7 @@ export interface OceanBaselineDropoutCounts {
   /** Component of `observationDropout`; conflated, see above. */
   footprintMismatch: number;
   /**
-   * Years dropped for bookkeeping rather than observation — the window held
+   * Years dropped for bookkeeping rather than observation: the window held
    * more than one observation for that year, so none could be used. Not a
    * temperature-driven dropout.
    */
@@ -183,7 +183,7 @@ export interface OceanBaselineSelectionOptions {
 
 export const OCEAN_BASELINE_SELECTION_LIMITATIONS = [
   "Only the direction of the bias is reported; no magnitude is estimated, no dropped year is imputed, and neither the baseline mean nor the anomaly is corrected.",
-  "A warm-biased direction follows from the freezing point of seawater — an ice-dropped year is necessarily among the coldest — not from any observation that ice was present in a particular month.",
+  "A warm-biased direction follows from the freezing point of seawater: an ice-dropped year is necessarily among the coldest: not from any observation that ice was present in a particular month.",
   "The ice screen is a threshold on the coldest retained monthly mean, deliberately generous because a monthly mean over a boundary mixes ice-free water with any ice-free margin.",
   "Cloud dropout is left without a sign because the correlation between cloud cover and sea surface temperature varies by region and season.",
   "The observation-side dropout count includes a conflated bucket that also absorbs genuine footprint changes between years; its components are reported separately.",
@@ -193,8 +193,8 @@ export const OCEAN_BASELINE_SELECTION_LIMITATIONS = [
 
 /**
  * Assess whether a completed same-calendar-month SST baseline was built from a
- * representative subset of its candidate years, and report the direction — never
- * the magnitude — of any bias the dropout implies.
+ * representative subset of its candidate years, and report the direction: never
+ * the magnitude: of any bias the dropout implies.
  */
 export function summarizeOceanBaselineSelection(
   comparison: OceanSeasonalBaselineComparison,
@@ -317,7 +317,7 @@ function statementFor(
       ? "no retained value"
       : `coldest retained month ${coldestRetainedValue.toFixed(1)} ${unit}`;
   if (bias === "warm-biased") {
-    return `${kept}, ${dropped}; ${coldest} is at or below ${threshold} ${unit}, so sea-ice dropout is physically admissible and would remove only the coldest years — the baseline mean is biased warm and the anomaly measured against it biased cold. Direction only; no magnitude is estimated.`;
+    return `${kept}, ${dropped}; ${coldest} is at or below ${threshold} ${unit}, so sea-ice dropout is physically admissible and would remove only the coldest years: the baseline mean is biased warm and the anomaly measured against it biased cold. Direction only; no magnitude is estimated.`;
   }
-  return `${kept}, ${dropped}; ${coldest} is above ${threshold} ${unit}, so sea-ice dropout is not admissible and cloud is the remaining mechanism — no bias direction is asserted.`;
+  return `${kept}, ${dropped}; ${coldest} is above ${threshold} ${unit}, so sea-ice dropout is not admissible and cloud is the remaining mechanism: no bias direction is asserted.`;
 }

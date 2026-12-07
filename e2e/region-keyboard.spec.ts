@@ -94,7 +94,7 @@ test("Enter, arrows, Enter charts the region the arrows framed", async ({
   await expect.poll(async () => (await view(page)).lat).toBeCloseTo(18, 1);
   const second = await view(page);
 
-  await page.keyboard.press("Enter"); // opposite corner — takes the box
+  await page.keyboard.press("Enter"); // opposite corner: takes the box
 
   const panel = page.locator("#probe-panel");
   await expect(panel).toHaveClass(/is-open/);

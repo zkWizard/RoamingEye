@@ -12,13 +12,13 @@
  * pixel on its own and then takes a cos(lat)-weighted MEAN of the usable ones
  * (`weightedMeanValid`). A mean is not one of its members, so a footprint mixing
  * capped and resolved pixels lands anywhere inside the finite ramp while still
- * carrying the cap's one-sided error — the capped pixels entered at the bin they
+ * carrying the cap's one-sided error: the capped pixels entered at the bin they
  * were collapsed into, not at the value they had. Screening that mean finds
  * nothing, no inequality is drawn, and a censored area mean is presented as an
  * ordinary two-sided estimate.
  *
- * Direction is knowable in principle — a floor-capped pixel always enters high,
- * a ceiling-capped one always low — but PRESENCE is not: the sampler reports one
+ * Direction is knowable in principle: a floor-capped pixel always enters high,
+ * a ceiling-capped one always low: but PRESENCE is not: the sampler reports one
  * combined value and a usable share per month, and recovering more would take a
  * per-pixel tally of terminal-bin decodes that `sampleMonth` does not collect.
  * So a two-cap layer claims neither direction nor magnitude, and states only the
@@ -80,9 +80,9 @@ export function averagedRampCensoringClause(
 ): string {
   const label = averagedFootprintLabel(footprint);
   if (markedMonthCount > 0) {
-    return `those marks screen the ${label}'s monthly means, not the pixels behind them — a mean of capped and resolved pixels lands inside the finite ramp, so the unmarked months are not established as uncensored`;
+    return `those marks screen the ${label}'s monthly means, not the pixels behind them: a mean of capped and resolved pixels lands inside the finite ramp, so the unmarked months are not established as uncensored`;
   }
-  return `each ${label} value is a weighted mean of per-pixel decodes, so capped pixels average in with resolved ones and land inside the finite ramp — no month is marked above, but that is not evidence the ${label} held no censored pixel (source ${colormapDoc} colormap)`;
+  return `each ${label} value is a weighted mean of per-pixel decodes, so capped pixels average in with resolved ones and land inside the finite ramp: no month is marked above, but that is not evidence the ${label} held no censored pixel (source ${colormapDoc} colormap)`;
 }
 
 /**
@@ -111,10 +111,10 @@ export function averagedRampCensoringCsvHeaders(
   // (see the header discipline documented on `csvHeaderText` in probe.ts).
   const scope =
     markedMonthCount > 0
-      ? `# ${metricKey}_ramp_censoring_averaged: the bin rule above screens this ${label}'s monthly means and not the pixels behind them — a mean of capped and resolved pixels lands inside the finite ramp — so rows it does not mark are not established as uncensored`
-      : `# ${metricKey}_ramp_censoring_averaged: every value below is an area-weighted mean of per-pixel decodes over the ${label} — a pixel the published ${colormapDoc} colormap capped averages in with resolved ones and the mean lands inside the finite ramp — so no row is flagged as a bound and that silence is not evidence the ${label} held no censored pixel`;
+      ? `# ${metricKey}_ramp_censoring_averaged: the bin rule above screens this ${label}'s monthly means and not the pixels behind them: a mean of capped and resolved pixels lands inside the finite ramp: so rows it does not mark are not established as uncensored`
+      : `# ${metricKey}_ramp_censoring_averaged: every value below is an area-weighted mean of per-pixel decodes over the ${label}: a pixel the published ${colormapDoc} colormap capped averages in with resolved ones and the mean lands inside the finite ramp: so no row is flagged as a bound and that silence is not evidence the ${label} held no censored pixel`;
   return [
     scope,
-    `# ${metricKey}_ramp_censoring_averaged_detection: telling which months held a capped pixel would take a per-pixel tally of terminal-bin decodes that the sampler does not report — so no presence and no direction and no magnitude is stated for this ${label}`,
+    `# ${metricKey}_ramp_censoring_averaged_detection: telling which months held a capped pixel would take a per-pixel tally of terminal-bin decodes that the sampler does not report: so no presence and no direction and no magnitude is stated for this ${label}`,
   ];
 }

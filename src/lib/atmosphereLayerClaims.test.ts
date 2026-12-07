@@ -58,7 +58,7 @@ describe("atmosphereLayerClaims", () => {
     // sensor rather than as the land-surface model that produced the number.
     const findings = auditProductionMethod(
       "soil",
-      "Surface soil moisture, 0-10 cm (GLDAS Noah) — not root zone."
+      "Surface soil moisture, 0-10 cm (GLDAS Noah): not root zone."
     );
 
     expect(findings).toEqual([
@@ -98,7 +98,7 @@ describe("atmosphereLayerClaims", () => {
     // The exact string shipped before this module existed.
     const findings = auditAtmosphereCaption(
       "aerosol",
-      "Aerosol optical thickness — dust, smoke, and air quality."
+      "Aerosol optical thickness: dust, smoke, and air quality."
     );
 
     expect(findings).toHaveLength(2);
@@ -121,7 +121,7 @@ describe("atmosphereLayerClaims", () => {
     expect(
       auditAtmosphereCaption(
         "aerosol",
-        "Aerosol optical thickness — dust, smoke (MERRA-2 reanalysis)."
+        "Aerosol optical thickness: dust, smoke (MERRA-2 reanalysis)."
       )
     ).toEqual([]);
   });
@@ -237,7 +237,7 @@ describe("atmosphereLayerClaims", () => {
     );
 
     expect(formatAtmosphereCaptionFinding(finding)).toContain(
-      'aerosol: unsupported-claim — surface air quality ("smog")'
+      'aerosol: unsupported-claim: surface air quality ("smog")'
     );
   });
 });

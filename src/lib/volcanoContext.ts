@@ -34,7 +34,7 @@ export const GVP_VOLCANO_SOURCE = {
 
 /** Reproducible source label for user-facing volcano context and exports. */
 export function gvpVolcanoSourceLabel(): string {
-  return `${GVP_VOLCANO_SOURCE.org} — ${GVP_VOLCANO_SOURCE.name} v${GVP_VOLCANO_SOURCE.databaseVersion} (${GVP_VOLCANO_SOURCE.dataMonth})`;
+  return `${GVP_VOLCANO_SOURCE.org}: ${GVP_VOLCANO_SOURCE.name} v${GVP_VOLCANO_SOURCE.databaseVersion} (${GVP_VOLCANO_SOURCE.dataMonth})`;
 }
 
 export const VOLCANO_CONTEXT_UNITS = {

@@ -2,7 +2,7 @@
  * GIBS colormap metadata: the machine-readable documents GIBS renders tiles
  * with (colormaps/v1.3/<doc>.xml), which map every ramp color to its source
  * data value and units. Parsing them is how PROBE_SCALES' physical ranges
- * were derived — and how the weekly contract test re-derives them, so an
+ * were derived: and how the weekly contract test re-derives them, so an
  * upstream palette re-render fails loudly instead of silently mis-scaling
  * every probe (see contract/probe-scales.contract.test.ts).
  *
@@ -10,7 +10,7 @@
  *  - A document holds several <ColorMap> sections (No Data + the data ramp).
  *    Family documents (MODIS_Land_Surface_Temp) express ColorMapEntry
  *    sourceValue in raw DNs while the *continuous Legend* speaks physical
- *    units — so the ramp is read from the Legend's tooltip ranges.
+ *    units: so the ramp is read from the Legend's tooltip ranges.
  *  - The ramp's end entries are open catch-alls ("< 200.0", "≥ 350.0") with
  *    no width; they don't match the "lo – hi" tooltip shape and are skipped.
  *  - GLDAS documents print scientific notation ("1.0e-05 – 2.0e-05").
@@ -31,7 +31,7 @@ export interface ColormapEntry {
 }
 
 /**
- * Pair every continuous-legend entry's RGB with its value (range midpoint) —
+ * Pair every continuous-legend entry's RGB with its value (range midpoint) :
  * the ground truth for "what does this color mean", used to validate the
  * probe's inversion end to end (see the inversion-validation contract) and, in
  * the place panel, to decode rendered pixels through GIBS's own ramp rather
@@ -40,17 +40,17 @@ export interface ColormapEntry {
  *
  * A tooltip whose two edges print **equal** ("222 – 222") is kept. That is not
  * a malformed or empty bin: it is a bin narrower than the precision GIBS chose
- * to print the tooltip at. MERRA-2 2 m air temperature is the live case — its
+ * to print the tooltip at. MERRA-2 2 m air temperature is the live case: its
  * ramp steps 0.5 K but the tooltips are rounded to whole kelvin, so 90 of the
  * 180 ramp entries collapse to a zero-width printed range. Reading those as
  * unusable discarded half the authoritative colormap: the place panel's lookup
  * held only the surviving 90 colours and resolved each dropped colour to its
- * nearest survivor — measured at exactly 0.5 K away for all 90 (zero-mean
+ * nearest survivor: measured at exactly 0.5 K away for all 90 (zero-mean
  * across the ramp, so a wide regional mean largely cancels it, but a single
  * pixel or a place rendered in one colour keeps the full 0.5 K), and the
  * inversion validation measured 90 colours rather than the ramp's 180. The
  * midpoint of a zero-width printed range is simply that value, so the pair is
- * recoverable exactly. Only `hi < lo` — a genuinely inverted range — is
+ * recoverable exactly. Only `hi < lo`: a genuinely inverted range: is
  * rejected.
  *
  * Deliberately *not* mirrored in `parseColormap` below: these two answer

@@ -48,7 +48,7 @@ export function describeLandCoverObservation(
   summary: LandCoverContextSummary
 ): LandCoverObservationNarrative {
   const { provenance, coverage } = summary;
-  const sourceLabel = `${provenance.source.shortName} v${provenance.source.version} — ${provenance.source.title}`;
+  const sourceLabel = `${provenance.source.shortName} v${provenance.source.version}: ${provenance.source.title}`;
   const sourceUrl = doiResolverUrl(provenance.source.doi);
 
   return {

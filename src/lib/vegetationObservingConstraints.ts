@@ -10,8 +10,8 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  * `probeSstSamplingGateClause` and `probeLstSamplingGateClause`); the two
  * vegetation layers said nothing, even though their monthly value is the one
  * reduction in the app that is not an average at all. A multi-year mean and a
- * fitted trend inherit the identical gate, and — unlike the rendered-floor
- * censoring reported beside them — nothing in the values themselves hints at it.
+ * fitted trend inherit the identical gate, and: unlike the rendered-floor
+ * censoring reported beside them: nothing in the values themselves hints at it.
  *
  * The rendered layers are `MODIS_Terra_L3_NDVI_Monthly` and
  * `MODIS_Terra_L3_EVI_Monthly`, both drawn from MOD13A3, and their answer is
@@ -27,7 +27,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *    composite**: among the eligible observations the algorithm keeps the one
  *    with the highest NDVI, taking view angle into account, rather than
  *    averaging them. The rule exists because the contaminations that survive
- *    screening — thin cloud, shadow, residual aerosol, off-nadir viewing — all
+ *    screening: thin cloud, shadow, residual aerosol, off-nadir viewing: all
  *    *depress* the index, so the maximum is the least contaminated candidate.
  *  - The monthly value is therefore a **within-month composite built from those
  *    selections**, not a time-average of the month's days. `temporalAggregation`
@@ -35,7 +35,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *    own mean and trend average selected within-month states.
  *
  * Each is a fixed, documented property of the product's compositing algorithm,
- * so — like `sstObservingConstraints` and `lstObservingConstraints` — this
+ * so: like `sstObservingConstraints` and `lstObservingConstraints`: this
  * module is the single place they are asserted, and it asserts them for one
  * product only.
  *
@@ -43,8 +43,8 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  * substantive difference between the two layers here. The compositing decision
  * is made on NDVI; the observation it keeps then supplies that window's EVI as
  * well. So for NDVI the kept value cannot sit below the average of the
- * candidates it was chosen from — that is the selection rule restated, not an
- * estimate — while for EVI the kept value is a selected observation that was
+ * candidates it was chosen from: that is the selection rule restated, not an
+ * estimate: while for EVI the kept value is a selected observation that was
  * never itself maximized, and no such inequality holds. The direction is
  * asserted for NDVI and left unasserted for EVI for exactly that reason.
  *
@@ -159,7 +159,7 @@ const COMPOSITE_CONSTRAINT: VegetationObservingConstraint = {
 /**
  * The three constraints per layer, in the order a reader meets them: whether the
  * product could see, which observation it kept, and what the month's published
- * value therefore is. Only the middle one differs between the layers — see the
+ * value therefore is. Only the middle one differs between the layers: see the
  * module comment on why EVI carries no direction.
  */
 export const VEGETATION_OBSERVING_CONSTRAINTS: Record<
@@ -240,7 +240,7 @@ function isConstrainedLayer(
  * months, so it is not derived from them: `hasReportedStatistics` only asks
  * whether a statistic is on screen for the note to qualify. Returns `""` for
  * every layer but the two vegetation-index ones and for a record that reported
- * none, leaving an ordinary readout — and every other layer's — byte-identical.
+ * none, leaving an ordinary readout: and every other layer's: byte-identical.
  */
 export function probeVegetationSamplingGateClause(
   layerId: LayerId | undefined,
@@ -272,7 +272,7 @@ export const VEGETATION_OBSERVING_CONSTRAINT_GIBS_LAYERS: Record<
  * Two separate questions, and both have to answer yes: is this one of the two
  * layers the descriptor is written for, and is that layer still pointed at the
  * GIBS identifier the descriptor was written against. The second is the refusal
- * `VEGETATION_OBSERVING_CONSTRAINT_GIBS_LAYERS` exists for — a maximum-value-
+ * `VEGETATION_OBSERVING_CONSTRAINT_GIBS_LAYERS` exists for: a maximum-value-
  * composite claim attached to some other product would be worse than no claim,
  * and an exported file cannot be corrected after the fact.
  *
@@ -293,8 +293,8 @@ export function vegetationObservingConstraintsApply(
  * False for both vegetation-index layers, and not an inference about magnitude.
  *
  * A vegetation index is a ratio of reflected red and near-infrared light, so it
- * cannot be observed without sunlight at all — `clear-sky-optical-only` above
- * states the product needs a clear, *sunlit* view and drops low-sun days — and
+ * cannot be observed without sunlight at all: `clear-sky-optical-only` above
+ * states the product needs a clear, *sunlit* view and drops low-sun days: and
  * the eligible observations come from Terra's single mid-morning descending
  * overpass. A monthly value therefore describes selected mid-morning moments,
  * never every moment of the month. That is the observing geometry restated,
@@ -331,7 +331,7 @@ export interface VegetationObservingConstraintsSummary {
  * This takes no observation: the constraints hold for every value the product
  * publishes, so applying them to one month would imply they were derived from
  * it. Mirrors `summarizeSstObservingConstraints` so a consumer holding both
- * reads one shape — the place export is the surface that needs exactly that.
+ * reads one shape: the place export is the surface that needs exactly that.
  */
 export function summarizeVegetationObservingConstraints(
   layerId: VegetationObservingConstraintLayerId
@@ -359,7 +359,7 @@ function vegetationObservingConstraintStatement(
 ): string {
   const source = VEGETATION_OBSERVING_CONSTRAINT_SOURCES[layerId];
   const clauses = VEGETATION_OBSERVING_CONSTRAINTS[layerId]
-    .map((entry) => `${entry.constraint} — ${entry.implication}`)
+    .map((entry) => `${entry.constraint}: ${entry.implication}`)
     .join("; ");
   return `Vegetation-index observing constraints: this product is ${clauses}. Source: ${source.shortName} v${source.version}. These describe the product's compositing algorithm, not vegetation cover, condition, or any ecological state.`;
 }
@@ -374,7 +374,7 @@ function vegetationObservingConstraintStatement(
  * rather than interpolated from `constraint`/`implication` because those carry
  * commas and a `#` line must not (see the header discipline on `csvHeaderText`
  * in probe.ts); the doubly-keyed `Record` is what keeps them from drifting apart
- * — a fourth constraint, or a third layer, fails to compile until its export
+ *: a fourth constraint, or a third layer, fails to compile until its export
  * prose is written.
  *
  * Keyed by layer as well as by constraint because `maximum-value-selection` is
@@ -388,19 +388,19 @@ const VEGETATION_SAMPLING_IDENTITY_CSV_PROSE: Record<
 > = {
   ndvi: {
     "clear-sky-optical-only":
-      "a reflectance ratio in the red and near-infrared so only a clear sunlit snow-free view of the surface yields an observation at all — cloudy shadowed low-sun and snow-covered days are left out of the month rather than averaged into it — so a month's value describes a non-random subset of that month's days",
+      "a reflectance ratio in the red and near-infrared so only a clear sunlit snow-free view of the surface yields an observation at all: cloudy shadowed low-sun and snow-covered days are left out of the month rather than averaged into it: so a month's value describes a non-random subset of that month's days",
     "maximum-value-selection":
-      "each compositing window is reduced by a constrained-view maximum-value composite which keeps the single eligible observation with the highest NDVI rather than averaging them; the rule exists because the contamination that survives screening — thin cloud shadow residual aerosol off-nadir viewing — depresses the index",
+      "each compositing window is reduced by a constrained-view maximum-value composite which keeps the single eligible observation with the highest NDVI rather than averaging them; the rule exists because the contamination that survives screening: thin cloud shadow residual aerosol off-nadir viewing: depresses the index",
     "composite-not-monthly-mean":
-      "the published month is a within-month composite built from those selected observations and not a time-average of the month's days — so a mean or trend over the rows below averages selected within-month states rather than monthly means",
+      "the published month is a within-month composite built from those selected observations and not a time-average of the month's days: so a mean or trend over the rows below averages selected within-month states rather than monthly means",
   },
   evi: {
     "clear-sky-optical-only":
-      "a reflectance ratio in the red and near-infrared so only a clear sunlit snow-free view of the surface yields an observation at all — cloudy shadowed low-sun and snow-covered days are left out of the month rather than averaged into it — so a month's value describes a non-random subset of that month's days",
+      "a reflectance ratio in the red and near-infrared so only a clear sunlit snow-free view of the surface yields an observation at all: cloudy shadowed low-sun and snow-covered days are left out of the month rather than averaged into it: so a month's value describes a non-random subset of that month's days",
     "maximum-value-selection":
-      "each compositing window is reduced by the same constrained-view maximum-value composite whose selection is made on NDVI; the observation it keeps then supplies that window's EVI — so the exported value is a selected observation rather than an average but was never itself maximized",
+      "each compositing window is reduced by the same constrained-view maximum-value composite whose selection is made on NDVI; the observation it keeps then supplies that window's EVI: so the exported value is a selected observation rather than an average but was never itself maximized",
     "composite-not-monthly-mean":
-      "the published month is a within-month composite built from those selected observations and not a time-average of the month's days — so a mean or trend over the rows below averages selected within-month states rather than monthly means",
+      "the published month is a within-month composite built from those selected observations and not a time-average of the month's days: so a mean or trend over the rows below averages selected within-month states rather than monthly means",
   },
 };
 
@@ -429,9 +429,9 @@ const VEGETATION_CSV_DIRECTION_PHRASES: Record<
  *
  * Derived from the `direction` fields rather than restated, because this is the
  * single point where the two layers' exports must differ and the difference is
- * substantive: NDVI's selection rule fixes a sign — a maximum cannot fall below
+ * substantive: NDVI's selection rule fixes a sign: a maximum cannot fall below
  * the mean of the candidates it was drawn from, which is the rule restated and
- * not an estimate — while EVI's selection is made on NDVI, so no such inequality
+ * not an estimate: while EVI's selection is made on NDVI, so no such inequality
  * holds for it. No magnitude is asserted for either.
  */
 function samplingDirectionHeader(
@@ -442,17 +442,17 @@ function samplingDirectionHeader(
     (entry) => VEGETATION_CSV_DIRECTION_PHRASES[entry.direction] !== null
   );
   if (directed.length === 0) {
-    return `${key}no direction and no magnitude are asserted for any constraint above — nothing in this product's compositing fixes a sign for these rows; they are fixed properties of the cited algorithm and not of any individual value month or place`;
+    return `${key}no direction and no magnitude are asserted for any constraint above: nothing in this product's compositing fixes a sign for these rows; they are fixed properties of the cited algorithm and not of any individual value month or place`;
   }
   const signed = directed
     .map(
       (entry) =>
-        `${entry.id.replace(/-/g, "_")} — ${
+        `${entry.id.replace(/-/g, "_")}: ${
           VEGETATION_CSV_DIRECTION_PHRASES[entry.direction]
         }`
     )
     .join("; ");
-  return `${key}a sign is asserted only for ${signed}. That is the selection rule restated and not an estimated offset: no magnitude is asserted anywhere here — how far a composite sits above the average of its candidates depends on how many were eligible and how contaminated they were which this app does not observe`;
+  return `${key}a sign is asserted only for ${signed}. That is the selection rule restated and not an estimated offset: no magnitude is asserted anywhere here: how far a composite sits above the average of its candidates depends on how many were eligible and how contaminated they were which this app does not observe`;
 }
 
 /**
@@ -470,7 +470,7 @@ function samplingDirectionHeader(
  * window rather than that month's average greenness, that cloudy and snow-
  * covered days are absent rather than averaged in, or that averaging the column
  * therefore averages selected within-month states. All three change what the
- * column may be compared against, and none is recoverable from the numbers —
+ * column may be compared against, and none is recoverable from the numbers :
  * least of all the first, which for NDVI carries a documented direction.
  *
  * This is the product's compositing algorithm, so it does not depend on the
@@ -481,7 +481,7 @@ function samplingDirectionHeader(
  * maximum-value-composite claim attached to a different product would be worse
  * than no claim at all. Nothing about vegetation cover, biomass, condition,
  * habitat, ecological health, drought, causation or any future value follows
- * from any line here — see `VEGETATION_OBSERVING_CONSTRAINT_LIMITS`.
+ * from any line here: see `VEGETATION_OBSERVING_CONSTRAINT_LIMITS`.
  */
 export function vegetationSamplingIdentityCsvHeaders(
   layerId: LayerId | undefined
@@ -510,7 +510,7 @@ export function vegetationSamplingIdentityCsvHeaders(
  * captions named none of theirs, even though a vegetation month is the one
  * reduction in the app that is not an average at all. The NDVI caption went
  * further and called the layer "the classic seasonal-cycle signal", which
- * invites reading the month-to-month curve as the seasonal cycle of greenness —
+ * invites reading the month-to-month curve as the seasonal cycle of greenness :
  * the one reading the selection rule bends.
  *
  * `maximum-value-selection` is `null` for EVI only, and not for want of room:
@@ -575,7 +575,7 @@ export interface VegetationCaptionOmission {
  *    the *checked* gates; it is not evidence the caption is complete or that
  *    any other wording in it is accurate.
  *  - It reads only the caption. It cannot confirm what the layer renders, and
- *    it asserts no magnitude for any gate — those stay where
+ *    it asserts no magnitude for any gate: those stay where
  *    `VEGETATION_OBSERVING_CONSTRAINTS` puts them, and a direction is asserted
  *    there for NDVI's selection alone.
  *  - Nothing about vegetation cover, biomass, condition, habitat, ecological
@@ -605,5 +605,5 @@ export function vegetationCaptionConstraintOmissions(
 export function formatVegetationCaptionOmission(
   omission: VegetationCaptionOmission
 ): string {
-  return `${omission.layerId}: caption omits ${omission.constraintId} — the product is ${omission.constraint}, so ${omission.implication}; ${omission.reason}`;
+  return `${omission.layerId}: caption omits ${omission.constraintId}: the product is ${omission.constraint}, so ${omission.implication}; ${omission.reason}`;
 }

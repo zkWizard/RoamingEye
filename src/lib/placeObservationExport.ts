@@ -98,7 +98,7 @@ export interface PlaceObservationProductInput {
  * A rendered ramp that ends in an open "≥" catch-all cannot resolve a value in
  * that bin: the pixel is known only to be at or above the bin's one finite
  * edge. The inversion drops such a pixel, so it leaves the same trace in
- * `validFraction` as cloud, ocean, or an unpublished month — and because the
+ * `validFraction` as cloud, ocean, or an unpublished month: and because the
  * dropped pixels sit at one end of the ramp, dropping them biases the mean over
  * the survivors *away* from that end by an amount the image cannot resolve.
  * Recording the tally is what lets a consumer of this file tell a two-sided
@@ -184,8 +184,8 @@ export interface PlaceObservationInput {
  * PlaceObservationLegendCapCensoringInput}, which counts how many *cells* a
  * product's open-ended bin took. The two describe different mechanisms and are
  * not interchangeable: a cap tally says pixels were rejected and how many,
- * while a value bound says the recorded number itself — a single decoded value,
- * or a mean of decoded values — came to rest in a terminal bin the ramp cannot
+ * while a value bound says the recorded number itself: a single decoded value,
+ * or a mean of decoded values: came to rest in a terminal bin the ramp cannot
  * see past. A product may supply either, both, or neither.
  *
  * `"at-or-below"` means the true value is no greater than the recorded one;
@@ -221,12 +221,12 @@ export interface PlaceObservationMethodInput {
  * The three cases are decided by the product's recorded `valueMapping` and are
  * not interchangeable: the first says the quoted error belongs to these
  * numbers, the second says it belongs to a different ramp, and the third says
- * the value method was never recorded — which is not evidence that either ran.
+ * the value method was never recorded: which is not evidence that either ran.
  */
 export type InversionAccuracyScope =
   /**
-   * Values were read through the UI legend gradient — the very inversion
-   * `MEASURED_INVERSION` measures — so the figure characterizes them.
+   * Values were read through the UI legend gradient: the very inversion
+   * `MEASURED_INVERSION` measures: so the figure characterizes them.
    */
   | "measures-this-product"
   /**
@@ -247,7 +247,7 @@ export type InversionAccuracyScope =
  * values.
  *
  * Every value here is produced by inverting a rendered pixel colour through a
- * ramp — but not always the *same* ramp. `ProbeSampler.sampleGeometryPhysical`
+ * ramp: but not always the *same* ramp. `ProbeSampler.sampleGeometryPhysical`
  * inverts against GIBS's published colormap entries, while
  * `ProbeSampler.sampleGeometry` inverts through this app's approximate legend
  * gradient, and the place controller chooses between them per product according
@@ -255,8 +255,8 @@ export type InversionAccuracyScope =
  * recorded, per product, in `valueMapping`.
  *
  * The committed measurement covers exactly one of those two. `validateInversion`
- * feeds GIBS's authoritative colormap through `LEGENDS[layer]` — the UI legend
- * LUT — and compares the recovered value to the published one; the residuals are
+ * feeds GIBS's authoritative colormap through `LEGENDS[layer]`: the UI legend
+ * LUT: and compares the recovered value to the published one; the residuals are
  * committed in `MEASURED_INVERSION`, documented in METHODS §3 and
  * docs/validation.md, and re-asserted against live GIBS by
  * `contract/inversion-validation.contract.test.ts`. No equivalent validation run
@@ -264,16 +264,16 @@ export type InversionAccuracyScope =
  *
  * So on a `gibs-colormap` product this figure characterizes a *different*
  * inversion from the one that produced the numbers beside it. That is not a
- * reason to drop it — it is the only measured characterization this repository
+ * reason to drop it: it is the only measured characterization this repository
  * holds, and the probe panel and probe CSV quote the same table
- * (`probeInversionAccuracy`) — but it must not be read as this product's own
+ * (`probeInversionAccuracy`): but it must not be read as this product's own
  * error, in either direction. `scope` states which case a reader is in, so two
  * fields of one record cannot silently disagree about how the values were read.
  *
  * Honesty rules, matching the probe's:
  *  - `nativeRmse` is in this product's own `nativeUnit`, the unit `value` is
  *    recorded in, converted from the published figure with the same
- *    `SCALE_CONVERSIONS` factor `sampleToNative` uses — so a ± band is never
+ *    `SCALE_CONVERSIONS` factor `sampleToNative` uses: so a ± band is never
  *    dimensionally mismatched to the number it qualifies. `reportedRmse` keeps
  *    the published figure traceable when the two units differ (precipitation).
  *  - This is the *rendering-inversion* error only. It is not the source
@@ -288,7 +288,7 @@ export type InversionAccuracyScope =
  *    rendered as accuracy.
  *  - `scope` reports the mismatch; it never repairs it. Where the figure
  *    characterizes a different inversion, no substitute figure is estimated,
- *    scaled, or asserted for the one that actually ran — an unmeasured
+ *    scaled, or asserted for the one that actually ran: an unmeasured
  *    inversion is recorded as unmeasured, exactly as an unmeasured *layer* is.
  */
 export interface PlaceObservationInversionAccuracy {
@@ -309,8 +309,8 @@ export interface PlaceObservationInversionAccuracy {
   reportedUnit: string | null;
   /**
    * Published colormap steps the inversion recovered, and the total considered.
-   * Retained even when nothing recovered — "0 of 250" is a finding, not the
-   * absence of one — and null only for a layer never measured at all.
+   * Retained even when nothing recovered: "0 of 250" is a finding, not the
+   * absence of one: and null only for a layer never measured at all.
    */
   recoveredColormapSteps: number | null;
   totalColormapSteps: number | null;
@@ -401,8 +401,8 @@ export interface PlaceObservationObservingConstraint {
 }
 
 /**
- * What the product's observing system samples — which moments, through which
- * sky, at which depth — as distinct from how well its rendered ramp inverts.
+ * What the product's observing system samples: which moments, through which
+ * sky, at which depth: as distinct from how well its rendered ramp inverts.
  *
  * `inversionAccuracy` above answers *how close is this number to the number the
  * source published*. This answers the prior question: *what is the quantity the
@@ -410,7 +410,7 @@ export interface PlaceObservationObservingConstraint {
  * carrying only the first invites the reading that a perfectly inverted value is
  * an unqualified one. For the cited SST product it is not: `MODIS Aqua L3 SST
  * Thermal IR Monthly 9km Daytime` composites the daytime overpass alone, on
- * cloud-screened days alone, as a radiometric temperature of the surface layer —
+ * cloud-screened days alone, as a radiometric temperature of the surface layer :
  * so a monthly value is not a monthly mean sea-surface temperature, is averaged
  * over a non-random subset of the month's days, and does not describe water
  * below the surface layer.
@@ -418,7 +418,7 @@ export interface PlaceObservationObservingConstraint {
  * Nor is it for the cited vegetation-index product. MOD13A3 needs a clear,
  * sunlit, snow-free view for an observation to exist at all, and each
  * compositing window then keeps the single eligible observation with the
- * highest NDVI rather than averaging them — so a monthly value is a selected
+ * highest NDVI rather than averaging them: so a monthly value is a selected
  * within-month state rather than that month's average greenness, and for NDVI
  * the selection rule fixes the sign of the difference. Averaging the exported
  * column averages selected states, which is the reading the rows alone invite
@@ -426,7 +426,7 @@ export interface PlaceObservationObservingConstraint {
  *
  * The app already states this in the SST legend caption, the probe status line,
  * the probe CSV's `# sst_observing_constraint_*` headers, and the place panel's
- * SST card. This export was the one surface of the five that dropped it — and
+ * SST card. This export was the one surface of the five that dropped it: and
  * the one most likely to be read months later, detached from the app that would
  * otherwise have said so.
  *
@@ -449,7 +449,7 @@ export interface PlaceObservationObservingConstraints {
   claimScope: "product-observing-system-only";
   /**
    * Null exactly when `status === "published"`. Records that this export holds
-   * no observing-constraint descriptor for the product — never that the product
+   * no observing-constraint descriptor for the product: never that the product
    * observes every moment, every sky, or every depth.
    */
   notPublishedReason: "no-descriptor-published-for-this-product" | null;
@@ -465,8 +465,8 @@ export interface PlaceObservationObservingConstraints {
 }
 
 /**
- * How the cited product produced the value — sensed from the surface, or
- * computed by a model — as distinct from what its observing system samples and
+ * How the cited product produced the value: sensed from the surface, or
+ * computed by a model: as distinct from what its observing system samples and
  * from how well its rendered ramp inverts.
  *
  * The three product-level blocks answer three different questions, and this is
@@ -479,7 +479,7 @@ export interface PlaceObservationObservingConstraints {
  * numbers are model estimates constrained by observations rather than
  * measurements of the sampled cell.
  *
- * The place panel's own card already says so — `climateInsightText` renders
+ * The place panel's own card already says so: `climateInsightText` renders
  * "model-derived, not a direct measurement" in every branch it can take, from
  * the same table read here. This export was the surface that dropped it, and it
  * is the one read months later detached from the app that would have said so:
@@ -492,7 +492,7 @@ export interface PlaceObservationObservingConstraints {
  * caller, for the reason `inversionAccuracy` and `observingConstraints` are:
  * modality is a fixed property of the published product, true of every value it
  * carries, so no sampling run can supply a version of it that disagrees. For
- * the same reason nothing here is per-month — attaching it to an observation
+ * the same reason nothing here is per-month: attaching it to an observation
  * would imply it had been measured from that observation.
  *
  * A product absent from the modality table records `unclassified` with basis
@@ -507,7 +507,7 @@ export interface PlaceObservationProductModality {
   basis: ObservationBasis;
   /**
    * True exactly when `basis === "model"`. False for a remotely-sensed product
-   * and for an unclassified one, whose basis is not asserted — a false here is
+   * and for an unclassified one, whose basis is not asserted: a false here is
    * never a claim that the value is a direct measurement.
    */
   modelDerived: boolean;
@@ -569,7 +569,7 @@ function modalityReadingClause(basis: ObservationBasis): string {
  * Sea surface temperature is the one product this repository publishes a
  * descriptor for; `sstObservingConstraints` is its single source of truth and is
  * read verbatim, so the export can never state a constraint the app's other
- * surfaces do not. Every other layer records `not-published` — an honest gap a
+ * surfaces do not. Every other layer records `not-published`: an honest gap a
  * later descriptor fills, not a finding that the product is unconstrained.
  */
 /**
@@ -654,7 +654,7 @@ function publishedConstraints(
 /**
  * Why a product the place panel reads carries no record in `products`.
  *
- * `display-ramp-only` — GIBS renders the layer through a discrete display
+ * `display-ramp-only`: GIBS renders the layer through a discrete display
  * legend rather than one of the authoritative physical colormaps this export
  * cites as its value mapping, so there is no published ramp to invert against
  * and no native unit to promise. The panel still shows the layer, because a
@@ -673,7 +673,7 @@ export type PlaceObservationWithheldReason = "display-ramp-only";
  * no snow, from a month the source never published, or from an app that never
  * carried the layer. Naming the product and the reason separates those, and
  * `appliesTo` settles the ambiguity that would otherwise send a reader
- * sampling elsewhere to find the missing rows — the withholding follows from
+ * sampling elsewhere to find the missing rows: the withholding follows from
  * how the product is rendered, so it holds at every place and no boundary will
  * produce one.
  *
@@ -740,7 +740,7 @@ export interface PlaceObservationExport {
     "That figure does not always describe the inversion a product's values came from: inversionAccuracy.scope reports measures-a-different-inversion where the values were read through GIBS's published colormap rather than the UI legend gradient, and no validation run measures that inversion, so the quoted figure is neither this product's error nor evidence of a larger or smaller one.",
     "Not every product measured what it reports: observationModality.modelDerived marks a value produced by a land-surface model or an atmospheric reanalysis rather than sensed, and such a value is an estimate for the sampled cell rather than a measurement of it; an unclassified product's basis is not asserted, which is not a finding that it was measured.",
     "This export does not cover every imagery product the place panel samples: withheldProducts names those it withholds and why, and a product listed there is absent from products at every place, so its absence is a limit of this file rather than evidence about conditions at this one.",
-    "Sampled imagery is the whole of this contract, so the place panel's record sections — Holocene volcanoes (Smithsonian GVP), recent earthquakes (USGS) and plate boundaries (Bird 2003) — are outside it and appear in neither products nor withheldProducts; their absence here is a limit of this file, never a finding that none were recorded near the place.",
+    "Sampled imagery is the whole of this contract, so the place panel's record sections: Holocene volcanoes (Smithsonian GVP), recent earthquakes (USGS) and plate boundaries (Bird 2003): are outside it and appear in neither products nor withheldProducts; their absence here is a limit of this file, never a finding that none were recorded near the place.",
   ];
 }
 
@@ -812,7 +812,7 @@ export const PLACE_OBSERVATION_NATIVE_UNITS = {
   soil: "kg/m²",
   airtemp: "K",
   // MOD11C3 stores land-surface temperature in kelvin. The panel card shows °C
-  // for legibility, but the export keeps the product's own unit — the card's
+  // for legibility, but the export keeps the product's own unit: the card's
   // Celsius is an exact −273.15 offset applied at render time, not a stored
   // value, and this record is the native-unit one.
   lst: "K",
@@ -854,7 +854,7 @@ export interface PlaceObservationExportSample {
  * A recorded value carries the same terminal-bin judgement the place card
  * renders it under. NASA's published SST ramp ends in two open caps, so a
  * boundary mean landing in the lowest or highest finite bin cannot be told
- * apart from one the ramp collapsed into a cap — the card states it as
+ * apart from one the ramp collapsed into a cap: the card states it as
  * `≤ 0.1 °C` or `≥ 31.9 °C` for exactly that reason. Writing the bare number
  * here would hand the downloaded record, the surface that outlives the panel,
  * a bound presented as a measurement, and the file's own limitations would then
@@ -921,7 +921,7 @@ export function sstPlaceObservationFromSample(
  *
  * The downloaded record was built from those same two values and said none of
  * it, so a dust-outbreak or biomass-burning column left the app as a plain
- * number. That is the surface which outlives the panel — and the file's own
+ * number. That is the surface which outlives the panel: and the file's own
  * limitations state that an absent bound records an *unassessed* observation,
  * not a resolved one, which was untrue here: it had been assessed, on these
  * exact values, for the card.
@@ -934,7 +934,7 @@ export function sstPlaceObservationFromSample(
  * `transportFailed` marks a month whose imagery never arrived, and it carries
  * the same weight here as it does for SST above. This builder states no reason
  * of its own for a null month, so {@link placeObservationProductFromSample}
- * derives one from the coverage share — and a month that failed on transport
+ * derives one from the coverage share: and a month that failed on transport
  * records a zero share exactly as an unpublished one does, so the derivation
  * returns `source-no-data` and the downloaded record asserts that MERRA-2
  * published no column AOD for the boundary. Only the leading month is guarded
@@ -954,8 +954,8 @@ export function aerosolPlaceObservationFromSample(
     dataMonth,
     value,
     validFraction,
-    // Only the open top bin censors this ramp — its low end is closed at 0 and
-    // column AOD cannot be negative — so the one direction a capped month can
+    // Only the open top bin censors this ramp: its low end is closed at 0 and
+    // column AOD cannot be negative: so the one direction a capped month can
     // be wrong in is upward. An interior value is returned unqualified.
     ...(isRampSaturated(value) ? { valueBound: "at-or-above" as const } : {}),
     // Stated explicitly only for a failed download, so a month absent for any
@@ -968,9 +968,9 @@ export function aerosolPlaceObservationFromSample(
 
 /**
  * Translate the ramp screen's bound direction into the export's contract
- * vocabulary. `"upper"` there means the ramp bounds the true SST from above —
+ * vocabulary. `"upper"` there means the ramp bounds the true SST from above :
  * the floor bin, where a censored colder pixel always decodes warmer than it
- * is — so the recorded value is one the truth sits at or below.
+ * is: so the recorded value is one the truth sits at or below.
  */
 function sstValueBound(
   boundDirection: "upper" | "lower"
@@ -982,7 +982,7 @@ function sstValueBound(
  * What a recorded coverage share says about why a month carries no value.
  *
  * A positive share is direct evidence the source published over part of the
- * boundary and this probe declined to average what it got — `weightedMeanValid`
+ * boundary and this probe declined to average what it got: `weightedMeanValid`
  * withholds a region mean below its admission threshold while
  * `weightedValidFraction` still reports the share it saw. Only a zero share is
  * evidence the source had nothing here. Reporting the first case as
@@ -1015,7 +1015,7 @@ const LIMITATIONS = [
   "That figure does not always describe the inversion a product's values came from: inversionAccuracy.scope reports measures-a-different-inversion where the values were read through GIBS's published colormap rather than the UI legend gradient, and no validation run measures that inversion, so the quoted figure is neither this product's error nor evidence of a larger or smaller one.",
   "Not every product measured what it reports: observationModality.modelDerived marks a value produced by a land-surface model or an atmospheric reanalysis rather than sensed, and such a value is an estimate for the sampled cell rather than a measurement of it; an unclassified product's basis is not asserted, which is not a finding that it was measured.",
   "This export does not cover every imagery product the place panel samples: withheldProducts names those it withholds and why, and a product listed there is absent from products at every place, so its absence is a limit of this file rather than evidence about conditions at this one.",
-  "Sampled imagery is the whole of this contract, so the place panel's record sections — Holocene volcanoes (Smithsonian GVP), recent earthquakes (USGS) and plate boundaries (Bird 2003) — are outside it and appear in neither products nor withheldProducts; their absence here is a limit of this file, never a finding that none were recorded near the place.",
+  "Sampled imagery is the whole of this contract, so the place panel's record sections: Holocene volcanoes (Smithsonian GVP), recent earthquakes (USGS) and plate boundaries (Bird 2003): are outside it and appear in neither products nor withheldProducts; their absence here is a limit of this file, never a finding that none were recorded near the place.",
 ] as const;
 
 /**
@@ -1025,8 +1025,8 @@ const LIMITATIONS = [
  * is where the decision is made: GIBS renders MOD10CM through the discrete
  * MODIS_NDSI_Snow_Cover legend rather than one of the authoritative physical
  * colormaps, so there is no `PLACE_COLORMAP_DOCS` entry to cite as the value
- * mapping and no native unit to promise. Withholding the layer is right —
- * publishing a percentage under an invented mapping would be worse — but that
+ * mapping and no native unit to promise. Withholding the layer is right :
+ * publishing a percentage under an invented mapping would be worse: but that
  * reasoning lived only in the source, so the file itself gave a consumer no
  * way to tell a withheld product from a place that simply has no snow.
  *
@@ -1146,12 +1146,12 @@ export function serializePlaceObservationExport(
  * share implies ({@link coverageUnavailableReason}). Without this, a builder
  * that supplies coverage but no reason produces a record the unexplained-null
  * rule rejects, and because that rule is enforced during serialization the
- * rejection discards the *entire* export — every other product with it — rather
+ * rejection discards the *entire* export: every other product with it: rather
  * than the one month that lacked a reason. The two sampling paths that record
  * coverage without a reason are `lst` and `aerosol`, whose boundary means are
  * withheld below the sampler's admission threshold often enough (cloud on
  * MOD11C3, thin boundaries on either) that the download went missing whenever
- * sampling *succeeded* with a thin month, while a sampling *failure* kept it —
+ * sampling *succeeded* with a thin month, while a sampling *failure* kept it :
  * the placeholder path in `environmentUnavailableSample` always states a reason.
  *
  * A null value with no recorded coverage is left alone: there is no evidence to
@@ -1213,7 +1213,7 @@ export function placeObservationProductFromSample(
       // why the value is absent; the reason is a reading of that share, not
       // extra knowledge. Deriving it here keeps a builder that supplies
       // coverage without a reason from failing the unexplained-null rule and
-      // discarding the whole export — see the note on this function.
+      // discarding the whole export: see the note on this function.
       ...(observation.value === null &&
       observation.unavailableReason === undefined &&
       observation.validFraction !== undefined
@@ -1603,7 +1603,7 @@ function exportProducts(
           validFraction: observation.validFraction ?? null,
           unavailableReason: observation.unavailableReason ?? null,
           coverageStatus: coverageStatus(observation.validFraction),
-          // null records that this observation was not assessed for a bound —
+          // null records that this observation was not assessed for a bound :
           // deliberately not a claim that its value was resolved.
           valueBound: observation.valueBound ?? null,
         }))
@@ -1621,7 +1621,7 @@ function exportValueMapping(
 /**
  * Emit the censoring tally in contract order, with the one derived bit stated
  * rather than left for a consumer to infer from the counts. `null` records
- * that no assessment was supplied — deliberately not a zeroed tally, which
+ * that no assessment was supplied: deliberately not a zeroed tally, which
  * would assert an uncensored footprint nobody measured.
  */
 function exportLegendCapCensoring(

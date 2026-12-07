@@ -247,7 +247,7 @@ export class PlaceInsights {
     card.root.hidden = false;
     card.root.dataset.tone = "loading";
     this.setYearsTag(card, years);
-    card.delta.textContent = "—";
+    card.delta.textContent = "none";
     card.span.textContent = "Sampling…";
     card.root.setAttribute("aria-label", `${card.metric.label}, sampling`);
   }
@@ -284,7 +284,7 @@ export class PlaceInsights {
     card.root.dataset.tone = "empty";
     if (years) this.setYearsTag(card, years);
     else card.years.textContent = "";
-    card.delta.textContent = "—";
+    card.delta.textContent = "none";
     card.span.textContent = reason;
     card.root.setAttribute(
       "aria-label",
@@ -305,7 +305,7 @@ export class PlaceInsights {
 
   setQuakes(tally: QuakeTally | "loading" | "error"): void {
     if (tally === "loading" || tally === "error") {
-      this.quakes.value.textContent = "—";
+      this.quakes.value.textContent = "none";
       this.quakes.sub.textContent = tally === "loading" ? "…" : "Unavailable";
       return;
     }
@@ -318,7 +318,7 @@ export class PlaceInsights {
 
   setVolcanoes(tally: VolcanoTally | "loading" | "error"): void {
     if (tally === "loading" || tally === "error") {
-      this.volcanoes.value.textContent = "—";
+      this.volcanoes.value.textContent = "none";
       this.volcanoes.sub.textContent =
         tally === "loading" ? "…" : "Unavailable";
       return;
@@ -338,7 +338,7 @@ export class PlaceInsights {
     state: { crosses: boolean; distanceKm: number | null } | "loading" | "error"
   ): void {
     if (state === "loading" || state === "error") {
-      this.plates.value.textContent = "—";
+      this.plates.value.textContent = "none";
       this.plates.sub.textContent = state === "loading" ? "…" : "Unavailable";
       return;
     }
@@ -348,7 +348,7 @@ export class PlaceInsights {
     } else {
       this.plates.value.textContent =
         state.distanceKm === null
-          ? "—"
+          ? "none"
           : `${Math.round(state.distanceKm).toLocaleString("en-US")} km`;
       this.plates.sub.textContent = "to nearest";
     }

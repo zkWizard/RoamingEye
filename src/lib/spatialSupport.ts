@@ -14,10 +14,10 @@ import type { DatasetRef } from "./timeline";
  * of ground at the same detail. But each product is published on its own native
  * grid: MOD13A3 NDVI is a 1 km grid, while the GLDAS land-surface fields are a
  * 0.25° grid (~28 km at the equator). A 1 km vegetation pixel and a ~28 km land
- * cell are *not co-registered* — the coarse cell averages over an area hundreds
+ * cell are *not co-registered*: the coarse cell averages over an area hundreds
  * of times larger. This module makes that grain difference explicit.
  *
- * It is deliberately distinct from — and composes with — the brief's other
+ * It is deliberately distinct from: and composes with: the brief's other
  * rigor descriptors:
  *   - coverage adequacy   → what usable SHARE of the sampled area returned data
  *   - temporal alignment  → whether the data MONTHS line up
@@ -27,16 +27,16 @@ import type { DatasetRef } from "./timeline";
  *
  * Provenance discipline: the native grid is read only from the dataset's cited
  * title (the same metadata already carried on every `DatasetRef`), never from
- * an invented side table. A citation that states no grid — e.g. the MERRA-2 2 m
- * air-temperature title — is reported as `unknown`, not back-filled with a
+ * an invented side table. A citation that states no grid: e.g. the MERRA-2 2 m
+ * air-temperature title: is reported as `unknown`, not back-filled with a
  * guessed resolution. Refusing to invent it, however, leaves the reported grid
  * range and contrast covering only the *stated* grids, and on the app's own
  * four-signal brief the single unstated grid belongs to the coarsest cited
- * product — so those figures are reported as lower bounds whenever a grid is
+ * product: so those figures are reported as lower bounds whenever a grid is
  * unstated (`contrastIsLowerBound`), never as the brief's own grain contrast.
  * The nominal metres for an angular grid use the meridional
  * degree length (~111.32 km) and are a coarse, latitude-dependent order-of-
- * magnitude figure for comparison only — never a ground-resolution or accuracy
+ * magnitude figure for comparison only: never a ground-resolution or accuracy
  * claim. It reports grid structure and nothing about the values themselves: no
  * condition, comparison, risk, causation, or forecast.
  */
@@ -51,8 +51,8 @@ const METRES_PER_DEGREE = 111_320;
  * the live case: "2 m air temperature", "2 m specific humidity", "10 m wind"
  * name the height the variable is reported at, ~50 km grid notwithstanding.
  * Reading such a token as a native grid would invent a metre-scale resolution
- * for a coarse reanalysis field — exactly the provenance invention this module
- * refuses — so a metre token in this context is left `unknown` instead.
+ * for a coarse reanalysis field: exactly the provenance invention this module
+ * refuses: so a metre token in this context is left `unknown` instead.
  */
 const METRE_HEIGHT_WORDS = new Set([
   "above",
@@ -72,7 +72,7 @@ const METRE_HEIGHT_WORDS = new Set([
 
 /**
  * True when the text right after a bare-metre token opens with a near-surface
- * height/variable head word — allowing one intervening adjective, so "specific
+ * height/variable head word: allowing one intervening adjective, so "specific
  * humidity" and "eastward wind" are still caught. Kept to a two-word window so
  * an unrelated later mention (e.g. a grid whose title also says "air") does not
  * suppress a genuine metre grid.
@@ -100,7 +100,7 @@ export interface SignalSpatialSupport {
   /**
    * Nominal representative linear cell size in metres for `statedGrid`; null
    * when the grid is unknown. Angular grids use the meridional degree length
-   * and vary with latitude — a coarse comparison figure, not a precision claim.
+   * and vary with latitude: a coarse comparison figure, not a precision claim.
    */
   nominalMetres: number | null;
   /** Product-aware identity; equal nominal sizes alone are not co-registration. */
@@ -139,17 +139,17 @@ export interface SpatialSupportSummary {
   /**
    * Nominal AREAL grain contrast: the square of `scaleRatio`, i.e. roughly how
    * many finest-grid cells tile one coarsest cell. This is the magnitude that
-   * governs the change-of-support caveat — a coarse cell averages over an area,
+   * governs the change-of-support caveat: a coarse cell averages over an area,
    * not a length, so a modest linear ratio (e.g. ~28×) is a far larger areal
    * one (~780×). Null when `scaleRatio` is null; 1 when every stated grid
    * matches. A nominal comparison figure, never a measured footprint or
-   * accuracy claim, and — like `scaleRatio` — a lower bound when
+   * accuracy claim, and: like `scaleRatio`: a lower bound when
    * `contrastIsLowerBound`.
    */
   areaScaleRatio: number | null;
   /**
    * True when a grid contrast is reported while at least one considered signal
-   * carries no stated grid — so the reported range and contrast describe the
+   * carries no stated grid: so the reported range and contrast describe the
    * *stated subset*, not the brief.
    *
    * The direction is not a guess: adding any further grid to a set can only
@@ -157,7 +157,7 @@ export interface SpatialSupportSummary {
    * unstated grid can only push `coarsestMetres` up or `finestMetres` down,
    * and `scaleRatio` / `areaScaleRatio` can only grow. Reporting them flat
    * would understate the change-of-support caveat exactly when the brief is
-   * least able to justify it — and the omission is not random: the brief's
+   * least able to justify it: and the omission is not random: the brief's
    * coarsest cited product (MERRA-2 near-surface diagnostics, whose title
    * states no grid) is the one that goes unmeasured. Same bounding discipline
    * as `coObservedCoverage`: bound the unknown, never invent it.
@@ -165,7 +165,7 @@ export interface SpatialSupportSummary {
   contrastIsLowerBound: boolean;
   /**
    * True only when 2+ considered signals all carry the same stated grid and
-   * none is unknown — the only case where a shared native support can be
+   * none is unknown: the only case where a shared native support can be
    * asserted.
    */
   commonGrid: boolean;
@@ -188,7 +188,7 @@ const SPATIAL_SUPPORT_LIMITS = [
   "Native support is a product's grid-cell size, not the accuracy of its values.",
   "The grid is read only from the cited title; an unstated grid is left unknown.",
   "Nominal metres for angular grids use the degree length and vary with latitude.",
-  "Area contrast is the square of the linear grid ratio — a nominal comparison figure, not a measured footprint.",
+  "Area contrast is the square of the linear grid ratio: a nominal comparison figure, not a measured footprint.",
   "When any considered signal's grid is unstated, the reported range and contrast cover only the stated grids and are lower bounds on the brief's own.",
 ];
 
@@ -230,7 +230,7 @@ export function parseNativeGrid(
  * whether they share one. Signals on different grids are not co-registered:
  * a value from a coarse cell averages over a far larger area than a fine one,
  * so the two must not be read as the same patch of ground at the same detail.
- * This reports grid structure only — never a condition, comparison, or forecast.
+ * This reports grid structure only: never a condition, comparison, or forecast.
  */
 export function summarizeSpatialSupport(
   signals: readonly EnvironmentSignalBrief[],
@@ -373,7 +373,7 @@ function summaryStatement(summary: {
     summary.scaleRatio!
   )} the finest in linear scale, so it averages over ${areal}${formatRatio(
     summary.areaScaleRatio!
-  )} the area — they are not co-registered at a common resolution and should not be read as the same patch of ground at the same detail.${unknownClause}`;
+  )} the area: they are not co-registered at a common resolution and should not be read as the same patch of ground at the same detail.${unknownClause}`;
 }
 
 /** Compact cell-size label: kilometres above 1 km, else metres. */

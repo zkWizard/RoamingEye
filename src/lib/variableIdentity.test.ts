@@ -114,7 +114,7 @@ describe("statesQualifier", () => {
     expect(statesQualifier("soil water in the top 0–100 cm", depth)).toBe(
       false
     );
-    expect(statesQualifier("Aerosol optical thickness — dust", band)).toBe(
+    expect(statesQualifier("Aerosol optical thickness: dust", band)).toBe(
       false
     );
   });
@@ -128,7 +128,7 @@ describe("identityStatement", () => {
         GIBS_VARIABLE_TITLES.GLDAS_Underground_Soil_Moisture_Monthly
       )
     ).toBe(
-      "Soil Moisture (0–10 cm below the surface, monthly) — GIBS GLDAS_Underground_Soil_Moisture_Monthly"
+      "Soil Moisture (0–10 cm below the surface, monthly): GIBS GLDAS_Underground_Soil_Moisture_Monthly"
     );
   });
 
@@ -139,7 +139,7 @@ describe("identityStatement", () => {
         GIBS_VARIABLE_TITLES.GLDAS_Surface_Total_Precipitation_Rate_Monthly
       )
     ).toBe(
-      "Total Precipitation Rate (monthly) — GIBS GLDAS_Surface_Total_Precipitation_Rate_Monthly"
+      "Total Precipitation Rate (monthly): GIBS GLDAS_Surface_Total_Precipitation_Rate_Monthly"
     );
   });
 
@@ -149,7 +149,7 @@ describe("identityStatement", () => {
         "ASTER_GDEM_Color_Shaded_Relief",
         GIBS_VARIABLE_TITLES.ASTER_GDEM_Color_Shaded_Relief
       )
-    ).toBe("Digital Elevation Model — GIBS ASTER_GDEM_Color_Shaded_Relief");
+    ).toBe("Digital Elevation Model: GIBS ASTER_GDEM_Color_Shaded_Relief");
   });
 
   it("trims the trailing punctuation GIBS's own titles are inconsistent about", () => {
@@ -164,7 +164,7 @@ describe("catalog identity coverage", () => {
     const missing = renderedLayerIdentities().filter((i) => !i.gibsTitle);
     expect(
       missing.map((i) => `${i.id} (${i.wmsLayer})`),
-      "a rendered layer with no pinned GIBS title — add it from the live " +
+      "a rendered layer with no pinned GIBS title: add it from the live " +
         "capabilities, or the app is showing a variable nothing has identified"
     ).toEqual([]);
     expect(renderedLayerIdentities()).toHaveLength(LAYER_ORDER.length + 1);
@@ -177,7 +177,7 @@ describe("catalog identity coverage", () => {
     ]);
     expect(
       Object.keys(GIBS_VARIABLE_TITLES).filter((id) => !rendered.has(id)),
-      "a pinned title with no layer behind it — stale after a catalog change"
+      "a pinned title with no layer behind it: stale after a catalog change"
     ).toEqual([]);
   });
 });
@@ -207,7 +207,7 @@ describe("UNSTATED_IDENTITY_GAPS", () => {
     const unexpected = found.filter((f) => !(f.id in UNSTATED_IDENTITY_GAPS));
     expect(
       unexpected,
-      "a layer's user-facing copy dropped a qualifier its GIBS title states — " +
+      "a layer's user-facing copy dropped a qualifier its GIBS title states: " +
         "either state it, or add it to UNSTATED_IDENTITY_GAPS with a reason"
     ).toEqual([]);
   });

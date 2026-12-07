@@ -26,7 +26,7 @@ import {
  *
  * so December 2023, January 2024 and May 2024 sit inside the advertised record
  * but were never distributed. Without this module those three months are
- * summarized as `"published"` with `no-data` coverage — the app asserts, in a
+ * summarized as `"published"` with `no-data` coverage: the app asserts, in a
  * cited provenance object, that MERRA-2 published a month it did not, and
  * blames the resulting blank on a failed retrieval. The distinction matters:
  * "the source has no observation here" is a statement about the atmosphere;
@@ -38,7 +38,7 @@ import {
  *  - The pins are measured from the live capabilities document, not inferred
  *    from failed tile fetches. A 404 alone cannot distinguish a month that was
  *    never published from one that is temporarily unreachable.
- *  - The pins can rot two ways — NASA backfills a month (the pin would then
+ *  - The pins can rot two ways: NASA backfills a month (the pin would then
  *    hide real data), or a product drops another one (a new gap would be
  *    described as observed-but-empty). Both are caught by
  *    contract/climate-record-gaps.contract.test.ts, which re-derives the gap
@@ -52,7 +52,7 @@ import {
  * Measured 2026-08-11 from GIBS WMTS GetCapabilities (EPSG:4326 / best).
  * `GLDAS_Surface_Total_Precipitation_Rate_Monthly` and
  * `GLDAS_Underground_Soil_Moisture_Monthly` each advertise a single contiguous
- * range, so their gap sets are empty *as measured* — not merely unchecked.
+ * range, so their gap sets are empty *as measured*: not merely unchecked.
  */
 export const CLIMATE_RECORD_GAPS: Record<
   ClimateMetricId,
@@ -115,7 +115,7 @@ export function isUndistributedClimateMonth(
  * Only a summary `climate.ts` already called `"published"` can be refined: a
  * month before the record or beyond the caller's availability checkpoint is
  * already described correctly, and re-labelling it would overstate what the
- * gap measurement covers. The returned object never carries a value — it
+ * gap measurement covers. The returned object never carries a value: it
  * describes availability, and leaves the observation itself to the summary.
  */
 export function climateRecordGap(
@@ -160,7 +160,7 @@ export function climateRecordGap(
 }
 
 /**
- * The nearest declared-distributed months on either side of a gap month — the
+ * The nearest declared-distributed months on either side of a gap month: the
  * neighbours a caller can offer instead. Derived from the gap set alone, so a
  * run of consecutive gap months reports the months bracketing the whole run.
  */
@@ -207,7 +207,7 @@ export function formatClimateRecordGap(result: ClimateRecordGap): string {
     .map(formatYm)
     .join(" and ");
   const nearby = neighbours ? `; nearest distributed months ${neighbours}` : "";
-  return `${month} was never distributed for ${result.sourceLayer} — a gap in the published record, not a missing observation${nearby}; source ${source}`;
+  return `${month} was never distributed for ${result.sourceLayer}: a gap in the published record, not a missing observation${nearby}; source ${source}`;
 }
 
 /**

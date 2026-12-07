@@ -9,7 +9,7 @@ import {
 
 /**
  * Summarize the *rainfall aggressiveness* of one annual cycle of monthly
- * precipitation accumulations as a single scalar — the Modified Fournier Index
+ * precipitation accumulations as a single scalar: the Modified Fournier Index
  * (MFI) of Arnoldus (1977, 1980), which generalizes the original single-month
  * Fournier (1960) index to use every month:
  *
@@ -21,8 +21,8 @@ import {
  * precipitationConcentrationIndex.ts reports the PCI, a *scale-free* shape of the
  * monthly distribution (in `[100 / 12, 100]`, blind to how much water fell), and
  * precipitationAccumulation.ts reports each month's *magnitude* (blind to how it
- * is distributed). MFI combines the two — it grows both when more water falls and
- * when that water piles into fewer months — because a wet, concentrated year and
+ * is distributed). MFI combines the two: it grows both when more water falls and
+ * when that water piles into fewer months: because a wet, concentrated year and
  * a dry, concentrated year share a PCI but are very different rainfall regimes.
  * That coupling is exactly why MFI is widely used as a rainfall-aggressiveness
  * (erosivity) proxy.
@@ -40,8 +40,8 @@ import {
  *  - It is computed over an unbroken, single-source run of exactly twelve usable
  *    months (one complete annual cycle, so every calendar month is represented
  *    once) and requires a positive annual total. A gap, overlap, mixed source,
- *    wrong length, or bone-dry (zero-total) year yields `null` — the index is
- *    P-normalized and undefined at `P = 0` — never a guessed or partial value.
+ *    wrong length, or bone-dry (zero-total) year yields `null`: the index is
+ *    P-normalized and undefined at `P = 0`: never a guessed or partial value.
  *  - It adds no anomaly, climatology, normal, drought signal, water balance,
  *    causation, or forecast: it is a plain descriptive statistic of one year of
  *    observed monthly water, carrying the shared cited provenance.
@@ -56,16 +56,16 @@ export const PRECIP_FOURNIER_MONTHS = 12;
 export const PRECIP_FOURNIER_INDEX_LIMITATIONS =
   "The Modified Fournier Index (MFI, Arnoldus 1980) is Σ(monthly total)² / " +
   "(annual total) over an unbroken, single-source run of exactly twelve usable " +
-  "GLDAS precipitation accumulations — one complete annual cycle. In mm, it " +
+  "GLDAS precipitation accumulations: one complete annual cycle. In mm, it " +
   "describes rainfall aggressiveness: it grows both with the amount of water and " +
   "with how much that water concentrates into fewer months (a wet concentrated " +
   "year and a dry concentrated year share a PCI but differ in MFI). It requires " +
-  "a positive annual total — a gap, overlap, mixed source, wrong length, or dry " +
+  "a positive annual total: a gap, overlap, mixed source, wrong length, or dry " +
   "(zero-total) year yields no index rather than a guess. The Arnoldus class " +
   "labels are qualitative reading aids, not standardized erosion-hazard " +
   "thresholds, and carry no runoff, soil-loss, or R-factor meaning. It inherits " +
   "the land-model product's resolution and biases and is a plain descriptive " +
-  "statistic of observations — not a rain-gauge total, climatological normal, " +
+  "statistic of observations: not a rain-gauge total, climatological normal, " +
   "anomaly, drought index, erosivity value, or forecast.";
 
 /**
@@ -118,7 +118,7 @@ export interface PrecipitationFournierIndex {
   /** Annual total the index is normalized by, in mm water-equivalent. */
   totalMm: number;
   /**
-   * The MFI a perfectly even year would take, `P / 12` — the honest reference
+   * The MFI a perfectly even year would take, `P / 12`: the honest reference
    * point for reading `mfiMm` against this year's own water volume.
    */
   evenYearValueMm: number;
@@ -126,7 +126,7 @@ export interface PrecipitationFournierIndex {
   startMonth: YearMonth;
   /** Last (newest) month of the annual cycle. */
   endMonth: YearMonth;
-  /** Always {@link PRECIP_FOURNIER_MONTHS} — a complete annual cycle. */
+  /** Always {@link PRECIP_FOURNIER_MONTHS}: a complete annual cycle. */
   monthCount: number;
   /**
    * Arnoldus (1980) descriptive aggressiveness class. A qualitative reading aid
@@ -144,7 +144,7 @@ export interface PrecipitationFournierIndex {
  * precipitation accumulations.
  *
  * Inputs may be supplied in any order; they are ordered internally. Returns
- * `null` — never a fabricated or partial index — unless the months form a
+ * `null`: never a fabricated or partial index: unless the months form a
  * strictly consecutive run of exactly twelve months (no gap, no
  * duplicate/overlapping month) from a single cited dataset *and* the annual
  * total is positive. A zero-total (bone-dry) year is a real observation, but MFI

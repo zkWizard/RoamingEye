@@ -16,9 +16,9 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * Empirical percentile-of-record for a supplied monthly column AOD observation.
  *
  * The atmosphere layer renders MERRA-2 total aerosol optical thickness at
- * 550 nm — a dimensionless, column-integrated extinction measure. The plainest
- * question a reader asks of one value — *is this month hazy or clear for here?*
- * — cannot be read off the raw AOD, because column loading carries a strong
+ * 550 nm: a dimensionless, column-integrated extinction measure. The plainest
+ * question a reader asks of one value: *is this month hazy or clear for here?*
+ *: cannot be read off the raw AOD, because column loading carries a strong
  * seasonal cycle (dust seasons, biomass-burning seasons, synoptic haze) and
  * varies from place to place, so a number is only meaningful against other
  * numbers for the SAME place and SAME calendar month. This helper ranks the
@@ -27,8 +27,8 @@ import type { DatasetRef, YearMonth } from "./timeline";
  *
  * It is a NON-PARAMETRIC companion to the standardized anomaly carried by
  * aerosolSeasonalBaseline.ts: a rank is robust to a short or skewed record and
- * makes no distributional assumption, and — unlike a standardized anomaly, which
- * is undefined when the baseline spread is zero — a rank is defined whenever the
+ * makes no distributional assumption, and: unlike a standardized anomaly, which
+ * is undefined when the baseline spread is zero: a rank is defined whenever the
  * audited baseline is itself available. All sample gathering, deduplication,
  * coverage filtering, target-year exclusion, and the minimum-sample floor are
  * delegated to `compareAerosolToSeasonalBaseline` (which never borrows adjacent
@@ -47,7 +47,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
 
 export const AEROSOL_SEASONAL_PERCENTILE_LIMITATIONS = [
   "AOD at 550 nm is a whole-column optical thickness, not a surface concentration or a regulatory air-quality or health index; MERRA-2 is a reanalysis, so a value is a modelled monthly mean, not a direct pixel measurement.",
-  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place — not a climatological normal, an operational aerosol percentile, or a probability of future conditions.",
+  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place: not a climatological normal, an operational aerosol percentile, or a probability of future conditions.",
   "Ranking is restricted to the same calendar month and the same place because the aerosol seasonal cycle is large; a cross-month or cross-place rank would be misleading and this helper never borrows adjacent months or fills missing years.",
   "The non-exceedance percentile uses the mid-rank convention F = (clearer + tied/2) / n; the raw clearer/tied/hazier counts are reported so any other plotting-position convention can be recomputed.",
   "Empirical percentiles from a limited record are uncertain and cannot fall outside the sampled range; this description never classifies a haze or dust episode, diagnoses hazard, attributes cause, or infers any future value.",

@@ -11,15 +11,15 @@ import { MONTH_NAMES, type DatasetRef, type YearMonth } from "./timeline";
 
 /**
  * Annual-harmonic (first Fourier mode) description of the 2 m air-temperature
- * calendar-month climatology — the *phase* companion to
+ * calendar-month climatology: the *phase* companion to
  * {@link describeAirTemperatureAnnualCycle}.
  *
  * The mean annual cycle reports the warmest and coldest climatological months as
  * a discrete argmax over the twelve monthly means and a peak-to-trough
  * amplitude. That argmax jumps between whole months and, by construction, is an
  * observed-record cycle rather than a fitted curve. A reader often wants the
- * *timing* of the thermal peak at finer-than-one-month resolution — the seasonal
- * phase lag of near-surface temperature behind the insolation cycle — plus a
+ * *timing* of the thermal peak at finer-than-one-month resolution: the seasonal
+ * phase lag of near-surface temperature behind the insolation cycle: plus a
  * single number for how sinusoidal the annual march actually is. Both come from
  * the first annual harmonic: fit the climatology to
  *
@@ -31,7 +31,7 @@ import { MONTH_NAMES, type DatasetRef, type YearMonth } from "./timeline";
  * to-trough swing, and the fraction of across-month variance the harmonic
  * explains says how well one annual sinusoid describes the cycle (near 1: a
  * clean single-peaked annual march; well below 1: a skewed or multi-peaked cycle
- * — a monsoon-modulated or high-latitude clipped summer — that one harmonic
+ *: a monsoon-modulated or high-latitude clipped summer: that one harmonic
  * misrepresents).
  *
  * All per-calendar-month averaging across years, coverage filtering, year-month
@@ -45,7 +45,7 @@ import { MONTH_NAMES, type DatasetRef, type YearMonth } from "./timeline";
  *  - This is a least-squares fit of the *single* annual harmonic to an observed-
  *    record climatology. It is NOT an official climate normal, not a multi-
  *    harmonic decomposition, not an anomaly, not a trend, and not a forecast.
- *    Higher harmonics (a skewed or double-peaked cycle) are discarded — that is
+ *    Higher harmonics (a skewed or double-peaked cycle) are discarded: that is
  *    exactly what `varianceExplained` measures.
  *  - The phase is the timing of the fitted annual maximum at continuous-month
  *    resolution. It is a property of the *fit*, not a measured day-of-year the
@@ -121,7 +121,7 @@ export interface AirTemperatureSeasonalHarmonicSummary {
    */
   meanLevelKelvin: number | null;
   /**
-   * Harmonic amplitude A ≥ 0 — half the fitted annual peak-to-trough swing — in
+   * Harmonic amplitude A ≥ 0: half the fitted annual peak-to-trough swing: in
    * kelvin (equivalently °C for a difference). `null` when no fit was made. This
    * is the amplitude of the *single* annual sinusoid, not the observed warmest-
    * minus-coldest monthly range.
@@ -167,7 +167,7 @@ export interface AirTemperatureSeasonalHarmonicSummary {
 
 export const AIR_TEMPERATURE_SEASONAL_HARMONIC_LIMITATIONS = [
   "The fit is an ordinary-least-squares single annual harmonic of the observed-record calendar-month 2 m air-temperature climatology; it is not an official climate normal, a multi-harmonic decomposition, an anomaly, a trend, or a forecast.",
-  "The phase is the timing of the fitted annual maximum at continuous-month resolution — a property of the fitted sinusoid, not a measured day-of-year; a near-zero amplitude leaves it undefined and it is withheld.",
+  "The phase is the timing of the fitted annual maximum at continuous-month resolution: a property of the fitted sinusoid, not a measured day-of-year; a near-zero amplitude leaves it undefined and it is withheld.",
   "Amplitude is half the fitted annual peak-to-trough swing in kelvin (the same figure in °C for a difference); it is the amplitude of the single annual sinusoid, distinct from the observed warmest-minus-coldest monthly range.",
   "varianceExplained is the fraction of across-month climatological variance captured by the one annual harmonic; a value well below 1 means a skewed or multi-peaked cycle (e.g. a monsoon-modulated or high-latitude clipped summer) the single harmonic does not represent.",
   "The climatology rests on the supplied years only, not a 30-year normal; a short record shifts the fit with the years it happens to contain, and values are approximate regional means inheriting the MERRA-2 reanalysis resolution and biases.",

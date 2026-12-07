@@ -108,7 +108,7 @@ export interface EnvironmentSignalBrief {
  * and publication lags, so an "available" vegetation month can differ from an
  * "available" air-temperature month. This summary makes that spread explicit
  * so usable observations are never silently read as a synchronized snapshot.
- * It is a provenance descriptor over data months — never a condition,
+ * It is a provenance descriptor over data months: never a condition,
  * comparison, trend, or change claim about the values themselves.
  */
 export interface EnvironmentTemporalAlignment {
@@ -158,8 +158,8 @@ export interface EnvironmentSignalCurrency {
    * Whole months the data month sits behind its availability checkpoint. 0
    * means the newest publishable month; a positive value is the compositing/
    * publication lag. Floored at 0: a data month at or ahead of the checkpoint
-   * is fully current, and — since vegetation carries no upstream publication
-   * gate — the floor keeps a stray future composite from reading as negative.
+   * is fully current, and: since vegetation carries no upstream publication
+   * gate: the floor keeps a stray future composite from reading as negative.
    */
   lagMonths: number;
 }
@@ -169,7 +169,7 @@ export interface EnvironmentSignalCurrency {
  * are relative to the availability frontier they were checked against. This is
  * distinct from `EnvironmentTemporalAlignment`, which measures the spread of
  * the signals against each other; currency measures their distance behind
- * "now". Only signals carrying an observed value contribute — no-data,
+ * "now". Only signals carrying an observed value contribute: no-data,
  * invalid, and unpublished signals have no lag to report. It is a data-recency
  * descriptor over publication lag, never a condition, comparison, trend, or
  * change claim about the values themselves.
@@ -257,14 +257,14 @@ const CLIMATE_SIGNAL_META: Record<
   Exclude<EnvironmentSignalId, "vegetation">,
   SignalMeta & { metricId: ClimateMetricId }
 > = {
-  // The signal id stays "rainfall" — it is a structural key shared with the
-  // place panel and a dozen descriptor modules — but the *rendered label* must
+  // The signal id stays "rainfall": it is a structural key shared with the
+  // place panel and a dozen descriptor modules: but the *rendered label* must
   // name the quantity GIBS actually serves. The layer behind this signal is
   // GLDAS_Surface_Total_Precipitation_Rate_Monthly, whose authoritative
   // ows:Title is "Total Precipitation Rate (Monthly, Surface, Noah LSM,
   // GLDAS)": the model's total precipitation flux, which includes snowfall.
   // Calling it "rainfall" asserted a liquid-only quantity the product does not
-  // render, and it did so exactly where the difference matters — cold seasons
+  // render, and it did so exactly where the difference matters: cold seasons
   // and cold regions. `briefPrecipitationPhase.ts` carries the consequence:
   // the brief cannot resolve which phase the total fell as.
   rainfall: {
@@ -466,7 +466,7 @@ function formatPercent(fraction: number): string {
 /**
  * Report the temporal spread of the usable (`available`) observations so a
  * multi-month set is never read as one synchronized moment. Only signals that
- * carry an observed value are compared — no-data, invalid, and unpublished
+ * carry an observed value are compared: no-data, invalid, and unpublished
  * signals contribute no month to align. This is a data-currency descriptor,
  * not a claim that the values themselves rose, fell, or agree.
  */
@@ -671,7 +671,7 @@ export interface SourceAttribution {
   signalLabels: string[];
   /**
    * True when at least one backed signal carried a usable observation. A
-   * source can still be credited with this false — the brief consulted it and
+   * source can still be credited with this false: the brief consulted it and
    * honestly reported its no-data / invalid / unpublished state.
    */
   contributedValue: boolean;
@@ -698,8 +698,8 @@ export interface BriefAttribution {
  * both GLDAS (one DOI and version), so a naive per-signal credit would list
  * that product version twice and over-count it; this deduplicates by DOI plus
  * version and records every signal each source backed. It credits every
- * consulted source — including ones that
- * only returned a no-data or unpublished state — so the credit never implies a
+ * consulted source: including ones that
+ * only returned a no-data or unpublished state: so the credit never implies a
  * usable value where there was none (see `contributedValue`). This is a
  * provenance descriptor, not a value, comparison, or condition claim.
  *
@@ -776,7 +776,7 @@ function attributionLine(sources: readonly SourceAttribution[]): string {
   const credits = sources
     .map((entry) => {
       const link = entry.doiUrl ? ` (${entry.doiUrl})` : "";
-      return `${sourceLabel(entry.source)} — ${entry.signalLabels.join(
+      return `${sourceLabel(entry.source)}: ${entry.signalLabels.join(
         ", "
       )}${link}`;
     })

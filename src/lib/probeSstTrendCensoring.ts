@@ -8,7 +8,7 @@ import type { TrendSummary } from "./trend";
  * `probeSstExtremeCensoring` established that a sea-surface-temperature month
  * decoded into a terminal bin is a one-sided bound, and marks the affected
  * `min`, `mean` and `max` on the status line accordingly. That enumeration
- * stops at the three extremes — but the status line reports a fourth statistic
+ * stops at the three extremes: but the status line reports a fourth statistic
  * from the very same array of values: a seasonal Mann-Kendall test with a Sen's
  * slope (see trend.ts). Naming exactly which statistics are bounds and leaving
  * the slope and its p-value beside them unqualified reads as a claim that the
@@ -21,7 +21,7 @@ import type { TrendSummary } from "./trend";
  * within-season pairwise slopes, and a capped month sits in some pairs as the
  * earlier member and in others as the later one: correcting it downward raises
  * the first group's slopes and lowers the second's. Which way the median
- * finally moves depends on where in the record the capped months fall — a fact
+ * finally moves depends on where in the record the capped months fall: a fact
  * about the true values, which the imagery has already destroyed. Substituting
  * a censoring threshold and fitting through it is the classic way to bias a
  * trend in an unsignable direction (Helsel, *Statistics for Censored
@@ -43,13 +43,13 @@ export interface ProbeSstTrendCensoring {
   /**
    * True only when an SST record whose sampled months reached a cap also
    * carries a trend worth qualifying. False for every other layer, for a record
-   * that stayed inside the finite ramp, and for one too short to test — an
+   * that stayed inside the finite ramp, and for one too short to test: an
    * "insufficient record" verdict makes no numeric claim to qualify.
    */
   applicable: boolean;
   /** Sampled months decoded into either terminal bin. */
   censoredMonthCount: number;
-  /** Months carrying a usable value — the denominator for the count above. */
+  /** Months carrying a usable value: the denominator for the count above. */
   observedMonthCount: number;
   /**
    * Always false, and not a placeholder for future work: the direction a
@@ -64,7 +64,7 @@ export interface ProbeSstTrendCensoring {
 export const PROBE_SST_TREND_CENSORING_LIMITATIONS = [
   "The reported trend is fitted over the same series whose capped months are one-sided bounds, so its slope and p-value are not two-sided estimates.",
   "No bias direction is claimed: a substituted cap raises the pairwise slopes in which that month is the earlier member and lowers those in which it is the later one.",
-  "Nothing here estimates the value behind a cap, re-fits the trend, or corrects it — the information is gone from the imagery.",
+  "Nothing here estimates the value behind a cap, re-fits the trend, or corrects it: the information is gone from the imagery.",
   "No sea-ice, marine-biology, ecosystem, hazard, causal or forecast claim follows from a censored trend.",
 ] as const;
 
@@ -72,7 +72,7 @@ export const PROBE_SST_TREND_CENSORING_LIMITATIONS = [
  * Judge a reported trend against the censoring already found in its own series.
  *
  * Takes the extreme-censoring summary rather than the values so the two
- * statements are guaranteed to describe the same months — re-scanning the
+ * statements are guaranteed to describe the same months: re-scanning the
  * series here could disagree with the inequalities already on screen.
  */
 export function probeSstTrendCensoring(

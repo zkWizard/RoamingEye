@@ -93,7 +93,7 @@ test("a PNG the browser could not encode says so", async ({ page }) => {
   expect(downloaded).toBe(false);
 });
 
-test("a PNG that saves stays silent — the download reports itself", async ({
+test("a PNG that saves stays silent: the download reports itself", async ({
   page,
 }) => {
   await stubEncode(page, true);

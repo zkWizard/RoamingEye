@@ -14,7 +14,7 @@ import { formatYm, ymToIndex } from "./timeline";
  * the SST card is the one metric reported as a bare single month. This helper
  * closes that gap using the readings the place panel actually produces
  * (`marineBoundarySstReading`), whose coverage context is an honest
- * "unknown" footprint — the sampler cannot tell water from land from cloud.
+ * "unknown" footprint: the sampler cannot tell water from land from cloud.
  *
  * It is a plain subtraction (later minus earlier) in the source unit (°C). It
  * adds no anomaly, climatology, warming/cooling rate, cause, ecosystem signal,
@@ -104,7 +104,7 @@ export interface MarineBoundarySstChange {
    */
   changeValue: number | null;
   /**
-   * Null when a censored endpoint leaves the direction unestablished — which is
+   * Null when a censored endpoint leaves the direction unestablished: which is
    * not the same as `little-change`, and must never be rendered as one.
    */
   trend: MarineBoundarySstTrend | null;
@@ -215,8 +215,8 @@ export function describeMarineBoundarySstChange(
   }
 
   // Two endpoints censored in opposing directions leave the true change
-  // unbounded both ways. Reporting the arithmetic difference — which for a
-  // doubly saturated pair is typically 0.0 °C — would state "little change"
+  // unbounded both ways. Reporting the arithmetic difference: which for a
+  // doubly saturated pair is typically 0.0 °C: would state "little change"
   // about water whose change is entirely unknown.
   if (censoring.bound === "indeterminate") {
     return {
@@ -241,8 +241,8 @@ export function describeMarineBoundarySstChange(
  * permits. With no censoring the difference is a point value and every bin is
  * available. With a one-sided bound only the direction the bound already proves
  * may be claimed: if the true change is at least +0.9 °C it is certainly warmer,
- * but a bound of −0.2 °C proves nothing, and `little-change` — which asserts
- * BOTH sides — can never be claimed from a one-sided bound.
+ * but a bound of −0.2 °C proves nothing, and `little-change`: which asserts
+ * BOTH sides: can never be claimed from a one-sided bound.
  */
 function trendFor(
   change: number,
@@ -269,8 +269,8 @@ function trendFor(
  * Every stated change carries the averaged-footprint qualification, because both
  * endpoints are area-weighted boundary means and `describeSstDifferenceCensoring`
  * screens the pair by reading those means. A mean of capped and resolved pixels
- * lands inside the finite ramp, so the whole apparatus the reader can see here —
- * the `≥`/`≤` prefix, the suppressed direction — fires only when a mean itself
+ * lands inside the finite ramp, so the whole apparatus the reader can see here :
+ * the `≥`/`≤` prefix, the suppressed direction: fires only when a mean itself
  * reached a terminal bin, which averaging is what prevents. The withheld branches
  * take no clause: they state no change, so there is nothing to qualify.
  */
@@ -281,7 +281,7 @@ export function formatMarineBoundarySstChange(
   const laterLabel = formatYm(change.laterMonth);
 
   if (change.status !== "available" || change.changeValue === null) {
-    return `no month-over-month SST change stated for ${laterLabel} vs ${earlierLabel} — ${withholdingReason(change)}`;
+    return `no month-over-month SST change stated for ${laterLabel} vs ${earlierLabel}: ${withholdingReason(change)}`;
   }
 
   const magnitude = `${change.censoring.boundPrefix}${formatSigned(change.changeValue)} °C`;
@@ -312,7 +312,7 @@ function averagedCensoringSuffix(change: MarineBoundarySstChange): string {
   const note = marineBoundaryMeanSstDifferenceCensoringNote(
     change.censoring.bound
   );
-  return note === null ? "" : ` — ${note}`;
+  return note === null ? "" : `: ${note}`;
 }
 
 /**
@@ -320,7 +320,7 @@ function averagedCensoringSuffix(change: MarineBoundarySstChange): string {
  * `reason` slug to the reader.
  *
  * The place card already carries a year-over-year difference for the same
- * boundary, and that sibling spells its withholdings out — "both months land in
+ * boundary, and that sibling spells its withholdings out: "both months land in
  * the published colormap's open end caps", or the two sampled shares and the gap
  * between them. This line reached the same card with the same conditions and
  * printed "(both-endpoints-censored)" or "(coverage-disparity)". Two readouts of

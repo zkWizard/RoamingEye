@@ -14,20 +14,20 @@ import type { DatasetRef } from "./timeline";
  * more fundamental way than which instrument or DOI they carry: they differ in
  * how the value came to exist. In this app:
  *
- *  - NDVI (MOD13A3) is a satellite-derived spectral index — a normalized
+ *  - NDVI (MOD13A3) is a satellite-derived spectral index: a normalized
  *    difference of remotely-sensed reflectances, not a physical measurement in
  *    SI units.
  *  - Rainfall and soil moisture (GLDAS_NOAH025_M) are fields produced by the
  *    GLDAS Noah land-surface *model*, constrained by observations but not a
  *    direct measurement of rain or soil water.
- *  - Air temperature (M2TMNXSLV) is an atmospheric *reanalysis* field — a model
+ *  - Air temperature (M2TMNXSLV) is an atmospheric *reanalysis* field: a model
  *    state assimilating many observations, not a thermometer reading.
  *
  * The table is also read one product at a time by the place export, which
  * carries products the brief never composes. One of them needs a class the four
  * brief signals do not:
  *
- *  - Sea surface temperature (MODIS Aqua L3 SST Thermal IR) is a *retrieval* —
+ *  - Sea surface temperature (MODIS Aqua L3 SST Thermal IR) is a *retrieval* :
  *    a geophysical variable in physical units inverted from calibrated
  *    thermal-infrared radiances by a published split-window algorithm. It is
  *    remotely sensed like NDVI, but unlike a spectral index it reports a
@@ -41,7 +41,7 @@ import type { DatasetRef } from "./timeline";
  * signal by its observation modality so agreement between two model-derived
  * fields is never read as independent measurement confirmation. It reports
  * provenance structure only; it never combines the values, weights them, or
- * infers any condition, risk, causation, or forecast — the shared method limits
+ * infers any condition, risk, causation, or forecast: the shared method limits
  * of the brief still hold. Modality is a companion to source independence
  * (which product?) and coverage adequacy (how much of the area?): a distinct
  * axis describing HOW each value was produced.
@@ -102,7 +102,7 @@ const MODALITY_INFO: Record<ObservationModality, ModalityInfo> = {
  * short name uniquely name a published product; its modality is a fixed
  * property of that product, so this table is the single place the modality of
  * each brief product is asserted. A product not listed here resolves to
- * `unclassified` — its production basis is never inferred from a value.
+ * `unclassified`: its production basis is never inferred from a value.
  */
 const PRODUCT_MODALITY: Record<string, ObservationModality> = {
   // MODIS/Terra Vegetation Indices Monthly (NDVI/EVI).
@@ -186,7 +186,7 @@ export function classifyModality(source: DatasetRef): ObservationModality {
  * export needs exactly this and nothing else from the module: it classifies one
  * cited product at a time, so it has no signal list to summarize. Returning the
  * table's own entry is what keeps the export's wording and the place card's
- * wording — both ultimately this table's — from drifting apart.
+ * wording: both ultimately this table's: from drifting apart.
  */
 export function describeModality(modality: ObservationModality): ModalityInfo {
   return MODALITY_INFO[modality];
@@ -290,7 +290,7 @@ function modalityStatement(
   } else if (modelDerivedCount === classifiedCount) {
     const verb = modelDerivedCount === 1 ? "is a" : "are";
     const fieldNoun = modelDerivedCount === 1 ? "field" : "fields";
-    basisClause = `all ${modelDerivedCount} classified ${verb} model or reanalysis ${fieldNoun}, not direct measurements — agreement across them is not independent measurement confirmation`;
+    basisClause = `all ${modelDerivedCount} classified ${verb} model or reanalysis ${fieldNoun}, not direct measurements: agreement across them is not independent measurement confirmation`;
   } else if (modelDerivedCount > 0) {
     basisClause = `${modelDerivedCount} of ${classifiedCount} classified are model or reanalysis fields, not direct measurements`;
   } else {

@@ -12,8 +12,8 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  * using the number: *which moments, and which water, does this monthly value
  * represent?*
  *
- * The cited product answers that in its own name — "MODIS Aqua L3 SST Thermal
- * IR Monthly 9km **Daytime**" — and the answer is narrower than "the sea
+ * The cited product answers that in its own name: "MODIS Aqua L3 SST Thermal
+ * IR Monthly 9km **Daytime**": and the answer is narrower than "the sea
  * surface temperature that month":
  *
  *  - It is built from the **daytime** overpass only. Aqua crosses the equator
@@ -23,14 +23,14 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *    mean of sea-surface temperature.
  *  - It is a **thermal-infrared** retrieval, and thermal infrared does not pass
  *    through cloud. Only cloud-screened days contribute, so a monthly composite
- *    averages a non-random subset of that month's days — in a persistently
+ *    averages a non-random subset of that month's days: in a persistently
  *    cloudy regime, its atypically clear ones.
  *  - It is a **radiometric temperature of the ocean's surface layer**. It is not
  *    an in-situ measurement at depth and not a depth-integrated profile, so it
  *    does not describe the water an organism below the surface layer occupies.
  *
  * Each of those is a fixed, documented property of the product's observing
- * system, so — like the gap mechanism in `observabilityGating` — this module is
+ * system, so: like the gap mechanism in `observabilityGating`: this module is
  * the single place they are asserted, and it asserts them for one product only.
  *
  * Deliberately **not** asserted here:
@@ -38,9 +38,9 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *    wind, insolation, and mixing, none of which this app observes. Only the
  *    *direction* is named, and only where the observing geometry fixes it.
  *  - Any clear-sky sampling direction. Whether a month's cloud-free days run
- *    warmer or cooler than its cloudy ones is regime-dependent — the same
+ *    warmer or cooler than its cloudy ones is regime-dependent: the same
  *    screening that favours calm sunlit days in one basin coincides with
- *    upwelling in another — so the direction is reported as not asserted rather
+ *    upwelling in another: so the direction is reported as not asserted rather
  *    than guessed.
  *  - Anything biological. These are statements about an instrument and an
  *    orbit. They carry no claim about organisms, habitat, ecosystem condition,
@@ -70,7 +70,7 @@ export type SstObservingConstraintId =
  * Direction in which a monthly value may sit relative to the quantity a reader
  * is likely to assume it is (a full-diurnal, all-weather, at-depth temperature).
  *
- * `warm-leaning` is asserted only where the observing geometry fixes the sign —
+ * `warm-leaning` is asserted only where the observing geometry fixes the sign :
  * sampling near the diurnal maximum cannot lean cool. Magnitude is never
  * asserted: it depends on wind, insolation, and mixing that this app does not
  * observe. Where the sign is regime-dependent, it is `not-asserted`.
@@ -172,7 +172,7 @@ export function summarizeSstObservingConstraints(): SstObservingConstraintsSumma
 
 function sstObservingConstraintStatement(): string {
   const clauses = SST_OBSERVING_CONSTRAINTS.map(
-    (entry) => `${entry.constraint} — ${entry.implication}`
+    (entry) => `${entry.constraint}: ${entry.implication}`
   ).join("; ");
   return `Sea-surface-temperature observing constraints: this product is ${clauses}. Source: ${SST_OBSERVING_CONSTRAINT_SOURCE.shortName} v${SST_OBSERVING_CONSTRAINT_SOURCE.version}. These describe the product's observing system, not any marine-biological condition.`;
 }
@@ -192,7 +192,7 @@ export const SST_SAMPLING_GATE_NOTE =
  * The probe summarizes a sampled record as `min · mean · max · trend`. Every one
  * of those statistics is computed from daytime, cloud-screened retrievals alone,
  * so a reader who takes the mean for "the mean sea-surface temperature over this
- * record" has a different quantity than the one that was sampled — and unlike
+ * record" has a different quantity than the one that was sampled: and unlike
  * the ramp censoring reported beside it, nothing in the values themselves hints
  * at the gate. The place panel already states this for its single-month boundary
  * reading (see marinePlaceInsight); a multi-year mean and a fitted trend inherit
@@ -201,8 +201,8 @@ export const SST_SAMPLING_GATE_NOTE =
  * This is the product's observing system, not a property of the sampled months,
  * so it is not derived from them: `hasReportedStatistics` only asks whether a
  * statistic is on screen for the note to qualify. Returns `""` for every layer
- * but SST and for a record that reported none, leaving an ordinary readout — and
- * every other layer's — byte-identical.
+ * but SST and for a record that reported none, leaving an ordinary readout: and
+ * every other layer's: byte-identical.
  */
 export function probeSstSamplingGateClause(
   layerId: LayerId | undefined,
@@ -227,14 +227,14 @@ const SST_THERMAL_RETRIEVAL_PATTERN = /_Thermal_/;
  *
  * Only the clear-sky gate is written here. The other two are `null` because
  * `sstSamplingIdentityCsvHeaders` already states them in full in the same
- * block — `# sst_sampling` for the daytime overpass and `# sst_retrieval_depth`
- * for the radiometric skin — and a provenance claim repeated twice in one file
+ * block: `# sst_sampling` for the daytime overpass and `# sst_retrieval_depth`
+ * for the radiometric skin: and a provenance claim repeated twice in one file
  * reads as two different claims a reader has to reconcile.
  *
  * Hand-written rather than interpolated from `constraint`/`implication`,
  * exactly as the land twin does it: those carry commas and a `#` line must not
  * (see the header discipline on `csvHeaderText` in probe.ts). The keyed
- * `Record` is what keeps them from drifting apart — adding a fourth constraint
+ * `Record` is what keeps them from drifting apart: adding a fourth constraint
  * fails to compile until someone decides whether the export must carry it, the
  * same guard `SST_CAPTION_CONSTRAINT_PHRASES` gives the caption.
  */
@@ -244,7 +244,7 @@ const SST_OBSERVING_CONSTRAINT_CSV_PROSE: Record<
 > = {
   "daytime-overpass-only": null,
   "clear-sky-retrieval-only":
-    "retrieved in the thermal infrared which does not pass through cloud — only cloud-screened days contribute — so a monthly value averages a non-random subset of that month's days with cloudy days absent rather than averaged in",
+    "retrieved in the thermal infrared which does not pass through cloud: only cloud-screened days contribute: so a monthly value averages a non-random subset of that month's days with cloudy days absent rather than averaged in",
   "near-surface-radiometric": null,
 };
 
@@ -254,7 +254,7 @@ const SST_OBSERVING_CONSTRAINT_CSV_PROSE: Record<
  *
  * The status line states this gate on screen (`probeSstSamplingGateClause`),
  * the place card states it, and `sstCaptionConstraintOmissions` fails CI if the
- * caption drops it — because it is one of two co-equal gates deciding which
+ * caption drops it: because it is one of two co-equal gates deciding which
  * moments of the month contribute at all. The download was the one SST surface
  * that never said it. What it does say makes that worse rather than neutral:
  * `# sst_sampling` names the *other* gate in full, so a file that qualifies the
@@ -266,7 +266,7 @@ const SST_OBSERVING_CONSTRAINT_CSV_PROSE: Record<
  * into the same file, citing this export as its precedent.
  *
  * The direction line is not decoration. A reader who learns cloudy days are
- * absent will supply a sign for it — clear means sunny means warm — and that
+ * absent will supply a sign for it: clear means sunny means warm: and that
  * inference is exactly what `SST_OBSERVING_CONSTRAINTS` refuses to make: the
  * same screening that favours calm sunlit days in one basin coincides with
  * upwelling in another. Stating a gate without stating that its sign is
@@ -300,7 +300,7 @@ export function sstObservingConstraintCsvHeaders(
         ? []
         : [`# sst_${entry.id.replace(/-/g, "_")}: ${prose}`];
     }),
-    "# sst_clear_sky_direction: no direction and no magnitude are asserted for that subset — whether a month's cloud-free days run warmer or cooler than its cloudy ones is regime-dependent; this is a fixed property of the cited product's observing system and not of any individual value month or place",
+    "# sst_clear_sky_direction: no direction and no magnitude are asserted for that subset: whether a month's cloud-free days run warmer or cooler than its cloudy ones is regime-dependent; this is a fixed property of the cited product's observing system and not of any individual value month or place",
   ];
 }
 
@@ -313,7 +313,7 @@ export function sstObservingConstraintCsvHeaders(
  * one describes a mean over days that never entered the composite. The third
  * constraint is about what the instrument senses rather than when, the caption
  * already names the retrieval as thermal, and it is stated in full on the probe
- * status line, the place card and the exported CSV — a one-sentence caption has
+ * status line, the place card and the exported CSV: a one-sentence caption has
  * no room for every qualifier, and pretending otherwise would push the useful
  * ones out.
  *
@@ -351,7 +351,7 @@ export interface SstCaptionOmission {
  *
  * `Legend` renders `LAYERS.sst.description` verbatim under the globe and
  * `LayerSelector` uses it as the option tooltip, so that one sentence is the
- * most-read claim the app makes about this layer — and for most readers the
+ * most-read claim the app makes about this layer: and for most readers the
  * only one, since the probe and place surfaces need a gesture to reach. The
  * caption named the daytime overpass and stopped there, while the constraint
  * table beside it, `SST_SAMPLING_GATE_NOTE`, the place card, the probe status
@@ -364,7 +364,7 @@ export interface SstCaptionOmission {
  *    the *checked* gates; it is not evidence the caption is complete or that
  *    any other wording in it is accurate.
  *  - It reads only the caption. It cannot confirm what the layer renders, and
- *    it asserts no magnitude or direction for either gate — those stay where
+ *    it asserts no magnitude or direction for either gate: those stay where
  *    `SST_OBSERVING_CONSTRAINTS` puts them.
  *  - Nothing biological follows from a stated or an omitted gate.
  */
@@ -387,5 +387,5 @@ export function sstCaptionConstraintOmissions(
 
 /** One-line rendering of an omission, for a test failure message. */
 export function formatSstCaptionOmission(omission: SstCaptionOmission): string {
-  return `${omission.layerId}: caption omits ${omission.constraintId} — the product is ${omission.constraint}, so ${omission.implication}; ${omission.reason}`;
+  return `${omission.layerId}: caption omits ${omission.constraintId}: the product is ${omission.constraint}, so ${omission.implication}; ${omission.reason}`;
 }

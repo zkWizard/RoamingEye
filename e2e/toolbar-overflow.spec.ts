@@ -56,7 +56,7 @@ test.describe("toolbar overflow affordance", () => {
     const hidden = await offScreenLabels(page);
     expect(
       hidden.length,
-      "toolbar fits at 1280x800 — the fade is no longer needed here"
+      "toolbar fits at 1280x800: the fade is no longer needed here"
     ).toBeGreaterThan(0);
 
     // At rest the hidden items are below, so only the bottom edge fades.

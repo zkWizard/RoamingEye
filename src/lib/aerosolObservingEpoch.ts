@@ -14,7 +14,7 @@ import type { TrendSummary } from "./trend";
  * of aerosol months is temporally homogeneous.
  *
  * The atmosphere layer renders MERRA-2 total aerosol optical thickness at
- * 550 nm and the app offers it back to 1980-01 — a 46-year record. Every
+ * 550 nm and the app offers it back to 1980-01: a 46-year record. Every
  * multi-year aerosol descriptor in this repo (same-calendar-month baselines,
  * standardized departures, record margins, seasonal percentiles) is only as
  * meaningful as the record's *temporal* homogeneity, and this record is not
@@ -29,8 +29,8 @@ import type { TrendSummary } from "./trend";
  * overpass. So for a land point, a 1980-1999 monthly AOD is essentially the
  * underlying GOCART model driven by its emission inventories, while a 2003+
  * value is a model constrained by daily satellite retrievals over that same
- * land. Differencing the two — which is exactly what a 1980-based baseline,
- * anomaly, or "wettest/haziest month on record" does — mixes two different
+ * land. Differencing the two: which is exactly what a 1980-based baseline,
+ * anomaly, or "wettest/haziest month on record" does: mixes two different
  * observing systems and can express an instrument change as a geophysical
  * signal.
  *
@@ -50,7 +50,7 @@ import type { TrendSummary } from "./trend";
  *  - This describes the *assimilated observing system*, not data quality. A
  *    pre-EOS month is a real published MERRA-2 value, not an error, and a
  *    post-EOS month is not thereby correct. Crossing a transition does not prove
- *    a discontinuity exists at a given place — it establishes that one cannot be
+ *    a discontinuity exists at a given place: it establishes that one cannot be
  *    ruled out, which is why a trend or record across it is not attributable.
  *  - The epoch boundaries are calendar-month approximations of gradual
  *    instrument transitions (Terra AOD from early 2000, Aqua from mid-2002,
@@ -204,7 +204,7 @@ export function aerosolObservingEpochForMonth(
  * run: a same-calendar-month baseline is deliberately full of gaps, and its
  * homogeneity question is the same one.
  *
- * Returns `null` — never a partial or defaulted answer — for an empty input or
+ * Returns `null`: never a partial or defaulted answer: for an empty input or
  * if ANY supplied month is malformed or predates the aerosol layer's record.
  * A caller handing an out-of-record month has a bug, and silently classifying
  * the rest would understate what the span actually contains.
@@ -272,7 +272,7 @@ function caveatFor(
   if (homogeneous) {
     const only = spans[0].epoch;
     return only.aodConstrainedOverLand
-      ? `All months sit in one MERRA-2 observing-system epoch — ${only.label} — so the span is not affected by an assimilation change (${only.assimilatedAod}).`
+      ? `All months sit in one MERRA-2 observing-system epoch: ${only.label}: so the span is not affected by an assimilation change (${only.assimilatedAod}).`
       : `All months sit in the ${only.label} epoch, where ${only.assimilatedAod}; over land these values reflect the underlying model rather than assimilated AOD, though the span itself is internally consistent.`;
   }
 
@@ -356,19 +356,19 @@ export function probeAerosolObservingEpoch(
  *
  * Silent in three cases, each because the claim it corrects is absent:
  *
- *  - Not aerosol, or no months — `result` is null and no epoch is stated.
+ *  - Not aerosol, or no months: `result` is null and no epoch is stated.
  *  - A span sitting inside one epoch. The homogeneous case is a fact about the
  *    record, not a caveat on a reading, and `formatAerosolObservingHomogeneity`
  *    already states it for a surface that wants the full breakdown.
- *  - No testable trend. This qualifies the *trend* printed beside it — the one
+ *  - No testable trend. This qualifies the *trend* printed beside it: the one
  *    statistic on the line that reads across the transition rather than
- *    summarizing months one at a time — so with no trend fitted there is no
+ *    summarizing months one at a time: so with no trend fitted there is no
  *    misattributable claim and the clause stays off. Same reason
  *    `aerosolCeilingCensoringClause` takes the trend.
  *
  * It states what the trend was fitted across and stops. It does not adjust,
  * homogenize, or withhold the trend, does not claim a discontinuity exists at
- * the probed point, and does not say the record's epochs disagree there — only
+ * the probed point, and does not say the record's epochs disagree there: only
  * that the span cannot rule the change out, which is why the direction is not
  * attributable to the atmosphere alone.
  */
@@ -384,7 +384,7 @@ export function aerosolObservingEpochClause(
   // cannot leave this sentence describing epochs the span no longer touches.
   const named = result.spans.map((span) => span.epoch.label).join(", then ");
   // The pre-EOS gap is over LAND only, and this helper does not know where the
-  // caller sampled — so the arm is offered as the reason the change matters,
+  // caller sampled: so the arm is offered as the reason the change matters,
   // never as a statement about the probed point.
   const landGap = result.includesUnconstrainedOverLand
     ? ", and over land the earliest of those had no assimilated AOD at all"

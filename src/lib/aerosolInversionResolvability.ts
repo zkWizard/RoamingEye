@@ -20,7 +20,7 @@ import type { DatasetRef } from "./timeline";
  * and that inversion has a *measured* end-to-end RMSE for this layer (METHODS
  * §3, docs/validation.md; the CI-asserted figure lives in `MEASURED_INVERSION`
  * and is read here at runtime, never copied). For the aerosol ramp that error is
- * a large fraction of the whole representable 0-0.9 range — comparable to, and
+ * a large fraction of the whole representable 0-0.9 range: comparable to, and
  * for the two cleanest tiers wider than, the tier widths themselves.
  *
  * Nothing previously related the two, so a reader could take "low column
@@ -33,7 +33,7 @@ import type { DatasetRef } from "./timeline";
  * Two honesty rules are load-bearing:
  *  - `unresolved` says the categorical call is *not distinguishable* from
  *    inversion error. It never asserts the opposite tier, and it never claims a
- *    change is absent — only that this pipeline cannot separate it from noise.
+ *    change is absent: only that this pipeline cannot separate it from noise.
  *  - The difference floor assumes the two months' inversion errors are
  *    independent, which is the conservative direction. Two months of similar
  *    colour invert through the same legend and their errors largely cancel, so
@@ -48,7 +48,7 @@ import type { DatasetRef } from "./timeline";
 export const AEROSOL_RESOLVABILITY_LIMITATIONS = [
   "Resolvability is measured against the pipeline's end-to-end colormap-inversion RMSE (METHODS §3, docs/validation.md), not against MERRA-2's own validation of column AOD.",
   "The RMSE is a single figure aggregated over the whole rendered ramp, not a per-value 1-sigma error bar; the true error at any single AOD may be larger or smaller, and it is not assumed Gaussian.",
-  "An `unresolved` tier does not assert the neighbouring tier, and an unresolved change does not assert that no change occurred — both say only that this pipeline cannot separate the call from its own inversion error.",
+  "An `unresolved` tier does not assert the neighbouring tier, and an unresolved change does not assert that no change occurred: both say only that this pipeline cannot separate the call from its own inversion error.",
   "The difference floor treats the two months' inversion errors as independent. Months of similar column loading invert through the same legend and their errors largely cancel, so the floor is conservative and rejects some real changes.",
   "The band is symmetric and does not model the top of the rendered ramp, where a reading is a lower bound and its uncertainty is no longer two-sided.",
 ] as const;
@@ -124,7 +124,7 @@ function aerosolInversionRmse(): number | null {
 
 /**
  * Describe whether a column AOD's loading tier survives the layer's measured
- * colormap-inversion error — that is, whether the tier is the only one
+ * colormap-inversion error: that is, whether the tier is the only one
  * consistent with the value once the documented retrieval error is applied.
  *
  * Returns null for values that are not usable optical thickness (negative,

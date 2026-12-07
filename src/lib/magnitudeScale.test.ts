@@ -141,7 +141,7 @@ describe("formatReportedMagnitude", () => {
 
   it("marks a saturated value as a lower bound rather than a measurement", () => {
     expect(formatReportedMagnitude(6.7, "mb")).toBe(
-      "M 6.7 (mb, reported; mb saturates at this size — a lower bound)"
+      "M 6.7 (mb, reported; mb saturates at this size: a lower bound)"
     );
   });
 

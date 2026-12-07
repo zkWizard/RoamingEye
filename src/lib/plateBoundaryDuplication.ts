@@ -9,7 +9,7 @@ import type { PlateBoundary } from "./plates";
  * The bundled `public/data/plate-boundaries.geojson` carries the PB2002
  * boundary steps one feature at a time, and the source digitization repeats a
  * few of them verbatim: where a boundary crosses the antimeridian the GeoJSON
- * conversion emits the eastern half, the western half, and — for six steps — a
+ * conversion emits the eastern half, the western half, and: for six steps: a
  * second, byte-identical copy of that western half. All of the source's own
  * attributes (`Name`, `Source`, `Type`, `PlateA`/`PlateB`) match across the
  * copies, so these are one mapped trace supplied twice, not two independent
@@ -19,8 +19,8 @@ import type { PlateBoundary } from "./plates";
  * length (see plateBoundaryLength.ts) over the file as supplied counts those
  * traces twice, which inflates the Antarctica–Pacific pair by ~85% and
  * North America–Pacific by ~31% (measured; see plateBoundaryDuplication.test.ts).
- * Distance and hover queries are unaffected — a nearest-segment search is
- * idempotent under duplication — so the repeats are only a problem for totals.
+ * Distance and hover queries are unaffected: a nearest-segment search is
+ * idempotent under duplication: so the repeats are only a problem for totals.
  *
  * This module reports the repeats rather than editing the bundled file: the
  * shipped data stays a faithful copy of the source, and a caller that wants a
@@ -46,7 +46,7 @@ export const PLATE_BOUNDARY_DUPLICATION_UNITS = {
 /** One trace supplied more than once, with every occurrence accounted for. */
 export interface RepeatedPlateBoundaryTrace {
   /**
-   * Index in the supplied array of the first occurrence — the one
+   * Index in the supplied array of the first occurrence: the one
    * {@link distinctPlateBoundaries} keeps.
    */
   firstIndex: number;
@@ -59,7 +59,7 @@ export interface RepeatedPlateBoundaryTrace {
   labels: readonly (string | null)[];
   /**
    * True when every occurrence carries the same label. False flags a repeat
-   * whose copies disagree — the same trace filed under two plate pairs, which
+   * whose copies disagree: the same trace filed under two plate pairs, which
    * is a source-labelling question this module reports but does not resolve.
    */
   sameLabel: boolean;
@@ -103,7 +103,7 @@ export interface PlateBoundaryDuplicationReport {
 
 const LIMITATIONS = [
   "Reports redundancy in the linework supplied to this helper only; it is not a statement about the completeness or correctness of the PB2002 model.",
-  "Traces match on an exact vertex sequence (forward or reversed). Near-coincident but unequal traces are not matched, and traces that overlap only in part are left alone — adjacent PB2002 steps legitimately share junction vertices.",
+  "Traces match on an exact vertex sequence (forward or reversed). Near-coincident but unequal traces are not matched, and traces that overlap only in part are left alone: adjacent PB2002 steps legitimately share junction vertices.",
   "A repeat is a supplied-data observation, not a geometric or geological merge: it adds no boundary type, motion, deformation, activity, or age, and infers no seismicity, volcanism, hazard, or forecast.",
   "Lengths inherit the digitization and generalization resolution of the bundled file; they are not the true length of a boundary.",
 ] as const;
@@ -182,8 +182,8 @@ export function plateBoundaryDuplication(
 
 /**
  * The supplied boundaries with later copies of an already-seen trace removed,
- * in supply order. Pass the result to an aggregator — e.g.
- * `summarizePlateBoundaryLengths(distinctPlateBoundaries(boundaries))` — to
+ * in supply order. Pass the result to an aggregator: e.g.
+ * `summarizePlateBoundaryLengths(distinctPlateBoundaries(boundaries))`: to
  * total each mapped trace once instead of once per supplied feature.
  *
  * The first occurrence is kept verbatim, including its label and any optional

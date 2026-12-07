@@ -14,8 +14,8 @@ import type { DatasetRef, YearMonth } from "./timeline";
  *
  * The snow layer renders MOD10CM: the per-cell monthly-average share of the
  * MODIS/Terra footprint flagged as snow, expressed as a percentage (0-100).
- * The plainest question a reader asks — *is this month's snow extent high or low
- * for here?* — cannot be answered from the raw percentage, because snow-covered
+ * The plainest question a reader asks: *is this month's snow extent high or low
+ * for here?*: cannot be answered from the raw percentage, because snow-covered
  * area carries a strong seasonal cycle: 30% in July and 30% in January mean very
  * different things at the same place. A percentage is only interpretable against
  * other percentages for the *same place and same calendar month*. Ranking snow
@@ -28,16 +28,16 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * the climate baseline uses (deduplicates years, drops unpublished or low-
  * coverage months, excludes the target year, and enforces a minimum-sample
  * floor), then reports where the target falls as a non-exceedance percentile
- * plus the raw counts behind it. Snow is not a `ClimateMetric` — it is a bounded
- * fractional-area percentage rather than a native climate value — so the
+ * plus the raw counts behind it. Snow is not a `ClimateMetric`: it is a bounded
+ * fractional-area percentage rather than a native climate value: so the
  * gathering lives here rather than reusing seasonalBaseline.ts, but the
  * conventions match.
  *
- * It is a non-parametric descriptor — robust to a short or skewed record and
- * making no normality assumption — not an operational snow-cover percentile, a
+ * It is a non-parametric descriptor: robust to a short or skewed record and
+ * making no normality assumption: not an operational snow-cover percentile, a
  * climatological normal, or a probability of any future condition. Like every
  * snow helper it works on MOD10CM's monthly-average fractional snow-covered-area
- * percentage — never snow depth, snow-water-equivalent, melt or accumulation
+ * percentage: never snow depth, snow-water-equivalent, melt or accumulation
  * rate, runoff, water volume, cause, or any future value. A `null` percentile
  * means "no rank can be stated", never "median".
  *
@@ -53,7 +53,7 @@ export const MINIMUM_SNOW_PERCENTILE_VALID_FRACTION = 0.6;
 
 export const SNOW_COVER_PERCENTILE_LIMITATIONS = [
   ...SNOW_COVER_LIMITATIONS,
-  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place — not an operational snow-cover percentile, a climatological normal, or a probability of future conditions.",
+  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place: not an operational snow-cover percentile, a climatological normal, or a probability of future conditions.",
   "Ranking is restricted to the same calendar month and the same place because monthly-average snow-covered area carries a strong seasonal cycle; a cross-month or cross-place rank would be misleading.",
   "The non-exceedance percentile uses the mid-rank convention F = (below + tied/2) / n; the raw below/tied/above counts are reported so any other plotting-position convention can be recomputed.",
   "Empirical percentiles from a limited record are uncertain and cannot fall outside the sampled range; this description never infers snow depth, snow-water-equivalent, melt, accumulation, runoff, water volume, cause, or any future value.",

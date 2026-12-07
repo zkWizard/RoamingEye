@@ -8,7 +8,7 @@ import type { LayerId } from "./timeline";
 
 /**
  * What share of an averaged footprint a charted GLDAS water-cycle mean actually
- * covered — and why the rest of it cannot be read as dry.
+ * covered: and why the rest of it cannot be read as dry.
  *
  * Precipitation and soil moisture are the two fields RoamingEye renders from one
  * GLDAS_NOAH025_M v2.1 run, and they are the only averaged layers whose series
@@ -28,9 +28,9 @@ import type { LayerId } from "./timeline";
  *  - **The `< 0` fill cap.** Negative precipitation rate and negative column
  *    water are physically impossible, so that swatch is model fill rather than a
  *    measurement, and the inversion rejects it.
- *  - **The open top cap.** Both ramps end in a saturating catch-all —
+ *  - **The open top cap.** Both ramps end in a saturating catch-all :
  *    `≥ 5.0e-04 kg/m²/s` (≡ 43.2 mm/day) for precipitation, `≥ 50.0 kg/m²` for
- *    soil moisture — which `parseColormapEntries` drops by documented design, so
+ *    soil moisture: which `parseColormapEntries` drops by documented design, so
  *    a saturated cell inverts to `null` too (gldasRampSaturation.ts).
  *
  * The third one is why this module is not a copy of the snow clause. Snow's
@@ -38,7 +38,7 @@ import type { LayerId } from "./timeline";
  * that clause can say the charted swing is damped. Here the discarded set spans
  * both ends of the ramp at once: it holds the footprint's wettest cells and its
  * off-domain ones together. So a low drawn share carries no direction, and the
- * clause's load-bearing job is to refuse the dry reading — the same refusal
+ * clause's load-bearing job is to refuse the dry reading: the same refusal
  * `soilProbeDomain.ts` makes for a wholly empty record, extended to the partial
  * one the series surface actually charts.
  *
@@ -65,7 +65,7 @@ import type { LayerId } from "./timeline";
 export type GldasAveragedFootprint = AveragedFootprint;
 
 export type GldasAveragedSupportStatus =
-  /** No shares supplied — a point probe charts a median, not a mean. */
+  /** No shares supplied: a point probe charts a median, not a mean. */
   | "unreported"
   /** Shares supplied, but no month charted a value to qualify. */
   | "no-charted-month"
@@ -192,7 +192,7 @@ export function gldasAveragedSupportClause(
   const ceiling = `≥ ${formatBound(facts.ceiling.boundReported)} ${facts.reportedUnit}`;
 
   return (
-    `drawn over ${describeShareRange(summary)} of the ${place} — GLDAS is ` +
+    `drawn over ${describeShareRange(summary)} of the ${place}: GLDAS is ` +
     `solved on land cells only, and the ramp's sub-zero fill and its open ` +
     `${ceiling} top bin are discarded as well, so each mean covers its drawn ` +
     `cells alone and an undrawn share is not evidence of dry ground`
@@ -245,7 +245,7 @@ function describeShareRange(summary: GldasAveragedSupportSummary): string {
  * evidence of dry ground. `summarizeGldasAveragedSupport` already refuses to
  * call anything but an exact 1 fully drawn for this reason; rounding the same
  * share up to "100%" here gave that refusal nothing to show. A large footprint
- * makes it ordinary rather than rare — a drawn region samples up to 28x28
+ * makes it ordinary rather than rare: a drawn region samples up to 28x28
  * (lib/probe.ts `regionGridSize`), so one undrawn pixel among 784 rounds to
  * 100%. Only an exact 1 prints "100%", matching vegetationAveragedSupport.ts,
  * which formats the same share for the same sampler.

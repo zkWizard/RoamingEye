@@ -5,16 +5,16 @@ import {
 } from "./vegetationIndexRenderedRange";
 
 /**
- * Why a vegetation-index probe came back empty — for the one mode that still
+ * Why a vegetation-index probe came back empty: for the one mode that still
  * reports it as a failure.
  *
  * When no sampled month yields a usable value the panel falls back to "No data
  * at this point for this layer." For NDVI and EVI that sentence is wrong in
  * both directions at once, because of how the layers are *rendered* rather than
  * how they are retrieved. GIBS marks every value below the ramp's start
- * transparent in both MODIS_L3_NDVI and MODIS_L3_EVI — the product fill band
+ * transparent in both MODIS_L3_NDVI and MODIS_L3_EVI: the product fill band
  * plus the two bands covering the negative range (see
- * vegetationIndexRenderedRange.ts) — so the drawn ramp begins just above zero
+ * vegetationIndexRenderedRange.ts): so the drawn ramp begins just above zero
  * and nothing below it carries colour. The app fetches these composites as
  * JPEG, a format with no alpha channel, so an undrawn pixel arrives as black;
  * black sits 113 and 97 RGB units from the display ramps the probe inverts
@@ -28,7 +28,7 @@ import {
  * sampled month, and a point whose monthly composites never arrived. Open
  * water, snow and ice, cloud, and negative-index barren ground are exactly the
  * surfaces that produce a below-ramp index, and over those the first reading is
- * the common one — which is why "no data" reads as a bug report for an entirely
+ * the common one: which is why "no data" reads as a bug report for an entirely
  * normal result. The opposite error must be refused just as firmly: an empty
  * record is not a measured zero, because MOD13A3 reports negative values the
  * rendering never draws, and an unobserved month holds no value at all.
@@ -39,7 +39,7 @@ import {
  * probes supply them and already get its `no-charted-month` clause. A point
  * probe charts a median of one pixel block, supplies no shares at all, and
  * therefore fell through to the generic sentence. This module covers precisely
- * that hole, and defers whenever the share-based clause already spoke — the
+ * that hole, and defers whenever the share-based clause already spoke: the
  * same composition `marineProbeDomain.ts` uses against
  * `marineAveragedSstSupport.ts` and `snowProbeAbsence.ts` against
  * `snowAveragedSupport.ts`.
@@ -57,7 +57,7 @@ import {
  *    low in greenness. It says the record cannot tell the readings apart.
  *  - Only the two rendered vegetation-index layers are classified; every other
  *    layer returns null, so this module never speaks for a discipline that does
- *    not own it — the three atmosphere layers are `atmosphereProbeDomain.ts`,
+ *    not own it: the three atmosphere layers are `atmosphereProbeDomain.ts`,
  *    SST is `marineProbeDomain.ts`, and snow is `snowProbeAbsence.ts`.
  *  - Nothing here infers vegetation cover, biomass, condition, habitat,
  *    productivity, cause, or forecast. NDVI and EVI are unitless indices.
@@ -90,7 +90,7 @@ function isEmptySeries(values: readonly (number | null)[]): boolean {
 }
 
 /**
- * Why the rendered tile carries nothing below the ramp — a property of the
+ * Why the rendered tile carries nothing below the ramp: a property of the
  * colormap, never of a sampled pixel. Built from the measured range so a GIBS
  * re-render that moves the ramp start cannot leave this sentence stale.
  */
@@ -116,7 +116,7 @@ const UNDRAWN_TRANSPORT_CAUSE =
  * neither the layer nor the situation.
  *
  * Returns null unless the layer is NDVI or EVI AND the series really holds no
- * usable value — so the note can never be attached to a record that did return
+ * usable value: so the note can never be attached to a record that did return
  * data, whatever a caller passes.
  *
  * `existingAbsenceNote` is whatever sentence another module has already
@@ -142,11 +142,11 @@ export function emptyVegetationProbeNote(
   // snowProbeAbsence.ts, so the four read as one voice: what the rendering
   // does, what this record does and does not imply, then the citation.
   return (
-    `${layer.label}: no sampled month drew ${label} at this point — ` +
+    `${layer.label}: no sampled month drew ${label} at this point: ` +
     `${undrawnRampBasis(layerId)}, and ${UNDRAWN_TRANSPORT_CAUSE}. A point whose ` +
     `index fell below the drawn ramp and a point whose composites never arrived ` +
     `are therefore indistinguishable here, so this record is neither a measured ` +
-    `zero — the product reports negative values the rendering never draws — nor ` +
+    `zero: the product reports negative values the rendering never draws: nor ` +
     `evidence of a failed retrieval. Source ${sourceLabel(layer.dataset)}.`
   );
 }

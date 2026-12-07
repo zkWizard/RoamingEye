@@ -142,7 +142,7 @@ describe("summarizeObservationModality", () => {
     ]);
     expect(summary.modelDerivedCount).toBe(3);
     expect(summary.statement).toBe(
-      "3 usable observations: 2 land-surface-model, 1 atmospheric-reanalysis; all 3 classified are model or reanalysis fields, not direct measurements — agreement across them is not independent measurement confirmation."
+      "3 usable observations: 2 land-surface-model, 1 atmospheric-reanalysis; all 3 classified are model or reanalysis fields, not direct measurements: agreement across them is not independent measurement confirmation."
     );
   });
 

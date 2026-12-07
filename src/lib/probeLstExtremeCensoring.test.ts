@@ -226,7 +226,7 @@ describe("lstExtremeCensoringCsvHeaders", () => {
     ).toEqual([]);
   });
 
-  it("never emits a comma — a `#` line must not carry the CSV delimiter", () => {
+  it("never emits a comma: a `#` line must not carry the CSV delimiter", () => {
     for (const values of [
       [FLOOR, INTERIOR],
       [INTERIOR, CEILING],

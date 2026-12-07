@@ -24,7 +24,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * maximum and minimum. This helper supplies exactly that missing shape feature.
  *
  * Method. It consumes the already-validated, gap-aware consecutive-month
- * transitions from {@link summarizeNdviMonthlyChange} — reusing that module's
+ * transitions from {@link summarizeNdviMonthlyChange}: reusing that module's
  * coverage accounting, NASA provenance, and, crucially, its `little-change`
  * dead-band, which absorbs sub-threshold sensor wiggles so they do not fabricate
  * turning points. Transitions are grouped into maximal gap-free runs (a break in
@@ -57,8 +57,8 @@ import type { DatasetRef, YearMonth } from "./timeline";
 /** Honest scope limits for the derived NDVI cycle-modality descriptor. */
 export const NDVI_CYCLE_MODALITY_LIMITATIONS =
   "NDVI cycle modality counts how many times the supplied consecutive-month " +
-  "MOD13A3 NDVI series reverses trend within each gap-free run — up→down " +
-  "reversals are local greenness maxima, down→up reversals are local minima — " +
+  "MOD13A3 NDVI series reverses trend within each gap-free run: up→down " +
+  "reversals are local greenness maxima, down→up reversals are local minima: " +
   "using the inherited little-change dead band to ignore sub-threshold wiggles. " +
   "It describes only the shape of the observed index trace (single-peak vs " +
   "multi-peak) and carries the shared cited provenance. It is NOT a count of " +
@@ -186,7 +186,7 @@ function monthIndex(month: YearMonth): number {
  * drops no dataset reference. Transitions that are more than one calendar month
  * apart already never appear in the change summary, so grouping only needs to
  * detect where one run's later month fails to equal the next run's earlier
- * month — a genuine data gap — and start a fresh run there rather than bridge it.
+ * month: a genuine data gap: and start a fresh run there rather than bridge it.
  */
 export function summarizeNdviCycleModality(
   change: NdviChangeSummary

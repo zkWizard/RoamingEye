@@ -99,7 +99,7 @@ describe("marine probe domain of definition", () => {
     // it as the leading sentence. Two explanations of one absence is worse than
     // one, so the point-probe note yields whenever that clause exists.
     const support =
-      "usable SST over none of the drawn region — SST is undefined over land, " +
+      "usable SST over none of the drawn region: SST is undefined over land, " +
       "and cloud, ice, or source gaps also leave a footprint empty";
     expect(emptyMarineProbeNote("sst", EMPTY, support)).toBeNull();
     // Absent, null, and empty-string all mean "nothing was said" — speak.

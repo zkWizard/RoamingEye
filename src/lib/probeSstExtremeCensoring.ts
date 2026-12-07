@@ -11,15 +11,15 @@ import type { LayerId } from "./timeline";
  * The probe's status line reports `min … mean … max` over the sampled months.
  * For every other layer those three numbers are two-sided estimates. For sea
  * surface temperature they are not: `MODIS_Sea_Surface_Temperature` ends in two
- * OPEN caps — one colour for every SST below 0.00 °C, one for every SST at or
- * above 32.00 °C — so a month whose value lands in a terminal bin is a bound,
+ * OPEN caps: one colour for every SST below 0.00 °C, one for every SST at or
+ * above 32.00 °C: so a month whose value lands in a terminal bin is a bound,
  * not a measurement (see sstRampCensoring, which classifies a single value).
  *
  * A series makes that worse in a specific way: the censored months are, by
  * construction, exactly the ones that set the extremes. The coldest month of a
  * polar record and the warmest month of a warm-pool record are precisely where
  * the ramp stops resolving, so `min` and `max` are the two statistics most
- * likely to be reported as point values when they are only one-sided bounds —
+ * likely to be reported as point values when they are only one-sided bounds :
  * a sub-polar winter that truly ran to −1.5 °C is charted, and summarized, as
  * ≈ 0.1 °C water.
  *
@@ -28,7 +28,7 @@ import type { LayerId } from "./timeline";
  * the true mean. When both caps are hit the two errors push in opposite
  * directions and the mean is left unbounded rather than silently reported.
  *
- * This module recovers nothing — the information is gone from the imagery. It
+ * This module recovers nothing: the information is gone from the imagery. It
  * names which of the reported statistics are bounds and in which direction. It
  * is a statement about the rendered colour ramp only: no sea-ice, habitat,
  * marine-biology, ecosystem, causal, hazard, or forecast claim follows from it.
@@ -39,7 +39,7 @@ export type SstStatisticBound = "upper" | "lower" | null;
 
 /**
  * Bound on the mean. "indeterminate" means both caps were hit, so the two
- * biases oppose and no direction can be claimed — which is NOT the same as an
+ * biases oppose and no direction can be claimed: which is NOT the same as an
  * unbiased mean and must never be rendered as one.
  */
 export type SstMeanBound = "upper" | "lower" | "indeterminate" | null;
@@ -64,7 +64,7 @@ export interface ProbeSstExtremeCensoring {
   floorMonthCount: number;
   /** Sampled months decoded into the ramp's highest bin. */
   ceilingMonthCount: number;
-  /** Months carrying a usable value — the denominator for the counts above. */
+  /** Months carrying a usable value: the denominator for the counts above. */
   observedMonthCount: number;
   /** The published ramp every judgement here is made against. */
   ramp: typeof SST_PUBLISHED_RAMP;
@@ -80,8 +80,8 @@ export const PROBE_SST_EXTREME_CENSORING_LIMITATIONS = [
 /**
  * Judge a probed series against the published SST ramp's open end caps.
  *
- * `values` are the series in the layer's own reported unit (°C for SST) — the
- * same physical numbers the status line formats — with null for months that
+ * `values` are the series in the layer's own reported unit (°C for SST): the
+ * same physical numbers the status line formats: with null for months that
  * returned nothing. Non-SST layers return an inapplicable summary: no other
  * layer in the app is decoded through this ramp, and the generic legend
  * extremes are a different question.
@@ -136,8 +136,8 @@ export function probeSstExtremeCensoring(
     max,
     // Classify each extreme by the bin it actually landed in rather than by
     // which cap the series reached. A record that sat in ONE terminal bin every
-    // month — a polar point whose every usable month decodes to the floor, or a
-    // warm-pool point at the ceiling — has its maximum and its minimum censored
+    // month: a polar point whose every usable month decodes to the floor, or a
+    // warm-pool point at the ceiling: has its maximum and its minimum censored
     // alike, and reading only the far cap left the other extreme unmarked: the
     // status line then printed the same number three times and called one of
     // them a measurement. `boundDirection` is the ramp screen's own judgement of
@@ -161,7 +161,7 @@ export function probeSstExtremeCensoring(
  * month inherits that month's one-sided error (see `meanBound`), so rendering it
  * bare beside a `≤`-marked minimum reports as a point estimate the one statistic
  * a reader is most likely to carry away. "indeterminate" is the sole case with
- * no prefix — both caps were hit, the two biases oppose, and no inequality is
+ * no prefix: both caps were hit, the two biases oppose, and no inequality is
  * true of the mean; the clause states that in prose instead of implying a
  * direction the data cannot support.
  */
@@ -182,18 +182,18 @@ export function sstExtremeBoundPrefix(
 
 /**
  * One status-line clause naming which statistics are bounds and why, or null
- * when no sampled month reached a cap — an ordinary open-ocean record then
+ * when no sampled month reached a cap: an ordinary open-ocean record then
  * reads exactly as it did before.
  *
  * `trendCensored` extends the same sentence to the fourth statistic reduced
- * from this series — the seasonal Mann-Kendall/Sen's slope (see trend.ts),
+ * from this series: the seasonal Mann-Kendall/Sen's slope (see trend.ts),
  * fitted over the very values screened here, which an enumeration naming only
  * min, mean and max reads as having escaped the caps. It rides inside this
  * clause rather than trailing as a second one because it qualifies the same cap
  * event: separated, it had to re-open by pointing back at this sentence and
  * carried no `source` of its own to keep the line short. Merged, the caps are
  * described once and cited once for all four statistics. No direction is
- * offered for the trend — see `probeSstTrendCensoring`, which owns that
+ * offered for the trend: see `probeSstTrendCensoring`, which owns that
  * judgement and its citations.
  */
 export function sstExtremeCensoringClause(
@@ -213,7 +213,7 @@ export function sstExtremeCensoringClause(
   const floorCap = `every SST below ${ramp.floorBin.lo.toFixed(1)} ${ramp.unit} shares one colour`;
   const ceilingCap = `every SST at or above ${ramp.ceilingBin.hi.toFixed(1)} ${ramp.unit} shares one colour`;
   const trend = trendCensored
-    ? ", and the trend fitted through them has a slope and p-value that are not two-sided estimates either — a substituted cap moves a seasonal median in a direction the imagery cannot say"
+    ? ", and the trend fitted through them has a slope and p-value that are not two-sided estimates either: a substituted cap moves a seasonal median in a direction the imagery cannot say"
     : "";
 
   if (floorMonthCount > 0 && ceilingMonthCount > 0) {
@@ -226,7 +226,7 @@ export function sstExtremeCensoringClause(
 }
 
 /**
- * "min and mean are upper bounds" — the subject and verb for the statistics
+ * "min and mean are upper bounds": the subject and verb for the statistics
  * actually carrying `direction`, so the sentence enumerates exactly the numbers
  * the status line marked with an inequality and no others. A record entirely
  * inside one cap reaches all three; the ordinary mixed record reaches two, and
@@ -257,13 +257,13 @@ function boundedStatistics(
 /**
  * Provenance lines disclosing the ramp's open end caps in the exported CSV, or
  * an empty list for every layer but SST and for any SST record that stayed
- * inside the finite ramp — those files stay byte-identical.
+ * inside the finite ramp: those files stay byte-identical.
  *
  * The status line marks each censored statistic with an inequality the moment
  * it is rendered. The CSV cannot: it writes one row per month under a column
  * headed `value`, and a capped month's cell is an ordinary decimal. Nothing in
  * the file separates it from a month the ramp actually resolved, so the reader
- * who opens the download later gets a bound presented as a measurement — the
+ * who opens the download later gets a bound presented as a measurement: the
  * same defect `probeRecordGapsCsvHeaders` fixed for months that have no row at
  * all, one level down in the same file.
  *
@@ -272,14 +272,14 @@ function boundedStatistics(
  * `# uncertainty` line states a symmetric quantization figure, which is a
  * two-sided claim and false at a cap; and the trend and the anomaly column are
  * computed from this very series, so they inherit the censoring exactly as the
- * status line's trend clause says (see probeSstTrendCensoring — no direction is
+ * status line's trend clause says (see probeSstTrendCensoring: no direction is
  * claimable for a seasonal median, permanently).
  *
  * The bin edges are quoted rather than the count alone, because they are what
  * makes the file self-describing: a reader can apply them to the `value` column
  * and mark the affected rows without the app. They are the *detection* edges
  * (the lowest and highest finite bins) and are deliberately distinct from the
- * caps themselves — the cap is what the colormap collapses, the bin is what a
+ * caps themselves: the cap is what the colormap collapses, the bin is what a
  * decoded number lands in.
  *
  * Recovers nothing and estimates nothing behind a cap; no sea-ice,
@@ -300,11 +300,11 @@ export function sstExtremeCensoringCsvHeaders(
   return [
     `# sst_ramp_censoring: ${capped} of ${observedMonthCount} sampled ${
       observedMonthCount === 1 ? "month" : "months"
-    } (${floorMonthCount} at the ramp floor; ${ceilingMonthCount} at its ceiling) decode into the published SST colormap's open end caps — those values are one-sided bounds and not measurements`,
-    `# sst_ramp_censoring_rows: mark them in the value column below — a value under ${ramp.floorBin.hi.toFixed(2)} ${unit} sits in the ramp's lowest bin where every SST below ${ramp.floorBin.lo.toFixed(1)} ${unit} shares one colour (an upper bound on possibly colder water) and a value at or above ${ramp.ceilingBin.lo.toFixed(2)} ${unit} sits in its highest where every SST at or above ${ramp.ceilingBin.hi.toFixed(1)} ${unit} shares one colour (a lower bound on possibly warmer water)`,
-    `# sst_ramp_censoring_uncertainty: the quantization figure on the uncertainty line above is two-sided and does not describe those months — on the capped side their true value is unbounded and none is estimated here`,
+    } (${floorMonthCount} at the ramp floor; ${ceilingMonthCount} at its ceiling) decode into the published SST colormap's open end caps: those values are one-sided bounds and not measurements`,
+    `# sst_ramp_censoring_rows: mark them in the value column below: a value under ${ramp.floorBin.hi.toFixed(2)} ${unit} sits in the ramp's lowest bin where every SST below ${ramp.floorBin.lo.toFixed(1)} ${unit} shares one colour (an upper bound on possibly colder water) and a value at or above ${ramp.ceilingBin.lo.toFixed(2)} ${unit} sits in its highest where every SST at or above ${ramp.ceilingBin.hi.toFixed(1)} ${unit} shares one colour (a lower bound on possibly warmer water)`,
+    `# sst_ramp_censoring_uncertainty: the quantization figure on the uncertainty line above is two-sided and does not describe those months: on the capped side their true value is unbounded and none is estimated here`,
     `# sst_ramp_censoring_derived: the anomaly column and any trend stated above are computed over this same series so they inherit the censoring; no bias direction is claimed for the trend because a substituted cap moves a seasonal median whichever way the record's shape decides`,
-    `# sst_ramp_censoring_source: ${ramp.colormapDoc} colormap — ${min.colormapUrl}`,
+    `# sst_ramp_censoring_source: ${ramp.colormapDoc} colormap: ${min.colormapUrl}`,
   ];
 }
 

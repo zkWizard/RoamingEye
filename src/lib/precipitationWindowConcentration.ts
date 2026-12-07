@@ -8,7 +8,7 @@ import {
 
 /**
  * Describe how *evenly* a run of monthly precipitation accumulations spread its
- * water across the months — the plain hydrologic question behind a season
+ * water across the months: the plain hydrologic question behind a season
  * total: "did it arrive in one wet month, or fall steadily across the window?"
  *
  * Each input is a per-month accumulated depth already integrated from the GLDAS
@@ -20,7 +20,7 @@ import {
  * month dominated the window.
  *
  * It adds no anomaly, climatology, normal, regime class, drought signal,
- * runoff, water-balance, causation, or forecast — only descriptive shares of an
+ * runoff, water-balance, causation, or forecast: only descriptive shares of an
  * additive total, carrying the shared cited provenance. A `null` return means
  * "no concentration can be stated" (empty input, a gap, an overlap, mixed
  * provenance, or a bone-dry window whose zero total makes every share
@@ -33,10 +33,10 @@ export const PRECIP_WINDOW_CONCENTRATION_LIMITATIONS =
   "by the window total (the sum of a consecutive, non-overlapping run of usable " +
   "months from one cited product). They describe only how the observed water " +
   "was distributed in time; a share of 1/monthCount means perfectly even. They " +
-  "require an unbroken single-source run and a positive total — a gap, overlap, " +
+  "require an unbroken single-source run and a positive total: a gap, overlap, " +
   "mixed source, or dry (zero-total) window yields no shares rather than a " +
   "guess. They inherit the land-model product's resolution and biases and are " +
-  "plain descriptive fractions of observations — not a rain-gauge total, " +
+  "plain descriptive fractions of observations: not a rain-gauge total, " +
   "climatological normal, anomaly, drought index, runoff estimate, or forecast.";
 
 export interface PrecipitationWindowConcentration {
@@ -72,8 +72,8 @@ export interface PrecipitationWindowConcentration {
  * accumulations across their window.
  *
  * Inputs may be supplied in any order; they are ordered internally, and depth
- * ties resolve deterministically to the earliest month. Returns `null` — never
- * a fabricated or partial descriptor — unless the months form a strictly
+ * ties resolve deterministically to the earliest month. Returns `null`: never
+ * a fabricated or partial descriptor: unless the months form a strictly
  * consecutive run (no gap, no duplicate/overlapping month) from a single cited
  * dataset *and* the window total is positive. A zero-total window is a real
  * observation ("no water fell"), but its shares are genuinely undefined (0/0),

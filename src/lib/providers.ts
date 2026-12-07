@@ -22,7 +22,7 @@ export const GIBS_ACKNOWLEDGMENT =
 /**
  * The source datasets behind the app's layers, deduplicated by DOI (NDVI/EVI
  * share a product; so do the two GLDAS layers), each with the layer labels
- * it powers — the model for the providers page's "Citing the data" list.
+ * it powers: the model for the providers page's "Citing the data" list.
  */
 export function citedDatasets(): { dataset: DatasetRef; usedBy: string[] }[] {
   const byDoi = new Map<string, { dataset: DatasetRef; usedBy: string[] }>();
@@ -60,7 +60,7 @@ export const PROVIDER_GROUPS = [
 export const PROVIDERS: Provider[] = [
   // --- Space agencies & national archives ---
   {
-    name: "NASA EOSDIS — GIBS / Worldview",
+    name: "NASA EOSDIS: GIBS / Worldview",
     org: "NASA",
     region: "USA",
     group: "Space agencies & national archives",
@@ -79,7 +79,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "underlying",
     description:
-      "The full NASA Earth science archive across a dozen Distributed Active Archive Centers — the source behind GIBS.",
+      "The full NASA Earth science archive across a dozen Distributed Active Archive Centers: the source behind GIBS.",
   },
   {
     name: "NASA LANCE (near real-time)",
@@ -90,7 +90,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "ecosystem",
     description:
-      "Land, Atmosphere Near real-time Capability — imagery within ~3 hours of observation, used for hazards and events.",
+      "Land, Atmosphere Near real-time Capability: imagery within ~3 hours of observation, used for hazards and events.",
   },
   {
     name: "Copernicus Data Space Ecosystem",
@@ -104,7 +104,7 @@ export const PROVIDERS: Provider[] = [
       "Open access to all Sentinel missions (1/2/3/5P/6). Sentinel-2 (10 m) and Landsat feed the HLS product we use for high-res study patches.",
   },
   {
-    name: "USGS EROS — EarthExplorer",
+    name: "USGS EROS: EarthExplorer",
     org: "USGS",
     region: "USA",
     group: "Space agencies & national archives",
@@ -123,7 +123,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "ecosystem",
     description:
-      "GOES geostationary imagery, JPSS/VIIRS, weather, ocean, and climate data — much of it on public cloud buckets.",
+      "GOES geostationary imagery, JPSS/VIIRS, weather, ocean, and climate data: much of it on public cloud buckets.",
   },
   {
     name: "EUMETSAT",
@@ -134,7 +134,7 @@ export const PROVIDERS: Provider[] = [
     license: "Free & open (most)",
     use: "ecosystem",
     description:
-      "European weather satellites — Meteosat geostationary imagery and polar-orbiting Metop data.",
+      "European weather satellites: Meteosat geostationary imagery and polar-orbiting Metop data.",
   },
   {
     name: "JAXA G-Portal / Himawari",
@@ -156,7 +156,7 @@ export const PROVIDERS: Provider[] = [
     license: "Open (varies)",
     use: "ecosystem",
     description:
-      "India's geoportal — Resourcesat, Cartosat, and Oceansat imagery and thematic layers.",
+      "India's geoportal: Resourcesat, Cartosat, and Oceansat imagery and thematic layers.",
   },
   {
     name: "CNES / Theia",
@@ -167,10 +167,10 @@ export const PROVIDERS: Provider[] = [
     license: "Open (Etalab / CC)",
     use: "ecosystem",
     description:
-      "French land data centre — value-added Sentinel-2 and SPOT World Heritage products.",
+      "French land data centre: value-added Sentinel-2 and SPOT World Heritage products.",
   },
   {
-    name: "INPE — Brazil",
+    name: "INPE: Brazil",
     org: "INPE",
     region: "Brazil",
     group: "Space agencies & national archives",
@@ -189,7 +189,7 @@ export const PROVIDERS: Provider[] = [
     license: "Open (varies)",
     use: "ecosystem",
     description:
-      "German Aerospace Center products — TanDEM-X elevation, global urban footprint, and more.",
+      "German Aerospace Center products: TanDEM-X elevation, global urban footprint, and more.",
   },
 
   // --- Open cloud platforms & catalogs ---
@@ -202,7 +202,7 @@ export const PROVIDERS: Provider[] = [
     license: "Open (per dataset)",
     use: "ecosystem",
     description:
-      "Cloud-hosted, analysis-ready open archives — Landsat, Sentinel-2 COGs, NAIP aerial, and hundreds more.",
+      "Cloud-hosted, analysis-ready open archives: Landsat, Sentinel-2 COGs, NAIP aerial, and hundreds more.",
   },
   {
     name: "Microsoft Planetary Computer",
@@ -216,7 +216,7 @@ export const PROVIDERS: Provider[] = [
       "A STAC catalog and compute environment over petabytes of open EO data (Sentinel, Landsat, MODIS, land cover, and more).",
   },
   {
-    name: "Google Earth Engine — Data Catalog",
+    name: "Google Earth Engine: Data Catalog",
     org: "Google",
     region: "Global",
     group: "Open cloud platforms & catalogs",
@@ -235,7 +235,7 @@ export const PROVIDERS: Provider[] = [
     license: "Open (per dataset)",
     use: "ecosystem",
     description:
-      "A public STAC API over the AWS open data (Sentinel-2, Landsat) — a common entry point for tiled access.",
+      "A public STAC API over the AWS open data (Sentinel-2, Landsat): a common entry point for tiled access.",
   },
   {
     name: "Source Cooperative (Radiant Earth)",
@@ -265,10 +265,10 @@ export const PROVIDERS: Provider[] = [
     region: "Global",
     group: "Open cloud platforms & catalogs",
     url: "https://stacindex.org/",
-    license: "—",
+    license: "none",
     use: "ecosystem",
     description:
-      "A directory of SpatioTemporal Asset Catalogs — the open standard for discovering and accessing imagery.",
+      "A directory of SpatioTemporal Asset Catalogs: the open standard for discovering and accessing imagery.",
   },
 
   // --- Open datasets & services ---
@@ -284,7 +284,7 @@ export const PROVIDERS: Provider[] = [
       "Daily global imaging since 2000. Source of our NDVI, EVI, snow, land-surface and sea-surface temperature layers.",
   },
   {
-    name: "HLS — Harmonized Landsat-Sentinel",
+    name: "HLS: Harmonized Landsat-Sentinel",
     org: "NASA / USGS / ESA",
     region: "Global",
     group: "Open datasets & services",
@@ -292,7 +292,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "core",
     description:
-      "~30 m harmonized surface reflectance combining Sentinel-2 and Landsat — the high-res true colour behind our study regions.",
+      "~30 m harmonized surface reflectance combining Sentinel-2 and Landsat: the high-res true colour behind our study regions.",
   },
   {
     name: "MERRA-2 & GLDAS",
@@ -303,7 +303,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "core",
     description:
-      "Reanalysis and land-surface modelling — source of our air-temperature, aerosol, precipitation and soil-moisture layers.",
+      "Reanalysis and land-surface modelling: source of our air-temperature, aerosol, precipitation and soil-moisture layers.",
   },
   {
     name: "USGS Earthquake Hazards Program",
@@ -314,7 +314,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "core",
     description:
-      "Real-time global seismicity feeds — source of our live earthquakes overlay (M4.5+, last 30 days).",
+      "Real-time global seismicity feeds: source of our live earthquakes overlay (M4.5+, last 30 days).",
   },
   {
     name: "Open-Meteo",
@@ -389,7 +389,7 @@ export const PROVIDERS: Provider[] = [
     // other surface in the repo says "~1,200 Holocene volcanoes"; this now
     // matches, and names the undated share rather than hiding it.
     description:
-      "Volcanoes of the World — the authoritative Holocene volcano database; source of our volcanoes overlay (~1,200 Holocene volcanoes, about a third with no dated eruption).",
+      "Volcanoes of the World: the authoritative Holocene volcano database; source of our volcanoes overlay (~1,200 Holocene volcanoes, about a third with no dated eruption).",
   },
   {
     name: "Bird (2003) plate boundaries",
@@ -400,7 +400,7 @@ export const PROVIDERS: Provider[] = [
     license: "ODC-By",
     use: "core",
     description:
-      "The standard digital model of tectonic plate boundaries (G³, 2003) — source of our plate-boundaries overlay.",
+      "The standard digital model of tectonic plate boundaries (G³, 2003): source of our plate-boundaries overlay.",
   },
   {
     name: "ASTER GDEM",
@@ -411,7 +411,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "core",
     description:
-      "Global digital elevation model from the ASTER instrument — source of our shaded-relief terrain layer.",
+      "Global digital elevation model from the ASTER instrument: source of our shaded-relief terrain layer.",
   },
   {
     name: "ESA WorldCover",
@@ -422,7 +422,7 @@ export const PROVIDERS: Provider[] = [
     license: "CC BY 4.0",
     use: "ecosystem",
     description:
-      "Global 10 m land-cover maps from Sentinel-1 & 2 — a natural future overlay (see RFC/roadmap).",
+      "Global 10 m land-cover maps from Sentinel-1 & 2: a natural future overlay (see RFC/roadmap).",
   },
   {
     name: "Copernicus DEM (GLO-30 / GLO-90)",
@@ -433,7 +433,7 @@ export const PROVIDERS: Provider[] = [
     license: "Free & open",
     use: "ecosystem",
     description:
-      "Global digital elevation model — a candidate for true 3D terrain on the roadmap.",
+      "Global digital elevation model: a candidate for true 3D terrain on the roadmap.",
   },
   {
     name: "NASADEM / SRTM",
@@ -444,7 +444,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "ecosystem",
     description:
-      "Shuttle Radar Topography Mission elevation — classic open terrain data for relief.",
+      "Shuttle Radar Topography Mission elevation: classic open terrain data for relief.",
   },
   {
     name: "GEBCO",
@@ -455,7 +455,7 @@ export const PROVIDERS: Provider[] = [
     license: "Open",
     use: "ecosystem",
     description:
-      "The global bathymetric grid — ocean-floor elevation to complement land terrain.",
+      "The global bathymetric grid: ocean-floor elevation to complement land terrain.",
   },
   {
     name: "NASA FIRMS (active fire)",
@@ -466,7 +466,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain",
     use: "ecosystem",
     description:
-      "Fire Information for Resource Management System — near-real-time active-fire detections from MODIS/VIIRS.",
+      "Fire Information for Resource Management System: near-real-time active-fire detections from MODIS/VIIRS.",
   },
   {
     name: "Copernicus Global Land Service",
@@ -477,10 +477,10 @@ export const PROVIDERS: Provider[] = [
     license: "Free & open",
     use: "ecosystem",
     description:
-      "Bio-geophysical land products — vegetation, energy, water cycle variables at global scale.",
+      "Bio-geophysical land products: vegetation, energy, water cycle variables at global scale.",
   },
   {
-    name: "GHSL — Global Human Settlement Layer",
+    name: "GHSL: Global Human Settlement Layer",
     org: "EU JRC",
     region: "Global",
     group: "Open datasets & services",
@@ -523,7 +523,7 @@ export const PROVIDERS: Provider[] = [
     license: "Public domain (attribution appreciated)",
     use: "core",
     description:
-      "Terrarium-encoded global elevation, originally Mapzen and hosted as AWS Open Data — the keyless height source for the 3D terrain.",
+      "Terrarium-encoded global elevation, originally Mapzen and hosted as AWS Open Data: the keyless height source for the 3D terrain.",
   },
   {
     name: "OpenStreetMap",

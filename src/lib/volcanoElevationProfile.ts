@@ -13,8 +13,8 @@ import {
  * morphology and eruption-recency labels; volcanoes.ts already classifies a
  * single record's datum-relative {@link elevationRegime}
  * (subaerial / sea-level / submarine / unknown). This module adds the interior
- * shape of the *elevation* field itself — the quartiles and median of the
- * reported summit heights — so a place panel, an in-view extent summary, or an
+ * shape of the *elevation* field itself: the quartiles and median of the
+ * reported summit heights: so a place panel, an in-view extent summary, or an
  * export can distinguish, say, a cluster of high subaerial stratovolcanoes from
  * a field of submarine seamounts whose datum-relative extremes alone would look
  * similar.
@@ -24,7 +24,7 @@ import {
  * interquartile range) are well defined and robust to outliers. This is a
  * descriptive summary of the elevations GVP reports; it never averages the
  * categorical morphology or recency labels, and it is not an edifice-relief,
- * prominence, hazard, or eruption-style inference — GVP records a summit
+ * prominence, hazard, or eruption-style inference: GVP records a summit
  * elevation, not the height of the edifice above its surrounding terrain.
  *
  * Pure, render-free logic (see volcanoElevationProfile.test.ts).
@@ -77,7 +77,7 @@ export interface VolcanoElevationProfile {
 
 const LIMITATIONS = [
   "Describes only the reported summit elevations of the supplied, locally bundled GVP-derived records; it is not a complete volcano catalog.",
-  "GVP reports summit elevation relative to sea level (negative below it) — the height of the summit above that datum, NOT the edifice's relief or topographic prominence above its surrounding terrain or the sea floor.",
+  "GVP reports summit elevation relative to sea level (negative below it): the height of the summit above that datum, NOT the edifice's relief or topographic prominence above its surrounding terrain or the sea floor.",
   "Quantiles are computed over the signed datum-relative elevations, so a set mixing subaerial and submarine summits yields quantiles that cross the 0 m datum; this is one distribution of summit heights, not two separate populations.",
   "Quantiles use linear interpolation between the two nearest order statistics (the R-7 / NumPy-default convention); interior quantiles from a small sample are uncertain.",
   "Descriptive summary only: it does not average the categorical morphology or recency labels, rank hazard or activity, score risk, or forecast eruptions.",
@@ -85,7 +85,7 @@ const LIMITATIONS = [
 
 /**
  * The p-th quantile (0 ≤ p ≤ 1) of a pre-sorted ascending array by linear
- * interpolation between the closest ranks — the R-7 / NumPy-default method. The
+ * interpolation between the closest ranks: the R-7 / NumPy-default method. The
  * caller guarantees a non-empty array.
  */
 function quantileSorted(sorted: readonly number[], p: number): number {
@@ -105,7 +105,7 @@ function emptyRegimeCounts(): Record<ElevationRegime, number> {
 
 /**
  * Bucket reported summit elevations by datum-relative regime. Every supplied
- * value is counted — a missing or non-finite elevation lands in "unknown" —
+ * value is counted: a missing or non-finite elevation lands in "unknown" :
  * so the tally always sums to the number of values supplied.
  *
  * Exposed separately from {@link volcanoElevationProfile} because a caller that
@@ -123,7 +123,7 @@ export function tallyElevationRegimes(
   return regimeCounts;
 }
 
-/** Join clauses as "a", "a and b", or "a, b, and c" — locale-independent. */
+/** Join clauses as "a", "a and b", or "a, b, and c": locale-independent. */
 function joinClauses(parts: readonly string[]): string {
   if (parts.length <= 1) return parts[0] ?? "";
   if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
@@ -133,7 +133,7 @@ function joinClauses(parts: readonly string[]): string {
 /**
  * One sentence describing where a set's reported summits sit relative to the
  * sea-level datum. GVP reports summit elevation as a signed height against that
- * datum, so a negative value is a summit *below* sea level, not a data error —
+ * datum, so a negative value is a summit *below* sea level, not a data error :
  * a distinction a bare "−1410 m" in a record list does not make.
  *
  * Returns null when nothing would be added: when no supplied record reported a
@@ -160,7 +160,7 @@ export function summitDatumText(
   if (subaerial > 0) bands.push({ count: subaerial, datum: "above sea level" });
   if (atDatum > 0) bands.push({ count: atDatum, datum: "at the 0 m datum" });
   if (submarine > 0) {
-    // "below it" leans on a datum an earlier clause names — "above sea level",
+    // "below it" leans on a datum an earlier clause names: "above sea level",
     // or "at the 0 m datum", which is the same surface. An arc, ridge, or
     // seamount extent can match submarine summits and nothing else, and there
     // both clauses are absent, leaving the pronoun pointing at nothing. Name
@@ -185,7 +185,7 @@ export function summitDatumText(
       : `All ${reported} reported summit elevations are ${only.datum}.`;
   }
   // Two or more bands need at least one summit each, so the plural is not a
-  // choice here — the lone-summit reading is the branch above.
+  // choice here: the lone-summit reading is the branch above.
   return (
     `Of the ${reported} reported summit elevations, ` +
     `${joinClauses(bands.map((band) => `${band.count} ${band.datum}`))}.`

@@ -170,7 +170,7 @@ describe("refining a summary against its source's distribution", () => {
     );
   });
 
-  it("carries no observed value — it describes availability, not the atmosphere", () => {
+  it("carries no observed value: it describes availability, not the atmosphere", () => {
     const gap = climateRecordGap(
       summaryOf("air-temperature-2m", { year: 2024, month: 5 }, 289.4)
     );

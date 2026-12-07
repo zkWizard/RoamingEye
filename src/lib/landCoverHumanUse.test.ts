@@ -206,7 +206,7 @@ describe("landCoverHumanUseNote", () => {
     ]);
 
     expect(text).toBe(
-      "Cropland or urban & built-up on 60% of classified pixels — the IGBP classes that record direct human land use; a further 10% of classified pixels is the cropland/natural vegetation mosaic, 40-60% cultivation mixed with natural cover."
+      "Cropland or urban & built-up on 60% of classified pixels: the IGBP classes that record direct human land use; a further 10% of classified pixels is the cropland/natural vegetation mosaic, 40-60% cultivation mixed with natural cover."
     );
     // A rounded range would collapse two distinct bounds into "60-70%".
     expect(text).not.toContain("60-70%");
@@ -220,7 +220,7 @@ describe("landCoverHumanUseNote", () => {
     ]);
 
     expect(text).toBe(
-      "Cropland or urban & built-up on 50% of classified pixels — the IGBP classes that record direct human land use."
+      "Cropland or urban & built-up on 50% of classified pixels: the IGBP classes that record direct human land use."
     );
     expect(text).not.toContain("mosaic");
   });
@@ -234,7 +234,7 @@ describe("landCoverHumanUseNote", () => {
     ]);
 
     expect(text).toBe(
-      "Cropland on 75% of classified pixels — the IGBP class that records direct human land use."
+      "Cropland on 75% of classified pixels: the IGBP class that records direct human land use."
     );
     expect(text).not.toContain("built-up");
     // Narrowing to one category must carry its own number agreement.
@@ -248,7 +248,7 @@ describe("landCoverHumanUseNote", () => {
     ]);
 
     expect(text).toBe(
-      "Urban & built-up on 75% of classified pixels — the IGBP class that records direct human land use."
+      "Urban & built-up on 75% of classified pixels: the IGBP class that records direct human land use."
     );
     expect(text).not.toContain("Cropland");
     expect(text).not.toContain("IGBP classes");

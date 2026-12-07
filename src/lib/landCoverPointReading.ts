@@ -12,7 +12,7 @@ import {
  *
  * The point probe reads a small block of rendered image pixels rather than a
  * searched boundary, so this says "sampled image pixels" and does not borrow
- * the boundary wording of lib/landCoverNarrative — the sampling geometry really
+ * the boundary wording of lib/landCoverNarrative: the sampling geometry really
  * is different and the copy must not overstate it.
  *
  * A class code is a categorical identifier. Pixels carrying it are counted,
@@ -52,7 +52,7 @@ export function describeLandCoverPointReading(
     dominantClass,
   } = summary;
   const source = `${provenance.source.shortName} v${provenance.source.version}, ${provenance.sourceResolution}, ${provenance.dataYear} annual IGBP map`;
-  const categorical = "Class labels are categorical — counted, never averaged.";
+  const categorical = "Class labels are categorical: counted, never averaged.";
 
   if (observationStatus === "unavailable") {
     switch (unavailableReason) {
@@ -114,7 +114,7 @@ export function describeLandCoverPointReading(
  *
  * "Most frequent class in 7 of 25 sampled image pixels" prints a denominator of
  * every pixel read, so the 18 that are not this class could be other classes,
- * MCD12Q1's own "unclassified" answer, or pixels this app could not decode —
+ * MCD12Q1's own "unclassified" answer, or pixels this app could not decode :
  * and those are not the same observation. Seven of twenty-five where the rest
  * carry classes is a mixed neighbourhood; seven of twenty-five where eighteen
  * never decoded is a class named from a mostly unreadable sample. Only the
@@ -154,7 +154,7 @@ function reading(
     status,
     headline,
     detail,
-    text: `${headline} — ${detail}`,
+    text: `${headline}: ${detail}`,
   };
 }
 

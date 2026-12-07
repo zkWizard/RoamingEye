@@ -12,9 +12,9 @@ import type { YearMonth } from "./timeline";
  * Empirical percentile-of-record for a supplied monthly soil-moisture value.
  *
  * The soil layer renders GLDAS-Noah *surface* (0-10 cm) soil moisture as a
- * modeled column water content in kg/m² — not the 0-100 cm root zone (see
+ * modeled column water content in kg/m²: not the 0-100 cm root zone (see
  * ./soilMoistureDepth.ts). The plainest wetness question a reader
- * asks — *is this month wet or dry for here?* — cannot be answered from the raw
+ * asks: *is this month wet or dry for here?*: cannot be answered from the raw
  * value, because column water content carries the model's seasonal cycle and
  * scales with the model's soil-column depth, so a number is only meaningful
  * against other numbers for the *same place and same calendar month*. Soil-
@@ -29,8 +29,8 @@ import type { YearMonth } from "./timeline";
  * coverage months, excludes the target year, and enforces a minimum-sample
  * floor). It reports where the target falls as a non-exceedance percentile plus
  * the raw counts behind it. It is a non-parametric companion to the parametric
- * anomaly in seasonalBaseline.ts — robust to a short or skewed record and making
- * no normality assumption — not an operational drought percentile, a
+ * anomaly in seasonalBaseline.ts: robust to a short or skewed record and making
+ * no normality assumption: not an operational drought percentile, a
  * climatological normal, or a probability of any future condition. It never
  * infers drought category, recharge, runoff, cause, or any future value.
  *
@@ -43,7 +43,7 @@ export const SOIL_MOISTURE_PERCENTILE_METRIC: ClimateMetric =
 
 export const SOIL_MOISTURE_PERCENTILE_LIMITATIONS = [
   "Values are GLDAS-Noah modeled column soil-water content in kg/m², not a direct in-situ measurement.",
-  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place — not an operational drought percentile, a climatological normal, or a probability of future conditions.",
+  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place: not an operational drought percentile, a climatological normal, or a probability of future conditions.",
   "Ranking is restricted to the same calendar month and the same place because column water content carries the model's seasonal cycle and scales with soil-column depth; a cross-month or cross-place rank would be misleading.",
   "The non-exceedance percentile uses the mid-rank convention F = (below + tied/2) / n; the raw below/tied/above counts are reported so any other plotting-position convention can be recomputed.",
   "Empirical percentiles from a limited record are uncertain and cannot fall outside the sampled range; this description never infers drought category, recharge, runoff, evapotranspiration, water-balance closure, cause, or any future value.",

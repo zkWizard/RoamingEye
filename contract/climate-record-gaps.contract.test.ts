@@ -96,7 +96,7 @@ describe("climate distribution gaps (live GetCapabilities)", () => {
 
       expect(
         interiorGaps(ranges),
-        `"${metric.sourceLayer}" distribution gaps drifted — GIBS now omits a ` +
+        `"${metric.sourceLayer}" distribution gaps drifted: GIBS now omits a ` +
           `different set of months than climateRecordGaps.ts pins. Either NASA ` +
           `backfilled a pinned month (the pin now hides real data) or the ` +
           `product skipped a new one (it is being summarized as ` +

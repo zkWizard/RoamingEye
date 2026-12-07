@@ -7,7 +7,7 @@ import { classifyCoverage, type CoverageTier } from "./coverageAdequacy";
  * searched place boundary is governed first by that boundary's land/water
  * split and only then by clouds and source gaps. A searched administrative
  * area (a city, a county, a region) is normally mostly land, so its SST valid
- * fraction is normally small — and the mean that comes back is the mean of the
+ * fraction is normally small: and the mean that comes back is the mean of the
  * water pixels that were usable, wherever in the polygon they happen to lie.
  * It is not a mean of the searched boundary.
  *
@@ -131,7 +131,7 @@ export function summarizeMarineBoundarySstSupport(
 }
 
 /**
- * Why an empty searched boundary is not a failed retrieval — the same two-sided
+ * Why an empty searched boundary is not a failed retrieval: the same two-sided
  * statement `marineAveragedSstSupport` makes for its footprints, in this
  * module's vocabulary. Land is the usual reason a searched administrative area
  * returns nothing, and it is named first because that is what the limitations
@@ -149,7 +149,7 @@ const EMPTY_BOUNDARY_DOMAIN_CLAUSE =
  * A boundary that returned nothing gets the domain clause appended. Without it
  * the card asserted "no usable SST anywhere in the searched boundary" and
  * stopped, which reports the ocean product's domain boundary as a retrieval
- * failure — the same defect the probe surface carries `marineProbeDomain` to
+ * failure: the same defect the probe surface carries `marineProbeDomain` to
  * correct, and the first entry of this module's own limitations. The other two
  * empty states stay bare on purpose: an unsupplied or invalid share is not a
  * report that the boundary held no water, so explaining it by the domain would
@@ -159,7 +159,7 @@ export function describeMarineBoundarySstSupport(
   summary: MarineBoundarySstSupportSummary
 ): string {
   if (summary.status === "no-usable-sample") {
-    return `${summary.sampledSharePhrase} — ${EMPTY_BOUNDARY_DOMAIN_CLAUSE}`;
+    return `${summary.sampledSharePhrase}: ${EMPTY_BOUNDARY_DOMAIN_CLAUSE}`;
   }
   return summary.meanScope === null
     ? summary.sampledSharePhrase
@@ -177,7 +177,7 @@ export function describeMarineBoundarySstSupport(
  * alone. For SST the rounded claim is the stronger one: this product is
  * undefined over land, so "100% of the searched boundary" reports an entire
  * administrative area as water that returned usable SST, which is exactly what
- * a rejected land, ice, or cloud pixel disproves — and this clause, unlike the
+ * a rejected land, ice, or cloud pixel disproves: and this clause, unlike the
  * averaged-footprint one, has no full-coverage case where it falls silent.
  * Only an exact 1 prints "100%", matching `marineAveragedSstSupport`.
  *
@@ -185,7 +185,7 @@ export function describeMarineBoundarySstSupport(
  * card's year-over-year clause (`marinePlaceInsight.ts`), for the PRIOR month of
  * the pair. Both renderings land in one sentence a few hundred characters
  * apart, so a second rounding rule there would have one card report one
- * quantity two ways — ">99%" for the month it sampled and "100%" for the
+ * quantity two ways: ">99%" for the month it sampled and "100%" for the
  * month it compares against.
  */
 export function formatSampledBoundaryShare(fraction: number): string {

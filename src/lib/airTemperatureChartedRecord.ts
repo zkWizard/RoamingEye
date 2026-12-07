@@ -3,7 +3,7 @@ import type { LayerId } from "./timeline";
 
 /**
  * How many of a 2 m air-temperature probe's sampled months charted anything at
- * all — and what the statistics reduced from them are consequently statistics
+ * all: and what the statistics reduced from them are consequently statistics
  * *of*.
  *
  * `airTemperatureAveragedSupport.ts` answers the *spatial* version of this
@@ -29,7 +29,7 @@ import type { LayerId } from "./timeline";
  * `MERRA2_2m_Air_Temperature_Monthly` between 220 K and 310 K and closes it at
  * *both* ends with an open catch-all, `parseColormapEntries` drops both by the
  * same documented design that drops the GLDAS caps, and the two cap colours sit
- * 76.6 and 74.5 RGB units from the nearest ramp colour — outside the 60-unit
+ * 76.6 and 74.5 RGB units from the nearest ramp colour: outside the 60-unit
  * `NO_DATA_DISTANCE`, so they are rejected rather than censored into a terminal
  * bin. A month beyond either end therefore inverts to `null` and vanishes from
  * the series exactly as an undrawn pixel vanishes from a mean. Those bounds are
@@ -37,13 +37,13 @@ import type { LayerId } from "./timeline";
  * clause cannot outlive the measured colormap facts.
  *
  * That both ends are open is why this clause must say something the GLDAS one
- * does not. GLDAS's low cap is a `< 0` fill — nonphysical, so no real month is
- * lost beneath it — and its clause can name the censored end as the top alone.
+ * does not. GLDAS's low cap is a `< 0` fill: nonphysical, so no real month is
+ * lost beneath it: and its clause can name the censored end as the top alone.
  * Snow's and vegetation's excluded months sit at one end too, so those clauses
  * can name the conditioning as a damped swing. Here **both** discarded ends are
- * physically reachable monthly means — below 220 K (−53.15 °C) on the East
+ * physically reachable monthly means: below 220 K (−53.15 °C) on the East
  * Antarctic plateau in winter, at or above 310 K (36.85 °C) in the hottest
- * desert summers — so the record is bracketed inward from both sides at once:
+ * desert summers: so the record is bracketed inward from both sides at once:
  * the charted maximum need not be the record's warmest month, and the charted
  * minimum need not be its coldest. A polar point whose deepest winters fell
  * below the floor reports its coldest month from those that stayed above it.
@@ -54,7 +54,7 @@ import type { LayerId } from "./timeline";
  * cannot separate them), and never says which end excluded any given month.
  * Separating them needs the sampled colours, which the probe path does not
  * load, and the sampler collapses every colour it cannot match into one absent
- * value — so an uncharted month is never evidence that the location *was* cold
+ * value: so an uncharted month is never evidence that the location *was* cold
  * or hot, only that nothing was drawn for it.
  *
  * `emptyAtmosphereProbeNote` owns the *wholly* empty record for this layer and
@@ -78,7 +78,7 @@ export const AIR_TEMPERATURE_CHARTED_RECORD_LAYER_ID = "airtemp" as const;
 export type AirTemperatureChartedRecordStatus =
   /** Not the air-temperature layer, or no months were sampled at all. */
   | "unreported"
-  /** No month charted a value — `emptyAtmosphereProbeNote` speaks for this. */
+  /** No month charted a value: `emptyAtmosphereProbeNote` speaks for this. */
   | "no-charted-month"
   /** Every sampled month charted a value; nothing was excluded. */
   | "fully-charted"
@@ -158,7 +158,7 @@ export function airTemperatureChartedRecordClause(
 
   return (
     `charted in ${summary.chartedMonths} of ${summary.sampledMonths} sampled ` +
-    `months — the MERRA-2 ramp is representable only between ` +
+    `months: the MERRA-2 ramp is representable only between ` +
     `${closedSpan.min} and ${closedSpan.max} ${unit}, and the open catch-all ` +
     `beyond each end is discarded rather than charted, so an uncharted month ` +
     `is evidence of neither a cold one nor a hot one; the statistics above ` +
@@ -175,7 +175,7 @@ export function airTemperatureChartedRecordClause(
  * something different for a layer bounded by a domain, drawn across its whole
  * range, or whose caps are censored into a terminal bin rather than rejected.
  * Applies in every probe mode, because a month drops out for the same reason
- * whether the panel charted a point median or an averaged mean — and the point
+ * whether the panel charted a point median or an averaged mean: and the point
  * probe, which supplies no shares, is the mode the spatial clause cannot speak
  * for.
  */

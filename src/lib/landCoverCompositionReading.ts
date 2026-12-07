@@ -14,14 +14,14 @@ import {
 /**
  * Probe-panel copy for a drawn-region sample of the MCD12Q1 LC_Type1 map.
  *
- * A drawn region covers many source pixels, so — unlike the point reading — the
+ * A drawn region covers many source pixels, so: unlike the point reading: the
  * informative answer is the MIX of class labels, not a single label. This
  * formats {@link summarizeLandCoverComposition}: which class is most frequent,
  * how many distinct classes are present, and how evenly the samples spread
  * across them.
  *
  * The shares' denominator is classified pixels, so the sampled pixels that
- * carry no IGBP class are named with the reason they carry none — the product's
+ * carry no IGBP class are named with the reason they carry none: the product's
  * own "unclassified" answer and this app's failure to decode a rendered colour
  * are both shortfalls in that denominator, but only the second is a reason to
  * distrust the shares.
@@ -29,7 +29,7 @@ import {
  * Every share is a share of SAMPLED IMAGE PIXELS, never of ground area: the
  * rendered global preview is sampled on a geographic grid, so the copy says
  * "sampled image pixels" and never "of the region". Class codes are categorical
- * identifiers — counted, never averaged — and a tie for most frequent is
+ * identifiers: counted, never averaged: and a tie for most frequent is
  * reported as a tie rather than resolved into one confident label.
  *
  * Richness and evenness describe the distribution of CLASS LABELS only. They
@@ -48,7 +48,7 @@ export interface LandCoverCompositionReading {
   composition: LandCoverCompositionSummary;
 }
 
-const CATEGORICAL = "Class labels are categorical — counted, never averaged.";
+const CATEGORICAL = "Class labels are categorical: counted, never averaged.";
 const NOT_ECOLOGY =
   "Shares describe the sampled class-label mix, not ground area, biodiversity, biomass, or habitat quality.";
 
@@ -109,7 +109,7 @@ export function describeLandCoverComposition(
 
   return reading(
     "composed",
-    `${top.label} (IGBP class ${top.classCode}) most frequent — ${percent(top.fractionOfKnownLandCover)} of classified pixels`,
+    `${top.label} (IGBP class ${top.classCode}) most frequent: ${percent(top.fractionOfKnownLandCover)} of classified pixels`,
     `${spread(metrics)} across ${sampled}. ${source}. ${CATEGORICAL} ${NOT_ECOLOGY}`,
     composition
   );
@@ -174,7 +174,7 @@ function reading(
     status,
     headline,
     detail,
-    text: `${headline} — ${detail}`,
+    text: `${headline}: ${detail}`,
     composition,
   };
 }
@@ -183,7 +183,7 @@ function reading(
  * The most frequent class's share, rounded, but never rounded up to "100%".
  *
  * This formats a share only in the "composed" branch, which a single-class
- * sample never reaches — so a share reaching 100% here is always a partial one
+ * sample never reaches: so a share reaching 100% here is always a partial one
  * that the very next clause contradicts by naming the other classes present. A
  * large drawn region makes that ordinary rather than rare: the sampling grid
  * runs up to 28x28, so one stray class among ~780 classified pixels rounds to

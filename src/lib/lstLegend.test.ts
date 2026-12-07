@@ -53,7 +53,7 @@ describe("LST legend follows the GIBS ramp", () => {
     ).length;
     expect(
       rejected,
-      `${rejected} of ${entries.length} GIBS ramp colours read as no-data — the legend has drifted off MODIS_Land_Surface_Temp`
+      `${rejected} of ${entries.length} GIBS ramp colours read as no-data: the legend has drifted off MODIS_Land_Surface_Temp`
     ).toBe(0);
     expect(MEASURED_INVERSION.lst.nulls).toBe(0);
     expect(MEASURED_INVERSION.lst.total).toBe(entries.length);

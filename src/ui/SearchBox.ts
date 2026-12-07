@@ -25,7 +25,7 @@ const SLOW_MS = 70;
  * A search field (top-right). Instant providers fill the popup while the user
  * types; an explicit provider (Nominatim) is one row, and runs only when that
  * row is chosen or Enter is pressed with no instant hit. The box never reads
- * a hit's `data` — the caller does. See `docs/search-providers.md`.
+ * a hit's `data`: the caller does. See `docs/search-providers.md`.
  *
  * The popup is an ARIA 1.2 combobox. The rows are not focusable, so focus
  * stays on the input and `aria-activedescendant` points at the highlighted
@@ -67,7 +67,7 @@ export class SearchBox {
     container.classList.add("search");
     this.root = container;
     // A <label>, not a <div>: the input is only ~20px tall, so on a phone the
-    // icon and the field's padding — roughly half its visible height — were
+    // icon and the field's padding: roughly half its visible height: were
     // dead pixels that swallowed the tap. Implicit label association makes the
     // whole field focus the input, at no cost to the accessible name (the icon
     // is aria-hidden, and the input's own aria-label still wins).
@@ -107,8 +107,8 @@ export class SearchBox {
 
   /**
    * Arrows move the highlight (wrapping, as the layer listbox does), Home/End
-   * jump, Enter takes the highlighted row — or the top instant hit, when
-   * nothing is highlighted yet — and Escape clears the field.
+   * jump, Enter takes the highlighted row: or the top instant hit, when
+   * nothing is highlighted yet: and Escape clears the field.
    */
   private onKeydown(e: KeyboardEvent): void {
     if (e.key === "Escape") {
@@ -249,7 +249,7 @@ export class SearchBox {
   /**
    * Suggestions paint while the field is still empty. fill() can set the
    * value on the next turn; if that write does not produce an input event
-   * the rows would stay. One later look is enough — a real keystroke has
+   * the rows would stay. One later look is enough: a real keystroke has
    * already bumped the generation and scheduled its own search.
    */
   private watchTypedOverSuggestions(generation: number): void {
@@ -276,7 +276,7 @@ export class SearchBox {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
       console.warn("RoamingEye: search failed", err);
-      this.renderMessage("Search unavailable — check connection");
+      this.renderMessage("Search unavailable: check connection");
     }
   }
 
@@ -298,7 +298,7 @@ export class SearchBox {
       clearTimeout(this.pendingTimer);
       if (err instanceof DOMException && err.name === "AbortError") return;
       console.warn("RoamingEye: search failed", err);
-      this.renderMessage("Search unavailable — check connection");
+      this.renderMessage("Search unavailable: check connection");
     }
   }
 
@@ -410,7 +410,7 @@ export class SearchBox {
     this.pendingAnnounce = setTimeout(() => this.announce("Searching…"), 600);
   }
 
-  /** Drop the in-flight marks — every terminal path passes through here. */
+  /** Drop the in-flight marks: every terminal path passes through here. */
   private clearPending(): void {
     this.orb.stop();
     clearTimeout(this.pendingAnnounce);
@@ -460,7 +460,7 @@ export class SearchBox {
     const li = document.createElement("li");
     li.className = "search__message";
     // Not an option: it cannot be chosen, so it must not be counted as one by
-    // anything walking the listbox. Nor is it a live region — it is created
+    // anything walking the listbox. Nor is it a live region: it is created
     // holding its text, which announces nothing; the shared announcer speaks
     // it instead, and a second copy here would say it twice.
     li.setAttribute("role", "presentation");
@@ -546,15 +546,15 @@ export class SearchBox {
     // Those are siblings at the same z-index, and `.search` is first in the DOM,
     // so an equal-priority tie handed the overlap to them: a click on the right
     // end of the FIRST match landed on "Share view". The list cannot win that on
-    // its own — `.search` is a stacking context, so a child's z-index is sealed
-    // inside it — hence the lift belongs on the root, and only while it is open,
+    // its own: `.search` is a stacking context, so a child's z-index is sealed
+    // inside it: hence the lift belongs on the root, and only while it is open,
     // which keeps the collapsed field in its usual place in the stack.
     this.root.classList.toggle("is-open", open);
     this.input.setAttribute("aria-expanded", String(open));
   }
 
   /**
-   * Dismissal — Escape, a click outside, or backspacing under two characters.
+   * Dismissal: Escape, a click outside, or backspacing under two characters.
    * A result that lands afterwards must not reopen the popup: the generation
    * bump drops it.
    */

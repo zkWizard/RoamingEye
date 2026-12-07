@@ -8,7 +8,7 @@ import {
 
 /**
  * Summarize the *sequencing* of dry and wet months across a consecutive run of
- * monthly precipitation accumulations — a dry-/wet-spell descriptor.
+ * monthly precipitation accumulations: a dry-/wet-spell descriptor.
  *
  * Each month is labelled a *dry month* when its accumulated depth (see
  * precipitationAccumulation.ts) falls below the Köppen–Geiger dry-month
@@ -18,10 +18,10 @@ import {
  *
  * This descriptor is deliberately *order-dependent*, which is exactly what makes
  * it new information here. Every other whole-window precipitation index in this
- * codebase — the Herfindahl Precipitation Concentration Index
+ * codebase: the Herfindahl Precipitation Concentration Index
  * (precipitationConcentrationIndex.ts), the Walsh & Lawler Seasonality Index
  * (precipitationSeasonalityIndex.ts), the wettest/driest two-month shares
- * (precipitationWindowConcentration.ts) — is *permutation-invariant*: it reads
+ * (precipitationWindowConcentration.ts): is *permutation-invariant*: it reads
  * the same for a year whose dry months are one contiguous block and for a year
  * whose dry months are scattered. Run lengths distinguish the two. It answers
  * the plain question those indices cannot: *did the dry months arrive as a
@@ -40,7 +40,7 @@ import {
  *    a bone-dry window: every month is simply a dry month, so a zero-total run
  *    is a valid *maximally dry* description, never a `null`.
  *  - It adds no anomaly, climatology, normal, drought index, runoff,
- *    water-balance, causation, or forecast — only a descriptive re-expression of
+ *    water-balance, causation, or forecast: only a descriptive re-expression of
  *    an observed sequence, carrying the shared cited provenance.
  *  - A `null` return means "no window can be stated" (empty input, a gap, an
  *    overlap, mixed provenance, a non-finite/negative total, or an invalid
@@ -71,7 +71,7 @@ export const PRECIP_DRY_SPELL_LIMITATIONS =
   "description, not a null; a null means no window can be stated (empty input, " +
   "a gap, overlap, mixed source, invalid total, or invalid threshold). It " +
   "inherits the land-model product's resolution and biases and is a plain " +
-  "descriptive statistic of observations — not a rain-gauge total, climate " +
+  "descriptive statistic of observations: not a rain-gauge total, climate " +
   "classification, drought index, runoff estimate, water-balance, or forecast.";
 
 /** Options for classifying dry months. */
@@ -133,8 +133,8 @@ export interface PrecipitationDrySpell {
  * accumulations over their window.
  *
  * Inputs may be supplied in any order; they are ordered oldest → newest
- * internally, which is what makes the run lengths well-defined. Returns `null` —
- * never a fabricated or partial description — unless the months form a strictly
+ * internally, which is what makes the run lengths well-defined. Returns `null` :
+ * never a fabricated or partial description: unless the months form a strictly
  * consecutive run (no gap, no duplicate/overlapping month) from a single cited
  * dataset with finite, non-negative totals, and the threshold is finite and
  * positive. A bone-dry window is *not* a null: every month is a dry month, which

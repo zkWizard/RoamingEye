@@ -23,7 +23,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * plainest question a reader asks when a month tops or bottoms the chart: *by how
  * much did it beat the prior extreme?* A percentile, by construction, saturates
  * at "most/least snow in record" and can never fall outside the sampled range,
- * so it cannot state that margin — e.g. "6 percentage points above the snowiest
+ * so it cannot state that margin: e.g. "6 percentage points above the snowiest
  * prior March in this record". That margin is exactly what this helper adds: a
  * categorical standing against the prior same-place, same-calendar-month record,
  * the signed percentage-point margin to the breached extreme, and the earliest
@@ -31,8 +31,8 @@ import type { DatasetRef, YearMonth } from "./timeline";
  *
  * It is a PURELY ARITHMETIC comparison of one observed value against the observed
  * minimum and maximum of a short same-calendar-month record. A "record" here is
- * the extreme of the supplied observations only — NOT an all-time or
- * climatological record — and the margin is a difference of two monthly-average
+ * the extreme of the supplied observations only: NOT an all-time or
+ * climatological record: and the margin is a difference of two monthly-average
  * fractional-area percentages (percentage points), not a probability, exceedance
  * likelihood, significance test, trend, or return period. Standing stays within
  * the same calendar month and the same place because monthly-average
@@ -44,7 +44,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * `describeSnowCoverPercentile` (the same audited same-calendar-month machinery
  * behind the snow percentile); this helper adds only the standing and margin on
  * top of that baseline. Like every snow helper it works on MOD10CM's
- * monthly-average fractional snow-covered-area percentage (0-100) — never snow
+ * monthly-average fractional snow-covered-area percentage (0-100): never snow
  * depth, snow-water-equivalent, melt or accumulation rate, runoff, water volume,
  * cause, or any future value.
  *
@@ -54,7 +54,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
 
 export const SNOW_COVER_RECORD_LIMITATIONS = [
   ...SNOW_COVER_LIMITATIONS,
-  'A "record" is the extreme of a short supplied set of prior same-calendar-month observations for the same place — not an all-time high or low, and not a climate normal.',
+  'A "record" is the extreme of a short supplied set of prior same-calendar-month observations for the same place: not an all-time high or low, and not a climate normal.',
   "Standing is restricted to the same calendar month and the same place because monthly-average snow-covered area carries a strong seasonal cycle; a cross-month or cross-place standing would be misleading.",
   "The record margin is a plain difference of two monthly-average fractional-area percentages (target minus the prior extreme) in percentage points; it is not a probability, exceedance likelihood, significance test, trend, or return period.",
   "A short record understates the true range of same-month values, so an apparent new record may simply reflect years the record does not contain; it never infers snow depth, snow-water-equivalent, melt, accumulation, runoff, water volume, cause, or any future value.",
@@ -65,13 +65,13 @@ export type SnowCoverRecordStatus = SnowCoverPercentileStatus;
 
 /**
  * The target's categorical position against the prior same-month record.
- * - `most-in-record`       — strictly above the prior same-month maximum
- * - `ties-most-in-record`  — equals the prior maximum (record has spread)
- * - `least-in-record`      — strictly below the prior same-month minimum
- * - `ties-least-in-record` — equals the prior minimum (record has spread)
- * - `ties-flat-record`     — the prior record has no spread and the target
+ * - `most-in-record`      : strictly above the prior same-month maximum
+ * - `ties-most-in-record` : equals the prior maximum (record has spread)
+ * - `least-in-record`     : strictly below the prior same-month minimum
+ * - `ties-least-in-record`: equals the prior minimum (record has spread)
+ * - `ties-flat-record`    : the prior record has no spread and the target
  *                            equals it (both extremes at once)
- * - `within-record-range`  — strictly between the prior minimum and maximum
+ * - `within-record-range` : strictly between the prior minimum and maximum
  */
 export type SnowCoverRecordStanding =
   | "most-in-record"
@@ -144,7 +144,7 @@ export interface SnowCoverRecordMargin {
  *
  * The gathering, deduplication, coverage filtering, target-year exclusion, and
  * sample floor are delegated to `describeSnowCoverPercentile`, so a standing is
- * reported only when that audited baseline is itself `available` — a
+ * reported only when that audited baseline is itself `available`: a
  * not-yet-published, low-coverage, or under-sampled record never yields a
  * fabricated record claim. A `null` standing therefore means "no standing can be
  * stated", never "unremarkable".
@@ -253,7 +253,7 @@ export function describeSnowCoverRecordMargin(
 /**
  * The earliest retained baseline month whose value equals `value`. Samples are
  * already sorted oldest-to-newest, so the first exact match is the earliest
- * holder — matching the tie convention used elsewhere in the seasonal helpers.
+ * holder: matching the tie convention used elsewhere in the seasonal helpers.
  * Returns null if no sample matches (never expected for min/max drawn from the
  * same samples, but kept honest rather than asserting).
  */

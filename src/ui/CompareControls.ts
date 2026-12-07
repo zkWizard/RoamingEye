@@ -16,19 +16,19 @@ import {
  * comparing, a draggable divider over the globe with a date chip on each side
  * (left = pinned "before", right = the live timeline month).
  *
- * Both chips carry the layer so their dates read at its publishing cadence —
+ * Both chips carry the layer so their dates read at its publishing cadence :
  * an annual product is dated by year, never by the placeholder month its
  * timeline entries are built from (see `compareCaption`).
  *
  * The handle is a WAI-ARIA window splitter: focusable, arrow-operable, and
  * carrying its position as a value. It advertised `role="separator"` and named
  * itself "drag to sweep" from the start, but had no `tabindex`, no key
- * handler, and no `aria-valuenow` — so the seam could only ever be moved by
+ * handler, and no `aria-valuenow`: so the seam could only ever be moved by
  * pointer. A keyboard or screen-reader user could enable compare, and then
  * read two months frozen at a 50/50 split with no way to sweep between them:
  * the toggle worked and the workflow it exists for did not. Sweeping IS the
- * comparison — pre/post eruption, drought years, decade-apart snowlines are
- * all read by moving the seam across the feature — so this was the app's core
+ * comparison: pre/post eruption, drought years, decade-apart snowlines are
+ * all read by moving the seam across the feature: so this was the app's core
  * change-detection gesture being pointer-only, not a rough edge on it.
  *
  * Arrows step 1% for placing the seam on a coastline or a caldera rim,
@@ -101,7 +101,7 @@ export class CompareControls {
     handle.setAttribute("role", "separator");
     handle.setAttribute(
       "aria-label",
-      "Comparison divider — drag or use arrow keys to sweep"
+      "Comparison divider: drag or use arrow keys to sweep"
     );
     // A separator only counts as a splitter once it is focusable and carries a
     // value; without both, assistive tech reads a static line.
@@ -115,8 +115,8 @@ export class CompareControls {
     this.divider.append(this.pinnedChip, handle, this.liveChip);
     this.applySplit(this.split, false);
 
-    // Escape is how every other mode and panel in this app is left — the
-    // region drawer, the probe panel, the layer selector, all four overlays —
+    // Escape is how every other mode and panel in this app is left: the
+    // region drawer, the probe panel, the layer selector, all four overlays :
     // and compare was the one that ignored it. Sweeping is where that bites: a
     // keyboard user reaches the seam by Tab, and from the handle the toggle
     // that owns the mode is 28 Tabs forward along the ring (2 backward, if you
@@ -195,7 +195,7 @@ export class CompareControls {
   /**
    * What each arrow press announces. A bare "62" tells a screen-reader user
    * nothing about a change-detection view, so the value is read back as the
-   * share of the globe each month currently holds — pinned ("before") on the
+   * share of the globe each month currently holds: pinned ("before") on the
    * left, the live timeline month on the right, both through the layer's own
    * formatter so an annual product still reads as a year.
    */
@@ -291,7 +291,7 @@ export class CompareControls {
    *
    * That swap was the whole answer, and it is a purely visual one. The refusal
    * changes nothing else: `aria-pressed` stays "false", no divider appears,
-   * and focus stays on the button — so there is no state change for assistive
+   * and focus stays on the button: so there is no state change for assistive
    * tech to read, and rewriting the accessible name of the element that
    * already holds focus is not re-announced. A screen-reader user pressing
    * Compare on the one static layer got silence, which is indistinguishable
@@ -299,7 +299,7 @@ export class CompareControls {
    *
    * So the refusal gets the same voice the label gives sighted users, carrying
    * the visible string verbatim so the two channels cannot drift. Only this
-   * path speaks — a press that succeeds is already carried by `aria-pressed`,
+   * path speaks: a press that succeeds is already carried by `aria-pressed`,
    * and announcing there too would be chatter over a state the control holds.
    */
   private flash(text: string): void {

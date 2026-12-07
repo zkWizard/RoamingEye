@@ -9,7 +9,7 @@ import {
 
 /**
  * Months inside a probed series' own span that the cited source never
- * distributed — the correction the probe's coverage fraction needs.
+ * distributed: the correction the probe's coverage fraction needs.
  *
  * The probe charts `monthRangeForLayer(layer)` and its status line opens with
  * `N of M months`. That `M` is not the calendar span: `monthRangeForLayer`
@@ -18,12 +18,12 @@ import {
  * records a gap as a month that was observed and came back empty. The drop is
  * right; leaving it undisclosed is not. Four of the app's layers pin such gaps:
  *
- *  - `sst` — five months (MODIS/Aqua daytime monthly SST), two consecutive.
- *  - `snow` — six months (MOD10CM), four of them inside a snow season.
- *  - `ndvi` and `evi` — April 2025, the same MOD13A3 granule gap on both.
+ *  - `sst`: five months (MODIS/Aqua daytime monthly SST), two consecutive.
+ *  - `snow`: six months (MOD10CM), four of them inside a snow season.
+ *  - `ndvi` and `evi`: April 2025, the same MOD13A3 granule gap on both.
  *
- * So a sea surface temperature probe reports `283 of 283 months` — read as a
- * complete record — while five calendar months in the charted span carry no
+ * So a sea surface temperature probe reports `283 of 283 months`: read as a
+ * complete record: while five calendar months in the charted span carry no
  * composite at all, are missing from the x-axis, and are missing from the CSV
  * the reader exports. The distinction this module preserves is the one
  * `climateRecordGaps.ts` makes for the place panel: "the source has no
@@ -35,7 +35,7 @@ import {
  *  - A gap is a distribution fact. Nothing here claims why a month is absent,
  *    and nothing claims what the surface or atmosphere did during it.
  *  - The pins are catalog data measured from GIBS WMTS GetCapabilities on a
- *    stated date, not inferred from failed tile fetches — a 404 alone cannot
+ *    stated date, not inferred from failed tile fetches: a 404 alone cannot
  *    separate a month that was never published from one briefly unreachable.
  *  - Only pinned gaps are reported. `timeline.ts` notes that the 2 m
  *    air-temperature product also splits into several upstream ranges that this
@@ -49,8 +49,8 @@ import {
 /** Honest scope limits for the record-gap descriptor. */
 export const PROBE_RECORD_GAPS_LIMITATIONS = [
   "A gap is a distribution fact measured from the source's advertised time dimension; it says nothing about what the surface or atmosphere did during that month.",
-  "Only the gaps this app's catalog pins are reported, so an empty result means no gap is recorded for the layer — not that the source record is proven contiguous.",
-  "The undistributed months are absent from the charted series, so every statistic reported beside them — the month count, min, mean, max, trend, and any same-calendar-month baseline — is computed over the distributed subset alone.",
+  "Only the gaps this app's catalog pins are reported, so an empty result means no gap is recorded for the layer: not that the source record is proven contiguous.",
+  "The undistributed months are absent from the charted series, so every statistic reported beside them: the month count, min, mean, max, trend, and any same-calendar-month baseline: is computed over the distributed subset alone.",
   "The pins are catalog data verified on a stated date and can rot both ways: a month NASA later backfills would still be reported as a gap, and a newly dropped month would not be reported at all.",
 ] as const;
 
@@ -74,7 +74,7 @@ export interface ProbeRecordGaps {
 /**
  * Find the pinned distribution gaps inside a probed series' span.
  *
- * `months` are the charted months exactly as the panel holds them — already
+ * `months` are the charted months exactly as the panel holds them: already
  * gap-free, which is why the gaps have to be recovered from the catalog rather
  * than found in the series. The span is taken from the earliest and latest
  * entries rather than the first and last, so a caller that supplies months out
@@ -131,7 +131,7 @@ const LISTED_GAP_LIMIT = 3;
 
 /**
  * The status-line clause qualifying the probe's `N of M months` fraction, or
- * null when the charted span clears every pinned gap — a layer with no recorded
+ * null when the charted span clears every pinned gap: a layer with no recorded
  * gap, and any window inside a contiguous stretch, then reads exactly as before.
  */
 export function probeRecordGapsClause(gaps: ProbeRecordGaps): string | null {
@@ -162,7 +162,7 @@ function csvYm(ym: YearMonth): string {
  * The status-line clause tells a reader looking at the app; this tells the
  * reader who opened the download six months later, and it is the more load-
  * bearing of the two. The CSV writes one row per *distributed* month and uses
- * an empty value cell for "sampled, nothing there" — so an undistributed month
+ * an empty value cell for "sampled, nothing there": so an undistributed month
  * is not an empty cell, it has no row at all. Nothing in the file distinguishes
  * that from a month the app declined to sample, and a downstream reader who
  * reindexes the series onto a monthly calendar will silently interpolate across
@@ -172,7 +172,7 @@ function csvYm(ym: YearMonth): string {
  * All gap months in span are listed rather than truncated the way the status
  * line truncates: an archived file has no display budget, and a partial list
  * would be the same defect one level down. The dataset is deliberately NOT
- * interpolated here — `# data_product` already cites it, and upstream titles
+ * interpolated here: `# data_product` already cites it, and upstream titles
  * carry commas that would tear the header into ragged cells.
  */
 export function probeRecordGapsCsvHeaders(gaps: ProbeRecordGaps): string[] {
@@ -183,7 +183,7 @@ export function probeRecordGapsCsvHeaders(gaps: ProbeRecordGaps): string[] {
   const named = gaps.months.map(csvYm).join(" ");
   const one = count === 1;
   return [
-    `# undistributed_months: ${count} ${one ? "month" : "months"} inside this file's span ${one ? "carries" : "carry"} no source composite and ${one ? "has" : "have"} no row below (${named}) — a gap in distribution; not an observation that came back empty`,
-    `# undistributed_months_scope: pinned from the source's advertised time dimension on a stated catalog date — says nothing about conditions during those months; the month count anomaly baseline and trend above are computed over the distributed months alone`,
+    `# undistributed_months: ${count} ${one ? "month" : "months"} inside this file's span ${one ? "carries" : "carry"} no source composite and ${one ? "has" : "have"} no row below (${named}): a gap in distribution; not an observation that came back empty`,
+    `# undistributed_months_scope: pinned from the source's advertised time dimension on a stated catalog date: says nothing about conditions during those months; the month count anomaly baseline and trend above are computed over the distributed months alone`,
   ];
 }

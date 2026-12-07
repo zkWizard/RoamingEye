@@ -8,7 +8,7 @@ import type { YearMonth } from "./timeline";
  * That is not a departure from an independent climatological normal, and its
  * strength is uneven across the calendar. Where a calendar month contributes a
  * single usable year, the mean it is measured against is that year's own
- * value, so the anomaly is exactly zero by construction — it says nothing
+ * value, so the anomaly is exactly zero by construction: it says nothing
  * about how unusual the month was, yet it exports identically to a measured
  * "exactly average".
  *
@@ -124,7 +124,7 @@ export function anomalyBaselineCsvHeaders(
         ? "1 row"
         : `${depth.selfReferentialEntryCount} rows`;
     lines.push(
-      `# anomaly_zero_by_construction: calendar month(s) ${list} hold one year each so ${rows} report an anomaly of exactly zero by construction — not a measured departure`
+      `# anomaly_zero_by_construction: calendar month(s) ${list} hold one year each so ${rows} report an anomaly of exactly zero by construction: not a measured departure`
     );
   }
   return lines;

@@ -202,7 +202,7 @@ import { pageview, record, track } from "./analytics";
 
 declare global {
   interface Window {
-    /** Set to true after the first render — used by the e2e smoke test. */
+    /** Set to true after the first render: used by the e2e smoke test. */
     __APP_READY__?: boolean;
     __VIEW_PITCH__?: number;
     __VIEW_HDG__?: number;
@@ -272,7 +272,7 @@ let foldHudForOverlay: (() => void) | null = null;
 
 // --- Renderer ---------------------------------------------------------------
 // WebGL can be unavailable (blocked by policy, ancient drivers, disabled
-// hardware acceleration) — the constructor throws. Show a human explanation
+// hardware acceleration): the constructor throws. Show a human explanation
 // in the loader instead of a blank page and a console stack.
 function webglUnavailable(err: unknown): never {
   if (loaderEl) {
@@ -529,7 +529,7 @@ if (tooltipEl) {
   loadCountryIndex()
     .then((index) => {
       hover.setCountryIndex(index);
-      // Admin-1 (province/state) is ~1.3 MB gzipped — load it only after the
+      // Admin-1 (province/state) is ~1.3 MB gzipped: load it only after the
       // small country index has landed, so it never competes with boot. The
       // hover upgrades in place: coords → country → province, country.
       loadAdmin1Index()
@@ -544,7 +544,7 @@ if (tooltipEl) {
 }
 
 // --- Temporal imagery pipeline ----------------------------------------------
-// Restore a shared view (layer, month, camera) from the URL hash, if present —
+// Restore a shared view (layer, month, camera) from the URL hash, if present :
 // links reproduce exactly what the sender was looking at. Each layer exposes
 // its full published record (MERRA-2 reaches back to 1980), so `months` is
 // per-layer (the hash layer is resolved first) and the slider rebuilds on
@@ -559,7 +559,7 @@ let presentLook: ((draw: (gl: WebGLRenderer) => void) => void) | null = null;
 if (currentLook !== "natural") setFootage(true);
 // The last session's working context (layer/month/overlays) restores on a
 // plain revisit; an explicit URL hash always wins. localStorage can throw
-// (private mode) — degrade to defaults, never break boot.
+// (private mode): degrade to defaults, never break boot.
 function loadStoredSession(): SessionState {
   try {
     return parseSession(window.localStorage.getItem(SESSION_STORAGE_KEY));
@@ -620,7 +620,7 @@ function nextPlaybackEnd(): Promise<void> {
 // How long the boot curtain may sit on a mute spinner before it says what it
 // is waiting on. Under a stalled upstream the first imagery request runs its
 // full 15 s timeout (lib/net.ts) before "Imagery failed to load" and the retry
-// button appear — and both of those are painted *behind* the curtain, which
+// button appear: and both of those are painted *behind* the curtain, which
 // covers the viewport at z-index 3. So the entire user-visible event for the
 // first fifteen seconds of a GIBS stall was a spinner and "Loading Earth…",
 // identical to a healthy boot that happens to be a second slow. Six seconds
@@ -634,12 +634,12 @@ const slowBootTimer = setTimeout(() => {
   line.className = "loader__slow-text";
   // Names the service rather than blaming the connection: from here the two
   // are indistinguishable, and this audience knows what GIBS is.
-  line.textContent = "NASA GIBS is slow to answer — still waiting on imagery.";
+  line.textContent = "NASA GIBS is slow to answer: still waiting on imagery.";
   loaderSlowEl.appendChild(line);
 }, SLOW_BOOT_NOTICE_MS);
 
 // The curtain is coming up, either onto the globe or onto the failure message
-// it was hiding — the notice has nothing left to add in either case.
+// it was hiding: the notice has nothing left to add in either case.
 function clearSlowBootNotice(): void {
   clearTimeout(slowBootTimer);
   loaderSlowEl?.replaceChildren();
@@ -670,7 +670,7 @@ const textures = new GlobeTextureManager(
       }
     },
     onError: () => {
-      // Could be genuinely absent data or a GIBS hiccup — offer the retry.
+      // Could be genuinely absent data or a GIBS hiccup: offer the retry.
       setStatus("Imagery failed to load");
       retryBtn.hidden = false;
     },
@@ -703,7 +703,7 @@ function refreshGlobe(): void {
 }
 
 // Prefetch previews so scrubbing updates the globe live at month boundaries.
-// Full-record layers hold 550+ months — warming them all at once would pin
+// Full-record layers hold 550+ months: warming them all at once would pin
 // hundreds of MB of textures, so warm the recent decade and extend backwards
 // on demand as the user scrubs into older months.
 const PREFETCH_CHUNK = 120;
@@ -964,7 +964,7 @@ function runPlaceInsights(result: GeoResult): void {
     () => {
       // A chunk fetch can fail on a flaky connection, and until now the only
       // report was the global unhandled-rejection toast quoting a hashed
-      // bundle URL — which names nothing a reader in the field can act on.
+      // bundle URL: which names nothing a reader in the field can act on.
       // Reloading is the remedy this path can honestly name. The rejected
       // import is held in `placeInsightsModule`, so a later search reuses it
       // and never issues another request. (A fresh import() would re-fetch
@@ -1088,7 +1088,7 @@ function mountExport(): Promise<void> {
           canvas.toBlob((blob) => {
             // A successful save reports itself through the browser's own download
             // chrome, so it needs no message of ours. A failed encode fires no
-            // download at all — without this the press is answered by nothing
+            // download at all: without this the press is answered by nothing
             // whatsoever, on every channel. The toast is `role="alert"`, so the
             // one line covers both the user who would have seen the file appear
             // and the one who would have heard it.
@@ -1101,7 +1101,7 @@ function mountExport(): Promise<void> {
             a.href = URL.createObjectURL(blob);
             // Version in the filename: a figure in a slide deck stays traceable
             // to the software that rendered it, months later. `showing` (not
-            // `active`) is the right gate here — it is the pinned texture landing
+            // `active`) is the right gate here: it is the pinned texture landing
             // that puts a second month into the pixels being read back.
             a.download = `roamingeye_${currentLayer}_${exportMonthStamp(ym, compare.showing ? compare.pinned : undefined)}_v${__APP_VERSION__}.png`;
             a.click();
@@ -1109,7 +1109,7 @@ function mountExport(): Promise<void> {
           }, "image/png");
         },
         // A comparison is built from two GetMap requests, so the copied URL has
-        // to name both months — `showing` again, for the same reason as the PNG.
+        // to name both months: `showing` again, for the same reason as the PNG.
         imageryUrl: () =>
           imageryUrlExport(
             LAYERS[currentLayer],
@@ -1122,7 +1122,7 @@ function mountExport(): Promise<void> {
   });
 }
 
-// Intended overlay on/off state — tracked separately from object.visible
+// Intended overlay on/off state: tracked separately from object.visible
 // (which lags behind async lazy loads) so persistence is race-free. A stored
 // list (even empty) is authoritative; otherwise the defaults apply.
 const ephemeralOverlayIds = new Set(
@@ -1157,7 +1157,7 @@ function saveSession(): void {
       })
     );
   } catch {
-    // Private mode / storage disabled — persistence is best-effort.
+    // Private mode / storage disabled: persistence is best-effort.
   }
 }
 
@@ -1166,7 +1166,7 @@ function saveSession(): void {
 // it, silence reads as a dead button.
 const PENDING_INDICATOR_DELAY_MS = 150;
 
-// Toolbar overlays — load lazily on first enable, then toggle visibility.
+// Toolbar overlays: load lazily on first enable, then toggle visibility.
 // Returns whether the overlay is now in the requested state: an enable whose
 // lazy load fails (e.g. geolocation denied) stays off so the caller can revert.
 async function toggleOverlay(
@@ -1190,7 +1190,7 @@ async function toggleOverlay(
       // returned, with the reason left in a console nobody in the field has
       // open. The catch here also keeps the failure away from the global
       // unhandledrejection toast, so nothing else was ever going to report it.
-      // Geolocation is the exception — it words its own denial (see
+      // Geolocation is the exception: it words its own denial (see
       // `reportsOwnLoadErrors`), and a second toast would just talk over it.
       if (reportFailure && !overlay.reportsOwnLoadErrors) {
         errorToast.show(
@@ -1411,7 +1411,7 @@ function onOverlayToggle(
   if (overlay.id === "borders" && trusted) {
     atlasUser = on ? "on" : "off";
   }
-  // Ephemeral overlays (geolocation) are never persisted — a returning
+  // Ephemeral overlays (geolocation) are never persisted: a returning
   // visitor shouldn't be silently re-prompted for their location.
   if (!overlay.ephemeral) {
     if (on) overlayState.add(overlay.id);
@@ -1430,7 +1430,7 @@ function onOverlayToggle(
   }
   legend?.setOverlayKey(overlay.id, on);
 
-  // An enable that has to fetch — or ask the browser where we are — used to
+  // An enable that has to fetch: or ask the browser where we are: used to
   // look exactly like a settled one for the whole wait. Mark it busy, but
   // only once the wait is long enough to be worth reporting, so an
   // already-cached overlay never flashes a spinner on its way to instant.
@@ -1449,20 +1449,20 @@ function onOverlayToggle(
     if (pendingTimer !== undefined) clearTimeout(pendingTimer);
     toolbar?.setPending(overlay.id, false);
     if (on && !ok) {
-      // The enable didn't take (permission denied, load error) — snap the
+      // The enable didn't take (permission denied, load error): snap the
       // button back and drop the (already-toasted) key.
       toolbar?.setPressed(overlay.id, false);
       legend?.setOverlayKey(overlay.id, false);
       return;
     }
     // The press flipped `aria-pressed` immediately, which is right for the
-    // control but claims the overlay is drawn before its data exists — on
+    // control but claims the overlay is drawn before its data exists: on
     // a slow feed, seconds before. `aria-busy` then said "waiting", and
     // its removal said nothing at all: the arrival of the markers is a
     // change on the globe, and the globe is not something a screen reader
     // can read. Only failure had a voice (the toast), so the one outcome a
     // user could hear was the bad one. Say when it worked, on exactly the
-    // enables that admitted to waiting — announcing the instant, cached
+    // enables that admitted to waiting: announcing the instant, cached
     // ones would be chatter over a state `aria-pressed` already carried.
     if (saidWaiting) announcer.announce(`${overlay.label} shown`);
   });
@@ -1480,7 +1480,7 @@ function restoreOverlay(overlay: MapOverlay): void {
     // The restore didn't take. Until now this branch was discarded, so the
     // failure showed up only as an absence: the button the toolbar built
     // from the stored session stayed pressed and the legend kept the key
-    // that was set optimistically one line above — on the earthquakes feed,
+    // that was set optimistically one line above: on the earthquakes feed,
     // a two-channel key naming depth bands and magnitude sizes for markers
     // that are not on the globe. A press that fails already snaps itself
     // back (see the toggle handler above); a restore has exactly the same
@@ -1489,7 +1489,7 @@ function restoreOverlay(overlay: MapOverlay): void {
     // The stored session is deliberately left alone: the id stays in
     // `overlayState`, so a feed that was merely unreachable this once comes
     // back on the next boot rather than being silently forgotten. That also
-    // makes the button an honest retry — pressing it re-runs the load.
+    // makes the button an honest retry: pressing it re-runs the load.
     toolbar?.setPressed(overlay.id, false);
     legend?.setOverlayKey(overlay.id, false);
   });
@@ -1683,7 +1683,7 @@ let nadirDistance = camera.position.length();
 function rememberNadir(): void {
   nadirDistance = camera.position.length();
   // While pitched, lat/lon are the look-at on the ground (share hash), not the
-  // camera subpoint — updating from position pulls OSM tiles to the wrong city.
+  // camera subpoint: updating from position pulls OSM tiles to the wrong city.
   if (!poseIsTilted()) {
     const ll = vector3ToLatLng(camera.position);
     nadirLat = ll.lat;
@@ -1890,7 +1890,7 @@ function enforceCameraLimits(): void {
 // A pointer aims with a cursor, and the hover readout follows it. The keyboard
 // has no cursor: it turns the globe under a fixed aim at the middle of the
 // view, which is the point Enter charts. That point was neither drawn nor
-// named, so arrowing the globe reported nothing at all — the only way to learn
+// named, so arrowing the globe reported nothing at all: the only way to learn
 // where you had arrived was to press Enter and read the probe that opened, and
 // a screen-reader user got silence either way. The reticle marks the point, the
 // same readout the cursor gets names it, and the live region says it out loud
@@ -1898,7 +1898,7 @@ function enforceCameraLimits(): void {
 let aimSpeechTimer: ReturnType<typeof setTimeout> | undefined;
 
 const syncKeyboardAim = (moved: boolean): void => {
-  // `:focus-visible`, not `:focus` — clicking the globe focuses it too, and a
+  // `:focus-visible`, not `:focus`: clicking the globe focuses it too, and a
   // user who is already pointing does not need a second aim on screen.
   if (!inspector || !canvas.matches(":focus-visible")) {
     clearTimeout(aimSpeechTimer);
@@ -1932,7 +1932,7 @@ controls.addEventListener("change", () => syncKeyboardAim(true));
 
 // --- Keyboard globe navigation ------------------------------------------------
 // The canvas has declared `role="application"` since the first commit, which
-// tells a screen reader to stop intercepting keys and hand them to the app —
+// tells a screen reader to stop intercepting keys and hand them to the app :
 // a promise that only makes sense if the app answers them. It answered none:
 // there was no key handler on the canvas at all, and no tabindex, so the globe
 // was the one control in the app a keyboard could not reach. Arrow keys turn
@@ -1968,7 +1968,7 @@ canvas.addEventListener("keydown", (e) => {
   camera.lookAt(0, 0, 0);
   controls.update(); // adopt the new position and fire `change` → hash sync
   enforceCameraLimits();
-  // With a corner already down, the box rubber-bands to the new subpoint —
+  // With a corner already down, the box rubber-bands to the new subpoint :
   // the keyboard's version of dragging with the button held.
   regionDrawer?.stretchTo({
     lat: geodeticLatitude(next.lat),
@@ -1983,7 +1983,7 @@ canvas.addEventListener("keydown", (e) => {
 // The hash always reflects the current view, so the address bar is a citable,
 // reproducible link at any moment. Writes are debounced and use replaceState
 // to avoid spamming session history while dragging.
-// An open probe's location, mirrored into the shareable hash — a link then
+// An open probe's location, mirrored into the shareable hash: a link then
 // reproduces the analysis, not just the view. Maintained by the probe section.
 let probeShare: ProbeShare | undefined;
 // The searched place, mirrored into the hash. Set when a search lands and
@@ -2061,7 +2061,7 @@ function scheduleHashSync(): void {
   }, 400);
 }
 
-/** The shareable deep link for the current view — the reproduction URL that
+/** The shareable deep link for the current view: the reproduction URL that
  * goes on the clipboard and into every CSV export's provenance header. */
 function currentShareUrl(): string {
   return `${location.origin}${location.pathname}#${encodeViewState(currentViewState())}`;
@@ -2790,7 +2790,7 @@ const compare = new CompareController(
   (ready) => {
     setStatus(ready ? "" : "Comparison imagery failed to load");
     // The second month only belongs in the provenance line once its imagery is
-    // actually drawn — and a load failure drops the comparison, so the line
+    // actually drawn: and a load failure drops the comparison, so the line
     // falls back to the one month still on screen.
     updateProvenance();
   }
@@ -2917,7 +2917,7 @@ let drawerReady: Promise<void> = Promise.resolve();
 // Click anywhere on the globe to chart the active layer's approximate value at
 // that point across its full published record, with a provenance-stamped CSV.
 // Values come from inverting the layer's colormap on the same preview imagery
-// the scrubber prefetches (see lib/probe.ts) — labeled approximate throughout.
+// the scrubber prefetches (see lib/probe.ts): labeled approximate throughout.
 if (probeEl) {
   const PROBE_IMAGE = { width: 1024, height: 512 }; // = preview size → HTTP cache hits
   let probeAbort: AbortController | undefined;
@@ -2925,7 +2925,7 @@ if (probeEl) {
 
   // The basemap's tile queue shares the browser with this sample. Hold it
   // for the life of the request, and only the sample that still owns the
-  // panel may release it — a newer probe has already taken the hold.
+  // panel may release it: a newer probe has already taken the hold.
   const whileSampling = <T>(
     abort: AbortController,
     work: Promise<T>
@@ -3008,7 +3008,7 @@ if (probeEl) {
           chartedPlace = undefined;
           // The reader closed the chart, so the link should stop reproducing it.
           // A layer switch closes the panel too, but that path does not come
-          // through here — it reopens the same place on the new layer.
+          // through here: it reopens the same place on the new layer.
           clearSharedSearch();
           drawer?.clear();
           scheduleHashSync();
@@ -3099,7 +3099,7 @@ if (probeEl) {
    * Read the IGBP class at a point on the class-coded land-cover layer.
    *
    * Class codes are categorical, so the pixels are decoded through the source
-   * palette and counted — never inverted through a colormap or averaged. The
+   * palette and counted: never inverted through a colormap or averaged. The
    * panel reports the most frequent sampled class with its pixel count and the
    * cited MCD12Q1 record it came from.
    */
@@ -3129,7 +3129,7 @@ if (probeEl) {
         // Earlier maps are a second, failure-tolerant pass. The class the user
         // asked for is already on screen, so a year that will not load drops
         // out of the tenure count instead of replacing the reading with an
-        // error — and the clause is appended to that same text, so arriving
+        // error: and the clause is appended to that same text, so arriving
         // late cannot clobber it.
         const history = landCoverTenureHistory(layer, ym);
         if (history.length === 0) return;
@@ -3157,8 +3157,8 @@ if (probeEl) {
         console.warn("RoamingEye: land-cover class read failed", err);
         panel.setStatus(
           err instanceof ChunkLoadError
-            ? "Reading the land-cover class failed — reload the page to try again."
-            : "Reading the land-cover class failed — check the connection and retry."
+            ? "Reading the land-cover class failed: reload the page to try again."
+            : "Reading the land-cover class failed: check the connection and retry."
         );
       });
   };
@@ -3188,8 +3188,8 @@ if (probeEl) {
         console.warn("RoamingEye: land-cover region read failed", err);
         panel.setStatus(
           err instanceof ChunkLoadError
-            ? "Reading the land-cover classes failed — reload the page to try again."
-            : "Reading the land-cover classes failed — check the connection and retry."
+            ? "Reading the land-cover classes failed: reload the page to try again."
+            : "Reading the land-cover classes failed: check the connection and retry."
         );
       });
   };
@@ -3215,11 +3215,11 @@ if (probeEl) {
         : formatLatLng({ lat, lon });
     // MOD10CM maps snow from reflected sunlight, so a high-latitude record has
     // months it cannot have observed at all. Name them before the chart fills
-    // in, so a polar-winter gap — or a filled dark-month value — is not read
+    // in, so a polar-winter gap: or a filled dark-month value: is not read
     // as a snow measurement. Null, and free, everywhere equatorward of 63.3°.
     const darkness =
       layer.id === "snow" ? notes.snowIlluminationNote(lat) : null;
-    // The panel yields the space on the way IN only — see foldHudForOverlay.
+    // The panel yields the space on the way IN only: see foldHudForOverlay.
     const probeWasOpen = panel.isOpen;
     panel.open(
       plainLayerName(layer.id),
@@ -3229,12 +3229,12 @@ if (probeEl) {
     panel.setModeToggleVisible(true);
     if (layer.static) {
       panel.setStatus(
-        "This layer has no time dimension — pick a monthly layer to chart a series."
+        "This layer has no time dimension: pick a monthly layer to chart a series."
       );
       return;
     }
     if (layer.categorical) {
-      // No numeric series to chart — but the class at the point is a real,
+      // No numeric series to chart: but the class at the point is a real,
       // citable observation, so read it instead of dead-ending. Only the IGBP
       // layer has a decodable palette here; any other class-coded layer keeps
       // the honest "nothing to chart" message rather than being read through
@@ -3246,7 +3246,7 @@ if (probeEl) {
         return;
       }
       panel.setStatus(
-        "This layer shows classes, not a measurement — there is no numeric series to chart."
+        "This layer shows classes, not a measurement: there is no numeric series to chart."
       );
       return;
     }
@@ -3293,13 +3293,13 @@ if (probeEl) {
           mode === "area" ? validFractions : null
         );
         // The same question for the vegetation indices, whose undrawn pixels
-        // are their lowest-index ones rather than a domain boundary — so the
+        // are their lowest-index ones rather than a domain boundary: so the
         // share qualifies the direction of the mean, not just its extent.
         // Both layers pass through the same gate: no shares, no clause.
         // And the same question along the OTHER axis, which no vegetation mode
         // stated: that transparent below-ramp band drops whole MONTHS out of
         // the series too, so the statistics beside the chart cover the drawn
-        // months alone — and because the surfaces it excludes are the
+        // months alone: and because the surfaces it excludes are the
         // lowest-index ones, the mean reads high and the min is the lowest
         // drawn value rather than the record's. The share clause above already
         // names the mechanism for an averaged footprint, so this defers to it
@@ -3314,7 +3314,7 @@ if (probeEl) {
             mode === "area" ? validFractions : null
           ) ?? notes.vegetationChartedRecordNote(layer.id, values);
         // And once more for snow, where the undrawn pixels are the percent-0
-        // ones GIBS leaves transparent — so an area mean is the mean where
+        // ones GIBS leaves transparent: so an area mean is the mean where
         // snow was drawn, and the undrawn share moves with the melt season
         // rather than sitting still. The place panel states this for one
         // month; the series did not. It also gives a snow-free box a reason
@@ -3324,7 +3324,7 @@ if (probeEl) {
         // seasonal point charts only the months that carried snow and the
         // statistics beside them are conditional on that. The share clause
         // above already names the mechanism for an averaged footprint, so this
-        // defers to it and speaks for the point probe — which passes no shares
+        // defers to it and speaks for the point probe: which passes no shares
         // and so had no snow clause in any partial case at all.
         const snowSupportNote =
           notes.snowAveragedSupportNote(
@@ -3336,13 +3336,13 @@ if (probeEl) {
         // And the two water-cycle layers, the last averaged ones charting a
         // bare mean. GLDAS is solved on land cells only, and its ramp discards
         // both the sub-zero fill and the open top bin, so an area mean covers
-        // the drawn cells alone. Unlike snow's undrawn pixels — all at the low
-        // end — the discarded set here holds the box's WETTEST cells too, so
+        // the drawn cells alone. Unlike snow's undrawn pixels: all at the low
+        // end: the discarded set here holds the box's WETTEST cells too, so
         // the clause refuses the dry reading rather than damping a swing.
         // And the same question along the OTHER axis, which no mode stated for
         // either water-cycle layer: those three exclusions drop whole MONTHS
         // out of the series too, so the statistics beside the chart cover the
-        // charted months alone — and because the discarded set includes any
+        // charted months alone: and because the discarded set includes any
         // month at or above the open top bin, the maximum need not be the
         // record's. The share clause above already names the mechanism for an
         // averaged footprint, so this defers to it and speaks for the point
@@ -3356,7 +3356,7 @@ if (probeEl) {
             mode === "area" ? validFractions : null
           ) ?? notes.gldasChartedRecordNote(layer.id, values);
         // And air temperature, the last averaged layer charting a bare mean.
-        // Nothing is missing by domain here — MERRA-2 spans land and ocean —
+        // Nothing is missing by domain here: MERRA-2 spans land and ocean :
         // but its ramp is closed at BOTH ends and both open catch-alls are
         // dropped by the inversion, so a box holding polar-winter or
         // desert-summer cells averages the rest and reads as a mean of the box.
@@ -3367,7 +3367,7 @@ if (probeEl) {
         // And the same question along the OTHER axis, which no air-temperature
         // mode stated: those two open caps drop whole MONTHS out of the series
         // too, so the statistics beside the chart cover the charted months
-        // alone — and because both discarded ends are physically reachable
+        // alone: and because both discarded ends are physically reachable
         // monthly means, unlike GLDAS's nonphysical sub-zero fill, the record
         // is bracketed inward from both sides: the maximum need not be its
         // warmest month nor the minimum its coldest. `notes.emptyAtmosphereProbeNote`
@@ -3388,7 +3388,7 @@ if (probeEl) {
         // screen cannot see. Shared by the status line and the export.
         const averagedFootprint = mode === "area" ? "sampled-area" : null;
         // The physical series the file writes, not the 0..1 gradient positions
-        // held here — every screen below judges the record as exported.
+        // held here: every screen below judges the record as exported.
         const physical = values.map((v) =>
           v === null ? null : notes.scaleValue(v, scale)
         );
@@ -3440,7 +3440,7 @@ if (probeEl) {
                     notes.probeInversionAccuracy(layer.id, scale)
                   ),
                   // That builder is keyed to the calibrated layers, so it
-                  // writes nothing for EVI — whose error against GIBS's
+                  // writes nothing for EVI: whose error against GIBS's
                   // published MOD13A3 ramp is measured all the same, in a
                   // second record the lookup cannot reach. The status line
                   // already says so; the file outlives the session and needs
@@ -3477,7 +3477,7 @@ if (probeEl) {
                 // Same reasoning for *which* moments the values sample and
                 // *what quantity* they are: the probe states the SST and the
                 // LST sampling gate on screen, and the download needs them
-                // more — nothing in a column of degrees says it is a daytime
+                // more: nothing in a column of degrees says it is a daytime
                 // skin composite, and on land the 2 m air-temperature sibling
                 // exports a column that looks identical to this one. A layer
                 // is sst or lst or neither, so only one product's lists
@@ -3502,7 +3502,7 @@ if (probeEl) {
                 // computes and shows: the panel subtitle has named this point's
                 // dark months since `snowIlluminationNote` shipped, while the
                 // file it hands over carried nothing. That is the wrong way
-                // round for the one copy a reader keeps and reduces further —
+                // round for the one copy a reader keeps and reduces further :
                 // and MOD10CM can return a FILLED value through polar night, so
                 // a dark month reads there as an ordinary measurement rather
                 // than as an absence. Latitude-gated, so it is silent
@@ -3575,21 +3575,21 @@ if (probeEl) {
             ),
           `roamingeye_probe_${mode}_${layer.id}_${lat.toFixed(3)}_${lon.toFixed(3)}.csv`,
           // SST is an ocean product, so an inland point returns nothing by
-          // construction — "no data at this point" reports that domain
+          // construction: "no data at this point" reports that domain
           // boundary as a retrieval failure. The marine note defers to the
           // support clause above whenever that already explained the absence.
-          // Snow empties for the opposite reason — GIBS draws no colour for
-          // percent 0 — and a POINT probe carries no shares, so the averaged
+          // Snow empties for the opposite reason: GIBS draws no colour for
+          // percent 0: and a POINT probe carries no shares, so the averaged
           // clause above cannot speak for it. This is that mode's only note.
           // The vegetation indices empty the same way, below their ramp start
           // rather than at zero, and were the last domain still reporting that
           // as "no data at this point".
           // Soil moisture is precipitation's sibling field in one GLDAS run, so
-          // it empties off land for the same reason — and again at the ramp's
+          // it empties off land for the same reason: and again at the ramp's
           // dropped top bin, which is why its note refuses the dry reading.
           // Land surface temp was the last probeable family with no note at
           // all: MOD11C3 is retrieved over land only, so open water empties it
-          // by construction — but it is also a clear-sky composite, so a month
+          // by construction: but it is also a clear-sky composite, so a month
           // that never cleared empties it over land as well. Its note is the
           // only two-sided one besides SST's, and for the mirror reason.
           // Ranked above every domain note: those explain what a product
@@ -3608,7 +3608,7 @@ if (probeEl) {
             ) ??
             notes.emptySoilProbeNote(layer.id, values),
           // Each note is gated on its own layer, so at most one is ever a
-          // string — the fallback picks the one that spoke.
+          // string: the fallback picks the one that spoke.
           sstSupportNote ??
             vegetationSupportNote ??
             snowSupportNote ??
@@ -3619,7 +3619,7 @@ if (probeEl) {
           averagedFootprint,
           // Only an area probe measures a per-month footprint share, and the
           // same-calendar-month baseline screens on one, so a point probe is
-          // passed none and stays silent — as every other share-dependent
+          // passed none and stays silent: as every other share-dependent
           // clause on this panel already does for a point.
           mode === "area" ? validFractions : null
         );
@@ -3627,11 +3627,11 @@ if (probeEl) {
       .catch((err) => {
         if (isAbortError(err)) return;
         console.warn("RoamingEye: probe sampling failed", err);
-        panel.setStatus("Sampling failed — check the connection and retry.");
+        panel.setStatus("Sampling failed: check the connection and retry.");
       });
   };
 
-  // Chart the monthly mean of a drawn region — same pipeline as the point
+  // Chart the monthly mean of a drawn region: same pipeline as the point
   // probe, sampling a grid over the box instead of one location. A searched
   // `place` charts the same way over only the grid cells inside its boundary;
   // `bounds` is then that boundary's extent, not the area averaged.
@@ -3672,12 +3672,12 @@ if (probeEl) {
     panel.setModeToggleVisible(false);
     if (layer.static) {
       panel.setStatus(
-        "This layer has no time dimension — pick a monthly layer to chart a series."
+        "This layer has no time dimension: pick a monthly layer to chart a series."
       );
       return;
     }
     if (layer.categorical) {
-      // No numeric series to chart — but the class mix over the drawn box is a
+      // No numeric series to chart: but the class mix over the drawn box is a
       // real, citable observation, so read it instead of dead-ending. Only the
       // IGBP layer has a decodable palette here; any other class-coded layer
       // keeps the honest "nothing to chart" message rather than being read
@@ -3691,7 +3691,7 @@ if (probeEl) {
         return;
       }
       panel.setStatus(
-        "This layer shows classes, not a measurement — there is no numeric series to chart."
+        "This layer shows classes, not a measurement: there is no numeric series to chart."
       );
       return;
     }
@@ -3747,7 +3747,7 @@ if (probeEl) {
             ? "No sampling cell fits inside this boundary, so the chart reads one point inside it, not a mean over it"
             : null;
         // The header names the drawn box, but SST is undefined over land and
-        // those pixels are rejected rather than averaged in — so a coastal
+        // those pixels are rejected rather than averaged in: so a coastal
         // box charts the water it found, not the box. The CSV already
         // carries this share per month; state it on the panel too.
         const sstSupportNote = notes.averagedSstSupportNote(
@@ -3759,7 +3759,7 @@ if (probeEl) {
         // That share says how much of the box returned pixels; it cannot say
         // how many independent source values those pixels carry. A region may
         // be drawn as small as 0.2° a side, and above ~66° that is narrower
-        // than one ~9 km L3 cell — so the charted mean can rest on a single
+        // than one ~9 km L3 cell: so the charted mean can rest on a single
         // retrieval whose footprint extends outside the box the header names.
         // The place panel states this for a searched boundary; the series
         // surface did not. Silent unless the geometry actually qualifies the
@@ -3772,12 +3772,12 @@ if (probeEl) {
         );
         // And the same for the vegetation indices. GIBS leaves every value
         // below the ramp start undrawn, so a box's water, snow, ice and cloud
-        // pixels are rejected rather than averaged in — and those are exactly
+        // pixels are rejected rather than averaged in: and those are exactly
         // its lowest-index ones, which the CSV's per-month share records but
         // the panel did not. The place panel already states this for a single
         // month; the series surface did not.
         // And the same other axis here. A drawn region always supplies shares,
-        // so the clause above usually speaks — but it reads shares only from
+        // so the clause above usually speaks: but it reads shares only from
         // months that charted, so a box whose drawn months each covered it
         // fully still reports nothing about the months that dropped out
         // entirely. This covers exactly that case and defers otherwise.
@@ -3789,7 +3789,7 @@ if (probeEl) {
             validFractions
           ) ?? notes.vegetationChartedRecordNote(layer.id, values);
         // And the same for snow: GIBS leaves percent 0 transparent, so a box's
-        // snow-free ground is rejected rather than averaged in as 0% — the
+        // snow-free ground is rejected rather than averaged in as 0%: the
         // charted mean covers the drawn patches only, and the share it covers
         // shrinks through the melt season, damping the swing the chart shows.
         // And the same temporal companion as the point/area path: a drawn box
@@ -3802,7 +3802,7 @@ if (probeEl) {
             values,
             validFractions
           ) ?? notes.snowChartedRecordNote(layer.id, values);
-        // And the same for the two water-cycle layers — see the point/area
+        // And the same for the two water-cycle layers: see the point/area
         // path. A drawn box gets the clause for the same reason a sampled one
         // does: GLDAS carries no value off land, and its ramp's discarded caps
         // sit at both ends, so the share the mean covers is not a share of the
@@ -3818,7 +3818,7 @@ if (probeEl) {
             values,
             validFractions
           ) ?? notes.gldasChartedRecordNote(layer.id, values);
-        // And air temperature — see the point/area path. A drawn box gets the
+        // And air temperature: see the point/area path. A drawn box gets the
         // clause for the same reason a sampled one does: the rendered ramp is
         // closed at both ends, so the share the mean covers is not a share of
         // the box, and its remainder is evidence in neither direction.
@@ -3838,7 +3838,7 @@ if (probeEl) {
           v === null ? null : notes.scaleValue(v, scale)
         );
         const sstCensoring = notes.probeSstExtremeCensoring(layer.id, physical);
-        // Same for the aerosol ramp's open top bin — see the point/area path.
+        // Same for the aerosol ramp's open top bin: see the point/area path.
         const aerosolCensoring = notes.probeAerosolCeilingCensoring(
           layer.id,
           physical
@@ -3891,7 +3891,7 @@ if (probeEl) {
                     notes.probeInversionAccuracy(layer.id, scale)
                   ),
                   // That builder is keyed to the calibrated layers, so it
-                  // writes nothing for EVI — whose error against GIBS's
+                  // writes nothing for EVI: whose error against GIBS's
                   // published MOD13A3 ramp is measured all the same, in a
                   // second record the lookup cannot reach. The status line
                   // already says so; the file outlives the session and needs
@@ -3928,7 +3928,7 @@ if (probeEl) {
                 // Same reasoning for *which* moments the values sample and
                 // *what quantity* they are: the probe states the SST and the
                 // LST sampling gate on screen, and the download needs them
-                // more — nothing in a column of degrees says it is a daytime
+                // more: nothing in a column of degrees says it is a daytime
                 // skin composite, and on land the 2 m air-temperature sibling
                 // exports a column that looks identical to this one. A layer
                 // is sst or lst or neither, so only one product's lists
@@ -3984,7 +3984,7 @@ if (probeEl) {
                 ],
                 // A drawn box spans latitudes and can straddle hemispheres, so
                 // the balance is measured on the region's own charted series
-                // and given no location context — it describes which calendar
+                // and given no location context: it describes which calendar
                 // months this file holds, and claims nothing about their
                 // seasons.
                 //
@@ -4011,7 +4011,7 @@ if (probeEl) {
             : `roamingeye_region_${layer.id}_${bounds.south.toFixed(2)}_${notes.normalizeLon(bounds.west).toFixed(2)}_${bounds.north.toFixed(2)}_${notes.normalizeLon(bounds.east).toFixed(2)}.csv`,
           // A drawn region that returned nothing is normally explained by the
           // support clause; the marine, snow and vegetation notes only speak
-          // when it did not — a region always supplies shares, so those three
+          // when it did not: a region always supplies shares, so those three
           // defer here. They are passed anyway so the chain stays the same on
           // both paths and a region that ever loses its shares is still
           // explained rather than falling back to "no data at this point".
@@ -4039,7 +4039,7 @@ if (probeEl) {
             ) ??
             notes.emptySoilProbeNote(layer.id, values),
           // Each note is gated on its own layer, so at most one layer's notes
-          // are ever strings — the fallback picks the one that spoke. SST is
+          // are ever strings: the fallback picks the one that spoke. SST is
           // the one layer with two clauses on this axis: the share it covered
           // and the source cells it could resolve. They answer different
           // questions about the same box, so both are carried, in that order.
@@ -4067,7 +4067,7 @@ if (probeEl) {
       .catch((err) => {
         if (isAbortError(err)) return;
         console.warn("RoamingEye: region sampling failed", err);
-        panel.setStatus("Sampling failed — check the connection and retry.");
+        panel.setStatus("Sampling failed: check the connection and retry.");
       });
   };
 
@@ -4084,7 +4084,7 @@ if (probeEl) {
   // A shared place link: one Nominatim /lookup for the outline (lighter than
   // the 1.3 MB admin-1 file, and it is the polygon that was searched, cities
   // included). The box in the hash is the outline when that lookup fails.
-  // Deferred until the first imagery lands, same as a shared probe — the
+  // Deferred until the first imagery lands, same as a shared probe: the
   // chart's fetches would otherwise compete with boot.
   if (initialView.place) {
     const generation = placeGeneration;
@@ -4140,7 +4140,7 @@ if (probeEl) {
 
   // Restore a shared probe: rerun the sampling at the linked point so the
   // recipient sees the same chart the sender did. Deferred until the first
-  // globe imagery has landed — the probe's ~300 fetches would otherwise
+  // globe imagery has landed: the probe's ~300 fetches would otherwise
   // compete with the initial load on the same connection pool.
   // A place link flies to the place and does not chart it. Restoring a probe
   // from the same link would start the sample the search no longer starts.
@@ -4218,12 +4218,12 @@ if (probeEl) {
       e.preventDefault();
       const outcome = drawer.markCorner(place);
       if (outcome === "anchored") {
-        // Nothing is outlined yet — one corner is not a box — so the marker
+        // Nothing is outlined yet: one corner is not a box: so the marker
         // is what a sighted keyboard user sees the corner land on.
         highlight.show({ lat: aim.lat, lon: aim.lon, geometry: null });
-        setStatus("Corner set — turn the globe, then Enter");
+        setStatus("Corner set: turn the globe, then Enter");
       } else if (outcome === "rejected") {
-        setStatus("Too small — turn further, then Enter");
+        setStatus("Too small: turn further, then Enter");
       } else {
         highlight.clear(); // the outline is the region's own mark now
       }
@@ -4248,7 +4248,7 @@ if (probeEl) {
 // Whether that reaches the network depends on the browser: Chromium 156+ does
 // not cache a failed module fetch, so the click re-requests; Safari and
 // Firefox still keep the rejection, so it does not. Reloading is the remedy
-// that works in every browser, which is what `name` is here to say — before
+// that works in every browser, which is what `name` is here to say: before
 // this, the whole report was the global unhandled-rejection toast quoting a
 // hashed bundle URL.
 function lazyPanel(
@@ -4263,8 +4263,8 @@ function lazyPanel(
    * Mark the pressed control as waiting on its chunk.
    *
    * Nothing of these panels is in the page until their chunk lands, so on a
-   * slow connection the first press changed nothing the reader could see — no
-   * state on the button, no content, seconds of it — and the ordinary response
+   * slow connection the first press changed nothing the reader could see: no
+   * state on the button, no content, seconds of it: and the ordinary response
    * to a control that looks dead is to press it again. Same two attributes the
    * toolbar uses for the same wait: `aria-busy` carries it to assistive tech,
    * `data-state` drives the styling and swallows the repeat presses.
@@ -4393,11 +4393,11 @@ if (hudCollapseEl && controlsEl) {
   collapseHudPanel = applyCollapsed;
 
   // Everywhere the reader has room, the panel opens with every row showing and
-  // nothing folds on its own — that is the whole of the decision above. The one
+  // nothing folds on its own: that is the whole of the decision above. The one
   // exception is the height at which the panel stops fitting the window at all:
   // expanded it measures 266px against a viewport of 360 to 430px, so a phone
   // held in landscape does not merely lose the middle of the view, it pushes
-  // the panel's own top off the screen — to -33px at 740x360 and -18px at
+  // the panel's own top off the screen: to -33px at 740x360 and -18px at
   // 667x375, which takes this very button with it and leaves no way back.
   // A default that cannot be reversed is not an offer, so below that height the
   // panel opens folded and the button is on screen to open it. Folding keeps
@@ -4422,7 +4422,7 @@ if (hudCollapseEl && controlsEl) {
   // is a 346px dialog and the panel is 373px tall in a 844px viewport, so the
   // two cannot both have the middle of the screen: measured at 390x844 the
   // probe covers the panel from 347px to its own 620px bottom, which is exactly
-  // where this button and the layer selector sit. Both were unreachable — a hit
+  // where this button and the layer selector sit. Both were unreachable: a hit
   // test on the button returned the probe panel, and on the selector the
   // probe's chart canvas. Folding is what the panel already does when it is
   // short of room, and folded it sits at 625px, clear of the probe entirely.
@@ -4431,7 +4431,7 @@ if (hudCollapseEl && controlsEl) {
   // and takes `bottom: 14rem` only below 540px; wider than that it is anchored
   // to the left at `top: 50%` and never reaches the bottom-centre panel. 540px
   // is also the fold's own width arm, so the gesture is offered exactly where
-  // it is available — no new breakpoint, and a no-op if the reader has already
+  // it is available: no new breakpoint, and a no-op if the reader has already
   // folded it.
   foldHudForOverlay = () => {
     if (!crowdedWidth?.matches) return;
@@ -5153,7 +5153,7 @@ window.addEventListener("error", (e) => {
 });
 window.addEventListener("unhandledrejection", (e) => {
   if (isBenignGlobeError(e.reason)) return;
-  // Offline fast-fails are expected while disconnected — the banner below
+  // Offline fast-fails are expected while disconnected: the banner below
   // already tells that story; a toast per background prefetch would be spam.
   if (e.reason instanceof OfflineError) return;
   const message =
@@ -5165,7 +5165,7 @@ window.addEventListener("unhandledrejection", (e) => {
 // Field connectivity churns (trains, planes, remote sites). While offline the
 // fetch layer fast-fails (see lib/net.ts OfflineError) and a quiet banner says
 // why nothing new is loading; on reconnect the banner drops and the current
-// view refreshes itself — failed months aren't cached, so a refreshGlobe()
+// view refreshes itself: failed months aren't cached, so a refreshGlobe()
 // genuinely refetches.
 // The `role="status"` root stays rendered and empty; the pill is what gets
 // inserted. Toggling `hidden` on the region itself was silent to assistive
@@ -5179,7 +5179,7 @@ document.body.appendChild(offlineBanner);
 
 const offlineBannerPill = document.createElement("span");
 offlineBannerPill.className = "offline-banner__pill";
-offlineBannerPill.textContent = "Offline — showing last loaded imagery";
+offlineBannerPill.textContent = "Offline: showing last loaded imagery";
 
 function setOfflineBannerShown(shown: boolean): void {
   // Guard: re-appending an identical node would re-announce it.
@@ -5205,7 +5205,7 @@ if (!isOnline()) setOfflineBannerShown(true);
 // a refreshGlobe() re-drives the texture pipeline for the current view.
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
-  setStatus("Graphics context lost — recovering…");
+  setStatus("Graphics context lost: recovering…");
 });
 canvas.addEventListener("webglcontextrestored", () => {
   setStatus("");
@@ -5388,7 +5388,7 @@ const renderFrame = (): void => {
   // under this latitude, and pull the clip planes in so a street view is not
   // sliced off by the orbital near plane.
   enforceCameraLimits();
-  // Flights move the camera without OrbitControls events — sync the shareable
+  // Flights move the camera without OrbitControls events: sync the shareable
   // hash once when a fly-to lands.
   if (wasFlying && !flyer.isFlying) {
     endFlight(); // landed: re-assert the drawer's hold on the drag if armed
@@ -5467,7 +5467,7 @@ const renderFrame = (): void => {
     atmosphereHeldForClose = false;
   }
   // HD tiles only ever stream the live month, so a comparison suppresses them
-  // on both sides and both months render from their own full-globe texture —
+  // on both sides and both months render from their own full-globe texture :
   // a like-for-like split (see CompareController.renderSplit).
   drawScene();
   // Read the drawing buffer while it is still this frame's (a clip recording).
@@ -5530,7 +5530,7 @@ window.__RENDERER_STATS__ = () => ({
 // config (Cloudflare selected, no beacon token) this returns immediately.
 pageview();
 
-// Pause rendering while the tab is hidden — no reason to burn GPU/battery on
+// Pause rendering while the tab is hidden: no reason to burn GPU/battery on
 // a globe nobody can see. Data work (freshness probe, in-flight sampling) is
 // untouched; only drawing stops. The timer resets on resume so the hidden gap
 // never lands as one giant delta (which would teleport an in-flight flight).
@@ -5567,7 +5567,7 @@ window.visualViewport?.addEventListener("resize", onViewportChange);
 /**
  * The status row doubles as the timeline's resting caption. Transient text
  * (loading, failures) wins while it lasts; the moment it clears, the row goes
- * back to saying how current the layer actually is — see ui/dataCurrency.ts
+ * back to saying how current the layer actually is: see ui/dataCurrency.ts
  * for why the silence there was read as a fault.
  */
 function setStatus(text: string): void {

@@ -70,7 +70,7 @@ test("the shortcuts sheet owns Tab when it opens over another panel", async ({
   // The defect: four presses, one element, no way into either panel.
   expect(
     new Set(visited).size,
-    `Tab never moved — focus stayed on ${visited[0]}`
+    `Tab never moved: focus stayed on ${visited[0]}`
   ).toBeGreaterThan(1);
   // And focus never escapes into the panel underneath.
   expect(insideSheet, `focus left the sheet: ${visited.join(" -> ")}`).toEqual([

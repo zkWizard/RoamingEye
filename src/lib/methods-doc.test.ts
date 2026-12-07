@@ -47,7 +47,7 @@ describe("METHODS.md inversion-accuracy table", () => {
     ][]) {
       expect(
         methods.includes(shown(m.rmse)),
-        `METHODS.md §3 is missing the ${layer} figure "${shown(m.rmse)}" — re-measure and update the table`
+        `METHODS.md §3 is missing the ${layer} figure "${shown(m.rmse)}": re-measure and update the table`
       ).toBe(true);
     }
   });
@@ -151,7 +151,7 @@ describe("METHODS.md §8 temporal commensurability", () => {
     ][]) {
       expect(
         classifyQuantityKind(id),
-        `METHODS.md §8 documents ${id} as "${kind}"; classifyQuantityKind disagrees — re-check the handbook`
+        `METHODS.md §8 documents ${id} as "${kind}"; classifyQuantityKind disagrees: re-check the handbook`
       ).toBe(kind);
     }
     // The load-bearing honesty: exactly the flux is time-integrable.
@@ -168,7 +168,7 @@ describe("METHODS.md §8 temporal commensurability", () => {
     ][]) {
       expect(
         classifyTemporalAggregation(ref(shortName)),
-        `METHODS.md §8 documents ${shortName} as "${aggregation}"; classifyTemporalAggregation disagrees — re-check the handbook`
+        `METHODS.md §8 documents ${shortName} as "${aggregation}"; classifyTemporalAggregation disagrees: re-check the handbook`
       ).toBe(aggregation);
     }
   });

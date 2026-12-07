@@ -77,7 +77,7 @@ export class NearHerePanel {
     this.weatherEl = document.createElement("p");
     this.weatherEl.className = "near-here__weather";
     this.weatherText = document.createElement("span");
-    this.weatherEl.append(cuteIconBox("cloud", 15), this.weatherText);
+    this.weatherEl.append(cuteIconBox("cloud", 18), this.weatherText);
     this.delay.root.classList.add("near-here__delay");
 
     this.listEl = document.createElement("ul");
@@ -86,7 +86,7 @@ export class NearHerePanel {
     this.emptyEl = document.createElement("p");
     this.emptyEl.className = "near-here__empty";
     this.emptyText = document.createElement("span");
-    this.emptyEl.append(cuteIconBox("map-pin", 15), this.emptyText);
+    this.emptyEl.append(cuteIconBox("map-pin", 18), this.emptyText);
 
     const credit = document.createElement("p");
     credit.className = "near-here__credit";
@@ -136,7 +136,7 @@ export class NearHerePanel {
       const kind = document.createElement("span");
       kind.className = "near-here__kind";
       const kindIcon = KIND_ICON[row.kindLabel];
-      if (kindIcon) kind.append(cuteIconBox(kindIcon, 14));
+      if (kindIcon) kind.append(cuteIconBox(kindIcon, 20));
       kind.append(document.createTextNode(row.kindLabel));
       const title = document.createElement("span");
       title.className = "near-here__item-title";

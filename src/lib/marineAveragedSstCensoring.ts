@@ -13,7 +13,7 @@ import {
 } from "./averagedRampCensoring";
 
 /**
- * What the SST end-cap marks cannot see in an AVERAGED footprint — a drawn study
+ * What the SST end-cap marks cannot see in an AVERAGED footprint: a drawn study
  * region, the ~1° area around a probed point, or the searched boundary behind a
  * place card's mean.
  *
@@ -59,7 +59,7 @@ export interface MarineAveragedSstCensoring {
   combination: "area-weighted-mean-of-per-pixel-decodes" | null;
   /**
    * Charted months the end-cap screen did mark. Zero means the whole series
-   * read as uncensored — the case this module exists to qualify.
+   * read as uncensored: the case this module exists to qualify.
    */
   markedMonthCount: number;
   /**
@@ -116,7 +116,7 @@ export function summarizeMarineAveragedSstCensoring(
 }
 
 /**
- * One status-line clause, or null when this does not apply — a point probe, a
+ * One status-line clause, or null when this does not apply: a point probe, a
  * non-SST layer, and a footprint that returned nothing all stay silent, so
  * every readout outside an averaged SST probe is unchanged. Worded in
  * `averagedRampCensoring.ts`, shared with the LST sibling.
@@ -149,8 +149,8 @@ export function averagedSstCensoringNote(
 }
 
 /**
- * The same qualification for a SINGLE averaged value — the place card's
- * boundary mean — where there is no charted series to summarize.
+ * The same qualification for a SINGLE averaged value: the place card's
+ * boundary mean: where there is no charted series to summarize.
  *
  * The card already reports a mean that lands in a terminal bin as a bound, and
  * `summarizeSstRampCensoring` notes that the DIRECTION of that bound is safe for
@@ -163,7 +163,7 @@ export function averagedSstCensoringNote(
  * same reader met the same combiner with and without the caveat depending only on
  * which surface they opened.
  *
- * Null — no clause at all — in the three cases where the statement would not be
+ * Null: no clause at all: in the three cases where the statement would not be
  * true of the printed value: no usable value to qualify, and a value outside the
  * published ramp, which was not decoded from this ramp and so carries no
  * statement about its caps.
@@ -174,9 +174,9 @@ export function averagedSstCensoringNote(
  * beside it the panel prints a year-over-year difference between this boundary
  * mean and the same calendar month a year earlier, and `describeSstDifferenceCensoring`
  * screens that pair by reading the two MEANS. That screen is exact for a pixel
- * and blind here for the reason above, so the whole apparatus a reader can see —
+ * and blind here for the reason above, so the whole apparatus a reader can see :
  * the `≥`/`≤` prefix, the suppressed direction, the withheld doubly-censored pair
- * — fires only when a mean itself reached a terminal bin, which averaging is what
+ *: fires only when a mean itself reached a terminal bin, which averaging is what
  * prevents. Qualifying the single value while leaving the difference beside it
  * bare states the incomplete rule twice and corrects it once.
  *
@@ -200,14 +200,14 @@ export function marineBoundaryMeanSstCensoringNote(
 
   if (status === "at-ramp-floor" || status === "at-ramp-ceiling") {
     // The bound printed just before this clause was read off the MEAN, so it
-    // says nothing about the pixels averaged into it — and in particular does
+    // says nothing about the pixels averaged into it: and in particular does
     // not establish that an unmarked mean held none of them.
-    return `that bound screens the boundary mean and not the pixels behind it — a mean of capped and resolved pixels lands inside the finite ramp, so an unmarked mean is not established as uncensored${boundaryDifferenceClause(
+    return `that bound screens the boundary mean and not the pixels behind it: a mean of capped and resolved pixels lands inside the finite ramp, so an unmarked mean is not established as uncensored${boundaryDifferenceClause(
       differenceStatedBound
     )}`;
   }
   if (status === "within-published-ramp") {
-    return `this boundary mean is an area-weighted mean of per-pixel decodes, so a pixel the published ${ramp.colormapDoc} colormap capped averages in with resolved ones and the mean lands inside the finite ramp — no bound is marked here, but that is not evidence the boundary held no censored pixel${boundaryDifferenceClause(
+    return `this boundary mean is an area-weighted mean of per-pixel decodes, so a pixel the published ${ramp.colormapDoc} colormap capped averages in with resolved ones and the mean lands inside the finite ramp: no bound is marked here, but that is not evidence the boundary held no censored pixel${boundaryDifferenceClause(
       differenceStatedBound
     )}`;
   }
@@ -241,7 +241,7 @@ function boundaryDifferenceClause(
  * different code paths. The year-over-year one is built inside `marinePlaceInsight`
  * and is qualified by `boundaryDifferenceClause` above. The month-over-month one is
  * computed separately and appended to the card's detail by the place controller,
- * after everything `marinePlaceInsight` wrote — and it was left bare, even though
+ * after everything `marinePlaceInsight` wrote: and it was left bare, even though
  * `describeSstDifferenceCensoring` screens it by reading the very same two averaged
  * means and is blind for the very same reason. So the card printed one difference
  * with the qualification and a second, of identical construction, without it.
@@ -254,11 +254,11 @@ function boundaryDifferenceClause(
  * The wording here is deliberately self-contained rather than shared verbatim with
  * `boundaryDifferenceClause`: that clause trails the mean's sentence and can lean on
  * it for "two such means", while this one is appended last and can reach the reader
- * with no preceding mean clause at all — the mean's note is omitted for a value that
+ * with no preceding mean clause at all: the mean's note is omitted for a value that
  * fell outside the published ramp, and the change line is printed regardless. The
  * SCIENCE is one statement; only the connective differs.
  *
- * Null — no clause — when no inequality-bearing claim was made: an omitted bound, and
+ * Null: no clause: when no inequality-bearing claim was made: an omitted bound, and
  * `indeterminate`, where the difference was withheld outright and nothing remains to
  * qualify. As above, this neither corrects a difference nor withdraws its direction;
  * the sign of what censoring did to a difference needs its presence in BOTH months,
@@ -279,7 +279,7 @@ export function marineBoundaryMeanSstDifferenceCensoringNote(
 /**
  * Provenance lines carrying the same qualification into the exported CSV, or
  * an empty list for a point probe, a non-SST layer, and a footprint that
- * returned nothing — those files stay byte-identical. Why the export needs this
+ * returned nothing: those files stay byte-identical. Why the export needs this
  * more than the panel does is in `averagedRampCensoring.ts`; the claim limits
  * are those at the top of this file.
  */

@@ -13,20 +13,20 @@ import { ICONS } from "../ui/icons";
 import { GLOBE_RADIUS, type HoverPointSource, type MapOverlay } from "./types";
 
 /**
- * "You are here" — an opt-in red pin at the visitor's own location.
+ * "You are here": an opt-in red pin at the visitor's own location.
  *
  * Enabling the toggle asks the browser for geolocation (the standard
- * permission prompt is the consent gate — nothing is requested until the user
+ * permission prompt is the consent gate: nothing is requested until the user
  * clicks). On grant, a red pin is dropped at the reported coordinates with a
  * "You are here!" hover label. On denial or error, the caller is told via
  * `onError` so it can revert the toggle and toast.
  *
  * Marked `ephemeral`: never persisted to the session, so a returning visitor is
- * never silently re-prompted — geolocation is a fresh, explicit choice each
+ * never silently re-prompted: geolocation is a fresh, explicit choice each
  * visit.
  */
 
-/** The minimal slice of the Geolocation API we use — injectable for tests. */
+/** The minimal slice of the Geolocation API we use: injectable for tests. */
 export interface GeolocationLike {
   getCurrentPosition(
     success: (position: {
@@ -41,7 +41,7 @@ export interface GeolocationLike {
 export function geolocationErrorMessage(code: number): string {
   switch (code) {
     case 1: // PERMISSION_DENIED
-      return "Location access was denied — enable it in your browser to drop your pin.";
+      return "Location access was denied: enable it in your browser to drop your pin.";
     case 2: // POSITION_UNAVAILABLE
       return "Your location is unavailable right now. Try again in a moment.";
     case 3: // TIMEOUT
@@ -64,11 +64,11 @@ export class UserLocationOverlay implements MapOverlay {
   readonly icon = ICONS.pin;
   readonly object = new Group();
   readonly ephemeral = true;
-  // `onError` below already words the failure — a permission denial, a browser
-  // without geolocation — better than a generic "couldn't load" ever could.
+  // `onError` below already words the failure: a permission denial, a browser
+  // without geolocation: better than a generic "couldn't load" ever could.
   readonly reportsOwnLoadErrors = true;
 
-  /** Set once located — lets the HoverInspector show "You are here!". */
+  /** Set once located: lets the HoverInspector show "You are here!". */
   hoverSource: HoverPointSource | undefined;
 
   private located = false;
@@ -141,7 +141,7 @@ export class UserLocationOverlay implements MapOverlay {
 
 /**
  * A classic map-pin teardrop sprite (white, so the material colour tints it
- * red). Null when there's no DOM (unit tests run headless) — the pin still
+ * red). Null when there's no DOM (unit tests run headless): the pin still
  * renders as a plain coloured point there.
  */
 function makePinTexture(): Texture | null {

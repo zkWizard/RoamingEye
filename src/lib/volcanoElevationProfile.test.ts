@@ -50,7 +50,7 @@ describe("volcanoElevationProfile", () => {
     });
   });
 
-  it("is order-independent — sorts before computing quantiles", () => {
+  it("is order-independent: sorts before computing quantiles", () => {
     const ascending = volcanoElevationProfile([
       volcano({ elevation: 100 }),
       volcano({ elevation: 200 }),

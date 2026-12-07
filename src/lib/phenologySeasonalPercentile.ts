@@ -12,8 +12,8 @@ import type { YearMonth } from "./timeline";
 /**
  * Empirical percentile-of-record for a supplied monthly NDVI observation.
  *
- * The plainest greenness question a reader asks — *is this month greener or
- * less green than usual for here?* — cannot be answered from the raw MOD13A3
+ * The plainest greenness question a reader asks: *is this month greener or
+ * less green than usual for here?*: cannot be answered from the raw MOD13A3
  * NDVI value, because a unitless vegetation index carries a strong seasonal
  * cycle and its typical level varies enormously by land cover, so a number is
  * only meaningful against other numbers for the *same place and same calendar
@@ -48,7 +48,7 @@ export const NDVI_PERCENTILE_METRIC: NdviMetric = NDVI_METRIC;
 
 export const NDVI_SEASONAL_PERCENTILE_LIMITATIONS = [
   "Values are MOD13A3 NDVI, a unitless vegetation index, not a direct measurement of vegetation amount, biomass, or condition.",
-  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place — not a climatological normal or a probability of future greenness.",
+  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place: not a climatological normal or a probability of future greenness.",
   "Ranking is restricted to the same calendar month and the same place because NDVI carries a strong seasonal cycle and varies with land cover; a cross-month or cross-place rank would be misleading.",
   "The non-exceedance percentile uses the mid-rank convention F = (less-green + tied/2) / n; the raw less-green/tied/greener counts are reported so any other plotting-position convention can be recomputed.",
   "Empirical percentiles from a limited record are uncertain and cannot fall outside the sampled range; this description never infers plant phenophase, green-up or senescence timing, productivity, biomass, habitat quality, ecosystem health, cause, or any future value.",

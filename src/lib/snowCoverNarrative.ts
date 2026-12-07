@@ -22,7 +22,7 @@ import {
  *
  * It adds no new inference. A snow-covered-area *percentage* is a fractional-
  * area descriptor, never a depth, snow-water-equivalent, melt/accumulation
- * rate, runoff, water volume, cause, or forecast — the copy says only what the
+ * rate, runoff, water volume, cause, or forecast: the copy says only what the
  * underlying descriptor already established, and reports an unpublished, no-data,
  * or invalid month plainly rather than inventing a value. Pure, render-free
  * logic (see snowCoverNarrative.test.ts).
@@ -167,7 +167,7 @@ function changeDetail(change: SnowSeasonChange): string {
   return (
     `Between ${formatMonth(change.earlier.dataMonth)} and ${formatMonth(change.later.dataMonth)}, ` +
     `monthly-average snow-covered area ${direction}. ` +
-    `This is a change in covered area only — not depth, melt or accumulation rate, water volume, cause, or the future.`
+    `This is a change in covered area only: not depth, melt or accumulation rate, water volume, cause, or the future.`
   );
 }
 
@@ -182,7 +182,7 @@ function provenanceFor(
     publicationLagMonths: summary.publicationLagMonths,
     validFraction: summary.coverage.validFraction,
     nativeValue: "MOD10CM monthly-average snow-covered area (% of footprint)",
-    sourceLabel: `${dataset.shortName} v${dataset.version} — ${dataset.title}`,
+    sourceLabel: `${dataset.shortName} v${dataset.version}: ${dataset.title}`,
     sourceUrl: doiResolverUrl(dataset.doi),
     sourceResolution: summary.sourceResolution,
   };
@@ -261,7 +261,7 @@ function formatPercent(value: number): string {
  *
  * A share is a ratio this app computes exactly, not a quantity it measures, so
  * a printed `100%` asserts *all of the footprint* as flatly as a printed `0%`
- * asserts *none of it* — and both ends of that carry weight here.
+ * asserts *none of it*: and both ends of that carry weight here.
  *
  * The floor is the one with a rule already written against it. `coverageFor`
  * (snowCover.ts) separates a `zero-coverage` month, where the source drew
@@ -271,8 +271,8 @@ function formatPercent(value: number): string {
  * `insufficient-valid-coverage`, on the stated grounds that reporting the
  * second as the first "blames the source for our own admission rule"
  * (placeObservationExport.ts). Rounding a small positive share to `0%` prints
- * the accusation that rule exists to avoid, next to a sentence — "no usable
- * value was reported" — that a reader will attach it to.
+ * the accusation that rule exists to avoid, next to a sentence: "no usable
+ * value was reported": that a reader will attach it to.
  *
  * The ceiling matters for this layer in particular: the card's own caveat says
  * the value is a mean over the *drawn* part of the place and that the undrawn
@@ -341,7 +341,7 @@ export interface SnowCoverInsightProvenance {
  * ground is not drawn at all and never enters the sampled mean. A rendered
  * tile therefore cannot separate "no snow" from "not observed": both are
  * absent pixels. The consequence is directional and must be stated, because
- * the number reads like a share of the place and is not one — it is the
+ * the number reads like a share of the place and is not one: it is the
  * average cover *where cover was drawn*, which is biased high exactly where
  * snow is patchy. The undrawn share is reported as sampled coverage instead.
  */
@@ -354,7 +354,7 @@ const DRAWN_FRACTION_CAVEAT =
  * Turn the place panel's two-month sample into a snow-cover card.
  *
  * The panel samples a month pair, which is exactly the window
- * `describeSnowSeasonChange` is defined over — no multi-year baseline is
+ * `describeSnowSeasonChange` is defined over: no multi-year baseline is
  * implied or required. Values arrive already scaled to whole percent
  * (PROBE_SCALES.snow, 0–100); this function adds no inference beyond the
  * descriptors those modules already established, and withholds a number
@@ -431,7 +431,7 @@ const FOOTPRINT_MISMATCH_THRESHOLD_PP = SNOW_SEASON_CHANGE_THRESHOLD_PP;
  * the little that remains, which renders as snow advancing. The panel showed
  * only the later month's coverage, so the mismatch was not visible at all.
  *
- * Silent by default — the qualifier is added only when a change was actually
+ * Silent by default: the qualifier is added only when a change was actually
  * stated and both footprints are known, and only once the gap reaches the band
  * above. Matched footprints keep the original single-coverage sentence.
  */

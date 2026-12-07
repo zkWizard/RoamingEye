@@ -39,7 +39,7 @@ export class Legend {
   private readonly caption: HTMLParagraphElement;
   private readonly sourceNote: HTMLParagraphElement;
   private readonly keys: HTMLDivElement;
-  /** Rendered rows per overlay id — one per channel that overlay encodes. */
+  /** Rendered rows per overlay id: one per channel that overlay encodes. */
   private readonly keyRows = new Map<string, HTMLElement[]>();
   private readonly classes: HTMLDivElement;
   private scaleRow!: HTMLElement;
@@ -66,7 +66,7 @@ export class Legend {
     this.bar.className = "legend__bar";
     this.bar.setAttribute("role", "img");
 
-    // Numeric min/mid/max under the gradient (calibrated layers only) —
+    // Numeric min/mid/max under the gradient (calibrated layers only) :
     // the values that turn the color bar from illustration into an axis.
     this.values = document.createElement("div");
     this.values.className = "legend__values";
@@ -212,22 +212,22 @@ export class Legend {
     this.valueTicks.max!.textContent = ticks?.max ?? "";
 
     // The vegetation indices are read off our gradient, not GIBS's ramp, and
-    // that ramp is non-linear — so the interior tick is an approximation while
+    // that ramp is non-linear: so the interior tick is an approximation while
     // the end labels are exact. Say so on the number itself rather than growing
     // the legend, which sits over the globe.
     const caveat = ticks === null ? null : vegetationRampTickCaveat(id);
     const mid = this.valueTicks.mid!;
     if (caveat) {
       mid.title = caveat;
-      mid.setAttribute("aria-label", `${ticks!.mid} — ${caveat}`);
+      mid.setAttribute("aria-label", `${ticks!.mid}: ${caveat}`);
     } else {
       mid.removeAttribute("title");
       mid.removeAttribute("aria-label");
     }
     // Terrain's end labels ("lowlands" to "high peaks") assert an ordering the
     // rendering does not keep: a colour shaded-relief pixel carries slope and
-    // illumination as well as height. Said on the bar itself — the element that
-    // makes the claim — rather than in the source note below, because the legend
+    // illumination as well as height. Said on the bar itself: the element that
+    // makes the claim: rather than in the source note below, because the legend
     // sits over the globe and the note is already two sentences long (same
     // reasoning as the mid-tick caveat above).
     const barCaveat = reliefShadingLegendCaveat(id);
@@ -242,7 +242,7 @@ export class Legend {
     const spoken = spec.reading ? `${scaleLabel}. ${spec.reading}` : scaleLabel;
     this.bar.setAttribute(
       "aria-label",
-      barCaveat ? `${spoken} — ${barCaveat}` : spoken
+      barCaveat ? `${spoken}: ${barCaveat}` : spoken
     );
   }
 
@@ -256,7 +256,7 @@ export class Legend {
     );
     // Only terrain's own note carries this notice. The previous guard was the
     // note's visibility, which is true for every layer that names a source, so
-    // a terrain tile batch — they keep arriving whatever layer is selected —
+    // a terrain tile batch: they keep arriving whatever layer is selected :
     // overwrote the active layer's citation and interpretation guardrail with
     // terrain's. Every data layer therefore rendered "Source: ASTGTM v003",
     // miscrediting the product on screen and hiding its DOI and caveat.
@@ -297,7 +297,7 @@ export class Legend {
 }
 
 /**
- * The key's default swatch diameter, in rem — the value `.legend__swatch`
+ * The key's default swatch diameter, in rem: the value `.legend__swatch`
  * carries in the stylesheet. Scaled entries are sized against it here rather
  * than in CSS, because the ratios come from the overlay's own bucket sizes.
  */
@@ -307,10 +307,10 @@ const SWATCH_REM = 0.55;
  * Build one channel's row: a title and its swatch/label pairs.
  *
  * A scaled entry is drawn at the overlay's own size ratio, anchored so the
- * largest swatch matches the unscaled default — the row shows the real
+ * largest swatch matches the unscaled default: the row shows the real
  * relationship between markers without becoming taller than the rows beside it.
  *
- * `population` — which records were eligible to be drawn — is attached to the
+ * `population`: which records were eligible to be drawn: is attached to the
  * title rather than added as visible copy, the same way the vegetation tick
  * caveat rides its number: `.legend__key` wraps, so a sentence in the row
  * would push the swatches onto another line and grow the legend, which sits
@@ -329,7 +329,7 @@ function buildKeyRow(
   title.textContent = channel.title;
   if (population) {
     title.title = population;
-    title.setAttribute("aria-label", `${channel.title} — ${population}`);
+    title.setAttribute("aria-label", `${channel.title}: ${population}`);
   }
   key.append(title);
 

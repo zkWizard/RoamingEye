@@ -46,7 +46,7 @@ test("a failed land-cover chunk names reload, and probing again re-requests it",
   // Premise: the chunk really was requested and really did fail.
   await expect.poll(() => attempts, { timeout: 20_000 }).toBeGreaterThan(0);
   await expect(status(page)).toHaveText(
-    "Reading the land-cover class failed — reload the page to try again.",
+    "Reading the land-cover class failed: reload the page to try again.",
     { timeout: 20_000 }
   );
 
@@ -59,7 +59,7 @@ test("a failed land-cover chunk names reload, and probing again re-requests it",
     .poll(() => attempts, { timeout: 20_000 })
     .toBeGreaterThan(before);
   await expect(status(page)).toHaveText(
-    "Reading the land-cover class failed — reload the page to try again.",
+    "Reading the land-cover class failed: reload the page to try again.",
     { timeout: 20_000 }
   );
 
@@ -87,7 +87,7 @@ test("a failed land-cover sampler still names retry, and probing again re-reques
 
   await probeGlobe(page);
   await expect(status(page)).toHaveText(
-    "Reading the land-cover class failed — check the connection and retry.",
+    "Reading the land-cover class failed: check the connection and retry.",
     { timeout: 25_000 }
   );
 
@@ -130,7 +130,7 @@ test("a failed land-cover chunk names reload for a drawn region too", async ({
 
   await expect.poll(() => attempts, { timeout: 25_000 }).toBeGreaterThan(0);
   await expect(status(page)).toHaveText(
-    "Reading the land-cover classes failed — reload the page to try again.",
+    "Reading the land-cover classes failed: reload the page to try again.",
     { timeout: 25_000 }
   );
 });

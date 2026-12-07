@@ -55,7 +55,7 @@ const hashish = fc.oneof(
     )
 );
 
-describe("decodeViewState (URL hash — attacker-controllable)", () => {
+describe("decodeViewState (URL hash: attacker-controllable)", () => {
   it("never throws and always returns an in-domain state", () => {
     fc.assert(
       fc.property(hashish, (hash) => {
@@ -225,7 +225,7 @@ describe("encodeViewState ∘ decodeViewState", () => {
   });
 });
 
-describe("parseSession (localStorage — corruptible)", () => {
+describe("parseSession (localStorage: corruptible)", () => {
   it("never throws and stays in-domain for arbitrary values", () => {
     fc.assert(
       fc.property(fc.anything(), (raw) => {

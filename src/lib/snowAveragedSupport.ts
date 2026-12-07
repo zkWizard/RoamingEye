@@ -6,7 +6,7 @@ import type { LayerId } from "./timeline";
 
 /**
  * What share of an averaged footprint a charted snow-cover mean actually
- * covered — and what the rest of it is.
+ * covered: and what the rest of it is.
  *
  * GIBS renders percent 0 transparent in MODIS_Terra_NDSI_Snow_Cover (see
  * snowCoverRamp.ts), so snow-free ground is not drawn at all and the sampler
@@ -15,7 +15,7 @@ import type { LayerId } from "./timeline";
  * and both lower `validFraction`.
  *
  * The consequence has to be stated, because the charted number reads like a
- * share of the footprint and is not one — it is the average cover *where cover
+ * share of the footprint and is not one: it is the average cover *where cover
  * was drawn*. The place panel already says this for a single month
  * (snowCoverNarrative.ts DRAWN_FRACTION_CAVEAT); the series surface reported a
  * bare mean.
@@ -25,12 +25,12 @@ import type { LayerId } from "./timeline";
  * cover and largest through the melt season, when only the remaining patches
  * are drawn and the mean is taken over them alone. The charted seasonal swing
  * is therefore damped against a swing over the whole footprint, not merely
- * shifted from it — so a reader comparing summer to winter on this chart is
+ * shifted from it: so a reader comparing summer to winter on this chart is
  * comparing two different sampled areas.
  *
  * Nothing here fills the undrawn share in. Snow-free ground would enter a
- * whole-footprint mean as 0%, but unobserved ground — cloud, polar darkness, a
- * failed retrieval — could hold any cover at all, and the tile does not say
+ * whole-footprint mean as 0%, but unobserved ground: cloud, polar darkness, a
+ * failed retrieval: could hold any cover at all, and the tile does not say
  * which pixels are which. So the clause names what was excluded and declines to
  * state a corrected mean or a direction of error. It claims no snow depth,
  * snow-water equivalent, melt or accumulation rate, runoff, cause, or forecast,
@@ -44,7 +44,7 @@ import type { LayerId } from "./timeline";
 export type SnowAveragedFootprint = AveragedFootprint;
 
 export type SnowAveragedSupportStatus =
-  /** No shares supplied — a point probe charts a median, not a mean. */
+  /** No shares supplied: a point probe charts a median, not a mean. */
   | "unreported"
   /** Shares supplied, but no month charted a value to qualify. */
   | "no-charted-month"
@@ -175,11 +175,11 @@ export function snowAveragedSupportClause(
     // and over most of the globe it is the ordinary reason. The panel would
     // otherwise report it as "no data", so name both readings and pick
     // neither.
-    return `no month charted a drawn snow mean over the ${place} — ${UNDRAWN_MECHANISM}, so a ${place} that was snow-free all record reads the same as one that was never observed`;
+    return `no month charted a drawn snow mean over the ${place}: ${UNDRAWN_MECHANISM}, so a ${place} that was snow-free all record reads the same as one that was never observed`;
   }
 
   return (
-    `snow drawn over ${describeShareRange(summary)} of the ${place} — ` +
+    `snow drawn over ${describeShareRange(summary)} of the ${place}: ` +
     `${UNDRAWN_MECHANISM}; each monthly mean covers only its drawn pixels, ` +
     `and the undrawn share is largest through the melt season, so the charted ` +
     `swing is damped rather than offset`
@@ -231,7 +231,7 @@ function describeShareRange(summary: SnowAveragedSupportSummary): string {
  * through the melt season. `summarizeSnowAveragedSupport` already refuses to
  * call anything but an exact 1 fully drawn for this reason; rounding the same
  * share up to "100%" here gave that refusal nothing to show. A large footprint
- * makes it ordinary rather than rare — a drawn region samples up to 28x28
+ * makes it ordinary rather than rare: a drawn region samples up to 28x28
  * (lib/probe.ts `regionGridSize`), so one undrawn pixel among 784 rounds to
  * 100%.
  *
@@ -239,7 +239,7 @@ function describeShareRange(summary: SnowAveragedSupportSummary): string {
  * two ends are not interchangeable. The minimum is the meltiest charted month
  * and the maximum the fullest, which is why the clause reasons about a damped
  * swing at all. A rounded "100%" in the minimum position therefore asserts that
- * even the least-covered month drew snow on every pixel of the footprint —
+ * even the least-covered month drew snow on every pixel of the footprint :
  * perennial complete cover, a far stronger claim about the ground than one
  * undrawn pixel in 784 supports, and one the same sentence then contradicts.
  *

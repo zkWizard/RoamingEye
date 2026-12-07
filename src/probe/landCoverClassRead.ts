@@ -9,13 +9,13 @@ import type { RenderedPixel } from "./ProbeSampler";
  * Turn the rendered pixels of a land-cover point probe into panel copy.
  *
  * Loaded on demand: only a probe on the class-coded layer needs it. Pixels that
- * do not match a published palette colour exactly stay unclassified — picking
+ * do not match a published palette colour exactly stay unclassified: picking
  * the nearest colour would invent a source class that MCD12Q1 never assigned.
  *
  * A transparent pixel is counted apart from that failure. The class contract
  * admits one value per pixel, so both arrive as null and the reading would
  * otherwise report a point clicked where nothing rendered as pixels this app
- * could not decode — evidence against the palette that transparency never
+ * could not decode: evidence against the palette that transparency never
  * supplies. This is the only place the two are still distinguishable.
  */
 export function readLandCoverClassText(
@@ -81,7 +81,7 @@ function dominantClassCode(
  *
  * One map answers "what class is here"; several answer "was this the class
  * here every year the maps cover", which a single-year read cannot. Whole
- * years are counted per class — codes are labels and are never averaged — and
+ * years are counted per class: codes are labels and are never averaged: and
  * the wording stops at the maps: a label that differs between two maps may be
  * a real transition, a revised classification, or map error, so this claims no
  * land-use change, degradation, succession, cause, or forecast. Returns null
@@ -116,5 +116,5 @@ export function landCoverTenureClause(
   const mix = classTenure
     .map((tenure) => `${tenure.label} on ${tenure.yearCount}`)
     .join(", ");
-  return `Across ${scope}, ${span}: ${mix} — labels differing between maps can be reclassification, not change on the ground.`;
+  return `Across ${scope}, ${span}: ${mix}: labels differing between maps can be reclassification, not change on the ground.`;
 }

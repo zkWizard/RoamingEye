@@ -175,7 +175,7 @@ describe("volcanoSelectionOptions", () => {
 describe("GVP volcano source citation", () => {
   it("keeps the database version and data month visible to users", () => {
     expect(gvpVolcanoSourceLabel()).toBe(
-      "Smithsonian Institution Global Volcanism Program — Volcanoes of the World v5.3.6 (2026-05)"
+      "Smithsonian Institution Global Volcanism Program: Volcanoes of the World v5.3.6 (2026-05)"
     );
   });
 

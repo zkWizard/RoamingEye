@@ -52,7 +52,7 @@ export interface MagnitudeScale {
   /**
    * Magnitude at or above which USGS states the scale "tends to saturate", so
    * reported values understate true size. Null when USGS publishes no
-   * saturation point for the method — that is an absence of a published value,
+   * saturation point for the method: that is an absence of a published value,
    * not evidence the scale never saturates.
    */
   saturationMagnitude: number | null;
@@ -310,14 +310,14 @@ export function formatReportedMagnitude(
   if (scale === null) return `M ${magnitude} (reported)`;
   const state = magnitudeRangeState(magnitude, scale);
   if (state === "at-or-above-saturation") {
-    return `M ${magnitude} (${scale.label}, reported; ${scale.label} saturates at this size — a lower bound)`;
+    return `M ${magnitude} (${scale.label}, reported; ${scale.label} saturates at this size: a lower bound)`;
   }
   return `M ${magnitude} (${scale.label}, reported)`;
 }
 
 /**
  * Where a reported value sits against its own method's published limits, as a
- * short clause for a per-event readout — or null when there is nothing to say.
+ * short clause for a per-event readout: or null when there is nothing to say.
  *
  * `formatReportedMagnitude` labels one headline value and so flags only
  * saturation, the single state with a published direction of error. A list that
@@ -329,15 +329,15 @@ export function formatReportedMagnitude(
  *
  * The clause reports the value's position relative to what USGS publishes for
  * the method. It is not a correction, not an uncertainty, and says nothing
- * about the earthquake — only the saturation branch has a published direction
+ * about the earthquake: only the saturation branch has a published direction
  * of error, and only it names one. A value inside the published range returns
  * null rather than a reassurance: being in range is not a statement of
  * accuracy, and USGS publishes no accuracy claim to pass on.
  *
  * The method is deliberately not named again. This is written for a readout
  * that has already printed the code the feed reported beside the value, and
- * repeating it in the scale's conventional casing — "Mww" against the feed's
- * own "mww" — would read as a second method rather than the same one.
+ * repeating it in the scale's conventional casing: "Mww" against the feed's
+ * own "mww": would read as a second method rather than the same one.
  */
 export function reportedMagnitudeRangeNote(
   magnitude: number,
@@ -351,7 +351,7 @@ export function reportedMagnitudeRangeNote(
   // published, so every branch below has a value to cite. Reading the threshold
   // back through a guard keeps that invariant checked rather than asserted, and
   // a citation is rendered to a tenth because that is the precision USGS
-  // publishes the table in — 5 would misread as a coarser bound than 5.0.
+  // publishes the table in: 5 would misread as a coarser bound than 5.0.
   const cite = (
     threshold: number | null,
     clause: (bound: string) => string
@@ -391,7 +391,7 @@ export function reportedMagnitudeRangeNote(
 /** Limits that travel with any summary built on this vocabulary. */
 export const MAGNITUDE_SCALE_LIMITATIONS = [
   "Names the magnitude method a value was reported on; magnitudes from different methods are not directly comparable.",
-  "Converts nothing between scales — no exact conversion is published.",
+  "Converts nothing between scales: no exact conversion is published.",
   "Ranges and saturation points are transcribed from the USGS magnitude-types table; a null threshold means USGS publishes none, not that the scale never saturates.",
   "Describes the measurement method's published limits, never ground shaking, damage, or hazard.",
 ] as const;

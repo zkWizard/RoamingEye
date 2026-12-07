@@ -34,8 +34,8 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * level" for the month, and the interquartile range an outlier-resistant spread;
  * a mean sitting well above the median is itself the signature of that
  * right-skew. It delegates sample collection to the baseline so the two
- * summaries describe an identical set of retained years — same deduplication,
- * coverage floor, publication filtering, and year window — and can be shown side
+ * summaries describe an identical set of retained years: same deduplication,
+ * coverage floor, publication filtering, and year window: and can be shown side
  * by side honestly.
  *
  * Scientific honesty (kept in the code because callers surface it):
@@ -63,7 +63,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
 export const AEROSOL_SEASONAL_LEVEL_PROFILE_LIMITATIONS = [
   "AOD at 550 nm is a whole-column optical thickness, not a surface concentration or a regulatory air-quality or health index.",
   "MERRA-2 is a reanalysis (a model constrained by assimilated observations), so every value is a modelled monthly mean, not a direct pixel measurement.",
-  "The profile is the order-statistic summary (min, first quartile, median, third quartile, max, and interquartile range) of a short supplied record of prior same-calendar-month observations for the same place — a robust description of that record's level and spread, not a climatological normal, an exceedance probability, a significance test, a cause, or a forecast.",
+  "The profile is the order-statistic summary (min, first quartile, median, third quartile, max, and interquartile range) of a short supplied record of prior same-calendar-month observations for the same place: a robust description of that record's level and spread, not a climatological normal, an exceedance probability, a significance test, a cause, or a forecast.",
   "Column AOD is right-skewed by episodic dust and biomass-burning months, so the median is a more representative typical level than the mean and the interquartile range a more robust spread than the standard deviation; a mean well above the median flags that skew rather than a measurement error.",
   "Quantiles use linear interpolation between the two nearest order statistics (the R-7 / NumPy-default convention); interior quantiles from a short record are uncertain. The retained same-calendar-month sample is shared with the mean baseline (same deduplication, coverage floor, publication filtering, and year window) and same-place grouping is the caller's responsibility.",
 ] as const;
@@ -144,7 +144,7 @@ export function describeAerosolSeasonalLevelProfile(
   const requiredSampleCount = baseline.baseline.requiredSampleCount;
 
   // A null calendar month (invalid target month) or an invalid baseline
-  // configuration means the record itself is undefined — never a real profile.
+  // configuration means the record itself is undefined: never a real profile.
   if (
     baseline.bounds.calendarMonth === null ||
     baseline.reason === "invalid-baseline-configuration"
@@ -272,7 +272,7 @@ const MONTH_NAMES = [
 export function formatAerosolSeasonalLevelProfile(
   profile: AerosolSeasonalLevelProfile
 ): string {
-  const provenance = `Source: ${profile.source.shortName} v${profile.source.version}. Robust order statistics of a short modelled same-calendar-month record — not a climatological normal, air-quality or health index, cause, or forecast.`;
+  const provenance = `Source: ${profile.source.shortName} v${profile.source.version}. Robust order statistics of a short modelled same-calendar-month record: not a climatological normal, air-quality or health index, cause, or forecast.`;
   const calendarMonthName =
     profile.bounds.calendarMonth !== null
       ? MONTH_NAMES[profile.bounds.calendarMonth - 1]

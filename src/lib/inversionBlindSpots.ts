@@ -12,8 +12,8 @@ import type { ColormapEntry } from "./colormap";
  * the load-bearing omission: a rejected colour is not merely an untested one.
  * At probe time the same rejection returns null, so the sample is *dropped from
  * the series*. If the rejected colours are spread evenly along the ramp that
- * loss is value-neutral. If they form a contiguous block — every colour between
- * two temperatures, say — the probe cannot see that part of the range at all,
+ * loss is value-neutral. If they form a contiguous block: every colour between
+ * two temperatures, say: the probe cannot see that part of the range at all,
  * and the missingness is **value-dependent**: every mean, trend, anomaly,
  * percentile and record margin computed downstream is conditioned on the values
  * that happened to survive, and biased away from the blind span.
@@ -48,7 +48,7 @@ export interface BlindSpan {
   entries: number;
   /** `hi − lo` as a fraction of the ramp's full midpoint-to-midpoint span. */
   valueShare: number;
-  /** The run reaches the low end of the ramp — the readable range is censored there. */
+  /** The run reaches the low end of the ramp: the readable range is censored there. */
   atLowEnd: boolean;
   /** The run reaches the high end of the ramp. */
   atHighEnd: boolean;
@@ -59,9 +59,9 @@ export type BlindSpotShape =
   | "none"
   /** Rejections exist but no run spans a material share of the range. */
   | "scattered"
-  /** One or more material runs, all interior — a hole inside the range. */
+  /** One or more material runs, all interior: a hole inside the range. */
   | "interior"
-  /** A material run reaches a ramp end — the readable range is truncated. */
+  /** A material run reaches a ramp end: the readable range is truncated. */
   | "end-truncated"
   /** No colour inverts; the layer's value range is entirely unreadable. */
   | "total";
@@ -90,7 +90,7 @@ export interface InversionBlindSpots {
    */
   truncatesRange: boolean;
   /**
-   * True when some — but not all — colours inverted, so the layer's published
+   * True when some: but not all: colours inverted, so the layer's published
    * RMSE describes only the readable part of the ramp.
    */
   survivorOnlyRmse: boolean;
@@ -103,7 +103,7 @@ export interface BlindSpotOptions {
   /**
    * Unit the colormap's values are stored in (the `units` attribute of its data
    * ColorMap section). Ignored for layers with a `SCALE_CONVERSIONS` entry,
-   * whose spans are converted and so carry the probe's reported unit instead —
+   * whose spans are converted and so carry the probe's reported unit instead :
    * a span is never labelled with a unit it is not expressed in.
    */
   unit?: string;
@@ -118,7 +118,7 @@ export interface BlindSpotOptions {
 export const MIN_BLIND_SPAN_SHARE = 0.05;
 
 const BLIND_SPOT_LIMITS = [
-  "Spans are measured against GIBS's authoritative colormap entries, so they locate where RoamingEye's legend gradient fails — not where the source product is missing or wrong.",
+  "Spans are measured against GIBS's authoritative colormap entries, so they locate where RoamingEye's legend gradient fails: not where the source product is missing or wrong.",
   "Bounds are bin midpoints, so a run's true unreadable width extends up to half a bin beyond each end; the reported span is the conservative inner bound.",
   "A blind span means probe samples in that range return no value and drop out of the series, biasing any statistic derived from the survivors; it is not a statement about the source product's coverage.",
   "Rejection is judged by the same no-data distance threshold the probe uses, which cannot distinguish a colour our gradient omits from genuine no-data fill.",
@@ -306,14 +306,14 @@ export interface MeasuredBlindSpot {
 }
 
 /**
- * Blind-spot shape measured against the live GIBS colormaps (2026-08-12) — the
+ * Blind-spot shape measured against the live GIBS colormaps (2026-08-12): the
  * companion to `validation.MEASURED_INVERSION`, and only meaningful read
  * alongside it. Together they say what neither says alone: a layer's RMSE is a
  * whole-ramp figure only where the shape is `none`.
  *
  * The findings name a concrete downstream hazard per layer:
- *  - `lst` recovered *nothing at all* — a `total` blind spot over the whole
- *    200.3–349.7 K ramp — until its legend was rebuilt from
+ *  - `lst` recovered *nothing at all*: a `total` blind spot over the whole
+ *    200.3–349.7 K ramp: until its legend was rebuilt from
  *    MODIS_Land_Surface_Temp (2026-08-13); it now reads every colour.
  *  - `airtemp`, `precip`, `sst` and `soil` had wide blind spots until their
  *    legends were rebuilt from GIBS's own ramps (#717, #713, #736, #753);

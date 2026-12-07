@@ -18,9 +18,9 @@ import { trendSummary, trendCsvHeaders } from "./trend";
  * The imagery RoamingEye streams is *rendered* (a colormap applied to the
  * underlying science data), so the probe inverts that colormap: find where on
  * the legend gradient a sampled RGB sits, and map that position onto the
- * layer's value scale. The result is an **approximation** — good for trends,
+ * layer's value scale. The result is an **approximation**: good for trends,
  * seasonality, and anomalies at a point; not a substitute for the underlying
- * L3 product — and every output labels it as such.
+ * L3 product: and every output labels it as such.
  *
  * Everything here is render-free and unit-tested (see probe.test.ts); the
  * browser-side image fetching/decoding lives in probe/ProbeSampler.ts.
@@ -86,7 +86,7 @@ export function buildColormapLut(stops: LegendStop[], size = 256): Rgb[] {
 
 /**
  * How far (Euclidean RGB) a sampled color may sit from the legend gradient and
- * still count as data. Beyond this it's treated as no-data — ocean fill,
+ * still count as data. Beyond this it's treated as no-data: ocean fill,
  * missing months, and the black background all land far outside the gradient.
  * Roomy enough to absorb JPEG compression noise (± ~10 per channel).
  */
@@ -142,7 +142,7 @@ export function invertColormapEntries(
 }
 
 /**
- * Median of the valid inversions from a pixel neighborhood — robust to JPEG
+ * Median of the valid inversions from a pixel neighborhood: robust to JPEG
  * ringing and mixed coastline pixels. Null unless a majority of the
  * neighborhood is valid data (5 of a 3×3 block).
  */
@@ -158,11 +158,11 @@ export function medianValid(
 }
 
 /**
- * Area-weighted mean of the valid samples from a geographic grid — the region
+ * Area-weighted mean of the valid samples from a geographic grid: the region
  * statistic. On an equal-angle lat/lon grid the area a sample represents
  * shrinks with cos(latitude); averaging without weights biases every
  * latitude-spanning box toward its poleward rows (the canonical gridded-data
- * mistake — see xarray's area-weighted-temperature example). Null when too
+ * mistake: see xarray's area-weighted-temperature example). Null when too
  * little of the grid's *area* is data (a mostly-ocean box has no land story
  * to tell); the default tolerates coastal boxes (¼ of the area is enough).
  */
@@ -228,7 +228,7 @@ export function normalizeLon(lon: number): number {
 /**
  * Whether a bounds' longitudes cross the antimeridian. Crossing boxes use
  * the continuous-longitude convention: `east > 180`, with `east - west`
- * still the true (short-arc) width — sphere trig is periodic, so outline
+ * still the true (short-arc) width: sphere trig is periodic, so outline
  * meshes render such boxes correctly as-is.
  */
 export function crossesAntimeridian(bounds: Bounds): boolean {
@@ -239,8 +239,8 @@ export function crossesAntimeridian(bounds: Bounds): boolean {
  * Normalize the two corners of a drag into a bounding box. Latitudes clamp to
  * ±85° (the poles hold no GIBS detail and degenerate the equirectangular
  * grid). Longitude takes the **short arc**: a drag across the antimeridian
- * (Fiji, the Bering Strait) yields the few degrees the user swept — expressed
- * in continuous longitudes with `east > 180` — never the ~358° band around
+ * (Fiji, the Bering Strait) yields the few degrees the user swept: expressed
+ * in continuous longitudes with `east > 180`: never the ~358° band around
  * the rest of the planet that a naive min→max would produce.
  */
 export function dragBounds(
@@ -251,7 +251,7 @@ export function dragBounds(
   let west = Math.min(a.lon, b.lon);
   let east = Math.max(a.lon, b.lon);
   if (east - west > 180) {
-    // The drag went the other way around — across the seam.
+    // The drag went the other way around: across the seam.
     [west, east] = [east, west + 360];
   }
   return {
@@ -307,7 +307,7 @@ export function regionGridDimensions(
 // --- Area sampling grid ---------------------------------------------------------
 
 /**
- * Cell-center grid of n×n lat/lon points inside a bounding box — the sample
+ * Cell-center grid of n×n lat/lon points inside a bounding box: the sample
  * layout for area (region-mean) probing. Cell centers, not corners, so all
  * points are strictly inside the box. Longitudes are emitted normalized to
  * [-180, 180), so a box in continuous longitudes (crossing the antimeridian,
@@ -336,7 +336,7 @@ export function gridPoints(
 // --- Seasonal climatology & anomalies --------------------------------------------
 
 /**
- * Mean value per calendar month (index 0 = January) across the whole series —
+ * Mean value per calendar month (index 0 = January) across the whole series :
  * the seasonal climatology. Entries with no data in any year stay null.
  */
 export function monthlyClimatology(
@@ -385,7 +385,7 @@ export interface ProbeScale {
   unit: string;
   /**
    * True when min/max carry physical meaning (NDVI 0–1, snow 0–100 %).
-   * False means the value is a fraction of the color scale — still faithful
+   * False means the value is a fraction of the color scale: still faithful
    * for trends and seasonality, but not in physical units.
    */
   calibrated: boolean;
@@ -402,7 +402,7 @@ const scaleFraction = (label: string): ProbeScale => ({
 
 /**
  * Physical ranges below were derived 2026-07-09 from the colormap metadata
- * GIBS itself renders the tiles with (colormaps/v1.3 — see lib/colormap.ts).
+ * GIBS itself renders the tiles with (colormaps/v1.3: see lib/colormap.ts).
  * Every ramp except NDVI is linear-in-value (worst linear deviation 0.16%,
  * SST). NDVI's bins are uneven (deviation 0.129) and its legend stops sit on
  * the ramp's value fractions, so the linear position-to-value step still
@@ -466,7 +466,7 @@ export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
     unit: "",
     calibrated: true,
   },
-  // Categorical — the probe declines to chart it (see main.ts), but the
+  // Categorical: the probe declines to chart it (see main.ts), but the
   // record stays exhaustive per LayerId.
   landcover: scaleFraction("Land-cover class (categorical)"),
   terrain: scaleFraction("Elevation (fraction of scale)"),
@@ -507,15 +507,15 @@ export function probePlotRange(
  * Display formatting: enough decimals to resolve the inversion's quantization
  * step, plus the unit ("0.634", "78.4 %").
  *
- * Decimals come from `csvDecimals` — the same quantization-derived rule the
- * download already applies — so the status line, the chart axes, the legend
+ * Decimals come from `csvDecimals`: the same quantization-derived rule the
+ * download already applies: so the status line, the chart axes, the legend
  * ticks and the CSV state one measurement at one method-justified precision.
  * The previous rule keyed the decimals off the scale's *span* (none above 10
  * units, two below), which printed a value coarser than the uncertainty
  * quoted beside it. That hurt the atmospheric layers most: precipitation
  * resolves ±0.08 mm/day but rendered to a whole mm/day, so every arid and
- * semi-arid monthly mean (< 0.5 mm/day) collapsed onto "0 mm/day" — the same
- * string a rain-free month gets — and the anomaly axis printed sub-unit
+ * semi-arid monthly mean (< 0.5 mm/day) collapsed onto "0 mm/day": the same
+ * string a rain-free month gets: and the anomaly axis printed sub-unit
  * departures as "+0"; 2 m air temperature quoted ±0.2 K next to a value
  * rounded to the nearest kelvin, discarding the interannual signal entirely.
  */
@@ -530,7 +530,7 @@ export const PROBE_LUT_SIZE = 256;
 
 /**
  * The value resolution of the colormap inversion: one LUT step on the
- * layer's scale. Values can't be known finer than this — the quantization
+ * layer's scale. Values can't be known finer than this: the quantization
  * floor of the method (compression noise sits on top; see
  * probe.accuracy.test.ts for the measured end-to-end bounds).
  */
@@ -539,7 +539,7 @@ export function quantizationStep(scale: ProbeScale): number {
 }
 
 /**
- * Decimals that honestly represent the quantization step — enough to
+ * Decimals that honestly represent the quantization step: enough to
  * resolve it, none implying precision the method doesn't have (the old
  * fixed 4 decimals printed 0.6338 from a ±0.002 measurement).
  *
@@ -554,7 +554,7 @@ export function csvDecimals(scale: ProbeScale): number {
   return Math.max(0, Math.ceil(-Math.log10(step)));
 }
 
-/** "±0.002" / "±0.2 %" — half the quantization step, one significant digit. */
+/** "±0.002" / "±0.2 %": half the quantization step, one significant digit. */
 export function uncertaintyText(scale: ProbeScale): string {
   const half = quantizationStep(scale) / 2;
   return `±${half.toPrecision(1)}${scale.unit ? ` ${scale.unit}` : ""}`;
@@ -590,14 +590,14 @@ export function seriesStats(values: (number | null)[]): SeriesStats | null {
  * Make free text safe to embed in a `#` provenance header line.
  *
  * Header lines are comments to the supported parsers (pandas
- * `comment="#"`, R `comment.char="#"`), but naive consumers — Excel,
- * Sheets, `split(",")` scripts — read them as rows. RFC 4180 quoting can't
+ * `comment="#"`, R `comment.char="#"`), but naive consumers: Excel,
+ * Sheets, `split(",")` scripts: read them as rows. RFC 4180 quoting can't
  * rescue those lines (a leading quote would hide the `#` from the comment
  * convention), so the discipline is the reverse: a header line never
  * *contains* a delimiter, a quote, or a line break. Interpolated text from
  * outside this file (layer labels, upstream dataset titles) is scrubbed
  * here; `,` → `;` keeps the prose readable. `# view_url` is the one
- * documented exception — commas are valid URI characters and the link must
+ * documented exception: commas are valid URI characters and the link must
  * stay byte-exact.
  */
 export function csvHeaderText(text: string): string {
@@ -646,20 +646,20 @@ export interface ProbeCsvMeta {
   imageHeight: number;
   /** ISO timestamp for the provenance header. */
   generatedIso: string;
-  /** App version (package.json) that produced this file — the inversion
+  /** App version (package.json) that produced this file: the inversion
    * method can evolve between releases, so exports carry their origin. */
   toolVersion?: string;
   /** Deep link that reproduces the exact chart (layer, month, probe). */
   viewUrl?: string;
   /**
    * Measured colormap-inversion accuracy lines for this layer, built by
-   * `probeInversionAccuracy.inversionAccuracyCsvHeaders` and — where the
+   * `probeInversionAccuracy.inversionAccuracyCsvHeaders` and: where the
    * pooled figure that builder writes does not describe the values in this
-   * file — followed by the qualifying lines from
+   * file: followed by the qualifying lines from
    * `sstColdEndAccuracy.sstColdEndAccuracyCsvHeaders`. Passed in rather
    * than derived here so this module stays a leaf of the validation figures
    * (validation.ts already imports this file). Omitted for layers with no
-   * committed measurement — never replaced with a hedged placeholder.
+   * committed measurement: never replaced with a hedged placeholder.
    */
   inversionAccuracyHeaders?: string[];
   /**
@@ -684,7 +684,7 @@ export interface ProbeCsvMeta {
    * rather than measurements, built by
    * `probeSstExtremeCensoring.sstExtremeCensoringCsvHeaders` and its atmosphere
    * counterpart `probeAerosolCeilingCensoring.aerosolCeilingCensoringCsvHeaders`
-   * — a record is decoded through one capped ramp or the other or neither, so
+   *: a record is decoded through one capped ramp or the other or neither, so
    * the caller concatenates and at most one of them contributes. Passed in for
    * the same reason as the three above: this module stays a leaf and never
    * reaches into the layer catalog or the colormap tables. Empty for every layer
@@ -718,7 +718,7 @@ export interface ProbeCsvMeta {
  * month (empty value = no data). Values arrive as 0..1 gradient positions and
  * are written on the layer's scale (so a snow-cover CSV really is percent);
  * the anomaly column is the value minus its calendar-month climatology, in
- * the same units. Reproducibility is the point — the header states exactly
+ * the same units. Reproducibility is the point: the header states exactly
  * what was sampled, how, and that values are approximate.
  */
 export function buildProbeCsv(
@@ -731,7 +731,7 @@ export function buildProbeCsv(
   const ymStr = (ym: YearMonth): string =>
     `${ym.year}-${String(ym.month).padStart(2, "0")}`;
   const span = meta.scale.max - meta.scale.min;
-  // Decimals follow the quantization step — printing more digits than the
+  // Decimals follow the quantization step: printing more digits than the
   // method resolves is false precision (the pre-#149 fixed 4 decimals
   // printed 0.6338 from a ±0.002 measurement).
   const decimals = csvDecimals(meta.scale);
@@ -747,7 +747,7 @@ export function buildProbeCsv(
       ? fraction.toFixed(2)
       : "";
   // Coverage column for averaged modes: how much of the box's *area* held
-  // data each month — a 25%-coverage mean and a 100% one should never look
+  // data each month: a 25%-coverage mean and a 100% one should never look
   // alike downstream.
   const fractions = meta.mode !== "point" && validFractions;
   // Trend runs on physical values (slope in scale units), not gradient
@@ -756,19 +756,19 @@ export function buildProbeCsv(
     v === null || v === undefined ? null : meta.scale.min + v * span
   );
   const trend = trendSummary(months, physical, meta.scale);
-  // Crossing boxes print normalized longitudes with west > east — the
+  // Crossing boxes print normalized longitudes with west > east: the
   // GeoJSON (RFC 7946 §5.2) convention for an antimeridian-spanning bbox.
   // Space-separated (not commas): a header line must stay a single CSV
   // field so naive parsers never split provenance into ragged cells.
   const region = meta.sampledBounds
     ? `${meta.sampledBounds.south.toFixed(3)} ${normalizeLon(meta.sampledBounds.west).toFixed(3)} ${meta.sampledBounds.north.toFixed(3)} ${normalizeLon(meta.sampledBounds.east).toFixed(3)} (S W N E)${
         crossesAntimeridian(meta.sampledBounds)
-          ? " — crosses the antimeridian (west > east)"
+          ? ": crosses the antimeridian (west > east)"
           : ""
       }`
     : undefined;
   const lines = [
-    `# RoamingEye ${meta.mode} probe — APPROXIMATE values`,
+    `# RoamingEye ${meta.mode} probe: APPROXIMATE values`,
     `# method: colormap inversion of NASA GIBS rendered imagery (${meta.imageWidth}x${meta.imageHeight} equirectangular GetMap)${
       meta.mode === "point" ? "" : "; area-weighted (cos latitude) grid mean"
     }`,
@@ -780,7 +780,7 @@ export function buildProbeCsv(
     ...(meta.dataset
       ? [
           `# data_product: ${csvHeaderText(
-            `${meta.dataset.shortName} v${meta.dataset.version} — ${meta.dataset.title}`
+            `${meta.dataset.shortName} v${meta.dataset.version}: ${meta.dataset.title}`
           )}`,
           // Percent-encode the DOI for URL safety first, then apply the CSV
           // header contract (no comma, no quote, single line) to the link.
@@ -825,9 +825,9 @@ export function buildProbeCsv(
         : "fraction of color scale"
     })`,
     // The anomaly is a within-record departure, and how much record backs it
-    // varies by calendar month — say both, so a single-year calendar month's
+    // varies by calendar month: say both, so a single-year calendar month's
     // constructed zero is never read as a measured "exactly average".
-    `# anomaly: value minus this location's mean for the same calendar month in this file (same units) — a within-record departure; not an independent climatological normal`,
+    `# anomaly: value minus this location's mean for the same calendar month in this file (same units): a within-record departure; not an independent climatological normal`,
     ...anomalyBaselineCsvHeaders(anomalyBaselineDepth(months, values)),
     `# uncertainty: ${uncertaintyText(meta.scale)} colormap quantization (compression noise on top; see the probe accuracy suite for end-to-end bounds)`,
     // Quantization is the floor, not the error. The measured disagreement with
@@ -852,7 +852,7 @@ export function buildProbeCsv(
     ...(meta.recordGapHeaders ?? []),
     // Last, and deliberately after the gap lines: those name the months the
     // source never distributed, this names what the surviving months' calendar
-    // composition does to a mean taken over them. Cause before consequence —
+    // composition does to a mean taken over them. Cause before consequence :
     // reversed, a reader meets "no January" before learning January was never
     // published, and reads a distribution gap as an empty observation.
     ...(meta.seasonalSamplingHeaders ?? []),
@@ -861,9 +861,9 @@ export function buildProbeCsv(
           `# valid_fraction: share of the sampled area that held data that month (area-weighted)`,
         ]
       : []),
-    `# imagery: NASA GIBS (public domain) — https://gibs.earthdata.nasa.gov`,
+    `# imagery: NASA GIBS (public domain): https://gibs.earthdata.nasa.gov`,
     `# generated: ${meta.generatedIso}`,
-    `# tool: RoamingEye — https://github.com/zkWizard/RoamingEye`,
+    `# tool: RoamingEye: https://github.com/zkWizard/RoamingEye`,
     ...(meta.toolVersion ? [`# tool_version: ${meta.toolVersion}`] : []),
     ...(meta.viewUrl ? [`# view_url: ${meta.viewUrl}`] : []),
     `year_month,value,anomaly${fractions ? ",valid_fraction" : ""}`,

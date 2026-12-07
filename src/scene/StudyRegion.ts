@@ -101,7 +101,7 @@ export class StudyRegion {
     if (!best) {
       this.callbacks.onLoadingChange?.(false);
       this.callbacks.onStatus?.(
-        `No clear pass for ${formatYm(ym)} — try another month`
+        `No clear pass for ${formatYm(ym)}: try another month`
       );
       return;
     }
@@ -125,7 +125,7 @@ export class StudyRegion {
     const parts = splitBoundsAtAntimeridian(this.bounds);
     const TOTAL = 4096;
     // One texture download at a time: a newer month/scene supersedes any
-    // in-flight one — cancel it (the seq guard already ignores its result;
+    // in-flight one: cancel it (the seq guard already ignores its result;
     // aborting stops the bytes too). AbortError is a non-event by design.
     this.texAbort?.abort();
     this.texAbort = new AbortController();

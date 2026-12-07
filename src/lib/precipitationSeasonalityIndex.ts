@@ -8,7 +8,7 @@ import {
 
 /**
  * Summarize *how seasonal* a run of monthly precipitation accumulations was, as
- * a single scalar — the Seasonality Index (SI) of Walsh & Lawler (1981):
+ * a single scalar: the Seasonality Index (SI) of Walsh & Lawler (1981):
  *
  *     SI = (1 / R) · Σ | xᵢ − R / N |
  *
@@ -25,7 +25,7 @@ import {
  * in precipitationWindowConcentration.ts: the three answer the same plain
  * question ("how evenly did the water arrive?") through different, well-cited
  * lenses. SI's value here is its canonical *regime* labels (Walsh & Lawler 1981)
- * — "seasonal", "markedly seasonal with a long drier season", and so on — which
+ *: "seasonal", "markedly seasonal with a long drier season", and so on: which
  * name a precipitation regime rather than only a concentration magnitude.
  *
  * Scientific honesty (kept in the code because callers will surface it):
@@ -35,9 +35,9 @@ import {
  *    `uniformValue`, and `maxPossible` remain valid for any window length ≥ 2.
  *  - SI classically describes a long-term *mean* monthly regime. Computed over a
  *    single consecutive window it describes only *that window's* within-window
- *    distribution — one year's seasonality, not a climatological normal.
+ *    distribution: one year's seasonality, not a climatological normal.
  *  - It adds no anomaly, climatology, normal, drought signal, runoff,
- *    water-balance, causation, or forecast — only a descriptive re-expression of
+ *    water-balance, causation, or forecast: only a descriptive re-expression of
  *    an additive total's shape, carrying the shared cited provenance.
  *  - A `null` return means "no index can be stated" (fewer than two months, a
  *    gap, an overlap, mixed provenance, or a bone-dry window whose zero total
@@ -54,13 +54,13 @@ export const PRECIP_SEASONALITY_INDEX_LIMITATIONS =
   "time: 0 means a perfectly even split, and the ceiling 2·(monthCount − 1) / " +
   "monthCount (≈1.83 for a full year) means one month held the whole window. It " +
   "requires an unbroken single-source run of at least two months and a positive " +
-  "total — fewer than two months, a gap, overlap, mixed source, or dry " +
+  "total: fewer than two months, a gap, overlap, mixed source, or dry " +
   "(zero-total) window yields no index rather than a guess. The Walsh & Lawler " +
   "regime classes are calibrated to a 12-month annual distribution and are " +
   "reported only for one, never extrapolated to other lengths; over a single " +
   "window they describe that window's own seasonality, not a climatological " +
   "normal. It inherits the land-model product's resolution and biases and is a " +
-  "plain descriptive statistic of observations — not a rain-gauge total, " +
+  "plain descriptive statistic of observations: not a rain-gauge total, " +
   "climatological normal, anomaly, drought index, runoff estimate, or forecast.";
 
 /**
@@ -179,7 +179,7 @@ export interface PrecipitationSeasonalityIndex {
  * monthly precipitation accumulations over their window.
  *
  * Inputs may be supplied in any order; they are ordered internally. Returns
- * `null` — never a fabricated or partial index — unless the months form a
+ * `null`: never a fabricated or partial index: unless the months form a
  * strictly consecutive run (no gap, no duplicate/overlapping month) of at least
  * two months from a single cited dataset *and* the window total is positive. A
  * single month has no meaningful spread (its SI would be a misleading 0), and a

@@ -59,7 +59,7 @@ export interface VolcanoDataset {
  * Activity recency classes, used to color markers:
  *  - "recent": erupted in the satellite/instrumental era (since 1900).
  *  - "historic": eruption dated by GVP from source year 0 through 1899.
- *  - "holocene": Holocene evidence only — no dated eruption since source year 0.
+ *  - "holocene": Holocene evidence only: no dated eruption since source year 0.
  */
 export type EruptionClass = "recent" | "historic" | "holocene";
 
@@ -92,8 +92,8 @@ export const ERUPTION_CLASS_COLORS: Record<EruptionClass, string> = {
  * two distinct evidence states that the class cannot separate: a record dated
  * BCE (a known eruption, GVP source year < 0) and a record with no dated
  * eruption at all. In the bundled GVP snapshot 169 of the 533 records in this
- * class carry a dated BCE year (−9450 to −50), so "Holocene only" — which
- * reads as "no dated eruption" — misdescribes about a third of them. Callers
+ * class carry a dated BCE year (−9450 to −50), so "Holocene only": which
+ * reads as "no dated eruption": misdescribes about a third of them. Callers
  * needing the two states apart should use the dated/undated counts in
  * volcanoRecency.ts rather than the class label.
  *
@@ -114,16 +114,16 @@ export const ERUPTION_CLASS_LABELS: Record<EruptionClass, string> = {
  * implies the drawn set is "the volcanoes". It is one inventory: GVP's
  * Holocene catalog, so a feature with no Holocene eruption evidence has no
  * marker regardless of whether it exists. The recency bands cannot carry that
- * — every band presupposes the record was already in the inventory.
+ *: every band presupposes the record was already in the inventory.
  *
  * Wording follows the limitations already recorded in
  * volcanoProximityContext.ts ("the GVP Holocene inventory, not a complete
  * record of every volcanic feature or vent"; "no matching volcano does not
  * establish that a location is volcanically inactive"), which no user-facing
- * surface renders. States the selection only — no hazard or risk reading.
+ * surface renders. States the selection only: no hazard or risk reading.
  */
 export const VOLCANO_OVERLAY_POPULATION =
-  "Bundled Smithsonian GVP Holocene inventory, not a complete record of every volcanic feature or vent — an area with no marker is not established as volcanically inactive.";
+  "Bundled Smithsonian GVP Holocene inventory, not a complete record of every volcanic feature or vent: an area with no marker is not established as volcanically inactive.";
 
 /**
  * Human-readable "most recent eruption" phrase, honest about the data:
@@ -148,7 +148,7 @@ export function lastEruptionLabel(lastEruptionYear: number | null): string {
  *  - "submarine": summit below the 0 m datum (elevation < 0).
  *  - "unknown": elevation is missing or non-finite.
  * This is a reading of the reported datum sign, not an eruption-style,
- * edifice-morphology, or hazard inference — GVP records a summit elevation,
+ * edifice-morphology, or hazard inference: GVP records a summit elevation,
  * not whether an edifice erupts subaerially or under water.
  */
 export type ElevationRegime =
@@ -191,7 +191,7 @@ export function elevationRegimeLabel(elevationMeters: number | null): string {
  *
  * GVP supplies summit elevation as a signed height against the sea-level datum
  * (see lib/volcanoElevationProfile.ts), and 110 of the 1196 bundled records sit
- * below it — down to -5700 m. Rendered raw, a marker over open ocean reads
+ * below it: down to -5700 m. Rendered raw, a marker over open ocean reads
  * "summit elevation -1410 m", which is a summit 1410 m under water, not a
  * missing or erroneous height. A summit above the datum needs no qualifier and
  * keeps its existing form, so the common marker gains no extra text.
@@ -222,7 +222,7 @@ export function summitElevationHoverLabel(
  * elevation, and the tectonic setting come directly from the bundled GVP
  * snapshot; missing values stay explicit instead of being mistaken for zero or
  * silently disappearing. The tectonic setting is GVP's catalog assignment for
- * the site, not an inference RoamingEye drew from the marker's position — and
+ * the site, not an inference RoamingEye drew from the marker's position: and
  * it now says so on the marker, rather than only here. The other items in this
  * line are RoamingEye's own readings of the record, so the setting was the one
  * retained catalog judgement with nothing to distinguish it from them.
@@ -246,10 +246,10 @@ export function volcanoHoverLabel(volcano: Volcano): string {
 
 /**
  * Parse the slimmed volcano list, dropping malformed entries rather than
- * throwing — a partially usable file still renders.
+ * throwing: a partially usable file still renders.
  */
 /** Number() that cannot throw: exotic values (null-prototype objects,
- * symbols) read as NaN instead of a TypeError — found by the fuzz suite. */
+ * symbols) read as NaN instead of a TypeError: found by the fuzz suite. */
 const toNumber = (v: unknown): number =>
   typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
 

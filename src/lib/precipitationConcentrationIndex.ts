@@ -8,7 +8,7 @@ import {
 
 /**
  * Summarize *how concentrated in time* a run of monthly precipitation
- * accumulations was, as a single scalar — the Precipitation Concentration Index
+ * accumulations was, as a single scalar: the Precipitation Concentration Index
  * (PCI) of Oliver (1980):
  *
  *     PCI = 100 · Σ(pᵢ²) / (Σ pᵢ)²
@@ -18,7 +18,7 @@ import {
  * monthly distribution: it is highest (100) when all the window's water fell in
  * a single month, and lowest (`100 / monthCount`) when every month received an
  * equal share. It answers, in one number, "did the water arrive evenly through
- * the window, or pile into a few months?" — complementing the wettest/driest
+ * the window, or pile into a few months?": complementing the wettest/driest
  * *two-month* shares in precipitationWindowConcentration.ts with a
  * whole-distribution measure.
  *
@@ -31,7 +31,7 @@ import {
  *    and leaves it `null` otherwise. The raw `pci`, `uniformValue`, and
  *    scale-free `effectiveMonths` remain valid for any window length.
  *  - It adds no anomaly, climatology, normal, drought signal, runoff,
- *    water-balance, causation, or forecast — only a descriptive re-expression of
+ *    water-balance, causation, or forecast: only a descriptive re-expression of
  *    an additive total's shape, carrying the shared cited provenance.
  *  - A `null` return means "no index can be stated" (empty input, a gap, an
  *    overlap, mixed provenance, or a bone-dry window whose zero total makes the
@@ -46,11 +46,11 @@ export const PRECIP_CONCENTRATION_INDEX_LIMITATIONS =
   "cited product. It describes only how the observed water was distributed in " +
   "time: 100 means one month held the whole window, 100/monthCount means a " +
   "perfectly even split. It requires an unbroken single-source run and a " +
-  "positive total — a gap, overlap, mixed source, or dry (zero-total) window " +
+  "positive total: a gap, overlap, mixed source, or dry (zero-total) window " +
   "yields no index rather than a guess. The Oliver/Michiels class labels are " +
   "calibrated to a 12-month annual window and are reported only for one, never " +
   "extrapolated to other lengths. It inherits the land-model product's " +
-  "resolution and biases and is a plain descriptive statistic of observations — " +
+  "resolution and biases and is a plain descriptive statistic of observations: " +
   "not a rain-gauge total, climatological normal, anomaly, drought index, " +
   "runoff estimate, or forecast.";
 
@@ -117,7 +117,7 @@ export interface PrecipitationConcentrationIndex {
   uniformValue: number;
   /**
    * Herfindahl-style effective number of months the water effectively spread
-   * across: (Σ pᵢ)² / Σ(pᵢ²) = 100 / pci. In `(1, monthCount]` — equals
+   * across: (Σ pᵢ)² / Σ(pᵢ²) = 100 / pci. In `(1, monthCount]`: equals
    * `monthCount` under an even split, approaches 1 when one month dominates.
    * Scale-free, so it stays interpretable for non-annual windows where the
    * class labels do not apply.
@@ -149,7 +149,7 @@ export interface PrecipitationConcentrationIndex {
  * precipitation accumulations over their window.
  *
  * Inputs may be supplied in any order; they are ordered internally. Returns
- * `null` — never a fabricated or partial index — unless the months form a
+ * `null`: never a fabricated or partial index: unless the months form a
  * strictly consecutive run (no gap, no duplicate/overlapping month) from a
  * single cited dataset *and* the window total is positive. A zero-total window
  * is a real observation ("no water fell"), but PCI is 0/0 there, so this reports

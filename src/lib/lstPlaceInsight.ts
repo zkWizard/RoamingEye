@@ -19,7 +19,7 @@ import {
  * The temperature layer already renders MODIS/Terra MOD11C3 monthly daytime LST,
  * and the probe recovers native kelvin from GIBS's published ramp
  * (`MODIS_Land_Surface_Temp`, measured 0.3174 K RMSE over all 250 published
- * colours with zero rejections — `validation.MEASURED_INVERSION.lst`). What was
+ * colours with zero rejections: `validation.MEASURED_INVERSION.lst`). What was
  * missing was a place-panel card: `lst` was the only calibrated layer with no
  * entry in the panel, so the app's only land-surface temperature reading was
  * reachable by probing an individual pixel.
@@ -36,7 +36,7 @@ import {
  *  - **LST is not air temperature.** It is the radiometric skin temperature of
  *    the ground, roof, or canopy the sensor sees. Over dry, sparsely vegetated
  *    surfaces at midday it routinely runs well above the 2 m air temperature the
- *    neighbouring card reports — the two are different quantities, not two
+ *    neighbouring card reports: the two are different quantities, not two
  *    measurements of one. The panel renders both, so this card says so.
  *  - **Daytime only, clear-sky only.** The rendered layer is
  *    `MODIS_Terra_L3_Land_Surface_Temp_Monthly_Day`: Terra's daytime overpass
@@ -47,7 +47,7 @@ import {
  *
  * Because a value only exists where the sensor got a clear view, reduced
  * coverage over a boundary is an expected consequence of the observing system
- * — not a product defect and not a statement about the place. That is the
+ *: not a product defect and not a statement about the place. That is the
  * `observation-gated` gap mechanism `observabilityGating` classifies for the
  * panel's optical products; this card states it where the coverage number is
  * shown, and never attributes any particular gap to any particular cause.
@@ -81,7 +81,7 @@ function requireLandSurfaceTemperatureSource(): DatasetRef {
 
 /**
  * The published ramp and its terminal-bin classifier live in
- * `lstRampCensoring`, a leaf shared with the probe's status line — both
+ * `lstRampCensoring`, a leaf shared with the probe's status line: both
  * surfaces decode the same imagery through the same colormap, so they must
  * agree about which values are bounds. Re-exported here because this module
  * was their first consumer.
@@ -133,7 +133,7 @@ export interface LstPlaceInsightReading {
   airTemperatureObservation: false;
   /** A clear-sky daytime composite, never a full-diurnal or all-sky mean. */
   diurnalMean: false;
-  /** The later of the two sampled months — the value shown on the card. */
+  /** The later of the two sampled months: the value shown on the card. */
   dataMonth: YearMonth;
   /** Native kelvin for `dataMonth`, or null when no usable value. */
   observedValueK: number | null;
@@ -178,8 +178,8 @@ export function lstBoundaryTemperatureReading(
  * The two are not interchangeable: only `source-colormap-unavailable` is a
  * statement about the published GIBS colormap document. Once that document has
  * loaded and parsed, a later failure lies in this app's sampling of the searched
- * boundary — tile retrieval, the boundary having no sampleable footprint, or
- * canvas decoding — and saying "the source colormap" then misattributes an
+ * boundary: tile retrieval, the boundary having no sampleable footprint, or
+ * canvas decoding: and saying "the source colormap" then misattributes an
  * app-side or transport failure to the cited dataset. This repo cites its
  * sources; blaming one for a failure it did not cause is a provenance error.
  */
@@ -236,7 +236,7 @@ function detailFor(
 /**
  * The month-over-month sentence. The pair the panel supplies is the last two
  * entries of the product's enumerated record, which is not guaranteed to be
- * adjacent, so the step is classified before anything is subtracted — the same
+ * adjacent, so the step is classified before anything is subtracted: the same
  * refusal every other place card applies.
  */
 function comparisonText(
@@ -309,7 +309,7 @@ function formatCelsius(value: number): string {
  * the sensor got a clear view, so cloud leaves an optical monthly composite
  * partially covered as a matter of observing physics. Naming that class of
  * cause is a statement about the product, never an attribution of this
- * boundary's gap to any particular cause — the product's QA mask is the
+ * boundary's gap to any particular cause: the product's QA mask is the
  * authority on that.
  */
 function coverageText(validFraction: number | null): string {
@@ -328,7 +328,7 @@ function coverageText(validFraction: number | null): string {
   // does not have.
   const gap = isCompleteCoverage(validFraction)
     ? ""
-    : " — an optical clear-sky product, so cloud routinely leaves part of a boundary unobserved";
+    : ": an optical clear-sky product, so cloud routinely leaves part of a boundary unobserved";
   return `${formatCoverageShare(validFraction)} sampled boundary coverage${gap}`;
 }
 
@@ -349,7 +349,7 @@ function isCompleteCoverage(fraction: number): boolean {
  * state something the share does not say.
  *
  * Rounding an incomplete share to `100%` claims the boundary mean covers the
- * whole searched area when part of it went unobserved — and on this product
+ * whole searched area when part of it went unobserved: and on this product
  * the unobserved part is the opposite of a random scatter. The rendered layer
  * composites clear-sky retrievals alone, so the missing share IS the cloudy
  * pixels, and cloud is associated with the cooler, wetter surface states it
@@ -359,13 +359,13 @@ function isCompleteCoverage(fraction: number): boolean {
  * state "where the coverage number is shown".
  *
  * The floor case is the mirror. A positive share below half a percent rounds
- * to `0%`, which reads as a boundary the source never covered — but a positive
+ * to `0%`, which reads as a boundary the source never covered: but a positive
  * share is direct evidence it covered part of one and `weightedMeanValid`
  * declined to average what it got. `placeObservationExport` splits exactly
  * there, deriving `insufficient-valid-coverage` from a positive share and
  * reserving `source-no-data` for a zero one, so printing `0%` here would put
  * this card and the download it accompanies in disagreement about the same
- * month. A share of exactly zero keeps `0%` — there the card is reporting no
+ * month. A share of exactly zero keeps `0%`: there the card is reporting no
  * coverage, not contradicting itself.
  *
  * Both endpoint cases are written as bounds because that is what they are.

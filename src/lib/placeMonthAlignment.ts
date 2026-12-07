@@ -21,7 +21,7 @@ import { compareYm, formatYm, ymToIndex, type YearMonth } from "./timeline";
  * never reads, combines, compares, or ranks the card values, and it infers no
  * condition, change, trend, causation, or forecast. It is the panel-level
  * counterpart of `briefCoObservation.ts` (which groups a composed brief's
- * signals) and, like it, identifies cards by their user-facing label — each
+ * signals) and, like it, identifies cards by their user-facing label: each
  * card's dataset citation is carried by the card itself and by the observation
  * export, and is not restated here.
  */
@@ -50,7 +50,7 @@ export interface PlaceMonthAlignment {
   earliest: YearMonth | null;
   latest: YearMonth | null;
   /**
-   * Inclusive count of calendar months from `earliest` to `latest` — 1 when
+   * Inclusive count of calendar months from `earliest` to `latest`: 1 when
    * every card shares a month. Null when no card supplied a month.
    */
   spanMonths: number | null;
@@ -67,7 +67,7 @@ export interface PlaceMonthAlignment {
 const ALIGNMENT_LIMITS = [
   "Describes the month each card reads, not what it observed: a card reporting no usable coverage contributes no observation for its month.",
   "Cards in different cohorts were observed in different months and must not be read as contemporaneous.",
-  "A shared month makes two cards contemporaneous, not commensurate — see the within-month aggregation and quantity-kind descriptors.",
+  "A shared month makes two cards contemporaneous, not commensurate: see the within-month aggregation and quantity-kind descriptors.",
 ];
 
 /**
@@ -124,8 +124,8 @@ function alignmentStatement(
     return `All ${cardCount} cards read ${formatYm(cohorts[0].month)}, so they are contemporaneous.`;
   }
   const clauses = cohorts.map(cohortClause).join("; ");
-  // The one causal clause here is about publication schedules — a verifiable
-  // property of the products — never about the environment the cards describe.
+  // The one causal clause here is about publication schedules: a verifiable
+  // property of the products: never about the environment the cards describe.
   return `Each product publishes on its own schedule, so these ${cardCount} cards are not one contemporaneous snapshot: they span ${spanMonths} months, ${formatYm(
     cohorts[0].month
   )} to ${formatYm(

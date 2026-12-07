@@ -8,7 +8,7 @@ import type {
  * Accessible, provenance-tagged language for a standardized seasonal climate
  * anomaly (see seasonalAnomalyContext.ts).
  *
- * `standardizeSeasonalAnomaly` already produces the typed number — the target
+ * `standardizeSeasonalAnomaly` already produces the typed number: the target
  * month's departure from its same-calendar-month baseline expressed in multiples
  * of that baseline's year-to-year sample standard deviation. This helper turns
  * that record into an honest, screen-reader-friendly sentence for the place
@@ -40,7 +40,7 @@ export interface StandardizedAnomalyNarrative {
     metricLabel: string;
     /** Native unit of the raw anomaly; the standardized value is unitless. */
     nativeUnit: string;
-    /** "SHORTNAME vVERSION — Title" for the cited source product. */
+    /** "SHORTNAME vVERSION: Title" for the cited source product. */
     sourceLabel: string;
     /** Resolvable DOI link for the cited source. */
     sourceUrl: string;
@@ -65,7 +65,7 @@ export function describeStandardizedAnomaly(
   anomaly: StandardizedSeasonalAnomaly
 ): StandardizedAnomalyNarrative {
   const { metric, source } = anomaly;
-  const sourceLabel = `${source.shortName} v${source.version} — ${source.title}`;
+  const sourceLabel = `${source.shortName} v${source.version}: ${source.title}`;
   const available = anomaly.status === "available";
 
   return {
@@ -111,7 +111,7 @@ function availableDetail(anomaly: StandardizedSeasonalAnomaly): string {
 
   return (
     `The target month's value is ${rawAnomaly} ${anomaly.anomalyUnit} from the mean of ${years}, ` +
-    `or ${signedZ} times that baseline's year-to-year sample standard deviation — ` +
+    `or ${signedZ} times that baseline's year-to-year sample standard deviation: ` +
     `${bandText(anomaly.magnitudeBand!)}. ` +
     `This is a descriptive standardized departure, not a probability, exceedance likelihood, or forecast.`
   );

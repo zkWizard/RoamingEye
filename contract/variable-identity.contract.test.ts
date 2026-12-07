@@ -57,7 +57,7 @@ beforeAll(async () => {
   }
   expect(
     liveTitles.size,
-    "capabilities parsed into zero titled layers — format change?"
+    "capabilities parsed into zero titled layers: format change?"
   ).toBeGreaterThan(100);
 }, 120_000);
 
@@ -68,7 +68,7 @@ describe("GIBS variable-identity contract (live GetCapabilities)", () => {
       const live = liveTitles.get(wmsLayer);
       expect(
         live,
-        `layer "${wmsLayer}" (${id}) advertises no title — gone or renamed?`
+        `layer "${wmsLayer}" (${id}) advertises no title: gone or renamed?`
       ).toBeDefined();
       expect(
         live,

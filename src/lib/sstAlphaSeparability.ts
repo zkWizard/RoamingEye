@@ -2,11 +2,11 @@ import { NO_DATA_DISTANCE } from "./probe";
 import { LAYERS, type DatasetRef } from "./timeline";
 
 /**
- * Whether a sampled sea-surface-temperature pixel is a retrieval or a gap —
+ * Whether a sampled sea-surface-temperature pixel is a retrieval or a gap :
  * and how reliably that question can be answered under each image transport.
  *
  * GIBS draws SST only where the L3 product carries a retrieval. Everywhere
- * else — land, sea ice, cloud, and swath gaps — it draws nothing. On a
+ * else: land, sea ice, cloud, and swath gaps: it draws nothing. On a
  * transport that carries an alpha channel this is unambiguous: undrawn pixels
  * arrive fully transparent. On a transport that does not, "nothing drawn"
  * arrives as **black**, and the only remaining test is whether a colour sits
@@ -14,7 +14,7 @@ import { LAYERS, type DatasetRef } from "./timeline";
  *
  * That fallback is not equally accurate everywhere, and its failure is
  * SYSTEMATIC rather than random. GIBS renders MODIS SST on a spectral ramp
- * whose cold end is deep magenta — the coldest drawn colours measure ~50 units
+ * whose cold end is deep magenta: the coldest drawn colours measure ~50 units
  * from black, INSIDE the 60-unit no-data threshold. So the distance test is
  * blind precisely where the water is coldest, and untroubled where it is warm:
  * in the scenes measured below it rejects 52.5% of genuine retrievals in the
@@ -51,10 +51,10 @@ export const SST_ALPHA_SEPARABILITY_SOURCE = {
 /**
  * How a sampled image carries "nothing was drawn here".
  *
- * `alpha-carrying` — the response has an alpha channel (GIBS publishes this
+ * `alpha-carrying`: the response has an alpha channel (GIBS publishes this
  * layer as `image/png`, colour type 6/RGBA). Undrawn pixels are transparent.
  *
- * `opaque-only` — the response has no alpha channel (for example
+ * `opaque-only`: the response has no alpha channel (for example
  * `image/jpeg`, which JFIF cannot represent). Undrawn pixels arrive black and
  * are indistinguishable from a genuinely near-black drawn colour.
  */
@@ -122,7 +122,7 @@ function isChannel(value: number): boolean {
  * Classify one sampled pixel's coverage, stating whether the answer is exact.
  *
  * On an alpha-carrying transport the alpha channel decides and no colour test
- * is run — a genuine near-black retrieval stays `observed`. On an opaque-only
+ * is run: a genuine near-black retrieval stays `observed`. On an opaque-only
  * transport a colour within `NO_DATA_DISTANCE` of black is reported as
  * `indeterminate-near-black` rather than silently resolved either way, so a
  * caller can drop it knowingly instead of mistaking a censored cold retrieval
@@ -230,9 +230,9 @@ export interface SstSeparabilityScene {
   bounds: { south: number; west: number; north: number; east: number };
   /** Month requested via the WMS TIME parameter. */
   time: string;
-  /** Fully opaque pixels — drawn SST retrievals. */
+  /** Fully opaque pixels: drawn SST retrievals. */
   drawnPixels: number;
-  /** Fully transparent pixels — land, ice, cloud, or swath gap. */
+  /** Fully transparent pixels: land, ice, cloud, or swath gap. */
   undrawnPixels: number;
   /**
    * Drawn pixels whose colour sits within `NO_DATA_DISTANCE` of black, i.e.
@@ -248,8 +248,8 @@ export interface SstSeparabilityScene {
  *
  * Method: request the cited layer from GIBS WMS as `image/png` (colour type 6,
  * RGBA) at 256x256, decode losslessly, and count pixels by alpha. Alpha split
- * every scene cleanly — no partial-alpha pixel occurred, and every transparent
- * pixel carried exactly rgb(0,0,0) — so the alpha channel answers coverage
+ * every scene cleanly: no partial-alpha pixel occurred, and every transparent
+ * pixel carried exactly rgb(0,0,0): so the alpha channel answers coverage
  * exactly. `drawnWithinNoDataDistance` then applies the app's existing colour
  * test to those same pixels to measure what an opaque-only transport loses.
  *
@@ -349,10 +349,10 @@ export function censoredDrawnShare(scene: SstSeparabilityScene): number | null {
 }
 
 export const SST_ALPHA_SEPARABILITY_LIMITATIONS = [
-  "Coverage is a property of the rendered image, not of the ocean: a pixel is 'no-data' because GIBS drew nothing there — land, sea ice, cloud, or a swath gap — and this module never distinguishes which of those it was.",
+  "Coverage is a property of the rendered image, not of the ocean: a pixel is 'no-data' because GIBS drew nothing there: land, sea ice, cloud, or a swath gap: and this module never distinguishes which of those it was.",
   "On an alpha-carrying transport coverage is stated by the service and exact; on an opaque-only transport it is inferred from distance to black and is a heuristic, which is why an ambiguous pixel is reported as indeterminate rather than resolved.",
-  "The heuristic fails asymmetrically: GIBS's SST ramp is deep magenta at the cold end, whose colours measure about 50 units from black — inside the app's 60-unit no-data distance — so genuine retrievals are rejected in cold water and not in warm.",
+  "The heuristic fails asymmetrically: GIBS's SST ramp is deep magenta at the cold end, whose colours measure about 50 units from black: inside the app's 60-unit no-data distance: so genuine retrievals are rejected in cold water and not in warm.",
   "Because a rejected sample is dropped rather than flagged, the surviving samples in sub-polar water lean warm; the measured scene shares describe that censoring, they do not estimate the magnitude of the resulting bias in any mean, anomaly, percentile, or trend.",
-  "Measured shares come from individual monthly 256x256 renders chosen to span the temperature range — not a global, basin-wide, or climatological census — and the colour test was applied to lossless PNG values, so a lossy transport would additionally shift individual pixels across the threshold in either direction.",
+  "Measured shares come from individual monthly 256x256 renders chosen to span the temperature range: not a global, basin-wide, or climatological census: and the colour test was applied to lossless PNG values, so a lossy transport would additionally shift individual pixels across the threshold in either direction.",
   "This describes image coverage and colour separability only; it never infers a temperature, corrects a value, or supports any marine-biological, habitat, ecosystem, causal, hazard, or forecast claim.",
 ] as const;

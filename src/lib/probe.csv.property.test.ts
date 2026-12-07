@@ -192,7 +192,7 @@ describe("probe CSV under a strict RFC 4180 parser", () => {
       {
         ...baseMeta,
         recordGapHeaders: [
-          "# undistributed_months: 2 months inside this file's span carry no source composite and have no row below (2000-01 2000-02) — a gap in distribution; not an observation that came back empty",
+          "# undistributed_months: 2 months inside this file's span carry no source composite and have no row below (2000-01 2000-02): a gap in distribution; not an observation that came back empty",
           "# undistributed_months_scope: pinned from the source's advertised time dimension",
         ],
       },
@@ -226,7 +226,7 @@ describe("probe CSV under a strict RFC 4180 parser", () => {
         ...baseMeta,
         recordGapHeaders: ["# undistributed_months: 1 month (2000-01)"],
         seasonalSamplingHeaders: [
-          "# seasonal_sampling: 1 of 12 calendar months returns no usable value anywhere in this record (Jan) — a mean of the value column below is not an annual mean and its lowest and highest rows are not annual extremes",
+          "# seasonal_sampling: 1 of 12 calendar months returns no usable value anywhere in this record (Jan): a mean of the value column below is not an annual mean and its lowest and highest rows are not annual extremes",
           "# seasonal_sampling_scope: the absent months are never estimated or gap-filled",
         ],
       },

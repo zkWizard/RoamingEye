@@ -94,7 +94,7 @@ export class DataDelayNotice {
     this.paintedDelayed = delayed;
     this.pill.classList.toggle("is-delayed", delayed);
     this.mark.hidden = !delayed;
-    if (delayed) mountCuteIcon(this.mark, "hourglass", 14);
+    if (delayed) mountCuteIcon(this.mark, "hourglass", 16);
     if (this.text.textContent !== text) this.text.textContent = text;
     if (!this.pill.isConnected) this.root.append(this.pill);
   }

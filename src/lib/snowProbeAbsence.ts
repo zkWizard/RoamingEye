@@ -1,7 +1,7 @@
 import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
 
 /**
- * Why a snow-cover probe came back empty — for the one mode that still reports
+ * Why a snow-cover probe came back empty: for the one mode that still reports
  * it as a failure.
  *
  * When no sampled month yields a usable value the panel falls back to "No data
@@ -11,8 +11,8 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  * the discrete `MODIS_NDSI_Snow_Cover` colormap, and that document marks
  * percent 0 transparent (see snowCoverRamp.ts): snow-free ground is simply not
  * drawn. The second, `classification` legend holds eight non-measurement
- * classes — Missing Data, No Decision, Night, Inland Water, Ocean, Cloud,
- * Detector Saturated, Fill — which are opaque but are not snow percentages, and
+ * classes: Missing Data, No Decision, Night, Inland Water, Ocean, Cloud,
+ * Detector Saturated, Fill: which are opaque but are not snow percentages, and
  * the production inversion rejects every one of them (measured: the nearest,
  * "No Decision" grey, sits 67.1 RGB units from the legend gradient, outside the
  * 60-unit `NO_DATA_DISTANCE`; `MEASURED_SNOW_COVER_INVERSION.decodedFlags` is
@@ -22,7 +22,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  * cannot separate: a point that carried no snow in any sampled month, and a
  * point whose observations were all flagged. Over most of the globe the first
  * is the common one, which is exactly why "no data" reads as a bug report for
- * an entirely normal result — and why the opposite error must be refused too:
+ * an entirely normal result: and why the opposite error must be refused too:
  * an empty record is not a measured 0 %, because an unobserved pixel could have
  * held any cover at all.
  *
@@ -32,7 +32,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  * get its `no-charted-month` clause. A point probe charts a median of one pixel
  * block, supplies no shares at all, and therefore fell through to the generic
  * sentence. This module covers precisely that hole, and defers whenever the
- * share-based clause already spoke — the same composition
+ * share-based clause already spoke: the same composition
  * `marineProbeDomain.ts` uses against `marineAveragedSstSupport.ts`.
  *
  * Scope and honesty limits:
@@ -42,7 +42,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *    substituted value, and never says the point is snow-free, cloudy, dark, or
  *    over water. It says the record cannot tell them apart.
  *  - Only the snow layer is classified; every other layer returns null, so this
- *    module never speaks for a discipline that does not own it — the three
+ *    module never speaks for a discipline that does not own it: the three
  *    atmosphere layers are `atmosphereProbeDomain.ts` and SST is
  *    `marineProbeDomain.ts`.
  *  - Nothing here claims snow depth, snow-water equivalent, melt or
@@ -55,7 +55,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
 const SNOW_PROBE_LAYER_ID = "snow" satisfies LayerId;
 
 /**
- * Why the rendered tile carries nothing for snow-free ground — a property of
+ * Why the rendered tile carries nothing for snow-free ground: a property of
  * the colormap, never of a sampled pixel.
  */
 const UNDRAWN_ZERO_BASIS =
@@ -88,7 +88,7 @@ export function isUndrawnZeroLayer(layerId: LayerId | undefined): boolean {
  * nor the situation.
  *
  * Returns null unless the layer is snow AND the series really holds no usable
- * value — so the note can never be attached to a record that did return data,
+ * value: so the note can never be attached to a record that did return data,
  * whatever a caller passes.
  *
  * `existingAbsenceNote` is whatever sentence another module has already
@@ -113,7 +113,7 @@ export function emptySnowProbeNote(
   // so the three read as one voice: what the rendering does, what this record
   // does and does not imply, then the citation.
   return (
-    `${layer.label}: no sampled month drew snow at this point — ${UNDRAWN_ZERO_BASIS}, and ` +
+    `${layer.label}: no sampled month drew snow at this point: ${UNDRAWN_ZERO_BASIS}, and ` +
     `${FLAGGED_OBSERVATION_CAUSE}. Ground that was snow-free and ground that was never ` +
     `observed are therefore indistinguishable here, so this record is neither a reading of ` +
     `0 % nor evidence of a failed retrieval. Source ${sourceLabel(layer.dataset)}.`

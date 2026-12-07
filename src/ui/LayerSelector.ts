@@ -71,7 +71,7 @@ export class LayerSelector {
     list.id = "layer-selector-list";
     this.trigger.setAttribute("aria-controls", list.id);
     // A role=listbox is an ARIA input and must carry an accessible name
-    // (WCAG 4.1.2) — the first violation the axe gate caught.
+    // (WCAG 4.1.2): the first violation the axe gate caught.
     list.setAttribute("aria-label", "Data layer");
     for (const { category, ids } of layersByCategory()) {
       const group = document.createElement("div");
@@ -79,7 +79,7 @@ export class LayerSelector {
       const title = document.createElement("div");
       title.className = "layer-selector__group-title";
       title.append(
-        cuteIconBox(CATEGORY_ICON[category], 14),
+        cuteIconBox(CATEGORY_ICON[category], 18),
         document.createTextNode(category)
       );
       group.appendChild(title);
@@ -171,7 +171,7 @@ export class LayerSelector {
   /**
    * Close the panel. The panel is `display: none` when closed, so focus left
    * inside it falls to `<body>` and the tab ring restarts from the top of the
-   * document — 28 Tabs back to this trigger, measured at 1280x900. Any close
+   * document: 28 Tabs back to this trigger, measured at 1280x900. Any close
    * the keyboard drove (Esc, or activating an option) therefore hands focus
    * back to the trigger that opened the panel; a pointer press outside does
    * not, because that press is already on its way to focusing its own target.

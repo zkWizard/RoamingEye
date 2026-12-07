@@ -59,7 +59,7 @@ export interface AerosolPlaceInsightReading {
   /** The descriptive loading tiers carry no health or compliance meaning. */
   healthIndex: false;
   wavelengthNm: number;
-  /** The later of the two sampled months — the value shown on the card. */
+  /** The later of the two sampled months: the value shown on the card. */
   dataMonth: YearMonth;
   /** Dimensionless column AOD for `dataMonth`, or null when not usable. */
   observedValue: number | null;
@@ -73,13 +73,13 @@ export interface AerosolPlaceInsightReading {
  * forecast.
  */
 const AEROSOL_CARD_SCOPE =
-  "modelled column optical thickness (MERRA-2 reanalysis) — not surface air quality, not a health index, not a forecast";
+  "modelled column optical thickness (MERRA-2 reanalysis): not surface air quality, not a health index, not a forecast";
 
 /**
  * The rendered GIBS ramp for this product tops out just below
  * `PROBE_SCALES.aerosol.max` (measured: entries span 0.0025 to 0.8975). Because
- * the value is recovered by inverting that ramp, a genuinely heavier column —
- * a dust outbreak or smoke plume, where AOD can exceed 1 — cannot be
+ * the value is recovered by inverting that ramp, a genuinely heavier column :
+ * a dust outbreak or smoke plume, where AOD can exceed 1: cannot be
  * distinguished from one sitting at the ceiling. Such a sample is censored from
  * above, so the card says so instead of presenting the ceiling as the value.
  *
@@ -92,7 +92,7 @@ const AEROSOL_CARD_SCOPE =
  * finite bins, whose topmost value is 0.8975, so a boundary sample recovered
  * through `sampleGeometryPhysical` can never reach 0.9. `describeAerosolCensoring`
  * tests `value < 0.9`, which means `AerosolLoadingChange.changeBound` stays
- * `"exact"` for every value this path can produce — its censoring flags never
+ * `"exact"` for every value this path can produce: its censoring flags never
  * fire here. Saturation is therefore screened at this consumer, against the
  * ceiling the imagery actually decodes to, rather than by weakening the shared
  * value-admission contract in `aerosolLoading` (which the multi-year judgment
@@ -108,7 +108,7 @@ export const AEROSOL_RAMP_CEILING =
  * Exported because the card is not the only surface over these samples: the
  * downloaded observation record is built from the same two values and must
  * qualify them the same way. Sharing this predicate is what makes the two
- * provably agree — a ceiling derivation that drifted between them would put a
+ * provably agree: a ceiling derivation that drifted between them would put a
  * censored column in the file as a plain measurement while the card on screen
  * called it a bound.
  */
@@ -179,8 +179,8 @@ export function aerosolBoundaryLoadingReading(
  * The two are not interchangeable: only `source-colormap-unavailable` is a
  * statement about the published GIBS colormap document. Once that document has
  * loaded and parsed, a later failure lies in this app's sampling of the searched
- * boundary — tile retrieval, the boundary having no sampleable footprint, or
- * canvas decoding — and saying "the source colormap" then misattributes an
+ * boundary: tile retrieval, the boundary having no sampleable footprint, or
+ * canvas decoding: and saying "the source colormap" then misattributes an
  * app-side or transport failure to the cited dataset. This repo cites its
  * sources; blaming one for a failure it did not cause is a provenance error.
  */
@@ -250,7 +250,7 @@ function detailFor(
     );
     if (laterSaturated) {
       parts.push(
-        `at the top of the rendered colour ramp — the true column value may be higher`
+        `at the top of the rendered colour ramp: the true column value may be higher`
       );
     }
   }
@@ -269,7 +269,7 @@ function detailFor(
  * change" from "not compared".
  *
  * A value resting on the ramp's open-ended top bin is a lower bound, so any
- * difference built from it is a bound too — the rule
+ * difference built from it is a bound too: the rule
  * `AerosolLoadingChange.changeBound` states and this card must honour. Because
  * that field cannot fire on the boundary-sampling path (see
  * `AEROSOL_RAMP_CEILING`), saturation is supplied by the caller here instead of
@@ -287,7 +287,7 @@ function comparisonText(
   // their difference constrains neither the sign nor the size of the true
   // change: two readings of 0.90 could truly be 0.90 and 3.0, in either order.
   // Subtracting here would assert a stability the imagery cannot support, so no
-  // number is shown at all — the same rule `describeAerosolLoadingChange`
+  // number is shown at all: the same rule `describeAerosolLoadingChange`
   // applies as "both-endpoints-censored".
   if (
     earlierSaturated &&
@@ -306,7 +306,7 @@ function comparisonText(
     Math.abs(change.changeValue)
   )}`;
   // `little-change` means the difference is inside the module's descriptive
-  // band, not that the two months are equal — keep the number visible.
+  // band, not that the two months are equal: keep the number visible.
   const trend =
     change.trend === "little-change"
       ? `little change, within ±${formatAod(change.threshold)}`
@@ -328,7 +328,7 @@ function comparisonText(
   // The direction only survives when the computed difference already runs the
   // way the bound can still travel. With the later month censored the true
   // change lies in [change, +INF), so a computed "little change" of +0.01 is
-  // equally consistent with a true jump of +2 — naming a trend there would
+  // equally consistent with a true jump of +2: naming a trend there would
   // assert stability the imagery cannot support.
   const directionSurvives = laterSaturated
     ? change.trend === "increasing"
@@ -343,12 +343,12 @@ function comparisonText(
  *
  * The card names one descriptive tier for the month's column AOD. That tier is
  * decided by comparing the value against the break points in
- * `AEROSOL_LOADING_BANDS` — but the value being binned was never measured
+ * `AEROSOL_LOADING_BANDS`: but the value being binned was never measured
  * directly. RoamingEye inverts a rendered GIBS pixel colour through an
  * approximate legend gradient, and that step has a measured end-to-end RMSE for
  * this layer (METHODS §3, docs/validation.md, CI-asserted in
  * `MEASURED_INVERSION`). At the currently measured figure that error is *wider
- * than the two cleanest bands are* — `very-low` and `low` are each 0.1 across —
+ * than the two cleanest bands are*: `very-low` and `low` are each 0.1 across :
  * so for much of the ramp more than one tier is consistent with the reading and
  * the single word on the card overstates what the pipeline can distinguish.
  *
@@ -372,7 +372,7 @@ function comparisonText(
  *    two-sided. Those readings already say `or heavier`, which is the honest
  *    one-sided statement for that case.
  *
- * The wording never claims the named tier is wrong — an unresolved tier says
+ * The wording never claims the named tier is wrong: an unresolved tier says
  * only that this pipeline cannot separate it from its neighbours, which is a
  * statement about resolving power rather than about the atmosphere.
  */
@@ -398,12 +398,12 @@ function tierInversionClause(value: number, saturated: boolean): string {
  * under that `little-change`. That threshold is a descriptive reading
  * convention chosen against the *tier* break points; it was never a statement
  * about how well this pipeline can measure a difference at all. RoamingEye does
- * not read AOD from MERRA-2 directly — it inverts a rendered GIBS pixel colour
+ * not read AOD from MERRA-2 directly: it inverts a rendered GIBS pixel colour
  * through an approximate legend gradient, and that step has a measured
  * end-to-end RMSE for this layer (METHODS §3, docs/validation.md, CI-asserted in
  * `MEASURED_INVERSION`). Differencing two independently inverted months adds
  * those errors in quadrature, so the noise floor on a difference is
- * `sqrt(2) x RMSE` — an order of magnitude above the 0.02 break point at the
+ * `sqrt(2) x RMSE`: an order of magnitude above the 0.02 break point at the
  * currently measured figure.
  *
  * The gap is the defect: every difference between the naming threshold and that
@@ -421,7 +421,7 @@ function tierInversionClause(value: number, saturated: boolean): string {
  *  - Applied only where both endpoints are ordinary inverted readings.
  *    `AEROSOL_RESOLVABILITY_LIMITATIONS` states that the band is symmetric and
  *    does not model the top of the rendered ramp, where a reading is a lower
- *    bound and its uncertainty stops being two-sided — so this must not be
+ *    bound and its uncertainty stops being two-sided: so this must not be
  *    attached to the saturated branches, which carry their own bound wording.
  *
  * The wording never says the column was unchanged. An unresolved difference is
@@ -435,7 +435,7 @@ function inversionFloorClause(changeValue: number): string {
   }
   const floor = resolvability.differenceFloor;
   if (floor === null) return "";
-  return `, but inside the ${formatAod(floor)} colormap-inversion difference floor, so this pipeline cannot separate it from its own retrieval error — not a claim the column was unchanged`;
+  return `, but inside the ${formatAod(floor)} colormap-inversion difference floor, so this pipeline cannot separate it from its own retrieval error: not a claim the column was unchanged`;
 }
 
 function usableValue(summary: AerosolLoadingSummary): number | null {
@@ -457,14 +457,14 @@ function hasPartialCoverage(summary: AerosolLoadingSummary): boolean {
  * absent, because that contract sees only that the caller supplied null. On the
  * boundary-sampling path the two ways are not the same claim: `weightedMeanValid`
  * withholds the region mean when the usable share falls under its admission
- * threshold, so a boundary the source *did* cover — thinly — arrives here as a
+ * threshold, so a boundary the source *did* cover: thinly: arrives here as a
  * null value beside a positive coverage share.
  *
  * On this layer that is not a rare corner. As {@link AEROSOL_RAMP_CEILING}
  * records, `parseColormapEntries` drops the open-ended `>= 0.900` bin, so the
  * heaviest pixels decode as no-data. A boundary under a dust outbreak or a smoke
  * plume therefore loses precisely its heaviest pixels and can fall under the
- * admission threshold — the reading is thin *because* the column was heavy.
+ * admission threshold: the reading is thin *because* the column was heavy.
  * Printing `missing-value` there tells the reader MERRA-2 had nothing for the
  * place, when what happened is the opposite, and it contradicts the coverage
  * share printed in the same sentence.
@@ -510,7 +510,7 @@ function coverageText(validFraction: number | null): string {
  * something the share does not say.
  *
  * Rounding an incomplete share to `100%` claims the boundary mean covers the
- * whole searched area when part of it went unobserved — and on this layer the
+ * whole searched area when part of it went unobserved: and on this layer the
  * unobserved part is not a random scatter. As {@link AEROSOL_RAMP_CEILING}
  * records, `parseColormapEntries` drops the open-ended `>= 0.900` bin, so the
  * heaviest pixels decode as no-data: the missing share is drawn from the heavy
@@ -520,7 +520,7 @@ function coverageText(validFraction: number | null): string {
  * The floor case is the mirror. A positive share below half a percent rounds to
  * `0%`, which sits beside a printed AOD number and reads as a value derived
  * from nothing; `marineBoundarySstSupport` states the same "<1%" rule for the
- * same reason. A share of exactly zero keeps `0%` — there the card is reporting
+ * same reason. A share of exactly zero keeps `0%`: there the card is reporting
  * no data, not contradicting itself.
  *
  * Both endpoint cases are written as bounds because that is what they are.

@@ -152,7 +152,7 @@ describe("colormap inversion accuracy (every gradient legend)", () => {
       const tolerance = NOISY_TOLERANCE[id];
       expect(
         tolerance,
-        `${id} has no noisy-tolerance entry — add one (measure with maxRoundtripError, then add headroom)`
+        `${id} has no noisy-tolerance entry: add one (measure with maxRoundtripError, then add headroom)`
       ).toBeDefined();
       const worst = maxRoundtripError(spec.stops, jpegNoise);
       expect(
@@ -179,7 +179,7 @@ describe("colormap inversion accuracy (every gradient legend)", () => {
         ).not.toBeNull();
         expect(
           inverted as number,
-          `${id}: inversion not monotone at t=${t.toFixed(3)} (${(inverted as number).toFixed(4)} < ${prev.toFixed(4)}) — two gradient segments share colors`
+          `${id}: inversion not monotone at t=${t.toFixed(3)} (${(inverted as number).toFixed(4)} < ${prev.toFixed(4)}): two gradient segments share colors`
         ).toBeGreaterThanOrEqual(prev);
         prev = inverted as number;
       }
@@ -196,7 +196,7 @@ describe("colormap inversion accuracy (every gradient legend)", () => {
       const magenta = { r: 255, g: 0, b: 255 };
       expect(
         invertColormap(black, lut),
-        `${id}: black inverted to a value — NO_DATA_DISTANCE (${NO_DATA_DISTANCE}) no longer separates data from background`
+        `${id}: black inverted to a value: NO_DATA_DISTANCE (${NO_DATA_DISTANCE}) no longer separates data from background`
       ).toBeNull();
       expect(
         invertColormap(magenta, lut),

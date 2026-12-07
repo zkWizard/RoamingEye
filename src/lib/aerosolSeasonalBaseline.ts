@@ -12,11 +12,11 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * Source-aware same-calendar-month aerosol optical depth (AOD) baselines.
  *
  * The atmosphere layer renders MERRA-2 total aerosol optical thickness at
- * 550 nm — a dimensionless, column-integrated extinction measure with a strong
+ * 550 nm: a dimensionless, column-integrated extinction measure with a strong
  * seasonal cycle: dust seasons, biomass-burning seasons, and synoptic haze all
  * imprint a repeating within-year shape on column loading. Because of that
- * seasonality the plainest question a reader asks — *is this month hazy or clear
- * for here?* — cannot be read off the raw AOD alone; a value is only meaningful
+ * seasonality the plainest question a reader asks: *is this month hazy or clear
+ * for here?*: cannot be read off the raw AOD alone; a value is only meaningful
  * against other values for the SAME calendar month at the SAME place.
  *
  * This helper describes one supplied monthly AOD observation relative to prior
@@ -53,7 +53,7 @@ export const MINIMUM_AEROSOL_SEASONAL_VALID_FRACTION = 0.6;
 export const AEROSOL_SEASONAL_BASELINE_LIMITATIONS = [
   "AOD at 550 nm is a whole-column optical thickness, not a surface concentration or a regulatory air-quality or health index.",
   "MERRA-2 is a reanalysis (a model constrained by assimilated observations), so a value is a modelled monthly mean, not a direct pixel measurement.",
-  "The anomaly is target minus the mean of a short supplied record of prior same-calendar-month observations for the same place — not a 30-year climate-normal departure.",
+  "The anomaly is target minus the mean of a short supplied record of prior same-calendar-month observations for the same place: not a 30-year climate-normal departure.",
   "The standardized anomaly divides that anomaly by the baseline sample standard deviation; it is a unitless framing of how unusual the month is within the short record, not a significance test, an exceedance probability, or a forecast.",
   "Comparison is restricted to one calendar month at one place because the aerosol seasonal cycle is large; same-place grouping is the caller's responsibility and this helper never borrows adjacent months or fills missing years.",
 ] as const;

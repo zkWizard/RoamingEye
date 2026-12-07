@@ -22,7 +22,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * answers the plainest question a reader asks when a month tops or bottoms the
  * haze chart: *by how much did it beat the prior extreme?* A percentile, by
  * construction, saturates at "haziest/clearest in record" and can never fall
- * outside the sampled range, so it cannot state that margin — e.g. "0.06 above
+ * outside the sampled range, so it cannot state that margin: e.g. "0.06 above
  * the haziest prior March in this record". That margin is exactly what this
  * helper adds: a categorical standing against the prior same-place,
  * same-calendar-month record, the signed AOD margin to the breached extreme,
@@ -30,8 +30,8 @@ import type { DatasetRef, YearMonth } from "./timeline";
  *
  * It is a PURELY ARITHMETIC comparison of one observed value against the
  * observed minimum and maximum of a short same-calendar-month record. A
- * "record" here is the extreme of the supplied observations only — NOT an
- * all-time or climatological record — and the margin is a difference of two
+ * "record" here is the extreme of the supplied observations only: NOT an
+ * all-time or climatological record: and the margin is a difference of two
  * dimensionless column-AOD values, not a probability, exceedance likelihood,
  * significance test, trend, or return period. Ranking stays within the same
  * calendar month and the same place because column loading carries a strong
@@ -52,7 +52,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
 export const AEROSOL_RECORD_LIMITATIONS = [
   "AOD at 550 nm is a whole-column optical thickness, not a surface concentration or a regulatory air-quality or health index.",
   "MERRA-2 is a reanalysis (a model constrained by assimilated observations), so a value is a modelled monthly mean, not a direct pixel measurement.",
-  'A "record" is the extreme of a short supplied set of prior same-calendar-month observations for the same place — not an all-time high or low, and not a climate normal.',
+  'A "record" is the extreme of a short supplied set of prior same-calendar-month observations for the same place: not an all-time high or low, and not a climate normal.',
   "Standing is restricted to the same calendar month and the same place because column aerosol loading carries a strong seasonal cycle and varies sharply with location; a cross-month or cross-place standing would be misleading.",
   "The record margin is a plain difference of two dimensionless column-AOD values (target minus the prior extreme); it is not a probability, exceedance likelihood, significance test, trend, or return period.",
   "A short record understates the true range of same-month values, so an apparent new record may simply reflect years the record does not contain; it never diagnoses an air-quality event, attributes cause, or infers any future value.",
@@ -64,13 +64,13 @@ export type AerosolRecordStatus = AerosolSeasonalBaselineStatus;
 /**
  * The target's categorical position against the prior same-month AOD record.
  * "Haziest" is the highest column loading, "clearest" the lowest.
- * - `haziest-in-record`       — strictly above the prior same-month maximum
- * - `ties-haziest-in-record`  — equals the prior maximum (record has spread)
- * - `clearest-in-record`      — strictly below the prior same-month minimum
- * - `ties-clearest-in-record` — equals the prior minimum (record has spread)
- * - `ties-flat-record`        — the prior record has no spread and the target
+ * - `haziest-in-record`      : strictly above the prior same-month maximum
+ * - `ties-haziest-in-record` : equals the prior maximum (record has spread)
+ * - `clearest-in-record`     : strictly below the prior same-month minimum
+ * - `ties-clearest-in-record`: equals the prior minimum (record has spread)
+ * - `ties-flat-record`       : the prior record has no spread and the target
  *                               equals it (both extremes at once)
- * - `within-record-range`     — strictly between the prior minimum and maximum
+ * - `within-record-range`    : strictly between the prior minimum and maximum
  */
 export type AerosolRecordStanding =
   | "haziest-in-record"
@@ -142,7 +142,7 @@ export interface AerosolRecordMargin {
  * margin.
  *
  * A standing is reported only when the delegated baseline comparison is itself
- * `available` — so a not-yet-published, low-coverage, or under-sampled record
+ * `available`: so a not-yet-published, low-coverage, or under-sampled record
  * never yields a fabricated record claim. A `null` standing therefore means "no
  * standing can be stated", never "unremarkable".
  */
@@ -248,7 +248,7 @@ export function describeAerosolRecordMargin(
 /**
  * The earliest retained baseline month whose value equals `value`. Samples are
  * already sorted oldest-to-newest, so the first exact match is the earliest
- * holder — matching the tie convention used elsewhere in the seasonal helpers.
+ * holder: matching the tie convention used elsewhere in the seasonal helpers.
  * Returns null if no sample matches (never expected for min/max drawn from the
  * same samples, but kept honest rather than asserting).
  */

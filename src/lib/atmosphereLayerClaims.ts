@@ -7,9 +7,9 @@ import { LAYERS } from "./timeline";
  * `Legend` renders `LAYERS[id].description` verbatim under the globe and
  * `LayerSelector` uses it as the option tooltip, so that one sentence is the
  * most-read scientific claim the app makes about a layer. The atmosphere
- * descriptors in lib/ are careful about what these fields can support —
+ * descriptors in lib/ are careful about what these fields can support :
  * aerosolLoading.ts alone disclaims the column-versus-surface conflation four
- * times — but nothing kept the rendered caption in step with them, and the
+ * times: but nothing kept the rendered caption in step with them, and the
  * aerosol caption had drifted into advertising "air quality": a surface
  * concentration the layer cannot see, asserted in the one place a user reads
  * before they read anything else.
@@ -17,8 +17,8 @@ import { LAYERS } from "./timeline";
  * This module states, per layer, what an atmosphere caption may not claim and
  * why, so re-introducing an over-claim fails a test instead of shipping.
  *
- * One of its rules outgrew that scope. The production-method rule — say whether
- * the field is a reanalysis or a land model — exists so a caption cannot read
+ * One of its rules outgrew that scope. The production-method rule: say whether
+ * the field is a reanalysis or a land model: exists so a caption cannot read
  * as a measurement, and that has nothing to do with whether the quantity is
  * atmospheric. It therefore runs over MODEL_PRODUCED_LAYER_IDS, which adds the
  * second GLDAS variable (`soil`) to the atmosphere three.
@@ -45,8 +45,8 @@ export type AtmosphereLayerId = (typeof ATMOSPHERE_LAYER_IDS)[number];
  * with whether the quantity is atmospheric.
  *
  * `soil` is the layer that made the distinction worth drawing. It is the second
- * variable GLDAS_NOAH025_M supplies — the same land-surface model run that
- * produces `precip` — but it is categorized Water rather than Atmosphere, so
+ * variable GLDAS_NOAH025_M supplies: the same land-surface model run that
+ * produces `precip`: but it is categorized Water rather than Atmosphere, so
  * the audit that requires its sibling to say "land model" never read it, and
  * its caption named the model only as a proper noun ("GLDAS Noah") in a
  * parenthetical slot every observed layer fills with an instrument
@@ -95,7 +95,7 @@ const SHARED_CLAIM_RULES: readonly CaptionClaimRule[] = [
       "in-situ",
     ],
     reason:
-      "Every atmosphere layer is model output — MERRA-2 is a reanalysis (a model constrained by assimilated observations) and GLDAS is a land-surface model — so a rendered value is a modelled monthly mean, not a direct measurement.",
+      "Every atmosphere layer is model output: MERRA-2 is a reanalysis (a model constrained by assimilated observations) and GLDAS is a land-surface model: so a rendered value is a modelled monthly mean, not a direct measurement.",
   },
 ];
 
@@ -172,7 +172,7 @@ export function atmosphereClaimRules(
 
 /**
  * Audit one caption against the claims its layer cannot support. Matching is
- * case-insensitive substring matching on declared phrases — deliberately blunt,
+ * case-insensitive substring matching on declared phrases: deliberately blunt,
  * because a caption is one short sentence and a near-miss spelling of an
  * over-claim should still be caught by a human reading the rule.
  */
@@ -251,5 +251,5 @@ export function formatAtmosphereCaptionFinding(
   finding: AtmosphereCaptionFinding
 ): string {
   const matched = finding.phrase === null ? "" : ` ("${finding.phrase}")`;
-  return `${finding.layerId}: ${finding.kind} — ${finding.claim}${matched}; ${finding.reason}`;
+  return `${finding.layerId}: ${finding.kind}: ${finding.claim}${matched}; ${finding.reason}`;
 }

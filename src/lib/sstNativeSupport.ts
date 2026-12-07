@@ -11,7 +11,7 @@ import type { DatasetRef, LayerId } from "./timeline";
  * are not independent measurements: the cited product is published on a ~9 km
  * L3 grid, and GIBS resamples that grid onto whatever image the sampler
  * requests. A boundary smaller than one native cell therefore yields many
- * rendered pixels that all carry a single source value — and that one cell's
+ * rendered pixels that all carry a single source value: and that one cell's
  * ~9 km footprint extends beyond the searched boundary, so the value partly
  * describes water the user did not ask about.
  *
@@ -34,7 +34,7 @@ import type { DatasetRef, LayerId } from "./timeline";
  *    box is at least as large as the boundary itself. Fewer independent values
  *    may stand behind the mean; never more.
  *  - Nominal metres use the meridional degree length and the box's mid-latitude
- *    cosine — a coarse, order-of-magnitude figure for comparison only, not a
+ *    cosine: a coarse, order-of-magnitude figure for comparison only, not a
  *    ground-resolution, projection, or accuracy claim.
  *  - It describes grid structure and sampling geometry only: no temperature,
  *    condition, marine-biology, habitat, causal, risk, or forecast claim.
@@ -60,7 +60,7 @@ export type SstNativeSupportStatus =
  * qualifies two surfaces that name their footprint differently: the place panel
  * searches a named boundary, the probe charts a box the user drew. The
  * `sampled-area` footprint of `marineAveragedSstSupport` is deliberately absent
- * — that box is a fixed ~1°, which under the mid-latitude cosine floor still
+ *: that box is a fixed ~1°, which under the mid-latitude cosine floor still
  * spans more than one cell each way, so it never reaches a qualifying state.
  */
 export type SstNativeSupportFootprint = "searched-boundary" | "drawn-region";
@@ -88,7 +88,7 @@ export interface SstNativeSupportSummary {
   /** This is sampling geometry, not a marine-biology measurement. */
   marineBiologyObservation: false;
   isForecast: false;
-  /** Grid structure only — never a fitness, accuracy, or condition claim. */
+  /** Grid structure only: never a fitness, accuracy, or condition claim. */
   claimScope: "descriptive-native-grid-support-only";
   status: SstNativeSupportStatus;
   /** Provenance for the product whose grid this describes; never dropped. */
@@ -106,7 +106,7 @@ export interface SstNativeSupportSummary {
   extentEastWestMetres: number | null;
   /**
    * Upper bound on native cells the extent can span, as an area ratio. Null
-   * unless graded. Never a retrieval count — see the module note.
+   * unless graded. Never a retrieval count: see the module note.
    */
   boundedCellCount: number | null;
   /** Graded band for `boundedCellCount`; null unless graded. */
@@ -117,7 +117,7 @@ export interface SstNativeSupportSummary {
    */
   nativeCellExceedsBoundary: boolean;
   /**
-   * True when the extent bounds fewer than two native cells — the reported
+   * True when the extent bounds fewer than two native cells: the reported
    * "mean" cannot rest on more than a single independent source measurement.
    */
   meanBoundedBySingleCell: boolean;
@@ -131,7 +131,7 @@ export const SST_NATIVE_SUPPORT_LIMITATIONS: readonly string[] = [
   "The grid is read only from the cited dataset title; an unstated grid is left unknown.",
   "The cell count bounds the boundary's extent; cloud screening means fewer independent values may stand behind the mean, never more.",
   "The bound uses the boundary's bounding box, which is at least as large as the boundary itself.",
-  "Nominal metres use the degree length and the box mid-latitude cosine — an order-of-magnitude comparison, not a ground-resolution claim.",
+  "Nominal metres use the degree length and the box mid-latitude cosine: an order-of-magnitude comparison, not a ground-resolution claim.",
 ];
 
 /**
@@ -246,7 +246,7 @@ export function describeSstNativeSupport(
  * `footprint` names the geometry the note is spoken about and changes nothing
  * else; it defaults to the searched boundary the place panel passes, so the
  * card's wording is unchanged. The summary's own `statement` keeps the
- * boundary phrasing either way — it is a structured field, not this fragment.
+ * boundary phrasing either way: it is a structured field, not this fragment.
  */
 export function qualifyingSstNativeSupportNote(
   summary: SstNativeSupportSummary,
@@ -256,19 +256,19 @@ export function qualifyingSstNativeSupportNote(
   const { nativeCellExceedsBoundary, meanBoundedBySingleCell } = summary;
   if (!nativeCellExceedsBoundary && !meanBoundedBySingleCell) return null;
 
-  // `statedGrid` is non-null for every graded summary — the grade is derived
-  // from the parsed grid — but the fallback keeps the sentence honest rather
+  // `statedGrid` is non-null for every graded summary: the grade is derived
+  // from the parsed grid: but the fallback keeps the sentence honest rather
   // than asserting a token that was never read from the citation.
   const grid = summary.statedGrid ?? "native";
   const where = footprintLabel(footprint);
   if (nativeCellExceedsBoundary) {
     return meanBoundedBySingleCell
-      ? `${where} is narrower than one ${grid} source cell, whose footprint extends beyond it — the mean rests on a single source cell`
+      ? `${where} is narrower than one ${grid} source cell, whose footprint extends beyond it: the mean rests on a single source cell`
       : `${where} is narrower than one ${grid} source cell in one direction, so that cell's footprint extends beyond it`;
   }
   return `${where} bounds at most ${formatCellBound(
     summary.boundedCellCount!
-  )} ${grid} source cells — the mean cannot rest on more than one independent source measurement`;
+  )} ${grid} source cells: the mean cannot rest on more than one independent source measurement`;
 }
 
 /**
@@ -279,13 +279,13 @@ export function qualifyingSstNativeSupportNote(
  * footprint returned usable pixels; it cannot say how many independent source
  * values those pixels carry. A drawn region may be as small as 0.2° a side
  * (`boundsUsable` in lib/probe.ts), and above roughly 66° latitude 0.2° of
- * longitude is narrower than one ~9 km L3 cell — so a region chart can print a
+ * longitude is narrower than one ~9 km L3 cell: so a region chart can print a
  * "mean" that rests on a single retrieval whose footprint extends outside the
  * box the panel header names. The place panel states this for a searched
  * boundary; the series surface did not.
  *
  * Gated the same way as the place card, for the same reasons:
- *  - non-SST layers pass through silently — this bound describes the cited SST
+ *  - non-SST layers pass through silently: this bound describes the cited SST
  *    product's grid and nothing else; and
  *  - a series in which no month produced a value gets no clause. There is then
  *    no mean for the geometry to qualify, and the empty-series notes already

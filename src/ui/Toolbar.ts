@@ -202,7 +202,7 @@ export class Toolbar {
     // Src goes on only after the card is in the document, and without
     // loading=lazy. A lazy image created detached (or clipped by this
     // scrollport, or by the phone sheet's display:none) has its GetMap
-    // aborted, and the abort is a permanent error — a different card each
+    // aborted, and the abort is a permanent error: a different card each
     // time, depending on which request was still in flight. Eight small
     // previews are cheap enough to load directly.
     this.paintThumbnail(box, img, thumbnail(card.thumbnailLayer));
@@ -302,7 +302,7 @@ export class Toolbar {
     button.className = "toolbar__item";
     button.dataset.overlay = overlay.id;
     button.title = overlay.detail
-      ? `${overlay.label} — ${overlay.detail}`
+      ? `${overlay.label}: ${overlay.detail}`
       : overlay.label;
     button.setAttribute("aria-pressed", String(isOn(overlay)));
     const text = overlay.detail

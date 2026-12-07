@@ -261,7 +261,7 @@ describe("SST native-grid support place-card note", () => {
     );
 
     expect(note).toBe(
-      "searched boundary is narrower than one 9km source cell, whose footprint extends beyond it — the mean rests on a single source cell"
+      "searched boundary is narrower than one 9km source cell, whose footprint extends beyond it: the mean rests on a single source cell"
     );
   });
 
@@ -290,7 +290,7 @@ describe("SST native-grid support place-card note", () => {
 
     // "at most" keeps the figure a bound on the extent, never a retrieval count.
     expect(note).toBe(
-      "searched boundary bounds at most 1.6 9km source cells — the mean cannot rest on more than one independent source measurement"
+      "searched boundary bounds at most 1.6 9km source cells: the mean cannot rest on more than one independent source measurement"
     );
   });
 
@@ -385,7 +385,7 @@ describe("SST native-grid support drawn-region note", () => {
     );
 
     expect(note).toBe(
-      "drawn region is narrower than one 9km source cell, whose footprint extends beyond it — the mean rests on a single source cell"
+      "drawn region is narrower than one 9km source cell, whose footprint extends beyond it: the mean rests on a single source cell"
     );
   });
 
@@ -413,7 +413,7 @@ describe("SST native-grid support drawn-region note", () => {
         CHARTED
       )
     ).toBe(
-      "drawn region is narrower than one 9km source cell, whose footprint extends beyond it — the mean rests on a single source cell"
+      "drawn region is narrower than one 9km source cell, whose footprint extends beyond it: the mean rests on a single source cell"
     );
   });
 

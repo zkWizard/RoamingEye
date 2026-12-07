@@ -100,14 +100,14 @@ export type MarineBoundarySstDifferenceDirection =
  * the same searched boundary and the same calendar month, one year apart.
  *
  * Two observations are a difference, never a trend, rate, climatology, marine
- * heat-wave status, cause, risk, or forecast — and never a marine-biology
+ * heat-wave status, cause, risk, or forecast: and never a marine-biology
  * claim. Both samples are boundary means over whichever pixels the renderer
  * left usable, so the two months can cover different parts of the same
  * boundary; `validFractionDelta` exposes exactly that, because a difference
  * between unequally covered means may reflect which water was sampled rather
  * than how warm it was. Beyond
- * `MARINE_BOUNDARY_SST_COVERAGE_DISPARITY_LIMIT` — the same convention the
- * month-over-month comparison uses — no difference is stated at all.
+ * `MARINE_BOUNDARY_SST_COVERAGE_DISPARITY_LIMIT`: the same convention the
+ * month-over-month comparison uses: no difference is stated at all.
  */
 export interface MarineBoundarySstYearComparison {
   kind: "same-calendar-month-boundary-sst-difference";
@@ -252,14 +252,14 @@ export function marineBoundarySstReading(
 
   // A boundary mean that lands in a terminal ramp bin cannot be separated from
   // an observation the colormap censored, and a censored pixel always decodes
-  // on the inner side of its cap — so the mean is reported as a bound in that
+  // on the inner side of its cap: so the mean is reported as a bound in that
   // direction rather than as a point estimate.
   const rampCensoring = usable
     ? summarizeSstRampCensoring(input.observedValue)
     : null;
 
   // That screen reads the boundary MEAN, and a mean of capped and resolved
-  // pixels lands inside the finite ramp — so an unmarked card is not evidence of
+  // pixels lands inside the finite ramp: so an unmarked card is not evidence of
   // an uncensored boundary. The probe already states this for its own averaged
   // footprints, which are combined by the very same weighted mean; without it
   // here the identical combiner is qualified on one surface and silent on the
@@ -267,7 +267,7 @@ export function marineBoundarySstReading(
   //
   // The comparison computed just above is reduced from the very same means, one
   // for each of the two months, and `describeSstDifferenceCensoring` screens it
-  // by reading them — so its `≥`/`≤` prefix, its suppressed direction, and its
+  // by reading them: so its `≥`/`≤` prefix, its suppressed direction, and its
   // withheld doubly-censored pair all inherit this blindness. Left as it was,
   // the card qualified the single value and then printed a difference of two
   // such values bare, which reads as the screened number on the line. The bound
@@ -451,7 +451,7 @@ export function compareMarineBoundarySstToPriorYear(
   // different water, and their arithmetic difference may record which water was
   // sampled rather than how warm it was. The month-over-month sibling withholds
   // a signed change on exactly this test, so the same convention is applied here
-  // — otherwise the card prints one screened difference beside one unscreened
+  //: otherwise the card prints one screened difference beside one unscreened
   // difference and gives the reader no way to tell them apart.
   const validFractionDelta = Math.abs(
     target.validFraction - priorYear.validFraction
@@ -475,7 +475,7 @@ export function compareMarineBoundarySstToPriorYear(
       differenceBound: null,
       direction: null,
       // Retained rather than nulled: these two fields ARE the disclosure in
-      // this branch — they say how far apart the supports were.
+      // this branch: they say how far apart the supports were.
       minValidFraction,
       validFractionDelta,
       reason: "coverage-disparity",
@@ -484,7 +484,7 @@ export function compareMarineBoundarySstToPriorYear(
 
   // The published ramp's end caps are open, so a month decoded inside one is a
   // bound, not a value. Two months censored in opposing directions leave the
-  // difference unbounded both ways — and since both then typically decode to the
+  // difference unbounded both ways: and since both then typically decode to the
   // SAME capped value, the arithmetic would read "unchanged" for water whose
   // year-over-year change is entirely unknown.
   const censoring = describeSstDifferenceCensoring(
@@ -569,7 +569,7 @@ function unavailableYearComparison(
  * {@link formatSampledBoundaryShare} the card already uses for the sampled
  * month, so the one card states one quantity one way. Rounded on its own it
  * would read "100% of the boundary" for a boundary one rejected pixel short of
- * whole — and SST is undefined over land, so that is not a rounding of the
+ * whole: and SST is undefined over land, so that is not a rounding of the
  * share but a claim that an entire administrative area is water that returned
  * usable SST. The coverage GAP beside it stays a plain rounded point count: it
  * is a difference between two shares, not a share, and neither end of it
@@ -579,10 +579,10 @@ function describeYearOverYear(
   comparison: MarineBoundarySstYearComparison
 ): string {
   if (comparison.status === "censored-endpoints") {
-    return "; no year-over-year difference stated — both months land in the published colormap's open end caps, which bound them in opposing directions";
+    return "; no year-over-year difference stated: both months land in the published colormap's open end caps, which bound them in opposing directions";
   }
   if (comparison.status === "incomparable-coverage") {
-    return `; no year-over-year difference stated — ${formatYm(
+    return `; no year-over-year difference stated: ${formatYm(
       comparison.priorDataMonth!
     )} sampled ${formatSampledBoundaryShare(
       comparison.priorValidFraction!
@@ -610,7 +610,7 @@ function describeYearOverYear(
     comparison.priorDataMonth!
   )} for the same boundary (${formatSampledBoundaryShare(
     comparison.priorValidFraction!
-  )} sampled coverage that month)${bounded} — a difference between two observations, not a trend`;
+  )} sampled coverage that month)${bounded}: a difference between two observations, not a trend`;
 }
 
 function isCoverage(validFraction: number | null): validFraction is number {

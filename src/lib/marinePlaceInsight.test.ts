@@ -878,7 +878,7 @@ describe("marine boundary SST native-grid support on the card", () => {
     // The two clauses answer different questions and must sit together: the
     // share is 94%, which on its own reads as a well-sampled mean.
     expect(card.detail).toContain(
-      "usable SST over 94% of the searched boundary (substantial); mean covers only those pixels; searched boundary is narrower than one 9km source cell, whose footprint extends beyond it — the mean rests on a single source cell; rendered source image"
+      "usable SST over 94% of the searched boundary (substantial); mean covers only those pixels; searched boundary is narrower than one 9km source cell, whose footprint extends beyond it: the mean rests on a single source cell; rendered source image"
     );
     expect(card.nativeSupport.meanBoundedBySingleCell).toBe(true);
   });

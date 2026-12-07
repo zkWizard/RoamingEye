@@ -12,7 +12,7 @@ import {
  * determined than others, and the feed says so: `gap`, `nst`, `dmin` and `rms`
  * describe the station geometry the location was solved from. This module reads
  * those retained fields (see earthquakes.ts) and reports what USGS documents
- * about them — nothing more.
+ * about them: nothing more.
  *
  * Deliberately narrow. USGS documents exactly one threshold on this data:
  * "Earthquake locations in which the azimuthal gap exceeds 180 degrees typically
@@ -20,7 +20,7 @@ import {
  * here is two-state around 180° rather than a graded good/fair/poor scale, which
  * would require cutoffs the source does not publish. `dmin`, `nst` and `rms` are
  * reported as measured, with their documented direction of improvement noted,
- * but they are NOT binned — no thresholds exist to bin them against.
+ * but they are NOT binned: no thresholds exist to bin them against.
  *
  * This describes how well a location was *determined*. It is not a measure of
  * the earthquake's size or energy, not ground-shaking intensity, not a hazard
@@ -91,7 +91,7 @@ export interface SeismicNetworkGeometry {
 
 const LIMITATIONS = [
   "Describes how well the reporting network constrained the location of the supplied event; it is not a measure of earthquake size, ground-shaking intensity, damage, hazard, or a forecast.",
-  "USGS documents a single threshold on this data — an azimuthal gap above 180° typically implies large location and depth uncertainties — so the classification is two-state; no graded quality scale is published for these fields.",
+  "USGS documents a single threshold on this data: an azimuthal gap above 180° typically implies large location and depth uncertainties: so the classification is two-state; no graded quality scale is published for these fields.",
   "Station count, nearest-station distance, and RMS residual are reported as supplied and deliberately not binned into classes, because USGS publishes no cutoffs for them.",
   "A within-range azimuthal gap does not certify an accurate location: RMS residual depends on the velocity model and station set, and depth remains the least-constrained location parameter regardless of azimuthal coverage.",
   "Absent fields read as unavailable rather than as good or poor coverage; the M4.5+ summary feed omits the horizontalError and depthError uncertainties entirely, which is why network geometry is the only location-quality information it carries.",
@@ -100,7 +100,7 @@ const LIMITATIONS = [
 /**
  * Classify the azimuthal station coverage behind a reported location. The
  * comparison is strictly greater-than, so a gap of exactly 180° reads as within
- * the documented range — USGS's condition is "exceeds 180 degrees".
+ * the documented range: USGS's condition is "exceeds 180 degrees".
  */
 export function epicenterAzimuthalConstraint(
   record: EarthquakeSourceRecord | null | undefined
@@ -155,7 +155,7 @@ export function seismicNetworkGeometry(
  * A short readout note for an event whose epicentre is documented as weakly
  * constrained, or null when there is nothing exceptional to say. Returning null
  * for the ordinary case keeps a marker readout quiet unless the source itself
- * flags the location — the note reports the network geometry, and states the
+ * flags the location: the note reports the network geometry, and states the
  * consequence in USGS's own terms rather than rating the event.
  */
 export function networkGeometryNote(earthquake: Earthquake): string | null {
@@ -166,7 +166,7 @@ export function networkGeometryNote(earthquake: Earthquake): string | null {
 }
 
 /**
- * Feed-level tally of azimuthal constraint across supplied events. Counts only —
+ * Feed-level tally of azimuthal constraint across supplied events. Counts only :
  * the constraint is a category and is never averaged into a score. Use this to
  * state how much of a rendered event set carries a weakly constrained location.
  */

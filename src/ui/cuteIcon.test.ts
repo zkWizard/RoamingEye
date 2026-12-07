@@ -11,7 +11,7 @@ describe("vendored Cute Icons", () => {
       expect(icon?.id, id).toBe(id);
       const svg = renderIconSvgMarkup(icon!, "outline", {
         size: 16,
-        strokeWidth: 1.6,
+        strokeWidth: 2,
       });
       expect(svg).toContain('aria-hidden="true"');
       expect(svg).toContain('viewBox="0 0 24 24"');

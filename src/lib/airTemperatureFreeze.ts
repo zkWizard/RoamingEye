@@ -7,7 +7,7 @@ import type { DatasetRef, YearMonth } from "./timeline";
  *
  * Water's freezing point is a hard, exact physical threshold (273.15 K at
  * standard pressure), so classifying a usable monthly-mean 2 m air temperature
- * as at, above, or below it is a factual categorical descriptor of that mean —
+ * as at, above, or below it is a factual categorical descriptor of that mean :
  * not an estimate, anomaly, forecast, or diagnosis. The classification derives
  * from the value the source product already reports; it invents nothing.
  *
@@ -127,18 +127,18 @@ export function describeAirTemperatureFreezeThreshold(
  * {@link airTemperatureInversionRmseK} and never re-derived. A mean two tenths
  * of a kelvin either side of freezing is therefore inside the error of the step
  * that produced it, and the sign that decides the category is not the source's
- * — it is the inversion's.
+ *: it is the inversion's.
  *
  * The floor is the single-month RMSE, not the `sqrt(2) x RMSE` used for a
  * month-over-month difference. That quadrature term exists because a difference
  * draws two independently inverted months; this comparison draws one inverted
  * month and sets it against an exact physical constant, which contributes no
  * error of its own. Quoting the difference floor here would overstate the bound
- * by about 41% — a separate claim needs its own derivation.
+ * by about 41%: a separate claim needs its own derivation.
  *
  * `within-inversion-error` says the pipeline cannot place the mean on a side of
  * the threshold. It never asserts the mean *was* at the freezing point, never
- * overrides the reported category, and — like every statement in this module —
+ * overrides the reported category, and: like every statement in this module :
  * describes the monthly mean alone, so it makes no claim about whether water
  * froze at that place in that month.
  */
@@ -281,7 +281,7 @@ function classifiedStatement(
       : `${category === "above-freezing" ? "above" : "below"} the ${
           FREEZING_POINT_K
         } K freezing point by ${formatNumber(Math.abs(marginKelvin))} K`;
-  return `Monthly-mean 2 m air temperature ${value} K is ${relation} for ${month}; monthly mean only — does not describe daily highs or lows; source ${sourceLabel(
+  return `Monthly-mean 2 m air temperature ${value} K is ${relation} for ${month}; monthly mean only: does not describe daily highs or lows; source ${sourceLabel(
     source
   )}.`;
 }

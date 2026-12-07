@@ -232,7 +232,7 @@ export async function openThenNow(
       return;
     }
     console.warn("RoamingEye: comparison geocode failed", err);
-    host.announce("Search unavailable — check connection");
+    host.announce("Search unavailable: check connection");
     return;
   }
   if (!still(token)) return;
@@ -336,9 +336,9 @@ export async function openPlaceCompare(
     showStatus(
       view,
       `${pick.placeA} vs ${pick.placeB}`,
-      "Search unavailable — check connection."
+      "Search unavailable: check connection."
     );
-    host.announce("Search unavailable — check connection");
+    host.announce("Search unavailable: check connection");
     return;
   }
   if (!still(token)) return;
@@ -615,7 +615,7 @@ function figure(
   value: number | null,
   layerId: LayerId
 ): PlaceNumber {
-  if (value === null) return { name, primary: "—", secondary: "" };
+  if (value === null) return { name, primary: "none", secondary: "" };
   if (layerId === "precip") {
     const rain = formatRain(value);
     return { name, primary: rain.primary, secondary: rain.secondary };

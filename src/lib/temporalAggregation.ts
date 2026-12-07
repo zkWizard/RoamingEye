@@ -23,11 +23,11 @@ import type { DatasetRef } from "./timeline";
  *    the model/reanalysis sub-monthly states across the whole month.
  *
  * A composite value and a time-average value dated the same month are therefore
- * not temporally commensurate — one is a selected within-month state, the other
+ * not temporally commensurate: one is a selected within-month state, the other
  * a whole-month mean. This helper classifies each signal's within-month
  * aggregation so that "the same month" is never read as "the same reduction of
  * the month". It reports provenance structure only; it never combines the
- * values, weights them, or infers any condition, risk, causation, or forecast —
+ * values, weights them, or infers any condition, risk, causation, or forecast :
  * the shared method limits of the brief still hold. Aggregation is a companion
  * to temporal alignment (which month?), observation modality (measured or
  * modelled?), and source independence (which product?): a distinct axis
@@ -72,7 +72,7 @@ const AGGREGATION_INFO: Record<TemporalAggregation, AggregationInfo> = {
  * short name uniquely name a published product; how it reduces a month to one
  * value is a fixed property of that product, so this table is the single place
  * the aggregation of each brief product is asserted. A product not listed here
- * resolves to `unclassified` — its aggregation is never inferred from a value.
+ * resolves to `unclassified`: its aggregation is never inferred from a value.
  */
 const PRODUCT_AGGREGATION: Record<string, TemporalAggregation> = {
   // MODIS/Terra Vegetation Indices Monthly: a constrained-view maximum-value
@@ -256,7 +256,7 @@ function aggregationStatement(
       "no considered signal is in the aggregation table, so their within-month aggregation is not asserted";
   } else if (distinctClassified >= 2) {
     commensurabilityClause =
-      "classified signals mix within-month composites with monthly time-averages, so values dated the same month are not temporally commensurate — a composite is a selected within-month state, a time-average is a whole-month mean";
+      "classified signals mix within-month composites with monthly time-averages, so values dated the same month are not temporally commensurate: a composite is a selected within-month state, a time-average is a whole-month mean";
   } else if (aggregationCounts["within-month-composite"] > 0) {
     const verb = classifiedCount === 1 ? "is a" : "are";
     commensurabilityClause = `all ${classifiedCount} classified ${verb} within-month composite${plural(classifiedCount)}, a selected within-month state rather than a whole-month mean`;

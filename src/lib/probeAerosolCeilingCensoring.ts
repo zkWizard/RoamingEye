@@ -19,14 +19,14 @@ import type { TrendSummary } from "./trend";
  * MERRA-2 total aerosol optical thickness with bins running 0.000–0.900 whose
  * final bin is OPEN (`≥ 0.900`), so every column loading at or above 0.9 is
  * painted in a single terminal colour. Heavy dust outbreaks and biomass-burning
- * plumes routinely exceed it — a true column AOD of 0.9 and one of 3.0 invert
- * to the same number — so the reported maximum of a Sahel, Sahara, Gangetic or
+ * plumes routinely exceed it: a true column AOD of 0.9 and one of 3.0 invert
+ * to the same number: so the reported maximum of a Sahel, Sahara, Gangetic or
  * boreal-fire record is a lower bound presented as a measurement.
  *
  * Only the CEILING censors here, and that asymmetry is load-bearing. The ramp's
  * low end is closed at 0 and column AOD cannot be negative, so a clean-column
  * month decodes to a genuine two-sided estimate: `min` is left exactly as it
- * was. The mean is different — it contains the capped month, and because there
+ * was. The mean is different: it contains the capped month, and because there
  * is only one open cap the bias has an unambiguous direction (a substituted cap
  * can only raise it), so the mean is a lower bound whenever any month is capped.
  * That is a stronger statement than SST can make, where two opposing caps leave
@@ -37,14 +37,14 @@ import type { TrendSummary } from "./trend";
  * few fields earlier on the same line is fitted over this very series.
  *
  * But the direction stops at the mean, and saying so is the delicate part. The
- * clause has just established one — max and mean are LOWER bounds — so naming
+ * clause has just established one: max and mean are LOWER bounds: so naming
  * the trend immediately afterwards as inheriting "that censoring" invites the
  * reader to carry the direction across with it. It does not survive the trip.
  * Sen's slope is the median of the within-season pairwise slopes, and a capped
  * month is the earlier member of some of those pairs and the later member of
  * others: resolving it upward steepens the first group and flattens the second,
  * so which way the median finally moves depends on where in the record the
- * capped months fall — a fact about the true values, which the imagery has
+ * capped months fall: a fact about the true values, which the imagery has
  * already destroyed (Helsel, *Statistics for Censored Environmental Data Using
  * Minitab and R*, 2nd ed., Wiley 2012, §11). The single open cap that makes the
  * mean's direction unambiguous buys nothing here. This is the same refusal
@@ -54,12 +54,12 @@ import type { TrendSummary } from "./trend";
  *
  * The trend sentence is also conditional on there being a trend. `trendClause`
  * prints "trend: insufficient record" for a series too short to test, and a
- * verdict that makes no numeric claim has nothing to qualify — so a record that
+ * verdict that makes no numeric claim has nothing to qualify: so a record that
  * short gets the max/mean bounds and no trend sentence at all.
  *
  * This module recovers nothing: the information is gone from the imagery. It
  * names which reported statistics are bounds and in which direction. It is a
- * statement about the rendered colour ramp only — no surface air quality,
+ * statement about the rendered colour ramp only: no surface air quality,
  * health, exposure, hazard, causal, or forecast claim follows from it.
  */
 
@@ -92,7 +92,7 @@ export interface ProbeAerosolCeilingCensoring {
   applicable: boolean;
   /** Sampled months decoded into the ramp's open top bin. */
   ceilingMonthCount: number;
-  /** Months carrying a usable value — the denominator for the count above. */
+  /** Months carrying a usable value: the denominator for the count above. */
   observedMonthCount: number;
   /** "lower" when the heaviest sampled month rests on the open top bin. */
   maxBound: AerosolCeilingBound;
@@ -119,7 +119,7 @@ export const PROBE_AEROSOL_CEILING_CENSORING_LIMITATIONS = [
  * Judge a probed series against the published aerosol ramp's open top bin.
  *
  * `values` are the series in the layer's own reported unit (dimensionless AOD)
- * — the same physical numbers the status line formats — with null for months
+ *: the same physical numbers the status line formats: with null for months
  * that returned nothing. Non-aerosol layers return an inapplicable summary: no
  * other layer in the app is decoded through this ramp.
  */
@@ -188,7 +188,7 @@ export function aerosolCeilingBoundPrefix(
 
 /**
  * One status-line clause naming which statistics are bounds and why, or null
- * when no sampled month reached the cap — an ordinary clean-column record then
+ * when no sampled month reached the cap: an ordinary clean-column record then
  * reads exactly as it did before.
  *
  * `trend` is the summary the status line reports a few fields earlier, taken
@@ -226,7 +226,7 @@ export function aerosolCeilingCensoringClause(
 
 /**
  * The same disclosure carried into the exported CSV, or an empty list for every
- * layer but aerosol and for a record no month of which reached the cap — those
+ * layer but aerosol and for a record no month of which reached the cap: those
  * files stay byte-identical.
  *
  * The export needs this at least as much as the status line does. On screen the
@@ -240,7 +240,7 @@ export function aerosolCeilingCensoringClause(
  * The wording departs from the marine block wherever the two ramps differ. This
  * one is open at its top only, so the rule the reader applies has a single arm,
  * there is no upper-bound mark to look for, and the mean the file's rows support
- * is itself a lower bound — which the marine block cannot say, its two opposing
+ * is itself a lower bound: which the marine block cannot say, its two opposing
  * caps leaving the mean bounded in neither direction. The trend still gets no
  * direction: where the capped months sit in the record decides which way a
  * resolved cap would tilt a slope.
@@ -268,14 +268,14 @@ export function aerosolCeilingCensoringCsvHeaders(
   return [
     `# aerosol_ramp_censoring: ${ceilingMonthCount} of ${observedMonthCount} sampled ${
       observedMonthCount === 1 ? "month" : "months"
-    } decode into the published aerosol colormap's open top bin — those values are lower bounds and not measurements`,
-    `# aerosol_ramp_censoring_rows: mark them in the value column below — a value at or above ${decodeCeiling.toFixed(
+    } decode into the published aerosol colormap's open top bin: those values are lower bounds and not measurements`,
+    `# aerosol_ramp_censoring_rows: mark them in the value column below: a value at or above ${decodeCeiling.toFixed(
       4
     )} sits in that bin where every column AOD at or above ${rampMax.toFixed(
       3
     )} at ${wavelengthNm} nm shares one colour (a lower bound on possibly heavier loading); no row carries an opposing mark because the ramp's low end is closed at 0 and column AOD cannot be negative`,
-    `# aerosol_ramp_censoring_uncertainty: the quantization figure on the uncertainty line above is two-sided and does not describe those months — above the cap their true loading is unbounded and none is estimated here`,
-    `# aerosol_ramp_censoring_derived: the anomaly column and any trend stated above are computed over this same series so they inherit the censoring; a mean taken over these rows is a lower bound for the same reason because one open cap can bias it only downward — but no direction is claimed for the trend since a resolved cap tilts a slope whichever way the record's shape decides`,
-    `# aerosol_ramp_censoring_source: ${doc} colormap — ${colormapUrl(doc)}`,
+    `# aerosol_ramp_censoring_uncertainty: the quantization figure on the uncertainty line above is two-sided and does not describe those months: above the cap their true loading is unbounded and none is estimated here`,
+    `# aerosol_ramp_censoring_derived: the anomaly column and any trend stated above are computed over this same series so they inherit the censoring; a mean taken over these rows is a lower bound for the same reason because one open cap can bias it only downward: but no direction is claimed for the trend since a resolved cap tilts a slope whichever way the record's shape decides`,
+    `# aerosol_ramp_censoring_source: ${doc} colormap: ${colormapUrl(doc)}`,
   ];
 }
