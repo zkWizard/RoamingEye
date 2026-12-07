@@ -349,6 +349,14 @@ function photonBox(extent: unknown): [number, number, number, number] | null {
   return [south, north, west, east];
 }
 
+function hostIs(url: string, host: string): boolean {
+  try {
+    return new URL(url).hostname === host;
+  } catch {
+    return false;
+  }
+}
+
 export async function geocode(
   query: string,
   signal?: AbortSignal,
@@ -379,7 +387,7 @@ export async function geocode(
     fetchJson: (url) =>
       fetchJson<unknown>(url, {
         signal,
-        retries: url.includes("photon.komoot.io") ? 0 : 1,
+        retries: hostIs(url, "photon.komoot.io") ? 0 : 1,
         timeoutMs: 12000,
       }),
     accept: acceptGeocodeBody,

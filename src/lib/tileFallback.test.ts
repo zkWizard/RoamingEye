@@ -19,6 +19,14 @@ const TERRARIUM =
 const GIBS =
   "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/layer/default/GoogleMapsCompatible_Level8/1/2/3.png";
 
+function hostIs(url: string, host: string): boolean {
+  try {
+    return new URL(url).hostname === host;
+  } catch {
+    return false;
+  }
+}
+
 beforeEach(() => {
   resetLastGoodForTests();
   resetTileFallbackForTests();
@@ -55,7 +63,7 @@ describe("fetchTileWithFallback", () => {
     const fetchImpl: typeof fetch = async (input) => {
       const url = String(input);
       calls.push(url);
-      if (url.includes("server.arcgisonline.com")) {
+      if (hostIs(url, "server.arcgisonline.com")) {
         return new Response("no", { status: 503 });
       }
       return new Response(Uint8Array.from([1, 2, 3, 4]), {

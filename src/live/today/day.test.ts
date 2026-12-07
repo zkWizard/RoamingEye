@@ -18,6 +18,14 @@ import {
 } from "./day";
 import { TODAY_PRODUCTS } from "./sources";
 
+function hostIs(url: string, host: string): boolean {
+  try {
+    return new URL(url).hostname === host;
+  } catch {
+    return false;
+  }
+}
+
 const NOON = Date.parse("2026-12-02T15:00:00Z");
 
 describe("utc day for Today's Earth", () => {
@@ -148,7 +156,7 @@ describe("GIBS tile address", () => {
     expect(missing).toHaveBeenCalledTimes(1);
 
     const thrown = vi.fn(async (url: string) => {
-      if (url.includes("gibs-a.earthdata.nasa.gov")) {
+      if (hostIs(url, "gibs-a.earthdata.nasa.gov")) {
         return new Response(new Uint8Array([1]), {
           status: 200,
           headers: { "content-type": "image/jpeg" },
