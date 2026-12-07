@@ -310,7 +310,7 @@ body {
    switches with the ink so the word stays on a contrasting chip. */
 html.is-footage[data-theme="light"] .brand {
   color: #e8eef7;
-  background: rgba(6, 10, 18, 0.78);
+  background: rgb(8, 12, 20);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.14),
     0 8px 22px rgba(0, 0, 0, 0.35);
@@ -7409,6 +7409,53 @@ a:focus-visible {
 html.is-footage,
 html.is-footage body {
   background: #05070d;
+}
+
+/* A look grades the canvas. Glass chrome blurs that colour into the panels,
+   the wordmark and the credits, so the page itself turns green or purple.
+   While a look or the cinematic finish is on, the chrome uses the same solid
+   plates as reduced transparency. The globe and the space around it keep the
+   look. The saved picture is that canvas. The video draws its name and
+   citation in the theme colour on top of it. */
+html.is-footage,
+html.is-footage[data-theme="dark"],
+html[data-finish="cinematic"],
+html[data-finish="cinematic"][data-theme="dark"] {
+  --panel-bg: rgb(8, 12, 20);
+  --panel-bg-strong: rgb(8, 12, 20);
+  --scrim: rgba(3, 5, 10, 0.92);
+}
+
+html.is-footage[data-theme="light"],
+html[data-finish="cinematic"][data-theme="light"] {
+  --panel-bg: rgb(255, 255, 255);
+  --panel-bg-strong: rgb(255, 255, 255);
+  --scrim: rgba(222, 230, 240, 0.95);
+}
+
+html.is-footage .brand,
+html[data-finish="cinematic"] .brand {
+  background: rgb(6, 10, 18);
+}
+
+html[data-finish="cinematic"]:not(.is-footage)[data-theme="light"] .brand {
+  background: rgb(255, 255, 255);
+}
+
+html.is-footage .attribution::before,
+html[data-finish="cinematic"] .attribution::before {
+  background: rgb(6, 10, 18);
+}
+
+html.is-footage,
+html.is-footage *,
+html.is-footage *::before,
+html.is-footage *::after,
+html[data-finish="cinematic"],
+html[data-finish="cinematic"] *,
+html[data-finish="cinematic"] *::before,
+html[data-finish="cinematic"] *::after {
+  backdrop-filter: none !important;
 }
 
 /* Date of the Today's Earth mosaic. Sits under the wordmark, and under the
