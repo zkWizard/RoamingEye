@@ -192,7 +192,50 @@ export function framePair(
     Math.max(Math.abs(east(a.lon)), Math.abs(east(b.lon))) * 1.6 + 0.25;
   const halfNorth =
     Math.max(Math.abs(north(a.lat)), Math.abs(north(b.lat))) * 1.6 + 0.25;
+  return frameExtents(mid, halfEast, halfNorth, view);
+}
 
+/**
+ * Camera pose that holds one bounding box in the open part of the screen.
+ *
+ * `box` is [south, north, west, east] in the same degrees the camera uses.
+ * A right-hand panel used to leave only the coast of a wide state on screen,
+ * because the flight aimed the box at the middle of the whole window.
+ */
+export function frameBox(
+  box: readonly [number, number, number, number],
+  view: PairFrameView
+): PairFrame {
+  const [south, north, west, east] = box;
+  const midLat = (south + north) / 2;
+  const span = longitudeSpanDegrees(west, east);
+  let midLon = west + span / 2;
+  if (midLon > 180) midLon -= 360;
+  const cos = Math.max(0.2, Math.cos((midLat * Math.PI) / 180));
+  // A little margin so the coastline is not flush with a panel.
+  const pad = 1.08;
+  const halfNorth = Math.max(0.35, Math.abs(north - south) / 2) * pad;
+  const halfEast = Math.max(0.35, (span / 2) * cos) * pad;
+  // A wide place stays far enough that the daily photo is the base.
+  // Closer than that, the terrain photo is still loading and the state
+  // reads as a blurry coast.
+  const wide = Math.abs(north - south) >= 4 || span >= 4;
+  return frameExtents(
+    { lat: midLat, lon: midLon },
+    halfEast,
+    halfNorth,
+    view,
+    wide ? 1.78 : 0
+  );
+}
+
+function frameExtents(
+  mid: { lat: number; lon: number },
+  halfEast: number,
+  halfNorth: number,
+  view: PairFrameView,
+  minDistance = 0
+): PairFrame {
   const free = freeRectangle(view.occlude, view.padding);
   const betaV = (view.fovDeg * Math.PI) / 180 / 2;
   const betaH = Math.atan(Math.tan(betaV) * Math.max(0.35, view.aspect));
@@ -210,7 +253,8 @@ export function framePair(
     Math.max(
       ellipsoidRadiusUnits(mid.lat) + MIN_FLY_UNITS,
       distanceFor((halfNorth * Math.PI) / 180, halfV),
-      distanceFor((halfEast * Math.PI) / 180, halfH)
+      distanceFor((halfEast * Math.PI) / 180, halfH),
+      minDistance
     )
   );
 

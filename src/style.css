@@ -1625,6 +1625,13 @@ a:focus-visible {
   color: var(--muted);
 }
 
+.legend.is-photo .legend__row,
+.legend.is-photo .legend__classes,
+.legend.is-photo .legend__caption:not(.legend__photo),
+.legend.is-photo .legend__source-note {
+  display: none;
+}
+
 .legend__source-note {
   font-size: 0.68rem;
   line-height: 1.35;

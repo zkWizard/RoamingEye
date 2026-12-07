@@ -48,12 +48,15 @@ export class Legend {
    * arrives asynchronously and independently of the selected layer, so the
    * note's owner has to be tracked rather than inferred from its visibility.
    */
+  private readonly root: HTMLElement;
+  private readonly photoNote: HTMLParagraphElement;
   private activeLayer!: LayerId;
   private terrainCoverageNotice = terrainTileAvailabilityNotice(
     terrainTileAvailability(0, 0, 0)
   );
 
   constructor(container: HTMLElement, initial: LayerId) {
+    this.root = container;
     container.classList.add("legend");
 
     const scale = document.createElement("div");
@@ -109,12 +112,19 @@ export class Legend {
     this.keys = document.createElement("div");
     this.keys.className = "legend__keys";
 
+    this.photoNote = document.createElement("p");
+    this.photoNote.className = "legend__caption legend__photo";
+    this.photoNote.hidden = true;
+    this.photoNote.textContent =
+      "Satellite photo, so the live marks stay easy to see.";
+
     container.append(
       row,
       this.classes,
       this.keys,
       this.caption,
-      this.sourceNote
+      this.sourceNote,
+      this.photoNote
     );
     this.scaleRow = scale;
     this.setLayer(initial);
@@ -151,6 +161,15 @@ export class Legend {
       return key;
     });
     this.keyRows.set(id, rows);
+  }
+
+  /**
+   * The science colour is turned down. Keep the live-mark keys and say why
+   * the colour bar is gone.
+   */
+  setPhotoBase(on: boolean): void {
+    this.root.classList.toggle("is-photo", on);
+    this.photoNote.hidden = !on;
   }
 
   /** Point the legend at a different data layer. */

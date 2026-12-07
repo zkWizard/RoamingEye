@@ -22,7 +22,7 @@ export const SATELLITE_GROUPS: readonly SatelliteGroup[] = [
     label: "Space stations",
     blurb: "ISS and stations",
     color: "#f5c518",
-    size: 0.055,
+    size: 0.08,
   },
   {
     id: "starlink",

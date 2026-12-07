@@ -423,6 +423,7 @@ function startTerrain(): void {
       if (terrainView) {
         terrainGlobe.setScience(terrainView.layer, terrainView.ym);
       }
+      terrainGlobe.setPhotoOnly(photoBase);
     })
     .catch((err: unknown) => {
       console.warn("RoamingEye: terrain globe failed to load", err);
@@ -603,6 +604,10 @@ let timeSlider: TimeSlider | undefined;
 let todayEarthOn = false;
 let todayEarthDay = "";
 let todayEarthHeard = false;
+/** A live command is showing the satellite photo instead of a science colour. */
+let photoBase = false;
+/** True when this command turned Today's Earth on, so leaving it can turn it off. */
+let photoBroughtToday = false;
 // The stories card (StoryCard.ts), built near the end of this module. Declared
 // here because a layer switch the reader makes ends story mode.
 let storyCard: StoryCard | undefined;
@@ -986,7 +991,33 @@ let layerSelector: LayerSelector | undefined;
  * Switch the layer, as the picker does. A story switches layers too; when the
  * reader does it themselves, they have left the story, so story mode ends.
  */
+function showPhotoBase(): void {
+  if (!photoBase) {
+    photoBase = true;
+    photoBroughtToday = !overlayState.has("today-earth");
+  }
+  terrainGlobe?.setPhotoOnly(true);
+  legend?.setPhotoBase(true);
+  if (photoBroughtToday) toolbar?.press("today-earth", true);
+  else layerSelector?.setStandIn("Satellite photo");
+}
+
+function clearPhotoBase(): void {
+  if (!photoBase) return;
+  photoBase = false;
+  terrainGlobe?.setPhotoOnly(false);
+  legend?.setPhotoBase(false);
+  if (photoBroughtToday && overlayState.has("today-earth")) {
+    photoBroughtToday = false;
+    toolbar?.press("today-earth", false);
+    return;
+  }
+  photoBroughtToday = false;
+  if (!todayEarthOn) layerSelector?.setStandIn(null);
+}
+
 function switchLayer(id: LayerId, { fromStory = false } = {}): void {
+  clearPhotoBase();
   dismissPlaceCompare();
   if (!fromStory) storyCard?.dismiss();
   layerSelector?.select(id);
@@ -1397,7 +1428,7 @@ function syncTodayTimeline(): void {
     updateProvenance();
     return;
   }
-  layerSelector?.setStandIn("Today's Earth");
+  layerSelector?.setStandIn(photoBase ? "Satellite photo" : "Today's Earth");
   const date = todayEarthHeard ? todayEarthDay || "No photo" : "Loading";
   timeSlider?.setHeld(true, date);
   setStatus("");
@@ -2508,6 +2539,8 @@ let openStory: (storyId: string) => void = () => {};
 let focusSearch: (() => void) | undefined;
 /** A command named a month. The flight that follows must not jump to newest. */
 let heldSearchMonth: { year: number; month: number } | null = null;
+/** The next place flight is a live command and should avoid the panels. */
+let frameNextLivePlace = false;
 
 function rememberSearch(hit: SearchHit): void {
   const action =
@@ -2558,6 +2591,8 @@ if (searchEl) {
     ({ mountSearch, runHashActions }) => {
       const handlers: SearchHandlers = {
         onPlace: (result) => {
+          const frameLive = frameNextLivePlace;
+          frameNextLivePlace = false;
           dismissPlaceCompare();
           adoptSearchResult(result, true);
           // A search flies to the place. It does not chart the record:
@@ -2582,16 +2617,30 @@ if (searchEl) {
               // One boundary: geocoder and catalog latitudes are WGS84.
               // The camera, the pin, and the hash that follows are globe angles.
               const aim = globePlaceAim(result.lat, result.boundingBox);
-              flyToView(
-                aim.lat,
-                result.lon,
-                flyToDistance(aim.box, longitudesInGeometry(result.geometry))
-              );
-              highlight.show({
-                lat: aim.lat,
-                lon: result.lon,
-                geometry: result.geometry,
-              });
+              const showPlace = (
+                lat: number,
+                lon: number,
+                distance: number
+              ): void => {
+                flyToView(lat, lon, distance);
+                highlight.show({
+                  lat: aim.lat,
+                  lon: result.lon,
+                  geometry: result.geometry,
+                });
+              };
+              if (frameLive && aim.box) {
+                void import("./lib/liveFrame").then(({ poseForLiveBox }) => {
+                  const pose = poseForLiveBox(aim.box!);
+                  showPlace(pose.lat, pose.lon, pose.distance);
+                });
+              } else {
+                showPlace(
+                  aim.lat,
+                  result.lon,
+                  flyToDistance(aim.box, longitudesInGeometry(result.geometry))
+                );
+              }
               // A search result can be a postcode, city, state, or country.
               // Nominatim returns its polygon when one is mapped, and
               // LocationHighlight traces that geometry. A local hit has no
@@ -2742,6 +2791,12 @@ if (searchEl) {
         },
         onOverlay: (id) => {
           toolbar?.press(id, true);
+        },
+        onLiveFocus: () => {
+          showPhotoBase();
+        },
+        onLiveFrame: (on) => {
+          frameNextLivePlace = on;
         },
         onTilt: () => {
           gazePitch = gazePitch >= 5 ? 0 : PITCH_3D_DEG;
@@ -5547,11 +5602,11 @@ const renderFrame = (): void => {
       geodeticLatitude(groundAim.lat),
       groundAim.lon
     ) ?? false;
-  earth.material.colorWrite = !scienceDraped;
-  earth.material.depthWrite = !scienceDraped;
-  terrainDrawn = scienceDraped;
+  earth.material.colorWrite = !scienceDraped && !photoBase;
+  earth.material.depthWrite = !scienceDraped && !photoBase;
+  terrainDrawn = scienceDraped || photoBase;
   compareShowing = compare.showing;
-  if (scienceDraped) {
+  if (scienceDraped || photoBase) {
     hdTiles.object.visible = false;
     hdHeldForDrape = true;
   } else if (hdHeldForDrape) {
@@ -5574,10 +5629,13 @@ const renderFrame = (): void => {
     atlasWasInStory = false;
     syncAtlasBorders();
   }
-  if (scienceDraped || compare.showing) {
+  // A live command keeps the daily photo up even when the camera is close
+  // enough to drape. Hiding it there left a blurry base under the marks.
+  const holdToday = (scienceDraped && !photoBase) || compare.showing;
+  if (holdToday) {
     liveToday.object.visible = false;
     todayHeld = true;
-  } else if (todayHeld) {
+  } else if (todayHeld || photoBase) {
     liveToday.object.visible = overlayState.has("today-earth");
     todayHeld = false;
   }

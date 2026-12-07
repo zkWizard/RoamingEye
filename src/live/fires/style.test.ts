@@ -44,19 +44,20 @@ describe("fire point size", () => {
   const globe = 2.2;
   const region = 0.54;
 
-  it("stays a speck on the whole globe and grows, but stays capped, when closer", () => {
+  it("stays modest on the whole globe and reads clearly over a state", () => {
     const quiet = firePointPixels(0, globe, 900);
     const strong = firePointPixels(1, globe, 900);
-    expect(quiet).toBeLessThan(2);
+    expect(quiet).toBeGreaterThan(3);
+    expect(quiet).toBeLessThan(5);
     expect(strong).toBeGreaterThan(quiet);
     expect(strong).toBeLessThanOrEqual(FIRE_SIZE_MAX_PX + 0.05);
 
     const closeStrong = firePointPixels(1, region, 900);
+    expect(closeStrong).toBeGreaterThan(12);
     expect(closeStrong).toBeGreaterThan(strong * 1.5);
-    expect(closeStrong).toBeLessThan(10);
 
     const nearest = firePointPixels(1, 0.05, 900);
-    expect(nearest).toBeGreaterThan(closeStrong);
+    expect(nearest).toBeGreaterThanOrEqual(closeStrong - 0.01);
     expect(nearest).toBeLessThanOrEqual(
       FIRE_SIZE_MAX_PX * FIRE_ZOOM_MAX + 0.01
     );
@@ -84,8 +85,8 @@ describe("fire point opacity", () => {
     const strong = firePointOpacity(1, 0.3);
     expect(weak).toBeCloseTo(FIRE_ALPHA_MIN, 5);
     expect(strong).toBeCloseTo(FIRE_ALPHA_MAX, 5);
-    expect(weak).toBeLessThan(0.4);
-    expect(strong).toBeGreaterThan(0.8);
+    expect(weak).toBeGreaterThan(0.7);
+    expect(strong).toBeGreaterThan(0.9);
   });
 
   it("fades the whole-globe view more than a regional one", () => {

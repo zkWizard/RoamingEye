@@ -48,7 +48,7 @@ export class Tracker {
   private moved = false;
 
   constructor(private readonly host: TrackerHost) {
-    this.ring = makeLoop(0xfff4c2, 0.035);
+    this.ring = makeLoop(0xfff4c2, 0.055);
     this.trail = makeLine(0xfff4c2, true);
     this.orbit = makeLine(0x9ad7ff, false);
     this.ground = makeLine(0xffb15a, false);
