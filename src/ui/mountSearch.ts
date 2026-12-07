@@ -56,6 +56,8 @@ export interface SearchHandlers {
   /** The layer on the globe, so "Houston vs Austin" keeps the map the user is on. */
   layer?: () => LayerId;
   onLook?: (lookId: LookId) => void;
+  /** Soft glow, darker corners, and a little grain. */
+  onFinish?: (on: boolean) => void;
   onOverlay?: (overlayId: string) => void;
   onTilt?: () => void;
   /** "go to X in 3D": pitch the view on, without toggling an existing tilt off. */
@@ -214,6 +216,9 @@ export async function performSearchAction(
     case "look":
       if (!isLookId(data.lookId)) return false;
       handlers.onLook?.(data.lookId);
+      return true;
+    case "finish":
+      handlers.onFinish?.(data.on);
       return true;
     case "overlay":
       handlers.onOverlay?.(data.overlayId);

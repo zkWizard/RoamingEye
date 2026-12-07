@@ -10,14 +10,7 @@ import { awaitAppInteractive } from "./boot";
 const LIGHT_INK = "rgb(232, 238, 247)";
 const LIGHT_THEME_INK = "rgb(14, 22, 38)";
 
-const DARK_LOOKS = [
-  "night",
-  "noir",
-  "thermal",
-  "crt",
-  "blueprint",
-  "cinematic",
-] as const;
+const DARK_LOOKS = ["night", "noir", "thermal", "crt", "blueprint"] as const;
 
 async function bootWordmark(
   page: Page,
@@ -49,6 +42,13 @@ test("light theme switches to light wordmark for a dark look", async ({
       )
     )
     .toBe(true);
+});
+
+test("cinematic finish keeps the light wordmark on a bright globe", async ({
+  page,
+}) => {
+  await bootWordmark(page, "light", "#cine=1");
+  await expect(page.locator(".brand")).toHaveCSS("color", LIGHT_THEME_INK);
 });
 
 for (const look of DARK_LOOKS) {

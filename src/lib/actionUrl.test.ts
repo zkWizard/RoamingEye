@@ -165,6 +165,10 @@ describe("action link grammar", () => {
       steps: [{ verb: "look", action: { type: "look", lookId: "natural" } }],
     },
     {
+      hash: "#do=look:cinematic",
+      steps: [{ verb: "look", action: { type: "finish", on: true } }],
+    },
+    {
       hash: "#do=look:purple",
       steps: [{ ok: false, message: "Couldn't use that look." }],
     },

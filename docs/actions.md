@@ -76,8 +76,12 @@ Change how the globe looks. `nvg` is night vision.
 | `look:noir`      | Noir               |
 | `look:crt`       | Retro CRT          |
 | `look:blueprint` | Blueprint          |
-| `look:cinematic` | Cinematic          |
+| `look:cinematic` | Cinematic finish   |
 | `look:natural`   | The ordinary globe |
+
+`look:cinematic` turns on a soft glow, darker corners, and a little grain.
+The style (Night vision, Thermal, and the rest) stays as it was. A shared
+link writes that finish as `cine=1`, next to `look` when a style is on.
 
 ## fly
 

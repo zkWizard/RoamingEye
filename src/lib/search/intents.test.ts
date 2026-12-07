@@ -21,6 +21,7 @@ describe("parseIntent", () => {
     { query: "night vision", kind: "look", detail: { lookId: "night" } },
     { query: "noir", kind: "look", detail: { lookId: "noir" } },
     { query: "thermal", kind: "look", detail: { lookId: "thermal" } },
+    { query: "cinematic", kind: "finish", detail: { on: true } },
     {
       query: "where is the ISS",
       kind: "satellite",
