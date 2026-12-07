@@ -240,6 +240,99 @@ describe("CameraFlyer path", () => {
     expect(flyer.isFlying).toBe(false);
   });
 
+  it("follows a spline through the knots instead of a straight join", () => {
+    const camera = new PerspectiveCamera();
+    const flyer = new CameraFlyer(camera, stubControls(), false);
+    const frames: CameraKeyframe[] = [
+      { lat: 0, lon: 0, alt: 2, pitch: 0, heading: 0 },
+      { lat: 0, lon: 20, alt: 2, pitch: 0, heading: 0 },
+      { lat: 30, lon: 20, alt: 2, pitch: 40, heading: 0 },
+    ];
+    flyer.flyPath(frames, 4, { knots: [0, 2, 4] });
+    flyer.update(0);
+    expect(vector3ToLatLng(camera.position).lat).toBeCloseTo(0, 3);
+    flyer.update(1);
+    // Halfway from the first shot to the second. A straight blend stays on
+    // lat 0. The spline is pulled off that line by the shot after.
+    const mid = vector3ToLatLng(camera.position);
+    expect(mid.lat).toBeLessThan(-0.5);
+    expect(mid.lon).toBeGreaterThan(0);
+    expect(mid.lon).toBeLessThan(20);
+    flyer.update(1);
+    const there = vector3ToLatLng(camera.position);
+    expect(there.lat).toBeCloseTo(0, 2);
+    expect(there.lon).toBeCloseTo(20, 2);
+  });
+
+  it("eases the whole path, and pause and seek hold the clock", () => {
+    const camera = new PerspectiveCamera();
+    const flyer = new CameraFlyer(camera, stubControls(), false);
+    const frames: CameraKeyframe[] = [
+      { lat: 0, lon: 0, alt: 2, pitch: 0, heading: 0 },
+      { lat: 10, lon: 0, alt: 2, pitch: 20, heading: 40 },
+    ];
+    const seen: number[] = [];
+    flyer.flyPath(frames, 4, {
+      clock: "ease-in-out",
+      knots: [0, 2],
+      onProgress: (time) => seen.push(time),
+    });
+    expect(seen[0]).toBe(0);
+    flyer.update(0.4);
+    const eased = flyer.takeGaze()?.pitch ?? 0;
+    flyer.cancel();
+
+    const linear = new CameraFlyer(
+      new PerspectiveCamera(),
+      stubControls(),
+      false
+    );
+    linear.flyPath(frames, 4, { knots: [0, 2] });
+    linear.update(0.4);
+    expect(eased).toBeLessThan(linear.takeGaze()?.pitch ?? 0);
+
+    const held = new CameraFlyer(camera, stubControls(), false);
+    held.flyPath(frames, 4, { knots: [0, 2] });
+    held.update(1);
+    const parked = camera.position.clone();
+    held.holdPath(true);
+    held.update(1);
+    expect(camera.position.distanceTo(parked)).toBeLessThan(1e-8);
+    held.seekPath(2);
+    expect(vector3ToLatLng(camera.position).lat).toBeCloseTo(10, 2);
+    expect(held.takeGaze()?.pitch).toBeCloseTo(20, 2);
+    expect(held.isOnPath).toBe(true);
+    held.seekPath(4);
+    expect(held.isFlying).toBe(false);
+  });
+
+  it("reports a grab once, and a landing is not a grab", () => {
+    const flyer = new CameraFlyer(
+      new PerspectiveCamera(),
+      stubControls(),
+      false
+    );
+    flyer.flyPath(circle(90), 4);
+    flyer.update(0.2);
+    flyer.cancel();
+    expect(flyer.takeInterrupted()).toBe(true);
+    expect(flyer.takeInterrupted()).toBe(false);
+
+    let landed = 0;
+    flyer.flyPath(
+      [
+        { lat: 0, lon: 0, alt: 2, pitch: 0, heading: 0 },
+        { lat: 5, lon: 5, alt: 2, pitch: 10, heading: 10 },
+      ],
+      1,
+      { onDone: () => landed++ }
+    );
+    flyer.update(1.1);
+    flyer.takeDone()?.();
+    expect(landed).toBe(1);
+    expect(flyer.takeInterrupted()).toBe(false);
+  });
+
   it("reduced motion lands on the last sample without playing", () => {
     const camera = new PerspectiveCamera();
     const flyer = new CameraFlyer(camera, stubControls(), true);

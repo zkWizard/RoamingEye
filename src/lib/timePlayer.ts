@@ -42,6 +42,8 @@ export const DEFAULT_FRAME_MS = 220;
 export class TimePlayer {
   private readonly frameMs: number;
   private readonly pollMs: number;
+  /** The frame time for the playback in progress. A tour can hold longer. */
+  private stepMs: number;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private isPlaying = false;
   /** The current entry was not on screen at the last look. */
@@ -54,6 +56,7 @@ export class TimePlayer {
     options: TimePlayerOptions = {}
   ) {
     this.frameMs = options.frameMs ?? DEFAULT_FRAME_MS;
+    this.stepMs = this.frameMs;
     this.pollMs = options.pollMs ?? 60;
   }
 
@@ -64,14 +67,26 @@ export class TimePlayer {
   /**
    * Play forward, to the record's end or to `until` (a story's last entry).
    * From the end there is nothing ahead, so play means "from the top".
+   *
+   * `frameMs` holds each entry for that long instead of the usual beat.
+   * A tour passes a long hold and moves the month itself when a shot arrives.
+   * In that mode, starting on the last entry stays there instead of restarting.
    */
-  play(until?: number): void {
+  play(until?: number, frameMs?: number): void {
     if (this.isPlaying || this.host.length() < 2) return;
     const last = this.host.length() - 1;
     this.stopAt = Math.min(last, Math.max(0, until ?? last));
-    if (this.host.index() >= this.stopAt) this.host.go(0);
+    const custom = frameMs !== undefined && frameMs > 0;
+    this.stepMs = custom ? frameMs : this.frameMs;
+    if (this.host.index() >= this.stopAt) {
+      if (custom) {
+        this.setPlaying(true);
+        return;
+      }
+      this.host.go(0);
+    }
     this.setPlaying(true);
-    this.schedule(this.frameMs);
+    this.schedule(this.stepMs);
   }
 
   pause(): void {
@@ -108,7 +123,7 @@ export class TimePlayer {
     }
     if (this.waiting) {
       this.waiting = false;
-      this.schedule(this.frameMs);
+      this.schedule(this.stepMs);
       return;
     }
     const next = this.host.index() + 1;
@@ -117,7 +132,7 @@ export class TimePlayer {
       return;
     }
     this.host.go(next);
-    this.schedule(this.frameMs);
+    this.schedule(this.stepMs);
   }
 
   private setPlaying(playing: boolean): void {

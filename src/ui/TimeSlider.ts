@@ -165,11 +165,29 @@ export class TimeSlider {
    * Seek to `from` and play to `to`, inclusive: a story's stretch of the
    * record. The seek is a real change, so the globe shows `from` first.
    */
-  playRange(from: number, to: number): void {
+  playRange(from: number, to: number, frameMs?: number): void {
     const last = this.months.length - 1;
     this.player.pause();
     this.update(Math.min(last, Math.max(0, from)), true);
-    this.player.play(to);
+    this.player.play(Math.min(last, Math.max(0, to)), frameMs);
+  }
+
+  /**
+   * Show `index` without stopping playback. A tour calls this when the camera
+   * arrives on a shot, so the month matches the place on screen.
+   */
+  showMonth(index: number): void {
+    const last = this.months.length - 1;
+    this.update(Math.min(last, Math.max(0, index)), true);
+  }
+
+  /**
+   * Continue a held playback. Does nothing if one is already running, and
+   * does not jump back to an earlier month.
+   */
+  resumeHold(until: number, frameMs: number): void {
+    if (this.playing) return;
+    this.player.play(until, frameMs);
   }
 
   /**

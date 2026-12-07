@@ -5,10 +5,14 @@ import type { LayerId, YearMonth } from "./timeline";
  * A cinematic tour: the same curated stories (lib/stories.ts), told as a
  * short drone flight instead of one jump and a time-lapse.
  *
- * Each keyframe is a shot. The camera eases from the previous shot into
- * this one over `caption.duration` seconds, and the story card shows
- * `caption.text` while that shot plays. `layers`, `look`, and `time` are
- * the imagery for the shot. Nothing here is a new data feed.
+ * Each keyframe is a shot. The tour is one spline through every shot, not a
+ * straight jump between them. `caption.duration` is how long that shot stays
+ * on screen: the camera spends it easing toward the next shot, and the last
+ * shot holds. The card shows `caption.text` from the moment the camera
+ * arrives. `layers`, `look`, and `time` are the imagery for the shot.
+ * `caption.easing` names the old per-shot flight. The tour uses one ease for
+ * the whole path so it does not stop on each shot. Nothing here is a new
+ * data feed.
  */
 
 export const SCENE_EASINGS = [

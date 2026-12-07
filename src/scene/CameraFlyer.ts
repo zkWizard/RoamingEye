@@ -43,8 +43,23 @@ export interface FlyPathOptions {
   /**
    * Seconds of acceleration from a standstill at the start of the first pass.
    * Later loops, and any time after this, run at a steady pace.
+   * Ignored when `clock` is `ease-in-out`.
    */
   easeIn?: number;
+  /**
+   * How wall-clock time maps onto the path. `linear` is the orbit. A tour
+   * uses `ease-in-out` so the whole flight leaves and arrives gently without
+   * stopping on the shots in between.
+   */
+  clock?: "linear" | "ease-in-out";
+  /**
+   * Path time, in seconds, at each sample. The first knot is 0. After the
+   * last knot the camera holds that sample until `duration`. A loop ignores
+   * knots and keeps the even spacing an orbit wants.
+   */
+  knots?: readonly number[];
+  /** Path time after each step, including the opening sample. */
+  onProgress?: (seconds: number) => void;
   /** Fires once when a one-pass path lands. A loop never fires it. */
   onDone?: () => void;
 }
@@ -70,6 +85,13 @@ export class CameraFlyer {
   private pathDuration = 1;
   private pathEaseIn = 0;
   private pathElapsed = 0;
+  private pathHold = false;
+  private pathClock: "linear" | "ease-in-out" = "linear";
+  private pathKnots: number[] | null = null;
+  private pathProgress: ((seconds: number) => void) | null = null;
+  private pathReported = Number.NaN;
+  /** Set by {@link cancel}, cleared when a new move starts or the flag is read. */
+  private interrupted = false;
   /** Completion callback while a move is still running. */
   private pendingDone: (() => void) | null = null;
   /** Completion callback waiting for the render loop to apply the landing. */
@@ -188,10 +210,25 @@ export class CameraFlyer {
       unwrapChannel(clean.map((frame) => frame.heading)),
     ];
     this.pathLoop = options?.loop === true && clean.length >= 3;
-    this.pathDuration =
-      Number.isFinite(duration) && duration > 0 ? duration : 0;
-    this.pathEaseIn = Math.max(0, options?.easeIn ?? 0);
+    this.pathClock =
+      options?.clock === "ease-in-out" ? "ease-in-out" : "linear";
+    this.pathEaseIn =
+      this.pathClock === "ease-in-out" ? 0 : Math.max(0, options?.easeIn ?? 0);
+    const knots = options?.knots;
+    this.pathKnots =
+      knots && knots.length === clean.length && knots.every(Number.isFinite)
+        ? knots.map((knot) => knot)
+        : null;
+    const asked = Number.isFinite(duration) && duration > 0 ? duration : 0;
+    const knotEnd =
+      this.pathKnots && this.pathKnots.length > 0
+        ? this.pathKnots[this.pathKnots.length - 1]
+        : 0;
+    this.pathDuration = Math.max(asked, knotEnd);
     this.pathElapsed = 0;
+    this.pathHold = false;
+    this.pathProgress = options?.onProgress ?? null;
+    this.pathReported = Number.NaN;
     this.pendingDone = options?.onDone ?? null;
     const placeLast =
       clean.length === 1 || this.instant || this.pathDuration === 0;
@@ -205,6 +242,37 @@ export class CameraFlyer {
     this.active = true;
     this.controls.enabled = false;
     this.placeOnPath(0);
+    this.report(0);
+  }
+
+  /**
+   * Freeze a path where it is. The camera stays on the path, so a later
+   * resume carries on. A straight fly-to ignores this.
+   */
+  holdPath(held: boolean): void {
+    if (this.mode !== "path") return;
+    this.pathHold = held;
+  }
+
+  /**
+   * Jump to `seconds` of path time. The progress callback runs for the new
+   * time. Landing on the end finishes the path.
+   */
+  seekPath(seconds: number): void {
+    if (!this.active || this.mode !== "path" || !(this.pathDuration > 0)) {
+      return;
+    }
+    const span = this.pathDuration;
+    const target = Math.min(span, Math.max(0, seconds));
+    this.pathElapsed = this.elapsedFor(target);
+    if (target >= span) {
+      this.writeChannel(this.channels[0].length - 1);
+      this.report(span);
+      this.finishAnimated();
+      return;
+    }
+    this.placeOnPath(target);
+    this.report(target);
   }
 
   /**
@@ -220,8 +288,20 @@ export class CameraFlyer {
     this.mode = "idle";
     this.pendingDone = null;
     this.readyDone = null;
+    this.pathProgress = null;
+    this.interrupted = true;
     this.controls.enabled = true;
     this.controls.update();
+  }
+
+  /**
+   * True once, after {@link cancel} stopped a move the user took back.
+   * A move that landed on its own does not set this.
+   */
+  takeInterrupted(): boolean {
+    const flag = this.interrupted;
+    this.interrupted = false;
+    return flag;
   }
 
   /**
@@ -278,21 +358,69 @@ export class CameraFlyer {
     this.mode = "idle";
     this.pendingDone = null;
     this.readyDone = null;
+    this.pathHold = false;
+    this.pathProgress = null;
+    this.interrupted = false;
   }
 
   private advancePath(delta: number): void {
-    this.pathElapsed += delta;
-    const time = easedPathTime(this.pathElapsed, this.pathEaseIn);
+    if (!this.pathHold) this.pathElapsed += delta;
+    const time = this.pathClockTime();
     if (!this.pathLoop && time >= this.pathDuration) {
       this.writeChannel(this.channels[0].length - 1);
+      this.report(this.pathDuration);
       this.finishAnimated();
       return;
     }
     this.placeOnPath(time);
+    this.report(time);
+  }
+
+  private pathClockTime(): number {
+    const span = this.pathDuration;
+    if (this.pathClock === "ease-in-out") {
+      if (!(span > 0)) return 0;
+      const u = Math.min(1, Math.max(0, this.pathElapsed / span));
+      return cruiseEase(u) * span;
+    }
+    return easedPathTime(this.pathElapsed, this.pathEaseIn);
+  }
+
+  /** Wall-clock seconds that put the eased clock on `pathTime`. */
+  private elapsedFor(pathTime: number): number {
+    const span = this.pathDuration;
+    if (!(span > 0)) return 0;
+    if (this.pathClock !== "ease-in-out") return pathTime;
+    const y = Math.min(1, Math.max(0, pathTime / span));
+    return invertCruise(y) * span;
+  }
+
+  private report(time: number): void {
+    if (time === this.pathReported) return;
+    this.pathReported = time;
+    this.pathProgress?.(time);
   }
 
   private placeOnPath(time: number): void {
     const count = this.channels[0].length;
+    const knots = this.pathKnots;
+    if (knots && !this.pathLoop && knots.length === count && count > 1) {
+      const lastKnot = knots[count - 1];
+      if (time >= lastKnot) {
+        this.writeChannel(count - 1);
+        return;
+      }
+      let index = 0;
+      const segments = count - 1;
+      while (index < segments - 1 && time >= knots[index + 1]) index += 1;
+      const span = knots[index + 1] - knots[index];
+      const t = span > 1e-8 ? (time - knots[index]) / span : 0;
+      const values = this.channels.map((channel) =>
+        sampleChannel(channel, index, Math.min(1, Math.max(0, t)), false)
+      );
+      this.writeValues(values[0], values[1], values[2], values[3], values[4]);
+      return;
+    }
     const segments = this.pathLoop ? count : count - 1;
     let local = time;
     if (this.pathLoop) {
@@ -456,6 +584,42 @@ function easedPathTime(elapsed: number, easeIn: number): number {
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+/**
+ * Ease only the ends of a tour. The middle keeps nearly the pace each shot
+ * asked for, so a caption stays up long enough to read, and the camera still
+ * leaves and arrives gently.
+ */
+const CRUISE_SHOULDER = 0.15;
+
+function smoothstepIntegral(u: number): number {
+  return u * u * u - 0.5 * u * u * u * u;
+}
+
+function cruiseEase(t: number): number {
+  const s = CRUISE_SHOULDER;
+  const norm = 1 - s;
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t < s) return (s * smoothstepIntegral(t / s)) / norm;
+  if (t <= 1 - s) return (s * 0.5 + (t - s)) / norm;
+  const u = (t - (1 - s)) / s;
+  const down = 0.5 - smoothstepIntegral(1 - u);
+  return (s * 0.5 + (1 - 2 * s) + s * down) / norm;
+}
+
+function invertCruise(y: number): number {
+  if (y <= 0) return 0;
+  if (y >= 1) return 1;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (cruiseEase(mid) < y) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
 }
 
 /** Map flight progress in 0..1 to how far the camera has moved. */
