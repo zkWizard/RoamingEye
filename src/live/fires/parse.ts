@@ -53,6 +53,31 @@ function confidenceRank(confidence: string | null): number {
   return CONFIDENCE_RANK[confidence.trim().toLowerCase()] ?? 3;
 }
 
+export interface FireDayAttempt {
+  date: string;
+  /** At least one tile for this day came back. A CORS failure is not loaded. */
+  anyLoaded: boolean;
+  count: number;
+}
+
+/**
+ * Newest day that actually has hot spots.
+ * A day that failed to load is skipped, so a missing today still reaches
+ * yesterday. A published day with no hot spots is used only when no day
+ * in the list has any.
+ */
+export function pickFireDay<T extends FireDayAttempt>(
+  days: readonly T[]
+): T | null {
+  let empty: T | null = null;
+  for (const day of days) {
+    if (!day.anyLoaded) continue;
+    if (day.count > 0) return day;
+    empty ??= day;
+  }
+  return empty;
+}
+
 /**
  * Join tiles that loaded. `null` is a tile that failed (a Suomi NPP 404
  * comes back without a CORS header, so the browser reports a network

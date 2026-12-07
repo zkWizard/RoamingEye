@@ -4,9 +4,11 @@ import {
   dedupeDetections,
   limitDetections,
   parseWfigsPerimeters,
+  pickFireDay,
   rowsFromTileBatches,
 } from "./parse";
 import {
+  FIRE_DAY_OFFSETS,
   VIIRS_THERMAL_LAYERS,
   VIIRS_Z0_COLUMNS,
   utcDateOffset,
@@ -67,7 +69,13 @@ async function loadDetections(
   now: number
 ): Promise<{ date: string; detections: FireDetection[] }> {
   let lastError: unknown = null;
-  for (const offset of [0, -1]) {
+  const attempts: {
+    date: string;
+    anyLoaded: boolean;
+    count: number;
+    detections: FireDetection[];
+  }[] = [];
+  for (const offset of FIRE_DAY_OFFSETS) {
     const date = utcDateOffset(offset, now);
     const batches = await Promise.all(
       VIIRS_THERMAL_LAYERS.flatMap((layer) =>
@@ -75,6 +83,9 @@ async function loadDetections(
           try {
             return await fetchDetections(viirsTileUrl(layer, date, column));
           } catch (err) {
+            // A missing day is a 404 without CORS headers. The browser
+            // reports that as a network error. Keep going so yesterday
+            // is not thrown away with today.
             lastError = err;
             return null;
           }
@@ -82,15 +93,18 @@ async function loadDetections(
       )
     );
     const { rows, anyLoaded } = rowsFromTileBatches(batches);
-    if (!anyLoaded) {
-      throw lastError instanceof Error
-        ? lastError
-        : new Error("Active fires did not load");
-    }
-    const detections = limitDetections(dedupeDetections(rows));
-    if (detections.length > 0) return { date, detections };
+    const detections = anyLoaded ? limitDetections(dedupeDetections(rows)) : [];
+    attempts.push({
+      date,
+      anyLoaded,
+      count: detections.length,
+      detections,
+    });
   }
-  return { date: utcDateOffset(0, now), detections: [] };
+  const picked = pickFireDay(attempts);
+  if (picked) return { date: picked.date, detections: picked.detections };
+  if (lastError instanceof Error) throw lastError;
+  throw new Error("Active fires did not load");
 }
 
 async function fetchDetections(url: string): Promise<FireDetection[]> {

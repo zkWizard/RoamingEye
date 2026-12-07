@@ -85,6 +85,14 @@ export function wfigsPerimetersUrl(offset = 0): string {
   return `${WFIGS_PERIMETERS_URL}?${params}`;
 }
 
+/**
+ * Days to ask for, newest first. Today is often not published yet, and
+ * that 404 omits CORS headers, so the browser reports a network error.
+ * The loader skips a missed day and tries the next one. Four days matches
+ * the fire rows on the data status page.
+ */
+export const FIRE_DAY_OFFSETS = [0, -1, -2, -3] as const;
+
 /** UTC calendar day, YYYY-MM-DD, shifted by whole days from `now`. */
 export function utcDateOffset(days: number, now = Date.now()): string {
   const date = new Date(now + days * 86_400_000);

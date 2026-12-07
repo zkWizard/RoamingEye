@@ -21,11 +21,13 @@ import {
   dedupeDetections,
   limitDetections,
   parseWfigsPerimeters,
+  pickFireDay,
   pointInRing,
   rowsFromTileBatches,
 } from "./parse";
 import { ringsToSegments } from "./render";
 import {
+  FIRE_DAY_OFFSETS,
   VIIRS_THERMAL_LAYERS,
   utcDateOffset,
   viirsTileUrl,
@@ -221,6 +223,45 @@ describe("fire wording", () => {
   });
 });
 
+describe("pickFireDay", () => {
+  it("skips a missing today and keeps yesterday's hot spots", () => {
+    const yesterday = {
+      date: "2026-12-06",
+      anyLoaded: true,
+      count: 12,
+    };
+    expect(
+      pickFireDay([
+        { date: "2026-12-07", anyLoaded: false, count: 0 },
+        yesterday,
+      ])
+    ).toBe(yesterday);
+  });
+
+  it("prefers an older day with hot spots over a newer empty day", () => {
+    const older = { date: "2026-12-05", anyLoaded: true, count: 4 };
+    expect(
+      pickFireDay([{ date: "2026-12-06", anyLoaded: true, count: 0 }, older])
+    ).toBe(older);
+  });
+
+  it("uses a published empty day when nothing else loaded", () => {
+    const empty = { date: "2026-12-07", anyLoaded: true, count: 0 };
+    expect(
+      pickFireDay([empty, { date: "2026-12-06", anyLoaded: false, count: 0 }])
+    ).toBe(empty);
+  });
+
+  it("returns null when every day failed to load", () => {
+    expect(
+      pickFireDay([
+        { date: "2026-12-07", anyLoaded: false, count: 0 },
+        { date: "2026-12-06", anyLoaded: false, count: 0 },
+      ])
+    ).toBeNull();
+  });
+});
+
 describe("fire source addresses", () => {
   it("uses the VIIRS All layer ids from GIBS capabilities", () => {
     expect(VIIRS_THERMAL_LAYERS).toEqual([
@@ -240,6 +281,12 @@ describe("fire source addresses", () => {
     expect(url).toContain("WFIGS_Interagency_Perimeters_Current");
     expect(url).toContain("Wildfire+Daily+Fire+Perimeter");
     expect(url).toContain("f=geojson");
+  });
+
+  it("tries today first and still has older days behind it", () => {
+    expect(FIRE_DAY_OFFSETS[0]).toBe(0);
+    expect(FIRE_DAY_OFFSETS).toContain(-1);
+    expect(FIRE_DAY_OFFSETS.length).toBeGreaterThan(1);
   });
 
   it("names UTC days without shifting them into local time", () => {
