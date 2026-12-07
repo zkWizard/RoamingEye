@@ -20,7 +20,10 @@ import {
   type MapOverlay,
   type OverlaySelection,
 } from "../../overlays/types";
-import { DataDelayNotice } from "../../ui/DataDelayNotice";
+import {
+  DataDelayNotice,
+  ensureDataDelayStack,
+} from "../../ui/DataDelayNotice";
 import { ICONS } from "../../ui/icons";
 import { EntityCard } from "../../ui/EntityCard";
 import { pickNearest } from "../satellites/pick";
@@ -457,12 +460,13 @@ export class CyclonesOverlay implements MapOverlay {
 
   private ensureEmptyNote(): void {
     if (this.emptyNote) return;
-    const host = document.querySelector("#app") ?? document.body;
     const note = document.createElement("div");
     note.className = "cyclones-empty";
     note.setAttribute("role", "status");
     note.textContent = "No active tropical storms right now";
-    host.append(note);
+    // Same stack as the delay pill, so the two sit one above the other
+    // and the dock measurement can keep both off the timeline.
+    ensureDataDelayStack().append(note);
     this.emptyNote = note;
     note.hidden = true;
   }

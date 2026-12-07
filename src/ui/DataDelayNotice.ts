@@ -40,7 +40,7 @@ export class DataDelayNotice {
     this.root.setAttribute("aria-live", "polite");
     this.pill = document.createElement("p");
     this.pill.className = "data-delay__pill";
-    if (variant === "banner") dataDelayStack().append(this.root);
+    if (variant === "banner") ensureDataDelayStack().append(this.root);
   }
 
   render(
@@ -90,7 +90,8 @@ export class DataDelayNotice {
   }
 }
 
-function dataDelayStack(): HTMLElement {
+/** Shared stack for banner pills and the cyclones empty note. */
+export function ensureDataDelayStack(): HTMLElement {
   const existing = document.getElementById("data-delay-stack");
   if (existing) return existing;
   const stack = document.createElement("div");

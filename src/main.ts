@@ -4458,8 +4458,51 @@ const mobileCompactMq = window.matchMedia?.(MOBILE_COMPACT);
 type MountAnchor = { parent: Node; next: ChildNode | null };
 const mobileActionAnchors = new Map<HTMLElement, MountAnchor>();
 
+const STATUS_NOTICE_GAP_PX = 12;
+
+/** Keep delay pills and the storm note above the dock and clear of Orbit. */
+const syncStatusNotices = (): void => {
+  const dock = document.querySelector<HTMLElement>(".overlay--bottom");
+  if (!dock) return;
+  let limit = dock.getBoundingClientRect().top;
+  const hint = document.getElementById("time-hint");
+  if (hint && !hint.hidden) {
+    limit = Math.min(limit, hint.getBoundingClientRect().top);
+  }
+  const bottom = Math.max(
+    STATUS_NOTICE_GAP_PX,
+    Math.round(window.innerHeight - limit + STATUS_NOTICE_GAP_PX)
+  );
+  document.documentElement.style.setProperty(
+    "--status-notice-bottom",
+    `${bottom}px`
+  );
+  let side = 16;
+  const tilt = document.querySelector<HTMLElement>(".tilt-dock");
+  if (
+    (mobileCompactMq?.matches ?? false) &&
+    tilt &&
+    getComputedStyle(tilt).display !== "none"
+  ) {
+    const rect = tilt.getBoundingClientRect();
+    if (rect.width > 0) {
+      side = Math.max(
+        side,
+        Math.round(window.innerWidth - rect.left + STATUS_NOTICE_GAP_PX)
+      );
+    }
+  }
+  document.documentElement.style.setProperty(
+    "--status-notice-side",
+    `${side}px`
+  );
+};
+
 const syncMobileDockHeight = (): void => {
-  if (!appShellEl || !controlsEl || !mobileCompactMq?.matches) return;
+  if (!appShellEl || !controlsEl || !mobileCompactMq?.matches) {
+    syncStatusNotices();
+    return;
+  }
   const h = controlsEl.getBoundingClientRect().height;
   appShellEl.style.setProperty("--mobile-dock-height", `${Math.round(h)}px`);
   // The inspect card is mounted on document.body, so a variable on #app
@@ -4471,6 +4514,7 @@ const syncMobileDockHeight = (): void => {
     "--phone-readout-gap",
     `${Math.round(gap)}px`
   );
+  syncStatusNotices();
 };
 
 const syncMobileCompact = (): void => {
@@ -4495,6 +4539,20 @@ if (controlsEl) {
     box: "border-box",
   });
 }
+window.addEventListener("resize", syncStatusNotices);
+if (appShellEl) {
+  new MutationObserver(syncStatusNotices).observe(appShellEl, {
+    childList: true,
+  });
+}
+const timeHintEl = document.getElementById("time-hint");
+if (timeHintEl) {
+  new MutationObserver(syncStatusNotices).observe(timeHintEl, {
+    attributes: true,
+    attributeFilter: ["hidden"],
+  });
+}
+syncStatusNotices();
 
 // A city, quake, volcano, or fire card opens on top of the phone sheet.
 // Fold the sheet and the legend so the card is the thing on screen. The
