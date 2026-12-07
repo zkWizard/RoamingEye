@@ -19,6 +19,7 @@ import {
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
   storyStripBandBottom,
+  scienceOverlayResolution,
   terrainErrorTarget,
   terrainHeightScale,
   wheelAltitudeFactor,
@@ -177,6 +178,29 @@ describe("terrain error target", () => {
     expect(terrainErrorTarget(40, 55)).toBeLessThanOrEqual(1.15);
     expect(terrainErrorTarget(40, 0)).toBeGreaterThan(1.15);
     expect(terrainErrorTarget(4, 55)).toBe(1);
+  });
+});
+
+describe("science overlay resolution", () => {
+  it("gives a regional 1 km layer a sharp composite", () => {
+    // The photograph budget here is several screen pixels, which is the blur
+    // when the colour is stuck at 256 texels.
+    const screen = 1_400;
+    expect(terrainErrorTarget(screen)).toBeGreaterThan(4);
+    expect(scienceOverlayResolution(screen, 978)).toBe(1024);
+  });
+
+  it("stays at the slippy tile size once the mesh is finer than the data", () => {
+    expect(scienceOverlayResolution(20, 978)).toBe(256);
+  });
+
+  it("caps a wide view so every tile does not grow a huge canvas", () => {
+    expect(scienceOverlayResolution(8_000, 978)).toBe(1024);
+  });
+
+  it("returns the floor when the inputs are not usable", () => {
+    expect(scienceOverlayResolution(0, 978)).toBe(256);
+    expect(scienceOverlayResolution(1_400, 0)).toBe(256);
   });
 });
 

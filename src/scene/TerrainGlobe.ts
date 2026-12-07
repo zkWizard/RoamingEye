@@ -18,6 +18,7 @@ import {
   minimumCameraDistance,
   obliqueMetresPerPixel,
   TERRAIN_SURFACE_SCALE,
+  scienceOverlayResolution,
   terrainErrorTarget,
   terrainHeightScale,
   WGS84_EQUATORIAL_RADIUS_M,
@@ -141,6 +142,10 @@ export class TerrainGlobe {
   private sampling = false;
   /** The science overlay was removed because the view no longer needs it. */
   private scienceHeldBack = false;
+  /** Resolution the live overlay was built at. 0 until one exists. */
+  private scienceResolution = 0;
+  /** Resolution the current view needs. Raised as the camera backs out. */
+  private overlayResolution = 256;
   /**
    * Day and night shading, installed when the sun chunk loads. Re-applied to
    * every tile: 3d-tiles-renderer builds a fresh material per model.
@@ -367,6 +372,18 @@ export class TerrainGlobe {
         ? altitudeM
         : Math.max(1, metresAboveEllipsoid(previewDistance, lat));
     const fade = fadeFor(Math.min(altitudeM, previewMetres));
+    // The mesh texel is the photograph's. The science colour is a second
+    // texture on that same tile, so a close view needs more texels or the
+    // month is a blurry stretch of a coarse sample.
+    const nativeMetres = this.desired?.nativeMetres;
+    if (nativeMetres != null) {
+      this.overlayResolution = scienceOverlayResolution(
+        obliqueMpp,
+        nativeMetres,
+        pitchDeg
+      );
+    }
+
     // A faded month is deleted, not merely hidden: opacity 0 still downloads.
     if (fade <= SCIENCE_FADE_OUT) this.holdBackScience();
     else if (inBand && !this.sampling && fade >= SCIENCE_FADE_IN) {
@@ -470,6 +487,7 @@ export class TerrainGlobe {
   private retireScience(): void {
     this.scienceReady = false;
     this.scienceDraped = false;
+    this.scienceResolution = 0;
     if (this.science) this.science.opacity = 0;
   }
 
@@ -480,6 +498,7 @@ export class TerrainGlobe {
   private holdBackScience(): void {
     if (this.scienceHeldBack && !this.science) return;
     this.scienceHeldBack = true;
+    this.scienceResolution = 0;
     if (!this.science && !this.swapQueued) return;
     this.generation++;
     const overlay = this.science;
@@ -554,12 +573,23 @@ export class TerrainGlobe {
     this.scienceHeldBack = false;
     const desired = this.desired;
     if (!desired) return;
-    if (this.scienceReady && this.scienceKey === desired.key) return;
+    // A coarser composite is replaced when the camera backs out and the same
+    // mesh tile would stretch the month. Zooming in keeps the sharper one:
+    // rebuilding on the way down would flicker, and the fade deletes it once
+    // the screen outresolves the data.
+    if (
+      this.scienceReady &&
+      this.scienceKey === desired.key &&
+      this.scienceResolution >= this.overlayResolution
+    ) {
+      return;
+    }
     if (this.swapQueued || performance.now() < this.retryAt) return;
     this.swapQueued = true;
     const generation = ++this.generation;
+    const resolution = this.overlayResolution;
     this.swapChain = this.swapChain
-      .then(() => this.runSwap(desired, generation))
+      .then(() => this.runSwap(desired, generation, resolution))
       .catch((err: unknown) => {
         console.warn("RoamingEye: science drape failed to swap", err);
         this.retryAt = performance.now() + SWAP_RETRY_MS;
@@ -571,7 +601,8 @@ export class TerrainGlobe {
 
   private async runSwap(
     job: ScienceRequest,
-    generation: number
+    generation: number,
+    resolution: number
   ): Promise<void> {
     if (generation !== this.generation || this.desired?.key !== job.key) return;
     const previous = this.science;
@@ -582,6 +613,7 @@ export class TerrainGlobe {
         opacity: 0,
       })
     ) as InitializableOverlay;
+    this.pinOverlayResolution(next, resolution);
     this.imageOverlays.addOverlay(next);
     try {
       await next.whenReady();
@@ -595,8 +627,30 @@ export class TerrainGlobe {
     }
     this.science = next;
     this.scienceKey = job.key;
+    this.scienceResolution = resolution;
     this.scienceReady = true;
     if (previous && previous !== next) this.deleteQuietly(previous);
+  }
+
+  /**
+   * Keep the science composite at `resolution` even when the imagery plugin
+   * resets every overlay to its own 256. The plugin applies that reset after
+   * init and before the first tile locks a texture, so the wrapper has to be
+   * in place before the overlay is added.
+   */
+  private pinOverlayResolution(
+    overlay: XYZTilesOverlay,
+    resolution: number
+  ): void {
+    // The published types omit this setter. The runtime overlay uses it to
+    // size the canvas that the month is drawn into.
+    const target = overlay as XYZTilesOverlay & {
+      setResolution: (resolution: number) => void;
+    };
+    const apply = target.setResolution.bind(target);
+    target.setResolution = (value: number) => {
+      apply(Math.max(value, resolution));
+    };
   }
 
   /**
