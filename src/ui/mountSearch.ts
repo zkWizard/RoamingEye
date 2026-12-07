@@ -66,6 +66,11 @@ export interface SearchHandlers {
   onOrbit?: () => void;
   /** The next fly-to should circle that place once the camera arrives. */
   onArmOrbit?: () => void;
+  /**
+   * Keep this month when the next flight lands. A place flight otherwise
+   * jumps to the newest month. Null forgets a month that never flew.
+   */
+  onHoldMonth?: (month: { year: number; month: number } | null) => void;
 }
 
 /** Mount the search field and return a way to focus it from a shortcut. */
@@ -172,10 +177,19 @@ export async function performSearchAction(
         geometry: data.geometry,
       });
       return true;
-    case "layer":
+    case "layer": {
       if (!isLayerId(data.layerId)) return false;
       handlers.onLayer(data.layerId);
-      return true;
+      const year = data.year;
+      const month = data.month;
+      const dated = typeof year === "number" && typeof month === "number";
+      if (dated) handlers.onMonth(year, month);
+      if (!data.flyQuery) return true;
+      if (dated) handlers.onHoldMonth?.({ year, month });
+      const flew = await runFlyQuery(data.flyQuery, false, handlers);
+      if (!flew) handlers.onHoldMonth?.(null);
+      return flew;
+    }
     case "month":
       handlers.onMonth(data.year, data.month);
       return true;

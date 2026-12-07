@@ -5,7 +5,12 @@ import {
   groupHits,
   omitCityStateTwins,
 } from "../lib/search/query";
-import { commandChipLabel, isCommandHit } from "../lib/search/intents";
+import {
+  askHint,
+  commandChipLabel,
+  isCommandHit,
+  suggestCommandChips,
+} from "../lib/search/intents";
 import type { SearchHit, SearchProvider } from "../lib/search/provider";
 import type { ResultRow } from "../lib/search/query";
 import { sparklinePoints } from "../lib/search/sparkline";
@@ -38,6 +43,7 @@ const SLOW_MS = 70;
 export class SearchBox {
   private readonly root: HTMLElement;
   private readonly input: HTMLInputElement;
+  private readonly hint: HTMLParagraphElement;
   private readonly chips: HTMLDivElement;
   private readonly results: HTMLUListElement;
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -74,18 +80,22 @@ export class SearchBox {
     container.innerHTML = `
       <label class="search__field">
         <span class="search__icon">${ICONS.search}</span>
-        <input class="search__input" type="search" placeholder="Search places, layers, dates…"
+        <input class="search__input" type="search" placeholder="Ask the planet…"
           autocomplete="off" autocapitalize="off" spellcheck="false"
-          aria-label="Search places, layers, and dates" role="combobox"
+          aria-label="Ask the planet, or search a place" role="combobox"
           aria-autocomplete="list" aria-expanded="false"
           aria-controls="${LIST_ID}" />
       </label>
       <div class="search__popup">
+        <p class="search__hint" hidden></p>
         <div class="search__chips" hidden></div>
         <ul class="search__results" id="${LIST_ID}" role="listbox"></ul>
       </div>`;
 
     this.input = container.querySelector(".search__input") as HTMLInputElement;
+    this.hint = container.querySelector(
+      ".search__hint"
+    ) as HTMLParagraphElement;
     this.chips = container.querySelector(".search__chips") as HTMLDivElement;
     this.results = container.querySelector(
       ".search__results"
@@ -335,8 +345,11 @@ export class SearchBox {
     }
 
     this.setActive(-1);
-    this.renderChips(shown);
-    this.setOpen(this.rows.length > 0);
+    const hint =
+      mode === "matches" && shown.length === 0 ? askHint(query) : null;
+    this.renderChips(hint ? suggestCommandChips() : shown);
+    this.showHint(hint);
+    this.setOpen(this.rows.length > 0 || hint !== null);
     // Suggestions open because the field took focus, including a tab stop on
     // the way to another control. A count in the shared announcer would be
     // the first thing the next action hears ("12 suggestions", then "Link
@@ -424,6 +437,16 @@ export class SearchBox {
    * announcement rather than making one on arrival. `keepSubmit` holds an
    * Enter that arrived before the rows, so the pending row does not drop it.
    */
+  private showHint(text: string | null): void {
+    if (!text) {
+      this.hint.hidden = true;
+      this.hint.textContent = "";
+      return;
+    }
+    this.hint.hidden = false;
+    this.hint.textContent = text;
+  }
+
   private renderChips(hits: readonly SearchHit[]): void {
     const commands = hits.filter((hit) => isCommandHit(hit));
     this.chips.replaceChildren();
@@ -449,6 +472,7 @@ export class SearchBox {
   private renderMessage(text: string, speak = true, keepSubmit = false): void {
     this.clearPending();
     if (!keepSubmit) this.submitOnArrival = false;
+    this.showHint(null);
     this.chips.replaceChildren();
     this.chips.hidden = true;
     this.results.innerHTML = "";
@@ -567,6 +591,7 @@ export class SearchBox {
     clearTimeout(this.pendingTimer);
     this.clearPending();
     this.results.innerHTML = "";
+    this.showHint(null);
     this.chips.replaceChildren();
     this.chips.hidden = true;
     this.options = [];
