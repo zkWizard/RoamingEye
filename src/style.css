@@ -2076,6 +2076,18 @@ a:focus-visible {
   }
 }
 
+.search__hint {
+  margin: 0;
+  padding: 0.5rem 0.75rem 0.15rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.search__hint[hidden] {
+  display: none;
+}
+
 .search__chips {
   display: flex;
   flex-wrap: wrap;

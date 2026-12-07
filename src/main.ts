@@ -2504,6 +2504,8 @@ function twoFingerFrame(): {
 // before that block runs; the call itself is always later, after boot.
 let openStory: (storyId: string) => void = () => {};
 let focusSearch: (() => void) | undefined;
+/** A command named a month. The flight that follows must not jump to newest. */
+let heldSearchMonth: { year: number; month: number } | null = null;
 
 function rememberSearch(hit: SearchHit): void {
   const action =
@@ -2561,14 +2563,20 @@ if (searchEl) {
           // as long as it runs, so the arrival was a coarse tile on a
           // black sky. The chart stays a click, a drawn box, or Enter.
           closeProbe?.();
+          const heldMonth = heldSearchMonth;
+          heldSearchMonth = null;
           // Framing stays out of the first-paint chunk.
           void import("./lib/placeFrame").then(
             ({ flyToDistance, longitudesInGeometry, placePickMonthIndex }) => {
-              const monthIndex = placePickMonthIndex(
-                months.length,
-                LAYERS[currentLayer].static === true
-              );
-              if (monthIndex !== null) timeSlider?.seek(monthIndex);
+              if (heldMonth) {
+                timeSlider?.seek(nearestMonthIndex(months, heldMonth));
+              } else {
+                const monthIndex = placePickMonthIndex(
+                  months.length,
+                  LAYERS[currentLayer].static === true
+                );
+                if (monthIndex !== null) timeSlider?.seek(monthIndex);
+              }
               // One boundary: geocoder and catalog latitudes are WGS84.
               // The camera, the pin, and the hash that follows are globe angles.
               const aim = globePlaceAim(result.lat, result.boundingBox);
@@ -2744,6 +2752,9 @@ if (searchEl) {
         },
         onOrbit: () => toggleOrbit(),
         onArmOrbit: () => armOrbitAfterFlight(),
+        onHoldMonth: (month) => {
+          heldSearchMonth = month;
+        },
       };
       const mounted = mountSearch(
         searchEl,
