@@ -1,6 +1,15 @@
 import { LOOKS, type LookId } from "../../fx/looks";
 import { plainLayerName } from "../plainLanguage";
 import { LAYER_ORDER, type LayerId } from "../timeline";
+import {
+  asksFor3d,
+  defaultAskClock,
+  deferAskToCompare,
+  flyableAskRemainder,
+  parsePlacedAsk,
+  stripAskLead,
+  type AskClock,
+} from "./ask";
 import type { SearchAction, SearchHit } from "./provider";
 import { issSearchHit, normalizeSatelliteQuery } from "./satellites";
 
@@ -166,11 +175,42 @@ const STATIC_ENTRIES: IntentEntry[] = [
   },
   {
     id: "overlay:fires",
-    phrases: ["fires", "show fires", "active fires", "wildfires"],
+    phrases: ["fires", "show fires", "active fires", "wildfires", "fire"],
     chipLabel: "Active fires",
     title: "Active fires",
     subtitle: "Hot spots and US fire outlines",
     action: { type: "overlay", overlayId: "fires" },
+  },
+  {
+    id: "overlay:quakes",
+    phrases: ["earthquakes", "earthquake", "quakes", "quake"],
+    chipLabel: "Earthquakes",
+    title: "Earthquakes",
+    subtitle: "Quakes from the last 30 days",
+    action: { type: "overlay", overlayId: "quakes" },
+  },
+  {
+    id: "overlay:cyclones",
+    phrases: [
+      "cyclones",
+      "cyclone",
+      "hurricanes",
+      "hurricane",
+      "typhoons",
+      "typhoon",
+    ],
+    chipLabel: "Cyclones",
+    title: "Cyclones",
+    subtitle: "Active tropical storms",
+    action: { type: "overlay", overlayId: "cyclones" },
+  },
+  {
+    id: "overlay:radar",
+    phrases: ["radar", "rain radar", "weather radar"],
+    chipLabel: "Rain radar",
+    title: "Rain radar",
+    subtitle: "Live rain radar and wind",
+    action: { type: "overlay", overlayId: "weather" },
   },
 ];
 
@@ -213,22 +253,6 @@ function parseFlyTo(
     }
   }
   return null;
-}
-
-function parseFiresPlace(normalized: string): SearchHit | null {
-  const match = /^(?:show\s+)?fires\s+in\s+(.+)$/.exec(normalized);
-  if (!match) return null;
-  const query = match[1]?.trim() ?? "";
-  if (query.length < 2) return null;
-  const place = query.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
-  return {
-    id: `overlay:fires:${query}`,
-    group: GROUP,
-    title: `Fires in ${place}`,
-    subtitle: "Show active fires and go there",
-    score: SCORE_EXACT,
-    data: { type: "overlay", overlayId: "fires", flyQuery: query },
-  };
 }
 
 function placeTitle(query: string): string {
@@ -292,44 +316,56 @@ function issEntryHit(query: string): SearchHit | null {
   };
 }
 
+function flyHit(query: string, tilt3d: boolean): SearchHit {
+  const place = placeTitle(query);
+  const title = tilt3d ? `Go to ${place} in 3D` : `Go to ${place}`;
+  return {
+    id: `fly:${query}:${tilt3d ? "3d" : "flat"}`,
+    group: GROUP,
+    title,
+    subtitle: tilt3d ? "Fly there and tilt the view" : "Fly to this place",
+    score: SCORE_EXACT,
+    data: {
+      type: "fly-query",
+      query,
+      tilt3d: tilt3d || undefined,
+    },
+  };
+}
+
 /** Strongest deterministic match for a query, or null when it is not a command. */
-export function parseIntent(query: string): SearchHit | null {
+export function parseIntent(
+  query: string,
+  clock: AskClock = defaultAskClock()
+): SearchHit | null {
   const normalized = normalizeCommandQuery(query);
   if (normalized.length < 2) return null;
+  // "Phoenix 2000 vs 2025" is a comparison. Leave it on that path.
+  if (deferAskToCompare(normalized)) return null;
 
   const iss = issEntryHit(query);
   if (iss && normalizeSatelliteQuery(query) === normalized) return iss;
 
-  const orbit = parseOrbit(normalized);
-  if (orbit) return orbitHit(orbit);
-
-  const fly = parseFlyTo(normalized);
-  if (fly) {
-    const place = fly.query.charAt(0).toUpperCase() + fly.query.slice(1);
-    const title = fly.tilt3d ? `Go to ${place} in 3D` : `Go to ${place}`;
-    return {
-      id: `fly:${fly.query}:${fly.tilt3d ? "3d" : "flat"}`,
-      group: GROUP,
-      title,
-      subtitle: fly.tilt3d
-        ? "Fly there and tilt the view"
-        : "Fly to this place",
-      score: SCORE_EXACT,
-      data: {
-        type: "fly-query",
-        query: fly.query,
-        tilt3d: fly.tilt3d || undefined,
-      },
-    };
+  const { text, stripped } = stripAskLead(normalized);
+  if (text.length < 2) return null;
+  if (stripped) {
+    const again = issEntryHit(text);
+    if (again) return { ...again, group: GROUP, score: SCORE_EXACT };
   }
 
-  const exact = PHRASE_TO_ENTRY.get(normalized);
+  const orbit = parseOrbit(text);
+  if (orbit) return orbitHit(orbit);
+
+  const fly = parseFlyTo(text);
+  if (fly) return flyHit(fly.query, fly.tilt3d);
+
+  const placed = parsePlacedAsk(text, clock);
+  if (placed) return placed;
+
+  const exact = PHRASE_TO_ENTRY.get(text);
   if (exact) return entryToHit(exact, SCORE_EXACT);
 
-  const firesPlace = parseFiresPlace(normalized);
-  if (firesPlace) return firesPlace;
-
-  const showLayer = normalized.match(/^show\s+(.+)$/);
+  const showLayer = text.match(/^show\s+(.+)$/);
   if (showLayer) {
     const layerKey = showLayer[1];
     const layerId = LAYER_PHRASES[layerKey] ?? layerKey;
@@ -341,17 +377,18 @@ export function parseIntent(query: string): SearchHit | null {
     if (match) return entryToHit(match, SCORE_EXACT);
   }
 
+  if (stripped) {
+    const remainder = flyableAskRemainder(text);
+    // "show me fi" is still the fires command, not a flight to "fi".
+    if (remainder && prefixCommandHits(text).length === 0) {
+      return flyHit(remainder, asksFor3d(text));
+    }
+  }
+
   return null;
 }
 
-/** Command rows while typing: exact matches and safe prefix hints. */
-export function matchCommandIntents(query: string): SearchHit[] {
-  const exact = parseIntent(query);
-  if (exact) return [exact];
-
-  const normalized = normalizeCommandQuery(query);
-  if (normalized.length < 2) return [];
-
+function prefixCommandHits(normalized: string): SearchHit[] {
   const hits: SearchHit[] = [];
   for (const entry of REGISTRY) {
     for (const phrase of entry.phrases) {
@@ -362,18 +399,27 @@ export function matchCommandIntents(query: string): SearchHit[] {
         );
         break;
       }
+      // "wind o" and "fires in" are still the wind and fires commands.
+      // "hurricane ian" is an event name, so a longer remainder is left alone.
+      if (normalized.startsWith(`${key} `)) {
+        const rest = normalized.slice(key.length + 1);
+        if (
+          rest.length <= 2 ||
+          /^(?:in|over|across|near|around|for|last|this)\b/.test(rest)
+        ) {
+          hits.push(entryToHit(entry, SCORE_PREFIX));
+          break;
+        }
+      }
     }
   }
-
-  const iss = issSearchHit(query);
-  if (iss && normalizeCommandQuery("where is the iss").startsWith(normalized)) {
-    hits.push({
-      ...iss,
-      group: GROUP,
-      score: SCORE_PREFIX,
-    });
+  if (
+    issSearchHit("where is the iss") &&
+    normalizeCommandQuery("where is the iss").startsWith(normalized)
+  ) {
+    const iss = issEntryHit("where is the ISS");
+    if (iss) hits.push({ ...iss, group: GROUP, score: SCORE_PREFIX });
   }
-
   hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
   const seen = new Set<string>();
   return hits.filter((hit) => {
@@ -383,20 +429,66 @@ export function matchCommandIntents(query: string): SearchHit[] {
   });
 }
 
+/** Command rows while typing: exact matches and safe prefix hints. */
+export function matchCommandIntents(
+  query: string,
+  clock?: AskClock
+): SearchHit[] {
+  const exact = parseIntent(query, clock);
+  if (exact) return [exact];
+
+  const normalized = stripAskLead(normalizeCommandQuery(query)).text;
+  if (normalized.length < 2) return [];
+  return prefixCommandHits(normalized);
+}
+
+const UNHANDLED_LEAD =
+  /^(?:please )?(?:make|turn|switch|open|give|draw|paint|change|activate|enable|disable)\b/;
+
+const DANGLING_WORD =
+  /\b(?:rain|rainfall|radar|wind|fires|fire|wildfires|earthquakes|earthquake|quakes|cyclones|hurricanes|monsoon|weather|tilt|orbit)\b/;
+
+/**
+ * A sentence that tried to be a command and was not one.
+ * Plain places, dates, and year comparisons return null.
+ */
+export function askHint(query: string): string | null {
+  const normalized = normalizeCommandQuery(query);
+  if (normalized.length < 12) return null;
+  if (deferAskToCompare(normalized)) return null;
+  if (parseIntent(query)) return null;
+  const { text, stripped } = stripAskLead(normalized);
+  const cue =
+    stripped ||
+    UNHANDLED_LEAD.test(normalized) ||
+    DANGLING_WORD.test(normalized);
+  if (!cue) return null;
+  if (text.length >= 2 && prefixCommandHits(text).length > 0) return null;
+  return 'I didn\'t understand that. Try "fires in California", "night vision", or a place name.';
+}
+
+const CHIP_PHRASES = [
+  "night vision",
+  "where is the ISS",
+  "fires",
+  "show wind",
+  "earthquakes",
+  "go to Everest",
+  "tilt",
+  "orbit here",
+  "show rain",
+  "radar",
+  "cyclones",
+  "noir",
+] as const;
+
 /** Plain-language chips for an empty search field. */
 export function suggestCommandChips(): SearchHit[] {
   const picks: SearchHit[] = [];
-  const iss = issEntryHit("where is the ISS");
-  if (iss) picks.push(iss);
-
-  for (const entry of REGISTRY) {
-    if (!entry.suggest) continue;
-    picks.push(entryToHit(entry, SCORE_EXACT));
+  for (const phrase of CHIP_PHRASES) {
+    const hit = parseIntent(phrase);
+    if (hit) picks.push(hit);
   }
-
-  const everest = parseIntent("go to Everest");
-  if (everest) picks.push(everest);
-
   const seen = new Set<string>();
   return picks.filter((hit) => {
     if (seen.has(hit.id)) return false;
