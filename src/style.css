@@ -641,7 +641,7 @@ html.is-footage[data-theme="light"] .brand span {
   }
 }
 
-/* A short window: a phone on its side, or a desktop window dragged short :
+/* A short window, a phone on its side or a desktop window dragged short,
    has the globe centred close under this row, and the labelled pill (~380px)
    would sit across the top of it. Icons alone keep it to the corner. The words
    stay the accessible names, and hover still shows each title. "Copied!"
@@ -693,7 +693,7 @@ html.is-footage[data-theme="light"] .brand span {
      width. The text was always centred, so nothing moves; what changes is that
      the plate below can hug the line rather than slab the whole footer. This is
      `fit-content`, not `max-content`, so when the credits are longer than the
-     window the box is the window and the wrap is exactly what it is today :
+     window the box is the window and the wrap is exactly what it is today,
      which is why the row's height is identical at every width, plate or no
      plate, and the bottom-anchored HUD above it cannot be pushed into the
      globe's aim. */
@@ -3664,7 +3664,7 @@ a:focus-visible {
   color: var(--accent);
 }
 
-/* Qualification a source carries with it (bundled snapshot date, "no DOI :
+/* Qualification a source carries with it (bundled snapshot date, "no DOI yet:
    add your retrieval date", the digitization the geometry came from). Set on
    its own line so it reads as a caveat rather than part of the credit. */
 .providers__dataset-note {
