@@ -227,7 +227,7 @@ describe("open-meteo retry", () => {
       { ms: 10_000, source: "backoff" }
     );
     expect(logged).toBe(
-      "Open-Meteo attempt 1 of 3 failed (connect timeout after 30000ms). Retrying in 10s."
+      "Open-Meteo attempt 1 of 3 failed (timeout). Retrying in 10s."
     );
   });
 
@@ -288,7 +288,7 @@ describe("open-meteo retry", () => {
     expect(calls).toBe(2);
     expect(sleeps).toEqual([45_000]);
     expect(logs).toEqual([
-      "Open-Meteo attempt 1 of 3 failed (Open-Meteo HTTP 429). Retrying in 45s (Retry-After).",
+      "Open-Meteo attempt 1 of 3 failed (HTTP 429). Retrying in 45s (Retry-After).",
     ]);
   });
 
@@ -329,7 +329,7 @@ describe("open-meteo retry", () => {
     expect(calls).toBe(2);
     expect(sleeps).toEqual([OPEN_METEO_RETRY_AFTER_CAP_MS]);
     expect(logs).toEqual([
-      "Open-Meteo attempt 1 of 3 failed (Open-Meteo HTTP 503). Retrying in 120s (Retry-After 600s, capped).",
+      "Open-Meteo attempt 1 of 3 failed (HTTP 5xx). Retrying in 120s (Retry-After 600s, capped).",
     ]);
   });
 
@@ -394,9 +394,9 @@ describe("open-meteo retry", () => {
     expect(calls).toBe(3);
     expect(sleeps).toEqual([10_000, 30_000]);
     expect(logs).toEqual([
-      "Open-Meteo attempt 1 of 3 failed (connect timeout after 30000ms). Retrying in 10s.",
-      "Open-Meteo attempt 2 of 3 failed (connect timeout after 30000ms). Retrying in 30s.",
-      "Open-Meteo attempt 3 of 3 failed (connect timeout after 30000ms). No retries left.",
+      "Open-Meteo attempt 1 of 3 failed (timeout). Retrying in 10s.",
+      "Open-Meteo attempt 2 of 3 failed (timeout). Retrying in 30s.",
+      "Open-Meteo attempt 3 of 3 failed (timeout). No retries left.",
     ]);
   });
 });
