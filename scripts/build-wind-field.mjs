@@ -211,8 +211,43 @@ export function openMeteoRetryDelayMs(
   return { ms: headerDelay, source: "retry-after" };
 }
 
+/**
+ * A short fixed reason for the retry log. The remote error text stays on
+ * the thrown error, and is not written here, so a newline in it cannot
+ * forge a log line.
+ */
+function openMeteoLogReason(error) {
+  const status =
+    error && typeof error.status === "number" ? error.status : null;
+  if (status === 408) return "HTTP 408";
+  if (status === 429) return "HTTP 429";
+  if (typeof status === "number" && status >= 500 && status <= 599) {
+    return "HTTP 5xx";
+  }
+  const code = error && typeof error.code === "string" ? error.code : "";
+  if (
+    code === "UND_ERR_CONNECT_TIMEOUT" ||
+    code === "ETIMEDOUT" ||
+    code === "UND_ERR_HEADERS_TIMEOUT" ||
+    code === "UND_ERR_BODY_TIMEOUT"
+  ) {
+    return "timeout";
+  }
+  if (
+    RETRYABLE_NETWORK_CODES.has(code) ||
+    (error && error.name === "ConnectTimeoutError")
+  ) {
+    return "network";
+  }
+  const message = error instanceof Error ? error.message : "";
+  if (/timeout/i.test(message)) return "timeout";
+  if (/fetch failed|socket hang up|network error/i.test(message))
+    return "network";
+  return "request failed";
+}
+
 export function formatOpenMeteoRetryLog(attempt, maxAttempts, error, delay) {
-  const reason = error instanceof Error ? error.message : String(error);
+  const reason = openMeteoLogReason(error);
   if (attempt >= maxAttempts) {
     return `Open-Meteo attempt ${attempt} of ${maxAttempts} failed (${reason}). No retries left.`;
   }
