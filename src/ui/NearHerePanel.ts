@@ -1,5 +1,15 @@
 import { DataDelayNotice } from "./DataDelayNotice";
+import { cuteIconBox, type CuteIconId } from "./cuteIcon";
 import { PanelFocus } from "./panelFocus";
+
+/** Pictures for the row kinds. The word stays, so the picture only helps scanning. */
+const KIND_ICON: Record<string, CuteIconId> = {
+  Quake: "heartbeat-monitor",
+  Volcano: "volcano",
+  Fire: "flame",
+  Storm: "cloud-lightning",
+  City: "office-building",
+};
 
 export interface NearHereRow {
   id: string;
@@ -31,6 +41,8 @@ export class NearHerePanel {
   private readonly placeEl: HTMLElement;
   private readonly timeEl: HTMLElement;
   private readonly weatherEl: HTMLElement;
+  private readonly weatherText: HTMLElement;
+  private readonly emptyText: HTMLElement;
   private readonly delay = new DataDelayNotice({ variant: "inline" });
   private weatherUpdatedAt: number | null = null;
   private readonly listEl: HTMLElement;
@@ -64,6 +76,8 @@ export class NearHerePanel {
     this.timeEl.className = "near-here__time";
     this.weatherEl = document.createElement("p");
     this.weatherEl.className = "near-here__weather";
+    this.weatherText = document.createElement("span");
+    this.weatherEl.append(cuteIconBox("cloud", 15), this.weatherText);
     this.delay.root.classList.add("near-here__delay");
 
     this.listEl = document.createElement("ul");
@@ -71,6 +85,8 @@ export class NearHerePanel {
 
     this.emptyEl = document.createElement("p");
     this.emptyEl.className = "near-here__empty";
+    this.emptyText = document.createElement("span");
+    this.emptyEl.append(cuteIconBox("map-pin", 15), this.emptyText);
 
     const credit = document.createElement("p");
     credit.className = "near-here__credit";
@@ -106,7 +122,7 @@ export class NearHerePanel {
     this.root.hidden = false;
     this.placeEl.textContent = model.place;
     this.timeEl.textContent = model.localTime;
-    this.weatherEl.textContent = model.weather;
+    this.weatherText.textContent = model.weather;
     this.listEl.replaceChildren();
     for (const row of model.items) {
       const item = document.createElement("li");
@@ -119,7 +135,9 @@ export class NearHerePanel {
       );
       const kind = document.createElement("span");
       kind.className = "near-here__kind";
-      kind.textContent = row.kindLabel;
+      const kindIcon = KIND_ICON[row.kindLabel];
+      if (kindIcon) kind.append(cuteIconBox(kindIcon, 14));
+      kind.append(document.createTextNode(row.kindLabel));
       const title = document.createElement("span");
       title.className = "near-here__item-title";
       title.textContent = row.title;
@@ -135,14 +153,14 @@ export class NearHerePanel {
       this.listEl.append(item);
     }
     this.emptyEl.hidden = !model.empty;
-    this.emptyEl.textContent = model.empty ?? "";
+    this.emptyText.textContent = model.empty ?? "";
     this.renderDelay(true);
     this.place();
     if (opening) this.focus.enter();
   }
 
   setWeather(weather: string, localTime?: string): void {
-    this.weatherEl.textContent = weather;
+    this.weatherText.textContent = weather;
     if (localTime) this.timeEl.textContent = localTime;
   }
 

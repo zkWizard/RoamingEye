@@ -3,6 +3,7 @@ import { vector3ToLatLng } from "../../lib/geo";
 import type { MapOverlay } from "../../overlays/types";
 import { cssRamp, SPEED_STOPS, TEMP_STOPS } from "./ramp";
 import { assessDataDelay, windCardDelayCopy } from "../../lib/dataDelay";
+import { cuteIconBox } from "../../ui/cuteIcon";
 import { DataDelayNotice } from "../../ui/DataDelayNotice";
 import { formatWindReadout } from "./readout";
 import { loadWindField } from "./loader";
@@ -130,7 +131,10 @@ function createHud(field: WindField): Hud {
 
   const title = document.createElement("p");
   title.className = "weather-card__title";
-  title.textContent = "Wind now";
+  title.append(
+    cuteIconBox("wind-gust", 16),
+    document.createTextNode("Wind now")
+  );
 
   const scale = document.createElement("div");
   scale.className = "weather-card__scale";

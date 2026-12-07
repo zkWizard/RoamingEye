@@ -3,6 +3,7 @@ import {
   type DataDelayState,
   type LayerTimestamp,
 } from "../lib/dataDelay";
+import { mountCuteIcon } from "./cuteIcon";
 
 export interface DataDelayNoticeOptions {
   /**
@@ -26,6 +27,8 @@ export interface DataDelayNoticeOptions {
 export class DataDelayNotice {
   readonly root: HTMLElement;
   private readonly pill: HTMLElement;
+  private readonly mark: HTMLElement;
+  private readonly text: HTMLElement;
   private readonly showWhenFresh: boolean;
   private painted = "";
   private paintedDelayed = false;
@@ -40,6 +43,11 @@ export class DataDelayNotice {
     this.root.setAttribute("aria-live", "polite");
     this.pill = document.createElement("p");
     this.pill.className = "data-delay__pill";
+    this.mark = document.createElement("span");
+    this.mark.className = "cute-icon cute-icon--box";
+    this.mark.hidden = true;
+    this.text = document.createElement("span");
+    this.pill.append(this.mark, this.text);
     if (variant === "banner") ensureDataDelayStack().append(this.root);
   }
 
@@ -85,7 +93,9 @@ export class DataDelayNotice {
     this.painted = text;
     this.paintedDelayed = delayed;
     this.pill.classList.toggle("is-delayed", delayed);
-    if (this.pill.textContent !== text) this.pill.textContent = text;
+    this.mark.hidden = !delayed;
+    if (delayed) mountCuteIcon(this.mark, "hourglass", 14);
+    if (this.text.textContent !== text) this.text.textContent = text;
     if (!this.pill.isConnected) this.root.append(this.pill);
   }
 }
