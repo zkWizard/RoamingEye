@@ -36,5 +36,5 @@ export function trailTextureSize(count: number): {
  */
 export function windPointSize(distance: number): number {
   const safe = Number.isFinite(distance) ? distance : 3;
-  return Math.min(1.35, Math.max(0.65, 0.4 * safe));
+  return Math.min(1.35, Math.max(1.05, 0.4 * safe));
 }

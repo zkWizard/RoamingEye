@@ -7,18 +7,19 @@
  * small and faint and a strong pixel stays bright.
  *
  * Point size is in CSS pixels and grows as the camera comes closer, with a
- * cap so a regional view does not turn each pixel into a disc. One shader
- * draws every detection. The per-frame work is two uniforms.
+ * cap so a street-level view does not turn each pixel into a disc. A state
+ * sized view still needs a solid dot, or the marks disappear into the photo.
+ * One shader draws every detection. The per-frame work is two uniforms.
  */
 
 export const FIRE_REF_DEPTH = 2.2;
-export const FIRE_ZOOM_EXP = 0.55;
-export const FIRE_ZOOM_MIN = 0.75;
-export const FIRE_ZOOM_MAX = 3.3;
-export const FIRE_SIZE_MIN_PX = 1.35;
-export const FIRE_SIZE_MAX_PX = 3.6;
-export const FIRE_ALPHA_MIN = 0.34;
-export const FIRE_ALPHA_MAX = 0.92;
+export const FIRE_ZOOM_EXP = 0.62;
+export const FIRE_ZOOM_MIN = 0.85;
+export const FIRE_ZOOM_MAX = 2.8;
+export const FIRE_SIZE_MIN_PX = 3.6;
+export const FIRE_SIZE_MAX_PX = 8.4;
+export const FIRE_ALPHA_MIN = 0.78;
+export const FIRE_ALPHA_MAX = 0.98;
 /** FRP at or below this draws at the faint end of the ramp. */
 export const FIRE_FRP_QUIET_MW = 0.6;
 /** FRP at or above this draws at full size and opacity. */
@@ -139,12 +140,13 @@ void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0;
   float disk = dot(p, p);
   if (disk > 1.0) discard;
-  float core = exp(-disk * 2.2);
+  float core = 1.0 - smoothstep(0.62, 1.0, disk);
   vec3 ember = vec3(0.86, 0.24, 0.05);
   vec3 flame = vec3(1.0, 0.46, 0.08);
   vec3 hot = vec3(1.0, 0.94, 0.58);
   vec3 color = mix(ember, flame, smoothstep(0.0, 0.55, vHeat));
   color = mix(color, hot, smoothstep(0.45, 1.0, vHeat));
+  color = mix(color, vec3(0.28, 0.06, 0.01), smoothstep(0.42, 0.78, disk));
   float alpha = mix(${num(FIRE_ALPHA_MIN)}, ${num(FIRE_ALPHA_MAX)}, vHeat) * core;
   float far = smoothstep(${num(FAR_FADE_NEAR)}, ${num(FAR_FADE_FAR)}, vDepth);
   alpha *= mix(1.0, ${num(FIRE_FAR_ALPHA)}, far);

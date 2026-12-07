@@ -94,7 +94,7 @@ describe("particle tier", () => {
 
   it("stamps a smaller point when the camera is close", () => {
     expect(windPointSize(3.2)).toBeGreaterThan(windPointSize(1.3));
-    expect(windPointSize(1.2)).toBeGreaterThanOrEqual(0.65);
+    expect(windPointSize(1.2)).toBeGreaterThanOrEqual(1.05);
     expect(windPointSize(4)).toBeLessThanOrEqual(1.35);
   });
 });

@@ -127,6 +127,8 @@ export class TerrainGlobe {
    * Coastlines follow this so they step aside on the plain photo.
    */
   dataCover = 1;
+  /** Live marks are the subject, so the science colour stays off. */
+  private photoOnly = false;
 
   private readonly tiles: TilesRenderer;
   private readonly terrain: TerrariumMeshPlugin;
@@ -289,6 +291,13 @@ export class TerrainGlobe {
       : STREAM_JOBS_PER_ORIGIN;
   }
 
+  /** Hide the science colour so the satellite photo stays the base. */
+  setPhotoOnly(on: boolean): void {
+    this.photoOnly = on;
+    if (on && this.science) this.science.opacity = 0;
+    if (on) this.dataCover = 0;
+  }
+
   /** Remember the month to drape. The overlay is built only once the camera is close. */
   setScience(layer: LayerConfig, ym: YearMonth): void {
     if (!layer.wmts) {
@@ -429,9 +438,10 @@ export class TerrainGlobe {
 
     const ready = this.scienceReady && this.scienceKey === this.desired?.key;
     const draped = !comparing && inBand;
-    if (this.science) this.science.opacity = draped && ready ? shown : 0;
+    const cover = draped && ready ? shown : 0;
+    if (this.science) this.science.opacity = this.photoOnly ? 0 : cover;
     this.scienceDraped = draped;
-    this.dataCover = draped ? (ready ? shown : 0) : 1;
+    this.dataCover = this.photoOnly ? 0 : draped ? (ready ? shown : 0) : 1;
     return draped;
   }
 

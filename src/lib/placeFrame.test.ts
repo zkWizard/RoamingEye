@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PerspectiveCamera } from "three";
 import { latLngToVector3 } from "./geo";
-import { framePair, type FrameOcclusion } from "./placeFrame";
+import { frameBox, framePair, type FrameOcclusion } from "./placeFrame";
 
 const HOUSTON = { lat: 29.76, lon: -95.37 };
 const AUSTIN = { lat: 30.27, lon: -97.74 };
@@ -97,5 +97,59 @@ describe("framePair", () => {
     expect(
       Math.hypot(pins[0].x - pins[1].x, pins[0].y - pins[1].y)
     ).toBeGreaterThan(0.12);
+  });
+});
+
+describe("frameBox", () => {
+  // Catalog box for California. A centred flight leaves the inland half
+  // under the right-hand panel, so the open window is only the coast.
+  const california: [number, number, number, number] = [
+    32.55, 42, -124.4, -114.1,
+  ];
+  const desktop: FrameOcclusion = {
+    top: 0.1,
+    right: 0.28,
+    bottom: 0.18,
+    left: 0.02,
+  };
+
+  it("holds California in the open part of a desktop window", () => {
+    const pose = frameBox(california, {
+      fovDeg: 45,
+      aspect: 1440 / 900,
+      occlude: desktop,
+      padding: 0.04,
+    });
+    const safe = safeNdc(desktop, 0.04);
+    const [south, north, west, east] = california;
+    const corners = [
+      { lat: south, lon: west },
+      { lat: south, lon: east },
+      { lat: north, lon: west },
+      { lat: north, lon: east },
+    ].map((place) => project(place, pose, 45, 1440 / 900));
+    for (const corner of corners) {
+      expect(corner.x).toBeGreaterThan(safe.minX - 0.02);
+      expect(corner.x).toBeLessThan(safe.maxX + 0.02);
+      expect(corner.y).toBeGreaterThan(safe.minY - 0.02);
+      expect(corner.y).toBeLessThan(safe.maxY + 0.02);
+    }
+    const eastEdge = Math.max(...corners.map((corner) => corner.x));
+    expect(eastEdge).toBeLessThan(safe.maxX + 0.02);
+    expect(pose.lon).toBeGreaterThan(-119.25);
+  });
+
+  it("lifts a wide state above a phone dock", () => {
+    const pose = frameBox(california, {
+      fovDeg: 45,
+      aspect: 390 / 844,
+      occlude: PHONE,
+      padding: 0.04,
+    });
+    const south = project({ lat: 32.55, lon: -119.25 }, pose, 45, 390 / 844);
+    const safe = safeNdc(PHONE, 0.04);
+    expect(south.y).toBeGreaterThan(safe.minY - 0.04);
+    expect(pose.distance).toBeGreaterThan(1.05);
+    expect(pose.distance).toBeLessThan(3);
   });
 });

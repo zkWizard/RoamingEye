@@ -71,7 +71,20 @@ export interface SearchHandlers {
    * jumps to the newest month. Null forgets a month that never flew.
    */
   onHoldMonth?: (month: { year: number; month: number } | null) => void;
+  /**
+   * A live feed (fires, quakes, storms, wind, a satellite) should sit on
+   * the satellite photo, not on a science colour.
+   */
+  onLiveFocus?: () => void;
+  /**
+   * The next place flight should sit in the open part of the window.
+   * False cancels that if the place could not be found.
+   */
+  onLiveFrame?: (on: boolean) => void;
 }
+
+/** Feeds whose marks should be the thing on screen. */
+const LIVE_FOCUS_OVERLAYS = new Set(["fires", "quakes", "cyclones", "weather"]);
 
 /** Mount the search field and return a way to focus it from a shortcut. */
 export function mountSearch(
@@ -204,6 +217,7 @@ export async function performSearchAction(
       return true;
     case "satellite":
       if (!handlers.onSatellite) return false;
+      handlers.onLiveFocus?.();
       handlers.onSatellite(data.noradId, data.name);
       return true;
     case "then-now":
@@ -234,10 +248,16 @@ export async function performSearchAction(
     case "finish":
       handlers.onFinish?.(data.on);
       return true;
-    case "overlay":
+    case "overlay": {
+      const focus = LIVE_FOCUS_OVERLAYS.has(data.overlayId);
+      if (focus) handlers.onLiveFocus?.();
       handlers.onOverlay?.(data.overlayId);
       if (!data.flyQuery) return true;
-      return runFlyQuery(data.flyQuery, false, handlers);
+      if (focus) handlers.onLiveFrame?.(true);
+      const flew = await runFlyQuery(data.flyQuery, false, handlers);
+      if (!flew) handlers.onLiveFrame?.(false);
+      return flew;
+    }
     case "tilt":
       handlers.onTilt?.();
       return true;
