@@ -63,6 +63,8 @@ async function boot(page, hash, shot) {
     null,
     { timeout: 45_000 }
   );
+  // Wait for a real GIBS tile. The host is checked by name so a query
+  // string cannot pretend to be the imagery server.
   await page
     .waitForResponse(
       (res) => {
