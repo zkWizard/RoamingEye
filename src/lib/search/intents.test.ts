@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  askHint,
   matchCommandIntents,
   normalizeCommandQuery,
   parseIntent,
@@ -42,6 +43,31 @@ describe("parseIntent", () => {
       kind: "overlay",
       detail: { overlayId: "fires", flyQuery: "california" },
     },
+    {
+      query: "show me fires in California",
+      kind: "overlay",
+      detail: { overlayId: "fires", flyQuery: "california" },
+    },
+    {
+      query: "wind over Texas",
+      kind: "overlay",
+      detail: { overlayId: "weather", flyQuery: "texas" },
+    },
+    {
+      query: "earthquakes this week",
+      kind: "overlay",
+      detail: { overlayId: "quakes" },
+    },
+    {
+      query: "radar",
+      kind: "overlay",
+      detail: { overlayId: "weather" },
+    },
+    {
+      query: "cyclones",
+      kind: "overlay",
+      detail: { overlayId: "cyclones" },
+    },
     { query: "tilt", kind: "tilt" },
     { query: "orbit here", kind: "orbit", detail: { query: undefined } },
     {
@@ -62,6 +88,9 @@ describe("parseIntent", () => {
     { query: "show rain", kind: "layer", detail: { layerId: "precip" } },
     { query: "Paris", kind: "none" },
     { query: "Mississippi", kind: "none" },
+    { query: "the Amazon", kind: "none" },
+    { query: "Hurricane Ian", kind: "none" },
+    { query: "California fires 2020", kind: "none" },
     { query: "x", kind: "none" },
   ];
 
@@ -95,6 +124,19 @@ describe("matchCommandIntents", () => {
     ).toBe(true);
   });
 
+  it("offers fires while a show-me phrase is unfinished", () => {
+    const hits = matchCommandIntents("show me fi");
+    expect(
+      hits.some(
+        (hit) => hit.data.type === "overlay" && hit.data.overlayId === "fires"
+      )
+    ).toBe(true);
+  });
+
+  it("does not steal an event name that starts with a live word", () => {
+    expect(matchCommandIntents("Hurricane Ian")).toEqual([]);
+  });
+
   it("does not treat partial fly-to queries as commands", () => {
     expect(matchCommandIntents("go to E")).toEqual([]);
   });
@@ -115,5 +157,22 @@ describe("suggestCommandChips", () => {
     expect(labels).toContain("ISS");
     expect(labels).toContain("Go to Everest");
     expect(labels).toContain("Orbit here");
+    expect(labels).toContain("Active fires");
+    expect(labels).toContain("Earthquakes");
+  });
+});
+
+describe("askHint", () => {
+  it("explains a sentence that is not a command or a place", () => {
+    expect(askHint("make the ocean glow")).toMatch(/didn't understand/);
+    expect(askHint("make the ocean glow")).toMatch(/fires in California/);
+  });
+
+  it("stays quiet for places, real commands, and comparisons", () => {
+    expect(askHint("Paris")).toBeNull();
+    expect(askHint("Mississippi")).toBeNull();
+    expect(askHint("show me fires in California")).toBeNull();
+    expect(askHint("compare Phoenix 2000 vs 2025")).toBeNull();
+    expect(askHint("go to E")).toBeNull();
   });
 });

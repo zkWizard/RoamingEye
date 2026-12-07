@@ -90,4 +90,30 @@ describe("parseSession tolerance", () => {
       geometry: null,
     });
   });
+
+  it("keeps a place and a month on a layer command", () => {
+    const parsed = parseSession(
+      JSON.stringify({
+        recent: [
+          {
+            title: "Rain in India",
+            action: {
+              type: "layer",
+              layerId: "precip",
+              flyQuery: "india",
+              year: 2025,
+              month: 9,
+            },
+          },
+        ],
+      })
+    );
+    expect(parsed.recent?.[0].action).toEqual({
+      type: "layer",
+      layerId: "precip",
+      flyQuery: "india",
+      year: 2025,
+      month: 9,
+    });
+  });
 });

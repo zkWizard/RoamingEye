@@ -36,7 +36,15 @@ export type SearchAction =
       boundingBox: [number, number, number, number] | null;
       geometry: GeoGeometry | null;
     }
-  | { type: "layer"; layerId: string }
+  | {
+      type: "layer";
+      layerId: string;
+      /** Place to fly to after the layer is on. */
+      flyQuery?: string;
+      /** Month to show. The flight keeps this month instead of the newest one. */
+      year?: number;
+      month?: number;
+    }
   | { type: "month"; year: number; month: number }
   | { type: "story"; storyId: string }
   | {

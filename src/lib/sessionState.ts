@@ -121,7 +121,25 @@ function parseAction(value: unknown): SearchAction | null {
   }
   if (action.type === "layer" && typeof action.layerId === "string") {
     if (!Object.hasOwn(LAYERS, action.layerId)) return null;
-    return { type: "layer", layerId: action.layerId };
+    const flyQuery =
+      typeof action.flyQuery === "string" && action.flyQuery.length >= 2
+        ? action.flyQuery.slice(0, 80)
+        : undefined;
+    const year = typeof action.year === "number" ? action.year : NaN;
+    const month = typeof action.month === "number" ? action.month : NaN;
+    const dated =
+      Number.isInteger(year) &&
+      year >= 1900 &&
+      year <= 2200 &&
+      Number.isInteger(month) &&
+      month >= 1 &&
+      month <= 12;
+    return {
+      type: "layer",
+      layerId: action.layerId,
+      ...(flyQuery ? { flyQuery } : {}),
+      ...(dated ? { year, month } : {}),
+    };
   }
   if (action.type === "month") {
     const year = typeof action.year === "number" ? action.year : NaN;
