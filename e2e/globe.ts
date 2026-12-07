@@ -29,7 +29,7 @@ export async function globePoint(
   );
   expect(
     hitId,
-    `globe sample point (${x}, ${y}) is covered by "${hitId}" — the HUD stack has grown over it`
+    `globe sample point (${x}, ${y}) is covered by "${hitId}": the HUD stack has grown over it`
   ).toBe("globe");
   return { x, y };
 }

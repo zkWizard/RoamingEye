@@ -18,8 +18,8 @@ import type { SeaSurfaceTemperatureObservation } from "./oceanConditions";
  * within the record. Both stop at the edge of the observed sample: a percentile
  * saturates at "warmest/coolest in record" and, by construction, can never fall
  * outside the sampled range, so neither says *by how much* a new same-month
- * high or low actually beats the prior extreme. That margin — e.g. "0.4 °C
- * above the warmest prior August in this record" — is the plainest thing a
+ * high or low actually beats the prior extreme. That margin: e.g. "0.4 °C
+ * above the warmest prior August in this record": is the plainest thing a
  * reader asks when a value tops the chart, and it is exactly what this helper
  * adds: a categorical standing against the prior same-footprint, same-calendar-
  * month record, the signed °C margin to the breached extreme, and the earliest
@@ -28,8 +28,8 @@ import type { SeaSurfaceTemperatureObservation } from "./oceanConditions";
  * It is a PURELY ARITHMETIC comparison of one observed value against the
  * observed minimum and maximum of a short same-calendar-month, same-footprint
  * record (open water vs. land-mixed coastal is never mixed). A "record" here is
- * the extreme of the supplied observations only — NOT an all-time, bias-
- * corrected, or climatological record — and the margin is a difference of two
+ * the extreme of the supplied observations only: NOT an all-time, bias-
+ * corrected, or climatological record: and the margin is a difference of two
  * monthly means in the source unit, not a probability, exceedance likelihood,
  * significance test, trend, or return period. It never infers marine-biological
  * abundance, habitat, ecosystem condition, marine-heatwave status, hazard,
@@ -45,7 +45,7 @@ import type { SeaSurfaceTemperatureObservation } from "./oceanConditions";
 
 export const SST_SEASONAL_RECORD_LIMITATIONS = [
   "Values are supplied MODIS/Aqua sea-surface-temperature observations in the source unit (°C), not a bias-corrected or climatological record.",
-  'A "record" is the extreme of a short supplied set of prior same-calendar-month, same-footprint observations — not an all-time high or low, and not a climate normal.',
+  'A "record" is the extreme of a short supplied set of prior same-calendar-month, same-footprint observations: not an all-time high or low, and not a climate normal.',
   "Standing is restricted to the same calendar month and the same surface footprint (open water vs. land-mixed coastal is never mixed) because SST carries a strong seasonal cycle and differs by footprint.",
   "The record margin is a plain difference of two monthly means (target minus the prior extreme) in the source unit; it is not a probability, exceedance likelihood, significance test, trend, or return period.",
   "A short record understates the true range of same-month values, so an apparent new record may simply reflect years the record does not contain; it never infers marine-biological abundance, habitat, ecosystem condition, marine-heatwave status, hazard, cause, or any future value.",
@@ -56,13 +56,13 @@ export type SstSeasonalRecordStatus = OceanSeasonalBaselineStatus;
 
 /**
  * The target's categorical position against the prior same-month record.
- * - `warmest-in-record`      — strictly above the prior same-month maximum
- * - `ties-warmest-in-record` — equals the prior maximum (record has spread)
- * - `coolest-in-record`      — strictly below the prior same-month minimum
- * - `ties-coolest-in-record` — equals the prior minimum (record has spread)
- * - `ties-flat-record`       — the prior record has no spread and the target
+ * - `warmest-in-record`     : strictly above the prior same-month maximum
+ * - `ties-warmest-in-record`: equals the prior maximum (record has spread)
+ * - `coolest-in-record`     : strictly below the prior same-month minimum
+ * - `ties-coolest-in-record`: equals the prior minimum (record has spread)
+ * - `ties-flat-record`      : the prior record has no spread and the target
  *                              equals it (both extremes at once)
- * - `within-record-range`    — strictly between the prior minimum and maximum
+ * - `within-record-range`   : strictly between the prior minimum and maximum
  */
 export type SstSeasonalRecordStanding =
   | "warmest-in-record"
@@ -133,7 +133,7 @@ export interface SstSeasonalRecordMargin {
  * month, same-footprint record and report its standing and margin.
  *
  * A standing is reported only when the delegated baseline comparison is itself
- * `available` — so a land, missing, low-coverage, or under-sampled record never
+ * `available`: so a land, missing, low-coverage, or under-sampled record never
  * yields a fabricated record claim. A `null` standing therefore means "no
  * standing can be stated", never "unremarkable".
  */
@@ -237,7 +237,7 @@ export function summarizeSstSeasonalRecordMargin(
 /**
  * The earliest retained baseline month whose value equals `value`. Samples are
  * already sorted oldest-to-newest, so the first exact match is the earliest
- * holder — matching the tie convention used elsewhere in the ocean series
+ * holder: matching the tie convention used elsewhere in the ocean series
  * helpers. Returns null if no sample matches (never expected for min/max drawn
  * from the same samples, but kept honest rather than asserting).
  */
@@ -321,9 +321,9 @@ function describeStanding(
 
   switch (standing) {
     case "warmest-in-record":
-      return `warmest ${footprint} ${calendarMonthName} in the record — ${exceedance}${unit} above the prior warmest (${holderPhrase(result.priorWarmestMonth, result.priorWarmestValue, unit)})`;
+      return `warmest ${footprint} ${calendarMonthName} in the record: ${exceedance}${unit} above the prior warmest (${holderPhrase(result.priorWarmestMonth, result.priorWarmestValue, unit)})`;
     case "coolest-in-record":
-      return `coolest ${footprint} ${calendarMonthName} in the record — ${exceedance}${unit} below the prior coolest (${holderPhrase(result.priorCoolestMonth, result.priorCoolestValue, unit)})`;
+      return `coolest ${footprint} ${calendarMonthName} in the record: ${exceedance}${unit} below the prior coolest (${holderPhrase(result.priorCoolestMonth, result.priorCoolestValue, unit)})`;
     case "ties-warmest-in-record":
       return `tied for warmest ${footprint} ${calendarMonthName} in the record (${holderPhrase(result.priorWarmestMonth, result.priorWarmestValue, unit)})`;
     case "ties-coolest-in-record":
@@ -333,7 +333,7 @@ function describeStanding(
     case "within-record-range": {
       const below = roundTo(result.marginBelowWarmest as number, 2);
       const above = roundTo(result.marginAboveCoolest as number, 2);
-      return `within the observed same-month range — ${below}${unit} below the warmest (${holderPhrase(result.priorWarmestMonth, result.priorWarmestValue, unit)}) and ${above}${unit} above the coolest (${holderPhrase(result.priorCoolestMonth, result.priorCoolestValue, unit)})`;
+      return `within the observed same-month range: ${below}${unit} below the warmest (${holderPhrase(result.priorWarmestMonth, result.priorWarmestValue, unit)}) and ${above}${unit} above the coolest (${holderPhrase(result.priorCoolestMonth, result.priorCoolestValue, unit)})`;
     }
   }
 }

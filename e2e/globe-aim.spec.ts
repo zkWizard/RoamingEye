@@ -105,7 +105,7 @@ test("the aim is spoken once the turning stops, not on every step", async ({
   expect(spoken[0]).toMatch(READOUT);
 });
 
-test("a mouse click on the globe raises no aim — the cursor is its own", async ({
+test("a mouse click on the globe raises no aim: the cursor is its own", async ({
   page,
 }) => {
   await page.mouse.click(640, 300);

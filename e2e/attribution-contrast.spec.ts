@@ -230,7 +230,7 @@ test.describe("attribution contrast", () => {
       ).toBeLessThanOrEqual(0.5);
       expect(
         Math.abs(geometry.withPlate.panel - geometry.withoutPlate.panel),
-        `${label}: HUD panel moved when the plate was toggled — the plate is in flow`
+        `${label}: HUD panel moved when the plate was toggled: the plate is in flow`
       ).toBeLessThanOrEqual(0.5);
     }
   });

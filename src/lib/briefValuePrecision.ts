@@ -13,8 +13,8 @@ import type { DatasetRef, LayerId } from "./timeline";
  * signal value. This module answers the complementary metrology question that
  * band raises but does not resolve: **to how many figures may the value honestly
  * be reported at all?** The environment brief renders every observed value to
- * six significant figures (`toPrecision(6)` in environmentBrief.ts) — e.g. "Air
- * temperature: 287.34 K" — but the layer's end-to-end colormap-inversion RMSE is
+ * six significant figures (`toPrecision(6)` in environmentBrief.ts): e.g. "Air
+ * temperature: 287.34 K": but the layer's end-to-end colormap-inversion RMSE is
  * ±19 K, so digits past the tens place are noise. Reporting them is false
  * precision: it dresses a coarse inversion estimate as a laboratory reading.
  *
@@ -30,7 +30,7 @@ import type { DatasetRef, LayerId } from "./timeline";
  * itself, never re-derives the uncertainty (it reuses the CI-asserted
  * `MEASURED_INVERSION` figures via `inversionUncertaintyForLayer`), never
  * combines or weights signals, and never invents a figure for an uncharacterized
- * layer (e.g. NDVI, a satellite-derived index with no measured inversion RMSE) —
+ * layer (e.g. NDVI, a satellite-derived index with no measured inversion RMSE) :
  * such a layer's justified precision is genuinely unknown and is reported as
  * such. The shared method limits still hold.
  */
@@ -83,7 +83,7 @@ export interface SignalReportedPrecision {
   renderedSignificantFigures: number | null;
   /**
    * True when the brief renders more significant figures than the uncertainty
-   * justifies — i.e. the default rendering overstates the value's precision.
+   * justifies: i.e. the default rendering overstates the value's precision.
    */
   overstatesPrecision: boolean;
   /** Honest, source-carrying sentence; no condition, value, or fitness claim. */
@@ -110,7 +110,7 @@ export interface BriefReportedPrecisionSummary {
 export interface BriefReportedPrecisionOptions {
   /**
    * Which signals to assess. "available" (default) considers only signals
-   * carrying a usable observation — the values a reader would actually round;
+   * carrying a usable observation: the values a reader would actually round;
    * "all" describes every signal's layer characterization regardless of status
    * (a justified precision is still only computed where a usable value exists).
    */
@@ -128,7 +128,7 @@ const REPORTED_PRECISION_LIMITS = [
  * The order-of-magnitude place of the least-significant digit an uncertainty
  * justifies: p = floor(log10(u)). A tiny epsilon guards the float boundary at
  * exact powers of ten (log10(1000) can land at 2.9999…). Null for a
- * non-positive or non-finite uncertainty — a place cannot be fixed from it.
+ * non-positive or non-finite uncertainty: a place cannot be fixed from it.
  */
 export function justifiedRoundingPlace(uncertainty: number): number | null {
   if (!Number.isFinite(uncertainty) || uncertainty <= 0) return null;
@@ -177,7 +177,7 @@ export function justifiedPrecision(
 
 /**
  * Significant figures the environment brief actually renders for a value, i.e.
- * the figures of `Number(value.toPrecision(6))` — the exact rendering
+ * the figures of `Number(value.toPrecision(6))`: the exact rendering
  * environmentBrief.ts emits (trailing zeros collapse, so this is ≤ 6). 0 for a
  * zero value; null for a non-finite one. Kept in step with that renderer; the
  * test suite guards the coupling against a composed brief statement.
@@ -187,7 +187,7 @@ export function briefRenderedSignificantFigures(value: number): number | null {
   const rendered = Number(value.toPrecision(BRIEF_RENDER_SIGNIFICANT_FIGURES));
   if (rendered === 0) return 0;
   // Exponential form has no leading zeros; strip any trailing zeros the
-  // collapse left, and count what remains — the significant figures shown.
+  // collapse left, and count what remains: the significant figures shown.
   const mantissa = Math.abs(rendered)
     .toExponential()
     .split("e")[0]
@@ -317,7 +317,7 @@ function characterizedStatement(
       ? ` the brief renders ${renderedSignificantFigures} figures and overstates this precision;`
       : "";
 
-  return `${signal.label}: ±${rmseText} colormap-inversion uncertainty justifies ${figures} significant ${figureNoun} — report ${roundedText};${overstateClause} source ${source}.`;
+  return `${signal.label}: ±${rmseText} colormap-inversion uncertainty justifies ${figures} significant ${figureNoun}: report ${roundedText};${overstateClause} source ${source}.`;
 }
 
 function summaryStatement(
@@ -334,7 +334,7 @@ function summaryStatement(
   }
   const overstateClause =
     overstatedCount > 0
-      ? ` ${overstatedCount} ${overstatedCount === 1 ? "renders" : "render"} more significant figures than the measured inversion uncertainty justifies — prefer relative and temporal analysis over these absolute magnitudes.`
+      ? ` ${overstatedCount} ${overstatedCount === 1 ? "renders" : "render"} more significant figures than the measured inversion uncertainty justifies: prefer relative and temporal analysis over these absolute magnitudes.`
       : " none render more figures than the measured inversion uncertainty justifies.";
   return `${characterizedCount} of ${consideredCount} usable ${noun} carry an uncertainty-justified reporting precision;${overstateClause}`;
 }

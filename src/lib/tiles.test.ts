@@ -29,7 +29,7 @@ import {
   type TileAddress,
 } from "./tiles";
 
-describe("tile grid (the real GIBS EPSG:4326 pyramid — regression #141)", () => {
+describe("tile grid (the real GIBS EPSG:4326 pyramid: regression #141)", () => {
   it("matches GetCapabilities: 0.5625°/px at level 0, halving per level", () => {
     expect(degreesPerPixel(0)).toBe(0.5625);
     expect(degreesPerPixel(5)).toBeCloseTo(0.5625 / 32);

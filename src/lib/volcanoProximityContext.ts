@@ -184,7 +184,7 @@ function compareObservations(
 /**
  * Order key for "most recent eruption": a known year sorts by the year itself,
  * and a null year (Holocene evidence only, with no dated eruption) sorts as the
- * least recent. This never averages or invents a year — it only ranks records
+ * least recent. This never averages or invents a year: it only ranks records
  * that already have one ahead of those that do not.
  */
 function recencyRank(lastEruptionYear: number | null): number {
@@ -197,7 +197,7 @@ function recencyRank(lastEruptionYear: number | null): number {
  * A search bounding box is a geocoder artefact: its size tracks how large the
  * matched administrative boundary happens to be, not anything geological. "No
  * volcanoes in the extent" is therefore not comparable between one place and
- * the next — a city with a tight boundary can report nothing while a Holocene
+ * the next: a city with a tight boundary can report nothing while a Holocene
  * edifice sits just outside it. Quoting the nearest catalogued volcano inside a
  * fixed, stated radius gives a reproducible statement instead.
  *
@@ -214,8 +214,8 @@ export const NEAREST_VOLCANO_RADIUS_KM = 100;
  * Fixing the radius here rather than at the call site keeps the declared cutoff
  * with the reasoning above that chose it. The point matters just as much, and
  * is the reason this constructor names it: a place search yields two different
- * points — the geocoder's representative point for the place, and the centre of
- * the bounding box it also returns — and one panel quotes distances from both.
+ * points: the geocoder's representative point for the place, and the centre of
+ * the bounding box it also returns: and one panel quotes distances from both.
  * This distance and the nearest-plate-boundary distance are measured from the
  * geocoded point; the seismicity search is centred on the extent midpoint
  * instead (see `searchExtentEarthquakeQuery` in earthquakeContext.ts). The two
@@ -239,14 +239,14 @@ export function placePointVolcanoQuery(
  * One-line nearest-volcano phrasing for a place readout whose in-extent
  * inventory matched nothing.
  *
- * Returns null when the supplied context cannot support any statement — an
- * invalid query, or a dataset that supplied no usable records — so callers keep
+ * Returns null when the supplied context cannot support any statement: an
+ * invalid query, or a dataset that supplied no usable records: so callers keep
  * their own coverage wording rather than printing an absence the evidence does
  * not back. A "none within the radius" result is reported as exactly that, and
  * never as volcanic inactivity.
  *
- * Both branches name the point the radius and the distance are measured from —
- * the one {@link placePointVolcanoQuery} supplies — because the same panel also
+ * Both branches name the point the radius and the distance are measured from :
+ * the one {@link placePointVolcanoQuery} supplies: because the same panel also
  * quotes seismicity distances measured from the centre of the search extent,
  * and "the search centre" (this sentence's previous wording) does not
  * distinguish the two.
@@ -260,7 +260,7 @@ export function nearestVolcanoStatement(
   }
   const radius = formatDistanceKm(context.query.radiusKm);
   if (context.nearest === null) {
-    return `No catalogued Holocene volcano lies within ${radius} km of the geocoded place point — the coordinates the geocoder returned for this place, not the centre of its bounding box; absence from the GVP inventory does not establish that a place is volcanically inactive.`;
+    return `No catalogued Holocene volcano lies within ${radius} km of the geocoded place point: the coordinates the geocoder returned for this place, not the centre of its bounding box; absence from the GVP inventory does not establish that a place is volcanically inactive.`;
   }
   const { name, distanceKm, primaryType, lastEruptionText } = context.nearest;
   return `Nearest catalogued Holocene volcano within ${radius} km: ${name}, ${formatDistanceKm(distanceKm)} km from the geocoded place point (${qualifiedVolcanoTypeLabel(primaryType) ?? "primary type not supplied"}; ${lastEruptionText}). Summit great-circle distance, measured from the coordinates the geocoder returned for this place rather than from the centre of its bounding box, and not a hazard footprint.`;

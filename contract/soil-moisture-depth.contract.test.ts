@@ -58,7 +58,7 @@ describe("GLDAS soil-moisture sampling depth (live GetCapabilities)", () => {
   it("still publishes a title for the layer we render", () => {
     expect(
       soilLayerTitle,
-      `no ows:Title for "${LAYERS.soil.wmsLayer}" — layer retired, or the capabilities format changed`
+      `no ows:Title for "${LAYERS.soil.wmsLayer}": layer retired, or the capabilities format changed`
     ).toBeTruthy();
   });
 
@@ -69,7 +69,7 @@ describe("GLDAS soil-moisture sampling depth (live GetCapabilities)", () => {
     // dash GIBS may render it with; reject a different pair of numbers.
     expect(
       soilLayerTitle,
-      `GIBS now titles "${LAYERS.soil.wmsLayer}" as "${soilLayerTitle}" — it no longer declares the ${top}-${bottom} cm column RoamingEye cites`
+      `GIBS now titles "${LAYERS.soil.wmsLayer}" as "${soilLayerTitle}": it no longer declares the ${top}-${bottom} cm column RoamingEye cites`
     ).toMatch(new RegExp(`\\b${top}\\s*[-–—]\\s*${bottom}\\s*cm\\b`, "i"));
   });
 

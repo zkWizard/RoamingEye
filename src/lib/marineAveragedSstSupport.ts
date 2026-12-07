@@ -6,13 +6,13 @@ import {
 import type { LayerId } from "./timeline";
 
 /**
- * Spatial support for an SST mean averaged over a footprint — a drawn study
+ * Spatial support for an SST mean averaged over a footprint: a drawn study
  * region or the ~1° area around a probed point.
  *
  * Sea surface temperature is undefined over land, and the sampler rejects the
  * pixels the product left empty rather than averaging them in (lib/sstNoData).
  * So the number charted for a footprint that straddles a coast is the mean of
- * the water pixels that were usable, wherever in the box they happen to lie —
+ * the water pixels that were usable, wherever in the box they happen to lie :
  * not a mean of the box the panel header names. The per-month usable share
  * already reaches the CSV as a coverage column; this module states the same
  * thing on the surface the user is actually looking at.
@@ -25,7 +25,7 @@ import type { LayerId } from "./timeline";
  *
  * The reported range covers the months the charted mean actually averages, so
  * each share is paired with its own month's value. A month the sampler returned
- * nothing for still reports a share — zero — and folding that zero into the
+ * nothing for still reports a share: zero: and folding that zero into the
  * range put a figure in front of the words "the mean covers only those pixels"
  * that the mean does not cover: a footprint whose summers sampled 60–70% of the
  * box and whose ice-covered winters sampled none read as "0%–70%", when every
@@ -89,7 +89,7 @@ export interface MarineAveragedSstSupportSummary {
   /** Classified months whose usable share was greater than zero. */
   usableMonthCount: number;
   /**
-   * Classified months that also carried a charted value — the months the
+   * Classified months that also carried a charted value: the months the
    * accompanying mean averages, and the ones the reported range covers.
    */
   chartedMonthCount: number;
@@ -119,7 +119,7 @@ export interface MarineAveragedSstSupportSummary {
  * or defaulted, and a month whose share is absent or out of range is left out
  * of the tally rather than counted as zero.
  *
- * `values` is the same series the panel charts, index-aligned with the shares —
+ * `values` is the same series the panel charts, index-aligned with the shares :
  * the sampler fills both arrays from one pass, so entry `i` of each describes
  * the same month. It selects which months the reported range covers and is
  * optional only so a caller holding shares alone keeps the earlier whole-series
@@ -255,13 +255,13 @@ export function marineAveragedSstSupportClause(
   if (summary.status === "unreported" || summary.status === "unclassifiable") {
     return null;
   }
-  // No charted mean, so nothing for a range to qualify — and the empty-record
+  // No charted mean, so nothing for a range to qualify: and the empty-record
   // explanation below would deny a usable share the sampler did report.
   if (summary.status === "no-charted-month") return null;
   if (summary.status === "no-usable-sample") {
     // Land is the usual reason, but cloud, sea ice, and missing swaths empty a
     // record too, so name the domain without claiming it caused this one.
-    return `${summary.sampledSharePhrase} — SST is undefined over land, and cloud, ice, or source gaps also leave a footprint empty`;
+    return `${summary.sampledSharePhrase}: SST is undefined over land, and cloud, ice, or source gaps also leave a footprint empty`;
   }
   if (summary.lowestTier === "full") return null;
   return `${summary.sampledSharePhrase} (${describeTierRange(summary)}); the mean covers only those pixels`;
@@ -323,7 +323,7 @@ function describeShareRange(minFraction: number, maxFraction: number): string {
  * the stronger one: this product is undefined over land, so "100% of the drawn
  * region" reports the whole footprint as open water that returned usable SST,
  * which is exactly what a rejected land, ice, or cloud pixel disproves. A large
- * footprint makes it ordinary rather than rare — a drawn region samples up to
+ * footprint makes it ordinary rather than rare: a drawn region samples up to
  * 28x28 (lib/probe.ts `regionGridSize`), so one rejected cell among 784 rounds
  * to 100%. Only an exact 1 prints "100%", matching the vegetation, air
  * temperature, and GLDAS averaged-support notes, which format the same share

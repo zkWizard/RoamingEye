@@ -18,13 +18,13 @@ import type { DatasetRef } from "./timeline";
  * anomalous month: one cloud-, snow-, or aerosol-contaminated composite can set
  * the annual peak or trough on its own, and the peak-minus-trough amplitude
  * inherits that sensitivity. This helper adds the distribution's *interior*
- * shape for each year — the median and quartiles of the supplied monthly values
- * — giving an outlier-resistant "typical greenness level" (the median) and an
+ * shape for each year: the median and quartiles of the supplied monthly values
+ *: giving an outlier-resistant "typical greenness level" (the median) and an
  * outlier-resistant spread (the interquartile range) to sit alongside the
  * extrema and their range.
  *
  * NDVI is a continuous, interval-scaled vegetation index, so its order
- * statistics (median, quartiles, IQR) are well defined and rank-preserving —
+ * statistics (median, quartiles, IQR) are well defined and rank-preserving :
  * unlike a categorical land-cover class code, which must never be averaged or
  * ranked. The median and IQR reported here are therefore legitimate summaries
  * of the index itself.
@@ -52,13 +52,13 @@ export const NDVI_LEVEL_PROFILE_LIMITATIONS =
   "median, third quartile, max, and interquartile range) of a year's supplied " +
   "monthly MOD13A3 NDVI values, with the non-robust mean reported alongside. It " +
   "describes only the central level and spread of that unitless vegetation " +
-  "index for the supplied months — the median is an outlier-resistant typical " +
+  "index for the supplied months: the median is an outlier-resistant typical " +
   "greenness level and the IQR an outlier-resistant spread, complementing the " +
   "extrema-based peak, trough, and amplitude. Quantiles use linear " +
   "interpolation between the two nearest order statistics (the R-7 / " +
   "NumPy-default convention); interior quantiles from a short record are " +
   "uncertain. It requires a minimum number of valid months (gaps bias the " +
-  "statistics) and carries the shared cited provenance — it is not a " +
+  "statistics) and carries the shared cited provenance: it is not a " +
   "growing-season productivity, biomass, canopy, or fraction-of-cover measure, " +
   "a phenophase or growing-season length, an anomaly, ecosystem-condition " +
   "assessment, cause, or forecast.";
@@ -275,7 +275,7 @@ function profileForYear(
 
 /**
  * The p-th quantile (0 ≤ p ≤ 1) of a pre-sorted ascending array by linear
- * interpolation between the closest ranks — the R-7 / NumPy-default method. The
+ * interpolation between the closest ranks: the R-7 / NumPy-default method. The
  * caller guarantees a non-empty array.
  */
 function quantileSorted(sorted: readonly number[], p: number): number {

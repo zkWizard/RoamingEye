@@ -13,7 +13,7 @@ import type { GldasRampSaturationSummary } from "./gldasRampSaturation";
  * value it leads with.
  *
  * The card also reports a difference against the month before, and that clause
- * inherits the same one-sidedness — from whichever endpoint was capped. Only the
+ * inherits the same one-sidedness: from whichever endpoint was capped. Only the
  * displayed month's colours were ever classified, so the earlier endpoint's cap
  * was invisible and the difference read as an ordinary measurement.
  *
@@ -22,16 +22,16 @@ import type { GldasRampSaturationSummary } from "./gldasRampSaturation";
  * for the mean over the survivors, a capped month has `t >= s` and an uncapped
  * one has `t === s`:
  *
- *  - later capped, earlier not — `t_later - s_earlier >= s_later - s_earlier`,
+ *  - later capped, earlier not: `t_later - s_earlier >= s_later - s_earlier`,
  *    so the stated difference is a **lower bound** on the change;
- *  - earlier capped, later not — `s_later - t_earlier <= s_later - s_earlier`,
+ *  - earlier capped, later not: `s_later - t_earlier <= s_later - s_earlier`,
  *    so it is an **upper bound**;
- *  - both capped — a difference of two lower bounds, so **neither**: the sign of
+ *  - both capped: a difference of two lower bounds, so **neither**: the sign of
  *    the bias is not determined and no bound is claimed.
  *
  * This states that structure and stops. It never estimates how far past a cap a
- * month actually sat, corrects the difference, or reads any condition — drought,
- * flood, recharge, runoff, water-balance closure, cause, or a future value — into
+ * month actually sat, corrects the difference, or reads any condition: drought,
+ * flood, recharge, runoff, water-balance closure, cause, or a future value: into
  * a cap. Pure, render-free logic (see gldasCensoredChange.test.ts).
  */
 
@@ -73,8 +73,8 @@ export interface GldasCensoredChangeInput {
 /**
  * Classify how the caps on the two endpoints bound the difference between them.
  *
- * `null` whenever no cap took a sample on either side — an uncensored pair needs
- * no qualification — or whenever either month's colours were never classified,
+ * `null` whenever no cap took a sample on either side: an uncensored pair needs
+ * no qualification: or whenever either month's colours were never classified,
  * because an unread month is not an uncapped one.
  */
 export function describeGldasCensoredChange(
@@ -107,7 +107,7 @@ export function describeGldasCensoredChange(
  * the parts that can vary at the place panel's call site: both endpoints must be
  * published, usable observations, neither may have failed the gross-error band,
  * and the comparison month must be the earlier one. The remaining checks that
- * rule guards — same metric, same native unit, same source product — are
+ * rule guards: same metric, same native unit, same source product: are
  * structurally satisfied there, because both summaries are built for one layer
  * from one sample.
  *
@@ -131,10 +131,10 @@ export function gldasChangeIsStated(
 }
 
 /**
- * The place card's clause for a censored difference — silent by default.
+ * The place card's clause for a censored difference: silent by default.
  *
  * Returns "" whenever no cap touched either endpoint, whenever a month's colours
- * were never classified, and whenever the card stated no difference to qualify —
+ * were never classified, and whenever the card stated no difference to qualify :
  * so an ordinary reading is unchanged and a card that only ever showed one month
  * never gains a sentence about a comparison it did not make.
  */
@@ -156,7 +156,7 @@ export function gldasCensoredChangeNote(
       // Stated against the earlier month's own cell count because the clause it
       // follows can only say the earlier shortfall *may* be cap-related; this
       // settles it, so the two must not read as contradicting each other.
-      return `; classified against the same colormap, the ${earlierMonthLabel} mean it is differenced against reached the cap in none of its ${input.earlierSaturation!.consideredSamples} cells, so the difference above is a lower bound on the change — resolving the capped cells here could only widen it`;
+      return `; classified against the same colormap, the ${earlierMonthLabel} mean it is differenced against reached the cap in none of its ${input.earlierSaturation!.consideredSamples} cells, so the difference above is a lower bound on the change: resolving the capped cells here could only widen it`;
     case "upper-bound":
       return `; the ${earlierMonthLabel} mean it is differenced against was itself capped at ${capped(
         change.earlierCeilingCount,

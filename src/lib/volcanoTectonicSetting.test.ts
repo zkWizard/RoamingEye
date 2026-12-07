@@ -169,7 +169,7 @@ describe("attributedTectonicSettingLabel", () => {
     ).not.toContain("GVP");
   });
 
-  it("only adds the credit — the phrase itself is unchanged", () => {
+  it("only adds the credit: the phrase itself is unchanged", () => {
     for (const raw of [
       "Subduction zone / Oceanic crust (< 15 km)",
       "Intraplate / Crustal thickness unknown",

@@ -15,8 +15,8 @@ import type { YearMonth } from "./timeline";
  * Empirical percentile-of-record for a supplied monthly precipitation value.
  *
  * The precipitation layer renders GLDAS monthly-mean precipitation as a rate in
- * kg/m²/s. The plainest hydrologic question a reader asks — *was this month wet
- * or dry for here?* — cannot be read off the raw rate, because precipitation
+ * kg/m²/s. The plainest hydrologic question a reader asks: *was this month wet
+ * or dry for here?*: cannot be read off the raw rate, because precipitation
  * carries a strong seasonal cycle and a place-specific climatology, so a number
  * is only meaningful against other numbers for the *same place and same calendar
  * month*. Precipitation *percentiles of record* are exactly how operational
@@ -27,8 +27,8 @@ import type { YearMonth } from "./timeline";
  * An empirical percentile is an especially honest choice for precipitation.
  * Monthly precipitation is strongly right-skewed (many modest months, a few very
  * wet ones), so a Gaussian anomaly around the mean misrepresents the tails. A
- * non-exceedance percentile makes no distributional assumption at all — it just
- * counts where the target falls within the sorted record — so it is robust to
+ * non-exceedance percentile makes no distributional assumption at all: it just
+ * counts where the target falls within the sorted record: so it is robust to
  * that skew. It is *not* the Standardized Precipitation Index (SPI), which fits a
  * gamma distribution and transforms it to a normal deviate; it is a plain,
  * non-parametric rank companion to the parametric anomaly in seasonalBaseline.ts.
@@ -62,7 +62,7 @@ export type PrecipitationObservation = Omit<
 
 export const PRECIPITATION_PERCENTILE_LIMITATIONS = [
   "Values are GLDAS monthly-mean precipitation rates in kg/m²/s, a land-model product, not a rain-gauge or radar measurement.",
-  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place — not SPI, an operational drought percentile, a climatological normal, or a probability of future conditions.",
+  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place: not SPI, an operational drought percentile, a climatological normal, or a probability of future conditions.",
   "Ranking is restricted to the same calendar month and the same place because precipitation carries a strong seasonal cycle and a place-specific climatology; a cross-month or cross-place rank would be misleading.",
   "The rank is of the monthly-mean rate. Because a calendar month has the same length across years apart from leap-year Februaries, this is all but identical to ranking the accumulated depth (rate × seconds in month).",
   "The non-exceedance percentile uses the mid-rank convention F = (below + tied/2) / n; the raw below/tied/above counts are reported so any other plotting-position convention can be recomputed.",

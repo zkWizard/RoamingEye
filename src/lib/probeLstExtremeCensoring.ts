@@ -13,8 +13,8 @@ import type { LayerId } from "./timeline";
  * The probe's status line reports `min … mean … max` over the sampled months.
  * For most layers those three numbers are two-sided estimates. For land surface
  * temperature they are not: `MODIS_Land_Surface_Temp` is rendered on a closed
- * 200.0–350.0 K legend closed at both ends by an open catch-all — one colour
- * for every surface below 200.0 K, one for every surface at or above 350.0 K —
+ * 200.0–350.0 K legend closed at both ends by an open catch-all: one colour
+ * for every surface below 200.0 K, one for every surface at or above 350.0 K :
  * and, unlike the MERRA-2 air-temperature caps that are rejected outright, both
  * LST cap colours sit 3–4 RGB units from their adjacent finite bins. A capped
  * pixel therefore decodes into the terminal bin beside it and is reported as an
@@ -27,7 +27,7 @@ import type { LayerId } from "./timeline";
  * high-polar or high-altitude record and the hottest month of a low-latitude
  * desert record are precisely where the ramp stops resolving, so `min` and
  * `max` are the two statistics most likely to be printed as point values when
- * they are only one-sided bounds — an East Antarctic plateau winter that truly
+ * they are only one-sided bounds: an East Antarctic plateau winter that truly
  * ran to 190 K is charted, and summarized, as ≈ 200.3 K ground.
  *
  * The mean inherits the same one-sided error: a censored cold month always
@@ -35,7 +35,7 @@ import type { LayerId } from "./timeline";
  * the true mean. When both caps are hit the two errors push in opposite
  * directions and the mean is left unbounded rather than silently reported.
  *
- * This module recovers nothing — the information is gone from the imagery. It
+ * This module recovers nothing: the information is gone from the imagery. It
  * names which of the reported statistics are bounds and in which direction. It
  * is a statement about the rendered colour ramp only. In particular a bounded
  * LST extreme is still a radiometric skin temperature of a clear-sky daytime
@@ -45,7 +45,7 @@ import type { LayerId } from "./timeline";
 
 /**
  * Bound on the mean. "indeterminate" means both caps were hit, so the two
- * biases oppose and no direction can be claimed — which is NOT the same as an
+ * biases oppose and no direction can be claimed: which is NOT the same as an
  * unbiased mean and must never be rendered as one.
  */
 export type LstMeanBound = "upper" | "lower" | "indeterminate" | null;
@@ -66,7 +66,7 @@ export interface ProbeLstExtremeCensoring {
   floorMonthCount: number;
   /** Sampled months decoded into the ramp's highest bin. */
   ceilingMonthCount: number;
-  /** Months carrying a usable value — the denominator for the counts above. */
+  /** Months carrying a usable value: the denominator for the counts above. */
   observedMonthCount: number;
   /** The published ramp every judgement here is made against. */
   ramp: typeof LST_PUBLISHED_RAMP;
@@ -82,8 +82,8 @@ export const PROBE_LST_EXTREME_CENSORING_LIMITATIONS = [
 /**
  * Judge a probed series against the published LST ramp's open end caps.
  *
- * `values` are the series in the layer's own reported unit — native kelvin for
- * LST, the same physical numbers the status line formats — with null for months
+ * `values` are the series in the layer's own reported unit: native kelvin for
+ * LST, the same physical numbers the status line formats: with null for months
  * that returned nothing. Non-LST layers return an inapplicable summary: no
  * other layer in the app is decoded through this ramp, and the marine and
  * aerosol ramps have their own screens.
@@ -143,7 +143,7 @@ export function probeLstExtremeCensoring(
 }
 
 /**
- * "≤ " / "≥ " / "" — the inequality the status line renders before one
+ * "≤ " / "≥ " / "": the inequality the status line renders before one
  * statistic. Empty for every uncensored statistic, so an ordinary land record
  * reads exactly as it did before.
  */
@@ -164,7 +164,7 @@ export function lstExtremeBoundPrefix(
 
 /**
  * One status-line clause naming which statistics are bounds and why, or null
- * when no sampled month reached a cap — an ordinary mid-latitude record then
+ * when no sampled month reached a cap: an ordinary mid-latitude record then
  * reads exactly as it did before.
  *
  * The named statistics are read back off the computed bounds rather than the
@@ -201,14 +201,14 @@ export function lstExtremeCensoringClause(
 /**
  * Provenance lines disclosing the ramp's open end caps in the exported CSV, or
  * an empty list for every layer but LST and for any LST record that stayed
- * inside the finite ramp — those files stay byte-identical.
+ * inside the finite ramp: those files stay byte-identical.
  *
  * The status line marks each censored statistic with an inequality the moment
  * it is rendered (see `lstExtremeBoundPrefix`). The CSV cannot: it writes one
  * row per month under a column headed `value`, and a capped month's cell is an
  * ordinary decimal. Nothing in the file separates it from a month the ramp
  * actually resolved, so the reader who opens the download later gets a bound
- * presented as a measurement — the same gap `sstExtremeCensoringCsvHeaders` and
+ * presented as a measurement: the same gap `sstExtremeCensoringCsvHeaders` and
  * `aerosolCeilingCensoringCsvHeaders` already close for the other two capped
  * ramps in the app, and the reason this file's `censoringHeaders` list is no
  * longer an SST-or-aerosol pair.
@@ -223,7 +223,7 @@ export function lstExtremeCensoringClause(
  * makes the file self-describing: a reader can apply them to the `value` column
  * and mark the affected rows without the app. They are the *detection* edges
  * (the lowest and highest finite bins) and are deliberately distinct from the
- * caps themselves — the cap is what the colormap collapses, the bin is what a
+ * caps themselves: the cap is what the colormap collapses, the bin is what a
  * decoded number lands in. The comparisons are stated inclusively on both
  * sides because that is exactly how `lstRampBoundDirection` classifies, so a
  * reader applying the rule by hand reproduces the app's own row set.
@@ -250,13 +250,13 @@ export function lstExtremeCensoringCsvHeaders(
   return [
     `# lst_ramp_censoring: ${capped} of ${observedMonthCount} sampled ${
       observedMonthCount === 1 ? "month" : "months"
-    } (${floorMonthCount} at the ramp floor; ${ceilingMonthCount} at its ceiling) decode into the published LST colormap's open end caps — those values are one-sided bounds and not measurements`,
-    `# lst_ramp_censoring_rows: mark them in the value column below — a value at or below ${ramp.floorBin.hi.toFixed(2)} ${unit} sits in the ramp's lowest bin where every land surface below ${ramp.floorBin.lo.toFixed(1)} ${unit} shares one colour (an upper bound on a possibly colder surface) and a value at or above ${ramp.ceilingBin.lo.toFixed(2)} ${unit} sits in its highest where every surface at or above ${ramp.ceilingBin.hi.toFixed(1)} ${unit} shares one colour (a lower bound on a possibly hotter surface)`,
-    `# lst_ramp_censoring_uncertainty: the quantization figure on the uncertainty line above is two-sided and does not describe those months — beyond the cap their true surface temperature is unbounded and none is estimated here`,
+    } (${floorMonthCount} at the ramp floor; ${ceilingMonthCount} at its ceiling) decode into the published LST colormap's open end caps: those values are one-sided bounds and not measurements`,
+    `# lst_ramp_censoring_rows: mark them in the value column below: a value at or below ${ramp.floorBin.hi.toFixed(2)} ${unit} sits in the ramp's lowest bin where every land surface below ${ramp.floorBin.lo.toFixed(1)} ${unit} shares one colour (an upper bound on a possibly colder surface) and a value at or above ${ramp.ceilingBin.lo.toFixed(2)} ${unit} sits in its highest where every surface at or above ${ramp.ceilingBin.hi.toFixed(1)} ${unit} shares one colour (a lower bound on a possibly hotter surface)`,
+    `# lst_ramp_censoring_uncertainty: the quantization figure on the uncertainty line above is two-sided and does not describe those months: beyond the cap their true surface temperature is unbounded and none is estimated here`,
     `# lst_ramp_censoring_derived: the anomaly column and any trend stated above are computed over this same series so they inherit the censoring; ${meanSentence(
       censoring
     )} and no direction is claimed for the trend because a resolved cap tilts a slope whichever way the record's shape decides`,
-    `# lst_ramp_censoring_source: ${doc} colormap — ${colormapUrl(doc)}`,
+    `# lst_ramp_censoring_source: ${doc} colormap: ${colormapUrl(doc)}`,
   ];
 }
 
@@ -276,11 +276,11 @@ function meanSentence(censoring: ProbeLstExtremeCensoring): string {
   if (censoring.meanBound === "lower") {
     return "a mean taken over these rows is a lower bound for the same reason because a capped hot month can bias it only downward";
   }
-  return "a mean taken over these rows is bounded in neither direction because both caps were reached and their biases oppose — which is not the same as an unbiased mean";
+  return "a mean taken over these rows is bounded in neither direction because both caps were reached and their biases oppose: which is not the same as an unbiased mean";
 }
 
 /**
- * "min and mean are upper bounds" — the subject and verb for the statistics
+ * "min and mean are upper bounds": the subject and verb for the statistics
  * actually carrying `direction`, so the clause lists exactly the numbers the
  * status line marked and no others.
  */

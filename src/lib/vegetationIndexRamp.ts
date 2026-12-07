@@ -9,7 +9,7 @@ import { MEASURED_INVERSION } from "./validation";
 
 /**
  * How faithfully RoamingEye's vegetation-index legend reproduces NASA GIBS's
- * own MOD13A3 NDVI and EVI ramps — measured, not assumed.
+ * own MOD13A3 NDVI and EVI ramps: measured, not assumed.
  *
  * The probe reads a vegetation index by inverting a sampled colour through our
  * approximate legend gradient and mapping that 0..1 position *linearly* onto
@@ -24,7 +24,7 @@ import { MEASURED_INVERSION } from "./validation";
  * narrow bins under a separate brown palette, and the upper canopy range is
  * stretched into progressively wider ones. Measured against the live documents,
  * the ramps depart from linear-in-value by 12.9% (NDVI) and 21.3% (EVI) of
- * span — 6.4x and 10.7x the ceiling.
+ * span: 6.4x and 10.7x the ceiling.
  *
  * A non-uniform ramp is not by itself disqualifying, and the two indices have
  * since parted company on exactly that point:
@@ -41,7 +41,7 @@ import { MEASURED_INVERSION } from "./validation";
  *    it. `evi` stays out of `COLORMAP_DOCS`, its values remain gradient
  *    positions rather than colormap-inverted ones, and its error stays
  *    directional: reported EVI reads greener than the ramp by +0.22 on average
- *    at an RMSE of 0.29 — figures that dwarf the colormap quantization band the
+ *    at an RMSE of 0.29: figures that dwarf the colormap quantization band the
  *    probe prints alongside its values, which describes only the ramp's step
  *    size and not this end-to-end error.
  *
@@ -52,7 +52,7 @@ import { MEASURED_INVERSION } from "./validation";
  *    cite via the layer's DOI.
  *  - NDVI and EVI are unitless reflectance indices. Nothing here licenses a
  *    claim about vegetation cover, biomass, condition, habitat, or health, and
- *    a bias correction is deliberately NOT applied — the residual is not a
+ *    a bias correction is deliberately NOT applied: the residual is not a
  *    constant offset, and silently shifting values would trade a documented
  *    error for an undocumented one.
  *  - The pinned figures are a snapshot. GIBS can re-render a palette, so the
@@ -106,8 +106,8 @@ export interface VegetationRampFidelity {
  * than widening it). Both ramps span 0–1 exactly, so the legend's *end* ticks
  * are faithful.
  *
- * `linearityDeviation` is a property of GIBS's own document — how unevenly its
- * bins are spaced in value — so it is unchanged by anything this app does to
+ * `linearityDeviation` is a property of GIBS's own document: how unevenly its
+ * bins are spaced in value: so it is unchanged by anything this app does to
  * its legend. The inversion figures beside it are NOT: they measure this repo's
  * gradient against that ramp, and they move whenever the legend is rebuilt.
  * NDVI's were re-measured 2026-08-14 from the pinned `gibsColormaps.json`
@@ -157,8 +157,8 @@ export function vegetationIndexId(id: LayerId): VegetationIndexId | null {
  *
  * Membership in `COLORMAP_DOCS` is the repo's single answer to "is a reported
  * value colormap-inverted", and it is asked of the shared record rather than
- * hard-coded here so an index that is later calibrated — or de-calibrated by a
- * GIBS re-render — changes what every surface says at once.
+ * hard-coded here so an index that is later calibrated: or de-calibrated by a
+ * GIBS re-render: changes what every surface says at once.
  */
 export function calibratedVegetationIndex(
   index: VegetationIndexId
@@ -181,7 +181,7 @@ export function vegetationRampFidelity(
  *
  * This is a statement about the *source document*, not a verdict on the layer.
  * A legend whose stops are placed at the ramp's value fractions inverts
- * correctly through an uneven ramp — NDVI exceeds this ceiling and is
+ * correctly through an uneven ramp: NDVI exceeds this ceiling and is
  * calibrated anyway. Use {@link calibratedVegetationIndex} to ask whether a
  * reported value is colormap-inverted.
  */
@@ -193,7 +193,7 @@ export function exceedsLinearityCeiling(id: LayerId): boolean {
 }
 
 /**
- * How many times the ceiling a ramp's deviation is, rounded to one decimal —
+ * How many times the ceiling a ramp's deviation is, rounded to one decimal :
  * the readable form of `exceedsLinearityCeiling`. Null for other layers.
  */
 export function linearityCeilingMultiple(id: LayerId): number | null {
@@ -210,7 +210,7 @@ function indexLabel(index: VegetationIndexId): string {
 }
 
 /**
- * "+0.13" / "-0.04" — a signed index figure at the pinned precision, widened to
+ * "+0.13" / "-0.04": a signed index figure at the pinned precision, widened to
  * three decimals for a bias that would otherwise print as "+0.00". A rounded
  * zero carrying a sign reads as a measurement of nothing.
  */
@@ -221,22 +221,22 @@ function signed(value: number): string {
 }
 
 /**
- * Half a colormap step on the 0–1 index scale — the resolution floor the probe
+ * Half a colormap step on the 0–1 index scale: the resolution floor the probe
  * already prints. A mean error below it is not a direction the method can
  * resolve, so no direction is claimed for one.
  */
 const INDEX_QUANTIZATION_STEP = 1 / 255;
 
 /**
- * Caveat for the legend's interior value tick. The end ticks are exact — both
- * ramps span 0–1 — so only the mid-scale number needs qualifying, and it is
+ * Caveat for the legend's interior value tick. The end ticks are exact: both
+ * ramps span 0–1: so only the mid-scale number needs qualifying, and it is
  * qualified with a measured figure rather than a vague "approximate".
  *
  * The two indices need opposite sentences, and quoting the uncalibrated one on
  * both is what this branch exists to prevent. A ramp's `linearityDeviation` is
  * how unevenly GIBS spaced its bins; it becomes the *reader's* error only if
- * the legend ignored that spacing. NDVI's does not — its stops sit at the
- * ramp's value fractions — so telling an NDVI reader the mid tick is "not a
+ * the legend ignored that spacing. NDVI's does not: its stops sit at the
+ * ramp's value fractions: so telling an NDVI reader the mid tick is "not a
  * colormap-inverted value", 13% of span out, denies the layer's calibration and
  * overstates its measured error by roughly fivefold. For a calibrated index the
  * tick therefore carries `MEASURED_INVERSION`'s figure, the same number the
@@ -246,7 +246,7 @@ const INDEX_QUANTIZATION_STEP = 1 / 255;
  * really is a gradient position.
  *
  * Null for every layer that is neither a vegetation index nor demonstrably off
- * the linear scale — absence is never rendered as accuracy.
+ * the linear scale: absence is never rendered as accuracy.
  */
 export function vegetationRampTickCaveat(id: LayerId): string | null {
   const index = vegetationIndexId(id);
@@ -276,12 +276,12 @@ export function vegetationRampTickCaveat(id: LayerId): string | null {
 
 /**
  * The probe status line's measured-error clause for a vegetation index the
- * calibrated-inversion path leaves uncharacterized — today, EVI alone.
+ * calibrated-inversion path leaves uncharacterized: today, EVI alone.
  *
  * `probeInversionAccuracy` binds a probe layer to `MEASURED_INVERSION`, which
  * is keyed by `CalibratedLayerId`, so a layer outside `COLORMAP_DOCS` returns
  * "uncharacterized" and `inversionAccuracyClause` renders nothing. That is the
- * right rule for a layer with no measurement — a band is never invented — but
+ * right rule for a layer with no measurement: a band is never invented: but
  * EVI is not that layer. Its error against GIBS's published MOD13A3 ramp is
  * measured by the same legend-LUT inversion, committed in
  * {@link MEASURED_VEGETATION_RAMP}, and re-asserted against the live documents
@@ -289,7 +289,7 @@ export function vegetationRampTickCaveat(id: LayerId): string | null {
  *
  * The consequence is a disclosure inversion on the surface a reader actually
  * uses. Probing NDVI prints "±0.002 per value · ±0.02 vs GIBS colormap";
- * probing EVI prints "±0.002 per value" and stops — so the index whose
+ * probing EVI prints "±0.002 per value" and stops: so the index whose
  * end-to-end error is more than ten times larger is the one that shows no
  * error figure at all, and its only visible number is the quantization floor
  * this module's own test asserts that error dwarfs. A reader comparing the two
@@ -298,7 +298,7 @@ export function vegetationRampTickCaveat(id: LayerId): string | null {
  * The screen is at the consumer, not inside the calibration contract:
  * `COLORMAP_DOCS` membership decides whether a value is colormap-inverted, and
  * widening it to make this clause fire would tell every other surface that EVI
- * is calibrated. Passing the accuracy status in keeps one rule — the clause
+ * is calibrated. Passing the accuracy status in keeps one rule: the clause
  * goes silent by itself the day EVI joins the calibrated set and
  * `inversionAccuracyClause` starts speaking for it, so the two can never both
  * quote a figure.
@@ -307,7 +307,7 @@ export function vegetationRampTickCaveat(id: LayerId): string | null {
  * when the bias clears one colormap step, on the same terms as
  * {@link describeVegetationRampFidelity}. Null for every layer that is not an
  * uncharacterized vegetation index, and for a ramp that lost no colours and
- * has no direction to name — absence is never rendered as accuracy.
+ * has no direction to name: absence is never rendered as accuracy.
  */
 export function uncalibratedVegetationAccuracyClause(
   id: LayerId,
@@ -343,18 +343,18 @@ export function uncalibratedVegetationAccuracyClause(
  * wrong for EVI for the reason given on
  * {@link uncalibratedVegetationAccuracyClause}: the figure exists. The panel
  * now says so; without this the downloaded file still does not, and the file is
- * the worse place to stay silent — it states its accuracy once at the top as a
+ * the worse place to stay silent: it states its accuracy once at the top as a
  * rule covering every row, then outlives the session that would have supplied
  * the context. Downloading NDVI and EVI side by side yields one file carrying
  * `RMSE ±0.02` and one carrying no error line, while both carry the same
- * `±0.002` quantization floor from `csvHeaderText` — so the layer with the
+ * `±0.002` quantization floor from `csvHeaderText`: so the layer with the
  * larger error reads as the better characterized one.
  *
  * Written under its own `inversion_validation_gradient` key rather than the
  * `inversion_validation` one: these values are read off RoamingEye's legend
  * gradient, not inverted through GIBS's colormap, and a script keyed on the
  * exact name of the calibrated figure must not silently pick this up as one. A
- * prefix scan still finds it. The two keys can never both appear — this builder
+ * prefix scan still finds it. The two keys can never both appear: this builder
  * requires the status the other one refuses to speak for.
  *
  * The transport caveat is repeated verbatim in substance because it is earned
@@ -389,9 +389,9 @@ export function uncalibratedVegetationAccuracyCsvHeaders(
         } than the ramp)`
       : "";
   return [
-    `# inversion_validation_gradient: RMSE ±${fidelity.rmse.toFixed(2)} on the 0–1 index against GIBS's ${VEGETATION_INDEX_COLORMAP_DOCS[index]} published ramp — these values are read off RoamingEye's legend gradient rather than inverted through that colormap${unreadable}${direction} (docs/validation.md; re-asserted against the live GIBS documents by the vegetation-index ramp contract)`,
+    `# inversion_validation_gradient: RMSE ±${fidelity.rmse.toFixed(2)} on the 0–1 index against GIBS's ${VEGETATION_INDEX_COLORMAP_DOCS[index]} published ramp: these values are read off RoamingEye's legend gradient rather than inverted through that colormap${unreadable}${direction} (docs/validation.md; re-asserted against the live GIBS documents by the vegetation-index ramp contract)`,
     `# inversion_validation_gradient_scope: rendering-inversion error only; not the accuracy of the underlying MOD13A3 product against in-situ measurement. ${indexLabel(index)} is a unitless reflectance index and none of these figures support a claim about vegetation cover biomass condition or health`,
-    `# inversion_validation_gradient_transport: measured on the published colormap colours themselves — the JPEG imagery transport the probe samples adds error on top of this figure rather than within it; bounded separately per layer by the probe accuracy suite`,
+    `# inversion_validation_gradient_transport: measured on the published colormap colours themselves: the JPEG imagery transport the probe samples adds error on top of this figure rather than within it; bounded separately per layer by the probe accuracy suite`,
   ];
 }
 
@@ -421,7 +421,7 @@ export function describeVegetationRampFidelity(id: LayerId): string | null {
       : `${indexLabel(index)} values are read off RoamingEye's legend gradient, not GIBS's ${VEGETATION_INDEX_COLORMAP_DOCS[index]} colormap`;
   // A mean error the method cannot resolve is not a direction. Naming one
   // anyway would turn a calibrated layer's residual scatter into a claim that
-  // its values lean green — the same overstatement the tick caveat carried.
+  // its values lean green: the same overstatement the tick caveat carried.
   const direction =
     Math.abs(fidelity.bias) > INDEX_QUANTIZATION_STEP
       ? ` (${fidelity.bias > 0 ? "reported values read greener than the ramp" : "reported values read less green than the ramp"})`

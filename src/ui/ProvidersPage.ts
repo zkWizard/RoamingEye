@@ -14,9 +14,9 @@ import { FocusTrap } from "./modal";
 import { ICONS } from "./icons";
 
 const USE_LABEL: Record<ProviderUse, string> = {
-  core: "Core — used directly",
-  underlying: "Underlying — via NASA GIBS",
-  ecosystem: "Ecosystem — open community",
+  core: "Core: used directly",
+  underlying: "Underlying: via NASA GIBS",
+  ecosystem: "Ecosystem: open community",
 };
 
 /**
@@ -57,7 +57,7 @@ export class ProvidersPage {
 
     const body = container.querySelector(".providers__body") as HTMLElement;
 
-    // "Citing the data" — the datasets a publication must cite (each DOI
+    // "Citing the data": the datasets a publication must cite (each DOI
     // links to its landing page, which carries the full citation), plus
     // GIBS's requested acknowledgment. CSV exports carry the same DOIs in
     // their # data_doi headers.
@@ -70,9 +70,9 @@ export class ProvidersPage {
     citingIntro.className = "providers__desc";
     citingIntro.textContent =
       "Publishing work made with RoamingEye? Cite every source dataset you " +
-      "used — the imagery products and the volcano, earthquake, " +
+      "used: the imagery products and the volcano, earthquake, " +
       "plate-boundary and basemap sources alike (a DOI resolves to its own " +
-      "citation; the two sources without one say what to add) — and " +
+      "citation; the two sources without one say what to add): and " +
       "acknowledge the " +
       "imagery service:";
     const list = document.createElement("ul");
@@ -86,13 +86,13 @@ export class ProvidersPage {
       link.textContent = `${dataset.shortName} v${dataset.version}`;
       const rest = document.createElement("span");
       // The publishing archive, so this list names a publisher like the vector
-      // list below it does. It is the DAAC that issued the DOI — not GIBS, the
+      // list below it does. It is the DAAC that issued the DOI: not GIBS, the
       // service the pictures are streamed from, which is acknowledged
       // separately just below. A dataset with no verified archive shows none
       // rather than borrowing one (see datasetArchives.ts).
       const archive = datasetArchive(dataset.doi);
       const publisher = archive ? ` · ${archive.abbreviation}` : "";
-      rest.textContent = ` — ${dataset.title}${publisher} (${usedBy.join(", ")})`;
+      rest.textContent = `: ${dataset.title}${publisher} (${usedBy.join(", ")})`;
       item.append(link, rest);
       list.appendChild(item);
     }
@@ -115,8 +115,8 @@ export class ProvidersPage {
       // neither still lists the surfaces it powers rather than "undefined".
       const attribution = source.publisher ?? source.containerTitle;
       rest.textContent = attribution
-        ? ` — ${attribution} (${source.usedBy.join(", ")})`
-        : ` — ${source.usedBy.join(", ")}`;
+        ? `: ${attribution} (${source.usedBy.join(", ")})`
+        : `: ${source.usedBy.join(", ")}`;
       item.append(link, rest);
       if (source.note) {
         const note = document.createElement("span");
@@ -144,7 +144,7 @@ export class ProvidersPage {
       btn.className = "providers__cite-btn";
       btn.textContent = label;
       // These buttons carry no `aria-label`, so the visible text IS the
-      // accessible name — a label left behind renames the control for the rest
+      // accessible name: a label left behind renames the control for the rest
       // of the session, and the four sit side by side composing four different
       // artifacts, so the name is all that tells them apart. Restore `label`
       // rather than whatever the button reads at flash time: reading it live
@@ -179,8 +179,8 @@ export class ProvidersPage {
     // A reference list is not a Data Availability Statement: most journals now
     // require the statement in its own right, and it is the one artifact that
     // says where the data can be obtained and on whose terms. Every input it
-    // needs was already here — the DOIs above, the GIBS access path, the
-    // acknowledgment — but nothing composed them, so a reader had to write it
+    // needs was already here: the DOIs above, the GIBS access path, the
+    // acknowledgment: but nothing composed them, so a reader had to write it
     // by hand from this page. No access date is passed: only the reader knows
     // when they pulled the imagery, and the statement says so rather than
     // stamping today's date onto a figure made last month.

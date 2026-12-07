@@ -19,7 +19,7 @@ import type { YearMonth } from "./timeline";
  * question a reader asks when a month tops or bottoms the chart: *by how much did
  * it beat the prior extreme?* A percentile, by construction, saturates at
  * "wettest/driest in record" and can never fall outside the sampled range, so it
- * cannot state that margin — e.g. "0.4e-6 kg/m²/s above the wettest prior July in
+ * cannot state that margin: e.g. "0.4e-6 kg/m²/s above the wettest prior July in
  * this record". That margin is exactly what this helper adds: a categorical
  * standing against the prior same-place, same-calendar-month record, the signed
  * kg/m²/s margin to the breached extreme, and the earliest prior month that held
@@ -28,8 +28,8 @@ import type { YearMonth } from "./timeline";
  *
  * It is a PURELY ARITHMETIC comparison of one observed value against the observed
  * minimum and maximum of a short same-calendar-month record. A "record" here is
- * the extreme of the supplied observations only — NOT an all-time, bias-
- * corrected, or climatological record — and the margin is a difference of two
+ * the extreme of the supplied observations only: NOT an all-time, bias-
+ * corrected, or climatological record: and the margin is a difference of two
  * monthly-mean precipitation rates in native kg/m²/s, not a probability,
  * exceedance likelihood, significance test, trend, return period, or SPI value.
  * Ranking stays within the same calendar month and the same place because
@@ -53,7 +53,7 @@ export const PRECIPITATION_RECORD_METRIC: ClimateMetric =
 
 export const PRECIPITATION_RECORD_LIMITATIONS = [
   "Values are GLDAS monthly-mean precipitation rates in kg/m²/s, a land-model product, not a rain-gauge or radar measurement.",
-  'A "record" is the extreme of a short supplied set of prior same-calendar-month observations for the same place — not an all-time high or low, and not a climate normal.',
+  'A "record" is the extreme of a short supplied set of prior same-calendar-month observations for the same place: not an all-time high or low, and not a climate normal.',
   "Standing is restricted to the same calendar month and the same place because precipitation carries a strong seasonal cycle and a place-specific climatology; a cross-month or cross-place standing would be misleading.",
   "The record margin is a plain difference of two monthly-mean rates (target minus the prior extreme) in native kg/m²/s; it is not a probability, exceedance likelihood, significance test, trend, return period, or SPI value.",
   "The standing is of the monthly-mean rate. Because a calendar month has the same length across years apart from leap-year Februaries, this is all but identical to a standing in accumulated depth (rate × seconds in month).",
@@ -65,13 +65,13 @@ export type PrecipitationRecordStatus = SeasonalBaselineStatus;
 
 /**
  * The target's categorical position against the prior same-month record.
- * - `wettest-in-record`      — strictly above the prior same-month maximum
- * - `ties-wettest-in-record` — equals the prior maximum (record has spread)
- * - `driest-in-record`       — strictly below the prior same-month minimum
- * - `ties-driest-in-record`  — equals the prior minimum (record has spread)
- * - `ties-flat-record`       — the prior record has no spread and the target
+ * - `wettest-in-record`     : strictly above the prior same-month maximum
+ * - `ties-wettest-in-record`: equals the prior maximum (record has spread)
+ * - `driest-in-record`      : strictly below the prior same-month minimum
+ * - `ties-driest-in-record` : equals the prior minimum (record has spread)
+ * - `ties-flat-record`      : the prior record has no spread and the target
  *                              equals it (both extremes at once)
- * - `within-record-range`    — strictly between the prior minimum and maximum
+ * - `within-record-range`   : strictly between the prior minimum and maximum
  */
 export type PrecipitationRecordStanding =
   | "wettest-in-record"
@@ -142,7 +142,7 @@ export interface PrecipitationRecordMargin {
  * The candidate list and the target are forced onto the precipitation-rate
  * metric so a non-precipitation layer cannot be ranked through this helper. A
  * standing is reported only when the delegated baseline comparison is itself
- * `available` — so a not-yet-published, low-coverage, or under-sampled record
+ * `available`: so a not-yet-published, low-coverage, or under-sampled record
  * never yields a fabricated record claim. A `null` standing therefore means "no
  * standing can be stated", never "unremarkable".
  */
@@ -250,7 +250,7 @@ export function describePrecipitationRecordMargin(
 /**
  * The earliest retained baseline month whose value equals `value`. Samples are
  * already sorted oldest-to-newest, so the first exact match is the earliest
- * holder — matching the tie convention used elsewhere in the seasonal helpers.
+ * holder: matching the tie convention used elsewhere in the seasonal helpers.
  * Returns null if no sample matches (never expected for min/max drawn from the
  * same samples, but kept honest rather than asserting).
  */

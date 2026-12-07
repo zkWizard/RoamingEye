@@ -9,7 +9,7 @@ import {
 } from "./timeline";
 
 /**
- * Describe *when in the year* a place's precipitation concentrates — the timing
+ * Describe *when in the year* a place's precipitation concentrates: the timing
  * companion to precipitationConcentrationIndex.ts, which measures only *how*
  * concentrated the water was, not *when* it arrived.
  *
@@ -19,8 +19,8 @@ import {
  * Markham (1970, "Seasonality of Precipitation in the United States"), this
  * helper places each calendar month on the unit circle at its mid-month angle
  * and takes the precipitation-weighted mean resultant vector over one complete
- * annual cycle. The vector's direction gives a centroid month — the calendar
- * position the year's water balances around — and its length R in [0, 1]
+ * annual cycle. The vector's direction gives a centroid month: the calendar
+ * position the year's water balances around: and its length R in [0, 1]
  * measures how peaked that timing is (R near 1: the water piles toward one part
  * of the year; R near 0: it is spread evenly around the calendar and no centroid
  * is meaningfully defined).
@@ -37,7 +37,7 @@ import {
  *  - Months are equal 30° angular bins placed at their mid-month; differing
  *    month lengths are not re-weighted (the accumulation total already carries
  *    each month's integrated depth). Timing is reported at whole-month
- *    resolution — never a day-of-year the monthly data cannot support.
+ *    resolution: never a day-of-year the monthly data cannot support.
  *  - It requires an unbroken, single-source run of exactly twelve usable months
  *    (one full annual cycle, so every calendar month is represented once) and a
  *    positive total; a gap, overlap, mixed source, wrong length, or bone-dry
@@ -61,7 +61,7 @@ const RESULTANT_EPSILON = 1e-9;
 export const PRECIP_SEASONAL_TIMING_LIMITATIONS =
   "The precipitation seasonal timing is the precipitation-weighted circular " +
   "mean (Markham 1970) of an unbroken, single-source run of exactly twelve " +
-  "usable GLDAS monthly precipitation accumulations — one complete annual " +
+  "usable GLDAS monthly precipitation accumulations: one complete annual " +
   "cycle. Each calendar month is a 30° bin at its mid-month; the resultant " +
   "direction gives the centroid month the year's water balances around and the " +
   "resultant length R in [0, 1] gives how peaked that timing is (R near 0 " +
@@ -69,7 +69,7 @@ export const PRECIP_SEASONAL_TIMING_LIMITATIONS =
   "the observed distribution in time: it is not a wet-season onset date, " +
   "monsoon detector, climatological normal, anomaly, drought index, runoff " +
   "estimate, or forecast, and timing is stated at whole-month resolution only. " +
-  "It requires a positive total and a complete twelve-month cycle — a gap, " +
+  "It requires a positive total and a complete twelve-month cycle: a gap, " +
   "overlap, mixed source, wrong length, or dry (zero-total) year yields no " +
   "timing rather than a guess. It inherits the land-model product's resolution " +
   "and biases.";
@@ -109,7 +109,7 @@ export interface PrecipitationSeasonalTiming {
   startMonth: YearMonth;
   /** Last (newest) month of the annual cycle. */
   endMonth: YearMonth;
-  /** Always {@link PRECIP_SEASONAL_TIMING_MONTHS} — a complete annual cycle. */
+  /** Always {@link PRECIP_SEASONAL_TIMING_MONTHS}: a complete annual cycle. */
   monthCount: number;
   /** Window total the timing is weighted by, in mm water-equivalent. */
   totalMm: number;
@@ -122,7 +122,7 @@ export interface PrecipitationSeasonalTiming {
  * cycle of usable monthly precipitation accumulations.
  *
  * Inputs may be supplied in any order; they are ordered internally. Returns
- * `null` — never a fabricated or partial centroid — unless the months form a
+ * `null`: never a fabricated or partial centroid: unless the months form a
  * strictly consecutive run of exactly twelve months (no gap, no
  * duplicate/overlapping month) from a single cited dataset *and* the window
  * total is positive. A zero-total (bone-dry) year is a real observation, but the

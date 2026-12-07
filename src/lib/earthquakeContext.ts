@@ -57,7 +57,7 @@ export interface EarthquakePlaceQuery {
  * extent keeps the query a superset of the searched area: no event inside the
  * boundary is silently dropped. The cost is that the circle also reaches
  * *outside* the boundary near its corners, so matched events are "near this
- * place", not "inside this place" — callers must say so, and every observation
+ * place", not "inside this place": callers must say so, and every observation
  * carries its own `distanceKm` for exactly that reason.
  *
  * Bounds that are missing, non-finite, or outside valid coordinate ranges
@@ -246,8 +246,8 @@ function matchingObservations(
  *
  * Reported magnitudes are quantised to a tenth of a magnitude unit, so exact
  * ties between two matched events are ordinary rather than rare. The comparator
- * is therefore total and independent of input order — nearest epicentre first,
- * then most recent, then source-reported place — so this picker cannot change
+ * is therefore total and independent of input order: nearest epicentre first,
+ * then most recent, then source-reported place: so this picker cannot change
  * its answer if the presentation ordering of `observations` changes.
  *
  * Returns null for an empty set: there is no observation to report, and naming
@@ -290,7 +290,7 @@ function compareByReportedMagnitude(
  * absent from it, and nothing else in the section names the methods behind the
  * values shown.
  *
- * Returns null for an empty matched set — there is no composition to report,
+ * Returns null for an empty matched set: there is no composition to report,
  * and an absence of matched events is already stated by the section itself.
  */
 export function reportedMagnitudeText(
@@ -308,7 +308,7 @@ export function reportedMagnitudeText(
   }
   // A single method is stated plainly; only a genuinely mixed set carries the
   // comparability caveat, so a uniform set gains no noise. Either way the code
-  // the feed reported is expanded to the method USGS names for it — the tally
+  // the feed reported is expanded to the method USGS names for it: the tally
   // keeps the feed's own spelling, and the expansion says what it measures.
   const soleScale =
     reportedTypes.length === 1 ? magnitudeScale(reportedTypes[0][0]) : null;
@@ -334,8 +334,8 @@ export function reportedMagnitudeText(
  * Expand the magnitude codes behind a mixed set to the methods USGS names for
  * them, as a trailing clause (empty when nothing can be named).
  *
- * The tally the clause follows prints the feed's own spelling — "mb ×104,
- * mww ×14" — which states that the set mixes methods without saying what
+ * The tally the clause follows prints the feed's own spelling: "mb ×104,
+ * mww ×14": which states that the set mixes methods without saying what
  * either method measures. The published vocabulary is already in the bundle
  * (lib/magnitudeScale.ts), so the expansion costs no new data.
  *
@@ -345,8 +345,8 @@ export function reportedMagnitudeText(
  * expand and the clause is empty.
  *
  * Entries are keyed by canonical label because distinct feed spellings can
- * decode to one scale — USGS lists "ms", "ms20" and "ms_20" as the same
- * 20-second surface-wave method — and naming one method twice would read as
+ * decode to one scale: USGS lists "ms", "ms20" and "ms_20" as the same
+ * 20-second surface-wave method: and naming one method twice would read as
  * two methods.
  *
  * This names what a value measures; it never converts between scales and makes
@@ -361,8 +361,8 @@ function methodGlossaryClause(codes: readonly string[]): string {
   }
   if (named.size === 0) return "";
 
-  // Entries keep the tally's own order — `summarizeEarthquakes` sorts the codes
-  // alphabetically — so the two lists correspond term for term and a reader can
+  // Entries keep the tally's own order: `summarizeEarthquakes` sorts the codes
+  // alphabetically: so the two lists correspond term for term and a reader can
   // scan from "mww ×14" to the method that produced it. That correspondence is
   // worth more than naming the most frequent methods first, because the cap
   // below needs five distinct methods before it can hide anything and no
@@ -393,7 +393,7 @@ function methodGlossaryClause(codes: readonly string[]): string {
  * unsaid, the truncation reads as "these are the biggest earthquakes near here".
  *
  * The ordering contract lives in this module, so the sentence describing it
- * does too — a UI that hard-codes a claim about an ordering it does not own is
+ * does too: a UI that hard-codes a claim about an ordering it does not own is
  * how the claim silently goes stale.
  *
  * Returns null when nothing is hidden: with every matched event on screen there
@@ -421,7 +421,7 @@ export function listedSeismicityOrderNote(
  * The globe's earthquake hover already qualifies such a depth marker by marker
  * (see overlays/EarthquakesOverlay). A place panel that reprints the same
  * numbers without that qualifier presents a 10 km default as an independently
- * resolved hypocentre — so the disclosure is restored here at set level, which
+ * resolved hypocentre: so the disclosure is restored here at set level, which
  * also covers the matched events a truncated record list never shows.
  *
  * Counts are stated over events carrying a usable depth, and the observed
@@ -445,7 +445,7 @@ export function reportedDepthBasisText(
     "Reported depth sits exactly on a conventional default value for " +
     `${coverage.conventionalDefaultValueCount} of ${coverage.usableEventCount} matched ${events} (${tally}). ` +
     "Analysts fix depth at such values when the phase data cannot resolve it, but the feed publishes no fixed-depth flag " +
-    "and a resolved hypocentre can land on the same number — this qualifies the depths shown, it does not rate the locations."
+    "and a resolved hypocentre can land on the same number: this qualifies the depths shown, it does not rate the locations."
   );
 }
 
@@ -461,7 +461,7 @@ const LISTED_AZIMUTHAL_GAP_LIMIT = 3;
  *
  * The panel prints an epicentral distance and a hypocentre depth for each listed
  * event, orders the list by that distance, and colours each row by depth class.
- * All four rest on the location solution — and the feed reports how well the
+ * All four rest on the location solution: and the feed reports how well the
  * recording network constrained it. USGS documents exactly one threshold on
  * these fields: above a 180° azimuthal station gap, locations "typically have
  * large location and depth uncertainties". Events offshore of a coast routinely
@@ -479,7 +479,7 @@ const LISTED_AZIMUTHAL_GAP_LIMIT = 3;
  * numbers shown rather than rating the locations behind them.
  *
  * Because it qualifies the numbers shown, it has to know which of them are on
- * screen — hence `listedCount`, the number of rows the caller renders, the same
+ * screen: hence `listedCount`, the number of rows the caller renders, the same
  * parameter `listedSeismicityOrderNote` takes and for the same reason. The list
  * is ordered nearest first while these events are singled out by azimuthal gap,
  * so a flagged event is not especially likely to be among the rows: measured
@@ -489,7 +489,7 @@ const LISTED_AZIMUTHAL_GAP_LIMIT = 3;
  * "large location and depth uncertainties" to distances and depths printed for
  * events that were within the documented range.
  *
- * Returns null when no matched event exceeds the documented gap — there is
+ * Returns null when no matched event exceeds the documented gap: there is
  * nothing to qualify, and announcing the absence would read as a location-
  * quality finding, which this cannot support.
  */
@@ -563,7 +563,7 @@ export function epicenterConstraintText(
  * The anchor has to be stated because the feed's own `place` string carries a
  * distance to a *different* anchor: USGS writes "67 km E of
  * Petropavlovsk-Kamchatsky, Russia", measured from that settlement, while this
- * distance is measured from the query point — which `searchExtentEarthquakeQuery`
+ * distance is measured from the query point: which `searchExtentEarthquakeQuery`
  * places at the centre of the circle circumscribing the search extent. Rendered
  * side by side as a bare "111 km away", the two figures read as one quantity
  * disagreeing with itself; an event can sit 3 km from a town and 370 km from the
@@ -583,7 +583,7 @@ export function epicentralDistanceText(distanceKm: number): string {
  * The floor is guarded for the same reason `searchExtentSpan.formatSpanKm`
  * guards its own: this radius circumscribes the geocoder’s bounding box, and
  * the smallest box the geocoder returns is a fixed 0.0001-degree square around
- * a bare OSM node — about 7 m of radius, which one decimal renders as "0.0".
+ * a bare OSM node: about 7 m of radius, which one decimal renders as "0.0".
  *
  * That figure is the qualifier on a negative result. The panel prints
  * "Epicentres within N km of the search-extent centre" immediately before
@@ -593,7 +593,7 @@ export function epicentralDistanceText(distanceKm: number): string {
  * "<0.1" keeps the radius below the printed precision without asserting it is
  * zero.
  *
- * An exact zero still prints "0.0" — a degenerate box really does circumscribe
+ * An exact zero still prints "0.0": a degenerate box really does circumscribe
  * a point, and `queryValidationErrors` admits it as a valid query.
  */
 function formatRadiusKm(radiusKm: number): string {
@@ -606,7 +606,7 @@ function formatRadiusKm(radiusKm: number): string {
  *
  * Two facts, because the searched area is two steps removed from the place the
  * reader typed. `searchExtentEarthquakeQuery` circumscribes the search extent,
- * so the circle reaches outside it — that is the first clause, and its doc
+ * so the circle reaches outside it: that is the first clause, and its doc
  * comment requires callers to say so. The extent itself is the geocoder's
  * result bounding box rather than the selected place's own outline, which is
  * the second: a rectangle around Iceland or Chile admits a great deal that is
@@ -626,7 +626,7 @@ function formatRadiusKm(radiusKm: number): string {
  */
 export function searchExtentScopeText(radiusKm: number): string {
   return (
-    `Epicentres within ${formatRadiusKm(radiusKm)} km of the search-extent centre — ` +
+    `Epicentres within ${formatRadiusKm(radiusKm)} km of the search-extent centre: ` +
     "a circle circumscribing the extent, so it reaches past the boundary corners. " +
     "The extent is the search result bounding box; the exact selected boundary is not tested."
   );
@@ -636,7 +636,7 @@ export function searchExtentScopeText(radiusKm: number): string {
  * How large a set an empty nearby-seismicity result was compared against.
  *
  * The empty branch tells a reader that no matched event "does not establish the
- * area is seismically quiet" — a statement whose whole force is the size of the
+ * area is seismically quiet": a statement whose whole force is the size of the
  * set that was searched. That size is already on the coverage, and the same
  * section prints it whenever events do match ("Counted from N valid events in
  * the global feed"), so the one branch that omits it is the branch where a
@@ -649,7 +649,7 @@ export function searchExtentScopeText(radiusKm: number): string {
  * The verb follows that sibling rather than the matched branch's "Counted
  * from": nothing was counted here, so the figure describes what was searched.
  *
- * This is the feed copy in hand, not a completeness claim — it says how many
+ * This is the feed copy in hand, not a completeness claim: it says how many
  * valid events this search was compared against, and nothing about how many
  * earthquakes occurred. Returns null unless a radial search actually ran and
  * found nothing, so a caller never reports a comparison that did not happen:
@@ -674,7 +674,7 @@ export function comparedEventPopulationText(
  * When USGS generated the feed copy a listed selection was drawn from.
  *
  * {@link USGS_M45_MONTH_SOURCE}'s `feedWindow` already tells a reader the
- * selection is a "rolling past 30 days at source retrieval time" — a phrase
+ * selection is a "rolling past 30 days at source retrieval time": a phrase
  * that names an instant and then leaves it unstated. The feed publishes that
  * instant as `metadata.generated`, and the window really is measured back from
  * it: in a sampled copy the oldest event sat 29.97 days before the stamp.

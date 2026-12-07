@@ -248,7 +248,7 @@ describe("retry semantics by status", () => {
     );
   };
 
-  it("throws a 404 immediately with the status attached — no retries", async () => {
+  it("throws a 404 immediately with the status attached: no retries", async () => {
     const calls = { count: 0 };
     respondStatus(404, calls);
     const err = await fetchWithRetry("https://gibs.test/missing-month", {

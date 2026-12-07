@@ -103,7 +103,7 @@ describe("human land use on the drawn-region reading", () => {
     );
 
     expect(text).toContain(
-      "Evergreen needleleaf forest (IGBP class 1) most frequent — 45% of classified pixels"
+      "Evergreen needleleaf forest (IGBP class 1) most frequent: 45% of classified pixels"
     );
     expect(text).toContain(
       "Cropland or urban & built-up on 55% of classified pixels"

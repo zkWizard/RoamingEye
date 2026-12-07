@@ -1468,7 +1468,7 @@ describe("place readout precipitation accumulation-precision caveat", () => {
     expect(detail).not.toContain("(0 mm)");
     expect(detail).not.toContain("(0 mm/day)");
     expect(detail).toContain(
-      `this total is smaller than the ${totalErrorText(31)} mm the ${MEASURED_INVERSION.precip.rmse} mm/day measured colormap-inversion error becomes over 31 days, so no digit of it is justified and it is not resolved from zero — which is not a report that no rain fell`
+      `this total is smaller than the ${totalErrorText(31)} mm the ${MEASURED_INVERSION.precip.rmse} mm/day measured colormap-inversion error becomes over 31 days, so no digit of it is justified and it is not resolved from zero: which is not a report that no rain fell`
     );
     expect(detail).toContain(
       `this rate is smaller than the ${MEASURED_INVERSION.precip.rmse} mm/day measured colormap-inversion error, so no digit of it is justified and it is not resolved from zero`

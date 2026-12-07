@@ -88,7 +88,7 @@ describe("formatEarthquakeObservation", () => {
         place: "off the east coast of Honshu, Japan",
       })
     ).toContain(
-      "M 6.8 (mb, reported; mb saturates at this size — a lower bound)"
+      "M 6.8 (mb, reported; mb saturates at this size: a lower bound)"
     );
   });
 });

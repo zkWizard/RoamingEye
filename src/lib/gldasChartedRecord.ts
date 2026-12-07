@@ -3,7 +3,7 @@ import type { GldasRampLayerId } from "./gldasRampSaturation";
 import type { LayerId } from "./timeline";
 
 /**
- * How many of a water-cycle probe's sampled months charted anything at all —
+ * How many of a water-cycle probe's sampled months charted anything at all :
  * and what the statistics reduced from them are consequently statistics *of*.
  *
  * `gldasAveragedSupport.ts` answers the *spatial* version of this question: what
@@ -11,8 +11,8 @@ import type { LayerId } from "./timeline";
  * the *temporal* one, which no mode stated for either GLDAS layer: how many of
  * the months on the chart's own x-axis contributed a value at all.
  *
- * The same pairing already exists for snow — `snowAveragedSupport.ts` for the
- * footprint, `snowChartedRecord.ts` for the record — and the water-cycle layers
+ * The same pairing already exists for snow: `snowAveragedSupport.ts` for the
+ * footprint, `snowChartedRecord.ts` for the record: and the water-cycle layers
  * were left with only the first half. That gap is widest exactly where the
  * spatial clause cannot reach: a **point probe passes no shares**, so
  * `gldasAveragedSupportNote` returns null for it by design, and a point whose
@@ -30,14 +30,14 @@ import type { LayerId } from "./timeline";
  *  - **The `< 0` fill cap.** Negative precipitation rate and negative column
  *    water are model fill rather than measurements, and the inversion rejects
  *    that swatch.
- *  - **The open top cap.** Both ramps end in a saturating catch-all —
+ *  - **The open top cap.** Both ramps end in a saturating catch-all :
  *    `≥ 5.0e-04 kg/m²/s` (≡ 43.2 mm/day) for precipitation, `≥ 50.0 kg/m²` for
- *    soil moisture — which `parseColormapEntries` drops by documented design, so
+ *    soil moisture: which `parseColormapEntries` drops by documented design, so
  *    a saturated month inverts to `null` too (gldasRampSaturation.ts).
  *
  * The third is why this clause must say something the snow one does not. Snow's
- * excluded months sit at one end of its range — a snow-free month would have
- * entered as 0% — so that clause can name the conditioning as a damped swing.
+ * excluded months sit at one end of its range: a snow-free month would have
+ * entered as 0%: so that clause can name the conditioning as a damped swing.
  * Here the discarded set spans **both ends at once**, and the consequence for a
  * reader is specific and easy to miss: a month at or above the open top bin is
  * discarded, so **the maximum printed beside the chart is not necessarily the
@@ -66,7 +66,7 @@ import type { LayerId } from "./timeline";
 export type GldasChartedRecordStatus =
   /** Not a GLDAS water-cycle layer, or no months were sampled at all. */
   | "unreported"
-  /** No month charted a value — the empty-probe notes already speak for this. */
+  /** No month charted a value: the empty-probe notes already speak for this. */
   | "no-charted-month"
   /** Every sampled month charted a value; nothing was excluded. */
   | "fully-charted"
@@ -153,7 +153,7 @@ export function gldasChartedRecordClause(
 
   return (
     `charted in ${summary.chartedMonths} of ${summary.sampledMonths} sampled ` +
-    `months — GLDAS is solved on land cells only, and the ramp's sub-zero fill ` +
+    `months: GLDAS is solved on land cells only, and the ramp's sub-zero fill ` +
     `and its open ≥ ${ceiling} top bin are discarded as well, so an uncharted ` +
     `month is not a dry one; the statistics above cover the charted months ` +
     `alone, and a month at or above that top bin is among the discarded, so the ` +
@@ -167,7 +167,7 @@ export function gldasChartedRecordClause(
  * land-only domain and the open caps on its shared ramp, and an absent month
  * means something different for a layer drawn across its whole range. Applies in
  * every probe mode, because a month drops out for the same reason whether the
- * panel charted a point median or an averaged mean — and the point probe, which
+ * panel charted a point median or an averaged mean: and the point probe, which
  * supplies no shares, is the mode the spatial clause cannot speak for.
  */
 export function gldasChartedRecordNote(

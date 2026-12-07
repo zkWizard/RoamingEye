@@ -12,13 +12,13 @@ export interface FetchOptions {
   timeoutMs?: number;
   /** Base backoff in ms; grows exponentially per attempt (default 400). */
   backoffMs?: number;
-  /** Caller's abort signal — cancels retries immediately. */
+  /** Caller's abort signal: cancels retries immediately. */
   signal?: AbortSignal;
   /** Browser fetch priority. The first globe image uses "high". */
   priority?: RequestPriority;
 }
 
-/** Exponential backoff for a given attempt (pure — unit-tested). */
+/** Exponential backoff for a given attempt (pure: unit-tested). */
 export function backoffDelay(attempt: number, baseMs: number): number {
   return baseMs * 2 ** attempt;
 }
@@ -55,7 +55,7 @@ export function isBenignGlobeError(err: unknown): boolean {
 //
 // GIBS WMS answers malformed requests with a ServiceExceptionReport XML body
 // under HTTP 200 (the WMS 1.3.0 default), and captive portals/proxies serve
-// HTML "200 OK" pages. Left unchecked, those bodies fail far downstream —
+// HTML "200 OK" pages. Left unchecked, those bodies fail far downstream :
 // opaque JSON parse errors, or garbage decoded into a globe texture. The
 // checks below name the problem at the fetch boundary instead.
 
@@ -64,7 +64,7 @@ export type ExpectedPayload = "json" | "image";
 
 /**
  * Whether a content-type could plausibly be the expected payload. Deliberately
- * permissive — static hosts disagree on the type for .json/.geojson files
+ * permissive: static hosts disagree on the type for .json/.geojson files
  * (text/plain, application/octet-stream, and a missing header all occur in
  * the wild), so only types that can *never* be the payload are rejected:
  * HTML error pages for both, XML for both (WMS exceptions), JSON for imagery.
@@ -81,7 +81,7 @@ export function isAcceptableContentType(
 }
 
 /**
- * Pull the human-readable message out of a WMS ServiceExceptionReport — it
+ * Pull the human-readable message out of a WMS ServiceExceptionReport: it
  * names the actual mistake (bad TIME, unknown layer, over-zoomed level),
  * which is gold when debugging a data-layer configuration.
  */
@@ -96,8 +96,8 @@ export function extractServiceException(xml: string): string | null {
 }
 
 /**
- * A response whose body cannot be the requested payload. Definitive — the
- * server answered, just not with data — so it is thrown after the retry loop
+ * A response whose body cannot be the requested payload. Definitive: the
+ * server answered, just not with data: so it is thrown after the retry loop
  * completes and never consumes retry attempts (retrying can't fix a
  * ServiceException).
  */
@@ -109,7 +109,7 @@ export class ResponseTypeError extends Error {
   ) {
     super(
       `Unexpected content-type "${contentType ?? "(none)"}" for ${url}` +
-        (detail ? ` — ${detail}` : "")
+        (detail ? `: ${detail}` : "")
     );
     this.name = "ResponseTypeError";
   }
@@ -128,7 +128,7 @@ async function assertPayloadType(
     try {
       detail = extractServiceException(await res.text()) ?? undefined;
     } catch {
-      // Body unreadable — the content-type alone still names the problem.
+      // Body unreadable: the content-type alone still names the problem.
     }
   }
   throw new ResponseTypeError(url, contentType, detail);
@@ -137,14 +137,14 @@ async function assertPayloadType(
 // --- Connectivity ---------------------------------------------------------------
 
 /**
- * Thrown instead of attempting a request while the browser reports offline —
+ * Thrown instead of attempting a request while the browser reports offline :
  * failing in <1 ms rather than burning the full timeout + backoff budget on
  * a request that cannot succeed. main.ts owns the user-facing banner and the
  * automatic refresh when connectivity returns.
  */
 export class OfflineError extends Error {
   constructor(url: string) {
-    super(`Offline — not attempting ${url}`);
+    super(`Offline: not attempting ${url}`);
     this.name = "OfflineError";
   }
 }
@@ -162,7 +162,7 @@ export function isOnline(): boolean {
 // --- HTTP status classification -------------------------------------------------
 //
 // Not every failure deserves a retry. A 404 for a month with no published
-// composite is a *normal answer* (the probe asks ~550 of them per chart) —
+// composite is a *normal answer* (the probe asks ~550 of them per chart) :
 // retrying it doubles our load on NASA GIBS for nothing. Conversely a 429
 // tells us exactly when to come back; ignoring Retry-After and hammering on
 // our own schedule is the opposite of API citizenship (RFC 9110 §10.2.3).
@@ -180,14 +180,14 @@ export class HttpError extends Error {
   }
 }
 
-/** Statuses a retry cannot fix — the server understood and said no. */
+/** Statuses a retry cannot fix: the server understood and said no. */
 const DEFINITIVE_STATUSES = new Set([400, 401, 403, 404, 405, 410, 414, 422]);
 
 export function isDefinitiveStatus(status: number): boolean {
   return DEFINITIVE_STATUSES.has(status);
 }
 
-/** Ceiling on server-requested waits — a hostile or clock-skewed
+/** Ceiling on server-requested waits: a hostile or clock-skewed
  * Retry-After must never hang the app. */
 export const RETRY_AFTER_CAP_MS = 30_000;
 
@@ -224,7 +224,7 @@ async function fetchWithTimeout(
     else signal.addEventListener("abort", abort);
   }
   // Abort with a reason, so the catch below can tell our own timeout apart
-  // from the caller cancelling — whichever aborted first owns `signal.reason`,
+  // from the caller cancelling: whichever aborted first owns `signal.reason`,
   // which settles the race correctly. The reason is the status the timeout is
   // reported as (408 Request Timeout), so the two can never drift apart.
   const timer = setTimeout(() => controller.abort(408), timeoutMs);
@@ -247,7 +247,7 @@ async function fetchWithTimeout(
     // conflated: a caller abort is a deliberate non-event, but a timeout is a
     // real failure that has to consume retries and reach the user. Conflated,
     // a single slow image left the boot curtain up over the whole app for
-    // ever — no error, no retry button, no way through (issue: main red
+    // ever: no error, no retry button, no way through (issue: main red
     // 2026-07-28, e2e "__APP_READY__ but curtain never lifts").
     if (controller.signal.reason === 408) throw new HttpError(url, 408);
     throw err;

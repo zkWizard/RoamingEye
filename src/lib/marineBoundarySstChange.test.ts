@@ -204,7 +204,7 @@ describe("the one-line readout", () => {
       )
     );
     expect(line).toBe(
-      "Feb 2026 vs Jan 2026: warmer (+1.7 °C) — this change is a difference of two area-weighted boundary means, screened for the published colormap's end caps by reading those means, so the absence of an inequality on it is not evidence that either month's boundary was uncensored"
+      "Feb 2026 vs Jan 2026: warmer (+1.7 °C): this change is a difference of two area-weighted boundary means, screened for the published colormap's end caps by reading those means, so the absence of an inequality on it is not evidence that either month's boundary was uncensored"
     );
   });
 
@@ -216,7 +216,7 @@ describe("the one-line readout", () => {
       )
     );
     expect(line).toBe(
-      "Feb 2026 vs Jan 2026: cooler (-1.7 °C) — this change is a difference of two area-weighted boundary means, screened for the published colormap's end caps by reading those means, so the absence of an inequality on it is not evidence that either month's boundary was uncensored"
+      "Feb 2026 vs Jan 2026: cooler (-1.7 °C): this change is a difference of two area-weighted boundary means, screened for the published colormap's end caps by reading those means, so the absence of an inequality on it is not evidence that either month's boundary was uncensored"
     );
   });
 
@@ -231,7 +231,7 @@ describe("the one-line readout", () => {
     // sampled shares were, in the same terms the card's year-over-year sibling
     // already uses — not the machine `reason` slug.
     expect(line).toBe(
-      "no month-over-month SST change stated for Feb 2026 vs Jan 2026 — Jan 2026 sampled 82% of the boundary and Feb 2026 sampled 14%, 68 points apart, so the two means may differ in which water was sampled rather than in temperature"
+      "no month-over-month SST change stated for Feb 2026 vs Jan 2026: Jan 2026 sampled 82% of the boundary and Feb 2026 sampled 14%, 68 points apart, so the two means may differ in which water was sampled rather than in temperature"
     );
     expect(line).not.toMatch(/[0-9]+\.[0-9]\s*°C/);
   });
@@ -278,7 +278,7 @@ describe("the one-line readout", () => {
       )
     );
     expect(line).toBe(
-      "no month-over-month SST change stated for Feb 2026 vs Jan 2026 — one of the two months carries no usable boundary-mean SST observation"
+      "no month-over-month SST change stated for Feb 2026 vs Jan 2026: one of the two months carries no usable boundary-mean SST observation"
     );
   });
 

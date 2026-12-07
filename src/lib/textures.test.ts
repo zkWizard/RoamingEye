@@ -53,7 +53,7 @@ describe("loadAbortableTexture", () => {
     ).rejects.toMatchObject({ name: "AbortError" });
   });
 
-  it("honors an abort that lands during decode — closes the bitmap, no leak", async () => {
+  it("honors an abort that lands during decode: closes the bitmap, no leak", async () => {
     const bitmap = fakeBitmap();
     const controller = new AbortController();
     mockedFetchBlob.mockResolvedValue(new Blob(["x"]));

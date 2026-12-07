@@ -6,8 +6,8 @@ import { IGBP_LAND_COVER_CLASSES } from "./landCover";
  * Every other layer the legend draws is a magnitude: its bar runs from a low
  * value to a high one, so position on the scale carries meaning and the note
  * that follows the citation only has to say what the magnitude is not. Land
- * cover is the app's one categorical layer. Its colours are *names* — the
- * swatch order is the IGBP code order, which ranks nothing — and until now it
+ * cover is the app's one categorical layer. Its colours are *names*: the
+ * swatch order is the IGBP code order, which ranks nothing: and until now it
  * was also the one layer whose legend rendered a bare "Source: MCD12Q1 v061."
  * with no guardrail at all, while both vegetation-index layers and snow cover
  * carried one (lib/legend `LEGENDS`).
@@ -27,7 +27,7 @@ import { IGBP_LAND_COVER_CLASSES } from "./landCover";
  *
  * The class count is derived from {@link IGBP_LAND_COVER_CLASSES} rather than
  * written out, so a change to the class table cannot leave the sentence the
- * user reads claiming a count the legend no longer draws — the same rule
+ * user reads claiming a count the legend no longer draws: the same rule
  * `vegetationIndexLegendNote` follows for the rendered ramp bounds.
  *
  * Nothing here interprets the map. The note reports what a class label is and
@@ -37,7 +37,7 @@ import { IGBP_LAND_COVER_CLASSES } from "./landCover";
  */
 
 /**
- * Informative IGBP LC_Type1 classes — codes 1..17. The unclassified code 255
+ * Informative IGBP LC_Type1 classes: codes 1..17. The unclassified code 255
  * is drawn in the legend but carries no land-cover type, so it is not counted
  * among the classes the note names.
  */
@@ -53,7 +53,7 @@ export const INFORMATIVE_IGBP_CLASS_COUNT = IGBP_LAND_COVER_CLASSES.filter(
  */
 export function landCoverLegendNote(): string {
   return (
-    `Colours name a class; they do not rank one — the ${INFORMATIVE_IGBP_CLASS_COUNT} IGBP classes are ` +
+    `Colours name a class; they do not rank one: the ${INFORMATIVE_IGBP_CLASS_COUNT} IGBP classes are ` +
     "counted, never averaged, and the swatch order carries no magnitude. A class is the cover " +
     "threshold its definition requires, not what a pixel holds: Barren still permits vegetation below 10%."
   );

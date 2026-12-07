@@ -7,7 +7,7 @@ import type { LayerId } from "./timeline";
 
 /**
  * What share of an averaged footprint a charted 2 m air-temperature mean
- * actually covered — and why the rest of it is evidence in neither direction.
+ * actually covered: and why the rest of it is evidence in neither direction.
  *
  * Air temperature was the last averaged layer whose series surface charted a
  * bare mean. Sea-surface temperature, the vegetation indices, snow cover and
@@ -25,17 +25,17 @@ import type { LayerId } from "./timeline";
  * removes a cell is the rendered ramp: GIBS publishes
  * `MERRA2_2m_Air_Temperature_Monthly` between 220 K and 310 K and closes it at
  * *both* ends with an open catch-all, `parseColormapEntries` drops both by the
- * same documented design that drops the GLDAS caps, and — measured against the
- * display-legend LUT the probe inverts against on 2026-08-15 — the two cap
+ * same documented design that drops the GLDAS caps, and: measured against the
+ * display-legend LUT the probe inverts against on 2026-08-15: the two cap
  * colours sit 76.6 and 74.5 RGB units from the nearest ramp colour, outside the
  * 60-unit `NO_DATA_DISTANCE`. So a cell beyond either end inverts to `null` and
  * drops out of the weighted mean exactly as an undrawn pixel does. Those bounds
  * and colours are read from `MERRA2_AIR_TEMPERATURE_RAMP_CAPS` rather than
  * restated, so this clause cannot outlive the measured colormap facts.
  *
- * Both discarded ends are physically reachable monthly means — below 220 K
+ * Both discarded ends are physically reachable monthly means: below 220 K
  * (−53.15 °C) on the East Antarctic plateau in winter, at or above 310 K
- * (36.85 °C) in the hottest desert summers — which is why this module says
+ * (36.85 °C) in the hottest desert summers: which is why this module says
  * strictly less than the snow and vegetation ones. Their undrawn pixels are all
  * at the *low* end of a ramp, so those clauses can say the charted swing is
  * damped. Here the discarded set can hold the footprint's coldest cells and its
@@ -80,7 +80,7 @@ export const AIR_TEMPERATURE_AVERAGED_SUPPORT_LAYER_ID = "airtemp" as const;
 export type AirTemperatureAveragedFootprint = AveragedFootprint;
 
 export type AirTemperatureAveragedSupportStatus =
-  /** No shares supplied — a point probe charts a median, not a mean. */
+  /** No shares supplied: a point probe charts a median, not a mean. */
   | "unreported"
   /** Shares supplied, but no month charted a value to qualify. */
   | "no-charted-month"
@@ -197,7 +197,7 @@ export function airTemperatureAveragedSupportClause(
   const place = averagedFootprintLabel(summary.footprint);
 
   return (
-    `drawn over ${describeShareRange(summary)} of the ${place} — the MERRA-2 ` +
+    `drawn over ${describeShareRange(summary)} of the ${place}: the MERRA-2 ` +
     `ramp is representable only between ${closedSpan.min} and ` +
     `${closedSpan.max} ${unit}, and the open catch-all beyond each end is ` +
     `discarded rather than averaged in, so each mean covers its drawn cells ` +
@@ -255,7 +255,7 @@ function describeShareRange(
  * `summarizeAirTemperatureAveragedSupport` already refuses to call anything but
  * an exact 1 fully drawn for this reason; rounding the same share up to "100%"
  * here gave that refusal nothing to show. A large footprint makes it ordinary
- * rather than rare — a drawn region samples up to 28x28 (lib/probe.ts
+ * rather than rare: a drawn region samples up to 28x28 (lib/probe.ts
  * `regionGridSize`), so one undrawn cell among 784 rounds to 100%. Only an
  * exact 1 prints "100%", matching vegetationAveragedSupport.ts, which formats
  * the same share for the same sampler.

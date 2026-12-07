@@ -8,8 +8,8 @@ import { COLORMAP_DOCS } from "./colormap";
  * GIBS publishes `MODIS_Sea_Surface_Temperature` (units °C) as 216 legend
  * entries: one "No Data" swatch, one **open** low cap tooltipped `< 0.00`,
  * 213 finite 0.15 °C bins spanning 0.00–32.00, and one **open** high cap
- * tooltipped `≥ 32.00`. `parseColormapEntries` keeps only the finite bins —
- * open caps carry no range to take a midpoint of — so the two caps are absent
+ * tooltipped `≥ 32.00`. `parseColormapEntries` keeps only the finite bins :
+ * open caps carry no range to take a midpoint of: so the two caps are absent
  * from the inversion table and from every accuracy figure derived from it
  * (`MEASURED_INVERSION.sst` counts 213 entries, not 216).
  *
@@ -31,12 +31,12 @@ import { COLORMAP_DOCS } from "./colormap";
  * 1. **The floor sits above the freezing point of seawater.** Sea water
  *    freezes near −1.8 °C at practical salinity 35 (closer to 0 °C as water
  *    freshens), so sub-zero water is a permanent, ordinary state of the polar
- *    and sub-polar ocean — not a rare extreme. Every bit of it renders as the
+ *    and sub-polar ocean: not a rare extreme. Every bit of it renders as the
  *    single `< 0.00` cap and is reported as +0.075 °C, i.e. on the *wrong side
  *    of freezing*. The ramp cannot resolve anything below 0.00 °C at all.
- * 2. **The floor bin is not separable from no-data.** Pure black rgb(0,0,0) —
+ * 2. **The floor bin is not separable from no-data.** Pure black rgb(0,0,0) :
  *    what undrawn pixels become once GIBS transparency is flattened into a
- *    JPEG tile — sits 53.0 away from the floor bin's rgb(45,0,28), inside the
+ *    JPEG tile: sits 53.0 away from the floor bin's rgb(45,0,28), inside the
  *    `NO_DATA_DISTANCE` of 60. Measured, black inverts to 0.075 °C as well.
  *    A floor-bin reading is thus ambiguous three ways: genuinely 0.00–0.15 °C
  *    water, sub-zero water at the open cap, or nothing rendered at all.
@@ -44,7 +44,7 @@ import { COLORMAP_DOCS } from "./colormap";
  * This module states those facts and classifies a supplied value against them.
  * It applies no correction, estimates no true value behind a bound, and infers
  * no marine-biological, ecological, habitat, sea-ice, hazard, causal, or
- * forecast claim — an SST number, bounded or not, is a physical observation
+ * forecast claim: an SST number, bounded or not, is a physical observation
  * only. The freezing-point figure below is an approximate physical reference
  * for reading the floor, never a measurement taken from the imagery.
  *
@@ -60,7 +60,7 @@ export const SST_RAMP_COLORMAP_DOC = COLORMAP_DOCS.sst;
 /**
  * The ramp's structure as published, in the colormap's own units (°C).
  *
- * `floor`/`ceiling` are the finite ramp's outer edges — identical to
+ * `floor`/`ceiling` are the finite ramp's outer edges: identical to
  * `PROBE_SCALES.sst` min/max, which were derived from this same document.
  * The `...BinMidpoint` values are what inversion actually returns for a
  * terminal colour, because `parseColormapEntries` represents every bin by its
@@ -91,7 +91,7 @@ export const SST_RAMP_TERMINALS = {
 
 /**
  * Approximate freezing point of sea water at the surface, practical salinity
- * 35, in °C. A physical reference for interpreting the ramp floor — it is
+ * 35, in °C. A physical reference for interpreting the ramp floor: it is
  * salinity-dependent (nearer 0 °C in brackish water) and is never used to
  * correct, extrapolate, or reconstruct a value behind the cap.
  */
@@ -101,7 +101,7 @@ export const SEAWATER_FREEZING_POINT_REFERENCE_C = -1.8;
  * Where a supplied SST value sits relative to the ramp's terminal bins.
  *
  * `unresolvable` marks a value the ramp cannot produce at all (outside
- * floor–ceiling, or not finite) — reported rather than clamped into a bin.
+ * floor–ceiling, or not finite): reported rather than clamped into a bin.
  */
 export type SstRampTerminalPosition =
   "floor-bin" | "interior" | "ceiling-bin" | "unresolvable";
@@ -154,8 +154,8 @@ export interface SstRampTerminalReading {
  * Classify a supplied SST value (°C, as this app reports it) against the
  * ramp's terminal bins.
  *
- * The input is the value already inverted from imagery — the same number the
- * probe and place panel would show — so this describes what that number can
+ * The input is the value already inverted from imagery: the same number the
+ * probe and place panel would show: so this describes what that number can
  * legitimately be said to mean, not how it was obtained.
  */
 export function readSstRampTerminal(
@@ -233,7 +233,7 @@ export function sstRampTerminalLimitations(
     return [
       `The ramp's lowest finite bin is ${SST_RAMP_TERMINALS.floor}–${SST_RAMP_TERMINALS.binWidth} °C; everything colder shares one open “< ${SST_RAMP_TERMINALS.floor}” swatch, so the value is an upper bound, not a measurement.`,
       `Sea water freezes near ${SEAWATER_FREEZING_POINT_REFERENCE_C} °C at practical salinity 35, so the true value may be below freezing even though the reported number is above it.`,
-      "The floor bin's colour is closer to black than the no-data threshold allows, so an undrawn pixel inverts to the same value — a floor reading is not evidence that water was observed.",
+      "The floor bin's colour is closer to black than the no-data threshold allows, so an undrawn pixel inverts to the same value: a floor reading is not evidence that water was observed.",
       "No sea-ice, biological, ecological, hazard, causal, or forecast claim follows from a floor reading.",
     ];
   }
@@ -257,9 +257,9 @@ function terminalStatement(
     return `${shown} sits inside the ${SST_RAMP_TERMINALS.floor}–${SST_RAMP_TERMINALS.ceiling} °C range the SST ramp resolves on both sides; ${source}.`;
   }
   if (position === "floor-bin") {
-    return `${shown} is in the SST ramp's lowest bin, where the colormap saturates: the true value is at most ${SST_RAMP_TERMINALS.binWidth} °C and may be below freezing (near ${SEAWATER_FREEZING_POINT_REFERENCE_C} °C at salinity 35), and the same colour is indistinguishable from an undrawn pixel — read it as an upper bound, not a measurement; ${source}.`;
+    return `${shown} is in the SST ramp's lowest bin, where the colormap saturates: the true value is at most ${SST_RAMP_TERMINALS.binWidth} °C and may be below freezing (near ${SEAWATER_FREEZING_POINT_REFERENCE_C} °C at salinity 35), and the same colour is indistinguishable from an undrawn pixel: read it as an upper bound, not a measurement; ${source}.`;
   }
-  return `${shown} is in the SST ramp's highest bin, where the colormap saturates: the true value is at least ${SST_RAMP_TERMINALS.ceiling - SST_RAMP_TERMINALS.binWidth} °C — read it as a lower bound, not a measurement; ${source}.`;
+  return `${shown} is in the SST ramp's highest bin, where the colormap saturates: the true value is at least ${SST_RAMP_TERMINALS.ceiling - SST_RAMP_TERMINALS.binWidth} °C: read it as a lower bound, not a measurement; ${source}.`;
 }
 
 function unresolvableStatement(): string {

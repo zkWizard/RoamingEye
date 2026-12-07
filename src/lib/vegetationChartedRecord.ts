@@ -7,7 +7,7 @@ import { isUndrawnBelowRampLayer } from "./vegetationProbeAbsence";
 import { VEGETATION_OBSERVING_CONSTRAINT_LIMITS } from "./vegetationObservingConstraints";
 
 /**
- * How many of a vegetation-index probe's sampled months drew a value at all —
+ * How many of a vegetation-index probe's sampled months drew a value at all :
  * and what the statistics reduced from them therefore describe.
  *
  * `vegetationAveragedSupport.ts` answers the *spatial* version of this
@@ -21,8 +21,8 @@ import { VEGETATION_OBSERVING_CONSTRAINT_LIMITS } from "./vegetationObservingCon
  *
  * The mechanism is the documented one this family already cites. GIBS marks
  * every value below the ramp's start transparent in both MODIS_L3_NDVI and
- * MODIS_L3_EVI — the product fill band plus the two negative bands (see
- * vegetationIndexRenderedRange.ts) — and those pixels arrive as JPEG black and
+ * MODIS_L3_EVI: the product fill band plus the two negative bands (see
+ * vegetationIndexRenderedRange.ts): and those pixels arrive as JPEG black and
  * are rejected rather than decoded (see vegetationProbeAbsence.ts). A month
  * therefore drops out of the series when its index fell below the drawn ramp
  * *or* when its composite never arrived, and the rendered tile cannot separate
@@ -30,7 +30,7 @@ import { VEGETATION_OBSERVING_CONSTRAINT_LIMITS } from "./vegetationObservingCon
  *
  * Why that has to be said for a partial record specifically. The panel already
  * covers the two ends: a record where every month drew needs no correction, and
- * one where none did is handled outright — by `vegetationProbeAbsence.ts` for a
+ * one where none did is handled outright: by `vegetationProbeAbsence.ts` for a
  * point probe and by `vegetationAveragedSupport.ts`'s `no-charted-month` clause
  * for an averaged one, both of which replace "No data at this point" rather
  * than trailing it. Between them sits the ordinary case over most of the
@@ -44,8 +44,8 @@ import { VEGETATION_OBSERVING_CONSTRAINT_LIMITS } from "./vegetationObservingCon
  * surfaces whose index falls below the drawn ramp, so the months that survive
  * are the greener ones and the charted mean reads high against a mean over the
  * whole record. The minimum is the lowest *drawn* value rather than the
- * record's. The *correction* is not nameable — an excluded month could have
- * held any below-ramp value, or no usable observation at all — so the clause
+ * record's. The *correction* is not nameable: an excluded month could have
+ * held any below-ramp value, or no usable observation at all: so the clause
  * states the conditioning and refuses the rest: it never substitutes a
  * corrected mean, never counts an excluded month as zero, never says the point
  * was bare, frozen, flooded or cloudy in any excluded month, and never says
@@ -68,7 +68,7 @@ import { VEGETATION_OBSERVING_CONSTRAINT_LIMITS } from "./vegetationObservingCon
 export type VegetationChartedRecordStatus =
   /** Not a rendered vegetation-index layer, or no months were sampled. */
   | "unreported"
-  /** No month drew a value — the absence notes already speak for this. */
+  /** No month drew a value: the absence notes already speak for this. */
   | "no-drawn-month"
   /** Every sampled month drew a value; nothing was excluded. */
   | "fully-drawn"
@@ -102,7 +102,7 @@ export interface VegetationChartedRecordSummary {
  * Classify a vegetation-index probe's series by how much of it drew. `values`
  * are the probe's per-month entries aligned with its sampled months; only their
  * presence is read, so gradient positions and physical index values classify
- * identically — and so the result cannot depend on the inversion's accuracy,
+ * identically: and so the result cannot depend on the inversion's accuracy,
  * only on whether a month produced a number.
  */
 export function summarizeVegetationChartedRecord(
@@ -143,7 +143,7 @@ export function summarizeVegetationChartedRecord(
  *
  * Silent on a fully drawn record, where nothing was excluded and the clause
  * would describe an exclusion that did not happen; silent when no month drew at
- * all, which the absence notes replace the whole sentence for — returning a
+ * all, which the absence notes replace the whole sentence for: returning a
  * string there would suppress `emptyVegetationProbeNote`, which takes this
  * module's output as its `existingAbsenceNote`; silent when no months were
  * sampled or the layer is not one this module reasons about.
@@ -162,7 +162,7 @@ export function vegetationChartedRecordClause(
 
   return (
     `${label} drawn in ${summary.drawnMonths} of ${summary.sampledMonths} ` +
-    `sampled months — GIBS draws no colour below ${range.renderedMinimum} in ` +
+    `sampled months: GIBS draws no colour below ${range.renderedMinimum} in ` +
     `${range.colormapDoc}, so a month whose index fell below the drawn ramp ` +
     `and one whose composite never arrived are indistinguishable and both ` +
     `excluded; the statistics above cover the drawn months alone, so the mean ` +

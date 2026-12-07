@@ -10,7 +10,7 @@ import {
 const charted = (n: number): number[] => Array.from({ length: n }, () => 40);
 
 describe("summarizeSnowAveragedSupport", () => {
-  it("reports nothing when no shares are supplied — the point probe's case", () => {
+  it("reports nothing when no shares are supplied: the point probe's case", () => {
     const summary = summarizeSnowAveragedSupport(
       "sampled-area",
       charted(3),

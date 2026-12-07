@@ -227,7 +227,7 @@ describe("nearestVolcanoStatement", () => {
 
     expect(context.coverage.status).toBe("no-volcanoes-in-radius");
     expect(nearestVolcanoStatement(context)).toBe(
-      "No catalogued Holocene volcano lies within 100 km of the geocoded place point — the coordinates the geocoder returned for this place, not the centre of its bounding box; absence from the GVP inventory does not establish that a place is volcanically inactive."
+      "No catalogued Holocene volcano lies within 100 km of the geocoded place point: the coordinates the geocoder returned for this place, not the centre of its bounding box; absence from the GVP inventory does not establish that a place is volcanically inactive."
     );
   });
 

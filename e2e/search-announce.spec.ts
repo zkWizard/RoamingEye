@@ -104,7 +104,7 @@ test("an unreachable geocoder says so out loud", async ({ page }) => {
 
   await expect
     .poll(() => announced(page), { timeout: 5_000 })
-    .toContain("Search unavailable — check connection");
+    .toContain("Search unavailable: check connection");
 });
 
 test("a superseded search does not announce over the live one", async ({

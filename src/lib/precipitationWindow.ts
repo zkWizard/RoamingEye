@@ -9,19 +9,19 @@ import {
 
 /**
  * Sum a run of consecutive monthly precipitation *accumulations* into one
- * window total — the plain hydrologic answer to "how much water fell over these
+ * window total: the plain hydrologic answer to "how much water fell over these
  * N months?" (e.g. a wet-season or water-year total).
  *
  * Each input is a per-month accumulated depth already integrated from the GLDAS
  * monthly-mean rate (see precipitationAccumulation.ts). Because accumulation is
  * additive water-equivalent depth, a multi-month total is simply the sum of the
- * usable monthly totals — *provided the months form an unbroken, non-overlapping
+ * usable monthly totals: *provided the months form an unbroken, non-overlapping
  * run*. This helper enforces exactly that: it accepts a set of monthly totals,
  * orders them, and returns a window total only when they are strictly
  * consecutive with no gap and no duplicate month, from a single cited product.
  *
  * It adds no anomaly, climatology, normal, regime class, drought signal,
- * causation, or forecast — only an additive re-expression of already-usable
+ * causation, or forecast: only an additive re-expression of already-usable
  * monthly totals onto a window scale, carrying the shared cited provenance. A
  * `null` return means "no window total can be stated" (empty input, a gap, an
  * overlap, or mixed provenance), never "zero fell".
@@ -34,7 +34,7 @@ export const PRECIP_WINDOW_LIMITATIONS =
   "requires an unbroken, non-overlapping run of usable months from one cited " +
   "product; a gap, overlap, or mixed source yields no total rather than a " +
   "guess. It inherits the land-model product's resolution and biases and is a " +
-  "plain sum of observations — not a rain-gauge total, climatological normal, " +
+  "plain sum of observations: not a rain-gauge total, climatological normal, " +
   "anomaly, drought index, or forecast.";
 
 export interface PrecipitationWindowAccumulation {
@@ -78,7 +78,7 @@ export interface PrecipitationWindowAccumulation {
  * Sum a set of usable monthly precipitation accumulations into a window total.
  *
  * Inputs may be supplied in any order; they are ordered internally. Returns
- * `null` — never a fabricated or partial total — unless the months form a
+ * `null`: never a fabricated or partial total: unless the months form a
  * strictly consecutive run (no gap, no duplicate/overlapping month) drawn from
  * a single cited dataset. This mirrors the per-month helper's rule that absence
  * of a statable value is reported as `null`, not invented.

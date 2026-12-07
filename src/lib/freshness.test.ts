@@ -52,7 +52,7 @@ describe("parseLatestFromDomains", () => {
     });
   });
 
-  it("returns null for malformed responses — never moves the timeline", () => {
+  it("returns null for malformed responses: never moves the timeline", () => {
     expect(parseLatestFromDomains("")).toBeNull();
     expect(parseLatestFromDomains("<html>gateway error</html>")).toBeNull();
     expect(parseLatestFromDomains("<Domain></Domain>")).toBeNull();

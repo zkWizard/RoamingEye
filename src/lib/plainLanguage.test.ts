@@ -88,10 +88,10 @@ describe("plain layer subtitles", () => {
     }
   });
 
-  it("does not drop a word when it breaks an em dash into two sentences", () => {
+  it("does not drop a word when it breaks a caption into two sentences", () => {
     const words = (text: string) =>
       text
-        .replaceAll("\u2014", " ")
+        .replaceAll(":", " ")
         .replaceAll(".", " ")
         .replaceAll(/\s+/g, " ")
         .trim()

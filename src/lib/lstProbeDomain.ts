@@ -13,7 +13,7 @@ import {
  * When the point probe finds no usable value in any sampled month the panel
  * falls back to "No data at this point for this layer." Five sibling modules
  * exist because that sentence is wrong for a product whose domain excludes the
- * probed point — `marineProbeDomain` (ocean-only), `atmosphereProbeDomain`,
+ * probed point: `marineProbeDomain` (ocean-only), `atmosphereProbeDomain`,
  * `soilProbeDomain`, `snowProbeAbsence`, `vegetationProbeAbsence`. LST is the
  * sixth probeable family and was the last one still reporting a documented
  * domain boundary as a retrieval failure: `probeAbsenceStatus.ts` names the
@@ -58,7 +58,7 @@ import {
 const LST_PROBE_LAYER_ID = "lst" satisfies LayerId;
 
 /**
- * Why the product carries no value outside its domain — a property of the
+ * Why the product carries no value outside its domain: a property of the
  * retrieval, not of any sampled pixel.
  */
 const LAND_DOMAIN_BASIS =
@@ -78,7 +78,7 @@ const IN_DOMAIN_GAP_ID: LstObservingConstraintId = "clear-sky-retrieval-only";
  * Exported for the unit test, which asserts it is present: without it the note
  * would have to drop its second reading and become a one-sided claim that an
  * absence locates the point off land. Degrading to no note at all is the honest
- * failure — the bare line is merely uninformative, whereas a one-sided note
+ * failure: the bare line is merely uninformative, whereas a one-sided note
  * would be wrong.
  */
 export function lstInDomainGapConstraint(): LstObservingConstraint | undefined {
@@ -113,7 +113,7 @@ function isEmptySeries(values: readonly (number | null)[]): boolean {
  * nor the situation.
  *
  * Returns null unless the layer is LST AND the series really holds no usable
- * value — so the note can never be attached to a record that did return data,
+ * value: so the note can never be attached to a record that did return data,
  * whatever a caller passes.
  */
 export function emptyLstProbeNote(
@@ -131,7 +131,7 @@ export function emptyLstProbeNote(
   // so the six read as one voice: what the product covers, what this record
   // does and does not imply, then the citation.
   return (
-    `${layer.label}: defined over land surfaces only — ${LAND_DOMAIN_BASIS}. ` +
+    `${layer.label}: defined over land surfaces only: ${LAND_DOMAIN_BASIS}. ` +
     `An empty record here is consistent with a point outside that domain. But the product is ` +
     `${gate.constraint}: a month with no cloud-free day empties a land record too, and an ` +
     `absence does not by itself say which. It is not a cold reading, and not evidence of a ` +

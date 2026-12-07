@@ -61,12 +61,12 @@ export function layerAdvancedLine(layer: LayerConfig): string {
 }
 
 /**
- * The catalog caption with the em dash turned into a sentence break, so the
- * Advanced fold can carry the dataset, model, and composite method without
- * that mark. The words are the caption's; only the punctuation changes.
+ * The catalog caption as two sentences, so the Advanced fold can carry the
+ * dataset, model, and composite method. A colon in the caption becomes a
+ * full stop, and the next sentence starts with a capital.
  */
 export function layerMethodNote(description: string): string {
-  const broken = description.replaceAll(" \u2014 ", ". ");
+  const broken = description.replaceAll(": ", ". ");
   return broken.replace(
     /\. ([a-z])/g,
     (_match, letter: string) => `. ${letter.toUpperCase()}`

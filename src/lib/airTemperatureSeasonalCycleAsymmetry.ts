@@ -8,7 +8,7 @@ import { MONTH_NAMES, type DatasetRef, type YearMonth } from "./timeline";
 
 /**
  * Warming-limb / cooling-limb asymmetry of the mean 2 m air-temperature annual
- * cycle — the temporal companion to {@link describeAirTemperatureAnnualCycle}
+ * cycle: the temporal companion to {@link describeAirTemperatureAnnualCycle}
  * (which reports the peak-to-trough amplitude) and the annual-harmonic
  * seasonal-phase descriptor (which reports the fitted phase of the annual
  * maximum).
@@ -18,8 +18,8 @@ import { MONTH_NAMES, type DatasetRef, type YearMonth } from "./timeline";
  * complementary arcs: the forward span from the coldest month to the warmest
  * month (the seasonal *warming* limb) and the forward span from the warmest
  * month back to the coldest month (the *cooling* limb). The two arcs always sum
- * to twelve. A cycle that warms slowly and cools quickly — the maritime thermal-
- * lag signature, where a late-summer peak leaves a short autumn descent — has a
+ * to twelve. A cycle that warms slowly and cools quickly: the maritime thermal-
+ * lag signature, where a late-summer peak leaves a short autumn descent: has a
  * long warming arc and a short cooling one; a continental interior tends nearer
  * an even 6/6 split. This helper reports each arc length in whole calendar
  * months, which limb spans more of the year, and the mean rate of change across
@@ -145,7 +145,7 @@ export interface AirTemperatureCycleAsymmetrySummary {
 
 export const AIR_TEMPERATURE_CYCLE_ASYMMETRY_LIMITATIONS = [
   "The warming and cooling arcs are the circular calendar separation between the coldest and warmest climatological months in whole months; they are not phenophase dates, onset detection, or a sub-monthly timing, and imply nothing about the monotonicity of the unobserved within-limb march.",
-  "The mean limb rate is the peak-to-trough amplitude divided by that limb's whole-month length — an average slope across the limb, not an observed month-to-month rate or a maximum warming/cooling rate; because both limbs share one amplitude, the rate asymmetry is fully implied by the arc-length asymmetry.",
+  "The mean limb rate is the peak-to-trough amplitude divided by that limb's whole-month length: an average slope across the limb, not an observed month-to-month rate or a maximum warming/cooling rate; because both limbs share one amplitude, the rate asymmetry is fully implied by the arc-length asymmetry.",
   "Amplitude and the per-limb rates are in kelvin (the same figure in °C for a difference); values are approximate regional means at the sampled footprint and inherit the MERRA-2 reanalysis resolution and biases.",
   "Everything rests on the mean annual cycle over the supplied years only, not a 30-year climate normal; a short record shifts the extrema with the years it happens to contain. Nothing here is a forecast, trend, external-baseline anomaly, attribution, or diagnosis.",
 ] as const;

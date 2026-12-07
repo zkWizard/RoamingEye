@@ -51,7 +51,7 @@ beforeAll(async () => {
   }
   expect(
     layerBlocks.size,
-    "capabilities parsed into zero layers — format change?"
+    "capabilities parsed into zero layers: format change?"
   ).toBeGreaterThan(100);
 
   matrixSets = new Map();
@@ -117,18 +117,18 @@ describe("GIBS catalog contract (live GetCapabilities)", () => {
       const block = layerBlocks.get(id);
       expect(
         block,
-        `layer "${id}" (${label}) is GONE from GIBS capabilities — renamed or retired upstream?`
+        `layer "${id}" (${label}) is GONE from GIBS capabilities: renamed or retired upstream?`
       ).toBeDefined();
       if (set) {
         expect(
           block,
-          `layer "${id}" no longer advertises TileMatrixSet "${set}" — HD tiles would 404`
+          `layer "${id}" no longer advertises TileMatrixSet "${set}": HD tiles would 404`
         ).toContain(`<TileMatrixSet>${set}</TileMatrixSet>`);
       }
       if (timed) {
         expect(
           block,
-          `layer "${id}" lost its Time dimension — the scrubber has nothing to address`
+          `layer "${id}" lost its Time dimension: the scrubber has nothing to address`
         ).toContain("<ows:Identifier>Time</ows:Identifier>");
       }
     }
@@ -198,14 +198,14 @@ describe("distribution gaps (declared per product)", () => {
 
       expect(
         scrubbed.map(indexToYm),
-        `"${layer.wmsLayer}" distribution gaps drifted — GIBS now omits a ` +
+        `"${layer.wmsLayer}" distribution gaps drifted: GIBS now omits a ` +
           `different set of months than timeline.ts pins as unpublished`
       ).toEqual(pinned.map(indexToYm));
     }
   );
 });
 
-describe("tile-grid contract (regression #141 — the check that was missing)", () => {
+describe("tile-grid contract (regression #141: the check that was missing)", () => {
   // Every matrix set our layers use, plus the level count we're configured
   // for. lib/tiles.ts derives the whole pyramid from LEVEL0_DEG_PER_PIXEL;
   // these assertions pin that derivation, level by level, to what GIBS

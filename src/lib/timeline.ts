@@ -7,7 +7,7 @@ import type { WmtsConfig } from "./tiles.ts";
  * math, GIBS image URLs, and slider position mapping. Kept dependency-free so
  * it's fast and deterministic to unit-test (see timeline.test.ts).
  *
- * Imagery: NASA GIBS (Global Imagery Browse Services) monthly composites —
+ * Imagery: NASA GIBS (Global Imagery Browse Services) monthly composites :
  * cloud-free, public domain, served with permissive CORS so the browser can
  * load them straight into WebGL textures. Not gap-free: a product can skip a
  * month of its own record (see `unpublished`), and GIBS says so by advertising
@@ -43,7 +43,7 @@ export interface YearMonth {
 }
 
 /**
- * The source dataset a GIBS layer renders — the thing a publication must
+ * The source dataset a GIBS layer renders: the thing a publication must
  * cite (NASA's data-use guidance: cite the dataset, not the picture).
  * Resolved 2026-07-09 via GIBS layer-metadata → CMR (by shortName+version;
  * stale conceptIds 404 after DAAC migrations) and pinned here; the weekly
@@ -78,7 +78,7 @@ export interface LayerConfig {
   latest?: YearMonth;
   /** Months the product does not publish *inside* its own [start, latest]
    * record. GIBS advertises a layer's time dimension as one or more ranges,
-   * and a layer with a distribution gap advertises several — the months
+   * and a layer with a distribution gap advertises several: the months
    * between them were never distributed, so their tiles 404 rather than
    * returning a no-data image. Left undefined for a layer whose record is
    * contiguous. See MOD13A3_UNPUBLISHED_MONTHS. */
@@ -87,7 +87,7 @@ export interface LayerConfig {
    * regardless of the selected month, and no TIME param in GIBS URLs. */
   static?: boolean;
   /** Publishing cadence. Annual products (e.g. land cover) get one timeline
-   * entry per year — addressed by January 1st in GIBS TIME params. */
+   * entry per year: addressed by January 1st in GIBS TIME params. */
   cadence?: "annual";
   /** True for class-coded (categorical) layers: the legend shows swatches
    * instead of a gradient, and the probe has no numeric series to chart. */
@@ -112,13 +112,13 @@ export interface LayerConfig {
  */
 export let DATA_LATEST: YearMonth = { year: 2026, month: 7 };
 
-/** Move the runtime latest forward (never backward) — see lib/freshness.ts. */
+/** Move the runtime latest forward (never backward): see lib/freshness.ts. */
 export function extendDataLatest(ym: YearMonth): void {
   if (compareYm(ym, DATA_LATEST) > 0) DATA_LATEST = ym;
 }
 
 /**
- * Pin a layer's runtime `latest` to a boot-verified month (forward-only —
+ * Pin a layer's runtime `latest` to a boot-verified month (forward-only :
  * a stale or shrunken upstream answer never rewinds a working timeline).
  * Freshness verifies each *product family* separately: MOD13A3 (ndvi/evi),
  * MOD11C3 (lst), and MOD10CM (snow) publish on their own schedules, so one
@@ -149,7 +149,7 @@ export const MONTH_NAMES = [
  * Months MOD13A3 never distributed, inside its own record.
  *
  * GIBS advertises the vegetation-index time dimension as two disjoint ranges
- * — 2000-03/2025-03/P1M and 2025-05/2026-06/P1M (WMTS GetCapabilities,
+ *: 2000-03/2025-03/P1M and 2025-05/2026-06/P1M (WMTS GetCapabilities,
  * verified 2026-08-11; the April 2025 tile answers HTTP 404 while March and
  * May serve normally). NDVI and EVI are two fields of the same MOD13A3
  * granule, so the gap is identical on both layers.
@@ -157,9 +157,9 @@ export const MONTH_NAMES = [
  * Recorded as catalog data rather than derived, because a *distribution* gap
  * is not an observation. Offering the month anyway would put the absence into
  * a vegetation series as a failed retrieval, where a reader would credit it to
- * cloud, snow, or the quality screen — a statement about a surface nobody
+ * cloud, snow, or the quality screen: a statement about a surface nobody
  * measured that month. Other layers advertise interior gaps too; those belong
- * to their own product catalogs and are not asserted here — see
+ * to their own product catalogs and are not asserted here: see
  * MODIS_AQUA_SST_DAY_UNPUBLISHED_MONTHS, MOD10CM_UNPUBLISHED_MONTHS and
  * MERRA2_2M_AIR_TEMP_UNPUBLISHED_MONTHS.
  */
@@ -171,7 +171,7 @@ const MOD13A3_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
  * Months the daytime MODIS/Aqua monthly SST composite never distributed,
  * inside its own record.
  *
- * GIBS advertises this layer's time dimension as five disjoint ranges —
+ * GIBS advertises this layer's time dimension as five disjoint ranges :
  * 2002-07/2022-10, 2023-01/2023-05, 2023-07/2023-09, 2023-11/2025-11 and
  * 2026-01/2026-04, all P1M (WMTS GetCapabilities, verified 2026-08-11 and
  * again on 2026-11-22; the end has not moved). Each
@@ -180,7 +180,7 @@ const MOD13A3_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
  *
  * A missing month reads differently in an SST record than in a vegetation
  * one, and more dangerously. Absent *pixels* here are routine and
- * informative — cloud, sea ice, and sun glint all withhold a thermal-IR
+ * informative: cloud, sea ice, and sun glint all withhold a thermal-IR
  * retrieval, so a reader is right to credit a hole to the sea surface. These
  * months are not that: no monthly composite was distributed at all, so
  * offering them would invite exactly the reading the data cannot support.
@@ -191,8 +191,8 @@ const MOD13A3_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
  * That these are distribution artifacts rather than ocean signal is directly
  * checkable: the sibling *night* layer of the same product
  * (MODIS_Aqua_L3_SST_Thermal_9km_Night_Monthly) splits into five ranges too,
- * but skips a different set of months — 2022-12, 2023-01, 2023-06, 2024-01
- * and 2025-01 — sharing only two with the daytime half the app renders. No
+ * but skips a different set of months: 2022-12, 2023-01, 2023-06, 2024-01
+ * and 2025-01: sharing only two with the daytime half the app renders. No
  * property of the ocean is visible by day and not by night in November 2022.
  */
 const MODIS_AQUA_SST_DAY_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
@@ -207,7 +207,7 @@ const MODIS_AQUA_SST_DAY_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
  * Months the MERRA-2 monthly 2 m air temperature layer never distributed,
  * inside its own record.
  *
- * GIBS advertises this layer's time dimension as three disjoint ranges —
+ * GIBS advertises this layer's time dimension as three disjoint ranges :
  * 1980-01/2023-11, 2024-02/2024-04 and 2024-06/2026-05, all P1M
  * (WMTS DescribeDomains, verified 2026-08-18). Each of the three months below
  * sits between two of them and answers HTTP 404 at the tile endpoint, while
@@ -225,7 +225,7 @@ const MODIS_AQUA_SST_DAY_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
  *
  * That makes offering them worse than for a satellite product, not better: a
  * reader who knows the layer is reanalysis knows it cannot have holes, so a
- * blank month would read as a rendering fault or — worse — as a real
+ * blank month would read as a rendering fault or: worse: as a real
  * excursion. Two of the three (2023-12 and 2024-01) are consecutive and
  * straddle a year boundary, so they also thin the December and January
  * same-calendar-month baselines an anomaly is measured against.
@@ -239,7 +239,7 @@ const MERRA2_2M_AIR_TEMP_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
 /**
  * Months MOD10CM never distributed, inside its own record.
  *
- * GIBS advertises the snow layer's time dimension as *seven* disjoint ranges —
+ * GIBS advertises the snow layer's time dimension as *seven* disjoint ranges :
  * 2000-03/2000-07, 2000-09/2001-05, 2001-07/2002-02, 2002-04/2003-11,
  * 2004-01/2016-01, 2016-03/2022-09 and 2022-11/2026-07, all P1M (WMTS
  * GetCapabilities, verified 2026-08-13). Each of the six months below sits
@@ -247,7 +247,7 @@ const MERRA2_2M_AIR_TEMP_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
  * month on either side of every gap serves normally.
  *
  * A missing month is especially misleading in a snow record. Absent or *low*
- * covered-area values here are routine and informative — cloud and polar
+ * covered-area values here are routine and informative: cloud and polar
  * darkness both withhold an optical retrieval, and monthly averaging over the
  * cloud-free days is exactly what MOD10CM reports. Offering an undistributed
  * month anyway would put a failed retrieval into a cryosphere series where a
@@ -293,11 +293,11 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // Named gates, not a flourish: a MOD13A3 month is the highest eligible
     // observation of its compositing window, so calling this "the classic
     // seasonal-cycle signal" invited reading the curve as the seasonal cycle of
-    // greenness — the one reading the selection rule bends.
+    // greenness: the one reading the selection rule bends.
     // `vegetationCaptionConstraintOmissions` keeps this caption in step with
     // `VEGETATION_OBSERVING_CONSTRAINTS`.
     description:
-      "Greenness — clear-sky max-value composite, not a monthly mean.",
+      "Greenness: clear-sky max-value composite, not a monthly mean.",
   },
   evi: {
     id: "evi",
@@ -312,15 +312,14 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     },
     wmts: { set: "1km", maxLevel: 6, ext: "png" },
     start: { year: 2000, month: 3 },
-    // Same granule as ndvi — same verified end (GIBS DescribeDomains,
+    // Same granule as ndvi: same verified end (GIBS DescribeDomains,
     // 2026-08-17); the two extend together as one family.
     latest: { year: 2026, month: 7 },
     unpublished: MOD13A3_UNPUBLISHED_MONTHS,
     // No "max-value" here, deliberately: the composite selects on NDVI and this
     // layer inherits the kept observation, so an EVI maximum is an inequality
     // that does not hold. See the phrase table's note.
-    description:
-      "Enhanced index, less canopy saturation — clear-sky composite.",
+    description: "Enhanced index, less canopy saturation: clear-sky composite.",
   },
   lst: {
     id: "lst",
@@ -380,7 +379,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     unpublished: MODIS_AQUA_SST_DAY_UNPUBLISHED_MONTHS,
     // Both sampling gates, not just the diurnal one: a thermal-infrared
     // retrieval exists only under cloud-free sky, so the monthly field averages
-    // a non-random subset of the month's days. See sstObservingConstraints —
+    // a non-random subset of the month's days. See sstObservingConstraints :
     // `sstCaptionConstraintOmissions` keeps this caption in step with it.
     description:
       "Daytime clear-sky ocean surface temperature (MODIS/Aqua thermal).",
@@ -416,13 +415,13 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     },
     wmts: { set: "2km", maxLevel: 5, ext: "png" },
     start: { year: 2000, month: 1 },
-    // Same GLDAS granule as precip — same verified end (2026-08-15).
+    // Same GLDAS granule as precip: same verified end (2026-08-15).
     latest: { year: 2026, month: 3 },
     // Depth is GIBS's own ("Soil Moisture (Monthly, 0-10 cm, Noah LSM,
     // GLDAS)"), not the root zone. Kept literal to preserve this module's
     // dependency-free contract; soilMoistureDepth.test.ts pins the two together.
     description:
-      "Soil moisture, 0-10 cm (GLDAS Noah land model) — not root zone.",
+      "Soil moisture, 0-10 cm (GLDAS Noah land model): not root zone.",
   },
   snow: {
     id: "snow",
@@ -441,8 +440,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // 2026-07-01), matching the seventh advertised range documented above.
     latest: { year: 2026, month: 7 },
     unpublished: MOD10CM_UNPUBLISHED_MONTHS,
-    description:
-      "Average snow-cover percentage — watch winter advance/retreat.",
+    description: "Average snow-cover percentage: watch winter advance/retreat.",
   },
   aerosol: {
     id: "aerosol",
@@ -457,15 +455,14 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     },
     wmts: { set: "2km", maxLevel: 5, ext: "png" },
     start: { year: 1980, month: 1 },
-    // Same reanalysis stream as airtemp, different granule — verified
+    // Same reanalysis stream as airtemp, different granule: verified
     // separately against GIBS DescribeDomains 2026-08-15.
     latest: { year: 2026, month: 5 },
     // AOD is a whole-column optical thickness, so it cannot see the surface
     // concentration an "air quality" caption used to promise here; and both
     // sibling atmosphere captions name their production method (see
     // lib/atmosphereLayerClaims.ts, which guards both points).
-    description:
-      "Aerosol optical thickness — dust, smoke (MERRA-2 reanalysis).",
+    description: "Aerosol optical thickness: dust, smoke (MERRA-2 reanalysis).",
   },
   landcover: {
     id: "landcover",
@@ -499,10 +496,10 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       title: "ASTER Global Digital Elevation Model V003",
     },
     wmts: { set: "31.25m", maxLevel: 11, ext: "jpg" },
-    start: { year: 2000, month: 3 }, // static dataset — the timeline has no effect
+    start: { year: 2000, month: 3 }, // static dataset: the timeline has no effect
     static: true,
     description:
-      "ASTER GDEM color shaded relief — landforms, mountain belts, and basins.",
+      "ASTER GDEM color shaded relief: landforms, mountain belts, and basins.",
   },
 };
 
@@ -544,7 +541,7 @@ export function layersByCategory(): {
 
 /**
  * Clamp a slider index so it never points past a layer's latest available
- * month — so switching to a layer that lags (e.g. reanalysis) snaps to a month
+ * month: so switching to a layer that lags (e.g. reanalysis) snaps to a month
  * that actually has data instead of showing an empty globe.
  */
 export function clampIndexToLayer(
@@ -590,20 +587,20 @@ export function ymEqual(a: YearMonth, b: YearMonth): boolean {
 }
 
 /**
- * The calendar month a wall-clock instant falls in, **judged in UTC** — the
+ * The calendar month a wall-clock instant falls in, **judged in UTC**: the
  * app's single answer to "what month is it?".
  *
  * The convention is not a preference: GIBS dates its time domains in UTC, so
  * every month on the timeline is a UTC month, and a reader's local calendar is
  * simply a different clock from the one the data is filed under. The two
- * disagree for the offset's worth of hours at each month boundary — up to 14 in
- * the far east of the zone map, and 4–10 across the Americas — and reading the
+ * disagree for the offset's worth of hours at each month boundary: up to 14 in
+ * the far east of the zone map, and 4–10 across the Americas: and reading the
  * local one there let the app hold two answers at once: `isObservableMonth`
  * (lib/freshness.ts) would refuse a month as not yet observable while the
  * status row, computing "today" locally, named that same month as the calendar
  * to measure the record's lag against. So the row could report a lag one month
- * too large against a month UTC says has not begun — or, west of the meridian,
- * one month too small — for the last (or first) hours of a month.
+ * too large against a month UTC says has not begun: or, west of the meridian,
+ * one month too small: for the last (or first) hours of a month.
  *
  * Injectable for tests; a real clock in a unit test is a time bomb.
  */
@@ -625,7 +622,7 @@ export function buildMonthRange(end: YearMonth, count: number): YearMonth[] {
 }
 
 /**
- * Whether a month was actually published for a layer — inside [start, latest]
+ * Whether a month was actually published for a layer: inside [start, latest]
  * *and* not one of the months the product skipped (see `unpublished`). A month
  * in a distribution gap is as unavailable as one before the record began.
  */
@@ -643,15 +640,15 @@ export function isUnpublished(layer: LayerConfig, ym: YearMonth): boolean {
 }
 
 /**
- * Every published month for a layer, oldest → newest — the layer's full
+ * Every published month for a layer, oldest → newest: the layer's full
  * scientific record (MERRA-2 layers reach back to 1980), not a fixed window.
  * Annual layers get one entry per year (its January), so the same scrubber
  * steps by year.
  *
  * Months the product never distributed are dropped, so the record stays a list
  * of months that exist: the scrubber cannot land on a tile that 404s, and no
- * consumer that walks this list — the place panel, the probe series, the
- * same-calendar-month baselines — records a distribution gap as a month that
+ * consumer that walks this list: the place panel, the probe series, the
+ * same-calendar-month baselines: records a distribution gap as a month that
  * was observed and came back empty. The entries are therefore not guaranteed
  * consecutive; `nearestMonthIndex` already handles that, as it must for the
  * annual layers.

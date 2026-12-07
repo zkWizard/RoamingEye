@@ -8,7 +8,7 @@ import {
 import type { ProbeAerosolCeilingCensoring } from "./probeAerosolCeilingCensoring";
 
 /**
- * Why the aerosol end-cap marks cannot see censoring in an AVERAGED footprint —
+ * Why the aerosol end-cap marks cannot see censoring in an AVERAGED footprint :
  * a drawn study region, or the ~1° area around a probed point.
  *
  * The averaging mechanism is the one stated once in `averagedRampCensoring.ts`:
@@ -21,7 +21,7 @@ import type { ProbeAerosolCeilingCensoring } from "./probeAerosolCeilingCensorin
  *
  * 1. Averaging dilutes the very signal the cap marks. The columns that reach
  *    0.9 are dust outbreaks and biomass-burning plumes, and a plume is routinely
- *    narrower than a drawn region — so the larger the footprint, the further the
+ *    narrower than a drawn region: so the larger the footprint, the further the
  *    regional mean falls below the cap while capped pixels are still inside it.
  *    A `≥` mark surviving into an averaged series means the WHOLE footprint
  *    averaged past the ceiling, which is a far rarer event than a capped pixel.
@@ -29,15 +29,15 @@ import type { ProbeAerosolCeilingCensoring } from "./probeAerosolCeilingCensorin
  *    bigger the box.
  *
  * 2. The DIRECTION of the resulting error is knowable, unlike a two-cap layer's.
- *    This ramp is open at one end only — the low end is closed at 0 and column
- *    AOD cannot be negative — so a capped pixel always enters the average BELOW
+ *    This ramp is open at one end only: the low end is closed at 0 and column
+ *    AOD cannot be negative: so a capped pixel always enters the average BELOW
  *    the loading it had. If any was capped, the footprint's mean understates the
  *    true mean: a statement about direction conditional on presence, and the
  *    strongest thing that can honestly be said.
  *
  * What stays unknowable is PRESENCE, for the reason given in
  * `averagedRampCensoring.ts`. So no inequality is rendered on any number and no
- * magnitude is claimed — only that on an averaged footprint the absence of a
+ * magnitude is claimed: only that on an averaged footprint the absence of a
  * mark is not evidence of an uncensored footprint, and that any censoring it
  * hides biases the value one way.
  *
@@ -76,7 +76,7 @@ export interface ProbeAerosolAveragedCensoring {
   combination: "area-weighted-mean-of-per-pixel-decodes" | null;
   /**
    * Charted months the end-cap screen did mark. Zero means the whole series
-   * read as uncensored — the case this module exists to qualify.
+   * read as uncensored: the case this module exists to qualify.
    */
   markedMonthCount: number;
   /**
@@ -88,7 +88,7 @@ export interface ProbeAerosolAveragedCensoring {
   /** Always false: presence is unknown, so no inequality can be rendered. */
   boundMarkClaimable: false;
   /**
-   * Which way an averaged value is wrong IF it hid a capped pixel — always
+   * Which way an averaged value is wrong IF it hid a capped pixel: always
    * "understates" while applicable, because this ramp is open at one end only.
    * Null when not applicable. Conditional on a presence that is not detectable,
    * so it never licenses a bound on the printed number.
@@ -142,7 +142,7 @@ export function summarizeProbeAerosolAveragedCensoring(
 }
 
 /**
- * One status-line clause, or null when this does not apply — a point probe, a
+ * One status-line clause, or null when this does not apply: a point probe, a
  * non-aerosol layer, and a footprint that returned nothing all stay silent, so
  * every readout outside an averaged aerosol probe is unchanged.
  *
@@ -161,15 +161,15 @@ export function aerosolAveragedCensoringClause(
 
   if (summary.markedMonthCount > 0) {
     return (
-      `those marks screen the ${label}'s monthly means and not the pixels behind them — a plume narrower than the ${label} is averaged below the cap while its own pixels stay capped — ` +
+      `those marks screen the ${label}'s monthly means and not the pixels behind them: a plume narrower than the ${label} is averaged below the cap while its own pixels stay capped: ` +
       `so the unmarked months are not established as uncensored, and any cap they hide can only have lowered the value (source ${doc} colormap)`
     );
   }
   // No mark was printed, so the sibling clause that normally states the cap
-  // stayed silent too — name it here or "capped" has no referent on screen.
+  // stayed silent too: name it here or "capped" has no referent on screen.
   const cap = `AOD ${censoring.rampMax.toFixed(3)} at ${censoring.wavelengthNm} nm`;
   return (
-    `each ${label} value is an area-weighted mean of per-pixel decodes, so a pixel the published ${doc} colormap capped at ${cap} averages in with resolved ones and lands inside the finite ramp — ` +
+    `each ${label} value is an area-weighted mean of per-pixel decodes, so a pixel the published ${doc} colormap capped at ${cap} averages in with resolved ones and lands inside the finite ramp: ` +
     `no month is marked above, but that is not evidence the ${label} held no capped pixel, and were one present this mean would understate the true loading`
   );
 }
@@ -191,7 +191,7 @@ export function averagedAerosolCensoringNote(
 
 /**
  * The same qualification carried into the exported CSV, or an empty list for a
- * point probe, a non-aerosol layer, and a footprint that returned nothing —
+ * point probe, a non-aerosol layer, and a footprint that returned nothing :
  * those files stay byte-identical.
  *
  * The export needs this more than the status line does, and most in the case the
@@ -202,8 +202,8 @@ export function averagedAerosolCensoringNote(
  * to hide censoring is the one that ships with no mention of it, opened later by
  * someone who no longer has the panel to consult.
  *
- * When that block IS present it states a bin rule — mark a value at or above the
- * decode ceiling — which is exact for a point probe's median and incomplete
+ * When that block IS present it states a bin rule: mark a value at or above the
+ * decode ceiling: which is exact for a point probe's median and incomplete
  * here: it screens the footprint's monthly means, not the pixels behind them, so
  * the rows it leaves unmarked are not established as uncensored. The wording
  * splits on that, because a rule the reader can apply is corrected differently
@@ -228,12 +228,12 @@ export function averagedAerosolCensoringCsvHeaders(
   // (see the header discipline documented on `csvHeaderText` in probe.ts).
   const scope =
     summary.markedMonthCount > 0
-      ? `# aerosol_ramp_censoring_averaged: the bin rule above screens this ${label}'s monthly means and not the pixels behind them — a plume narrower than the ${label} averages below the cap while its own pixels stay capped — so rows it does not mark are not established as uncensored`
-      : `# aerosol_ramp_censoring_averaged: every value below is an area-weighted mean of per-pixel decodes over the ${label} — a pixel the published ${doc} colormap capped at AOD ${censoring.rampMax.toFixed(
+      ? `# aerosol_ramp_censoring_averaged: the bin rule above screens this ${label}'s monthly means and not the pixels behind them: a plume narrower than the ${label} averages below the cap while its own pixels stay capped: so rows it does not mark are not established as uncensored`
+      : `# aerosol_ramp_censoring_averaged: every value below is an area-weighted mean of per-pixel decodes over the ${label}: a pixel the published ${doc} colormap capped at AOD ${censoring.rampMax.toFixed(
           3
-        )} at ${censoring.wavelengthNm} nm averages in with resolved ones and the mean lands inside the finite ramp — so no row is flagged as a bound and that silence is not evidence the ${label} held no capped pixel`;
+        )} at ${censoring.wavelengthNm} nm averages in with resolved ones and the mean lands inside the finite ramp: so no row is flagged as a bound and that silence is not evidence the ${label} held no capped pixel`;
   return [
     scope,
-    `# aerosol_ramp_censoring_averaged_detection: telling which months held a capped pixel would take a per-pixel tally of top-bin decodes that the sampler does not report — so no presence and no magnitude is stated for this ${label}; were a capped pixel present the mean would understate the true loading because this ramp is open at its top only`,
+    `# aerosol_ramp_censoring_averaged_detection: telling which months held a capped pixel would take a per-pixel tally of top-bin decodes that the sampler does not report: so no presence and no magnitude is stated for this ${label}; were a capped pixel present the mean would understate the true loading because this ramp is open at its top only`,
   ];
 }

@@ -19,7 +19,7 @@ import { vegetationIndexLegendNote } from "./vegetationIndexRenderedRange";
  * Legend model: what the colors on the globe mean, per data layer.
  *
  * Pure, render-free data + helpers (see legend.test.ts). The gradients
- * approximate the GIBS colormaps the imagery is served with — close enough to
+ * approximate the GIBS colormaps the imagery is served with: close enough to
  * read the globe, without fetching NASA's colormap XML at runtime.
  */
 
@@ -67,8 +67,8 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     maxLabel: "higher NDVI",
     reading: "Darker green is where plants are thriving.",
     interpretationNote: vegetationIndexLegendNote("ndvi"),
-    // Sampled from GIBS's own MODIS_L3_NDVI colormap — the document its WMTS
-    // capabilities ties to MODIS_Terra_L3_NDVI_Monthly — rather than drawn by
+    // Sampled from GIBS's own MODIS_L3_NDVI colormap: the document its WMTS
+    // capabilities ties to MODIS_Terra_L3_NDVI_Monthly: rather than drawn by
     // hand, so the probe inverts rendered pixels through the ramp NASA
     // actually draws. Two features of that ramp drive the stop placement:
     //   * It is near-white at low NDVI and only reaches brown around 0.28,
@@ -81,7 +81,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     //     The top stop therefore stops at the NDVI-0.905 hue, 72 units from
     //     black, which clears NO_DATA_DISTANCE (60) with margin.
     stops: [
-      { color: "#f1ecec", at: 0 }, // sparse / bare — GIBS's near-white low end
+      { color: "#f1ecec", at: 0 }, // sparse / bare: GIBS's near-white low end
       { color: "#9d7c5f", at: 0.28 }, // brown, just below the ramp's hue jump
       { color: "#a7cc4b", at: 0.3 }, // yellow-green, just above it
       { color: "#126e01", at: 0.7 },
@@ -108,15 +108,15 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     maxLabel: "100%",
     reading: "Yellow is a little snow. Red is full cover.",
     interpretationNote:
-      "GIBS renders this layer in 20-point bands below 81%, and draws no colour at all for 0% — so snow-free ground and an unobserved pixel look the same. Cloud, night, water and fill are drawn as flag colours, not snow amounts.",
-    // GIBS renders these tiles with the MODIS_NDSI_Snow_Cover colormap — a
+      "GIBS renders this layer in 20-point bands below 81%, and draws no colour at all for 0%: so snow-free ground and an unobserved pixel look the same. Cloud, night, water and fill are drawn as flag colours, not snow amounts.",
+    // GIBS renders these tiles with the MODIS_NDSI_Snow_Cover colormap: a
     // *discrete* ramp (yellow → red), not the blue → white one a snow layer
     // invites. Each stop below is a colour published in that document, at the
     // position of the percent it stands for, so the bar the user reads and the
     // LUT the probe inverts both describe the imagery on the globe. See
     // lib/snowCoverRamp.ts for the audit and the weekly contract check.
     stops: [
-      { color: "#f0f080", at: 0 }, // 1% — 0% is transparent, never drawn
+      { color: "#f0f080", at: 0 }, // 1%: 0% is transparent, never drawn
       { color: "#f0f093", at: 0.2 }, // 20%, top of the first band
       { color: "#f0d280", at: 0.21 }, // 21%
       { color: "#f0d293", at: 0.4 }, // 40%
@@ -124,9 +124,9 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
       { color: "#f0b493", at: 0.6 }, // 60%
       { color: "#f09680", at: 0.61 }, // 61%
       { color: "#f09693", at: 0.8 }, // 80%
-      { color: "#f07880", at: 0.81 }, // 81% — finely resolved above here
+      { color: "#f07880", at: 0.81 }, // 81%: finely resolved above here
       { color: "#f08585", at: 0.99 }, // 99%
-      { color: "#ff0000", at: 1 }, // 100% — a colour of its own
+      { color: "#ff0000", at: 1 }, // 100%: a colour of its own
     ],
   },
   lst: {
@@ -134,8 +134,8 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     minLabel: "cold",
     maxLabel: "hot",
     reading: "Purple is cold ground. Red is hot ground.",
-    // Sampled from GIBS's own MODIS_Land_Surface_Temp colormap — the document
-    // the LST tiles are rendered with — rather than drawn by hand. GIBS paints
+    // Sampled from GIBS's own MODIS_Land_Surface_Temp colormap: the document
+    // the LST tiles are rendered with: rather than drawn by hand. GIBS paints
     // this layer as a *full-spectrum rainbow* (magenta → violet → blue → cyan
     // → green → yellow → orange → red) across 200.3–349.7 K, and that ramp is
     // piecewise-linear in RGB, so stops placed on its hue corners reproduce
@@ -143,7 +143,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     //
     // The five hand-drawn stops these replace were a muted blue → green →
     // yellow → red gradient with no magenta or violet anywhere. That gradient
-    // did not merely misread the cold end — it missed the rendered ramp so
+    // did not merely misread the cold end: it missed the rendered ramp so
     // completely that **all 250 published colours** fell outside
     // NO_DATA_DISTANCE and inverted to no-data. LST was the app's only layer
     // whose probe recovered nothing at all; it now recovers every colour at
@@ -155,21 +155,21 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     //     0.3 K. The legend bar has to span the probe scale it labels; holding
     //     the ends inside it would leave the bar's extremes uncoloured.
     //   * The cold stop is GIBS's magenta with red pulled 197 → 194. Pure
-    //     magenta (#ff00ff) sits 58 units from the published colour — inside
-    //     the 60-unit no-data threshold — so the unmodified hue would make an
+    //     magenta (#ff00ff) sits 58 units from the published colour: inside
+    //     the 60-unit no-data threshold: so the unmodified hue would make an
     //     off-gradient magenta pixel read as a 200 K measurement. The 3/255
     //     nudge buys that separation. Same trade the NDVI ramp above makes
     //     against black.
     stops: [
-      { color: "#c200ff", at: 0 }, // 200 K — coldest rendered surface
-      { color: "#0100ff", at: 0.198 }, // 229.7 K — violet → pure blue corner
+      { color: "#c200ff", at: 0 }, // 200 K: coldest rendered surface
+      { color: "#0100ff", at: 0.198 }, // 229.7 K: violet → pure blue corner
       { color: "#001aff", at: 0.214 }, // 232.1 K
-      { color: "#00ffff", at: 0.394 }, // 259.1 K — cyan corner
+      { color: "#00ffff", at: 0.394 }, // 259.1 K: cyan corner
       { color: "#04fff7", at: 0.398 }, // 259.7 K
       { color: "#0bffe6", at: 0.402 }, // 260.3 K
-      { color: "#6dff01", at: 0.51 }, // 276.5 K — green
-      { color: "#ffff00", at: 0.666 }, // 299.9 K — yellow corner
-      { color: "#ff0400", at: 1 }, // 350 K — hot desert surfaces
+      { color: "#6dff01", at: 0.51 }, // 276.5 K: green
+      { color: "#ffff00", at: 0.666 }, // 299.9 K: yellow corner
+      { color: "#ff0400", at: 1 }, // 350 K: hot desert surfaces
     ],
   },
   airtemp: {
@@ -178,19 +178,19 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     maxLabel: "hot",
     reading: "Blue is cold air. Red is hot air.",
     interpretationNote:
-      "The bar covers 220–310 K only. GIBS paints anything colder violet and anything warmer dark crimson — neither is on this ramp, so both read as no-data rather than as the end of the scale.",
+      "The bar covers 220–310 K only. GIBS paints anything colder violet and anything warmer dark crimson: neither is on this ramp, so both read as no-data rather than as the end of the scale.",
     // Colours published in MERRA2_2m_Air_Temperature_Monthly (the colormap the
     // tiles are rendered with). GIBS draws that ramp by interpolating nine
     // ColorBrewer Spectral anchors across 220–310 K, so nine stops placed on
     // those anchors reproduce the rendered ramp rather than approximating it.
-    // The previous five hand-drawn stops opened on violet — GIBS's *below-220 K*
-    // overflow colour, not its 220 K blue — and ran to a dark red GIBS never
+    // The previous five hand-drawn stops opened on violet: GIBS's *below-220 K*
+    // overflow colour, not its 220 K blue: and ran to a dark red GIBS never
     // paints, so 44 of the 90 ramp colours sat further than the no-data
     // threshold from the gradient and were rejected outright, while the rest
     // inverted at 18.95 K RMSE. See validation.MEASURED_INVERSION and the
     // inversion-validation contract for the measured before/after.
     stops: [
-      { color: "#348abb", at: 0 }, // 220 K — coldest rendered temperature
+      { color: "#348abb", at: 0 }, // 220 K: coldest rendered temperature
       { color: "#66c2a5", at: 0.125 }, // 231 K
       { color: "#addea3", at: 0.25 }, // 243 K
       { color: "#e6f598", at: 0.375 }, // 254 K
@@ -198,7 +198,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
       { color: "#fdd985", at: 0.625 }, // 276 K
       { color: "#fca85e", at: 0.75 }, // 288 K
       { color: "#ef6644", at: 0.875 }, // 299 K
-      { color: "#cf384d", at: 1 }, // 310 K — warmest rendered temperature
+      { color: "#cf384d", at: 1 }, // 310 K: warmest rendered temperature
     ],
   },
   sst: {
@@ -211,16 +211,16 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     // Worded "(9 km)" rather than "(9 km grid)" because this line is
     // white-space: nowrap inside a wrapping row: at 171px it matches the
     // existing "Land surface temperature (day)" and stays under the widest
-    // line the legend already renders, so it adds no wrap — and therefore no
-    // upward HUD growth — at any viewport. "9 km" is also GIBS's own text.
+    // line the legend already renders, so it adds no wrap: and therefore no
+    // upward HUD growth: at any viewport. "9 km" is also GIBS's own text.
     measures: "Sea surface temperature (9 km)",
     minLabel: "polar",
     maxLabel: "tropical",
     reading: "Purple is cold water. Red is warm water.",
     // Taken from the ramp GIBS renders MODIS_Sea_Surface_Temperature with
-    // (0–32 °C), sampled every ~2 °C. It is a spectral ramp — magenta and
+    // (0–32 °C), sampled every ~2 °C. It is a spectral ramp: magenta and
     // deep blue for cold water, green/yellow through the subtropics, red at
-    // the warm end — not the smooth cool-to-warm gradient this legend used to
+    // the warm end: not the smooth cool-to-warm gradient this legend used to
     // draw. That mismatch was not cosmetic: it put the whole 20–24 °C band
     // (27 of 27 ramp colours) outside NO_DATA_DISTANCE, so subtropical water
     // probed as no-data, and a true 8 °C inverted to 0 °C.
@@ -257,7 +257,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     maxLabel: "wet",
     reading: "Red is dry land. Blue is heavy rain.",
     interpretationNote:
-      "GIBS renders this layer on a spectral ramp where dry is red and wet is blue — the reverse of the usual rain palette. Red is the driest colour on the globe, not the heaviest rainfall.",
+      "GIBS renders this layer on a spectral ramp where dry is red and wet is blue: the reverse of the usual rain palette. Red is the driest colour on the globe, not the heaviest rainfall.",
     // Colours published in GLDAS_Surface_Total_Precipitation_Rate_Monthly (the
     // colormap the tiles are rendered with), each placed at the position of the
     // rate it stands for, so the bar the user reads and the LUT the probe
@@ -267,7 +267,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     // were rejected outright as no-data. See validation.MEASURED_INVERSION and
     // the inversion-validation contract for the measured before/after.
     stops: [
-      { color: "#d53e4f", at: 0 }, // 0.0 mm/day — driest rendered rate
+      { color: "#d53e4f", at: 0 }, // 0.0 mm/day: driest rendered rate
       { color: "#eb5f46", at: 0.1111 }, // 4.8 mm/day
       { color: "#f99254", at: 0.2222 }, // 9.6 mm/day
       { color: "#fdbc6c", at: 0.3333 }, // 14.4 mm/day
@@ -276,7 +276,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
       { color: "#bbe3a0", at: 0.6667 }, // 28.8 mm/day
       { color: "#8dd1a4", at: 0.7778 }, // 33.6 mm/day
       { color: "#57b1ab", at: 0.8889 }, // 38.4 mm/day
-      { color: "#3288bd", at: 1 }, // 43.2 mm/day — monsoon-level rainfall
+      { color: "#3288bd", at: 1 }, // 43.2 mm/day: monsoon-level rainfall
     ],
   },
   soil: {
@@ -286,7 +286,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     reading: "Red is dry ground. Blue is wet ground.",
     // Taken from the colormap GIBS actually renders the layer with
     // (colormaps/v1.3/GLDAS_Underground_Soil_Moisture_Monthly.xml): a reversed
-    // *spectral* ramp — red = dry, yellow-green mid, blue = wet — not the
+    // *spectral* ramp: red = dry, yellow-green mid, blue = wet: not the
     // brown → teal gradient this legend used to draw. Every stop below is a
     // verbatim GIBS anchor colour placed at the position of the 1 kg/m² bin it
     // labels on the 0–50 scale (bin i covers [i, i+1], midpoint i+0.5). Only
@@ -374,7 +374,7 @@ export function swatchCss(spec: LegendSpec): string {
 }
 
 /**
- * Numeric ticks for a layer's gradient bar — min/mid/max in the layer's
+ * Numeric ticks for a layer's gradient bar: min/mid/max in the layer's
  * physical units, straight from PROBE_SCALES so the legend and the probe can
  * never disagree about what a color is worth. Null for categorical layers
  * (class swatches, not a gradient) and for uncalibrated ones (terrain):
@@ -423,8 +423,8 @@ export interface OverlayKeySpec extends OverlayKeyChannel {
    *
    * A channel explains what a marker means; it cannot explain what the
    * absence of a marker means. Both geology overlays render a filtered
-   * selection — a live magnitude/time threshold, a bundled Holocene
-   * inventory — and the datasets' own limitation strings say so, but no
+   * selection: a live magnitude/time threshold, a bundled Holocene
+   * inventory: and the datasets' own limitation strings say so, but no
    * user-facing surface renders them. Carried here so the key that is on
    * screen for exactly as long as the markers are can say it too.
    */
@@ -442,7 +442,7 @@ const SIZE_SWATCH_COLOR = "var(--muted)";
  * Magnitude-size key rows, derived from the buckets the overlay draws with, so
  * the swatch sizes are the globe's own ratios rather than hand-picked ones.
  * Scaled against the largest bucket, which keeps the biggest swatch at the
- * key's existing size — the row gains meaning without gaining height.
+ * key's existing size: the row gains meaning without gaining height.
  */
 function magnitudeSizeEntries(): OverlayKeyEntry[] {
   const largest = Math.max(
@@ -473,7 +473,7 @@ export const OVERLAY_KEYS: Record<"quakes" | "volcanoes", OverlayKeySpec> = {
     // it by depth (see MAGNITUDE_SIZE_BUCKETS). Bands are rendering buckets,
     // not the USGS magnitude classes, and carry no hazard or shaking meaning.
     secondary: {
-      title: "Marker size — reported magnitude",
+      title: "Marker size: reported magnitude",
       entries: magnitudeSizeEntries(),
     },
     population: SEISMICITY_OVERLAY_POPULATION,
@@ -511,7 +511,7 @@ export function overlayKeyFor(id: string): OverlayKeySpec | undefined {
  *
  * RoamingEye is provenance-first: every rendered dataset stays cited (METHODS.md,
  * and the providers page's "Citing the data" list). The legend honoured that only
- * where a layer happened to carry an `interpretationNote` — the note was what
+ * where a layer happened to carry an `interpretationNote`: the note was what
  * made the source line render at all, so the DOI rode along as a side effect of
  * an unrelated field. Six layers had one (or are terrain, which builds its note
  * from `terrainContext`); the other five rendered no citation whatsoever, so a
@@ -526,7 +526,7 @@ export function overlayKeyFor(id: string): OverlayKeySpec | undefined {
  * live tile-coverage state the legend owns, and duplicating it here would give
  * that layer two sources of truth.
  *
- * Returns null only for a layer carrying no `DatasetRef` at all — the app cites
+ * Returns null only for a layer carrying no `DatasetRef` at all: the app cites
  * what it has and never invents an identifier for a product it cannot name.
  */
 export interface LegendProvenance {

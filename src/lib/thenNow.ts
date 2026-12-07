@@ -2,7 +2,7 @@ import { resolvePinnedMonth } from "./compare";
 import { LAYERS, type LayerId, type YearMonth } from "./timeline";
 
 /**
- * Plain-language comparisons. Pattern matching only — no model is consulted.
+ * Plain-language comparisons. Pattern matching only: no model is consulted.
  *
  * Two shapes:
  *
@@ -298,7 +298,7 @@ function comparableLayer(id: LayerId | undefined): LayerId | undefined {
 /**
  * Parse a month comparison, or return null when it is not one (no year, no
  * place, two places, or more than two years). Null is what keeps an ordinary
- * place search — "Quito", "Qui" — and a place-vs-place query on the other path.
+ * place search: "Quito", "Qui": and a place-vs-place query on the other path.
  */
 export function parseThenNow(input: string): ThenNowQuery | null {
   const raw = collapse(input);

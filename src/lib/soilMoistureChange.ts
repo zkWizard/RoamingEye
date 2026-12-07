@@ -11,7 +11,7 @@ import type { YearMonth } from "./timeline";
  * Month-over-month change between two supplied GLDAS soil-moisture observations.
  *
  * The soil layer renders GLDAS-Noah *surface* (0-10 cm) soil moisture as a
- * modeled column water content in kg/m² — not the 0-100 cm root zone (see
+ * modeled column water content in kg/m²: not the 0-100 cm root zone (see
  * ./soilMoistureDepth.ts). This helper describes only the
  * arithmetic difference between two directly supplied monthly values for the
  * *same place*: whether the modeled column got wetter or drier, and by how much
@@ -19,7 +19,7 @@ import type { YearMonth } from "./timeline";
  *
  * Column water content scales with the model's soil-column depth, so a raw
  * value is only comparable to another value for the same location. Restricting
- * this helper to a same-place difference is what keeps it honest — a difference
+ * this helper to a same-place difference is what keeps it honest: a difference
  * between two other places would conflate column depth with wetness. It never
  * fits a trend, estimates a drying rate, fills the months in between, computes a
  * climatological anomaly (see seasonalBaseline.ts for that), or infers drought
@@ -85,7 +85,7 @@ export interface SoilMoistureChangeInput {
 export const SOIL_MOISTURE_CHANGE_LIMITATIONS = [
   "Values are GLDAS-Noah modeled column soil-water content in kg/m², not a direct in-situ measurement.",
   "A change is the arithmetic difference between two supplied months; it is not a trend, rate, or climatological anomaly.",
-  "Column water content scales with the model's soil-column depth, so only same-place differences are meaningful — never a comparison between two different locations.",
+  "Column water content scales with the model's soil-column depth, so only same-place differences are meaningful: never a comparison between two different locations.",
   "This description never infers drought category, recharge, runoff, evapotranspiration, water-balance closure, cause, or any future value.",
 ] as const;
 

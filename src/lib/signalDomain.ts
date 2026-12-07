@@ -16,21 +16,21 @@ import type { DatasetRef } from "./timeline";
  *  - NDVI (MOD13A3) is a land vegetation index; open water is masked, so it
  *    carries no value over ocean.
  *  - Rainfall and soil moisture (GLDAS_NOAH025_M) are fields of the GLDAS Noah
- *    land-surface model, which is solved on land cells only — there are no ocean
+ *    land-surface model, which is solved on land cells only: there are no ocean
  *    cells, so the fields are simply undefined over open water.
  *  - Air temperature (M2TMNXSLV, MERRA-2) is a global reanalysis field, defined
  *    over both land and ocean.
  *
  * So for a coastal or marine place, a land-only signal returning no value is
- * *out of the product's domain*, not a low reading — an ocean point has no NDVI
+ * *out of the product's domain*, not a low reading: an ocean point has no NDVI
  * and no GLDAS rainfall by construction, not "no vegetation" or "no rain". This
  * helper classifies each signal by the surface domain over which its product is
  * defined so an out-of-domain absence is never misread as a small or zero value.
  *
- * It is deliberately distinct from — and composes with — the brief's other rigor
+ * It is deliberately distinct from: and composes with: the brief's other rigor
  * descriptors:
  *   - coverage adequacy (`coverageAdequacy.ts`) reports what SHARE of a sampled
- *     area returned data; domain of definition is prior to that — it says where
+ *     area returned data; domain of definition is prior to that: it says where
  *     the product has any defined value at all, regardless of a given sample.
  *   - Earth-system compartment (`signalCompartment.ts`) places a signal in a
  *     vertical medium (air / surface / soil); domain of definition is the
@@ -44,7 +44,7 @@ import type { DatasetRef } from "./timeline";
  * reports where each product is defined and nothing about the values themselves:
  * no condition, comparison, coverage, risk, causation, or forecast. In
  * particular it does NOT know where the brief's place actually falls (land or
- * ocean) — it only makes the differing domains explicit so a reader placing the
+ * ocean): it only makes the differing domains explicit so a reader placing the
  * signals at one point can tell an out-of-domain absence from a real low value.
  */
 
@@ -148,7 +148,7 @@ export interface SignalDomainOptions {
 }
 
 const DOMAIN_LIMITS = [
-  "Domain of definition is where a product carries any defined value (land, ocean), a fixed property of the cited product and variable — not the share of a sampled area that returned data (that is coverage) and not the value itself.",
+  "Domain of definition is where a product carries any defined value (land, ocean), a fixed property of the cited product and variable: not the share of a sampled area that returned data (that is coverage) and not the value itself.",
   "For a land-only product, an absence over open water is out of the product's domain, not a low or zero reading; only a land-and-ocean product is defined there.",
   "This descriptor does not know where the brief's place actually falls; it only makes the signals' differing domains explicit so an out-of-domain absence is not misread.",
   "A signal absent from the domain table is reported as unclassified, never inferred from its value.",
@@ -264,7 +264,7 @@ function domainStatement(
   } else if (landOnlyCount > 0 && oceanCount > 0) {
     domainClause = `${landOnlySignalIds.join(
       ", "
-    )} ${landOnlyCount === 1 ? "is" : "are"} defined over land only — over open water ${landOnlyCount === 1 ? "its" : "their"} absence is out of the product's domain, not a low value, while the land-and-ocean signal remains defined`;
+    )} ${landOnlyCount === 1 ? "is" : "are"} defined over land only: over open water ${landOnlyCount === 1 ? "its" : "their"} absence is out of the product's domain, not a low value, while the land-and-ocean signal remains defined`;
   } else if (landOnlyCount > 0) {
     const verb = landOnlyCount === 1 ? "is" : "are";
     domainClause = `all ${landOnlyCount} classified ${verb} defined over land only, so over open water an absence is out of the product's domain, not a low value`;

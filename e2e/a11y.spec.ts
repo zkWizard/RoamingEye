@@ -40,7 +40,7 @@ async function scan(page: Page, state: string): Promise<void> {
   );
   for (const v of advisory) {
     console.log(
-      `a11y advisory [${state}] ${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.helpUrl}`
+      `a11y advisory [${state}] ${v.id} (${v.impact}): ${v.nodes.length} node(s): ${v.helpUrl}`
     );
   }
 
@@ -56,7 +56,7 @@ async function scan(page: Page, state: string): Promise<void> {
         `${v.id} (${v.impact}): ${v.description}\n` +
         v.nodes
           .slice(0, 5)
-          .map((n) => `  ${n.target.join(" ")} — ${n.failureSummary}`)
+          .map((n) => `  ${n.target.join(" ")}: ${n.failureSummary}`)
           .join("\n")
     )
     .join("\n\n");

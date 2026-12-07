@@ -84,7 +84,7 @@ describe("summarizeSignalDomains", () => {
     });
     expect(summary.signals[0].coversOcean).toBe(false);
     expect(summary.statement).toBe(
-      "4 usable observations: 3 land-only, 1 land-and-ocean; vegetation, rainfall, soil-moisture are defined over land only — over open water their absence is out of the product's domain, not a low value, while the land-and-ocean signal remains defined."
+      "4 usable observations: 3 land-only, 1 land-and-ocean; vegetation, rainfall, soil-moisture are defined over land only: over open water their absence is out of the product's domain, not a low value, while the land-and-ocean signal remains defined."
     );
   });
 
@@ -194,7 +194,7 @@ describe("summarizeSignalDomains", () => {
     );
   });
 
-  it("keeps every considered signal — none silently dropped", () => {
+  it("keeps every considered signal: none silently dropped", () => {
     const summary = summarizeSignalDomains(signalsFor(USABLE_INPUT));
     const counted = Object.values(summary.domainCounts).reduce(
       (sum, n) => sum + n,

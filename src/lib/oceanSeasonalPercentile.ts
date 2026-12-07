@@ -12,8 +12,8 @@ import type { SeaSurfaceTemperatureObservation } from "./oceanConditions";
  * Empirical percentile-of-record for a supplied monthly sea-surface-temperature
  * value.
  *
- * The plainest question a reader asks of one SST reading — *is this month warm
- * or cool for here?* — cannot be answered from the raw °C value, because ocean
+ * The plainest question a reader asks of one SST reading: *is this month warm
+ * or cool for here?*: cannot be answered from the raw °C value, because ocean
  * temperature carries a strong seasonal cycle and varies with latitude and
  * footprint, so a number is only meaningful against other numbers for the SAME
  * footprint and SAME calendar month. This helper ranks the target within its own
@@ -23,9 +23,9 @@ import type { SeaSurfaceTemperatureObservation } from "./oceanConditions";
  * It is a NON-PARAMETRIC companion to the parametric standardized anomaly
  * (`compareSstToSeasonalBaseline` carries `standardizedAnomaly`; see also
  * `contextualizeOceanSeasonalAnomaly`). A rank is robust to a short or skewed
- * record and makes no normality assumption, and — unlike the standardized
+ * record and makes no normality assumption, and: unlike the standardized
  * anomaly, which is withheld when the baseline standard deviation is zero or
- * rests on a single year — a rank is defined whenever the audited baseline is
+ * rests on a single year: a rank is defined whenever the audited baseline is
  * itself available. It is NOT a climatological normal, an operational marine
  * percentile, a significance test, or a probability of any future condition, and
  * an empirical percentile from a limited record can never fall outside the
@@ -44,7 +44,7 @@ import type { SeaSurfaceTemperatureObservation } from "./oceanConditions";
 
 export const SST_SEASONAL_PERCENTILE_LIMITATIONS = [
   "Values are supplied MODIS/Aqua sea-surface-temperature observations in the source unit (°C), not a bias-corrected climate record.",
-  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month, same-footprint observations — not a climatological normal, an operational marine percentile, or a probability of future conditions.",
+  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month, same-footprint observations: not a climatological normal, an operational marine percentile, or a probability of future conditions.",
   "Ranking is restricted to the same calendar month and the same surface footprint (open water vs. land-mixed coastal is never mixed) because SST carries a strong seasonal cycle and differs by footprint; a cross-month or cross-footprint rank would be misleading.",
   "The non-exceedance percentile uses the mid-rank convention F = (cooler + tied/2) / n; the raw cooler/tied/warmer counts are reported so any other plotting-position convention can be recomputed.",
   "An empirical percentile from a limited record is uncertain and cannot fall outside the sampled range; this is a non-parametric companion to the standardized anomaly, not a significance test, and never infers marine-biological abundance, habitat, ecosystem condition, hazard, cause, or any future value.",
@@ -96,7 +96,7 @@ export interface SstSeasonalPercentileResult {
  * for the same calendar month and the same surface footprint.
  *
  * A percentile is reported only when the delegated baseline comparison is itself
- * `available` — so a land, missing, low-coverage, or under-sampled record never
+ * `available`: so a land, missing, low-coverage, or under-sampled record never
  * yields a fabricated rank. A `null` percentile therefore means "no rank can be
  * stated", never "median".
  */
@@ -234,7 +234,7 @@ export function formatSstSeasonalPercentile(
     position = `warmer than ${cooler} and cooler than ${warmer} of the ${footprint} ${calendarMonthName} record`;
   }
 
-  return `${lead} ${rank}th percentile — ${position}, across ${years} of prior ${calendarMonthName} ${footprint} SST. ${provenance}`;
+  return `${lead} ${rank}th percentile: ${position}, across ${years} of prior ${calendarMonthName} ${footprint} SST. ${provenance}`;
 }
 
 function roundTo(value: number, decimals: number): number {

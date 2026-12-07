@@ -6,7 +6,7 @@ import { classifyCoverage, type CoverageTier } from "./coverageAdequacy";
  *
  * The place readout differences two monthly observations of one region ("+1.2 K
  * vs 2026-01"). Each month's value is an area aggregate over that month's
- * *usable* pixels only — the place sampler reports that share as the month's
+ * *usable* pixels only: the place sampler reports that share as the month's
  * `validFraction` and aggregates nothing else. So when the two months' usable
  * shares differ, part of the difference is a change in which ground was
  * aggregated, not a change in the atmosphere over fixed ground.
@@ -14,7 +14,7 @@ import { classifyCoverage, type CoverageTier } from "./coverageAdequacy";
  * How much ground the two months actually share is unknowable from the readout:
  * only the scalar coverage fractions survive sampling, never the per-month pixel
  * masks. This module therefore reports the tightest bounds those two scalars
- * permit — the Fréchet inequalities for the intersection of two events:
+ * permit: the Fréchet inequalities for the intersection of two events:
  *   - upper bound = min(p_earlier, p_later): the common area can be no larger
  *     than the less-covered month;
  *   - lower bound = max(0, p_earlier + p_later − 1): the guaranteed common area
@@ -43,7 +43,7 @@ export type ClimateChangeSupportStatus =
 /**
  * Guaranteed common areas at or below this share are reported as zero. The
  * bound is a difference of floating-point fractions, so an exactly-touching
- * pair (0.5 and 0.5) can compute as ~1e-16 — arithmetic noise must not be
+ * pair (0.5 and 0.5) can compute as ~1e-16: arithmetic noise must not be
  * presented as a positive guarantee of shared ground.
  */
 const SHARED_AREA_EPSILON = 1e-9;
@@ -59,8 +59,8 @@ const PERCENT_SNAP_EPSILON = 1e-9;
 export const CLIMATE_CHANGE_SUPPORT_LIMITATIONS = [
   "The bound is derived from the two months' scalar coverage fractions alone; the per-month pixel masks are not carried, so the true common area is unknown within these bounds.",
   "Coverage is spatial-sampling completeness, not value accuracy: a fully covered month can still carry the source product's bias.",
-  "A guaranteed common area does not make the difference an anomaly, trend, cause, or forecast — it remains the plain difference of two monthly values.",
-  "Bounds are stated to the whole percent and rounded outward — the guarantee down, the ceiling up — so the printed interval can be up to a percent wider than the coverage fractions require, never narrower.",
+  "A guaranteed common area does not make the difference an anomaly, trend, cause, or forecast: it remains the plain difference of two monthly values.",
+  "Bounds are stated to the whole percent and rounded outward: the guarantee down, the ceiling up: so the printed interval can be up to a percent wider than the coverage fractions require, never narrower.",
 ] as const;
 
 export interface ClimateChangeSupport {
@@ -85,7 +85,7 @@ export interface ClimateChangeSupport {
 /**
  * Bound the sampled area two monthly climate observations have in common.
  *
- * Both months must be usable published observations — an unavailable month is
+ * Both months must be usable published observations: an unavailable month is
  * never differenced, so bounding its overlap would describe a comparison that
  * is not made. Either month omitting a coverage fraction (a point sample, for
  * example) leaves the overlap unbounded rather than assumed complete.
@@ -118,8 +118,8 @@ export function monthOverMonthCoverageSupport(
   // The lower bound can float above the upper one when a month is fully
   // covered: 0.834 + 1 − 1 evaluates to 0.8340000000000001, just past the
   // min() ceiling of 0.834. A guarantee larger than the maximum it sits under
-  // is not a bound at all — it describes an empty interval to any consumer
-  // comparing the two — so it is clamped to the ceiling it can never exceed.
+  // is not a bound at all: it describes an empty interval to any consumer
+  // comparing the two: so it is clamped to the ceiling it can never exceed.
   const guaranteedSharedFraction =
     raw > SHARED_AREA_EPSILON ? Math.min(raw, maximumSharedFraction) : 0;
 
@@ -155,7 +155,7 @@ function statementFor(guaranteed: number, maximum: number): string {
   if (guaranteed === maximum) {
     // The bounds coincide, so the common area is known rather than bracketed;
     // nearest-percent rounding is right for a point value. The one exception is
-    // an incomplete share that rounds to a flat "100%" — that would state the
+    // an incomplete share that rounds to a flat "100%": that would state the
     // complete-overlap case this bound exists to distinguish.
     if (guaranteed < 1 && Math.round(guaranteed * 100) >= 100) {
       return "all but under 1% of the sampled area is common to both months";
@@ -206,7 +206,7 @@ function isFraction(value: number): boolean {
  * Percentages are rounded for reading, but a bound rounded to the nearest
  * percent stops being a bound: two months each covering 99.8% guarantee 99.6%
  * common ground, and "at least 100%" claims the complete overlap the coverage
- * never established — the very reading this module exists to refuse. Rounding a
+ * never established: the very reading this module exists to refuse. Rounding a
  * lower bound down and an upper bound up keeps both sides honest, at the cost of
  * an interval up to a percent wider than the fractions strictly require.
  *

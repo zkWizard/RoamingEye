@@ -70,7 +70,7 @@ export interface EarthquakeSourceRecord {
   /**
    * Largest azimuthal gap between azimuthally adjacent stations, in degrees
    * (feed `gap`). This describes the recording network's geometry around the
-   * epicentre, not the earthquake itself — see lib/seismicNetworkGeometry.ts
+   * epicentre, not the earthquake itself: see lib/seismicNetworkGeometry.ts
    * for the constraint USGS documents at 180°.
    */
   azimuthalGapDeg: number | null;
@@ -149,7 +149,7 @@ export interface EarthquakeFeedSnapshot {
 /**
  * Compact, source-faithful text for inspecting one parsed feed observation.
  * The reported magnitude stays unclassified by size, but is attributed to the
- * scale that measured it — summary feeds mix magnitude types, which are not
+ * scale that measured it: summary feeds mix magnitude types, which are not
  * directly comparable (see lib/magnitudeScale.ts). Depth remains in its native
  * kilometres and the event timestamp is rendered explicitly in UTC.
  */
@@ -251,10 +251,10 @@ export const USGS_FEED_URL =
  * Wording follows the limitations already recorded in earthquakeContext.ts
  * ("not a complete earthquake catalog"; "no matching event does not establish
  * that a location is seismically quiet"), which no user-facing surface renders.
- * States the selection only — no hazard, risk, or forecast reading.
+ * States the selection only: no hazard, risk, or forecast reading.
  */
 export const SEISMICITY_OVERLAY_POPULATION =
-  "Live USGS summary feed: global M4.5+ over a rolling 30 days, not a complete earthquake catalog — an area with no marker is not established as seismically quiet.";
+  "Live USGS summary feed: global M4.5+ over a rolling 30 days, not a complete earthquake catalog: an area with no marker is not established as seismically quiet.";
 
 /**
  * Compact, source-faithful text for inspecting a rendered earthquake marker.
@@ -290,13 +290,13 @@ export const DEPTH_CLASS_COLORS: Record<DepthClass, string> = {
 };
 
 /**
- * Marker diameter per reported-magnitude band, in scene units — the overlay's
+ * Marker diameter per reported-magnitude band, in scene units: the overlay's
  * second visual channel, alongside the depth colors above.
  *
  * A rendered earthquake encodes two different quantities at once: color is the
  * hypocentre depth class, and marker size is the reported magnitude. Only the
- * first was ever named to the reader, so the biggest dots on the globe — the
- * ones a reader most wants to identify — carried no stated meaning at all.
+ * first was ever named to the reader, so the biggest dots on the globe: the
+ * ones a reader most wants to identify: carried no stated meaning at all.
  * These live here, beside the colors, so the overlay and the legend key read
  * the same numbers and the key cannot drift from what the globe draws.
  *
@@ -488,10 +488,10 @@ function emptyMagnitudeClassCounts(): Record<MagnitudeClass, number> {
 
 /**
  * Parse the USGS GeoJSON summary feed, dropping malformed features rather
- * than throwing — a partially usable feed still renders.
+ * than throwing: a partially usable feed still renders.
  */
 /** Number() that cannot throw: exotic values (null-prototype objects,
- * symbols) read as NaN instead of a TypeError — found by the fuzz suite. */
+ * symbols) read as NaN instead of a TypeError: found by the fuzz suite. */
 const toNumber = (v: unknown): number =>
   typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
 

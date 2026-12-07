@@ -13,9 +13,9 @@ import {
 /**
  * Provenance-integrity gate for a composed environment brief.
  *
- * RoamingEye already carries a rich set of independent provenance descriptors —
+ * RoamingEye already carries a rich set of independent provenance descriptors :
  * citation completeness, temporal alignment, co-observation, currency, value
- * uncertainty, and more — but each answers one narrow question and none states,
+ * uncertainty, and more: but each answers one narrow question and none states,
  * in a single go/no-go, whether a composed brief satisfies the structural
  * invariants required to hand it to someone as provenance-first output. Export
  * and "Copy citation" affordances therefore had no one place to ask: *is this
@@ -24,17 +24,17 @@ import {
  * This module is that gate. It composes checks that must all hold for a brief to
  * be sound as provenance-complete output, WITHOUT judging the scientific data:
  *
- *  - **citations-complete** — every signal carries a complete, well-shaped
+ *  - **citations-complete**: every signal carries a complete, well-shaped
  *    DatasetRef (the "never drop a DatasetRef" contract). Delegates to
  *    `auditBriefCitations`, so the export path and the brief share one standard.
- *  - **language-bounded** — the brief's *generated* prose carries none of the
+ *  - **language-bounded**: the brief's *generated* prose carries none of the
  *    unsupported-claim vocabulary (risk, forecast, diagnosis, causation, …).
- *    Crucially this scans every derived statement the brief carries —
- *    completeness, temporal alignment, coverage context, and data currency —
+ *    Crucially this scans every derived statement the brief carries :
+ *    completeness, temporal alignment, coverage context, and data currency :
  *    which the brief's own `unsupportedLanguageHits` field does not: that field
  *    is built only from the per-signal statements, so an over-claim in a derived
  *    sentence would slip past it. This gate closes that surface.
- *  - **status-accounted** — the completeness tally is self-consistent with the
+ *  - **status-accounted**: the completeness tally is self-consistent with the
  *    signals it summarizes: every signal's status is one of the four known
  *    states, and the recomputed per-status counts and totals match the brief's.
  *    A guard against a degraded or hand-assembled brief whose headline tally
@@ -116,7 +116,7 @@ export type BriefIntegrityInput = Pick<
 
 const INTEGRITY_LIMITS = [
   "This is a provenance-integrity and self-consistency gate over the brief's metadata and generated prose; it makes no judgement about the scientific fitness, accuracy, or condition the values imply.",
-  "A sound brief is internally consistent and on-message enough to export as provenance-first output; it is not certified correct — the source products carry their own validation (see METHODS).",
+  "A sound brief is internally consistent and on-message enough to export as provenance-first output; it is not certified correct: the source products carry their own validation (see METHODS).",
   "Language screening is a lexical guard against a fixed unsupported-claim vocabulary, not a semantic guarantee that every sentence is claim-free.",
   "Citation checking verifies each DatasetRef is complete and well-shaped; it does not dereference the DOI over the network (that remains the weekly citation contract's job).",
 ];
@@ -162,8 +162,8 @@ export function auditBriefIntegrity(
 /**
  * Scan the brief's full generated-prose surface for unsupported-claim language.
  * This is a strict superset of the brief's own `unsupportedLanguageHits` field:
- * it adds every derived sentence — completeness, temporal alignment, coverage
- * context, and data currency — which that field omits. Hits are deduplicated in
+ * it adds every derived sentence: completeness, temporal alignment, coverage
+ * context, and data currency: which that field omits. Hits are deduplicated in
  * first-seen order.
  *
  * The coverage-context and data-currency sentences were added to the brief after
@@ -217,8 +217,8 @@ function languageCheck(hits: string[]): IntegrityCheck {
 
 /**
  * Verify the completeness tally is self-consistent with the signals it claims to
- * summarize: no signal carries an unknown status, and every recomputed count —
- * per status, the total, and the available count — matches the brief's own.
+ * summarize: no signal carries an unknown status, and every recomputed count :
+ * per status, the total, and the available count: matches the brief's own.
  */
 function statusAccountingCheck(brief: BriefIntegrityInput): IntegrityCheck {
   const { signals, completeness } = brief;

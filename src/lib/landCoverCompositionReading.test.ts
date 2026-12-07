@@ -21,7 +21,7 @@ describe("land-cover region composition copy", () => {
     expect(reading.isInterpretation).toBe(false);
     expect(reading.status).toBe("composed");
     expect(reading.headline).toBe(
-      "Evergreen needleleaf forest (IGBP class 1) most frequent — 60% of classified pixels"
+      "Evergreen needleleaf forest (IGBP class 1) most frequent: 60% of classified pixels"
     );
     // Denominator is informative land cover (10), reported against all 16
     // supplied samples so the excluded pixels stay visible.
@@ -126,7 +126,7 @@ describe("land-cover region composition copy", () => {
 
     expect(reading.status).toBe("composed");
     expect(reading.headline).toBe(
-      "Barren (IGBP class 16) most frequent — >99% of classified pixels"
+      "Barren (IGBP class 16) most frequent: >99% of classified pixels"
     );
     // The copy must not state a totality alongside a second class.
     expect(reading.headline).not.toContain("100%");

@@ -81,7 +81,7 @@ describe("probe inversion ↔ GIBS colormap (live accuracy)", () => {
       const live = parseColormapEntries(await fetchColormap(doc));
       expect(
         live,
-        `${doc} has been re-rendered upstream — regenerate the pinned ramps with \`node scripts/snapshot-colormaps.mjs\` and re-commit MEASURED_INVERSION`
+        `${doc} has been re-rendered upstream: regenerate the pinned ramps with \`node scripts/snapshot-colormaps.mjs\` and re-commit MEASURED_INVERSION`
       ).toEqual(snapshotColormapEntries(layer));
     });
   }

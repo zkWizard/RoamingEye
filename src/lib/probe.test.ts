@@ -668,7 +668,7 @@ describe("buildProbeCsv", () => {
       [0.5]
     );
     expect(cited).toContain(
-      "# data_product: MOD13A3 v061 — MODIS/Terra Vegetation Indices Monthly L3 Global 1km"
+      "# data_product: MOD13A3 v061: MODIS/Terra Vegetation Indices Monthly L3 Global 1km"
     );
     expect(cited).toContain(
       "# data_doi: https://doi.org/10.5067/MODIS/MOD13A3.061"
@@ -957,7 +957,7 @@ describe("buildProbeCsv", () => {
     );
     // Normalized longitudes, west > east — the RFC 7946 bbox convention.
     expect(seamCsv).toContain(
-      "# region: -18.000 178.000 -14.000 -178.000 (S W N E) — crosses the antimeridian (west > east)"
+      "# region: -18.000 178.000 -14.000 -178.000 (S W N E): crosses the antimeridian (west > east)"
     );
   });
 });

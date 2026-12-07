@@ -17,7 +17,7 @@ import type { DatasetRef } from "./timeline";
  * {@link summarizeAnnualNdviPhenology} reduces a year to its highest and lowest
  * supplied monthly MOD13A3 NDVI observation. That says nothing about how the
  * greenness in between is distributed around the calendar: two years with an
- * identical peak and trough can differ sharply — one packing its above-minimum
+ * identical peak and trough can differ sharply: one packing its above-minimum
  * greenness into a short stretch (a pronounced single-season signal), the other
  * spreading it almost evenly through the year (a weakly seasonal, near-evergreen
  * signal). This helper summarizes that shape with the standard tool for
@@ -41,10 +41,10 @@ import type { DatasetRef } from "./timeline";
  *    only. They are NOT a growing-season length or onset/offset date, a
  *    phenophase, a productivity, biomass, canopy, or land-cover claim, an
  *    anomaly against any climatology, a cause, or a forecast. A high R is not
- *    "healthier" vegetation and a low R is not "worse" — an evergreen humid
+ *    "healthier" vegetation and a low R is not "worse": an evergreen humid
  *    tropical forest is legitimately near-aseasonal in NDVI.
  *  - Calendar months are circular (December neighbours January), so the centroid
- *    is a vector mean, never an arithmetic average of month numbers — greenness
+ *    is a vector mean, never an arithmetic average of month numbers: greenness
  *    split between December and January centres on the year-end turn, not July.
  *  - Missing months bias both R and the centroid, so a minimum month count is
  *    required and the full coverage tally is always returned for auditability.
@@ -61,12 +61,12 @@ export const NDVI_SEASONAL_CONCENTRATION_LIMITATIONS =
   "length R (in [0,1]) of a year's supplied monthly MOD13A3 NDVI values placed " +
   "on the circle of calendar months and weighted by their greenness above the " +
   "year's own minimum. It describes only how that above-minimum greenness is " +
-  "distributed in time — R near 1 is concentrated in a short part of the year, " +
-  "R near 0 is spread evenly around the calendar — together with the greenness " +
+  "distributed in time: R near 1 is concentrated in a short part of the year, " +
+  "R near 0 is spread evenly around the calendar: together with the greenness " +
   "centroid month. It requires a minimum number of valid months (gaps bias the " +
   "vector) and a year with within-year variation; a flat or too-sparse year " +
   "yields no value rather than a guess. It is a plain descriptive statistic of " +
-  "a unitless vegetation index carrying the shared cited provenance — not a " +
+  "a unitless vegetation index carrying the shared cited provenance: not a " +
   "growing-season length or onset date, phenophase, productivity, biomass, " +
   "anomaly, ecosystem-condition assessment, cause, or forecast.";
 

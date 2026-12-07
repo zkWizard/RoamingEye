@@ -1,13 +1,13 @@
 /**
  * Research export actions: download the current view as a PNG (for figures
  * and slides) and copy the raw GIBS imagery URL for every month the view is
- * built from — one normally, one per side while comparing (for pipelines and
+ * built from: one normally, one per side while comparing (for pipelines and
  * citations). main.ts supplies both via callbacks.
  *
  * The copy button's confirmation needs a voice for the same reason the share
  * button's does: a copy flips no state, the accessible name is pinned by
  * `aria-label`, and the clipboard is silent, so the "Copied!" swap reaches
- * sighted users only. The announcement names what was copied — once the label
+ * sighted users only. The announcement names what was copied: once the label
  * is not the accessible name, a bare "Copied!" has lost its subject.
  */
 
@@ -35,7 +35,7 @@ export class ExportControls {
       DOWNLOAD_ICON,
       "Save PNG",
       // The visible label has to sit inside the name (WCAG 2.5.3).
-      "Save PNG — download this view as a PNG"
+      "Save PNG: download this view as a PNG"
     );
     png.addEventListener("click", () => actions.downloadPng());
 
@@ -80,7 +80,7 @@ export class ExportControls {
         }, 1600);
       }
     } catch {
-      // Clipboard can be blocked (permissions, non-secure context) — fall back
+      // Clipboard can be blocked (permissions, non-secure context): fall back
       // to a prompt so the URL is still reachable. A comparison copies one URL
       // per month, and a prompt's single-line input would swallow the newline
       // between them, so each URL gets its own prompt rather than one that

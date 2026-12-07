@@ -13,18 +13,18 @@ import { NO_DATA_DISTANCE, type Rgb } from "./probe";
  * anything further than `NO_DATA_DISTANCE` as no-data.
  *
  * Both GLDAS documents publish 52 ramp swatches, but two of them are *open-ended*
- * catch-alls with no finite range — a sub-zero cap ("< 0") and a saturating top
+ * catch-alls with no finite range: a sub-zero cap ("< 0") and a saturating top
  * cap ("≥ 5.0e-04", "≥ 50.0"). `parseColormapEntries` matches only the "lo – hi"
  * tooltip shape, so it retains 50 and drops both caps, by documented design.
  * Measured against the live documents (2026-08-11), each dropped cap colour then
- * sits *further* from every retained entry than the no-data cap allows — 83.2 for
- * the sub-zero cap and 76.9 for the top cap, against a cap of 60 — so a pixel
+ * sits *further* from every retained entry than the no-data cap allows: 83.2 for
+ * the sub-zero cap and 76.9 for the top cap, against a cap of 60: so a pixel
  * painted with either one inverts to `null`.
  *
  * For the sub-zero cap that outcome is right: negative precipitation and negative
  * column water are physically impossible, so such a pixel is model fill, not a
  * measurement. For the top cap it is a real defect, and the reason this module
- * exists. That cap is not a gap — it is a *lower bound*, and it sits at the wet
+ * exists. That cap is not a gap: it is a *lower bound*, and it sits at the wet
  * end of the ramp:
  *
  *  - precipitation, ≥ 5.0e-04 kg/m²/s ≡ ≥ 43.2 mm/day of monthly-mean rate,
@@ -35,8 +35,8 @@ import { NO_DATA_DISTANCE, type Rgb } from "./probe";
  *
  * Discarding those pixels is therefore *value-dependent* missingness, not random
  * gap-filling: the samples removed from a footprint are exactly its wettest ones.
- * Every statistic built on the survivors — the area mean, and any percentile,
- * record margin, accumulation, or index computed downstream from it — is a lower
+ * Every statistic built on the survivors: the area mean, and any percentile,
+ * record margin, accumulation, or index computed downstream from it: is a lower
  * bound on wetness wherever the ramp saturates, and the reported `validFraction`
  * cannot distinguish saturation from cloud, ocean, or an unpublished month.
  *
@@ -80,7 +80,7 @@ export interface GldasRampSaturationFacts {
   /** Swatches `parseColormapEntries` retains (the finite "lo – hi" ones). */
   retainedSwatchCount: number;
   /**
-   * Outer edges of the retained, closed part of the ramp in the reported unit —
+   * Outer edges of the retained, closed part of the ramp in the reported unit :
    * the representable window `PROBE_SCALES` pins for this layer.
    */
   closedSpanReported: { min: number; max: number };
@@ -161,7 +161,7 @@ export type GldasRampSamplePosition =
 
 export const GLDAS_RAMP_SATURATION_LIMITATIONS = [
   "Positions are read from NASA's own GIBS colormap document for the layer, not from the display legend; the cited dataset is unchanged.",
-  "A ceiling sample is a one-sided lower bound — the value is at or above the bound, by an amount the rendered image cannot resolve. It is never reported as a measurement and never extrapolated.",
+  "A ceiling sample is a one-sided lower bound: the value is at or above the bound, by an amount the rendered image cannot resolve. It is never reported as a measurement and never extrapolated.",
   "A below-zero sample is model fill: negative precipitation rate and negative column water are physically impossible, so it carries no value.",
   "Because the discarded cap sits at the wet end of the ramp, dropping ceiling samples removes a footprint's wettest pixels; a mean over the survivors is a lower bound on wetness, not an unbiased estimate.",
   "validFraction alone cannot separate ramp saturation from cloud, ocean, or an unpublished month; this descriptor is what distinguishes them.",
@@ -174,8 +174,8 @@ export const GLDAS_RAMP_SATURATION_LIMITATIONS = [
  * `entries` are the retained, finite swatches the caller already loaded for this
  * layer (`loadPlaceColormap(...).entries`), so the classification matches the
  * exact table the inversion uses. A cap is reported only when its colour is
- * strictly nearer than every retained swatch *and* within `maxDistance` — the
- * same tolerance the inversion applies — so ordinary JPEG noise on a neighbouring
+ * strictly nearer than every retained swatch *and* within `maxDistance`: the
+ * same tolerance the inversion applies: so ordinary JPEG noise on a neighbouring
  * swatch is never promoted to a saturation claim.
  */
 export function classifyGldasRampSample(
@@ -201,7 +201,7 @@ export function classifyGldasRampSample(
   return nearestRetained <= maxDistance ? "interior" : "off-ramp";
 }
 
-/** Euclidean RGB distance — the metric `invertColormapEntries` matches on. */
+/** Euclidean RGB distance: the metric `invertColormapEntries` matches on. */
 function rgbDistance(a: Rgb, b: Rgb): number {
   return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
 }
@@ -220,7 +220,7 @@ export interface GldasRampSaturationSummary {
   /**
    * Share of the *valued* samples (interior + ceiling) that saturated at the top
    * cap. Null when no sample carried a value at all, which is not zero
-   * saturation — it is no basis to state a share.
+   * saturation: it is no basis to state a share.
    */
   saturatedFraction: number | null;
   /**
@@ -241,7 +241,7 @@ export interface GldasRampSaturationSummary {
 /**
  * Tally classified samples from one footprint into an honest saturation summary.
  *
- * The input is the per-sample positions, in any order — this reduces them, it
+ * The input is the per-sample positions, in any order: this reduces them, it
  * does not re-sample. `meanIsDryBiased` is the load-bearing output: it is the
  * one bit a caller needs before presenting an area mean as a measurement.
  */
@@ -285,14 +285,14 @@ export function summarizeGldasRampSaturation(
 }
 
 /**
- * The place panel's clause for a saturated footprint — silent by default.
+ * The place panel's clause for a saturated footprint: silent by default.
  *
  * Returns "" whenever nothing saturated, so an ordinary reading is unchanged
  * and the card gains a sentence only where one is load-bearing. Where the cap
  * did take samples it states the three things the card cannot otherwise carry:
  * how many cells were dropped, that the cap is a one-sided bound, and that the
  * mean shown is therefore a floor rather than an estimate. It names no
- * condition — a saturated cell is ground wetter than the ramp can resolve, not
+ * condition: a saturated cell is ground wetter than the ramp can resolve, not
  * a flood, and this never says otherwise.
  *
  * `null`/`undefined` means the caller had no colours to classify at all (a
@@ -316,11 +316,11 @@ export function gldasRampSaturationNote(
  *
  * The place export already carries a per-observation `valueBound`, and its own
  * limitations define an absent one as an observation that was *not assessed*
- * for a bound — deliberately not as one whose value resolved. For the two GLDAS
+ * for a bound: deliberately not as one whose value resolved. For the two GLDAS
  * water-cycle layers that statement was untrue: the panel classifies both
  * sampled months against the published colormap (it must, because the censored
  * *difference* clause needs each endpoint), so every exported month had been
- * assessed, on these exact values, for the card — and still left the file with
+ * assessed, on these exact values, for the card: and still left the file with
  * `valueBound: null`. The layer-level `legendCapCensoring` tally names a single
  * `assessedDataMonth`, so it can only ever speak for the month the card leads
  * with; the earlier month's mean travelled as a plain number with nothing
@@ -334,7 +334,7 @@ export function gldasRampSaturationNote(
  *
  * The number is unchanged. This marks how to read it, never re-estimates it,
  * never guesses how far past the cap the true value lies, and names no
- * condition — a saturated cell is ground wetter than the ramp can resolve, not
+ * condition: a saturated cell is ground wetter than the ramp can resolve, not
  * a flood or a drought. `null` is returned when nothing saturated, when the
  * caller had no colours to classify, and when the month carries no value at
  * all: the export forbids bounding an absent value, and a bound on nothing

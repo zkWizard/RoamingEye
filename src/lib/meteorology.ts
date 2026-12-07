@@ -247,14 +247,14 @@ export function summarizeRenderedClimateSample(
  * `placeObservationProductFromSample` performs the cited native-unit
  * conversion exactly once. Unusable observations are withheld instead of
  * allowing a non-finite or physically impossible value to invalidate the
- * entire download — including a value the metric's cited gross-error band
+ * entire download: including a value the metric's cited gross-error band
  * rejects (see `implausibleValueReason`), which no longer reaches the export
  * as a measurement.
  *
  * `transportFailureByMonth` marks the months whose source imagery never
  * arrived (see `lib/probeRetrievalFailure.ts`). Without it such a month
- * reaches this builder indistinguishable from one the source left blank — no
- * value, zero coverage, published range intact — and leaves the download
+ * reaches this builder indistinguishable from one the source left blank: no
+ * value, zero coverage, published range intact: and leaves the download
  * carrying `source-no-data` against MERRA-2 or GLDAS by name, a
  * machine-readable assertion that NASA published nothing for the place on the
  * strength of a request that never completed. It is month-aligned and
@@ -320,7 +320,7 @@ export interface ClimatePlausibilityVerdict {
  * guards sign and finiteness, so an unconverted °C figure, a mm/day rate left
  * unscaled, or a colormap decode error still arrives as a "usable" native
  * value. The atmospheric bands are deliberately far wider than any real monthly
- * mean, so a genuine extreme is never flagged — only physically impossible
+ * mean, so a genuine extreme is never flagged: only physically impossible
  * readings are.
  *
  * `not-checked` is returned for soil moisture, which has no band defined here,
@@ -462,12 +462,12 @@ export function climateInsightText(
   // a month is how much fell, and precipitation climatology is conventionally
   // reported as a monthly total. That total is the exact integration of the
   // reported mean rate over the month's own calendar length, so it is stated
-  // alongside the rate — never in place of it — with the month length shown,
+  // alongside the rate: never in place of it: with the month length shown,
   // because month length is part of why two months' totals differ. Non-
   // precipitation metrics yield null here and gain no clause.
   // The total is rendered by the same five-figure helper as the rate it was
-  // integrated from, but its error is that rate's error integrated too — a
-  // third justified place on this one line — so it carries its own caveat.
+  // integrated from, but its error is that rate's error integrated too: a
+  // third justified place on this one line: so it carries its own caveat.
   const accumulated = precipitationAccumulation(current);
   const accumulation = accumulated
     ? `; ${accumulated.monthDays}-day total ${formatNumber(
@@ -479,8 +479,8 @@ export function climateInsightText(
   // The rate difference above answers "did it rain harder?"; on its own it
   // cannot answer "did more water fall?", because each month's total integrates
   // the rate over that month's own calendar length. The two questions can
-  // disagree in sign — 31 days at 3 mm/day delivers more water than a following
-  // 28 days at 3.2 mm/day — so the change in total depth is stated rather than
+  // disagree in sign: 31 days at 3 mm/day delivers more water than a following
+  // 28 days at 3.2 mm/day: so the change in total depth is stated rather than
   // left for the reader to reconstruct from two differently-long months.
   const accumulationChange =
     nativeDelta !== null && previous
@@ -488,7 +488,7 @@ export function climateInsightText(
       : "";
   // The precipitation difference above is qualified against its own inversion
   // floor inside the accumulation clause. The air-temperature difference had no
-  // such qualification, yet it is rendered to five significant figures — and its
+  // such qualification, yet it is rendered to five significant figures: and its
   // floor is easy to miss precisely because kelvin-to-Celsius is offset-only, so
   // the published kelvin error and the printed Celsius difference are already
   // the same scale with no conversion step to prompt the comparison.
@@ -496,7 +496,7 @@ export function climateInsightText(
     nativeDelta !== null ? airTemperatureFloorCaveat(current, nativeDelta) : "";
   // The floor above qualifies the difference. The absolute value the card leads
   // with is rendered by the same five-figure helper and, unlike the difference,
-  // is shown for a single month with no comparison at all — so it carries the
+  // is shown for a single month with no comparison at all: so it carries the
   // same false precision with nothing on the line to qualify it.
   const valuePrecision = valuePrecisionCaveat(current, conventional);
   // The coverage percentage alone cannot say whether the missing area was
@@ -527,7 +527,7 @@ export type PlaceMetricUnavailableReason =
  *
  * Attribute the failure to the step that actually failed, never to a cause the
  * caught error does not establish. Everything after the colormap resolves is
- * this app's own sampling of the boundary, not the cited document — so a
+ * this app's own sampling of the boundary, not the cited document: so a
  * stalled GIBS tile request must not read as a fault in the published source,
  * and a colormap that could not be read must not read as a fault in the place
  * the reader searched.
@@ -540,7 +540,7 @@ export type PlaceMetricUnavailableReason =
  *
  * The wording matches the land-surface-temperature, aerosol, and marine cards,
  * which sample through the same colormap-then-boundary sequence and fail
- * together in one upstream stall — one event must not draw two different
+ * together in one upstream stall: one event must not draw two different
  * explanations from one panel.
  */
 export function placeMetricUnavailableDetail(
@@ -558,14 +558,14 @@ export function placeMetricUnavailableDetail(
  * Read from the colormap documents these layers are sampled through
  * (`COLORMAP_DOCS`) on 2026-08-13. `parseColormapEntries` keeps only the finite
  * bins, so a cap has no entry to invert against, and the cap colours sit 71–77
- * Euclidean RGB units from the nearest finite ramp colour — well beyond
+ * Euclidean RGB units from the nearest finite ramp colour: well beyond
  * `NO_DATA_DISTANCE` (60). A pixel painted with a cap colour is therefore
  * *rejected as no-data*, not clipped to the ramp end: it never enters the
  * area-weighted regional mean, and its area lands in the coverage shortfall.
  *
  * That is what makes a shortfall on these layers ambiguous in a way the bare
  * percentage cannot show. It is the reason for the caveat below, and it is a
- * statement about the rendered colour ramp only — never a claim that any
+ * statement about the rendered colour ramp only: never a claim that any
  * particular place actually had out-of-range ground.
  *
  * Only caps a real observation can reach are listed. GLDAS publishes a
@@ -578,9 +578,9 @@ const RAMP_END_CAPS: Record<
   { belowNative: number | null; atOrAboveNative: number }
 > = {
   // MERRA2_2m_Air_Temperature_Monthly: "[-INF,220)" and "≥ 310" (K). Both are
-  // reachable by a real monthly mean — the East Antarctic plateau runs below
+  // reachable by a real monthly mean: the East Antarctic plateau runs below
   // 220 K in winter, and the Sahara and Arabian Peninsula approach 310 K in
-  // July — so this ramp is capped at both ends.
+  // July: so this ramp is capped at both ends.
   "air-temperature-2m": { belowNative: 220, atOrAboveNative: 310 },
   // GLDAS_Surface_Total_Precipitation_Rate_Monthly: "[5.0e-04,+INF)" kg/m²/s,
   // i.e. 43.2 mm/day, which monsoon-core monthly means exceed.
@@ -594,7 +594,7 @@ const RAMP_END_CAPS: Record<
  *
  * The percentage beside a place reading says how much of the sampled area
  * yielded a value, and a reader reasonably takes the rest to be ground the
- * source never published — ocean fill, a missing granule, cloud. On these three
+ * source never published: ocean fill, a missing granule, cloud. On these three
  * layers it can instead be ground whose true value the legend cannot represent
  * (see {@link RAMP_END_CAPS}), and that difference matters: dropped out-of-range
  * pixels are not a random sample of the place, they are its extreme tail, so the
@@ -602,7 +602,7 @@ const RAMP_END_CAPS: Record<
  *
  * The caveat therefore names the possibility and says what the reported value
  * is a mean *over*. It never estimates the dropped area, attributes the
- * shortfall to any cause, or corrects the value — the pixel masks are gone by
+ * shortfall to any cause, or corrects the value: the pixel masks are gone by
  * this point and the discarded colours carry no recoverable magnitude.
  *
  * Silent when coverage is complete (every sampled pixel inverted, so there is
@@ -648,21 +648,21 @@ function rampShortfallCaveat(
  * month carries a shortfall of its own. Dropped end-capped pixels are the
  * place's extreme tail rather than a random sample of it, so each month's mean
  * is pulled toward the ramp's interior by however much of its own area the
- * legend could not represent — and a difference between two such means carries
+ * legend could not represent: and a difference between two such means carries
  * the change in that pull as well as any change in the field.
  *
  * The gap this closes is an asymmetry, and it is widest in the case that reads
  * most confidently: when the displayed month is fully covered,
  * `rampShortfallCaveat` is silent, so the reader sees a bare difference against
  * an earlier mean that quietly omitted its own extreme tail, with nothing on
- * the card to suggest it. `monthOverMonthCoverageSupport` does not cover this —
+ * the card to suggest it. `monthOverMonthCoverageSupport` does not cover this :
  * it bounds *how much ground* the two months share and says so explicitly for
  * spatial sampling only, never that the unshared ground is the tail rather than
  * an arbitrary part of the place.
  *
  * This states the possibility and stops. It never estimates the omitted area on
- * either side, signs the resulting bias — air temperature's ramp is capped at
- * both ends, so its pull can go either way — or corrects the difference.
+ * either side, signs the resulting bias: air temperature's ramp is capped at
+ * both ends, so its pull can go either way: or corrects the difference.
  *
  * Silent when no difference is reported, when the earlier month's coverage is
  * complete (nothing was dropped) or unsupplied (no shortfall to qualify), and
@@ -693,7 +693,7 @@ function comparisonShortfallCaveat(previous: MonthlyClimateSummary): string {
  * The caller additionally reaches this only when the rate comparison itself was
  * permitted, so a month the gross-error band rejected never gains a total here.
  *
- * Silent — never "no change" — whenever no difference can be stated, and for
+ * Silent: never "no change": whenever no difference can be stated, and for
  * every metric that is not a precipitation rate.
  */
 function accumulationChangeClause(
@@ -737,7 +737,7 @@ function accumulationChangeClause(
  * colour inverted through an approximate legend gradient and then *integrated
  * over a calendar month*, which multiplies the layer's measured rate error by
  * that month's day count. At the currently measured figure the resulting floor
- * on a difference of two months is around 11 mm — an order of magnitude above
+ * on a difference of two months is around 11 mm: an order of magnitude above
  * the 1 mm band, and above many differences the clause happily calls wetter or
  * drier. See {@link describePrecipitationAccumulationResolvability}, which
  * derives the floor from both months' own lengths and never re-derives the
@@ -748,7 +748,7 @@ function accumulationChangeClause(
  * reverses the reported direction.
  *
  * Silent when the difference clears the floor, and when the layer carries no
- * measured inversion figure in the unit the published error is documented in —
+ * measured inversion figure in the unit the published error is documented in :
  * an unmeasured error is not a passed test.
  */
 function inversionFloorCaveat(change: PrecipitationAccumulationChange): string {
@@ -780,7 +780,7 @@ function inversionFloorCaveat(change: PrecipitationAccumulationChange): string {
  * indication of how well it is known. Neither month was measured: each is a
  * rendered pixel colour inverted through an approximate legend gradient, and
  * differencing two independently inverted months puts a floor of
- * `sqrt(2) x RMSE` — about 0.69 K at the currently measured figure — under any
+ * `sqrt(2) x RMSE`: about 0.69 K at the currently measured figure: under any
  * difference the line reports. See
  * {@link describeAirTemperatureChangeResolvability}, which never re-derives the
  * published error.
@@ -795,7 +795,7 @@ function inversionFloorCaveat(change: PrecipitationAccumulationChange): string {
  * reverses the difference shown beside it.
  *
  * Silent when the difference clears the floor, and when the layer carries no
- * measured inversion figure in the unit the published error is documented in —
+ * measured inversion figure in the unit the published error is documented in :
  * an unmeasured error is not a passed test.
  */
 function airTemperatureFloorCaveat(
@@ -819,7 +819,7 @@ function airTemperatureFloorCaveat(
   // which the clause says outright rather than leaving to the reader.
   return `; the two monthly means differ by less than the ${formatNumber(
     resolvability.differenceFloorK
-  )} K colormap-inversion difference floor — the same figure in °C, an offset-only conversion — so this pipeline cannot separate them`;
+  )} K colormap-inversion difference floor: the same figure in °C, an offset-only conversion: so this pipeline cannot separate them`;
 }
 
 /**
@@ -839,7 +839,7 @@ function airTemperatureFloorCaveat(
  * significant-figure count, and the reason is the same offset that makes the
  * difference floor unit-invariant. Under an offset-only conversion the absolute
  * uncertainty is unchanged, so the justified rounding place is identical in K
- * and in °C — but the figure *count* is not, because the conversion moves the
+ * and in °C: but the figure *count* is not, because the conversion moves the
  * value across decades: 287.385 K and 14.235 °C are one measurement rounded to
  * one place, yet that is four justified figures in K and three in °C. (A scaled
  * conversion is the exact mirror: it preserves the figure count and shifts the
@@ -849,7 +849,7 @@ function airTemperatureFloorCaveat(
  *
  * Silent when the rendered value already sits at the justified place, and when
  * the layer carries no measured figure in the unit the published error is
- * documented in — an unmeasured error is not a passed test. It bounds how the
+ * documented in: an unmeasured error is not a passed test. It bounds how the
  * number should be written; it makes no anomaly, trend, cause, or forecast
  * claim, and it never restates or replaces the reported value.
  */
@@ -860,7 +860,7 @@ function airTemperatureValuePrecisionCaveat(
   if (current.metric.id !== AIR_TEMPERATURE_METRIC_ID) return "";
   if (current.observedValue === null) return "";
   // Null unless the published figure is still documented in K and the
-  // kelvin-to-Celsius conversion is still offset-only — the one condition that
+  // kelvin-to-Celsius conversion is still offset-only: the one condition that
   // lets a kelvin error fix the rounding of a Celsius number.
   const rmseK = airTemperatureInversionRmseK();
   if (rmseK === null) return "";
@@ -900,14 +900,14 @@ function airTemperatureValuePrecisionCaveat(
  * | offset-only (K → °C) | invariant | changes |
  * | scaled (kg/m²/s → mm/day) | shifts | invariant |
  *
- * Precipitation is the scaled case. The published figure — 0.27 mm/day at the
- * currently measured value — is documented in mm/day, the same 86,400× scaling
+ * Precipitation is the scaled case. The published figure: 0.27 mm/day at the
+ * currently measured value: is documented in mm/day, the same 86,400× scaling
  * the card applies to reach the rate it prints, so it fixes the place of *that*
  * number and of no other on the line. The identical error expressed natively is
  * 3.125e-6 kg/m²/s, whose justified place is 10^-6 rather than 10^-1: five
  * decimal places away from the one quoted here, even though both express one
  * error on one measurement. What the scaling does leave intact is the figure
- * *count* — two, in either unit — which is exactly the half the offset case
+ * *count*: two, in either unit: which is exactly the half the offset case
  * loses. So this clause names the place only after pinning the unit, and the
  * air-temperature clause names the place because an offset cannot move it.
  *
@@ -919,7 +919,7 @@ function airTemperatureValuePrecisionCaveat(
  * the conventional conversion is the only one the card could ever apply.
  *
  * Silent when the rendered rate already sits at the justified place, and when
- * the layer carries no measured figure in that unit — an unmeasured error is
+ * the layer carries no measured figure in that unit: an unmeasured error is
  * not a passed test. It bounds how the number should be written; it makes no
  * anomaly, trend, cause, or forecast claim, it says nothing about the monthly
  * total on the same line (whose error is this rate error integrated over the
@@ -955,7 +955,7 @@ function precipitationValuePrecisionCaveat(
   if (roundsAwayToZero(conventional.value, rounded)) {
     return `; this rate is smaller than the ${formatNumber(
       rateRmse
-    )} ${PRECIP_INVERSION_REPORTED_UNIT} measured colormap-inversion error, so no digit of it is justified and it is not resolved from zero — which is not a report that no rain fell`;
+    )} ${PRECIP_INVERSION_REPORTED_UNIT} measured colormap-inversion error, so no digit of it is justified and it is not resolved from zero: which is not a report that no rain fell`;
   }
 
   return `; the ${formatNumber(rateRmse)} ${PRECIP_INVERSION_REPORTED_UNIT} measured colormap-inversion error justifies reporting this rate only to the nearest ${formatNumber(
@@ -970,13 +970,13 @@ function precipitationValuePrecisionCaveat(
  * collapsed it to a bare zero.
  *
  * `roundToPlace` returns 0 for anything below half its place, so a real but
- * small amount — a 0.0107 mm/day arid-month rate, a sub-millimetre total —
+ * small amount: a 0.0107 mm/day arid-month rate, a sub-millimetre total :
  * reaches the parenthetical as "(0 mm/day)". On a ratio scale that is not a
  * coarser way of writing the same reading: zero means *none fell*, and offering
  * it as the justified report of a nonzero observation states an absence the
  * observation does not contain. The honest statement is the one this predicate
- * routes to — that the amount is under the pipeline's own error and no digit of
- * it survives — which withholds the number without ever claiming a dry month.
+ * routes to: that the amount is under the pipeline's own error and no digit of
+ * it survives: which withholds the number without ever claiming a dry month.
  *
  * Deliberately not applied to the air-temperature clause. Celsius is an
  * interval scale whose zero is a chosen origin, not an absence: 0.0 °C is an
@@ -992,8 +992,8 @@ function roundsAwayToZero(value: number, rounded: number): boolean {
  * Say how coarsely the measured inversion error lets this month's accumulated
  * total be written.
  *
- * This line now renders one measurement three times — the native kg/m²/s value,
- * the mm/day rate, and this total — and the single published error justifies a
+ * This line now renders one measurement three times: the native kg/m²/s value,
+ * the mm/day rate, and this total: and the single published error justifies a
  * *different* rounding place for each, because two different scalings stand
  * between them. The 0.27 mm/day figure fixes the rate at 10^-1 mm/day; the same
  * error natively is 3.125e-6 kg/m²/s, place 10^-6; and integrated over a
@@ -1015,11 +1015,11 @@ function roundsAwayToZero(value: number, rounded: number): boolean {
  * in mm itself, as the reported mm/day rate times the month's own days. The
  * condition that has to hold instead is that the published error is a *rate*
  * documented in mm/day, which is what makes multiplying it by a day count
- * legitimate at all — and that is exactly what the helper fails closed on.
+ * legitimate at all: and that is exactly what the helper fails closed on.
  *
  * Silent when the rendered total already sits at the justified place, when the
  * month length is not a calendar length, and when the layer carries no measured
- * figure in the published unit — an unmeasured error is not a passed test. It
+ * figure in the published unit: an unmeasured error is not a passed test. It
  * bounds how the number should be written: it makes no anomaly, trend, cause,
  * or forecast claim, and it never restates or replaces the reported total.
  */
@@ -1043,7 +1043,7 @@ function precipitationTotalPrecisionCaveat(
       rateRmse
     )} ${PRECIP_INVERSION_REPORTED_UNIT} measured colormap-inversion error becomes over ${
       accumulated.monthDays
-    } days, so no digit of it is justified and it is not resolved from zero — which is not a report that no rain fell`;
+    } days, so no digit of it is justified and it is not resolved from zero: which is not a report that no rain fell`;
   }
 
   return `; the ${formatNumber(
@@ -1066,7 +1066,7 @@ function precipitationTotalPrecisionCaveat(
  * falling on. The two are not the same claim, and the gap between them is
  * exactly where this readout misleads today. Rounding qualifies digits; a phase
  * boundary qualifies a category, and a reader who sees "-0.31 °C" concludes the
- * month averaged below freezing — a conclusion the pipeline cannot support at a
+ * month averaged below freezing: a conclusion the pipeline cannot support at a
  * 0.485 K inversion error, whatever place the value is written to.
  *
  * That the two clauses can fire together is the point, not a redundancy. Where
@@ -1074,7 +1074,7 @@ function precipitationTotalPrecisionCaveat(
  * clause is what stops that rounded zero being read as a phase claim.
  *
  * Celsius is an interval scale, so its zero is normally a chosen origin and a
- * reading of 0.0 °C is ordinary — which is why the near-zero collapse that is a
+ * reading of 0.0 °C is ordinary: which is why the near-zero collapse that is a
  * defect for precipitation is not one here. Air temperature is the exception
  * that the rule needs stated: the Celsius origin *coincides* with a real phase
  * boundary, so on this one metric the sign of the value carries a physical claim
@@ -1083,7 +1083,7 @@ function precipitationTotalPrecisionCaveat(
  * Silent when the mean stands clear of freezing, when the layer carries no
  * measured inversion figure, and for every other metric. It never restates the
  * value, never asserts the month averaged exactly the freezing point, and makes
- * no claim about daily highs, lows, or whether water actually froze — the
+ * no claim about daily highs, lows, or whether water actually froze: the
  * statement is about a monthly mean and nothing else. See
  * {@link describeAirTemperatureFreezeSeparation}, which never re-derives the
  * published error and never quotes the month-over-month difference floor: one
@@ -1112,8 +1112,8 @@ function airTemperatureFreezeThresholdCaveat(
  * Qualify the single absolute value the card leads with against the layer's own
  * measured inversion error, for whichever atmospheric layer supplied it.
  *
- * The two precision clauses reach the same statement by different licences — see
- * each clause — and a summary carries exactly one metric, so at most one can
+ * The two precision clauses reach the same statement by different licences: see
+ * each clause: and a summary carries exactly one metric, so at most one can
  * speak. Soil moisture lies outside the atmospheric domain this module owns and
  * gains no clause here.
  *
@@ -1220,7 +1220,7 @@ function hasPartialCoverage(summary: MonthlyClimateSummary): boolean {
  * absent, because that contract sees only that the caller supplied null. On the
  * place-sampling path the two ways are not the same claim: `weightedMeanValid`
  * withholds the region mean when the usable share falls under its admission
- * threshold, so a boundary the source *did* publish over — thinly — arrives
+ * threshold, so a boundary the source *did* publish over: thinly: arrives
  * here as a null value beside a positive coverage share. GLDAS and MERRA-2 land
  * fields make that ordinary rather than rare: a small island or a mostly-marine
  * coastal boundary routinely clears zero coverage without clearing the
@@ -1228,7 +1228,7 @@ function hasPartialCoverage(summary: MonthlyClimateSummary): boolean {
  *
  * Reporting that as `missing-value` tells the reader the source had nothing for
  * the place, when in fact it had part of it and this probe declined to average
- * it — blaming the source for our own admission rule, the exact mistake
+ * it: blaming the source for our own admission rule, the exact mistake
  * {@link exportUnavailableReason} already documents avoiding in the other
  * direction. The card therefore names the shortfall with the same term the
  * download contract uses for the same month, so the two never disagree about
@@ -1257,8 +1257,8 @@ function unavailableReason(summary: MonthlyClimateSummary): string {
  *
  * `climate.ts` decides whether the *source* supplied a usable value: it checks
  * the sign the quantity must carry, and nothing about magnitude. So a value
- * whose units or decode went wrong — a °C figure never converted to kelvin, a
- * mm/day rate read as kg/m²/s — still arrives here as a published, fully
+ * whose units or decode went wrong: a °C figure never converted to kelvin, a
+ * mm/day rate read as kg/m²/s: still arrives here as a published, fully
  * covered observation. This screen is where such a value stops being reported
  * as a measurement.
  *

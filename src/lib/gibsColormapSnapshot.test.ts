@@ -33,7 +33,7 @@ describe("inversion accuracy re-measured offline", () => {
       expect(live.total, `${layer}: snapshot entry count`).toBe(ref.total);
       expect(
         live.nulls,
-        `${layer}: ${ref.nulls} of ${ref.total} colours were rejected as no-data when the figures were measured, now ${live.nulls} — a legend gradient or probe scale changed. Update MEASURED_INVERSION (src/lib/validation.ts), METHODS.md §3 and docs/validation.md.`
+        `${layer}: ${ref.nulls} of ${ref.total} colours were rejected as no-data when the figures were measured, now ${live.nulls}: a legend gradient or probe scale changed. Update MEASURED_INVERSION (src/lib/validation.ts), METHODS.md §3 and docs/validation.md.`
       ).toBe(ref.nulls);
 
       if (ref.rmse === null) {
@@ -48,7 +48,7 @@ describe("inversion accuracy re-measured offline", () => {
       // real change to the legend, scale or conversion lands far outside it.
       expect(
         live.rmse!,
-        `${layer}: published RMSE ${ref.rmse}, re-measured ${live.rmse} — commit the new figure to MEASURED_INVERSION (src/lib/validation.ts) and update METHODS.md §3 and docs/validation.md.`
+        `${layer}: published RMSE ${ref.rmse}, re-measured ${live.rmse}: commit the new figure to MEASURED_INVERSION (src/lib/validation.ts) and update METHODS.md §3 and docs/validation.md.`
       ).toBeCloseTo(ref.rmse, 2);
     });
   }

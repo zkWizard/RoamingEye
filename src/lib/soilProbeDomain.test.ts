@@ -42,13 +42,13 @@ describe("the rejections the note describes", () => {
   // The note's whole claim is that BOTH an undrawn pixel and the dropped top
   // cap fall outside the inversion, so both are re-derived here rather than
   // trusted as prose. If either ramp or threshold moves, this fails first.
-  it("rejects an undrawn (black) pixel — the out-of-domain reading", () => {
+  it("rejects an undrawn (black) pixel: the out-of-domain reading", () => {
     const distance = nearestRampDistance({ r: 0, g: 0, b: 0 });
     expect(distance).toBeGreaterThan(NO_DATA_DISTANCE);
     expect(distance).toBeCloseTo(235.5, 1);
   });
 
-  it("rejects the published top cap — the near-saturated reading", () => {
+  it("rejects the published top cap: the near-saturated reading", () => {
     const distance = nearestRampDistance(
       GLDAS_RAMP_SATURATION.soil.ceiling.rgb
     );

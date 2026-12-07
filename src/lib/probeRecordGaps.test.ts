@@ -161,7 +161,7 @@ describe("probeRecordGapsCsvHeaders", () => {
     );
   });
 
-  it("never puts a comma in a `#` line — the CSV header contract", () => {
+  it("never puts a comma in a `#` line: the CSV header contract", () => {
     for (const id of ["sst", "snow", "ndvi", "evi"] as const) {
       for (const line of probeRecordGapsCsvHeaders(
         probeRecordGaps(id, monthRangeForLayer(LAYERS[id]))

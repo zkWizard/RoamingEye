@@ -13,14 +13,14 @@ import type { DatasetRef } from "./timeline";
  * freezing point"; `airTemperatureSeasonalCycle` answers "how wide is the mean
  * cycle from its warmest to its coldest month". This module answers a third,
  * agroclimatically central question about a probed point: across the mean annual
- * cycle, how many months sit below freezing, and — when the cold season is a
- * single contiguous window — when does it begin (freeze onset) and end (thaw)?
+ * cycle, how many months sit below freezing, and: when the cold season is a
+ * single contiguous window: when does it begin (freeze onset) and end (thaw)?
  *
  * The count of frost-free months (mean at or above 273.15 K) is the classical
  * proxy for the thermal growing season, and the below-freezing count separates
  * frost-free, seasonally-frozen, and perennially-frozen climates. This helper
  * derives that partition from an already-validated mean annual cycle and nothing
- * more — it invents no thresholds and reads only the monthly means the cycle
+ * more: it invents no thresholds and reads only the monthly means the cycle
  * already reports.
  *
  * Scientific honesty (kept in the code because callers will surface it):
@@ -175,7 +175,7 @@ export function describeAirTemperatureFreezeSeason(
       freezeOnsetMonth: null,
       thawMonth: null,
       reason: null,
-      statement: `Mean annual 2 m air-temperature cycle stays at or above the ${FREEZING_POINT_K} K freezing point in all 12 months (frost-free); monthly means only — daily frost days are not ruled out; source ${sourceLabel(
+      statement: `Mean annual 2 m air-temperature cycle stays at or above the ${FREEZING_POINT_K} K freezing point in all 12 months (frost-free); monthly means only: daily frost days are not ruled out; source ${sourceLabel(
         cycle.source
       )}.`,
     };
@@ -195,7 +195,7 @@ export function describeAirTemperatureFreezeSeason(
       freezeOnsetMonth: null,
       thawMonth: null,
       reason: null,
-      statement: `Mean annual 2 m air-temperature cycle is below the ${FREEZING_POINT_K} K freezing point in all 12 months (perennially frozen mean); monthly means only — this is not a permafrost or ice diagnosis; source ${sourceLabel(
+      statement: `Mean annual 2 m air-temperature cycle is below the ${FREEZING_POINT_K} K freezing point in all 12 months (perennially frozen mean); monthly means only: this is not a permafrost or ice diagnosis; source ${sourceLabel(
         cycle.source
       )}.`,
     };

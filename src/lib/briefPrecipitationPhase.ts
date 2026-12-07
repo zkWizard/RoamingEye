@@ -15,14 +15,14 @@ import type { DatasetRef, LayerId } from "./timeline";
  * GLDAS)". That is the land model's **total** precipitation flux: rain and
  * snowfall summed, with no phase split rendered. The brief long labelled this
  * signal "Rainfall", which asserted a liquid-only quantity the product does not
- * serve — and asserted it most wrongly in exactly the places an environmental
+ * serve: and asserted it most wrongly in exactly the places an environmental
  * reader cares about, where a winter total is largely snow.
  *
  * Correcting the label (done at the definition site in `environmentBrief.ts`)
  * raises the question this module answers: *can the brief say anything about
  * the phase at all?* The brief already co-observes 2 m air temperature, so the
  * tempting move is to read a below-freezing month as a frozen one. This module
- * exists to make that move honestly, which — on today's committed figures —
+ * exists to make that move honestly, which: on today's committed figures :
  * means refusing it.
  *
  * The refusal is quantitative, not rhetorical. Air temperature reaches the
@@ -45,7 +45,7 @@ import type { DatasetRef, LayerId } from "./timeline";
  *  - **A monthly mean is not a precipitating-hour temperature.** Even a band
  *    lying wholly below freezing describes the month's average state, not the
  *    hours it actually precipitated, so the strongest available status is
- *    `indicated-frozen` — an indication, with the caveat carried in `limits`.
+ *    `indicated-frozen`: an indication, with the caveat carried in `limits`.
  *
  * This is a descriptor over provenance and documented error. It makes no
  * condition, risk, hazard, causal, or forecast claim, and the brief's shared
@@ -53,7 +53,7 @@ import type { DatasetRef, LayerId } from "./timeline";
  */
 
 /**
- * Freezing point of water at standard pressure, in kelvin — the air-temperature
+ * Freezing point of water at standard pressure, in kelvin: the air-temperature
  * signal's native unit. The comparison is only performed when the signal really
  * reports kelvin (see `THERMAL_NATIVE_UNIT`), so this constant can never be
  * silently compared against a Celsius value.
@@ -74,9 +74,9 @@ export type PrecipitationPhaseStatus =
   | "thermal-context-uncharacterized"
   /** The temperature's measured uncertainty band spans freezing: no indication. */
   | "unresolved-band-straddles-freezing"
-  /** The whole band lies below freezing — an indication of frozen phase only. */
+  /** The whole band lies below freezing: an indication of frozen phase only. */
   | "indicated-frozen"
-  /** The whole band lies above freezing — an indication of liquid phase only. */
+  /** The whole band lies above freezing: an indication of liquid phase only. */
   | "indicated-liquid";
 
 /** The co-observed thermal context, when one could be assessed. */
@@ -110,7 +110,7 @@ export interface PrecipitationPhaseDescriptor {
   status: PrecipitationPhaseStatus;
   /**
    * Always `false`. The rendered product is a phase-summed total, so no split
-   * between liquid and frozen precipitation is available at any status — this
+   * between liquid and frozen precipitation is available at any status: this
    * field is typed to the literal so a consumer cannot branch on it becoming
    * true later.
    */
@@ -134,13 +134,13 @@ const RENDERED_QUANTITY =
 
 const PHASE_LIMITS = [
   "The cited layer renders a phase-summed total precipitation rate; no rain/snow split is published, derived, or implied at any status.",
-  "Any indication comes from a monthly-mean air temperature, which describes the month's average state — not the hours precipitation actually fell — so a warm month can still contain frozen precipitation and a cold month liquid.",
+  "Any indication comes from a monthly-mean air temperature, which describes the month's average state: not the hours precipitation actually fell: so a warm month can still contain frozen precipitation and a cold month liquid.",
   "The thermal band is the air-temperature layer's measured end-to-end colormap-inversion RMSE (METHODS §3, docs/validation.md), not a confidence interval and not the source product's own validation against in-situ measurements.",
   "The two signals are independent products on their own composite calendars and grids; a co-observed temperature is context for the total, not a measurement of the precipitating column.",
 ];
 
 /**
- * Describe what — if anything — the brief can honestly say about the phase of
+ * Describe what: if anything: the brief can honestly say about the phase of
  * its reported precipitation total, using the co-observed air-temperature
  * signal and that signal's *measured* inversion uncertainty.
  *
@@ -274,11 +274,11 @@ function phaseStatement(
     case "thermal-context-uncharacterized":
       return `${quantity} The co-observed air temperature carries no measured colormap-inversion figure, so it bounds nothing and no phase indication is asserted.`;
     case "unresolved-band-straddles-freezing":
-      return `${quantity} The co-observed air temperature is ${formatK(thermal!.observedValue)} ± ${formatK(thermal!.nativeRmse!)} (measured inversion error), a band spanning ${formatK(thermal!.lower!)} to ${formatK(thermal!.upper!)} that includes the ${formatK(FREEZING_POINT_K)} freezing point — it cannot indicate whether the total fell as rain or snow.`;
+      return `${quantity} The co-observed air temperature is ${formatK(thermal!.observedValue)} ± ${formatK(thermal!.nativeRmse!)} (measured inversion error), a band spanning ${formatK(thermal!.lower!)} to ${formatK(thermal!.upper!)} that includes the ${formatK(FREEZING_POINT_K)} freezing point: it cannot indicate whether the total fell as rain or snow.`;
     case "indicated-frozen":
-      return `${quantity} The co-observed air temperature is ${formatK(thermal!.observedValue)} ± ${formatK(thermal!.nativeRmse!)} (measured inversion error), a band lying entirely below the ${formatK(FREEZING_POINT_K)} freezing point — an indication that the month was frozen on average, not a measurement that the precipitation fell as snow.`;
+      return `${quantity} The co-observed air temperature is ${formatK(thermal!.observedValue)} ± ${formatK(thermal!.nativeRmse!)} (measured inversion error), a band lying entirely below the ${formatK(FREEZING_POINT_K)} freezing point: an indication that the month was frozen on average, not a measurement that the precipitation fell as snow.`;
     case "indicated-liquid":
-      return `${quantity} The co-observed air temperature is ${formatK(thermal!.observedValue)} ± ${formatK(thermal!.nativeRmse!)} (measured inversion error), a band lying entirely above the ${formatK(FREEZING_POINT_K)} freezing point — an indication that the month was above freezing on average, not a measurement that the precipitation fell as rain.`;
+      return `${quantity} The co-observed air temperature is ${formatK(thermal!.observedValue)} ± ${formatK(thermal!.nativeRmse!)} (measured inversion error), a band lying entirely above the ${formatK(FREEZING_POINT_K)} freezing point: an indication that the month was above freezing on average, not a measurement that the precipitation fell as rain.`;
   }
 }
 

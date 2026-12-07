@@ -10,7 +10,7 @@ import {
  *
  * The timeline stops at the newest month NASA has actually published, which
  * is never the current month: a monthly composite can only be built once its
- * month has closed, and each product then takes its own processing time —
+ * month has closed, and each product then takes its own processing time :
  * MODIS composites land a few weeks later, MERRA-2 reanalysis a couple of
  * months, GLDAS around five. The UI never said so, and the silence read as a
  * fault: users hit the end of the scrubber in August, found no July, and
@@ -23,7 +23,7 @@ import {
  */
 export interface DataCurrencyNote {
   /** Resting line for the timeline status row. Kept short enough to stay on
-   *  one line at 390px — the row's reserved height is what keeps the bottom
+   *  one line at 390px: the row's reserved height is what keeps the bottom
    *  HUD from growing over the globe. */
   text: string;
   /** The fuller "why", for the row's tooltip and accessible description. */
@@ -65,13 +65,13 @@ export function dataCurrencyNote(
   // case: MCD12Q1's collection is released well after its product year ends,
   // so in Aug 2026 the newest year on the timeline is 2024 while 2025 has been
   // complete since December. Saying only "annual product" over that reads as a
-  // reassurance that 2024 is as new as the product gets — the same silence the
+  // reassurance that 2024 is as new as the product gets: the same silence the
   // monthly branch exists to break, left in place at the one end of this
   // formatter that never got it. Land cover is the only annual layer, so this
   // branch is entirely about MCD12Q1.
   if (layer.cadence === "annual") {
     // A year is publishable only once it has closed, so the newest one that
-    // could carry a release is last year — never the current one.
+    // could carry a release is last year: never the current one.
     const newestClosed = today.year - 1;
     const unreleased = newestClosed - recordEnd.year;
 
@@ -97,7 +97,7 @@ export function dataCurrencyNote(
       text: `Newest data: ${recordEnd.year} · ${span} not published yet`,
       detail:
         `${product} publishes once a year, and a product year is released ` +
-        `well after it closes — so the newest year on the timeline is ` +
+        `well after it closes: so the newest year on the timeline is ` +
         `${recordEnd.year}, and ${span} ended without a release so far. ` +
         `${today.year} cannot appear until the year itself closes.`,
     };
@@ -107,7 +107,7 @@ export function dataCurrencyNote(
   const lag = monthsBetween(recordEnd, today);
 
   // A record that reaches the current month (or somehow past it) has no lag
-  // worth explaining — say where it ends and stop.
+  // worth explaining: say where it ends and stop.
   if (lag <= 0 || compareYm(recordEnd, today) >= 0) {
     return {
       fresh: true,
@@ -122,7 +122,7 @@ export function dataCurrencyNote(
     text: `Newest data: ${label} · ${lag} ${plural} behind ${formatYm(today)}`,
     detail:
       `${product} composites are released after the month closes and ` +
-      `processing finishes, so the record ends at ${label} — ` +
+      `processing finishes, so the record ends at ${label}: ` +
       `${lag} ${plural} behind ${formatYm(today)}. Later months have not ` +
       `been published yet.`,
   };

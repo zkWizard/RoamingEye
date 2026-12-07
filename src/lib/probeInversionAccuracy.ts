@@ -7,7 +7,7 @@ import { MEASURED_INVERSION } from "./validation";
  * Report the probe's *measured* end-to-end accuracy on the surfaces a reader
  * actually sees.
  *
- * The probe panel and the probe CSV both quote `uncertaintyText` — half a LUT
+ * The probe panel and the probe CSV both quote `uncertaintyText`: half a LUT
  * step, e.g. "±0.06 °C" for sea-surface temperature. That figure is real but
  * it is only the **quantization floor** of the inversion: how finely a
  * position on our legend gradient can be resolved. It says nothing about
@@ -20,13 +20,13 @@ import { MEASURED_INVERSION } from "./validation";
  * docs/validation.md, and are re-asserted weekly against live GIBS by
  * `contract/inversion-validation.contract.test.ts`. For sea-surface
  * temperature that measurement is **RMSE 1.0 °C over all 213 published ramp
- * colours** — about seventeen times the ±0.06 °C the panel quotes. (It was
+ * colours**: about seventeen times the ±0.06 °C the panel quotes. (It was
  * 5.11 °C with 85 colours rejected outright until the legend was rebuilt from
  * GIBS's own spectral ramp on 2026-08-11; no layer rejects a colour now.)
  *
  * A pooled RMSE is still not a per-value band. SST's is the one measured to be
- * strongly non-uniform across its ramp — 2.8 °C below ~4 °C against 0.1–0.4 °C
- * elsewhere — which `lib/sstColdEndAccuracy.ts` reports beside this figure
+ * strongly non-uniform across its ramp: 2.8 °C below ~4 °C against 0.1–0.4 °C
+ * elsewhere: which `lib/sstColdEndAccuracy.ts` reports beside this figure
  * rather than folding into it, so the pooled number stays the honest whole-ramp
  * summary it is.
  *
@@ -38,10 +38,10 @@ import { MEASURED_INVERSION } from "./validation";
  * Scope discipline, deliberately narrow:
  *  - Nothing here re-derives, re-measures, or improves the inversion. It only
  *    reports a figure that is already measured, cited, and CI-asserted.
- *  - RMSE is quoted in the probe's *reported* unit — the same unit the panel
- *    and the CSV `value` column use, after any `SCALE_CONVERSIONS` factor —
+ *  - RMSE is quoted in the probe's *reported* unit: the same unit the panel
+ *    and the CSV `value` column use, after any `SCALE_CONVERSIONS` factor :
  *    so a ± band is never dimensionally mismatched to the number it qualifies.
- *  - A layer with no measured figure (NDVI, EVI, snow — not colormap-inverted
+ *  - A layer with no measured figure (NDVI, EVI, snow: not colormap-inverted
  *    against a published GIBS ramp) is reported as uncharacterized. A band is
  *    never invented for it, and absence is never rendered as accuracy.
  *  - A layer whose gradient rejects the entire published ramp has no RMSE at
@@ -50,18 +50,18 @@ import { MEASURED_INVERSION } from "./validation";
  *    state until its legend was rebuilt from GIBS's own ramp (2026-08-13); no
  *    layer is in it now, but the state is kept for a legend regression.
  *  - This describes the *rendering-inversion* error only. It is not the
- *    accuracy of GIBS's underlying L3 product against in-situ measurement —
+ *    accuracy of GIBS's underlying L3 product against in-situ measurement :
  *    that is the product teams' own published validation, which METHODS.md
- *    cites separately — and it implies nothing biological, ecological,
+ *    cites separately: and it implies nothing biological, ecological,
  *    causal, or predictive.
  *  - The figure is measured on GIBS's published colormap colours **themselves**:
  *    `validateInversion` feeds `entry.rgb` straight into the production
  *    inversion, so the imagery transport is absent from it by construction. In
  *    the app those colours arrive re-encoded as JPEG, and that compression adds
  *    error on top of this RMSE rather than being contained by it. The repo
- *    bounds that second component separately — `probe.accuracy.test.ts` sweeps
+ *    bounds that second component separately: `probe.accuracy.test.ts` sweeps
  *    every gradient under a ±8/channel JPEG-like perturbation and CI-asserts a
- *    per-layer bound — and `probe.ts` already tells the CSV reader that
+ *    per-layer bound: and `probe.ts` already tells the CSV reader that
  *    "compression noise sits on top" of the *quantization* figure. The RMSE is
  *    the larger number and the one a reader will actually use as an error bar,
  *    so it must carry the same caveat; without it "rendering-inversion error
@@ -131,7 +131,7 @@ export function probeInversionAccuracy(
   // `validateInversion` applies the same SCALE_CONVERSIONS factor the probe
   // applies before differencing, so precipitation's RMSE is mm/day, not
   // kg/m²/s. The figure is therefore quoted as-is and no second conversion is
-  // applied here — doing so would scale the error a second time.
+  // applied here: doing so would scale the error a second time.
   const total = measured.total;
   return {
     layerId,
@@ -153,7 +153,7 @@ function formatRmse(rmse: number, unit: string): string {
 
 /**
  * Short clause for the probe panel status line, sitting next to the
- * quantization figure it qualifies. Empty for uncharacterized layers — the
+ * quantization figure it qualifies. Empty for uncharacterized layers: the
  * panel then says only what it can defend.
  */
 export function inversionAccuracyClause(
@@ -161,7 +161,7 @@ export function inversionAccuracyClause(
 ): string {
   if (accuracy.status === "uncharacterized") return "";
   if (accuracy.status === "all-colours-rejected") {
-    return "no colour on this layer's ramp inverts — values unvalidated";
+    return "no colour on this layer's ramp inverts: values unvalidated";
   }
   const rejected =
     accuracy.rejectedFraction !== null && accuracy.rejectedFraction > 0
@@ -183,7 +183,7 @@ export function inversionAccuracyCsvHeaders(
   // discipline documented on csvHeaderText in probe.ts).
   if (accuracy.status === "all-colours-rejected") {
     return [
-      `# inversion_validation: the display gradient rejects all ${accuracy.totalColours} published ramp colours — no measured RMSE; treat values as unvalidated (docs/validation.md)`,
+      `# inversion_validation: the display gradient rejects all ${accuracy.totalColours} published ramp colours: no measured RMSE; treat values as unvalidated (docs/validation.md)`,
     ];
   }
   return [
@@ -194,6 +194,6 @@ export function inversionAccuracyCsvHeaders(
     // the CSV already tells the reader compression sits on top of the much
     // smaller quantization number, and staying silent here invites the larger
     // one to be read as end-to-end.
-    `# inversion_validation_transport: measured on the published colormap colours themselves — the JPEG imagery transport the probe samples adds error on top of this figure rather than within it; bounded separately per layer by the probe accuracy suite`,
+    `# inversion_validation_transport: measured on the published colormap colours themselves: the JPEG imagery transport the probe samples adds error on top of this figure rather than within it; bounded separately per layer by the probe accuracy suite`,
   ];
 }

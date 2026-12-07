@@ -10,7 +10,7 @@ import { renderIconSvgMarkup } from "./engine/styles";
  * asks for reduced motion, `trigger` paints nothing and the icon stays still.
  */
 
-const STROKE = 1.6;
+const STROKE = 2;
 
 export function mountCuteIcon(
   slot: HTMLElement,

@@ -12,7 +12,7 @@ import { SNOW_COVER_DATASET, SNOW_COVER_LIMITATIONS } from "./snowCover";
  * Every other snow helper here describes values the product returned. This one
  * answers the question that comes *before* them: at this latitude, in this
  * calendar month, could MODIS have observed anything? MOD10CM is an optical
- * product — it maps snow from reflected sunlight — so where the sun does not
+ * product: it maps snow from reflected sunlight: so where the sun does not
  * rise, or barely clears the horizon, there is no observation to average, and
  * `SNOW_COVER_LIMITATIONS` already warns that "polar-darkness gaps can depress
  * the covered-area value". This module makes that standing caveat specific:
@@ -25,8 +25,8 @@ import { SNOW_COVER_DATASET, SNOW_COVER_LIMITATIONS } from "./snowCover";
  *
  * Two things this is deliberately *not*:
  *
- *  - Not a per-year ephemeris. It is a climatological property of latitude —
- *    "which calendar months can be seen here" — computed on a fixed 365-day
+ *  - Not a per-year ephemeris. It is a climatological property of latitude :
+ *    "which calendar months can be seen here": computed on a fixed 365-day
  *    reference year, so it takes no year argument. Day-level dates shift by
  *    about a day across the leap cycle; the monthly answer does not.
  *  - Not a claim about what the pixel contains. Measured 2026-08-11 against
@@ -47,12 +47,12 @@ import { SNOW_COVER_DATASET, SNOW_COVER_LIMITATIONS } from "./snowCover";
  * Solar-noon elevation, in degrees, at or above which a month is treated as
  * carrying a usable MOD10CM retrieval.
  *
- * A reporting convention of this app, not a published product threshold — but
+ * A reporting convention of this app, not a published product threshold: but
  * an empirically anchored one. Measured 2026-08-11 over six Arctic land sites
  * across all twelve months of 2024 (72 site-months, GIBS WMS): all 17 months
  * whose peak noon elevation was at or below 4.0° returned no snow pixels
  * whatever, and the lowest-peaking month that returned any returned almost
- * none — 4% of its cells, at a 4.9° peak. Five degrees sits in that gap.
+ * none: 4% of its cells, at a 4.9° peak. Five degrees sits in that gap.
  *
  * The converse does not hold and is not claimed: brightly lit months came back
  * blank too, because snow-free ground renders transparent. Absence is
@@ -91,7 +91,7 @@ export const SNOW_ILLUMINATION_LIMITATIONS = [
   "Observability is solar geometry only; a sunlit month can still be cloud-obscured, and this makes no claim about cloud.",
   "The retrieval floor is a reporting convention anchored to measured GIBS behaviour, not a published product threshold; a different floor would classify a different set of months.",
   "Elevations are geometric, for the centre of the sun's disc; refraction and the solar radius lift the apparent sun by roughly 0.8°, shifting a boundary by about a day.",
-  "A dark month is not reliably blank — over the Antarctic plateau the product returned a filled value through full polar night — so a value present in an unobservable month must not be read as a measurement of it.",
+  "A dark month is not reliably blank: over the Antarctic plateau the product returned a filled value through full polar night: so a value present in an unobservable month must not be read as a measurement of it.",
 ] as const;
 
 export interface SnowIlluminationProfile {
@@ -114,7 +114,7 @@ export interface SnowIlluminationProfile {
 /**
  * Solar declination in degrees for a day of the 365-day reference year.
  *
- * Spencer's (1971) Fourier series, as tabulated by Iqbal (1983) — accurate to
+ * Spencer's (1971) Fourier series, as tabulated by Iqbal (1983): accurate to
  * better than 0.04°, which is far finer than the ~0.8° refraction offset the
  * geometric convention already accepts. Returns null outside 1-365.
  */
@@ -174,7 +174,7 @@ export function describeMonthIllumination(
   }
 
   // Classified on the month's *best* day: one usable day is enough for the
-  // monthly average to carry an observation, so the peak — not the mean —
+  // monthly average to carry an observation, so the peak: not the mean :
   // decides. The polar-night tally rides along so a caller can see how much
   // of a "sunlit" month was nonetheless dark.
   const illuminationClass: SnowIlluminationClass =
@@ -225,15 +225,15 @@ export function describeSnowIllumination(
 
 /**
  * One sentence naming the months a snow record at this latitude cannot have
- * observed, or null where the whole year is observable — which is everywhere
+ * observed, or null where the whole year is observable: which is everywhere
  * equatorward of 63.3°, i.e. for most of the globe this says nothing and costs
  * the reader nothing.
  */
 export function snowIlluminationNote(latitude: number): string | null {
   // Deliberately walks the months itself rather than reading the full profile:
   // this is the one entry point the app bundles, and going through
-  // describeSnowIllumination would drag the cited-profile machinery — and the
-  // whole ./snowCover limitation catalogue — into the shipped chunk with it.
+  // describeSnowIllumination would drag the cited-profile machinery: and the
+  // whole ./snowCover limitation catalogue: into the shipped chunk with it.
   const polarNight: string[] = [];
   const lowSun: string[] = [];
   for (let month = 1; month <= 12; month++) {
@@ -256,7 +256,7 @@ export function snowIlluminationNote(latitude: number): string | null {
   }
   return (
     `At ${formatLatitude(latitude)} MOD10CM is too dark to observe snow in ` +
-    `${clauses.join(" or ")} — readings there are not measurements of those months.`
+    `${clauses.join(" or ")}: readings there are not measurements of those months.`
   );
 }
 
@@ -269,8 +269,8 @@ export function snowIlluminationNote(latitude: number): string | null {
  * 75°N hands over a value column whose polar-night months are indistinguishable
  * from any other empty month, and whose *filled* dark months look like ordinary
  * measurements. `SNOW_ILLUMINATION_LIMITATIONS` records why that second case is
- * not hypothetical — over the Antarctic plateau the product returned a filled
- * value through full polar night — so the file is exactly where the refusal
+ * not hypothetical: over the Antarctic plateau the product returned a filled
+ * value through full polar night: so the file is exactly where the refusal
  * matters most, being the copy a reader keeps and reduces further.
  *
  * Point probes only. A drawn region spans a range of latitudes rather than one,
@@ -291,7 +291,7 @@ export function snowIlluminationCsvHeaders(
   // No commas anywhere below: a `#` line must never contain a CSV delimiter
   // (see the header discipline documented on `csvHeaderText` in probe.ts).
   // This is why the month lists are slash-joined here and comma-joined in the
-  // panel sentence — same months, same order, delimiter-safe.
+  // panel sentence: same months, same order, delimiter-safe.
   const polarNight: string[] = [];
   const lowSun: string[] = [];
   for (let month = 1; month <= 12; month++) {
@@ -314,14 +314,14 @@ export function snowIlluminationCsvHeaders(
   }
   return [
     `# snow_illumination_window: at ${formatLatitude(latitude)} MOD10CM is too ` +
-      `dark to observe snow in ${clauses.join(" or ")} — a value in those ` +
+      `dark to observe snow in ${clauses.join(" or ")}: a value in those ` +
       `months is not a measurement of them.`,
   ];
 }
 
 /**
  * The latitude of a footprint's *equatorward* edge, where the sun climbs
- * highest — or null when the span is not a usable pair of bounds.
+ * highest: or null when the span is not a usable pair of bounds.
  *
  * Returns 0 for a footprint straddling the equator: some of it is then fully
  * sunlit whatever the month, which is all the caller needs to know.
@@ -341,13 +341,13 @@ function equatorwardLatitude(south: number, north: number): number | null {
  * `snowIlluminationNote` answers "which months of the year are dark here",
  * which suits the point probe: it charts the whole record at one coordinate, so
  * every month is on screen and the latitude is exact. The place panel is the
- * other shape twice over — it reports one month's value plus the change from
+ * other shape twice over: it reports one month's value plus the change from
  * the month before it, and it reports them as a mean over an *area*. Both
  * differences are handled here.
  *
  * Judged at the footprint's equatorward edge, never its centre. Darkness varies
- * across a span — Antarctica as a whole reaches to 60°S, which is sunlit in May
- * even while the plateau is in full night — so a centre latitude would disown a
+ * across a span: Antarctica as a whole reaches to 60°S, which is sunlit in May
+ * even while the plateau is in full night: so a centre latitude would disown a
  * mean that partly *was* observed. Taking the edge where the sun climbs highest
  * makes the note a one-sided guarantee: it fires only when no part of the place
  * could be seen, and stays silent when any part could. It therefore
@@ -358,7 +358,7 @@ function equatorwardLatitude(south: number, north: number): number | null {
  * month is not reliably blank (see the module note above), so a value present
  * for one is not a measurement of it; and a difference is only a measurement of
  * change when *both* endpoints were observed, so one dark endpoint is enough to
- * disqualify the change. No adjacency is assumed — MOD10CM has interior
+ * disqualify the change. No adjacency is assumed: MOD10CM has interior
  * distribution gaps, so a "consecutive" published pair can straddle one.
  *
  * Silent for every footprint whose reported months are both sunlit, which is
@@ -393,8 +393,8 @@ export function snowIlluminationPairNote(
   const plural = unique.length > 1;
   return (
     `No part of this place is lit enough for MOD10CM to observe snow in ` +
-    `${unique.map(darkMonthClause).join(" and ")} — its equatorward edge is ` +
-    `${formatLatitude(latitude)} — so a value present for ` +
+    `${unique.map(darkMonthClause).join(" and ")}: its equatorward edge is ` +
+    `${formatLatitude(latitude)}: so a value present for ` +
     `${plural ? "those months is not a measurement of them" : "that month is not a measurement of it"}, ` +
     `and the month-over-month change is not a measurement of change.`
   );

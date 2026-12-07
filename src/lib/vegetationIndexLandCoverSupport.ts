@@ -31,7 +31,7 @@ if (!vegetationLayer.dataset) {
   );
 }
 
-/** MOD13A3 v061 provenance — the product the support tiers qualify. */
+/** MOD13A3 v061 provenance: the product the support tiers qualify. */
 export const VEGETATION_INDEX_SOURCE: DatasetRef = vegetationLayer.dataset;
 
 /** The layers this partition qualifies; both render the same MOD13A3 product. */
@@ -170,7 +170,7 @@ export interface PlantCanopyShare {
   mixedSampleCount: number;
   /**
    * Share of informative land cover in classes whose definition neither
-   * requires nor permits a substantial plant canopy — barren, permanent snow
+   * requires nor permits a substantial plant canopy: barren, permanent snow
    * and ice, and permanent water. Null when no informative land cover was
    * observed.
    *
@@ -231,7 +231,7 @@ export interface VegetationIndexLandCoverSupportSummary {
  * clause exists: MOD13A3 retrieves a value over those surfaces exactly as it
  * does over canopy, so a region's greenness there tracks the background
  * surface rather than plants. Naming only the required and mixed shares left
- * that case to subtraction — and subtraction gives a number, not the fact that
+ * that case to subtraction: and subtraction gives a number, not the fact that
  * what it counts is a surface the index cannot be read as vegetation on at
  * all. The point reading already says this for a single class
  * ({@link vegetationIndexSupportClassNote}); this says it for a drawn region,
@@ -244,7 +244,7 @@ export interface VegetationIndexLandCoverSupportSummary {
  * region is never told it contains barren ground and a wetland is never told it
  * is built up.
  *
- * Returns null when no informative class was observed — the composition copy
+ * Returns null when no informative class was observed: the composition copy
  * already states that, and a second empty statement would only add width.
  */
 export function vegetationIndexSupportNote(
@@ -285,7 +285,7 @@ export function vegetationIndexSupportNote(
  * number of tiers needs; null for none.
  *
  * The mixed clause covers two tiers whose class definitions permit vegetation
- * without requiring it — permanent wetland and urban built-up — and a drawn
+ * without requiring it: permanent wetland and urban built-up: and a drawn
  * region routinely holds only one of them. Naming both regardless told a
  * roadless wetland that part of it may be built up, and an inner-city block
  * that part of it may be wetland: a surface the sample never carried, stated
@@ -341,7 +341,7 @@ function sampledTierIds(
 
 /**
  * A rounded percentage that never rounds a present share away to "0%" or a
- * partial share up to "100%" — either would state an absence or a totality the
+ * partial share up to "100%": either would state an absence or a totality the
  * samples do not show.
  */
 function shareText(fraction: number): string {
@@ -383,8 +383,8 @@ export function vegetationIndexSupportForClass(
  * reported as unresolved rather than resolved to one tier's wording: the tied
  * classes carry no ordering, so picking either statement would invent one.
  *
- * Returns null when no informative class was named — the reading already says
- * so — and when any class carries no tier at all, which the complete IGBP
+ * Returns null when no informative class was named: the reading already says
+ * so: and when any class carries no tier at all, which the complete IGBP
  * contract never produces but an unmapped code would.
  */
 export function vegetationIndexSupportClassNote(
@@ -400,17 +400,17 @@ export function vegetationIndexSupportClassNote(
 
   const source = `${VEGETATION_INDEX_SOURCE.shortName} v${VEGETATION_INDEX_SOURCE.version}`;
   if (new Set(tiers.map((tier) => tier.id)).size > 1) {
-    return `${source} NDVI/EVI is not read the same way on the tied classes — their IGBP definitions differ on whether vegetation cover is required.`;
+    return `${source} NDVI/EVI is not read the same way on the tied classes: their IGBP definitions differ on whether vegetation cover is required.`;
   }
 
   const tier = tiers[0];
   if (tier.requiresVegetationCover) {
-    return `${source} NDVI/EVI reads as plant greenness here — ${tier.definitionalBasis}.`;
+    return `${source} NDVI/EVI reads as plant greenness here: ${tier.definitionalBasis}.`;
   }
   if (tier.permitsVegetationCover) {
-    return `${source} NDVI/EVI mixes plants with another surface here — ${tier.definitionalBasis}.`;
+    return `${source} NDVI/EVI mixes plants with another surface here: ${tier.definitionalBasis}.`;
   }
-  return `${source} still retrieves NDVI/EVI here, but it does not describe plant cover — ${tier.definitionalBasis}.`;
+  return `${source} still retrieves NDVI/EVI here, but it does not describe plant cover: ${tier.definitionalBasis}.`;
 }
 
 /**

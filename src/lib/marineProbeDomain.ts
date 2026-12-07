@@ -13,7 +13,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  * with the SST layer selected is an ordinary thing for a user to do, and today
  * it dead-ends in a sentence that reads like the app failed.
  *
- * Where this differs from the land-only products — and why the wording cannot
+ * Where this differs from the land-only products: and why the wording cannot
  * simply mirror `atmosphereProbeDomain.ts`:
  *
  *  - A GLDAS field is defined on every land cell it covers, so an empty land
@@ -26,10 +26,10 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *
  * So the domain statement here is deliberately two-sided: it says what the
  * product covers, and then says that an absence does NOT locate the point. The
- * note never claims the user clicked on land — that would be inferring a
+ * note never claims the user clicked on land: that would be inferring a
  * surface class from a missing value, which is precisely what
  * `lib/sstNoData.ts` warns against ("a rejected pixel means this product
- * reports no SST for that pixel — not that this location is land, and not that
+ * reports no SST for that pixel: not that this location is land, and not that
  * the water is cold").
  *
  * How the emptiness itself arises is already measured in `lib/sstNoData.ts`:
@@ -43,7 +43,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *  - Domain of definition is a fixed, documented property of the cited product,
  *    asserted for one layer below. It is never inferred from a value.
  *  - Only the SST layer is classified here. Every other layer returns null, so
- *    this module never speaks for a discipline that does not own it — the three
+ *    this module never speaks for a discipline that does not own it: the three
  *    atmosphere layers are `atmosphereProbeDomain.ts`, and the environment
  *    brief's four signals are `signalDomain.ts`.
  *  - The shared `SpatialDomain` vocabulary is deliberately NOT extended with an
@@ -58,7 +58,7 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
 const MARINE_PROBE_LAYER_ID = "sst" satisfies LayerId;
 
 /**
- * Why the product carries no value outside its domain — a property of the
+ * Why the product carries no value outside its domain: a property of the
  * retrieval, not of any sampled pixel.
  */
 const OCEAN_DOMAIN_BASIS =
@@ -91,7 +91,7 @@ export function isOceanOnlyLayer(layerId: LayerId | undefined): boolean {
  * nor the situation.
  *
  * Returns null unless the layer is SST AND the series really holds no usable
- * value — so the note can never be attached to a record that did return data,
+ * value: so the note can never be attached to a record that did return data,
  * whatever a caller passes.
  *
  * `existingAbsenceNote` is whatever sentence another module has already produced
@@ -116,9 +116,9 @@ export function emptyMarineProbeNote(
   // voice: what the product covers, what this record does and does not imply,
   // then the citation.
   return (
-    `${layer.label}: defined over the ocean surface only — ${OCEAN_DOMAIN_BASIS}. ` +
+    `${layer.label}: defined over the ocean surface only: ${OCEAN_DOMAIN_BASIS}. ` +
     `An empty record here is consistent with a point outside that domain, but ` +
-    `${IN_DOMAIN_GAP_CAUSES} — an absence does not by itself say which. ` +
+    `${IN_DOMAIN_GAP_CAUSES}: an absence does not by itself say which. ` +
     `Source ${sourceLabel(layer.dataset)}.`
   );
 }

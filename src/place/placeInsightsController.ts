@@ -141,7 +141,7 @@ export function runPlaceInsights(
  * Vegetation only, over the same 20-year window the place panel opens on,
  * sampled at the two endpoint years. A highlight that moves aborts this
  * through `signal`. A point (no area) and a year the record cannot fill
- * return null — the row keeps its ordinary subtitle rather than a made-up
+ * return null: the row keeps its ordinary subtitle rather than a made-up
  * percent. Callers load this module with the place panel's held import, and
  * only when a highlighted row has an area.
  */
@@ -446,13 +446,13 @@ function buildCsv(
   quakes: QuakeTally | null
 ): string {
   const header = [
-    "# RoamingEye place change — APPROXIMATE values from NASA GIBS imagery",
+    "# RoamingEye place change: APPROXIMATE values from NASA GIBS imagery",
     `# place: ${place.displayName.replace(/[\r\n,"]/g, " ")}`,
     `# range: ${range.from}-${range.to}`,
     "# method: annual mean of monthly values sampled inside the boundary; first year vs last year",
     ...(quakes
       ? [
-          `# earthquakes_m4.5_plus: ${quakes.count}${quakes.capped ? "+" : ""}${quakes.maxMagnitude === null ? "" : ` (max M${quakes.maxMagnitude.toFixed(1)})`} — USGS`,
+          `# earthquakes_m4.5_plus: ${quakes.count}${quakes.capped ? "+" : ""}${quakes.maxMagnitude === null ? "" : ` (max M${quakes.maxMagnitude.toFixed(1)})`}: USGS`,
         ]
       : []),
     `# generated: ${new Date().toISOString()}`,

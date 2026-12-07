@@ -29,7 +29,7 @@ describe("land-cover observation narratives", () => {
         geographicCoverage: "selected-boundary samples",
         nativeValue: "IGBP LC_Type1 class code (categorical; no physical unit)",
         sourceLabel:
-          "MCD12Q1 v061 — MODIS Land Cover Type Yearly L3 Global 500m",
+          "MCD12Q1 v061: MODIS Land Cover Type Yearly L3 Global 500m",
         sourceUrl: "https://doi.org/10.5067/MODIS/MCD12Q1.061",
         wmsLayer: "MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual",
         sourceResolution: "500 m",

@@ -21,7 +21,7 @@ describe("describeLandCoverPointReading", () => {
     expect(reading.detail).toContain(
       "Most frequent class in 7 of 9 sampled image pixels"
     );
-    expect(reading.text).toBe(`${reading.headline} — ${reading.detail}`);
+    expect(reading.text).toBe(`${reading.headline}: ${reading.detail}`);
   });
 
   it("cites the dataset, resolution, and data year", () => {
@@ -202,7 +202,7 @@ describe("describeLandCoverPointReading", () => {
 
     expect(reading.detail).not.toContain("Of those,");
     expect(reading.detail).toBe(
-      "Most frequent class in 7 of 9 sampled image pixels. MCD12Q1 v061, 500 m, 2024 annual IGBP map. Class labels are categorical — counted, never averaged."
+      "Most frequent class in 7 of 9 sampled image pixels. MCD12Q1 v061, 500 m, 2024 annual IGBP map. Class labels are categorical: counted, never averaged."
     );
   });
 

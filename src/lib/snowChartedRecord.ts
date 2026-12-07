@@ -2,7 +2,7 @@ import type { DatasetRef, LayerId } from "./timeline";
 import { SNOW_COVER_DATASET, SNOW_COVER_LIMITATIONS } from "./snowCover";
 
 /**
- * How many of a snow probe's sampled months charted anything at all — and what
+ * How many of a snow probe's sampled months charted anything at all: and what
  * the statistics reduced from them therefore describe.
  *
  * `snowAveragedSupport.ts` answers the *spatial* version of this question: what
@@ -14,7 +14,7 @@ import { SNOW_COVER_DATASET, SNOW_COVER_LIMITATIONS } from "./snowCover";
  * The mechanism is the same documented one and it is specific to this layer.
  * GIBS renders percent 0 transparent in the MODIS_NDSI_Snow_Cover colormap (see
  * snowCoverRamp.ts), so snow-free ground is not drawn, and the inversion also
- * rejects the eight non-measurement classification colours — Missing Data, No
+ * rejects the eight non-measurement classification colours: Missing Data, No
  * Decision, Night, Inland Water, Ocean, Cloud, Detector Saturated, Fill (see
  * snowProbeAbsence.ts). A month therefore drops out of the series when it was
  * snow-free *or* when it was never usably observed, and the rendered tile
@@ -22,28 +22,28 @@ import { SNOW_COVER_DATASET, SNOW_COVER_LIMITATIONS } from "./snowCover";
  *
  * Why that has to be said for a partial record specifically. The panel already
  * covers the two ends: a record where every month charted needs no correction,
- * and one where none did is handled outright — by `snowProbeAbsence.ts` for a
+ * and one where none did is handled outright: by `snowProbeAbsence.ts` for a
  * point probe and by `snowAveragedSupport.ts`'s `no-charted-month` clause for an
  * averaged one, both of which replace "No data at this point" rather than
  * trailing it. Between them sits the ordinary case over most of the snow-bearing
  * globe: a seasonal point where a minority of months carry drawn snow. There the
  * panel prints a full statistics line with nothing on it to say that the months
  * it reduced are a *selected* subset, so a point holding one 90% month across a
- * 26-year record reports `mean 90%` — a number that reads as near-permanent
+ * 26-year record reports `mean 90%`: a number that reads as near-permanent
  * cover and is really the average of the months that had snow.
  *
  * Unlike the GLDAS layers, whose discarded pixels span both ends of the ramp at
  * once (see gldasAveragedSupport.ts), snow's excluded months sit at one end: a
  * snow-free month would enter as 0%, below every drawn value in the record. So
- * the *conditioning* is nameable — the mean is a mean where snow was drawn and
- * the min is the lowest drawn value — while the *correction* is not, because an
+ * the *conditioning* is nameable: the mean is a mean where snow was drawn and
+ * the min is the lowest drawn value: while the *correction* is not, because an
  * unobserved month could have held any cover at all and the tile does not say
  * which excluded months were which. The clause states the former and refuses the
  * latter: it never substitutes a corrected mean, never counts the excluded
  * months as zeros, and never says the location was snow-free.
  *
  * The count it prints is not a data-availability figure either. Distribution
- * gaps — the six MOD10CM months the service never published — are already
+ * gaps: the six MOD10CM months the service never published: are already
  * removed from the sampled months upstream by `monthRangeForLayer`, and what
  * remains excluded here is overwhelmingly seasonal rather than a retrieval
  * failure. That is the opposite reading from the same fraction on any other
@@ -62,7 +62,7 @@ const SNOW_PROBE_LAYER_ID = "snow" satisfies LayerId;
 export type SnowChartedRecordStatus =
   /** Not the snow layer, or no months were sampled at all. */
   | "unreported"
-  /** No month charted a value — the absence notes already speak for this. */
+  /** No month charted a value: the absence notes already speak for this. */
   | "no-charted-month"
   /** Every sampled month charted a value; nothing was excluded. */
   | "fully-charted"
@@ -140,7 +140,7 @@ export function snowChartedRecordClause(
 
   return (
     `snow charted in ${summary.chartedMonths} of ${summary.sampledMonths} ` +
-    `sampled months — GIBS draws no colour for 0% snow, so snow-free and ` +
+    `sampled months: GIBS draws no colour for 0% snow, so snow-free and ` +
     `unobserved months are indistinguishable and excluded; the statistics ` +
     `above cover the charted months only, so the mean is the mean where snow ` +
     `was drawn and the min its lowest drawn value, neither the record's`

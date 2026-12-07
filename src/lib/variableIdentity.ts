@@ -9,19 +9,19 @@ import { HIRES_LAYER } from "./imagery";
  * *citation* but not for an *identity*: one dataset supplies many variables.
  * GLDAS_NOAH025_M (10.5067/SXAVCZFAQLNO) backs both the precipitation and the
  * soil-moisture layer, and MOD13A3 (10.5067/MODIS/MOD13A3.061) backs both NDVI
- * and EVI — so the DOI alone cannot say which number is on screen. The
+ * and EVI: so the DOI alone cannot say which number is on screen. The
  * authoritative statement of the rendered variable is the layer's own
  * `<ows:Title>` in the GIBS WMTS capabilities, which nothing in this repo read.
  *
  * That gap is not hypothetical, and it recurred once inside this very module.
  * `GLDAS_Underground_Soil_Moisture_Monthly` was described here as root-zone
  * soil moisture; GIBS's title says "Soil Moisture (Monthly, 0-10 cm, Noah LSM,
- * GLDAS)" — a different Noah variable holding roughly an order of magnitude
+ * GLDAS)": a different Noah variable holding roughly an order of magnitude
  * less water. Every existing guard passed, because every existing guard checks
  * that an identifier still EXISTS (contract/gibs-catalog) or that its dataset
  * mapping still holds (contract/data-citations), never what quantity it IS.
  * #733 then corrected the caption but not the legend's `measures` line, which
- * kept echoing the identifier's own word — "Soil moisture (underground)" — in
+ * kept echoing the identifier's own word: "Soil moisture (underground)": in
  * the same panel as a caption reading "not root zone", because this audit read
  * only the caption. Hence `ourCopy` below spans every rendered statement: a
  * guard that reads one surface certifies one surface.
@@ -32,7 +32,7 @@ import { HIRES_LAYER } from "./imagery";
  * our own user-facing copy leaves unstated.
  *
  * Two limits, stated plainly. This asserts nothing about whether GIBS's title
- * is *correct* — only that our description of the variable agrees with the
+ * is *correct*: only that our description of the variable agrees with the
  * source's own; the title is the best client-side reference available, not
  * ground truth. And an unstated qualifier is a documentation gap, not evidence
  * that the rendered pixels are wrong.
@@ -65,8 +65,8 @@ export interface VariableQualifier {
   pattern: RegExp;
   /**
    * True when omitting this qualifier changes what a reader thinks the number
-   * IS. Compositing is not discriminating — the whole app is a monthly
-   * timeline and each layer's cadence is already in its LayerConfig — and
+   * IS. Compositing is not discriminating: the whole app is a monthly
+   * timeline and each layer's cadence is already in its LayerConfig: and
    * neither is a "Total"/"Average"/"Percent" statistic, which the legend's
    * units already carry. A measurement depth, a measurement height, a
    * wavelength, a native grid size, a daytime-only overpass, and a rate (as
@@ -172,7 +172,7 @@ const EXTRACTORS: Extractor[] = [
       return {
         text: m[1],
         // A rate is the one statistic a reader routinely mistakes for its
-        // opposite — "total precipitation rate" is mm per unit time, not the
+        // opposite: "total precipitation rate" is mm per unit time, not the
         // month's accumulation.
         phrase: rate ? "a rate, not an accumulated total" : m[1].toLowerCase(),
         pattern: new RegExp(`\\b${m[1]}s?\\b`, "i"),
@@ -217,7 +217,7 @@ export function variableQualifiers(gibsTitle: string): VariableQualifier[] {
 
 /**
  * The variable name a title leads with, before its parenthesised qualifier
- * list — "Soil Moisture" from "Soil Moisture (Monthly, 0-10 cm, Noah LSM,
+ * list: "Soil Moisture" from "Soil Moisture (Monthly, 0-10 cm, Noah LSM,
  * GLDAS)". Trailing punctuation is trimmed because GIBS's own titles are not
  * uniformly punctuated (MERRA-2's carry a comma before the parenthesis).
  */
@@ -232,7 +232,7 @@ export function variableName(gibsTitle: string): string {
  * A one-line, fully qualified statement of what a layer renders, suitable for
  * a figure caption or an export header: the variable as GIBS names it, then
  * every qualifier its title states, then the identifier the pixels came from.
- * Everything in the string is copied from the source's own metadata — nothing
+ * Everything in the string is copied from the source's own metadata: nothing
  * is paraphrased and nothing is inferred.
  *
  * A qualifier already spelled out in the variable's own name is not repeated:
@@ -247,15 +247,15 @@ export function identityStatement(wmsLayer: string, gibsTitle: string): string {
     .map((q) => q.phrase)
     .join(", ");
   return phrases
-    ? `${name} (${phrases}) — GIBS ${wmsLayer}`
-    : `${name} — GIBS ${wmsLayer}`;
+    ? `${name} (${phrases}): GIBS ${wmsLayer}`
+    : `${name}: GIBS ${wmsLayer}`;
 }
 
 /**
  * GIBS's advertised `<ows:Title>` for every layer RoamingEye renders, read from
  * the live WMTS capabilities on 2026-08-11 and pinned here. The weekly contract
  * test re-reads them, so if NASA re-points an identifier at a different
- * quantity — the failure mode that produced the soil-moisture mislabel — CI
+ * quantity: the failure mode that produced the soil-moisture mislabel: CI
  * names the layer instead of the app quietly rendering something else.
  */
 export const GIBS_VARIABLE_TITLES: Record<string, string> = {
@@ -295,8 +295,8 @@ export interface RenderedLayerIdentity {
   /**
    * Every statement the app makes about this layer's variable, concatenated:
    * the selector label, the caption, and the legend's own `measures` line.
-   * All three are rendered — `Legend.setLayer` paints the measures line and the
-   * caption into the same panel — so a qualifier stated in any of them is
+   * All three are rendered: `Legend.setLayer` paints the measures line and the
+   * caption into the same panel: so a qualifier stated in any of them is
    * stated to the reader, and one missing from all three is missing.
    */
   ourCopy: string;
@@ -310,8 +310,8 @@ export interface RenderedLayerIdentity {
  *
  * `ourCopy` spans all three rendered statements rather than the caption alone.
  * Reading only the caption made this audit wrong in both directions: it flagged
- * the aerosol band as unstated when the legend states it, and — the expensive
- * half — it never read the legend's `measures` line at all, which is how that
+ * the aerosol band as unstated when the legend states it, and: the expensive
+ * half: it never read the legend's `measures` line at all, which is how that
  * line went on calling the 0-10 cm GLDAS layer "underground" for the whole time
  * the caption beside it said "not root zone".
  */
@@ -343,7 +343,7 @@ export function statesQualifier(
 }
 
 /**
- * The discriminating qualifiers the source states that our own copy does not —
+ * The discriminating qualifiers the source states that our own copy does not :
  * the places where a reader could take our paraphrase for the whole story. A
  * false negative (we judge a qualifier stated when the wording is only
  * incidentally similar) is the safe direction here: this report exists to raise
@@ -362,7 +362,7 @@ export function unstatedQualifiers(
  * still open. This is a committed measurement in the same spirit as
  * MEASURED_INVERSION: the unit test asserts the live catalog's gaps are a
  * SUBSET of this list, so closing one of these never breaks CI while a NEW
- * mislabel — the next `soil` — fails immediately, naming the layer and the
+ * mislabel: the next `soil`: fails immediately, naming the layer and the
  * qualifier our copy dropped.
  *
  * A subset assertion makes every entry here a standing *permission*, which is
@@ -384,5 +384,5 @@ export const UNSTATED_IDENTITY_GAPS: Record<string, string> = {
   //   sst     the legend measures line now states the 9 km native grid, which
   //           only the caption's daytime clear-sky wording had covered before.
   // An entry added back here is a permission to omit, so it needs a reason a
-  // reader would accept — not a placeholder for copy nobody got to.
+  // reader would accept: not a placeholder for copy nobody got to.
 };

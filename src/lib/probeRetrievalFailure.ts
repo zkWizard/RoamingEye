@@ -5,7 +5,7 @@
  * `lib/net.ts` goes to real trouble to keep failure kinds apart. It types
  * `OfflineError` for a browser the UA reports as disconnected, `HttpError` for
  * a status, and it converts its own timeout into `HttpError(408)` specifically
- * so a timeout can never be mistaken for a caller abort — a conflation that
+ * so a timeout can never be mistaken for a caller abort: a conflation that
  * once left the boot curtain up over the whole app for ever. It also names the
  * one class that is *not* a failure at all: `isDefinitiveStatus` covers the
  * 4xx set where "the server understood and said no", which for a GIBS WMS
@@ -13,16 +13,16 @@
  *
  * `ProbeSampler.sampleMonth` discarded that entire taxonomy. Every load error
  * except an abort returned `{ value: null, validFraction: 0 }` under the
- * comment "A missing month is a gap in the chart, not a failure" — which is
+ * comment "A missing month is a gap in the chart, not a failure": which is
  * true of a declined month and false of every other kind, and the code applied
  * it to all of them. A per-month failure never rejects the sampling promise,
- * so `runProbe`'s own `.catch` — which already carries the right sentence,
- * "Sampling failed — check the connection and retry." — cannot see one.
+ * so `runProbe`'s own `.catch`: which already carries the right sentence,
+ * "Sampling failed: check the connection and retry.": cannot see one.
  *
  * What the reader got instead was a claim about the world. An empty record
  * falls through to `probeAbsenceStatus`, whose bare line is
- * "No data at this point for this layer." — an unqualified assertion about the
- * probed point — or to a domain note, and the atmosphere and land-surface
+ * "No data at this point for this layer.": an unqualified assertion about the
+ * probed point: or to a domain note, and the atmosphere and land-surface
  * notes end "not evidence of a failed retrieval". A reader whose connection
  * had dropped read exactly the sentence that rules out what had happened,
  * attributed to MERRA-2 or GLDAS by name. Turning wifi off and probing any
@@ -32,9 +32,9 @@
  *
  * This module decides only the case where that inference is unsafe: the record
  * is wholly empty *and* at least one month failed on transport. It stays
- * silent for a record that has any value in it — a single flaky month inside
+ * silent for a record that has any value in it: a single flaky month inside
  * an otherwise charted series is genuinely a gap in the chart, and the
- * existing gap and coverage clauses already speak for it — and silent when
+ * existing gap and coverage clauses already speak for it: and silent when
  * every empty month was declined, which is the case the domain notes exist to
  * explain and explain correctly.
  *
@@ -51,7 +51,7 @@ import { HttpError, isDefinitiveStatus } from "./net";
 /**
  * How a month's source image failed to load.
  *
- * `source-declined` is the server answering definitively — the month is not
+ * `source-declined` is the server answering definitively: the month is not
  * published, so its absence *is* the record. `transport-failed` is everything
  * else that survived `fetchWithRetry`'s budget: offline, a timeout, a 5xx, a
  * rate limit the retries could not outlast, or a body that never decoded. The
@@ -78,7 +78,7 @@ export function classifyProbeLoadFailure(err: unknown): ProbeMonthLoadFailure {
 
 /** The status line for an empty record whose months failed to arrive. */
 export const PROBE_RETRIEVAL_FAILURE_LINE =
-  "No months could be retrieved — this is a failed download, not a reading. " +
+  "No months could be retrieved: this is a failed download, not a reading. " +
   "Check the connection and retry.";
 
 /**
@@ -108,7 +108,7 @@ export function probeRetrievalFailureNote(
  * `climateInsightText` as a published month with a null value and zero
  * coverage, so `unavailableReason` returns the contract's `missing-value` and
  * the card reads "No usable <month> ... (missing-value); ...; 0% sampled
- * coverage". The download says it more plainly still — `exportUnavailableReason`
+ * coverage". The download says it more plainly still: `exportUnavailableReason`
  * maps the same month to `source-no-data`, a machine-readable assertion that
  * NASA published nothing for the place. Neither is established by a request
  * that never completed, and both name the source for a fault that is the
@@ -118,9 +118,9 @@ export function probeRetrievalFailureNote(
  * provenance and coverage clauses, this routes the month into the failure path
  * the controller already has. Every place block resolves its published
  * colormap first and throws when that step fails; its catch then renders the
- * step-attributed wording — for the shared terrestrial cards,
+ * step-attributed wording: for the shared terrestrial cards,
  * `placeMetricUnavailableDetail("boundary-sampling-failed")`, whose own
- * documentation already declares that it covers "a failed tile request" — and
+ * documentation already declares that it covers "a failed tile request": and
  * the export placeholder installed before sampling already states
  * `sampling-failed`. So a failure that was being described as an observation
  * becomes one the existing copy describes correctly, with no new wording and

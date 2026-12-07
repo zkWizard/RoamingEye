@@ -101,7 +101,7 @@ describe("marine averaged SST spatial support", () => {
     });
     const clause = marineAveragedSstSupportClause(summary);
     expect(clause).toBe(
-      "no usable SST anywhere in the drawn region in any sampled month — SST is undefined over land, and cloud, ice, or source gaps also leave a footprint empty"
+      "no usable SST anywhere in the drawn region in any sampled month: SST is undefined over land, and cloud, ice, or source gaps also leave a footprint empty"
     );
     // The domain is named, never asserted as the cause of this record.
     expect(clause).not.toMatch(/because|caused|due to/);
@@ -249,7 +249,7 @@ describe("marine averaged SST spatial support", () => {
     expect(summary.status).toBe("no-usable-sample");
     expect(summary.chartedMonthCount).toBe(0);
     expect(marineAveragedSstSupportClause(summary)).toBe(
-      "no usable SST anywhere in the sampled area in any sampled month — SST is undefined over land, and cloud, ice, or source gaps also leave a footprint empty"
+      "no usable SST anywhere in the sampled area in any sampled month: SST is undefined over land, and cloud, ice, or source gaps also leave a footprint empty"
     );
   });
 

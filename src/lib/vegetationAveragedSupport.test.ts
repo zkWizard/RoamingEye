@@ -9,7 +9,7 @@ import {
 const charted = (n: number): number[] => Array.from({ length: n }, () => 0.5);
 
 describe("summarizeVegetationAveragedSupport", () => {
-  it("reports nothing when no shares are supplied — the point probe's case", () => {
+  it("reports nothing when no shares are supplied: the point probe's case", () => {
     const summary = summarizeVegetationAveragedSupport(
       "ndvi",
       "sampled-area",
@@ -31,7 +31,7 @@ describe("summarizeVegetationAveragedSupport", () => {
     expect(vegetationAveragedSupportClause(summary)).toBeNull();
   });
 
-  it("treats a share just under 1 as incomplete — the clause rounds", () => {
+  it("treats a share just under 1 as incomplete: the clause rounds", () => {
     const summary = summarizeVegetationAveragedSupport(
       "ndvi",
       "drawn-region",

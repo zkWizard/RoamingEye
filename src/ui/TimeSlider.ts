@@ -26,7 +26,7 @@ export interface TimeSliderOptions {
  * A horizontal ruler-style time scrubber: one major tick per year (labelled),
  * twelve minor ticks per year (months), and a draggable handle. Supports mouse,
  * touch (Pointer Events), and keyboard. A prev/next button pair steps one
- * entry at a time — precise where the drag handle is coarse — and a play
+ * entry at a time: precise where the drag handle is coarse: and a play
  * button runs the record forward as a time-lapse (lib/timePlayer.ts). Any
  * hand on the controls (a drag, a key, a step) pauses it: the reader has
  * taken over.
@@ -250,7 +250,7 @@ export class TimeSlider {
     btn.addEventListener("click", () => {
       if (this.held) return;
       // At the ends the button is aria-disabled rather than disabled, so it
-      // still receives the press — and has to decline it here.
+      // still receives the press: and has to decline it here.
       if (btn.getAttribute("aria-disabled") === "true") return;
       this.pause();
       const before = this.index;
@@ -264,7 +264,7 @@ export class TimeSlider {
     return btn;
   }
 
-  /** Label every Nth year at the track's current width. Pure — no DOM writes. */
+  /** Label every Nth year at the track's current width. Pure: no DOM writes. */
   private densityForWidth(): number {
     const years = Math.ceil(this.months.length / 12);
     const trackWidth = this.track.clientWidth || 640;
@@ -276,7 +276,7 @@ export class TimeSlider {
    * Year-label density is a function of the track's width, so it cannot be
    * settled once at construction: the ruler outlives the width it was built
    * for. Rotating a phone into portrait, or dragging a desktop window narrow,
-   * used to keep the wide layout's labels — measured at 320px, fourteen labels
+   * used to keep the wide layout's labels: measured at 320px, fourteen labels
    * sized for an 823px track overlap by 3px, where a fresh boot at that width
    * lays out six with 26px of air between them. Recompute on a real width
    * change and re-render only when the answer actually differs.
@@ -285,7 +285,7 @@ export class TimeSlider {
     const count = this.months.length;
     // Ranges spanning decades thin out: month ticks only while they're
     // readable, and year labels sized to the track's actual width so they
-    // never collide — a 360px phone gets far fewer labels than a desktop.
+    // never collide: a 360px phone gets far fewer labels than a desktop.
     const showMonthTicks = count <= 120;
     const labelEvery = this.densityForWidth();
     this.labelEvery = labelEvery;
@@ -403,7 +403,7 @@ export class TimeSlider {
         return;
       }
       // A resize fires continuously while a window is dragged, and most of
-      // those widths land on the same answer — ask before rebuilding.
+      // those widths land on the same answer: ask before rebuilding.
       if (this.densityForWidth() === this.labelEvery) return;
       this.renderTicks();
       // Ticks are appended, so they now sit above the handle in paint order.
@@ -450,17 +450,17 @@ export class TimeSlider {
     // `disabled` would drop the stepper out of the tab ring at the very moment
     // the user's own press reached the end of the record: the browser blurs a
     // control it disables, so focus fell to <body> and the explanation below
-    // went with it — unreachable, since Tab skips disabled buttons. Grey it out
+    // went with it: unreachable, since Tab skips disabled buttons. Grey it out
     // with `aria-disabled` instead: same announced state, but the button keeps
     // focus and the reason stays where the user just pressed.
     this.prevBtn.setAttribute("aria-disabled", String(index === 0));
     const atRecordEnd = index === this.months.length - 1;
     this.nextBtn.setAttribute("aria-disabled", String(atRecordEnd));
-    // A stepper that greys out with no reason reads as a broken control —
+    // A stepper that greys out with no reason reads as a broken control :
     // the end of the scrubber is where "why is there no July?" starts. Say
     // that the record simply stops here, on the control the user just pressed.
     const nextLabel = atRecordEnd
-      ? `${this.nextStepLabel} — ${this.formatLabel(ym)} is the newest published`
+      ? `${this.nextStepLabel}: ${this.formatLabel(ym)} is the newest published`
       : this.nextStepLabel;
     this.nextBtn.setAttribute("aria-label", nextLabel);
     this.nextBtn.title = nextLabel;

@@ -20,7 +20,7 @@ export interface ShortcutGroup {
 
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
-    title: "Timeline — click the ruler to focus it first",
+    title: "Timeline: click the ruler to focus it first",
     items: [
       { keys: ["←", "→"], does: "Step a month back / forward (also ↓ / ↑)" },
       { keys: ["PgDn", "PgUp"], does: "Jump a year back / forward" },
@@ -29,13 +29,13 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
-    title: "Globe — Tab to it first, or click it",
+    title: "Globe: Tab to it first, or click it",
     items: [
       { keys: ["Drag"], does: "Rotate the globe (also ← → ↑ ↓)" },
       { keys: ["Scroll", "Pinch"], does: "Zoom in and out (also + / −)" },
       {
         keys: ["Click", "Enter"],
-        does: "Probe a point — chart its full record. Enter takes the point in the middle of the view",
+        does: "Probe a point: chart its full record. Enter takes the point in the middle of the view",
       },
       {
         keys: ["Hover"],
@@ -44,7 +44,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
-    title: "Draw region — press the Draw region button first",
+    title: "Draw region: press the Draw region button first",
     items: [
       {
         keys: ["Drag", "Enter"],
@@ -54,7 +54,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
-    title: "Compare months — press Compare, then Tab to the divider",
+    title: "Compare months: press Compare, then Tab to the divider",
     items: [
       {
         keys: ["←", "→"],

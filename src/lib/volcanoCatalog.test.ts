@@ -15,7 +15,7 @@ const etna = {
 /** The provenance envelope scripts/prepare-data.mjs writes to public/data. */
 const provenance = {
   source:
-    "Smithsonian Institution Global Volcanism Program — Volcanoes of the World",
+    "Smithsonian Institution Global Volcanism Program: Volcanoes of the World",
   sourceUrl: "https://volcano.si.edu/",
   service: "GVP-VOTW WFS",
   retrievedAt: "2026-07-28T07:09:41.058Z",

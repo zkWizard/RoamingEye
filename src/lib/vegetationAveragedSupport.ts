@@ -7,13 +7,13 @@ import type { RenderedVegetationIndexId } from "./vegetationIndexRenderedRange";
 
 /**
  * What share of an averaged footprint a charted vegetation-index mean actually
- * covered — and which way the rest pulls it.
+ * covered: and which way the rest pulls it.
  *
  * GIBS marks every value below the ramp's start transparent in both
  * MODIS_L3_NDVI and MODIS_L3_EVI (the fill band plus both negative bands; see
  * vegetationIndexRenderedRange.ts). Those pixels arrive as JPEG black, sit 113
  * and 97 RGB units from the display ramps the probe inverts with, and are
- * therefore rejected rather than decoded — so they lower `validFraction` and
+ * therefore rejected rather than decoded: so they lower `validFraction` and
  * never enter the weighted mean at all.
  *
  * The consequence is directional and must be stated. The excluded pixels are
@@ -23,8 +23,8 @@ import type { RenderedVegetationIndexId } from "./vegetationIndexRenderedRange";
  * over the whole footprint, by an amount the rendered tile cannot recover.
  *
  * A time series makes this worse than a single card faces. The undrawn share
- * moves with the season — a mid-latitude box loses its snow-covered pixels in
- * winter and keeps them in summer — so the excluded fraction is largest exactly
+ * moves with the season: a mid-latitude box loses its snow-covered pixels in
+ * winter and keeps them in summer: so the excluded fraction is largest exactly
  * when greenness is lowest. The charted seasonal swing is therefore damped
  * against the swing over the whole footprint, not merely offset from it. The
  * place panel already discloses this for a single month
@@ -34,12 +34,12 @@ import type { RenderedVegetationIndexId } from "./vegetationIndexRenderedRange";
  *
  * Shares are read only from months that actually charted a value. A month whose
  * composite failed to load also records a zero share, and a month below
- * `weightedMeanValid`'s quarter-area floor charts nothing at all — pairing the
+ * `weightedMeanValid`'s quarter-area floor charts nothing at all: pairing the
  * share with the plotted value keeps a transport failure from being reported as
  * an undrawn surface.
  *
  * Nothing here interprets the index. An undrawn pixel means the product drew no
- * vegetation index there — not that the surface is bare, not that it is water,
+ * vegetation index there: not that the surface is bare, not that it is water,
  * and not that greenness is low. The clause names which surfaces produce a
  * below-ramp index without identifying the surface at any particular pixel, and
  * claims no cover, biomass, condition, cause, or forecast. Pure, render-free
@@ -50,7 +50,7 @@ import type { RenderedVegetationIndexId } from "./vegetationIndexRenderedRange";
 export type VegetationAveragedFootprint = AveragedFootprint;
 
 export type VegetationAveragedSupportStatus =
-  /** No shares supplied — a point probe charts a median, not a mean. */
+  /** No shares supplied: a point probe charts a median, not a mean. */
   | "unreported"
   /** Shares supplied, but no month charted a value to qualify. */
   | "no-charted-month"
@@ -174,11 +174,11 @@ export function vegetationAveragedSupportClause(
   if (summary.status === "no-charted-month") {
     // A missing composite empties a record too, so name the mechanism without
     // claiming it caused this one.
-    return `no month charted a drawn ${label} mean over the ${place} — ${UNDRAWN_MECHANISM}, and a missing monthly composite reads the same way`;
+    return `no month charted a drawn ${label} mean over the ${place}: ${UNDRAWN_MECHANISM}, and a missing monthly composite reads the same way`;
   }
 
   return (
-    `${label} drawn over ${describeShareRange(summary)} of the ${place} — ` +
+    `${label} drawn over ${describeShareRange(summary)} of the ${place}: ` +
     `${UNDRAWN_MECHANISM}; each monthly mean covers only its drawn pixels and ` +
     `reads high against a mean over the whole ${place}`
   );
@@ -237,7 +237,7 @@ function describeShareRange(summary: VegetationAveragedSupportSummary): string {
  * footprint. `summarizeVegetationAveragedSupport` already refuses to call
  * anything but an exact 1 fully drawn for this reason; rounding the same share
  * up to "100%" here gave that refusal nothing to show. A large footprint makes
- * it ordinary rather than rare — the sampling grid runs up to 28x28, so one
+ * it ordinary rather than rare: the sampling grid runs up to 28x28, so one
  * undrawn pixel among ~780 rounds to 100%. Only an exact 1 prints "100%",
  * matching landCoverCompositionReading.ts, landCoverHumanUse.ts and
  * vegetationIndexLandCoverSupport.ts, which format shares in the same status

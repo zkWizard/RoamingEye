@@ -79,7 +79,7 @@ describe("marine boundary SST spatial support", () => {
       "no usable SST anywhere in the searched boundary"
     );
     expect(describeMarineBoundarySstSupport(summary)).toBe(
-      "no usable SST anywhere in the searched boundary — SST is undefined over " +
+      "no usable SST anywhere in the searched boundary: SST is undefined over " +
         "land, and cloud, ice, or source gaps also leave a searched boundary empty"
     );
   });

@@ -27,7 +27,7 @@ import {
  * So an all-empty precipitation record is the *expected* result of probing open
  * water, while an all-empty MERRA-2 record is not explained by the domain at
  * all. Reporting both as "no data" attributes a domain boundary to a retrieval
- * failure, and invites the opposite error too — reading an out-of-domain
+ * failure, and invites the opposite error too: reading an out-of-domain
  * absence as a dry month.
  *
  * How the emptiness itself arises is worth recording, because it is *correct*
@@ -36,14 +36,14 @@ import {
  * `rgb(255,0,255)` with `transparent="true"`. The app fetches composites as
  * JPEG, which has no alpha channel, so an undrawn cell arrives as black. Black
  * sits 235.5 (precipitation), 227.8 (air temperature) and 161.6 (aerosol) RGB
- * units from the nearest published ramp colour — far outside the 60-unit
- * `NO_DATA_DISTANCE` — so every out-of-domain pixel is rejected exactly as it
+ * units from the nearest published ramp colour: far outside the 60-unit
+ * `NO_DATA_DISTANCE`: so every out-of-domain pixel is rejected exactly as it
  * should be. The sampler is right; only the sentence explaining it is wrong.
  *
  * The domain is not the only ordinary reading behind an empty *precipitation*
  * record, and this is why the land-only sentence carries a second clause. GIBS
  * publishes the GLDAS precipitation ramp with an open-ended `≥ 5.0e-04` kg/m²/s
- * top bin — 43.2 mm/day of monthly-mean rate — and `parseColormapEntries` drops
+ * top bin: 43.2 mm/day of monthly-mean rate: and `parseColormapEntries` drops
  * that cap by documented design (see gldasRampSaturation.ts). Its colour
  * rgb(94,79,162) sits 76.7 RGB units from the nearest colour on the legend ramp
  * the point probe actually inverts against, again far outside the 60-unit
@@ -57,12 +57,12 @@ import {
  * Air temperature needs the same second reading for its own ramp, and this is
  * the one place the GLDAS wording must not simply be reused. MERRA-2's
  * `MERRA2_2m_Air_Temperature_Monthly` document publishes its continuous legend
- * between 220 K and 310 K and closes it at *both* ends with an open catch-all —
+ * between 220 K and 310 K and closes it at *both* ends with an open catch-all :
  * "< 220" in violet rgb(94,79,162) and "≥ 310" in dark crimson rgb(158,1,66).
  * `parseColormapEntries` drops both for the same documented reason it drops the
  * GLDAS caps, and measured against the display-legend LUT the point probe
  * inverts against (2026-08-15) the two cap colours sit 76.6 and 74.5 RGB units
- * from the nearest ramp colour, against the same 60-unit `NO_DATA_DISTANCE` —
+ * from the nearest ramp colour, against the same 60-unit `NO_DATA_DISTANCE` :
  * so a cell outside that window empties a record exactly as an undrawn pixel
  * does. `legend.ts`'s airtemp `interpretationNote` already tells a reader of
  * the *legend* that both overflow colours read as no-data; until now the probe
@@ -74,9 +74,9 @@ import {
  * companion "< 0" cap is physically impossible for a rate or a column mass, so
  * it is model fill, which is what licenses precipitation's clause to name a
  * direction ("the wettest cells"). Both of MERRA-2's caps are physically
- * reachable monthly means — below 220 K (−53.15 °C) on the East Antarctic
+ * reachable monthly means: below 220 K (−53.15 °C) on the East Antarctic
  * plateau in winter, at or above 310 K (36.85 °C) in the hottest desert
- * summers — so an empty air-temperature record is consistent with either
+ * summers: so an empty air-temperature record is consistent with either
  * extreme and this module asserts neither. It reports that the window exists
  * and that both ends of it are discarded; it never says which end a particular
  * record fell off, never substitutes a value for a discarded cell, and makes
@@ -93,14 +93,14 @@ import {
  *    colormap, read from `GLDAS_RAMP_SATURATION` rather than restated. The note
  *    never says which of the two readings applies, never reports a corrected or
  *    substituted rate, and never claims rainfall, flood state, runoff, or any
- *    future value — a cell at the cap is only known to be at or above it.
+ *    future value: a cell at the cap is only known to be at or above it.
  *  - This helper does NOT know where the user clicked. It never states that a
  *    point is over water; it states what the product covers and leaves the
  *    reader to place their own point. The land-only wording is deliberately
  *    conditional ("consistent with"), and the land-and-ocean wording refuses to
  *    diagnose a cause it cannot see.
  *  - Only the three atmosphere layers are classified here. Other layers return
- *    null so this module never speaks for a discipline that does not own them —
+ *    null so this module never speaks for a discipline that does not own them :
  *    including GLDAS soil moisture, which shares precipitation's product and
  *    land-only domain but belongs to another specialist's modules.
  *  - It composes with, and does not replace, `signalDomain.ts`, which makes the
@@ -129,7 +129,7 @@ export interface Merra2RampCap {
  * Held as facts rather than written into the sentence so the wording cannot
  * outlive the ramp: the note quotes these labels, and the unit tests re-derive
  * both cap colours' distance from the LUT the probe actually inverts against.
- * Deliberately not a classifier — restoring the caps as explicit one-sided
+ * Deliberately not a classifier: restoring the caps as explicit one-sided
  * bounds in the inversion is a separate change with its own readout ruling,
  * exactly as `gldasRampSaturation` records for the water-cycle ramps.
  */
@@ -138,7 +138,7 @@ export const MERRA2_AIR_TEMPERATURE_RAMP_CAPS = {
   unit: "K",
   /** The closed, representable window between the two caps. */
   closedSpan: { min: 220, max: 310 },
-  /** Physically reachable, unlike GLDAS's "< 0" fill — see the module doc. */
+  /** Physically reachable, unlike GLDAS's "< 0" fill: see the module doc. */
   below: {
     rgb: { r: 94, g: 79, b: 162 },
     publishedLabel: "< 220",
@@ -163,7 +163,7 @@ type AtmosphereDomainClaim =
       domain: "land-only";
       /** The rendered quantity, for a sentence that names what is absent. */
       quantity: string;
-      /** Why the domain is what it is — a product property, not a value. */
+      /** Why the domain is what it is: a product property, not a value. */
       basis: string;
       /**
        * The GLDAS ramp this layer is rendered with. The bound is read from
@@ -233,7 +233,7 @@ function isEmptySeries(values: readonly (number | null)[]): boolean {
  * nor the situation.
  *
  * Returns null unless the layer is one of the three atmosphere layers AND the
- * series really holds no usable value — so the note can never be attached to a
+ * series really holds no usable value: so the note can never be attached to a
  * record that did return data, whatever a caller passes.
  */
 export function emptyAtmosphereProbeNote(
@@ -246,14 +246,14 @@ export function emptyAtmosphereProbeNote(
   const layer = LAYERS[layerId];
   const consequence =
     claim.domain === "land-only"
-      ? `${ceilingClause(claim.rampLayerId)} An empty record here is consistent with a point outside that domain or with a rate at or above that bound — not a reading of zero ${claim.quantity}, and not evidence of a failed retrieval.`
+      ? `${ceilingClause(claim.rampLayerId)} An empty record here is consistent with a point outside that domain or with a rate at or above that bound: not a reading of zero ${claim.quantity}, and not evidence of a failed retrieval.`
       : claim.rampCaps
         ? `The product's domain therefore does not explain an empty record here, but the rendered ramp offers a second reading. ${rampCapClause(claim.rampCaps)}`
         : "The product's domain therefore does not explain an empty record here; this note does not diagnose the cause.";
 
   // Same statement shape as signalDomain.ts, so the two read as one voice.
   return (
-    `${layer.label}: defined over ${domainPhrase(claim.domain)} — ${claim.basis}. ` +
+    `${layer.label}: defined over ${domainPhrase(claim.domain)}: ${claim.basis}. ` +
     `${consequence} Source ${sourceLabel(layer.dataset)}.`
   );
 }
@@ -264,7 +264,7 @@ export function emptyAtmosphereProbeNote(
  * undrawn pixel.
  *
  * The published label is in the document's native unit, which for
- * precipitation is not the unit the probe reports — so the bound is given
+ * precipitation is not the unit the probe reports: so the bound is given
  * twice rather than mislabelled once. Both come from the measured facts; no
  * number is written out here.
  */
@@ -285,7 +285,7 @@ function ceilingClause(rampLayerId: GldasRampLayerId): string {
  *
  * Both labels are quoted from the published document rather than restated, and
  * the sentence deliberately stops short of the direction the GLDAS clause is
- * allowed to name — see the module doc for why one-sidedness is not
+ * allowed to name: see the module doc for why one-sidedness is not
  * transferable between these two ramps.
  */
 function rampCapClause(caps: typeof MERRA2_AIR_TEMPERATURE_RAMP_CAPS): string {
@@ -293,7 +293,7 @@ function rampCapClause(caps: typeof MERRA2_AIR_TEMPERATURE_RAMP_CAPS): string {
   return (
     `GIBS closes its ${closedSpan.min}–${closedSpan.max} ${unit} legend with an open ` +
     `"${below.publishedLabel}" swatch and an open "${above.publishedLabel}" swatch, and the same ` +
-    `inversion that discards an undrawn pixel discards both — so a cell beyond either end empties ` +
+    `inversion that discards an undrawn pixel discards both: so a cell beyond either end empties ` +
     `a record too. Both ends are physically reachable monthly means, so an empty record is ` +
     `consistent with either extreme and this note does not diagnose the cause.`
   );

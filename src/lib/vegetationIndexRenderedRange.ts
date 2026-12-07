@@ -6,15 +6,15 @@ import { LAYERS, type DatasetRef } from "./timeline";
  * NDVI and EVI are defined on [-1, 1], and MOD13A3 itself reports values down
  * to -0.2. GIBS renders only the non-negative part of that range. In both
  * MODIS_L3_NDVI and MODIS_L3_EVI the same three colormap entries are marked
- * `transparent="true"` — the product fill band [-0.3, -0.2) plus the two bands
- * covering [-0.2, 0.0001) — and the drawn ramp starts at the first bin above
+ * `transparent="true"`: the product fill band [-0.3, -0.2) plus the two bands
+ * covering [-0.2, 0.0001): and the drawn ramp starts at the first bin above
  * zero. The transparent entries are excluded from the `<Legend
  * type="continuous">` block that {@link parseColormapEntries} reads, so nothing
  * downstream can recover a negative index from the imagery: it was never drawn.
  *
  * That matters for how a *gap* in these layers reads. A negative vegetation
- * index is what open water, snow and ice, and cloud produce — near-infrared
- * reflectance falls below red, so the ratio goes negative — and all three land
+ * index is what open water, snow and ice, and cloud produce: near-infrared
+ * reflectance falls below red, so the ratio goes negative: and all three land
  * in the transparent bands alongside genuine fill. A blank pixel in the NDVI
  * layer is therefore not "very little greenness"; it is a value the layer
  * declines to draw, and the four causes are not separable from the rendered
@@ -49,7 +49,7 @@ export interface RenderedVegetationIndexRange {
   renderedMaximum: number;
   /** Drawn bins in the document's continuous legend. */
   renderedBinCount: number;
-  /** Lowest value any transparent band covers — the product fill floor. */
+  /** Lowest value any transparent band covers: the product fill floor. */
   transparentFloor: number;
   /** Retained MOD13A3 provenance; these are rendering facts about that product. */
   source: DatasetRef;
@@ -91,7 +91,7 @@ export const VEGETATION_INDEX_DEFINITION = { minimum: -1, maximum: 1 } as const;
 export type RenderedVegetationIndexStatus =
   /** Inside the drawn ramp: the imagery carries a colour for this value. */
   | "rendered"
-  /** Valid index value, but in the transparent bands — never drawn. */
+  /** Valid index value, but in the transparent bands: never drawn. */
   | "below-rendered-minimum"
   /** Valid index value above the drawn ramp's ceiling. */
   | "above-rendered-maximum"
@@ -127,8 +127,8 @@ export function classifyRenderedVegetationIndex(
  * The legend's guardrail for a vegetation-index layer.
  *
  * The sentence is held to {@link RENDERED_VEGETATION_INDEX_RANGE} by the suite
- * rather than interpolated from it — a legend wants "above zero", not the exact
- * 0.0001 ramp start — so a GIBS re-render that moved the ramp off zero fails a
+ * rather than interpolated from it: a legend wants "above zero", not the exact
+ * 0.0001 ramp start: so a GIBS re-render that moved the ramp off zero fails a
  * test instead of leaving a stale sentence on screen. The existing caveat is
  * kept: the colour is an index, not a cover or condition measurement.
  *
@@ -138,7 +138,7 @@ export function classifyRenderedVegetationIndex(
  * [-0.3, -0.2) is marked transparent in the same colormap, so a pixel the
  * product never observed is blank in exactly the way an ocean pixel is, and the
  * tile cannot separate them. Listing only the surfaces reads as an inventory of
- * what is there — it corrects "low greenness" and then asserts a surface in its
+ * what is there: it corrects "low greenness" and then asserts a surface in its
  * place. Both sibling surfaces already refuse that for the same rendering fact:
  * `vegetationProbeAbsence.ts` tells the probe's empty record that a below-ramp
  * point and one "whose composites never arrived" are indistinguishable, and the
@@ -153,6 +153,6 @@ export function vegetationIndexLegendNote(
   const label = index.toUpperCase();
   return (
     `${label} is a unitless vegetation index; color does not measure vegetation cover, biomass, or condition. ` +
-    "Only values above zero are drawn, and the product's no-data fill is transparent too — so water, snow, ice, cloud and an unobserved pixel are all blank here, not low greenness."
+    "Only values above zero are drawn, and the product's no-data fill is transparent too: so water, snow, ice, cloud and an unobserved pixel are all blank here, not low greenness."
   );
 }

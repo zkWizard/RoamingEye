@@ -353,7 +353,7 @@ describe("vegetationCaptionConstraintOmissions", () => {
     // maximum-value selection bends.
     const omissions = vegetationCaptionConstraintOmissions(
       "ndvi",
-      "Vegetation greenness — the classic seasonal-cycle signal."
+      "Vegetation greenness: the classic seasonal-cycle signal."
     );
     expect(omissions.map((o) => o.constraintId)).toEqual([
       "clear-sky-optical-only",
@@ -375,7 +375,7 @@ describe("vegetationCaptionConstraintOmissions", () => {
   it("catches the EVI caption that shipped before this guard", () => {
     const omissions = vegetationCaptionConstraintOmissions(
       "evi",
-      "Enhanced vegetation index — less saturated over dense canopy."
+      "Enhanced vegetation index: less saturated over dense canopy."
     );
     expect(omissions.map((o) => o.constraintId)).toEqual([
       "clear-sky-optical-only",
@@ -409,7 +409,7 @@ describe("vegetationCaptionConstraintOmissions", () => {
       expect(
         vegetationCaptionConstraintOmissions(
           "evi",
-          `Enhanced index — ${clearPhrase} composite.`
+          `Enhanced index: ${clearPhrase} composite.`
         )
       ).toEqual([]);
     }
@@ -417,7 +417,7 @@ describe("vegetationCaptionConstraintOmissions", () => {
       expect(
         vegetationCaptionConstraintOmissions(
           "ndvi",
-          `Greenness — clear-sky ${maxPhrase} composite.`
+          `Greenness: clear-sky ${maxPhrase} composite.`
         )
       ).toEqual([]);
     }
@@ -427,7 +427,7 @@ describe("vegetationCaptionConstraintOmissions", () => {
     expect(
       vegetationCaptionConstraintOmissions(
         "ndvi",
-        "GREENNESS — CLEAR-SKY MAX-VALUE COMPOSITE, NOT A MONTHLY MEAN."
+        "GREENNESS: CLEAR-SKY MAX-VALUE COMPOSITE, NOT A MONTHLY MEAN."
       )
     ).toEqual([]);
   });

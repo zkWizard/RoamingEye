@@ -103,7 +103,7 @@ describe("summarizeTemporalAggregation", () => {
     // A composite mixed with time-averages is not temporally commensurate.
     expect(summary.temporallyCommensurable).toBe(false);
     expect(summary.statement).toBe(
-      "4 usable observations: 1 within-month-composite, 3 monthly-time-average; classified signals mix within-month composites with monthly time-averages, so values dated the same month are not temporally commensurate — a composite is a selected within-month state, a time-average is a whole-month mean."
+      "4 usable observations: 1 within-month-composite, 3 monthly-time-average; classified signals mix within-month composites with monthly time-averages, so values dated the same month are not temporally commensurate: a composite is a selected within-month state, a time-average is a whole-month mean."
     );
   });
 

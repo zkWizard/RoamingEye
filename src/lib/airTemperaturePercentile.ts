@@ -15,8 +15,8 @@ import type { YearMonth } from "./timeline";
  * Empirical percentile-of-record for a supplied monthly 2 m air-temperature value.
  *
  * The air-temperature layer renders MERRA-2 near-surface (2 m) air temperature in
- * kelvin. The plainest question a reader asks of one reading — *is this month warm
- * or cool for here?* — cannot be answered from the raw kelvin value, because
+ * kelvin. The plainest question a reader asks of one reading: *is this month warm
+ * or cool for here?*: cannot be answered from the raw kelvin value, because
  * near-surface air temperature carries a strong seasonal cycle and varies with
  * latitude, elevation, and continentality, so a number is only meaningful against
  * other numbers for the *same place and same calendar month*. This helper ranks
@@ -25,8 +25,8 @@ import type { YearMonth } from "./timeline";
  *
  * It is a NON-PARAMETRIC companion to the parametric anomaly carried by
  * seasonalBaseline.ts (see also `narrateStandardizedAnomaly`): a rank is robust to
- * a short or skewed record and makes no normality assumption, and — unlike a
- * standardized anomaly, which is undefined when the baseline spread is zero — a
+ * a short or skewed record and makes no normality assumption, and: unlike a
+ * standardized anomaly, which is undefined when the baseline spread is zero: a
  * rank is defined whenever the audited baseline is itself available. All sample
  * gathering, deduplication, coverage filtering, target-year exclusion, and the
  * minimum-sample floor are delegated to `compareMonthlyClimateToSeasonalBaseline`
@@ -48,7 +48,7 @@ export const AIR_TEMPERATURE_PERCENTILE_METRIC: ClimateMetric =
 
 export const AIR_TEMPERATURE_PERCENTILE_LIMITATIONS = [
   "Values are supplied 2 m air-temperature observations in the source unit (K), not a bias-corrected station record.",
-  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place — not a climatological normal, an operational temperature percentile, or a probability of future conditions.",
+  "The percentile is an empirical rank of the target within a short supplied record of prior same-calendar-month observations for the same place: not a climatological normal, an operational temperature percentile, or a probability of future conditions.",
   "Ranking is restricted to the same calendar month and the same place because near-surface air temperature carries a strong seasonal cycle and varies with latitude, elevation, and continentality; a cross-month or cross-place rank would be misleading.",
   "The non-exceedance percentile uses the mid-rank convention F = (cooler + tied/2) / n; the raw cooler/tied/warmer counts are reported so any other plotting-position convention can be recomputed.",
   "Empirical percentiles from a limited record are uncertain and cannot fall outside the sampled range; this description never classifies a heat or cold wave, diagnoses hazard, attributes cause, or infers any future value.",

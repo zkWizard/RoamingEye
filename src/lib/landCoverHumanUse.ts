@@ -8,8 +8,8 @@ import {
  * Land-use partition of class-coded MODIS MCD12Q1 land-cover samples.
  *
  * The IGBP LC_Type1 scheme distinguishes land cover that reflects direct human
- * land use — cropland (12), urban & built-up (13), and the cropland/natural
- * vegetation mosaic (14) — from every other informative class. This helper only
+ * land use: cropland (12), urban & built-up (13), and the cropland/natural
+ * vegetation mosaic (14): from every other informative class. This helper only
  * re-buckets whole class codes and sums their sample counts; it never averages
  * the categorical class identifiers and infers no degradation, ecological
  * health, land-use intensity, biodiversity, or causes.
@@ -135,11 +135,11 @@ export interface LandCoverHumanUseSummary {
  *
  * The unambiguous clause names only the categories the region actually holds,
  * so a purely cultivated region is never told it may be built-up and a purely
- * built-up one is never told it may be cropland — the same standard the
+ * built-up one is never told it may be cropland: the same standard the
  * vegetation-index support clause in this status line applies to its surfaces.
  *
- * Returns null when the classes record no human land use at all — a region of
- * ocean or unbroken forest gains no clause — and when no informative class was
+ * Returns null when the classes record no human land use at all: a region of
+ * ocean or unbroken forest gains no clause: and when no informative class was
  * observed, which the composition copy already states.
  */
 export function landCoverHumanUseNote(
@@ -164,7 +164,7 @@ export function landCoverHumanUseNote(
 
   const unambiguous = `${anthropogenic.surfaces} on ${shareText(
     lowerBound
-  )} of classified pixels — ${anthropogenic.classPhrase}`;
+  )} of classified pixels: ${anthropogenic.classPhrase}`;
   if (mosaicSampleCount === 0) return `${unambiguous}.`;
   return `${unambiguous}; a further ${mosaic}.`;
 }
@@ -174,7 +174,7 @@ export function landCoverHumanUseNote(
  * for the head of the clause.
  *
  * Naming both categories whenever either is present would tell a roadless
- * farming region it may be urban, and a dense city that it may be cultivated —
+ * farming region it may be urban, and a dense city that it may be cultivated :
  * the class definitions record which one was observed, so the copy states it.
  * The trailing phrase carries its own number agreement rather than being
  * pluralised at the call site, so the noun and its verb cannot drift apart.
@@ -205,7 +205,7 @@ function sampledAnthropogenicSurfaces(
 
 /**
  * A rounded percentage that never rounds a present share away to "0%" or a
- * partial share up to "100%" — either would state an absence or a totality the
+ * partial share up to "100%": either would state an absence or a totality the
  * samples do not show. The sampling grid runs up to 28x28, so a single
  * cultivated pixel among ~780 classified ones is an ordinary case, not a rare
  * one.

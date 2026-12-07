@@ -12,14 +12,14 @@ import { MEASURED_INVERSION } from "./validation";
  * Provenance-first value-uncertainty descriptor for a multi-signal environment
  * brief.
  *
- * The brief renders each signal's absolute value — e.g. "Soil moisture: 24.5
- * kg/m² observed for 2026-05" — as a confident-looking point number. But for the
+ * The brief renders each signal's absolute value: e.g. "Soil moisture: 24.5
+ * kg/m² observed for 2026-05": as a confident-looking point number. But for the
  * raster layers RoamingEye reads by inverting a sampled colour through the
  * legend gradient, that absolute value carries a measured end-to-end
  * uncertainty: feeding GIBS's authoritative colormap through the production
  * inversion recovers each layer only to within its published RMSE, and how
  * large that is depends entirely on whether the layer's gradient was rebuilt
- * from GIBS's own ramp — tight where it was (soil, air temperature,
+ * from GIBS's own ramp: tight where it was (soil, air temperature,
  * precipitation), nothing at all where it was not (LST recovers 0 of 250
  * colormap steps). No figure is restated here: the CI-asserted numbers live in
  * `MEASURED_INVERSION` and move as legends are recalibrated (METHODS §3,
@@ -31,7 +31,7 @@ import { MEASURED_INVERSION } from "./validation";
  * native reported unit, so the uncertainty travels with the synthesized brief.
  * It reports provenance and a documented error figure only; it never combines
  * the signal values, weights them, re-derives an error, or infers any
- * condition, risk, causation, or forecast — the shared method limits still hold.
+ * condition, risk, causation, or forecast: the shared method limits still hold.
  *
  * Two honesty rules are load-bearing here:
  *  - The RMSE is documented in the probe's *reported* unit (mm/day for
@@ -41,30 +41,30 @@ import { MEASURED_INVERSION } from "./validation";
  *    never dimensionally mismatched to the number it qualifies.
  *  - Only layers with a measured inversion figure are bounded, and *why* a layer
  *    has none is stated rather than flattened. An unbounded signal is not one
- *    fact but four, and they license opposite readings — so each carries an
+ *    fact but four, and they license opposite readings: so each carries an
  *    explicit `uncharacterizedReason` derived from committed evidence, never
  *    from prose:
- *      · `categorical-layer` — read as discrete classes, no ramp to invert
+ *      · `categorical-layer`: read as discrete classes, no ramp to invert
  *        (`LEGENDS[id].kind === "classes"`: land cover).
- *      · `uncalibrated-scale` — the ramp inverts, but the scale is a fraction of
+ *      · `uncalibrated-scale`: the ramp inverts, but the scale is a fraction of
  *        the colour bar with no physical units, so an absolute band is undefined
  *        (`PROBE_SCALES[id].calibrated === false`: terrain).
- *      · `unvalidated-inversion` — read by inverting a sampled colour through the
+ *      · `unvalidated-inversion`: read by inverting a sampled colour through the
  *        approximate legend gradient *exactly like the bounded layers*, but no
  *        measured figure exists for it (absent from `MEASURED_INVERSION`), so the
  *        error was never quantified (EVI, snow).
- *      · `inversion-recovers-nothing` — measured against GIBS's colormap and not
+ *      · `inversion-recovers-nothing`: measured against GIBS's colormap and not
  *        one ramp colour inverted (`MEASURED_INVERSION.lst`: 0 of 250), so the
  *        evidence is retained and reported.
  *    The first two mean no band is *meaningful*; the last two mean a band is
- *    missing while the inversion uncertainty is real — unquantified, not absent.
+ *    missing while the inversion uncertainty is real: unquantified, not absent.
  *    A band is still never invented for any of the four.
  *
  *    Every classification is read off committed evidence at call time, so a
  *    layer moves category on its own as the repository learns. Vegetation is the
  *    worked example: NDVI was the brief's unbounded case until its legend was
  *    rebuilt from GIBS's `MODIS_L3_NDVI` ramp, and it now carries a measured
- *    figure like every other brief signal. EVI stayed behind — its ramp contains
+ *    figure like every other brief signal. EVI stayed behind: its ramp contains
  *    pure black, which is also an undrawn tile pixel, so it cannot be calibrated
  *    the way NDVI's was. Nothing here is keyed on a layer name, so neither move
  *    left stale prose behind in the classifier.
@@ -82,7 +82,7 @@ export type ValueUncertaintyStatus =
  * meaningless, the last two say the inversion error is real but unstated.
  */
 export type UncharacterizedReason =
-  /** Discrete class swatches, not a continuous ramp — nothing to invert. */
+  /** Discrete class swatches, not a continuous ramp: nothing to invert. */
   | "categorical-layer"
   /** Ramp inverts, but the scale is fraction-of-colour-bar with no units. */
   | "uncalibrated-scale"
@@ -127,7 +127,7 @@ export interface SignalValueUncertainty {
   /**
    * Colormap steps that inverted to a value in the validation run, and the total
    * considered. A low ratio means much of the layer's colour range does not even
-   * invert — added context on how partial the recovery is. Populated whenever a
+   * invert: added context on how partial the recovery is. Populated whenever a
    * validation run exists, including the `inversion-recovers-nothing` case (0 of
    * n), so that measurement is reported rather than discarded; null only for
    * layers that were never measured at all.
@@ -150,7 +150,7 @@ export interface BriefValueUncertaintySummary {
   uncharacterizedCount: number;
   /**
    * Of the unbounded signals, those whose value is still produced by the same
-   * gradient inversion as the bounded ones — `unvalidated-inversion` (never
+   * gradient inversion as the bounded ones: `unvalidated-inversion` (never
    * measured) plus `inversion-recovers-nothing` (measured, nothing recovered).
    * These carry real but unstated inversion error, so they must not be read as
    * exempt; the remaining reasons are layers where a band is simply not a
@@ -175,9 +175,9 @@ export interface BriefValueUncertaintyOptions {
 
 const VALUE_UNCERTAINTY_LIMITS = [
   "Uncertainty is the pipeline's end-to-end colormap-inversion RMSE measured against GIBS's authoritative colormap (METHODS §3, docs/validation.md), not the source product's own validation against in-situ measurements.",
-  "The band qualifies an absolute value read via RoamingEye's raster colormap inversion; these absolute values carry large uncertainty on several layers — prefer relative and temporal analysis (trends, anomalies, seasonality).",
+  "The band qualifies an absolute value read via RoamingEye's raster colormap inversion; these absolute values carry large uncertainty on several layers: prefer relative and temporal analysis (trends, anomalies, seasonality).",
   "No relative-percentage error is reported: relative error is scale-dependent and misleading on offset scales such as Kelvin, so only the absolute band in native units is asserted.",
-  "Layers with no usable measured figure are reported as uncharacterized with an explicit reason, and an uncertainty is never invented for them. Two of those reasons still describe a colormap-inverted value: the value is read by inverting a sampled colour through the legend gradient exactly like the bounded layers, so its inversion error is unmeasured rather than absent — such a layer is not exempt by virtue of being a derived index.",
+  "Layers with no usable measured figure are reported as uncharacterized with an explicit reason, and an uncertainty is never invented for them. Two of those reasons still describe a colormap-inverted value: the value is read by inverting a sampled colour through the legend gradient exactly like the bounded layers, so its inversion error is unmeasured rather than absent: such a layer is not exempt by virtue of being a derived index.",
   "An unbounded signal is never evidence of a *smaller* uncertainty than a bounded one. Land surface temperature, for instance, was measured and recovered 0 of 250 colormap steps, so its absolute values rest on an inversion the validation run could not reproduce at all.",
 ];
 
@@ -193,7 +193,7 @@ export interface LayerInversionCharacterization {
 
 /**
  * Classify how well a layer's absolute values are characterized, deciding each
- * case from the committed source that actually settles it — the legend's kind,
+ * case from the committed source that actually settles it: the legend's kind,
  * the probe scale's `calibrated` flag, membership of `COLORMAP_DOCS` (via
  * `MEASURED_INVERSION`), and that entry's RMSE. Nothing here is hardcoded per
  * layer, so adding a colormap document or recalibrating a legend reclassifies
@@ -255,7 +255,7 @@ const REASON_NOTES: Record<UncharacterizedReason, string> = {
   "uncalibrated-scale":
     "this layer's probe scale is a fraction of the colour ramp with no physical units, so an absolute ± band is undefined",
   "unvalidated-inversion":
-    "this value is read by inverting a sampled colour through the approximate legend gradient, the same way the bounded layers are, but no validation run has measured that gradient against GIBS's colormap — so the inversion error is unmeasured, not absent, and the value is no more precise than a bounded one",
+    "this value is read by inverting a sampled colour through the approximate legend gradient, the same way the bounded layers are, but no validation run has measured that gradient against GIBS's colormap: so the inversion error is unmeasured, not absent, and the value is no more precise than a bounded one",
   "inversion-recovers-nothing":
     "measured against GIBS's authoritative colormap, this layer's legend gradient recovered none of the ramp's colours, so no band can be stated and any absolute value rests on an inversion the validation run could not reproduce",
 };
@@ -263,7 +263,7 @@ const REASON_NOTES: Record<UncharacterizedReason, string> = {
 /**
  * Resolve a brief layer id to a calibrated (colormap-inverted) layer that has a
  * measured inversion figure, or null. A layer qualifies only if it is a key of
- * `MEASURED_INVERSION` *and* that entry carries a non-null RMSE — the LST
+ * `MEASURED_INVERSION` *and* that entry carries a non-null RMSE: the LST
  * gradient, for instance, inverts to no value at all and so bounds nothing.
  * A null answer says only that no band is available; use
  * `characterizeLayerInversion` when the *reason* matters, since it separates a
@@ -394,7 +394,7 @@ function assessSignal(signal: EnvironmentSignalBrief): SignalValueUncertainty {
       upper: null,
       recoveredSteps: characterization.recoveredSteps,
       totalSteps: characterization.totalSteps,
-      statement: `${signal.label}: no characterized end-to-end colormap-inversion uncertainty for this layer, so a value band is not asserted — ${REASON_NOTES[reason]}${recovery}; source ${sourceLabel(signal.source)}.`,
+      statement: `${signal.label}: no characterized end-to-end colormap-inversion uncertainty for this layer, so a value band is not asserted: ${REASON_NOTES[reason]}${recovery}; source ${sourceLabel(signal.source)}.`,
     };
   }
 
@@ -438,7 +438,7 @@ function characterizedStatement(
     return `${signal.label}: no usable value to bound; this layer's end-to-end colormap-inversion RMSE is ${formatNumber(uncertainty.nativeRmse)} ${signal.nativeUnit}${reportedNote} (${recovery}); source ${source}.`;
   }
 
-  return `${signal.label}: ${formatNumber(signal.observedValue as number)} ± ${formatNumber(uncertainty.nativeRmse)} ${signal.nativeUnit}${reportedNote}, end-to-end colormap-inversion RMSE (${recovery}); this absolute value carries large inversion uncertainty — prefer relative/temporal analysis; source ${source}.`;
+  return `${signal.label}: ${formatNumber(signal.observedValue as number)} ± ${formatNumber(uncertainty.nativeRmse)} ${signal.nativeUnit}${reportedNote}, end-to-end colormap-inversion RMSE (${recovery}); this absolute value carries large inversion uncertainty: prefer relative/temporal analysis; source ${source}.`;
 }
 
 function summaryStatement(
@@ -459,7 +459,7 @@ function summaryStatement(
   // is still colormap-inverted must not read as a more certain number.
   const unquantifiedClause =
     unquantifiedInversionCount > 0
-      ? ` Of those, ${unquantifiedInversionCount} ${unquantifiedInversionCount === 1 ? "is" : "are"} still read by colormap inversion, so ${unquantifiedInversionCount === 1 ? "its" : "their"} inversion error is unquantified rather than absent — not a sign of greater precision.`
+      ? ` Of those, ${unquantifiedInversionCount} ${unquantifiedInversionCount === 1 ? "is" : "are"} still read by colormap inversion, so ${unquantifiedInversionCount === 1 ? "its" : "their"} inversion error is unquantified rather than absent: not a sign of greater precision.`
       : "";
   return `${characterizedCount} of ${consideredCount} usable ${noun} carry a measured end-to-end colormap-inversion band; these absolute values are best used for relative and temporal analysis, not as precise magnitudes.${uncharacterizedClause}${unquantifiedClause}`;
 }

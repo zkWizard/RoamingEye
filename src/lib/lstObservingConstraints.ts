@@ -27,11 +27,11 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *  - It is a **radiometric skin temperature** of the ground, roof, or canopy the
  *    sensor sees. The app renders MERRA-2 2 m air temperature as a sibling layer
  *    in the same "Temperature" category, so the same point can be probed on both
- *    and the two series set side by side — but they are different quantities,
+ *    and the two series set side by side: but they are different quantities,
  *    not two measurements of one.
  *
- * Each is a fixed, documented property of the product's observing system, so —
- * like `sstObservingConstraints` — this module is the single place they are
+ * Each is a fixed, documented property of the product's observing system, so :
+ * like `sstObservingConstraints`: this module is the single place they are
  * asserted, and it asserts them for one product only.
  *
  * Deliberately **not** asserted here:
@@ -43,9 +43,9 @@ import { LAYERS, type DatasetRef, type LayerId } from "./timeline";
  *    between the pre-dawn minimum and the afternoon maximum, and where it sits
  *    relative to the day's mean depends on surface cover, soil moisture, season
  *    and latitude, none of which this app observes. The skin-versus-air offset
- *    is regime-dependent for the same reasons — it runs strongly positive over
+ *    is regime-dependent for the same reasons: it runs strongly positive over
  *    dry, sparsely vegetated ground at midday and can invert over dense canopy
- *    or snow — so it too is reported as not asserted rather than guessed. The
+ *    or snow: so it too is reported as not asserted rather than guessed. The
  *    point of that constraint is that the quantity differs, not that it is
  *    biased in a knowable direction.
  *  - Anything about weather, heat hazard, health, comfort, urban heat-island
@@ -179,8 +179,8 @@ export const LST_SAMPLING_GATE_NOTE = LST_OBSERVING_CONSTRAINTS.map(
  * This is the product's observing system, not a property of the sampled months,
  * so it is not derived from them: `hasReportedStatistics` only asks whether a
  * statistic is on screen for the note to qualify. Returns `""` for every layer
- * but `lst` and for a record that reported none, leaving an ordinary readout —
- * and every other layer's — byte-identical.
+ * but `lst` and for a record that reported none, leaving an ordinary readout :
+ * and every other layer's: byte-identical.
  */
 export function probeLstSamplingGateClause(
   layerId: LayerId | undefined,
@@ -198,7 +198,7 @@ export function probeLstSamplingGateClause(
  * someone who no longer has the status line in front of them. Hand-written
  * rather than interpolated from `constraint`/`implication` because those carry
  * commas and a `#` line must not (see the header discipline on `csvHeaderText`
- * in probe.ts); the keyed `Record` is what keeps them from drifting apart —
+ * in probe.ts); the keyed `Record` is what keeps them from drifting apart :
  * adding a fourth constraint fails to compile until its export prose is
  * written, exactly as `LST_CAPTION_CONSTRAINT_PHRASES` does for the caption.
  */
@@ -207,11 +207,11 @@ const LST_SAMPLING_IDENTITY_CSV_PROSE: Record<
   string
 > = {
   "morning-overpass-only":
-    "composited from Terra's daytime overpass only near 10:30 local solar time — hours before the early-afternoon maximum of the land diurnal cycle — so a monthly mean of these rows is neither a diurnal mean nor a diurnal maximum",
+    "composited from Terra's daytime overpass only near 10:30 local solar time: hours before the early-afternoon maximum of the land diurnal cycle: so a monthly mean of these rows is neither a diurnal mean nor a diurnal maximum",
   "clear-sky-retrieval-only":
-    "retrieved in the thermal infrared which does not pass through cloud — only cloud-screened days contribute — so a monthly value averages a non-random subset of that month's days with cloudy days absent rather than averaged in",
+    "retrieved in the thermal infrared which does not pass through cloud: only cloud-screened days contribute: so a monthly value averages a non-random subset of that month's days with cloudy days absent rather than averaged in",
   "radiometric-skin-temperature":
-    "a radiometric skin temperature of the ground or roof or canopy the sensor sees — not the 2 m air temperature this app renders as a sibling layer in the same category — so it is a different quantity rather than a biased estimate of one and the two series must not be differenced as though they measured the same thing",
+    "a radiometric skin temperature of the ground or roof or canopy the sensor sees: not the 2 m air temperature this app renders as a sibling layer in the same category: so it is a different quantity rather than a biased estimate of one and the two series must not be differenced as though they measured the same thing",
 };
 
 /**
@@ -226,7 +226,7 @@ const LST_SAMPLING_IDENTITY_CSV_PROSE: Record<
  * `value` in kelvin with no indication that it samples one mid-morning moment,
  * omits every cloudy day, and describes the radiating surface rather than the
  * air above it. All three change what the column may be compared against, and
- * none is recoverable from the numbers — least of all the third, since the app
+ * none is recoverable from the numbers: least of all the third, since the app
  * renders 2 m air temperature as a sibling layer whose export looks identical.
  *
  * This is the product's observing system, so it does not depend on the sampled
@@ -236,8 +236,8 @@ const LST_SAMPLING_IDENTITY_CSV_PROSE: Record<
  * Silent when the configured layer has drifted off the declared identifier: a
  * stale mid-morning clear-sky claim attached to a different product would be
  * worse than no claim at all, and an exported file cannot be corrected after
- * the fact. No magnitude and no direction are asserted — see
- * `LST_OBSERVING_CONSTRAINT_LIMITS` — and nothing about weather, heat hazard,
+ * the fact. No magnitude and no direction are asserted: see
+ * `LST_OBSERVING_CONSTRAINT_LIMITS`: and nothing about weather, heat hazard,
  * health, comfort or urban heat-island attribution follows from any line here.
  */
 export function lstSamplingIdentityCsvHeaders(
@@ -259,7 +259,7 @@ export function lstSamplingIdentityCsvHeaders(
           LST_SAMPLING_IDENTITY_CSV_PROSE[entry.id]
         }`
     ),
-    `# lst_sampling_direction: no direction and no magnitude are asserted — Terra's 10:30 crossing falls between the pre-dawn minimum and the afternoon maximum and the skin-versus-air offset is regime-dependent; these are fixed properties of the cited product's observing system and not of any individual value month or place`,
+    `# lst_sampling_direction: no direction and no magnitude are asserted: Terra's 10:30 crossing falls between the pre-dawn minimum and the afternoon maximum and the skin-versus-air offset is regime-dependent; these are fixed properties of the cited product's observing system and not of any individual value month or place`,
   ];
 }
 
@@ -271,7 +271,7 @@ export function lstSamplingIdentityCsvHeaders(
  * counterpart `near-surface-radiometric` is: the caption already names the
  * quantity it renders ("land-surface temperature"), which is what distinguishes
  * it from the 2 m air-temperature sibling, and a caption has no room for every
- * qualifier — pretending otherwise would push the useful ones out.
+ * qualifier: pretending otherwise would push the useful ones out.
  *
  * Keyed by `LstObservingConstraintId` on purpose: adding a fourth constraint
  * fails to compile until someone decides whether the caption must carry it.
@@ -307,7 +307,7 @@ export interface LstCaptionOmission {
  *
  * `Legend` renders `LAYERS.lst.description` verbatim under the globe and
  * `LayerSelector` uses it as the option tooltip, so that one sentence is the
- * most-read claim the app makes about this layer — and for most readers the
+ * most-read claim the app makes about this layer: and for most readers the
  * only one, since the probe and place surfaces need a gesture to reach. The
  * caption named the daytime overpass and stopped there, while the constraint
  * table beside it, `LST_SAMPLING_GATE_NOTE`, the place card and the probe
@@ -318,7 +318,7 @@ export interface LstCaptionOmission {
  * This mirrors `sstCaptionConstraintOmissions` deliberately. The ocean twin's
  * caption was corrected to name both gates; the land caption was left stating
  * the overpass alone, even though thermal infrared is stopped by cloud over
- * land exactly as it is over water, and land cloudiness is itself seasonal —
+ * land exactly as it is over water, and land cloudiness is itself seasonal :
  * so the absent days are not a random sample of the month.
  *
  * Limits of the check (it is a copy audit, nothing more):
@@ -326,7 +326,7 @@ export interface LstCaptionOmission {
  *    the *checked* gates; it is not evidence the caption is complete or that
  *    any other wording in it is accurate.
  *  - It reads only the caption. It cannot confirm what the layer renders, and
- *    it asserts no magnitude or direction for either gate — those stay where
+ *    it asserts no magnitude or direction for either gate: those stay where
  *    `LST_OBSERVING_CONSTRAINTS` puts them, and that module asserts no
  *    direction at all for this product.
  *  - Nothing about weather, heat hazard, health or comfort follows from a
@@ -351,5 +351,5 @@ export function lstCaptionConstraintOmissions(
 
 /** One-line rendering of an omission, for a test failure message. */
 export function formatLstCaptionOmission(omission: LstCaptionOmission): string {
-  return `${omission.layerId}: caption omits ${omission.constraintId} — the product is ${omission.constraint}, so ${omission.implication}; ${omission.reason}`;
+  return `${omission.layerId}: caption omits ${omission.constraintId}: the product is ${omission.constraint}, so ${omission.implication}; ${omission.reason}`;
 }

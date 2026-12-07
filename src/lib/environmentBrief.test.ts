@@ -747,11 +747,11 @@ describe("environment brief attribution", () => {
 
     expect(attribution.acknowledgment).toBe(GIBS_ACKNOWLEDGMENT);
     expect(attribution.line).toBe(
-      "Data sources: MOD13A3 v061 — Vegetation (NDVI) " +
+      "Data sources: MOD13A3 v061: Vegetation (NDVI) " +
         "(https://doi.org/10.5067/MODIS/MOD13A3.061); " +
-        "GLDAS_NOAH025_M v2.1 — Precipitation (total rate, all phases), Soil moisture " +
+        "GLDAS_NOAH025_M v2.1: Precipitation (total rate, all phases), Soil moisture " +
         "(https://doi.org/10.5067/SXAVCZFAQLNO); " +
-        "M2TMNXSLV v5.12.4 — Air temperature " +
+        "M2TMNXSLV v5.12.4: Air temperature " +
         `(https://doi.org/10.5067/AP1B0BA5PD2K). ${GIBS_ACKNOWLEDGMENT}`
     );
     // A source credit must not smuggle in condition/forecast/causal language.
@@ -776,7 +776,7 @@ describe("environment brief attribution", () => {
     // that it yielded no usable value.
     expect(veg?.signalIds).toEqual(["vegetation"]);
     expect(veg?.contributedValue).toBe(false);
-    expect(attribution.line).toContain("MOD13A3 v061 — Vegetation (NDVI)");
+    expect(attribution.line).toContain("MOD13A3 v061: Vegetation (NDVI)");
   });
 
   it("omits a resolver link for a source without a DOI", () => {
@@ -803,7 +803,7 @@ describe("environment brief attribution", () => {
     const attribution = attributeBrief(signals);
     expect(attribution.sources[0].doiUrl).toBeNull();
     expect(attribution.line).toBe(
-      `Data sources: MOD13A3 v061 — Vegetation (NDVI). ${GIBS_ACKNOWLEDGMENT}`
+      `Data sources: MOD13A3 v061: Vegetation (NDVI). ${GIBS_ACKNOWLEDGMENT}`
     );
   });
 
@@ -880,8 +880,8 @@ describe("environment brief attribution", () => {
       { version: "1", signalIds: ["vegetation"] },
       { version: "2", signalIds: ["rainfall"] },
     ]);
-    expect(attribution.line).toContain("PROD v1 — First release");
-    expect(attribution.line).toContain("PROD v2 — Second release");
+    expect(attribution.line).toContain("PROD v1: First release");
+    expect(attribution.line).toContain("PROD v2: Second release");
   });
 
   it("keeps two distinct DOI-less products as separate credits", () => {

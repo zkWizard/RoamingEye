@@ -14,7 +14,7 @@ import { MONTH_NAMES } from "./timeline";
 
 /**
  * Annual-harmonic (first Fourier mode) description of the calendar-month SST
- * climatology — the *phase* companion to {@link summarizeSstSeasonalCycle}.
+ * climatology: the *phase* companion to {@link summarizeSstSeasonalCycle}.
  *
  * The seasonal cycle reports the warmest and coldest climatological months as a
  * discrete argmax over the twelve monthly means and a peak-to-trough amplitude.
@@ -45,7 +45,7 @@ import { MONTH_NAMES } from "./timeline";
  *    record climatology. It is NOT an official climate normal, not a multi-
  *    harmonic decomposition, not an anomaly, not a marine-heatwave signal, not a
  *    trend, and not a forecast. Higher harmonics (a skewed or double-peaked
- *    cycle) are discarded — that is exactly what `varianceExplained` measures.
+ *    cycle) are discarded: that is exactly what `varianceExplained` measures.
  *  - The phase is the timing of the fitted annual maximum at continuous-month
  *    resolution. It is a property of the *fit*, not a measured day-of-year the
  *    monthly data could not support; a low `amplitude` makes it ill-defined, so
@@ -117,7 +117,7 @@ export interface SstSeasonalHarmonicSummary {
    */
   meanLevel: number | null;
   /**
-   * Harmonic amplitude A ≥ 0 — half the fitted annual peak-to-trough swing — in
+   * Harmonic amplitude A ≥ 0: half the fitted annual peak-to-trough swing: in
    * `unit`. `null` when no fit was made. This is the amplitude of the *single*
    * annual sinusoid, not the observed warmest-minus-coldest range.
    */
@@ -169,7 +169,7 @@ export interface SstSeasonalHarmonicExclusions extends SstSeasonalCycleExclusion
 
 export const SST_SEASONAL_HARMONIC_LIMITATIONS = [
   "The fit is an ordinary-least-squares single annual harmonic of the observed-record calendar-month SST climatology; it is not an official climate normal, a multi-harmonic decomposition, an anomaly, a trend, or a forecast.",
-  "The phase is the timing of the fitted annual maximum at continuous-month resolution — a property of the fitted sinusoid, not a measured day-of-year; a near-zero amplitude leaves it undefined and it is withheld.",
+  "The phase is the timing of the fitted annual maximum at continuous-month resolution: a property of the fitted sinusoid, not a measured day-of-year; a near-zero amplitude leaves it undefined and it is withheld.",
   "Amplitude is half the fitted annual peak-to-trough swing in the source unit (°C); it is the amplitude of the single annual sinusoid, distinct from the observed warmest-minus-coldest monthly range.",
   "varianceExplained is the fraction of across-month climatological variance captured by the one annual harmonic; a value well below 1 means a skewed or multi-peaked cycle the single harmonic does not represent.",
   "Open-water and land-mixed coastal footprints are never combined; the fit describes one footprint's climatology, which rests on a short supplied record, not a bias-corrected climate normal.",

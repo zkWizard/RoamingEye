@@ -75,7 +75,7 @@
     <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin />
     <link rel="dns-prefetch" href="https://s3.amazonaws.com" />
     <!-- Browser chrome colour for the first paint only, guessed from the OS
-         preference because no script has run yet — the same fallback the theme
+         preference because no script has run yet: the same fallback the theme
          resolver uses. ThemeToggle collapses these two into one tag keyed to
          the theme actually in force, so the bar stops tracking the OS the
          moment the user's own choice is known. -->
@@ -101,11 +101,11 @@
       <canvas
         id="globe"
         tabindex="0"
-        aria-label="Interactive 3D globe — drag or use the arrow keys to turn it, scroll or press plus and minus to zoom, click or press Enter to chart the point in view"
+        aria-label="Interactive 3D globe: drag or use the arrow keys to turn it, scroll or press plus and minus to zoom, click or press Enter to chart the point in view"
         role="application"
       ></canvas>
 
-      <!-- Marks the point the keyboard is aiming at — the middle of the view,
+      <!-- Marks the point the keyboard is aiming at: the middle of the view,
            which is what Enter charts. Shown only while the globe holds keyboard
            focus; the pointer has a cursor and needs no such mark. Decorative:
            the coordinates it stands on are read out in #hover-tooltip. -->
@@ -192,7 +192,7 @@
               <span
                 class="actions__item-icon"
                 data-cute-icon="video-cam"
-                data-cute-size="15"
+                data-cute-size="18"
                 aria-hidden="true"
               >
                 <svg

@@ -304,7 +304,7 @@ describe("METHODS.md §3 blind-spot table", () => {
       if (!measured.widest) continue;
       expect(
         methods.includes(shownSpan(measured.widest)),
-        `METHODS.md §3 is missing the ${layer} blind span "${shownSpan(measured.widest)}" — re-measure and update the table`
+        `METHODS.md §3 is missing the ${layer} blind span "${shownSpan(measured.widest)}": re-measure and update the table`
       ).toBe(true);
     }
   });

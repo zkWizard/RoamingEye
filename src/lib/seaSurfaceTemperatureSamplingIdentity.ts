@@ -4,8 +4,8 @@ import { LAYERS, type LayerConfig, type LayerId } from "./timeline";
  * Name *which* sea-surface temperature the SST layer actually carries.
  *
  * "Sea surface temperature" is not one quantity. GIBS publishes the MODIS/Aqua
- * L3 monthly product as four separate layers — thermal-IR Day, thermal-IR
- * Night, mid-IR Day, mid-IR Night — and this app renders exactly one of them:
+ * L3 monthly product as four separate layers: thermal-IR Day, thermal-IR
+ * Night, mid-IR Day, mid-IR Night: and this app renders exactly one of them:
  * `MODIS_Aqua_L3_SST_Thermal_9km_Day_Monthly`, whose own WMTS `ows:Title` reads
  * "Sea Surface Temperature (L3, Day, Monthly, Thermal, 9 km, MODIS, Aqua)".
  *
@@ -19,7 +19,7 @@ import { LAYERS, type LayerConfig, type LayerId } from "./timeline";
  *    constant: near-surface diurnal warming is largest under low wind and high
  *    insolation, so it varies with season, latitude, and weather.
  * 2. **Radiometric skin, not bulk.** A thermal-infrared retrieval senses the
- *    ocean's radiative skin — the topmost micrometres — which is not the bulk
+ *    ocean's radiative skin: the topmost micrometres: which is not the bulk
  *    temperature of the mixed layer that marine organisms occupy.
  *
  * This module states those facts and nothing more. It applies no bias
@@ -49,7 +49,7 @@ export interface SeaSurfaceTemperatureSamplingIdentity {
   retrievalDepth: "radiometric-skin";
   /**
    * The same-product GIBS layer covering the other half of the diurnal cycle.
-   * It is published, but this app does not sample it — so no day/night mean is
+   * It is published, but this app does not sample it: so no day/night mean is
    * available here, and none is synthesized.
    */
   unsampledDiurnalCounterpartLayer: string;
@@ -108,7 +108,7 @@ export function describeSstSamplingIdentity(): string {
  * The on-screen probe carries a short sampling-gate clause, but the exported
  * file outlives the session and is the surface that most needs this: it states
  * the product only through `# data_product`, whose short name ends in
- * `_DAYTIME_V2019.0` — the dataset short name this module exists because nobody
+ * `_DAYTIME_V2019.0`: the dataset short name this module exists because nobody
  * reads aloud. A reader who opens the download six months later sees a column
  * headed `value` in degrees Celsius and no indication that it omits the
  * nighttime half of the diurnal cycle, or that it is a skin rather than a bulk
@@ -124,8 +124,8 @@ export function describeSstSamplingIdentity(): string {
  * Silent when the configured layer has drifted from the declared identity: a
  * stale daytime-only claim attached to a different product would be worse than
  * no claim at all, and the exported file cannot be corrected after the fact.
- * Magnitudes are never asserted — the day-only offset varies with wind and
- * insolation this app does not observe — and nothing biological is claimed.
+ * Magnitudes are never asserted: the day-only offset varies with wind and
+ * insolation this app does not observe: and nothing biological is claimed.
  */
 export function sstSamplingIdentityCsvHeaders(
   layerId: LayerId | undefined
@@ -136,10 +136,10 @@ export function sstSamplingIdentityCsvHeaders(
   // No commas anywhere below: a `#` line must never contain a CSV delimiter
   // (see the header discipline documented on `csvHeaderText` in probe.ts).
   return [
-    `# sst_sampling: ${identity.diurnalSampling} monthly composite from Aqua's ~${identity.nominalOverpassLocalSolarTime} local-solar-time overpass — it omits the nighttime half of the diurnal cycle and is not a day-and-night monthly mean`,
-    `# sst_retrieval_depth: ${identity.retrievalDepth} — a thermal-infrared retrieval senses the ocean's radiative skin (the topmost micrometres) and not the bulk temperature of the mixed layer`,
+    `# sst_sampling: ${identity.diurnalSampling} monthly composite from Aqua's ~${identity.nominalOverpassLocalSolarTime} local-solar-time overpass: it omits the nighttime half of the diurnal cycle and is not a day-and-night monthly mean`,
+    `# sst_retrieval_depth: ${identity.retrievalDepth}: a thermal-infrared retrieval senses the ocean's radiative skin (the topmost micrometres) and not the bulk temperature of the mixed layer`,
     `# sst_unsampled_counterpart: ${identity.unsampledDiurnalCounterpartLayer} covers the other diurnal half; this app does not sample it so no day-and-night mean is available here and none is synthesized`,
-    `# sst_bias_correction: none applied — no diurnal or skin-to-bulk adjustment; values are reported as the source publishes them`,
+    `# sst_bias_correction: none applied: no diurnal or skin-to-bulk adjustment; values are reported as the source publishes them`,
   ];
 }
 

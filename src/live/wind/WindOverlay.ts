@@ -139,7 +139,7 @@ function createHud(field: WindField): Hud {
   const title = document.createElement("p");
   title.className = "weather-card__title";
   title.append(
-    cuteIconBox("wind-gust", 16),
+    cuteIconBox("wind-gust", 18),
     document.createTextNode("Wind now")
   );
 
