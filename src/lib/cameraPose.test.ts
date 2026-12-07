@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { PerspectiveCamera, Vector3 } from "three";
 import { latLngToVector3, vector3ToLatLng } from "./geo";
 import {
   PITCH_3D_DEG,
+  applyPose,
   clampPitch,
   poseVectors,
   wrapHeading,
@@ -52,6 +54,22 @@ describe("camera pose", () => {
     expect(clampPitch(-4)).toBe(0);
     expect(wrapHeading(190)).toBeCloseTo(-170, 5);
     expect(wrapHeading(0)).toBe(0);
+  });
+
+  it("keeps the globe centered when a steep view turns sideways", () => {
+    const camera = new PerspectiveCamera(45, 1440 / 900, 0.01, 100);
+    // The ocean shot of the dust tour: heading due west, pitched toward the limb.
+    applyPose(
+      camera,
+      { lat: 18, lon: -30, distance: 2.6, pitch: 52, heading: -90 },
+      surface
+    );
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    const origin = new Vector3(0, 0, 0).project(camera);
+    // World up rolls this same pose to about x = 0.5, off the side of the frame.
+    expect(Math.abs(origin.x)).toBeLessThan(0.08);
+    expect(origin.y).toBeLessThan(-0.4);
   });
 
   it("keeps a steep eye outside a raised ground distance", () => {

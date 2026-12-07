@@ -105,9 +105,38 @@ export function eyeLatLon(
   return { lat: ll.lat, lon: ll.lon, distance: eye.length() };
 }
 
+const WORLD_UP = new Vector3(0, 1, 0);
+
+/**
+ * Which way is up on screen.
+ *
+ * A pitched eye sits beside the ground point. `lookAt` with world up then
+ * rolls the planet toward the side of the frame whenever the heading is not
+ * north, so a tour that turns shows a washed limb and the country lines
+ * leave the picture. Above a small pitch the up vector is the local sky
+ * (the radial), with the view direction taken out so it stays perpendicular
+ * to the look. Flatter views keep world up, which already centers the disc.
+ */
+export function poseUp(
+  eye: Vector3,
+  target: Vector3,
+  pitchDeg: number
+): Vector3 {
+  if (clampPitch(pitchDeg) < 12) return WORLD_UP.clone();
+  const view = new Vector3().subVectors(target, eye);
+  const viewLen = view.length();
+  if (viewLen < 1e-8) return WORLD_UP.clone();
+  view.multiplyScalar(1 / viewLen);
+  const up = target.clone().normalize();
+  up.addScaledVector(view, -up.dot(view));
+  if (up.lengthSq() < 1e-4) return WORLD_UP.clone();
+  return up.normalize();
+}
+
 export function applyPose(
   camera: {
     position: Vector3;
+    up: Vector3;
     lookAt: (x: number, y: number, z: number) => void;
   },
   pose: GlobePose,
@@ -117,11 +146,13 @@ export function applyPose(
     clampPitch(pose.pitch) < 0.05 &&
     Math.abs(wrapHeading(pose.heading)) < 0.05
   ) {
+    camera.up.copy(WORLD_UP);
     camera.position.copy(latLngToVector3(pose.lat, pose.lon, pose.distance));
     camera.lookAt(0, 0, 0);
     return;
   }
   const { eye, target } = poseVectors(pose, surface);
+  camera.up.copy(poseUp(eye, target, pose.pitch));
   camera.position.copy(eye);
   camera.lookAt(target.x, target.y, target.z);
 }
