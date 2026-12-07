@@ -3,6 +3,7 @@ import { sceneForStory } from "../lib/scenes";
 import { STORIES, type Story } from "../lib/stories";
 import { formatYm } from "../lib/timeline";
 import { tourProgress } from "../lib/tourRecord";
+import { mountCuteIcon } from "./cuteIcon";
 import { ICONS } from "./icons";
 import { markStoriesWelcomed } from "../lib/storiesWelcome";
 
@@ -211,6 +212,10 @@ export class StoryCard {
       "Record this tour",
       GLYPHS.record
     );
+    const recordMark = this.recordBtn.querySelector(".stories__glyph");
+    if (recordMark instanceof HTMLElement) {
+      mountCuteIcon(recordMark, "video-cam", 20);
+    }
     this.recordBtn.hidden = !thisBrowserRecords();
     this.recordBtn.addEventListener("click", () => void this.record());
     actions.append(this.replayBtn, this.nextBtn, this.saveBtn, this.recordBtn);

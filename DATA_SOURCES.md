@@ -430,3 +430,17 @@ no API key. The pictures are the same NASA GIBS imagery the footer credits.
 
 Recording a tour saves that same flight as a video in the browser. It does
 not fetch any new imagery.
+
+## Interface icons
+
+The small pictures beside layer groups, nearby events, Draw region, Save
+video, Record this tour, the wind card, a late-data note, and an empty
+nearby list are from [Cute Icons](https://github.com/goodnight000/cute-icons)
+by [goodnight000](https://github.com/goodnight000). The repository has no
+license file. The creator published it publicly, and the owner of RoamingEye
+approved using these pictures here with credit.
+
+Only the pictures on screen are copied, under `src/vendor/cute-icons/`.
+They are outline drawings in the text colour. They do not play sounds.
+When a reader prefers reduced motion, the pictures stay still. The copy
+is pinned at commit `4a01218bbacdad68208678db9bd5e12143f1897c`.

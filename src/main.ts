@@ -221,6 +221,13 @@ const canvas = document.querySelector<HTMLCanvasElement>("#globe");
 if (!canvas) {
   throw new Error("RoamingEye: #globe canvas element not found");
 }
+
+// Spring icons stay in their own chunk. Slots already in the page
+// (Save video) fill in when that chunk arrives. Other panels mount
+// their own slots through the same loader.
+void import("./ui/cuteIcon").then(({ decorateCuteIcons }) => {
+  decorateCuteIcons();
+});
 const loaderEl = document.querySelector<HTMLElement>("#loader");
 const loaderSlowEl = document.querySelector<HTMLElement>("#loader-slow");
 

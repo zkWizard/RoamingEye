@@ -4,7 +4,24 @@ import {
   plainLayerName,
   plainLayerSubtitle,
 } from "../lib/plainLanguage";
-import { LAYERS, layersByCategory, type LayerId } from "../lib/timeline";
+import {
+  LAYERS,
+  layersByCategory,
+  type LayerCategory,
+  type LayerId,
+} from "../lib/timeline";
+import { cuteIconBox, type CuteIconId } from "./cuteIcon";
+
+/** A picture beside each group name, so the list can be scanned by topic. */
+const CATEGORY_ICON: Record<LayerCategory, CuteIconId> = {
+  Vegetation: "leaf",
+  Temperature: "thermometer",
+  Water: "droplet",
+  Cryosphere: "snowflake",
+  Atmosphere: "cloud",
+  Land: "map",
+  Terrain: "mountain-peak",
+};
 
 /**
  * A grouped dropdown for choosing the active data layer. A trigger button shows
@@ -61,7 +78,10 @@ export class LayerSelector {
       group.className = "layer-selector__group";
       const title = document.createElement("div");
       title.className = "layer-selector__group-title";
-      title.textContent = category;
+      title.append(
+        cuteIconBox(CATEGORY_ICON[category], 14),
+        document.createTextNode(category)
+      );
       group.appendChild(title);
       for (const id of ids) {
         const option = document.createElement("button");
