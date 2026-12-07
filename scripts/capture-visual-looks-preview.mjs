@@ -66,17 +66,16 @@ async function boot(page, hash, shot) {
   await page
     .waitForResponse(
       (res) => {
-        let host = "";
         try {
-          host = new URL(res.url()).hostname;
+          const host = new URL(res.url()).hostname;
+          return (
+            host === "gibs.earthdata.nasa.gov" &&
+            res.ok() &&
+            res.request().resourceType() === "image"
+          );
         } catch {
           return false;
         }
-        return (
-          host === "gibs.earthdata.nasa.gov" &&
-          res.ok() &&
-          res.request().resourceType() === "image"
-        );
       },
       { timeout: 20_000 }
     )
