@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const URL = process.env.LOOKS_URL ?? "http://127.0.0.1:5173/";
-const OUT_DIR = "docs/visual-looks-preview";
+const OUT_DIR = process.env.OUT_DIR ?? "docs/visual-looks-preview";
 const PREFIX = process.env.PREFIX ?? "after";
 const GL = [
   "--use-gl=angle",
