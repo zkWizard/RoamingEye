@@ -12,11 +12,12 @@ import { markStoriesWelcomed } from "../lib/storiesWelcome";
  * a story is asked for: the one-line invitation a first visit sees is plain
  * markup in index.html, so the stories cost the entry chunk nothing.
  *
- * The card names the story, says what to watch for, and offers Replay,
- * Next, Save video, and Record this tour. While the scene plays, a caption
- * line names the shot on screen. Record this tour is hidden where the
- * browser cannot record video. While a tour is recording, the card shows
- * how far along it is and a Cancel button.
+ * The card names the story, says what to watch for, and offers Pause, Skip,
+ * Exit, Replay, Next, Save video, and Record this tour. While the scene
+ * plays, a caption line names the shot on screen. Pause holds the flight,
+ * Skip jumps to the next part, and Exit leaves the tour. Record this tour
+ * is hidden where the browser cannot record video. While a tour is
+ * recording, the card shows how far along it is and a Cancel button.
  *
  * On a phone (600px wide or less, and tall enough to hold the timeline),
  * the same card starts as a caption strip just above the timeline: the
@@ -44,7 +45,13 @@ export interface StoryCardHandlers {
    */
   record?(story: Story, replay: () => void, signal: AbortSignal): Promise<void>;
   announce?(message: string): void;
+  /** Hold the tour, or carry on if it is already held. */
+  pause?(): void;
+  /** Jump to the next part of the tour. */
+  skip?(): void;
 }
+
+export type StoryPlayback = "playing" | "paused" | "ended";
 
 /** Phone widths, but not a short landscape screen that already folds the card. */
 const PHONE_STORY = "(max-width: 600px) and (min-height: 461px)";
@@ -62,6 +69,14 @@ const GLYPHS = {
   ),
   record: glyph(
     `<rect x="3.5" y="6.5" width="11" height="11" rx="2"/><path d="m14.5 10 5-2.6v9.2l-5-2.6"/>`
+  ),
+  pause: glyph(
+    `<path d="M7.5 6h3v12h-3zM13.5 6h3v12h-3z" fill="currentColor" stroke="none"/>`
+  ),
+  play: glyph(`<path d="M9 6.5v11l8-5.5z" fill="currentColor" stroke="none"/>`),
+  skip: glyph(`<path d="m5 6 6 6-6 6"/><path d="m13 6 6 6-6 6"/>`),
+  exit: glyph(
+    `<path d="M10 6H6v12h4"/><path d="M10 12h8"/><path d="m15 8 4 4-4 4"/>`
   ),
   more: glyph(`<path d="m6 14 6-6 6 6"/>`),
 };
@@ -117,6 +132,8 @@ export class StoryCard {
   private readonly expandTitle: HTMLElement;
   private readonly expandCaption: HTMLElement;
   private readonly expandAction: HTMLElement;
+  private readonly pauseBtn: HTMLButtonElement;
+  private readonly skipBtn: HTMLButtonElement;
   private readonly replayBtn: HTMLButtonElement;
   private readonly nextBtn: HTMLButtonElement;
   private readonly saveBtn: HTMLButtonElement;
@@ -127,6 +144,7 @@ export class StoryCard {
   private readonly status: HTMLElement;
   private index = -1;
   private expanded = false;
+  private playback: StoryPlayback = "ended";
   private recording = false;
   private recordingIndex = -1;
   private recordingAbort: AbortController | undefined;
@@ -190,6 +208,26 @@ export class StoryCard {
     this.blurb = document.createElement("p");
     this.blurb.className = "stories__blurb";
 
+    const transport = document.createElement("div");
+    transport.className = "stories__transport";
+    transport.setAttribute("role", "group");
+    transport.setAttribute("aria-label", "Tour controls");
+    this.pauseBtn = labeledButton("stories__button", "Pause", GLYPHS.pause);
+    this.pauseBtn.addEventListener("click", () => {
+      if (this.pauseBtn.getAttribute("aria-disabled") === "true") return;
+      this.handlers.pause?.();
+    });
+    this.skipBtn = labeledButton("stories__button", "Skip", GLYPHS.skip);
+    this.skipBtn.title = "Skip to the next part";
+    this.skipBtn.addEventListener("click", () => {
+      if (this.skipBtn.getAttribute("aria-disabled") === "true") return;
+      this.handlers.skip?.();
+    });
+    const exitBtn = labeledButton("stories__button", "Exit", GLYPHS.exit);
+    exitBtn.title = "Leave this tour";
+    exitBtn.addEventListener("click", () => this.close());
+    transport.append(this.pauseBtn, this.skipBtn, exitBtn);
+
     const actions = document.createElement("div");
     actions.className = "stories__actions";
     this.replayBtn = labeledButton("stories__button", "Replay", GLYPHS.replay);
@@ -247,7 +285,7 @@ export class StoryCard {
 
     const controls = document.createElement("div");
     controls.className = "stories__controls";
-    controls.append(actions, this.recordingPanel);
+    controls.append(transport, actions, this.recordingPanel);
 
     this.card.append(
       close,
@@ -305,10 +343,17 @@ export class StoryCard {
     setButtonLabel(this.nextBtn, "Next story");
     this.nextBtn.title = `Next: ${next.title}`;
     this.handlers.announce?.(`Story: ${story.title}`);
+    this.setPlayback("playing");
     // Play first: it clears the welcome card's inline placement, and the
     // strip has to be the placement that remains.
     this.handlers.play(story);
     this.syncChrome();
+  }
+
+  /** Playing, paused, or finished. Pause and Skip follow this. */
+  setPlayback(phase: StoryPlayback): void {
+    this.playback = phase;
+    this.syncTransport();
   }
 
   /** The shot line. Empty hides it, so a story with no scene keeps the blurb. */
@@ -529,11 +574,23 @@ export class StoryCard {
     }
   }
 
+  private syncTransport(): void {
+    const paused = this.playback === "paused";
+    const locked = this.recording || this.playback === "ended";
+    setButtonLabel(this.pauseBtn, paused ? "Resume" : "Pause");
+    this.pauseBtn.title = paused ? "Resume the tour" : "Pause the tour";
+    const mark = this.pauseBtn.querySelector(".stories__glyph");
+    if (mark) mark.innerHTML = paused ? GLYPHS.play : GLYPHS.pause;
+    this.pauseBtn.setAttribute("aria-disabled", String(locked));
+    this.skipBtn.setAttribute("aria-disabled", String(locked));
+  }
+
   private enterRecording(): void {
     this.replayBtn.disabled = true;
     this.nextBtn.disabled = true;
     this.saveBtn.disabled = true;
     this.recordBtn.hidden = true;
+    this.syncTransport();
     this.recordingPanel.hidden = false;
     this.status.textContent = "Recording…";
     this.meterValue.style.width = "0%";
@@ -547,6 +604,7 @@ export class StoryCard {
     this.saveBtn.disabled = false;
     this.recordBtn.hidden = !thisBrowserRecords();
     this.recordingPanel.hidden = true;
+    this.syncTransport();
     this.noteStripHeight();
   }
 

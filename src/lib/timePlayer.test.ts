@@ -107,6 +107,24 @@ describe("TimePlayer", () => {
     expect(state.index).toBe(1);
   });
 
+  it("holds a custom frame and stays put when started on the last entry", () => {
+    const { host, state } = fakeHost(8, 1);
+    const player = new TimePlayer(host, { frameMs: 100 });
+    player.play(6, 500);
+    vi.advanceTimersByTime(400);
+    expect(state.index).toBe(1);
+    vi.advanceTimersByTime(100);
+    expect(state.index).toBe(2);
+
+    player.pause();
+    state.index = 6;
+    player.play(6, 500);
+    expect(player.playing).toBe(true);
+    vi.advanceTimersByTime(2000);
+    expect(state.index).toBe(6);
+    expect(player.playing).toBe(true);
+  });
+
   it("stops at the entry it was asked to play until", () => {
     const { host, state } = fakeHost(20, 3);
     const player = new TimePlayer(host, { frameMs: 100 });

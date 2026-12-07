@@ -5327,6 +5327,20 @@ a:focus-visible {
   opacity: 0.88;
 }
 
+.stories__transport {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.stories__transport .stories__button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 0.7rem;
+  padding-right: 0.7rem;
+}
+
 .stories__actions {
   display: flex;
   flex-wrap: wrap;
@@ -5364,6 +5378,11 @@ a:focus-visible {
 
 .stories__button:disabled {
   cursor: progress;
+}
+
+.stories__button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .stories__button[hidden] {
@@ -5605,6 +5624,7 @@ a:focus-visible {
   .stories__caption,
   .stories__record,
   .stories__recording,
+  .stories__transport,
   .stories__button:not(.stories__button--primary) {
     display: none;
   }
@@ -5696,11 +5716,18 @@ a:focus-visible {
     gap: 0.45rem;
   }
 
+  .stories__card.is-strip:not(.is-open) .stories__transport {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    margin: 0;
+  }
+
   .stories__card.is-strip:not(.is-open) .stories__actions {
     flex-wrap: nowrap;
     gap: 0.45rem;
   }
 
+  .stories__card.is-strip:not(.is-open) .stories__transport .stories__button,
   .stories__card.is-strip:not(.is-open) .stories__actions .stories__button,
   .stories__card.is-strip:not(.is-open) .stories__record {
     position: relative;

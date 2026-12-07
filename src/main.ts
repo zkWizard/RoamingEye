@@ -606,6 +606,8 @@ let todayEarthHeard = false;
 // The stories card (StoryCard.ts), built near the end of this module. Declared
 // here because a layer switch the reader makes ends story mode.
 let storyCard: StoryCard | undefined;
+/** The reader grabbed the globe during a tour. The stories block fills this in. */
+let onTourInterrupted: (() => void) | undefined;
 
 // Video clips (ClipRecorder.ts, loaded on demand) draw each frame right after
 // the globe renders, and record one playback: a clip waits for a playback that
@@ -4873,18 +4875,34 @@ document
   });
 
 // --- Stories -------------------------------------------------------------------
-// Curated time-lapses (lib/stories.ts) play as keyframed scenes
-// (lib/scenes.ts, loaded with the player). The camera eases from shot to
-// shot and the card caption changes with each one. A first visit autoplays
-// through the same runStory path. A shared `#story=…` link plays its story
-// once the first imagery is up. The card, the scenes, and the player load
-// only then, so they cost the entry chunk nothing.
+// Curated time-lapses (lib/stories.ts) play as one eased spline
+// (lib/scenes.ts, loaded with the player). The month, the layer, and the
+// card caption change when the camera arrives on a shot. A first visit
+// autoplays through the same runStory path. A shared `#story=…` link plays
+// its story once the first imagery is up. The card, the scenes, and the
+// player load only then, so they cost the entry chunk nothing.
 const storiesEl = document.querySelector<HTMLElement>("#stories");
 if (storiesEl) {
   // Overlays a story switched on, to switch back off when story mode ends.
   let storyOverlays: string[] = [];
-  let scenePlayback: { stop(): void } | undefined;
+  let scenePlayback:
+    | {
+        stop(): void;
+        pause(): void;
+        resume(): void;
+        skip(): boolean;
+        interrupt(): void;
+        readonly paused: boolean;
+        readonly ended: boolean;
+      }
+    | undefined;
   let sceneToken = 0;
+  // A moving tour holds each month until a shot arrives, then pauses when
+  // the spline ends so a saved video covers the flight and then stops.
+  // Reduced motion keeps the ordinary month-by-month playback.
+  const TOUR_MONTH_HOLD_MS = 600_000;
+  let tourClock = false;
+  let tourStop = 0;
   let lookBeforeScene: LookId | undefined;
   const dropScene = (): void => {
     sceneToken += 1;
@@ -4904,9 +4922,21 @@ if (storiesEl) {
     if (previous === currentLook) return;
     void looksReady?.then(() => applyLook?.(previous));
   };
+  /** Apply a spline that landed during the call, before the render loop. */
+  const landSpline = (): void => {
+    const landed = flyer.takeGaze();
+    if (landed) {
+      gazePitch = clampPitch(landed.pitch);
+      gazeHeading = wrapHeading(landed.heading);
+      adoptFlyerNadir();
+    }
+    enforceCameraLimits();
+    flyer.takeDone()?.();
+  };
   /** Fly a story's scene and play its months. Does not retire the welcome card. */
   const runStory = (story: Story): void => {
     dropScene();
+    tourClock = false;
     // A recording waits until this play has actually started, not until a
     // shot from the tour we just stopped reports in.
     tourStarted = false;
@@ -4929,7 +4959,17 @@ if (storiesEl) {
           tourStarted = true;
           storyCard?.setTourShot(index, count);
         },
-        done: () => finishTour(),
+        done: () => {
+          if (!reduceMotion) timeSlider?.pause();
+          finishTour();
+        },
+        phase: (phase) => {
+          storyCard?.setPlayback(phase);
+          if (phase === "paused") timeSlider?.pause();
+          if (phase === "playing" && tourClock) {
+            timeSlider?.resumeHold(tourStop, TOUR_MONTH_HOLD_MS);
+          }
+        },
         restore: restoreSceneLook,
         applyBeat: (playing, beat, index) => {
           if (currentLayer !== beat.layers.base) {
@@ -4947,14 +4987,48 @@ if (storiesEl) {
             const next = beat.look;
             void looksReady?.then(() => applyLook?.(next));
           }
-          // One pass across the story's months. A later shot must not
-          // seek: that pauses the time-lapse, and a recording ends on a pause.
+          const month = nearestMonthIndex(months, beat.time);
           if (index === 0) {
             const from = nearestMonthIndex(months, playing.from);
             const to = nearestMonthIndex(months, playing.to);
-            timeSlider?.playRange(from, to);
+            tourStop = to;
+            tourClock = !reduceMotion;
+            // A moving tour keeps the play button on, and moves the month
+            // itself when a shot arrives. Seeking later would pause it, and
+            // a saved video ends on a pause.
+            timeSlider?.playRange(
+              from,
+              to,
+              reduceMotion ? undefined : TOUR_MONTH_HOLD_MS
+            );
           }
+          if (!reduceMotion) timeSlider?.showMonth(month);
           scheduleHashSync();
+        },
+        playPath: (cue, onTime) => {
+          restoreNadirCamera();
+          flyer.flyPath(
+            cue.frames.map((frame) => ({
+              lat: frame.lat,
+              lon: frame.lon,
+              alt: EARTH_RADIUS + frame.alt,
+              pitch: frame.pitch,
+              heading: frame.heading,
+            })),
+            cue.duration,
+            {
+              knots: cue.knots,
+              clock: "ease-in-out",
+              onProgress: onTime,
+              onDone: cue.onDone,
+            }
+          );
+          if (!flyer.isFlying) landSpline();
+        },
+        holdPath: (held) => flyer.holdPath(held),
+        seekPath: (seconds) => {
+          flyer.seekPath(seconds);
+          if (!flyer.isFlying) landSpline();
         },
         fly: (cue) => {
           // A scene cue is already a camera angle, same as a share-link camera.
@@ -4981,6 +5055,14 @@ if (storiesEl) {
       }),
     record: (story, replay, signal) => recordStoryTour(story, replay, signal),
     announce: (message) => announcer.announce(message),
+    pause: () => {
+      if (!scenePlayback || scenePlayback.ended) return;
+      if (scenePlayback.paused) scenePlayback.resume();
+      else scenePlayback.pause();
+    },
+    skip: () => {
+      scenePlayback?.skip();
+    },
     play: (story) => {
       dismissIntro();
       runStory(story);
@@ -5116,6 +5198,11 @@ if (storiesEl) {
     if (intro?.hidden !== false) return;
     stopStoryMotion();
   });
+  onTourInterrupted = () => {
+    if (!scenePlayback || scenePlayback.ended) return;
+    scenePlayback.interrupt();
+    if (!reduceMotion) timeSlider?.pause();
+  };
 
   // A returning visitor has a session. A shared link has a hash or a query.
   // Either skips the welcome (lib/firstVisit.ts).
@@ -5386,7 +5473,9 @@ let signalledReady = false;
 let wasFlying = false;
 const renderFrame = (): void => {
   timer.update();
-  const delta = timer.getDelta();
+  // A stalled frame (imagery, a screenshot, a hidden tab) must not skip a
+  // tour. A quarter-second is enough for a slow machine and short of a shot.
+  const delta = Math.min(Math.max(0, timer.getDelta()), 0.25);
   restoreNadirCamera();
   flyer.update(delta);
   const flown = flyer.takeGaze();
@@ -5420,6 +5509,8 @@ const renderFrame = (): void => {
   // hash once when a fly-to lands.
   if (wasFlying && !flyer.isFlying) {
     endFlight(); // landed: re-assert the drawer's hold on the drag if armed
+    // A grab cancels the flight. A tour that landed on its own does not.
+    if (flyer.takeInterrupted()) onTourInterrupted?.();
     scheduleHashSync();
     syncNearHere();
   }

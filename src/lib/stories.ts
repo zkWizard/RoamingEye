@@ -12,9 +12,10 @@ import type { LayerId, YearMonth } from "./timeline";
  * rather than asked for with words. The captions state what the record shows
  * and name the event; the numbers stay in the probe.
  *
- * Playback is the keyframed scene with the same id (lib/scenes.ts). The
- * camera, dates, and layer here are the place that scene settles on and the
- * months it plays. The card's live line comes from the scene, shot by shot.
+ * Playback is the keyframed tour with the same id (lib/scenes.ts). The camera
+ * eases along one spline through those shots. The month, the layer, and the
+ * card's line change when the camera arrives on a shot. The camera here is
+ * the place that tour settles on, and the months are the stretch it covers.
  */
 export interface Story {
   /** Deep-link id: `#story=<id>`. */
