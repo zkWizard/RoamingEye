@@ -220,6 +220,33 @@ export function terrainErrorTarget(
   return target;
 }
 
+/**
+ * Pixels across the draped science texture.
+ *
+ * The terrain mesh stops at the photograph's error budget, and the science
+ * colour is composited into one texture per mesh tile. At 256 that texture
+ * is several source pixels stretched over the view, which reads as a blur.
+ * This asks for enough texels that a source pixel survives, and never more
+ * than 1024 so a wide view does not allocate a huge canvas on every tile.
+ * 256 is the slippy tile size, so the result stays on that ladder.
+ */
+export function scienceOverlayResolution(
+  metresPerPixel: number,
+  nativeMetresPerPixel: number,
+  pitchDeg = 0
+): number {
+  const minResolution = 256;
+  const maxResolution = 1024;
+  if (!(metresPerPixel > 0) || !(nativeMetresPerPixel > 0))
+    return minResolution;
+  const photo = terrainErrorTarget(metresPerPixel, pitchDeg);
+  const meshTexel = photo * metresPerPixel;
+  const raw = (minResolution * meshTexel) / nativeMetresPerPixel;
+  const capped = Math.min(maxResolution, Math.max(minResolution, raw));
+  const pow = 2 ** Math.ceil(Math.log2(capped));
+  return Math.min(maxResolution, pow);
+}
+
 /** True-scale relief on the unit globe. */
 export const TERRAIN_HEIGHT_SCALE = 1;
 /** Vertical exaggeration while the view is pitched for readable relief. */
