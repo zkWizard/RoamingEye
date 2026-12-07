@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLookId, lookMode, lookUsesFootage, LOOKS } from "./looks";
+import { isLookId, lookLabel, lookMode, lookUsesFootage, LOOKS } from "./looks";
 
 describe("looks", () => {
   it("names a look a non-technical reader can pick", () => {
@@ -10,13 +10,13 @@ describe("looks", () => {
       "Noir",
       "Retro CRT",
       "Blueprint",
-      "Cinematic",
     ]);
   });
 
   it("accepts only the known ids", () => {
     expect(isLookId("night")).toBe(true);
     expect(isLookId("natural")).toBe(true);
+    expect(isLookId("cinematic")).toBe(false);
     expect(isLookId("plasma")).toBe(false);
     expect(isLookId("toString")).toBe(false);
   });
@@ -25,7 +25,7 @@ describe("looks", () => {
     expect(lookMode("natural")).toBe(0);
     expect(lookMode("thermal")).toBe(2);
     expect(lookMode("blueprint")).toBe(5);
-    expect(lookMode("cinematic")).toBe(6);
+    expect(lookLabel("noir")).toBe("Noir");
   });
 
   it("marks only Natural as a non-footage look", () => {

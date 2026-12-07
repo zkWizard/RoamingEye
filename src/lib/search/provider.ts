@@ -69,6 +69,7 @@ export type SearchAction =
       query?: string;
     }
   | { type: "look"; lookId: LookId }
+  | { type: "finish"; on: boolean }
   | { type: "overlay"; overlayId: string; flyQuery?: string }
   | { type: "tilt" }
   | { type: "fly-query"; query: string; tilt3d?: boolean }

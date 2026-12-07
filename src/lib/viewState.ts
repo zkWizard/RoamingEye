@@ -143,6 +143,12 @@ export interface ViewState {
    * as it always did.
    */
   look?: LookId;
+  /**
+   * Soft glow, darker corners, and a little grain on top of the look.
+   * Absent means off. An old link that said `look=cinematic` reads as this
+   * finish on the ordinary globe.
+   */
+  cine?: boolean;
 }
 
 const MONTH_RE = /^(\d{4})-(\d{2})$/;
@@ -353,6 +359,7 @@ export function encodeViewState(state: ViewState): string {
   if (state.look && state.look !== "natural" && isLookId(state.look)) {
     params.set("look", state.look);
   }
+  if (state.cine) params.set("cine", "1");
   return params.toString();
 }
 
@@ -477,7 +484,11 @@ export function decodeViewState(hash: string): ViewState {
   }
 
   const look = params.get("look");
-  if (look && isLookId(look) && look !== "natural") state.look = look;
+  if (look === "cinematic") state.cine = true;
+  else if (look && isLookId(look) && look !== "natural") state.look = look;
+
+  const cine = params.get("cine");
+  if (cine === "1" || cine === "on" || cine === "true") state.cine = true;
 
   return state;
 }

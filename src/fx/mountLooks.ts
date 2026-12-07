@@ -1,74 +1,191 @@
 import type { WebGLRenderer } from "three";
 import { LookCompositor } from "./compositor";
-import { LOOKS, type LookId } from "./looks";
+import { LOOKS, lookLabel, type LookId } from "./looks";
 
 export interface LookHandle {
   present(draw: (renderer: WebGLRenderer) => void): void;
   applyLook(id: LookId): void;
+  setCinematic(on: boolean): void;
+  openPicker(): void;
   dispose(): void;
 }
 
+interface ControlSet {
+  buttons: HTMLButtonElement[];
+  finish: HTMLButtonElement;
+}
+
 /**
- * The one-tap row in Settings, and the pass behind it. The row is plain
- * buttons: the name of the look is the whole control.
+ * The look controls, and the pass behind them. One set lives in Settings.
+ * The same choices open from the Look button, with a small preview on each.
  */
 export function mountLooks(options: {
   renderer: WebGLRenderer;
   host: HTMLElement | null;
   initial: LookId;
-  onChange: (id: LookId) => void;
+  cinematic: boolean;
+  onChange: (id: LookId, cinematic: boolean) => void;
+  announce?: (message: string) => void;
 }): LookHandle {
   const compositor = new LookCompositor(options.renderer);
   let current = options.initial;
-  compositor.setLook(current);
-  document.documentElement.dataset.look = current;
+  let cinematic = options.cinematic;
+  const sets: ControlSet[] = [];
+  compositor.setGrade(current, cinematic);
 
-  const buttons: HTMLButtonElement[] = [];
+  const paint = (): void => {
+    for (const set of sets) {
+      for (const button of set.buttons) {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.look === current)
+        );
+      }
+      set.finish.setAttribute("aria-checked", String(cinematic));
+    }
+    document.documentElement.dataset.look = current;
+    if (cinematic) document.documentElement.dataset.finish = "cinematic";
+    else delete document.documentElement.dataset.finish;
+    compositor.setGrade(current, cinematic);
+  };
+
+  const commit = (): void => {
+    paint();
+    options.onChange(current, cinematic);
+  };
+
   const applyLook = (id: LookId): void => {
     if (id === current) return;
     current = id;
-    compositor.setLook(current);
-    document.documentElement.dataset.look = current;
-    for (const other of buttons) {
-      other.setAttribute(
-        "aria-pressed",
-        String(other.dataset.look === current)
-      );
-    }
-    options.onChange(current);
+    commit();
+    options.announce?.(lookLabel(id));
   };
 
-  if (options.host) {
+  const setCinematic = (on: boolean): void => {
+    if (on === cinematic) return;
+    cinematic = on;
+    commit();
+    options.announce?.(on ? "Cinematic finish on" : "Cinematic finish off");
+  };
+
+  const buildControls = (inSettings: boolean): HTMLElement => {
     const row = document.createElement("div");
-    row.className = "look-row";
-    row.setAttribute("role", "group");
-    row.setAttribute("aria-label", "Look");
-    const label = document.createElement("span");
-    label.className = "look-row__label";
-    label.textContent = "Look";
-    row.append(label);
+    row.className = inSettings ? "look-row look-panel" : "look-panel";
+    if (inSettings) {
+      const label = document.createElement("span");
+      label.className = "look-row__label";
+      label.textContent = "Look";
+      row.append(label);
+    }
+    const grid = document.createElement("div");
+    grid.className = "look-grid";
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", "Look");
+    const buttons: HTMLButtonElement[] = [];
     for (const look of LOOKS) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "look-row__button";
+      button.className = inSettings
+        ? "look-row__button look-choice"
+        : "look-choice";
       button.dataset.look = look.id;
-      button.textContent = look.label;
       button.setAttribute("aria-pressed", String(look.id === current));
+      const swatch = document.createElement("span");
+      swatch.className = `look-swatch look-swatch--${look.id}`;
+      swatch.setAttribute("aria-hidden", "true");
+      const name = document.createElement("span");
+      name.className = "look-choice__name";
+      name.textContent = look.label;
+      button.append(swatch, name);
       button.addEventListener("click", () => applyLook(look.id));
       buttons.push(button);
-      row.append(button);
+      grid.append(button);
     }
-    options.host.prepend(row);
-  }
+    const finish = document.createElement("button");
+    finish.type = "button";
+    finish.className = "look-finish";
+    finish.setAttribute("role", "switch");
+    finish.setAttribute("aria-checked", String(cinematic));
+    const text = document.createElement("span");
+    text.className = "look-finish__text";
+    const title = document.createElement("span");
+    title.className = "look-finish__name";
+    title.textContent = "Cinematic finish";
+    const hint = document.createElement("span");
+    hint.className = "look-finish__hint";
+    hint.textContent = "Soft glow, darker corners, a little grain";
+    text.append(title, hint);
+    finish.append(text);
+    finish.addEventListener("click", () => setCinematic(!cinematic));
+    row.append(grid, finish);
+    sets.push({ buttons, finish });
+    return row;
+  };
+
+  if (options.host) options.host.prepend(buildControls(true));
+
+  const picker = document.createElement("div");
+  picker.className = "look-picker";
+  picker.setAttribute("role", "dialog");
+  picker.setAttribute("aria-labelledby", "look-picker-title");
+  picker.hidden = true;
+  const head = document.createElement("div");
+  head.className = "look-picker__head";
+  const heading = document.createElement("h2");
+  heading.id = "look-picker-title";
+  heading.className = "look-picker__title";
+  heading.textContent = "Look";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "look-picker__close";
+  close.textContent = "Close";
+  head.append(heading, close);
+  const note = document.createElement("p");
+  note.className = "look-picker__note";
+  note.textContent =
+    "Shows in the shared link, the saved picture, and the video.";
+  picker.append(head, note, buildControls(false));
+  const root = document.getElementById("app") ?? document.body;
+  root.append(picker);
+
+  const closePicker = (): void => {
+    if (picker.hidden) return;
+    picker.hidden = true;
+    document.querySelector<HTMLElement>("#look-link")?.focus();
+  };
+
+  close.addEventListener("click", closePicker);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || picker.hidden) return;
+    event.preventDefault();
+    closePicker();
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (picker.hidden) return;
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (picker.contains(target)) return;
+    if (target instanceof Element && target.closest("#look-link")) return;
+    closePicker();
+  });
+
+  paint();
 
   return {
     present(draw) {
       compositor.present(draw);
     },
     applyLook,
+    setCinematic,
+    openPicker() {
+      picker.hidden = false;
+      close.focus();
+    },
     dispose() {
       compositor.dispose();
+      picker.remove();
       delete document.documentElement.dataset.look;
+      delete document.documentElement.dataset.finish;
     },
   };
 }

@@ -21,6 +21,7 @@ export function normalizeCommandQuery(query: string): string {
 export type IntentAction = Extract<
   SearchAction,
   | { type: "look" }
+  | { type: "finish" }
   | { type: "overlay" }
   | { type: "tilt" }
   | { type: "fly-query" }
@@ -46,7 +47,6 @@ const LOOK_PHRASES: Record<LookId, readonly string[]> = {
   noir: ["noir"],
   crt: ["retro crt", "crt"],
   blueprint: ["blueprint"],
-  cinematic: ["cinematic"],
 };
 
 function lookEntries(): IntentEntry[] {
@@ -65,6 +65,14 @@ function lookEntries(): IntentEntry[] {
       action: { type: "look", lookId: look.id },
     });
   }
+  out.push({
+    id: "finish:cinematic",
+    phrases: ["cinematic", "cinematic finish"],
+    chipLabel: "Cinematic finish",
+    title: "Cinematic finish",
+    subtitle: "Soft glow, darker corners, a little grain",
+    action: { type: "finish", on: true },
+  });
   return out;
 }
 

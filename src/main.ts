@@ -555,6 +555,7 @@ const actionHash = window.location.hash.includes("do=")
   ? window.location.hash
   : "";
 let currentLook: LookId = initialView.look ?? "natural";
+let cinematicOn = initialView.cine === true;
 let presentLook: ((draw: (gl: WebGLRenderer) => void) => void) | null = null;
 if (currentLook !== "natural") setFootage(true);
 // The last session's working context (layer/month/overlays) restores on a
@@ -2049,6 +2050,7 @@ function currentViewState() {
     place: sharedPlace,
     query: sharedQuery,
     look: currentLook === "natural" ? undefined : currentLook,
+    cine: cinematicOn ? true : undefined,
   };
 }
 
@@ -2719,7 +2721,14 @@ if (searchEl) {
         onSearch: () => record("search"),
         onLook: (id) => {
           installLooks();
-          void looksReady?.then(() => applyLook?.(id));
+          void looksReady?.then(() => {
+            applyLook?.(id);
+            if (id === "natural") setCinematic?.(false);
+          });
+        },
+        onFinish: (on) => {
+          installLooks();
+          void looksReady?.then(() => setCinematic?.(on));
         },
         onOverlay: (id) => {
           toolbar?.press(id, true);
@@ -5279,6 +5288,8 @@ function drawScene(): void {
 
 let looksReady: Promise<void> | null = null;
 let applyLook: ((id: LookId) => void) | null = null;
+let setCinematic: ((on: boolean) => void) | null = null;
+let openLookPicker: (() => void) | null = null;
 function installLooks(): void {
   if (looksReady) return;
   const host = document.querySelector<HTMLElement>(
@@ -5289,16 +5300,22 @@ function installLooks(): void {
       renderer,
       host,
       initial: currentLook,
-      onChange: (id) => {
+      cinematic: cinematicOn,
+      announce: (message) => announcer.announce(message),
+      onChange: (id, cine) => {
         currentLook = id;
+        cinematicOn = cine;
         setFootage(id !== "natural");
-        presentLook = id === "natural" ? null : (draw) => handle.present(draw);
+        const active = id !== "natural" || cine;
+        presentLook = active ? (draw) => handle.present(draw) : null;
         scheduleHashSync();
       },
     });
     applyLook = (id) => handle.applyLook(id);
-    presentLook =
-      currentLook === "natural" ? null : (draw) => handle.present(draw);
+    setCinematic = (on) => handle.setCinematic(on);
+    openLookPicker = () => handle.openPicker();
+    const active = currentLook !== "natural" || cinematicOn;
+    presentLook = active ? (draw) => handle.present(draw) : null;
   });
 }
 
@@ -5503,7 +5520,11 @@ const moreToolsReady = Promise.all([
 document
   .querySelector(".toolbar__fold--settings")
   ?.addEventListener("toggle", () => installLooks(), { once: true });
-if (currentLook !== "natural") installLooks();
+document.querySelector("#look-link")?.addEventListener("click", () => {
+  installLooks();
+  void looksReady?.then(() => openLookPicker?.());
+});
+if (currentLook !== "natural" || cinematicOn) installLooks();
 renderer.setAnimationLoop(renderFrame);
 window.__RENDER_ACTIVE__ = true;
 if (initialView.camera) requestAnimationFrame(() => applyGaze());

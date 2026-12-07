@@ -21,6 +21,14 @@ describe("encodeViewState", () => {
     expect(encodeViewState({ look: "natural" })).toBe("");
   });
 
+  it("writes the cinematic finish beside the look", () => {
+    expect(encodeViewState({ look: "night", cine: true })).toBe(
+      "look=night&cine=1"
+    );
+    expect(encodeViewState({ cine: true })).toBe("cine=1");
+    expect(encodeViewState({ cine: false })).toBe("");
+  });
+
   it("zero-pads single-digit months", () => {
     expect(encodeViewState({ month: { year: 2021, month: 3 } })).toBe(
       "t=2021-03"
@@ -49,6 +57,13 @@ describe("decodeViewState", () => {
     expect(decodeViewState("#look=plasma")).toEqual({});
     expect(decodeViewState("#look=natural")).toEqual({});
     expect(decodeViewState("#look=night")).toEqual({ look: "night" });
+    expect(decodeViewState("#cine=0")).toEqual({});
+    expect(decodeViewState("#cine=1")).toEqual({ cine: true });
+    expect(decodeViewState("#look=cinematic")).toEqual({ cine: true });
+    expect(decodeViewState("#look=noir&cine=1")).toEqual({
+      look: "noir",
+      cine: true,
+    });
   });
 
   it("drops malformed fields but keeps valid ones", () => {

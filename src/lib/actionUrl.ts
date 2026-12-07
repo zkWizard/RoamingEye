@@ -93,7 +93,6 @@ const LOOKS: Readonly<Record<string, LookId>> = {
   retro: "crt",
   retrocrt: "crt",
   blueprint: "blueprint",
-  cinematic: "cinematic",
   natural: "natural",
   off: "natural",
 };
@@ -163,7 +162,11 @@ function layerStep(raw: string, arg: string): ActionStep {
 }
 
 function lookStep(raw: string, arg: string): ActionStep {
-  const lookId = LOOKS[token(arg)];
+  const key = token(arg);
+  if (key === "cinematic" || key === "film") {
+    return { ok: true, verb: "look", action: { type: "finish", on: true } };
+  }
+  const lookId = LOOKS[key];
   if (!lookId || !isLookId(lookId)) return skip(raw, "Couldn't use that look.");
   return { ok: true, verb: "look", action: { type: "look", lookId } };
 }
