@@ -65,10 +65,19 @@ async function boot(page, hash, shot) {
   );
   await page
     .waitForResponse(
-      (res) =>
-        res.url().includes("gibs.earthdata.nasa.gov") &&
-        res.ok() &&
-        res.request().resourceType() === "image",
+      (res) => {
+        let host = "";
+        try {
+          host = new URL(res.url()).hostname;
+        } catch {
+          return false;
+        }
+        return (
+          host === "gibs.earthdata.nasa.gov" &&
+          res.ok() &&
+          res.request().resourceType() === "image"
+        );
+      },
       { timeout: 20_000 }
     )
     .catch(() => undefined);
