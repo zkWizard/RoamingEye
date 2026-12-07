@@ -1691,6 +1691,9 @@ function pickViewGround(ndcX: number, ndcY: number) {
 
 /** Put the nadir camera back so OrbitControls can orbit the ground point. */
 function restoreNadirCamera(): void {
+  // A tilted frame points camera.up at the local sky. Looking at the origin
+  // with that up is parallel to the view, so the nadir pose starts from world up.
+  camera.up.set(0, 1, 0);
   if (!poseIsTilted()) return;
   camera.position.copy(latLngToVector3(nadirLat, nadirLon, nadirDistance));
   camera.lookAt(0, 0, 0);
