@@ -54,3 +54,11 @@ below are the non-obvious bits.
   code the app imports, expect the budget check to be the thing that goes red.
 - The Vite config emits a harmless warning about a JSON import without import
   attributes — safe to ignore.
+
+## Every loop agent
+
+Read the Loop queue at the top of `docs/BACKLOG.md` and `docs/LESSONS.md`
+before you start. Take the top open item that fits your area. Claim it by
+opening a PR that names the item. In that same PR, check the item off and add
+one or two lines to the top of `docs/LESSONS.md`: what slowed you down, what
+broke, or what the brief missed.

@@ -1,155 +1,177 @@
-# Owner's backlog
+# Loop queue
 
-The maintainer's priority queue for the agent fleet. **Rung zero of every
-specialist's impact ladder:** before starting your own idea, scan _Owner's
-picks_. If an unclaimed item falls in your domain, that item is this run's
-work — implement it, check it off in the same PR, and cite this file in the
-PR body. One item per PR.
+Each round's agents take work from this list. Read it before you start, along
+with [LESSONS.md](LESSONS.md).
 
-_Agent-verified candidates_ are defects and gaps an agent found, verified, and
-deferred. The maintainer promotes them into Owner's picks; an agent may also
-take one directly when no Owner's pick applies to its domain.
+Take the top **open** item that fits your area. Claim it by opening a PR that
+names the item in the title or the body. In that same PR, check the item off
+(`[x]`), add the PR number, and move it under Done. One item per PR.
 
-## Owner's picks
+Skip anything under **Needs Quinn**. That one is waiting on a decision.
 
-<!-- Maintainer: add items here in any format — one-liners are fine.
-     The implementing PR checks the item off and moves it to Done. -->
+Rank is by how much a non-technical first-time visitor would notice, against
+the bar of a crisp, fast, cinematic Earth. A laptop frame is 1440x900. A phone
+frame is 390x844. Shots from the 2026-12-08 live pass of
+https://roamingeye.org are in `docs/loop-queue-preview/`.
 
-- [ ] _(empty — zkWizard seeds 5–10 quality-of-life items)_
+## Landed on main during this pass
 
-## Agent-verified candidates
+These were still wrong on https://roamingeye.org when the shots in
+`docs/loop-queue-preview/` were taken. They merged to `main` while this queue
+was being written, and the live site had not caught up. Do not take them again.
 
-- [ ] **The high-resolution study region has no way in.** `StudyChip.show()`
-      and `StudyRegion.show()` are called from nowhere in `src/`.
-      `main.ts:328` still builds the chip and wires `exitStudyRegion`, and
-      `main.ts:996` still calls `studyChip?.hide()`, but nothing ever adds
-      `is-visible` — and `.study-chip` is `display: none` until something
-      does (`style.css:1481`). The entry point was removed by `9f7ae50`, so
-      issue #26's flagship "high-resolution study region" is unreachable by any
-      gesture, while the scaffolding for it still ships in the bundle.
-      `e2e/features.spec.ts:611` pins the broken state by asserting the chip
-      is NOT visible. _Verified 2026-08-22 (uiux r99, re-verified r102)._
-      Two opposite fixes are both defensible — revive the entry point (scene
-      and science work, not presentation) or delete the dead path (the Editor
-      agent's subtraction mandate) — which is why this is filed for the
-      maintainer to call rather than taken by either.
+- [x] **Ask answer card for quakes said "USGS, last hour" under a 24 hour
+      count.** `sourceAge` now says "updated 5 minutes ago" (`49b10bf1`).
+      The live card still showed "USGS, last hour". Shots:
+      `docs/loop-queue-preview/phone-quake-answer.jpg`,
+      `docs/loop-queue-preview/desk-quake.jpg`.
 
-- [ ] **Land-cover freshness is manual.** MCD12Q1 is annual and excluded from
-      the boot probe by design; once a year, verify the new product year
-      against GIBS and bump `LAYERS.landcover.latest` (currently 2024).
-      _Checked 2026-08-15: DescribeDomains still ends at 2024-01-01
-      (`2021-01-01/2024-01-01/P1Y`) — no bump due. Next check ~2026-12._
-- [ ] **The bottom HUD still covers the aim below ~610px of viewport.** #980
-      moved the collision threshold from ~722px down to ~610px by taking the
-      panel's spacing out at short heights, which clears every ordinary laptop.
-      What remains is the band under it — a 1024x600 netbook, or a desktop
-      window dragged short — where the crosshair lands back on the layer
-      selector. The spacing is spent, so closing the rest means ~101px from
-      content: a collapsible or compact panel below the threshold, or biasing
-      the globe's rendered centre upward (which issue #93 argues against).
-      A design decision rather than a tweak, which is why #980 stopped here
-      instead of guessing at one.
-- [ ] **The call the two items above wait on has been made (#1023): the panel
-      is collapsible below the existing 720px height threshold.** The reader
-      folds it; nothing folds on its own, and the fold keeps the layer selector
-      and the provenance line, so the product ID and the month survive it. An
-      expanded panel is unchanged in height, which is why neither of the two is
-      closed by that PR alone — it shipped the affordance and nothing else.
-      What each still needs, now that the mechanism exists:
-      the netbook band gets a recoverable view rather than a fixed one, so what
-      is left there is whether the panel should also open folded below some
-      height, which is a second decision and a smaller one. Landscape phones
-      have since answered it for their own case only: the panel opens folded
-      below 460px, where expanded it does not fit the window at all. The netbook
-      band is not that case — at 1024x600 the panel fits and merely covers the
-      crosshair — so the question there is still open, and it is now a question
-      about a reader's default rather than about whether the mechanism exists.
-      The phone caption, which was the third of these, is closed instead by
-      #1025 and did not need the fold: the caveat moved to a surface that is
-      out of flow, so it never spent the height the fold frees.
-- [ ] **Should the panel also open folded on a phone held upright?** The
-      question above has been asked twice about viewports that are SHORT. The
-      case it has never covered is narrow and TALL, and there the outcome
-      inverts: the bigger the phone, the smaller the globe. Measured on the
-      live site at 390x844, the panel opens expanded at a top of 347px and
-      stands 373px — 44.2% of the window — and the viewport centre hit-tests
-      the legend rather than the globe, so the aim has to move 80px up to
-      reach it. Neither existing rule fires: the spacing trim of #980 is gated
-      at 720px of height and the auto-fold of #1027 at 460px, and every modern
-      phone in portrait is 844-932px tall, clearing both. This is a decision
-      about a reader's default rather than a missing mechanism — #1023 shipped
-      the fold and #1039 already folds on the way into a probe — which is why
-      it is filed here rather than guessed at. Same shape as the netbook-band
-      question above, and worth answering alongside it. Changing a boot-time
-      fold default is HUD-trap territory, so whoever takes it owes a full
-      local e2e run.
+- [x] **Ask "where is the ISS" named the wrong water, and the two cards
+      covered the phone.** `placeOver` now names a narrow sea before the
+      ocean (`62f1d5a5`, Red Sea box in `src/ask/ocean.ts`). The phone follow
+      card was slimmed (`d19be88d`). The live pass still showed the sentence
+      in a one-word strip over a torn photo, with the station card (NORAD
+      25544, ISS (ZARYA)) covering the lower half. Shots:
+      `docs/loop-queue-preview/phone-iss.jpg`,
+      `docs/loop-queue-preview/desk-iss.jpg`.
 
-- [ ] **An open probe still covers a stretch of the legend on a TALL window
-      wider than a phone.** Found while measuring the short-window collision,
-      and left open for the same reason the two questions above are: it is a
-      decision about a reader's default, not a missing mechanism. Above 720px
-      of height the probe keeps its centred position, and above 540px of width
-      no fold control is rendered at all — by the design the style.css note
-      calls "the two arms enter and leave together" — so the panel cannot fold
-      and folding it anyway would strand the reader with no way back. Measured
-      on main with a probe open at 900px of height, the probe overlapped the
-      panel by 227px at 560px of width, 215px at 640, 116px at 700, 105px at
-      820, 91px at 900 and 96px at 1280. What it covers is the colour ramp
-      rather than a control, with one exception: between 541px and about 880px
-      of width the layer selector is covered too (the probe's chart canvas at
-      560-640px, the probe itself at 820px), and there the reader cannot change
-      the layer without dismissing the probe. That narrow band may deserve
-      closing on its own terms. The wider question of the legend is the same
-      one the netbook band and the upright phone are already waiting on — and
-      note that the netbook itself is no longer an instance of it, since
-      1024x600 is inside the 720px band where the probe now top-anchors.
-      _The control half is closed (#1049): above 720px of height the probe
-      top-anchors between 541 and 880px of width, so the layer selector is
-      reachable at every width that measured blocked, and the panel clears
-      by 26-187px. Above 780px of height it costs nothing, because the
-      panel height does not follow the window height and the probe fits
-      above it at full size; below 780 the chart gives up its fixed 150px,
-      as it does in the rules on either side. The legend half is untouched
-      and still open: past 880px the probe keeps its centred position, and
-      what it covers there is the colour ramp, which is the same
-      reader-default question as the two items above._
+- [x] **Satellite source cards were too wordy.** Main now leads with a short
+      fact and a "More about this satellite" control. The live Data sources
+      page still showed the long NOAA-20 and Terra paragraphs. Shots:
+      `docs/loop-queue-preview/desk-sources.jpg`,
+      `docs/loop-queue-preview/phone-sources.jpg`. The station card covering
+      that page is still open (item 5).
 
-- [ ] **The panel's fold control is covered by the draw button on a short
-      window under a fine pointer, and the fix is structural rather than a
-      breakpoint.** Measured on main at `b91e09e` by hit-testing
-      `#hud-collapse`'s centre across 42 viewports: the centre is lost
-      outright at 932x320, at 568/667/740/932 x330, at
-      568/667/740/812/932/1024/1100 x340, at 568/667/740/812 x350 and at
-      740x355, and is kept but left under the 24px reach floor at a further
-      fourteen sizes between 310 and 365px of height. Every width at 300px
-      and everything at 370px and above is clear, as is every viewport wider
-      than 1200px. So the band is heights 310-365 at widths 568-1100, not the
-      320-340 an earlier pass recorded.
-      What makes it structural is that the two controls are pinned in
-      different coordinate systems: `.draw` takes the viewport's left inset
-      (`clamp(1rem, 3vw, 2rem)`) while `#hud-collapse` takes the left edge of
-      `#controls`, which is capped near 880px and centred. The gap between
-      them is therefore not a constant — the fold control's left edge runs
-      26px at 568 wide to 169px at 1200, while the draw button's right edge
-      barely moves — which is why the one-liner that already fixes the coarse
-      case does not transfer: under a coarse pointer every viewport is
-      narrower than the cap, so the panel's left edge IS the viewport inset.
-      Three one-line candidates were measured and eliminated. A fixed
-      sideways offset cannot cover the band (+44px clears 568-932 and leaves
-      1024 and 1100 blocked; the +115px that clears 1100 puts the pill into
-      the globe's aim at 568). Moving `.draw` up has no room — at 568 and 667
-      the header column bottoms out 3-6px above the draw button's top, and
-      clearing the fold control would land the draw button on the theme
-      toggle. Raising the fold control's `z-index` is not merely unwise but
-      impossible: `#draw` is a sibling of `.overlay--bottom`, `.overlay`
-      establishes a stacking context at `z-index: 2`, and no child value can
-      escape a parent stacking context — the only lever is raising the whole
-      bottom overlay past 4, which puts the panel over `#search`, `#export`,
-      `#compare` and `#draw`.
-      What is left is a design decision of the same class as the netbook band
-      above: either `.draw`'s x follows the panel's left edge, or the draw
-      button leaves that corner below roughly 370px of height. Filed rather
-      than guessed at, and filed with the numbers so it is not re-derived.
+- [x] **The Saharan tour stop was a steep tilt, and the picture cards stayed
+      up.** Tilt on that tour is now 24 degrees, and tour cinema hides the
+      picture cards, search, and chart while a story plays (`9a4a0583`).
+      The timeline and the story card stay. What is left is item 3. Before
+      shots: `docs/loop-queue-preview/desk-sahara.jpg`,
+      `docs/loop-queue-preview/phone-sahara.jpg`.
+
+- [x] **On a phone the Ask answer was a one-word strip.** The card is mounted
+      on `document.body`, so the old width rule under `#app` never applied
+      and the desktop width went negative. Main now sets the phone width in
+      a `max-width: 540px` rule on `.answer-card` itself. The live pass
+      measured the card at 29px wide, covering the search box, with Close
+      sitting in the photo. Shot:
+      `docs/loop-queue-preview/phone-quake-answer.jpg`.
+
+- [x] **A story never got the screen because the picture cards stayed up.**
+      Tour cinema hides the toolbar while a story plays. The live desktop
+      shot still shows the rail. Shot:
+      `docs/loop-queue-preview/desk-sahara.jpg`. The remaining cover is item 3.
+
+- [x] **Precipitation moved off the slow GLDAS month.** Rain is now the first
+      day of the month from GPM IMERG (`2c34cd29`). There is no monthly IMERG
+      layer on GIBS, so this is a daily rate, not the rain for the whole
+      month. Soil moisture stays on GLDAS.
+
+## Needs Quinn
+
+- [ ] **The repo stores 1120 PNG screenshots, about 573 MB** (`find docs -name
+      '*.png'` on 2026-12-08, after the merges that landed during this pass).
+      Consider a lighter screenshot policy. Do not delete or recompress the
+      existing preview folders. This item needs a decision from Quinn.
+
+## Open
+
+- [ ] **1. Ask earthquakes replaces the globe with a torn satellite photo.**
+      Repro: ask "how many earthquakes today". The globe switches to a daily
+      satellite photo with a hard torn edge and a chip that says "Satellite
+      view from Dec 7" and "Some areas not imaged". The question was about
+      quakes, not a photo. Shots:
+      `docs/loop-queue-preview/phone-quake-answer.jpg`,
+      `docs/loop-queue-preview/desk-quake.jpg`.
+
+- [ ] **2. A chart you opened stays up after you ask something else.** Repro:
+      click the globe (a Greenery chart opens), then ask "how many
+      earthquakes today". The chart stays, still titled Greenery, and says
+      "Sampling …/320 months" and "Approximate: values reconstructed from
+      imagery colors". Shots: `docs/loop-queue-preview/desk-quake.jpg`,
+      `docs/loop-queue-preview/desk-chart.jpg`.
+
+- [ ] **3. A tilted tour stop still sits under the story card and the
+      timeline.** Cinema mode hides the picture cards. The story strip and
+      the timeline stay, and the framing note in `docs/LESSONS.md` says a
+      tilt still leaves the place in a thin band. Confirm on the next deploy
+      before treating this as done. Repro: phone 390x844, open the Saharan
+      dust tour. Before shot of the previous deploy:
+      `docs/loop-queue-preview/phone-sahara.jpg`.
+
+- [ ] **4. On a laptop, the live layers sit below the window.** Repro: first
+      load at 1440x900. "What do you want to see?" fills the right rail.
+      Borders starts near the bottom edge. Cities, Volcanoes, and Earthquakes
+      sit below a 900px window. Shot:
+      `docs/loop-queue-preview/desk-first.jpg`.
+
+- [ ] **5. The station card stays on top of Data sources.** Repro: ask "where
+      is the ISS", wait until the station card says Following, then open
+      Data sources. The card covers the page title and the search field.
+      Shot: `docs/loop-queue-preview/desk-sources.jpg`.
+
+- [ ] **6. On a phone, the layer list runs under the timeline.** Repro: at
+      390x844, open the layer menu (Greenery). The lower rows, from Rain
+      downward, slide behind the bottom sheet. Shot:
+      `docs/loop-queue-preview/phone-layers.jpg`.
+
+- [ ] **7. The More menu says "Imagery URL".** Repro: at 390x844, open More.
+      The rest of the menu is plain words (Stories, Data sources, Save
+      video). "Imagery URL" is not. Shot:
+      `docs/loop-queue-preview/phone-more.jpg`.
+
+- [ ] **8. The credit line under the timeline is tiny.** Repro: first load at
+      1440x900. Data sources, Open source, and Give feedback are about 16px
+      tall, in one long grey line. Shot:
+      `docs/loop-queue-preview/desk-first.jpg`.
+
+## Still open from the August queue
+
+Checked against `main` on 2026-12-08. These are lower than the open items
+above: a first visit does not trip them. The long writeups that used to live
+here are folded into one line plus how they were checked.
+
+- [ ] **9. The high-resolution study region still has no way in.**
+      `studyRegion.show` and `studyChip.show` have no call sites.
+      `rg` on 2026-12-08 found none. Draw region still charts a box in the
+      probe. It does not show the study chip. Same defect as the August
+      filing.
+
+- [ ] **10. Land-cover freshness is still a yearly hand check.** The pin in
+      `src/lib/timeline.ts` is January 2024. GIBS DescribeDomains for
+      `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` on 2026-12-08 returned
+      `2024-01-01/2024-01-01/P1Y` (window asked from 2023 through 2027). No
+      bump is due. Check again when a new year appears.
+
+- [ ] **11. A short laptop window can still open the bottom panel over the
+      middle of the view.** Auto-fold is only `max-height: 460px` or
+      `max-width: 540px` (`applyCollapsed` in `src/main.ts`). A 1024x600
+      window matches neither, so it still opens expanded. Not re-measured
+      pixel by pixel this pass. It is a default, not a missing control.
+
+- [ ] **12. On some tall windows an open chart may still cover the colour
+      ramp.** The top-anchor rule in `src/style.css` stops at 880px of
+      width, and the comment there still points at this file. At 1440x900
+      on this pass the chart sat on the left and the colour bar stayed
+      visible, so that one size looks clear. The old width sweep (about
+      900 to 1280) was not repeated.
+
+## Dropped this pass
+
+- **A phone held upright should open the panel folded.** Fixed. `applyCollapsed`
+  in `src/main.ts` now folds whenever the width is 540px or less, not only
+  when the height is under 460px. The live phone at 390x844 opened on a short
+  timeline bar (about 98px), not the old half-screen panel.
+
+- **The fold control is covered by the draw button on a short window.**
+  Dropped. `#draw` now lives in the top-right actions pill (`nav#actions` in
+  `index.html`, "one pill of view actions" in `src/style.css`). It no longer
+  shares the bottom corner with `#hud-collapse`. Not re-hit-tested at 310px
+  of height.
+
+- **The note that the panel can fold, and the question of folding it on a
+  tall phone.** Dropped as a status note. The fold shipped, and the tall-phone
+  default is the item marked fixed above. The leftover question is item 11.
 
 ## Done
 
