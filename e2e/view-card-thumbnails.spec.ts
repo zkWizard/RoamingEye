@@ -68,8 +68,8 @@ test("failed thumbnails retry once and show the layer gradient", async ({
     (el) => getComputedStyle(el).backgroundImage
   );
   expect(background).toContain("linear-gradient");
-  // Lightest stop of the rain legend, #00764e.
-  expect(background).toContain("0, 118, 78");
+  // Lightest stop of the rain legend, #7ec8ff.
+  expect(background).toContain("126, 200, 255");
   // A saved map sits in front of that gradient, so a failed preview is still a map.
   expect(background).toContain("url(");
 });

@@ -420,7 +420,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // December. The scrubber's newest day lives in rainTimeline.ts.
     latest: { year: 2026, month: 12 },
     description:
-      "Recent weeks show each day's rain (GPM IMERG). Older dates show the first day of that month, not the whole month. Green to red is rain, light to heavy. Pale blue is snow. Almost no rain is left clear.",
+      "Recent days show how hard it rained, and older dates are the first day of that month. Blue is light rain, purple is heavier, and white is the heaviest. Pale blue is snow, and a clear spot had almost none.",
   },
   soil: {
     id: "soil",

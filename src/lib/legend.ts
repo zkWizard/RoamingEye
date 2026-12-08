@@ -256,29 +256,24 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     minLabel: "light",
     maxLabel: "heavy",
     reading:
-      "Green is light rain. Red is heavy rain. Pale blue is snow. Clear means almost none.",
+      "Blue is light rain. Purple is heavier. White is the heaviest. Pale blue is snow. Clear means almost none.",
     interpretationNote:
-      "Recent weeks are one day each, in millimetres per hour. Older dates are the first day of that month, not a monthly total. The steps follow a logarithmic scale, so a small move toward red is a much heavier rate. Snow uses a second, pale blue palette that this bar does not draw. Rates under 0.1 mm/hr are left clear. The bar stops at a red that is still clearly red, about 36 mm/hr. Darker reds on the globe are heavier. They are left off this bar so a blank area is not read as the heaviest rain. The newest days are an early estimate that NASA later replaces with the final one.",
-    // Eight colours from the Rain Rate legend in GPM_Precipitation_Rate
-    // (retrieved 2026-12-08), placed at the log position of each bin's
-    // geometric mid, then stretched so the bar still runs 0 to 1. Snow Rate
-    // is a second palette in the same document and is not drawn here.
+      "Rates are millimetres per hour, not a total for the month. The steps follow a logarithmic scale, so a small move toward white is a much heavier rate. Rates under 0.1 mm/hr are left clear. Snow uses a pale blue palette that this bar does not draw. Anything heavier than about 36 mm/hr is shown in the same white, because the darkest reds in the satellite scale sit close to empty black. The newest days are an early estimate that NASA later replaces with the final one.",
+    // What the globe draws. The NASA tiles are still green to red. lib/rainRecolor
+    // repaints them onto this bar, and lib/rainInversion keeps those original
+    // colours for the probe. Positions are the same log bins as that ramp
+    // (2026-12-08). Light rain starts in blue so it is not read as forest
+    // over land or as open ocean. Every stop is well clear of black.
     stops: [
-      { color: "#00764e", at: 0 }, // 0.103 mm/hr
-      { color: "#009f0f", at: 0.1421 }, // 0.244 mm/hr
-      { color: "#68cb00", at: 0.289 }, // 0.613 mm/hr
-      { color: "#f5e000", at: 0.4266 }, // 1.454 mm/hr
-      { color: "#ff6522", at: 0.5734 }, // 3.651 mm/hr
-      { color: "#fa0000", at: 0.711 }, // 8.660 mm/hr
-      { color: "#960000", at: 0.8578 }, // 21.752 mm/hr
-      // The published ramp keeps going to #390000 (about 52 mm/hr), 57 RGB
-      // units from black. Blank ocean arrives as black, and that is inside
-      // the 60-unit no-data distance, so those last reds would be read as
-      // the heaviest rain on an empty pixel. The bar stops at #5e0000
-      // (about 36 mm/hr), 94 units from black. The same colour fills the
-      // rest of the bar. Darker globe reds still count as at least this heavy.
-      { color: "#5e0000", at: 0.94 },
-      { color: "#5e0000", at: 1 },
+      { color: "#7ec8ff", at: 0 }, // 0.103 mm/hr
+      { color: "#3290f5", at: 0.1421 }, // 0.244 mm/hr
+      { color: "#2850e6", at: 0.289 }, // 0.613 mm/hr
+      { color: "#5a3cd2", at: 0.4266 }, // 1.454 mm/hr
+      { color: "#a032c0", at: 0.5734 }, // 3.651 mm/hr
+      { color: "#d24290", at: 0.711 }, // 8.660 mm/hr
+      { color: "#f096c8", at: 0.8578 }, // 21.752 mm/hr
+      { color: "#ffe6f4", at: 0.94 }, // about 36 mm/hr
+      { color: "#fff6fb", at: 1 },
     ],
   },
   soil: {
