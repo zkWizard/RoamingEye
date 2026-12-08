@@ -3900,6 +3900,16 @@ a:focus-visible {
   color: var(--fg);
 }
 
+/* Follow cards and answer cards mount on body. A full-page panel lives
+   inside #app, so its own z-index cannot cover them: the station card
+   was painting over the page title and the search field. Lift the shell
+   while one of those panels is open. Toasts and the offline note stay
+   at 11, above this. Closing the panel drops the shell back, and the
+   card is where the reader left it. */
+body:has(.providers.is-open, .shortcuts.is-open) #app {
+  z-index: 10;
+}
+
 /* --- Providers page (modal) ------------------------------------------------- */
 .providers {
   position: fixed;
