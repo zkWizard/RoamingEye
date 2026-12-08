@@ -68,6 +68,36 @@ test("searching ISS follows the station", async ({ page }) => {
   expect(satelliteErrors(errors)).toEqual([]);
 });
 
+test("a phone follow card stays slim until details open", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const input = page.locator(".search__input");
+  await input.fill("where is the ISS");
+  await page
+    .getByRole("option", { name: "ISS Follow the space station" })
+    .click();
+  const card = page.locator(".entity-card");
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card).toHaveAttribute("data-compact", "true");
+  await expect(card).toHaveAttribute("data-details", "closed");
+  const summary = card.locator(".entity-card__summary");
+  await expect(summary).toBeVisible();
+  await expect(summary).toContainText("km");
+  await expect(summary).toContainText("Details");
+  await expect(card.locator(".entity-card__fields")).toBeHidden();
+  await expect(card.locator(".entity-card__follow")).toHaveText("Following");
+  const box = await card.boundingBox();
+  const follow = await card.locator(".entity-card__follow").boundingBox();
+  expect(box?.height ?? 999).toBeLessThan(160);
+  expect(follow && box ? follow.width < box.width * 0.75 : false).toBe(true);
+  await summary.click();
+  await expect(card).toHaveAttribute("data-details", "open");
+  await expect(card.locator(".entity-card__fields")).toBeVisible();
+  await expect(card).toContainText("25544");
+  await expect(card.locator(".entity-card__follow")).toHaveText("Following");
+});
+
 test("a track deep link restores follow", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (err) => errors.push(err.message));

@@ -2645,6 +2645,47 @@ a:focus-visible {
   margin: 0.65rem 0 0;
 }
 
+.entity-card__fields[hidden],
+.entity-card__note[hidden],
+.entity-card__summary[hidden] {
+  display: none;
+}
+
+.entity-card__summary {
+  display: none;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entity-card__summary-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.entity-card__summary-cue {
+  flex: none;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.entity-card__summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .entity-card__fields div {
   display: contents;
 }
@@ -2707,6 +2748,65 @@ a:focus-visible {
   .entity-card__follow {
     min-height: 44px;
     padding: 0 0.75rem;
+  }
+
+  /* Name, one line of facts, and Follow. The labeled rows open from
+     Details so the card does not cover the satellite. */
+  .entity-card[data-compact="true"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 0.35rem;
+    row-gap: 0.1rem;
+    padding: 0.4rem 0.55rem 0.45rem;
+  }
+
+  .entity-card[data-compact="true"] .entity-card__head {
+    display: contents;
+  }
+
+  .entity-card[data-compact="true"] .entity-card__title {
+    grid-column: 1;
+    grid-row: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .entity-card[data-compact="true"] .entity-card__follow {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    margin-top: 0;
+    min-height: 36px;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 0.82rem;
+  }
+
+  .entity-card[data-compact="true"] .entity-card__close {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 36px;
+    padding: 0 0.2rem;
+    justify-self: end;
+  }
+
+  .entity-card[data-compact="true"] .entity-card__summary:not([hidden]) {
+    display: flex;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 32px;
+  }
+
+  .entity-card[data-compact="true"] .entity-card__fields,
+  .entity-card[data-compact="true"] .entity-card__note {
+    grid-column: 1 / -1;
+  }
+
+  .entity-card[data-compact="true"] .entity-card__fields {
+    margin-top: 0.35rem;
   }
 }
 

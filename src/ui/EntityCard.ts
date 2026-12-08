@@ -12,9 +12,37 @@ export interface EntityCardModel {
   followable?: boolean;
 }
 
+/** The phone dock. Same query as the card's bottom placement in CSS. */
+const PHONE_CARD = "(max-width: 540px), (max-height: 460px)";
+
+let cardSeq = 0;
+
+/**
+ * Altitude and speed are the facts that change while you follow. The
+ * catalog number and the group stay behind Details.
+ */
+export function followFactLine(
+  fields: readonly { label: string; value: string }[]
+): string {
+  const value = (label: string): string =>
+    fields.find((field) => field.label === label)?.value ?? "";
+  const picked = [value("Altitude"), value("Speed")].filter(
+    (item) => item.length > 0
+  );
+  if (picked.length > 0) return picked.join(" · ");
+  return fields
+    .map((field) => field.value)
+    .filter((item) => item.length > 0)
+    .slice(0, 2)
+    .join(" · ");
+}
+
 /**
  * A small readout for the selected thing. It sits on the left on a desktop
  * and above the bottom dock on a phone, clear of the globe's centre.
+ *
+ * On a phone the satellite card starts slim: the name, one line of facts,
+ * and Follow. The rest opens from Details, so the marker stays in view.
  */
 export class EntityCard {
   readonly root: HTMLElement;
@@ -25,6 +53,12 @@ export class EntityCard {
   private readonly fieldsEl: HTMLElement;
   private readonly noteEl: HTMLElement;
   private readonly followBtn: HTMLButtonElement;
+  private readonly summaryBtn: HTMLButtonElement;
+  private readonly summaryText: HTMLElement;
+  private readonly summaryCue: HTMLElement;
+  private readonly phoneQuery: MediaQueryList | null;
+  private fields: { label: string; value: string }[] = [];
+  private detailsOpen = false;
 
   constructor(parent: HTMLElement = document.body) {
     const root = document.createElement("aside");
@@ -44,8 +78,25 @@ export class EntityCard {
     close.addEventListener("click", () => this.dismiss());
     head.append(this.titleEl, close);
 
+    this.summaryBtn = document.createElement("button");
+    this.summaryBtn.type = "button";
+    this.summaryBtn.className = "entity-card__summary";
+    this.summaryBtn.hidden = true;
+    this.summaryText = document.createElement("span");
+    this.summaryText.className = "entity-card__summary-text";
+    this.summaryCue = document.createElement("span");
+    this.summaryCue.className = "entity-card__summary-cue";
+    this.summaryCue.textContent = "Details";
+    this.summaryBtn.append(this.summaryText, this.summaryCue);
+    this.summaryBtn.addEventListener("click", () => {
+      this.detailsOpen = !this.detailsOpen;
+      this.applyChrome();
+    });
+
     this.fieldsEl = document.createElement("dl");
     this.fieldsEl.className = "entity-card__fields";
+    this.fieldsEl.id = `entity-fields-${++cardSeq}`;
+    this.summaryBtn.setAttribute("aria-controls", this.fieldsEl.id);
     this.noteEl = document.createElement("p");
     this.noteEl.className = "entity-card__note";
 
@@ -55,10 +106,18 @@ export class EntityCard {
     this.followBtn.textContent = "Follow";
     this.followBtn.addEventListener("click", () => this.onFollow?.());
 
-    root.append(head, this.fieldsEl, this.noteEl, this.followBtn);
+    root.append(
+      head,
+      this.summaryBtn,
+      this.fieldsEl,
+      this.noteEl,
+      this.followBtn
+    );
     parent.append(root);
     this.root = root;
     this.focus = new PanelFocus(root, () => this.dismiss());
+    this.phoneQuery = window.matchMedia?.(PHONE_CARD) ?? null;
+    this.phoneQuery?.addEventListener("change", () => this.applyChrome());
   }
 
   /** Close button and Escape. The host clears the selection. */
@@ -67,11 +126,42 @@ export class EntityCard {
     if (!this.root.hidden) this.hide();
   }
 
+  /** Satellites follow. A hidden button, or the no-follow class, does not. */
+  private allowsFollow(): boolean {
+    return (
+      !this.followBtn.hidden &&
+      !this.root.classList.contains("entity-card--no-follow")
+    );
+  }
+
+  private applyChrome(): void {
+    const line = followFactLine(this.fields);
+    const compact =
+      (this.phoneQuery?.matches ?? false) &&
+      this.allowsFollow() &&
+      line.length > 0;
+    if (compact) this.root.dataset.compact = "true";
+    else delete this.root.dataset.compact;
+    const open = compact && this.detailsOpen;
+    this.root.dataset.details = open ? "open" : "closed";
+    this.summaryText.textContent = line;
+    this.summaryCue.textContent = open ? "Hide" : "Details";
+    this.summaryBtn.hidden = !compact;
+    this.summaryBtn.setAttribute("aria-expanded", String(open));
+    this.fieldsEl.hidden = compact && !this.detailsOpen;
+    const note = this.noteEl.textContent ?? "";
+    this.noteEl.hidden = note === "" || (compact && !this.detailsOpen);
+  }
+
   show(model: EntityCardModel): void {
     const opening = this.root.hidden;
+    if (opening || this.titleEl.textContent !== model.title) {
+      this.detailsOpen = false;
+    }
     this.root.hidden = false;
     this.root.dataset.following = String(model.following);
     this.titleEl.textContent = model.title;
+    this.fields = model.fields;
     this.fieldsEl.replaceChildren();
     for (const field of model.fields) {
       const row = document.createElement("div");
@@ -82,23 +172,25 @@ export class EntityCard {
       row.append(label, value);
       this.fieldsEl.append(row);
     }
-    this.noteEl.hidden = !model.note;
     this.noteEl.textContent = model.note ?? "";
     this.followBtn.hidden = model.followable === false;
     this.followBtn.setAttribute("aria-pressed", String(model.following));
     this.followBtn.textContent = model.following ? "Following" : "Follow";
+    this.applyChrome();
     if (opening) this.focus.enter();
   }
 
   setNote(note: string): void {
-    this.noteEl.hidden = note === "";
     this.noteEl.textContent = note;
+    this.applyChrome();
   }
 
   hide(): void {
     if (this.root.hidden) return;
     this.focus.leave();
     this.root.hidden = true;
+    this.detailsOpen = false;
     delete this.root.dataset.following;
+    delete this.root.dataset.compact;
   }
 }
