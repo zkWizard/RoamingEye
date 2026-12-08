@@ -243,8 +243,24 @@ export function windSentence(
 }
 
 export function issSentence(where: string): string {
-  const place = where.endsWith("Ocean") ? `the ${where}` : where;
-  return `The space station is over ${place}.`;
+  return `The space station is over ${withArticle(where)}.`;
+}
+
+/** "the Red Sea", "the Pacific Ocean". A phrase that already starts with "the" is left alone. */
+function withArticle(where: string): string {
+  if (where.startsWith("the ")) return where;
+  if (
+    where.endsWith("Ocean") ||
+    where.endsWith("Sea") ||
+    where.endsWith("Gulf") ||
+    where.endsWith("Channel") ||
+    where.endsWith("Bay") ||
+    where.startsWith("Sea ") ||
+    where.startsWith("Gulf ")
+  ) {
+    return `the ${where}`;
+  }
+  return where;
 }
 
 const SHORT_COUNTRY: Record<string, string> = {
@@ -324,21 +340,36 @@ export function dayPhrase(iso: string | null): string | null {
   return `${Number(match[3])} ${name} ${match[1]}`;
 }
 
-/** "USGS, last hour" from a feed timestamp. */
+/**
+ * When the feed was refreshed, in words that cannot be read as the
+ * period the sentence counted. "USGS, updated 5 minutes ago", never
+ * "USGS, last hour" beside "in the last 24 hours".
+ */
 export function sourceAge(
   source: string,
   now: number,
   at: number | null
 ): string {
-  if (at === null || !Number.isFinite(at)) return source;
-  const minutes = Math.round((now - at) / 60000);
-  if (!Number.isFinite(minutes) || minutes < 0) return source;
-  if (minutes <= 70) return `${source}, last hour`;
-  if (minutes < 60 * 24) {
-    const hours = Math.max(2, Math.round(minutes / 60));
-    return `${source}, ${hours} hours ago`;
+  if (at === null || !Number.isFinite(at) || !Number.isFinite(now))
+    return source;
+  const age = now - at;
+  if (!Number.isFinite(age) || age < 0) return source;
+  return `${source}, updated ${updatedPhrase(age)}`;
+}
+
+function updatedPhrase(ageMs: number): string {
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  if (ageMs < minute) return "just now";
+  if (ageMs < hour) {
+    const minutes = Math.floor(ageMs / minute);
+    return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
   }
-  const days = Math.round(minutes / (60 * 24));
-  if (days <= 1) return `${source}, yesterday`;
-  return `${source}, ${days} days ago`;
+  if (ageMs < day) {
+    const hours = Math.floor(ageMs / hour);
+    return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+  }
+  const days = Math.floor(ageMs / day);
+  return days === 1 ? "1 day ago" : `${days} days ago`;
 }
