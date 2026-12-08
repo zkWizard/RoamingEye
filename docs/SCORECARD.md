@@ -20,7 +20,7 @@ It is not this table.
 | When (Central)      | Phone first globe | Eager JS kB | Entry kB | Unit tests | Smoke   | Open PRs | Merged since last | Review                                                                                                                                                                                                            |
 | ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo.                                                                                      |
-| 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5745       | pass    | 2        | 3                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
+| 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 3        | 3                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -35,4 +35,6 @@ The 16:38 row: the 2.7s phone time is one cold load of https://roamingeye.org
 at 390x844, software WebGL, from navigation until the loading curtain hid
 (measured 2.7s on `index-U05uSSNn.js`). Two loads of the previous asset were
 2.5s. Smoke was the local Chromium `@smoke` set, 8 passed. The unit count is
-`npm test` on this tree, 5745 passed. The review is of that live build.
+`npm test` on this tree after rebasing onto #1377, 5752 passed. The
+review is of that live build. #1377 had not deployed yet, so the torn photo
+was still on the site. It is checked off in the queue.
