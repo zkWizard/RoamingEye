@@ -52,6 +52,13 @@ export class ActionMenu {
     menu.addEventListener("focusout", (e) => {
       if (this.isOpen && !this.owns(e.relatedTarget)) this.close(false);
     });
+
+    menu.addEventListener("scroll", () => this.syncOverflow(), {
+      passive: true,
+    });
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => this.syncOverflow()).observe(menu);
+    }
   }
 
   get isOpen(): boolean {
@@ -61,12 +68,34 @@ export class ActionMenu {
   open(): void {
     this.menu.hidden = false;
     this.trigger.setAttribute("aria-expanded", "true");
+    this.syncOverflow();
   }
 
   close(focusTrigger: boolean): void {
     this.menu.hidden = true;
     this.trigger.setAttribute("aria-expanded", "false");
+    delete this.menu.dataset.overflow;
     if (focusTrigger) this.trigger.focus();
+  }
+
+  /**
+   * On a phone the menu stops above the timeline, so the last rows scroll.
+   * The fade is only while something is still below the edge.
+   */
+  private syncOverflow(): void {
+    const el = this.menu;
+    if (!this.isOpen) {
+      delete el.dataset.overflow;
+      return;
+    }
+    const hidden = el.scrollHeight - el.clientHeight;
+    if (hidden <= 2) {
+      delete el.dataset.overflow;
+      return;
+    }
+    const pos = el.scrollTop;
+    el.dataset.overflow =
+      pos <= 2 ? "end" : pos >= hidden - 2 ? "start" : "both";
   }
 
   private owns(target: EventTarget | null): boolean {

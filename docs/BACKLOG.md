@@ -134,22 +134,6 @@ Still wrong on that deploy: the open items below.
       faint labels. There are no streets. Shot:
       `docs/loop-review-3-preview/desk-paris.jpg`.
 
-- [ ] **3. On a phone, the More menu runs under the timeline.** Repro: at
-      390x844, open More. Keyboard shortcuts and Dark theme sit on the
-      bottom sheet, so the last rows are only partly on screen. If the
-      station card is open it also covers Data status and Data sources.
-      Shot: `docs/loop-review-3-preview/phone-more.jpg`.
-
-- [ ] **4. Every picture card says "Clip".** Repro: first load at 1440x900.
-      Each card under "What do you want to see?" ends in Then & now, Share,
-      and Clip. Clip does not say that it saves a video. Shot:
-      `docs/loop-review-3-preview/desk-home.jpg`.
-
-- [ ] **5. The More menu still says "Look".** Repro: at 390x844, open More.
-      Stories, Data sources, and Save video are plain words. "Look" is not.
-      "Copy picture link" is the picture address (#1378). Shot:
-      `docs/loop-review-3-preview/phone-more.jpg`.
-
 - [ ] **6. The timeline prints the dataset id.** Repro: first load at
       1440x900. Under the year bar the dock reads
       `MODIS_Terra_L3_NDVI_Monthly`. Shot:
@@ -208,6 +192,25 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **3. On a phone, the More menu runs under the timeline.** At 390x844
+      with a coarse pointer each row is 44px, so Keyboard shortcuts and
+      Dark theme sat on the bottom sheet. The menu now stops above the
+      sheet and scrolls. Shots: `docs/menu-copy-preview/`.
+
+- [x] **4. Every picture card says "Clip".** The action now says Save video,
+      and the row stays compact. Shots: `docs/menu-copy-preview/`.
+
+- [x] **5. The More menu still says "Look".** The row, the settings label,
+      and the picker title now say Picture style. Shots:
+      `docs/menu-copy-preview/`.
+
+- [x] **The laptop picture row cut the third card off mid-word.** After
+      #1379 the sideways strip was tiny, so the third card looked broken
+      and more layers were easy to miss. Two cards now fit whole, the photo
+      fades at the edge, and an arrow moves the row. The words stay
+      readable, and Borders through Earthquakes stay on screen at 1440x900
+      and at 1280x720. Shots: `docs/menu-copy-preview/`.
+
 - [x] **The phone first-globe time jumped from 0.8s to 2.7s on one cold load.**
       (#1385) Those two scorecard cells were single loads of roamingeye.org. Seven
       cold loads at 390x844, with a 4x CPU slowdown and Fast 4G, median 1.7s
@@ -265,7 +268,8 @@ in the second live pass.
       `docs/overlay-fixes-preview/layers-scrolled-phone-390x844.jpg`.
 - [x] **7. The More menu says "Imagery URL".** (#1378) The row now says "Copy picture
       link". It still copies the address of the satellite picture on screen,
-      including both months while comparing. "Look" is still open (item 5).
+      including both months while comparing. Picture style replaced Look
+      in the menu later.
       Shot: `docs/loop-review-2-preview/phone-more.jpg`.
 - [x] **A tilted tour stop sat under the story card and the timeline.**
       (#1370, #1374) Confirmed on https://roamingeye.org at
