@@ -2192,9 +2192,9 @@ controls.addEventListener("end", () => syncNearHere());
 let liveFrame: (() => void) | undefined;
 let liveBoot:
   | Promise<{
-      followNorad(
-        noradId: number
-      ): Promise<{ lat: number; lon: number } | null>;
+      followNorad(noradId: number): Promise<{
+        now(): { lat: number; lon: number; at: number } | null;
+      } | null>;
     }>
   | undefined;
 const ensureLiveSatellites = () =>
