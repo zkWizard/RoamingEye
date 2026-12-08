@@ -40,7 +40,7 @@ export const PLAIN_LAYER_SUBTITLES: Record<LayerId, string> = {
   lst: "How warm the ground is on a clear day",
   airtemp: "How warm the air is near the ground",
   sst: "How warm the ocean surface is on a clear day",
-  precip: "How hard it rained on the first of the month",
+  precip: "How hard it rained that day",
   soil: "How wet the top of the soil is",
   snow: "How much of the ground is under snow",
   aerosol: "Where dust and smoke thicken the sky",

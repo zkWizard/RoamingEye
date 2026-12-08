@@ -38,6 +38,9 @@ export class Legend {
   > = {};
   private readonly caption: HTMLParagraphElement;
   private readonly sourceNote: HTMLParagraphElement;
+  private readonly about: HTMLDivElement;
+  private detailsOpen = false;
+  private readonly wideQuery: MediaQueryList | null;
   private readonly keys: HTMLDivElement;
   /** Rendered rows per overlay id: one per channel that overlay encodes. */
   private readonly keyRows = new Map<string, HTMLElement[]>();
@@ -104,7 +107,10 @@ export class Legend {
 
     const row = document.createElement("div");
     row.className = "legend__row";
-    row.append(this.measures, scale);
+    row.append(scale);
+
+    this.about = document.createElement("div");
+    this.about.className = "legend__about";
 
     this.classes = document.createElement("div");
     this.classes.className = "legend__classes";
@@ -118,14 +124,17 @@ export class Legend {
     this.photoNote.textContent =
       "Satellite photo, so the live marks stay easy to see.";
 
-    container.append(
-      row,
+    this.about.append(
+      this.measures,
       this.classes,
-      this.keys,
       this.caption,
-      this.sourceNote,
-      this.photoNote
+      this.sourceNote
     );
+    container.append(row, this.keys, this.about, this.photoNote);
+    this.wideQuery = window.matchMedia?.("(min-width: 900px)") ?? null;
+    this.wideQuery?.addEventListener("change", () => {
+      if (this.detailsOpen) this.setDetailsOpen(true);
+    });
     this.scaleRow = scale;
     this.setLayer(initial);
   }
@@ -170,6 +179,23 @@ export class Legend {
   setPhotoBase(on: boolean): void {
     this.root.classList.toggle("is-photo", on);
     this.photoNote.hidden = !on;
+  }
+
+  /**
+   * About text. On a wide screen it leaves the dock, which would otherwise
+   * grow up over the globe. On a phone it stays in the dock.
+   */
+  setDetailsOpen(open: boolean): void {
+    this.detailsOpen = open;
+    const wide = this.wideQuery?.matches ?? false;
+    if (open && wide) {
+      this.about.classList.add("is-docked-aside");
+      document.body.appendChild(this.about);
+      return;
+    }
+    this.about.classList.remove("is-docked-aside");
+    if (this.about.parentElement !== this.root)
+      this.root.appendChild(this.about);
   }
 
   /** Point the legend at a different data layer. */

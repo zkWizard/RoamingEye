@@ -1,4 +1,4 @@
-import type { YearMonth } from "./timeline";
+import { gibsDay, type YearMonth } from "./timeline";
 
 /**
  * High-resolution "study region" imagery. Where the global layers are coarse
@@ -226,5 +226,5 @@ export function studyDate(ym: YearMonth): string {
 
 /** GIBS month identity, or no TIME parameter for a static source product. */
 export function imageryTime(ym: YearMonth, isStatic = false): string | null {
-  return isStatic ? null : `${ym.year}-${String(ym.month).padStart(2, "0")}-01`;
+  return isStatic ? null : gibsDay(ym);
 }

@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   describeDomainsUrl,
+  isObservableDay,
   isObservableMonth,
+  parseDomainEndDate,
   parseLatestFromDomains,
   refreshDataLatest,
   FRESHNESS_FAMILIES,
   freshnessProbeFrom,
 } from "./freshness";
+import { resetRainLatestDay, scrubberMonths } from "./rainTimeline";
 import {
   LAYERS,
   DATA_LATEST,
@@ -149,6 +152,7 @@ describe("refreshDataLatest (per-product families)", () => {
   );
 
   afterEach(() => {
+    resetRainLatestDay();
     // Pins mutate the shared LAYERS config; restore them between tests.
     for (const id of dynamicLayers) {
       const layer = LAYERS[id] as { latest?: YearMonth };
@@ -340,6 +344,34 @@ describe("refreshDataLatest (per-product families)", () => {
     expect(describeDomainsUrl("sst", from)).toContain(
       `TIME=${open.year}-${String(open.month).padStart(2, "0")}-01/`
     );
+  });
+
+  it("extends rain to a newer day inside the same month", async () => {
+    const before = scrubberMonths(LAYERS.precip).at(-1);
+    expect(before).toEqual({ year: 2026, month: 12, day: 7 });
+    respondByLayer({ precip: "2026-12-10" });
+    await expect(refreshDataLatest(NOW)).resolves.toBe(true);
+    expect(scrubberMonths(LAYERS.precip).at(-1)).toEqual({
+      year: 2026,
+      month: 12,
+      day: 10,
+    });
+    expect(monthRangeForLayer(LAYERS.precip).at(-1)).toEqual({
+      year: 2026,
+      month: 12,
+    });
+  });
+
+  it("does not offer a rain day that has not happened yet", async () => {
+    respondByLayer({ precip: "2026-12-20" });
+    await expect(refreshDataLatest(NOW)).resolves.toBe(false);
+    expect(scrubberMonths(LAYERS.precip).at(-1)?.day).toBe(7);
+    expect(isObservableDay({ year: 2026, month: 12, day: 20 }, NOW)).toBe(
+      false
+    );
+    expect(
+      parseDomainEndDate("<Domain>2026-05-27/2026-12-07/P1D</Domain>")
+    ).toEqual({ year: 2026, month: 12, day: 7 });
   });
 
   it("asks a lagging family about its own baseline, not the global month", () => {

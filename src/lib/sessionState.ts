@@ -67,6 +67,7 @@ export function parseSession(raw: unknown): SessionState {
     // prototype, symbols) make Number() throw — found by the fuzz suite.
     const year = typeof m.year === "number" ? m.year : NaN;
     const month = typeof m.month === "number" ? m.month : NaN;
+    const day = typeof m.day === "number" ? m.day : undefined;
     if (
       Number.isInteger(year) &&
       year >= 1900 &&
@@ -75,7 +76,10 @@ export function parseSession(raw: unknown): SessionState {
       month >= 1 &&
       month <= 12
     ) {
-      out.month = { year, month };
+      out.month =
+        day !== undefined && Number.isInteger(day) && day >= 1 && day <= 31
+          ? { year, month, day }
+          : { year, month };
     }
   }
 

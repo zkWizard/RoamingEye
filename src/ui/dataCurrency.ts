@@ -1,6 +1,7 @@
 import {
   type LayerConfig,
   type YearMonth,
+  MONTH_NAMES,
   compareYm,
   formatYm,
 } from "../lib/timeline";
@@ -103,7 +104,9 @@ export function dataCurrencyNote(
     };
   }
 
-  const label = formatYm(recordEnd);
+  const label = recordEnd.day
+    ? `${recordEnd.day} ${MONTH_NAMES[recordEnd.month - 1]} ${recordEnd.year}`
+    : formatYm(recordEnd);
   const lag = monthsBetween(recordEnd, today);
 
   // A record that reaches the current month (or somehow past it) has no lag

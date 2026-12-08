@@ -1,4 +1,5 @@
 import { fetchWithRetry } from "./net";
+import { setRainLatestDay } from "./rainTimeline";
 import {
   LAYERS,
   DATA_LATEST,
@@ -175,6 +176,43 @@ export function isObservableMonth(ym: YearMonth, now: Date): boolean {
 }
 
 /**
+ * The newest day named by a DescribeDomains answer, or null when the
+ * document has no date. Rain uses the day. Other families still use the
+ * month from {@link parseLatestFromDomains}.
+ */
+export function parseDomainEndDate(xml: string): YearMonth | null {
+  const domain = /<Domain>([^<]*)<\/Domain>/.exec(xml)?.[1];
+  if (!domain) return null;
+  let latest: YearMonth | null = null;
+  for (const interval of domain.split(",")) {
+    const end = interval.split("/")[1] ?? interval.split("/")[0];
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(end?.trim() ?? "");
+    if (!match) continue;
+    const day = Number(match[3]);
+    const month = Number(match[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) continue;
+    const ym = { year: Number(match[1]), month, day };
+    if (!latest || dayStamp(ym) > dayStamp(latest)) latest = ym;
+  }
+  return latest;
+}
+
+function dayStamp(day: YearMonth): number {
+  return Date.UTC(day.year, day.month - 1, day.day ?? 1);
+}
+
+/** A day that has not arrived yet is not an observation. Judged in UTC. */
+export function isObservableDay(day: YearMonth, now: Date): boolean {
+  if (day.day === undefined || day.day < 1) return false;
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate()
+  );
+  return dayStamp(day) <= today;
+}
+
+/**
  * Boot-time entry point: verify each product family's newest published month
  * and pin every dynamic layer to its own family's verified end. Resolves
  * true when any family grew past the compiled-in baseline (the app should
@@ -204,7 +242,8 @@ export async function refreshDataLatest(
           timeoutMs: 10_000,
         }
       );
-      return parseLatestFromDomains(await res.text());
+      const text = await res.text();
+      return { month: parseLatestFromDomains(text), text };
     })
   );
   let grew = false;
@@ -212,7 +251,13 @@ export async function refreshDataLatest(
   results.forEach((result, i) => {
     const family = FRESHNESS_FAMILIES[i];
     const floor = floorFor(family);
-    const answered = result.status === "fulfilled" ? result.value : null;
+    const answered = result.status === "fulfilled" ? result.value.month : null;
+    if (family.probe === "precip" && result.status === "fulfilled") {
+      const end = parseDomainEndDate(result.value.text);
+      if (end && isObservableDay(end, now) && setRainLatestDay(end)) {
+        grew = true;
+      }
+    }
     // Discard rather than clamp: if the declared domain runs past what could
     // have been observed, we don't know which of its months are backed by a
     // granule, so we claim none of them.

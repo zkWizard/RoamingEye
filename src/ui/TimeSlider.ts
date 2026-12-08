@@ -16,6 +16,13 @@ export interface TimeSliderOptions {
   /** Told whenever playback starts or stops, for any reason. */
   onPlayingChange?: (playing: boolean) => void;
   /**
+   * Play pressed on the newest entry starts here instead of at the first
+   * entry. Rain uses it so the time-lapse is the recent days.
+   */
+  replayFrom?: () => number;
+  /** Names the step between two neighbouring entries. Rain mixes months and days. */
+  stepBetween?: (from: YearMonth, to: YearMonth) => string;
+  /**
    * The visitor moved the month: a drag, a step, an arrow key, or starting
    * playback. Story playback and programmatic seeks do not call this.
    */
@@ -51,7 +58,10 @@ export class TimeSlider {
   private labelEvery = 0;
   /** Base label for the forward stepper, before the end-of-record suffix. */
   private readonly nextStepLabel: string;
+  private readonly stepUnit: "month" | "year" | "day";
   private readonly onUserScrub?: () => void;
+  private readonly replayFrom?: () => number;
+  private readonly stepBetween?: (from: YearMonth, to: YearMonth) => string;
   /** A drag counts as one scrub, on the first month it actually changes. */
   private scrubNoted = false;
   /**
@@ -67,8 +77,8 @@ export class TimeSlider {
     onChange: (index: number, ym: YearMonth) => void,
     // Annual layers label entries "2024" rather than "Jan 2024".
     private readonly formatLabel: (ym: YearMonth) => string = formatYm,
-    // Annual layers step by year, so the buttons say so.
-    stepUnit: "month" | "year" = "month",
+    // Annual layers step by year, so the buttons say so. Rain says day.
+    stepUnit: "month" | "year" | "day" = "month",
     // The scrubbed value lives on the TRACK, so a screen reader reads it back
     // from `aria-valuetext` only while the track holds focus. The steppers move
     // that same value from outside it, where nothing reports the result.
@@ -79,7 +89,10 @@ export class TimeSlider {
     this.onChange = onChange;
     this.index = Math.min(months.length - 1, Math.max(0, initialIndex));
 
+    this.stepUnit = stepUnit;
     this.onUserScrub = options.onUserScrub;
+    this.replayFrom = options.replayFrom;
+    this.stepBetween = options.stepBetween;
 
     container.classList.add("timeline");
     container.innerHTML = "";
@@ -101,7 +114,7 @@ export class TimeSlider {
     this.track.setAttribute("role", "slider");
     this.track.setAttribute(
       "aria-label",
-      stepUnit === "year" ? "Year" : "Month"
+      stepUnit === "year" ? "Year" : stepUnit === "day" ? "Day" : "Month"
     );
     this.track.setAttribute("aria-valuemin", "0");
     this.track.setAttribute("aria-valuemax", String(months.length - 1));
@@ -154,7 +167,19 @@ export class TimeSlider {
   }
 
   play(): void {
+    this.rewindForReplay();
     this.player.play();
+  }
+
+  /**
+   * At the newest entry, a rain time-lapse starts on the first recent day
+   * rather than replaying every month back to 2000.
+   */
+  private rewindForReplay(): void {
+    if (!this.replayFrom || this.playing) return;
+    if (this.index !== this.months.length - 1) return;
+    const from = this.replayFrom();
+    if (from >= 0 && from < this.index) this.update(from, true);
   }
 
   pause(): void {
@@ -223,6 +248,7 @@ export class TimeSlider {
   toggle(): void {
     if (this.held) return;
     const starting = !this.playing;
+    if (starting) this.rewindForReplay();
     this.player.toggle();
     if (starting && this.playing) this.onUserScrub?.();
   }
@@ -322,7 +348,7 @@ export class TimeSlider {
     const firstYear = this.months[0]?.year ?? 0;
     this.months.forEach((ym, i) => {
       const fraction = indexToFraction(i, count);
-      const isYear = ym.month === 1 || i === 0;
+      const isYear = (ym.month === 1 && (ym.day ?? 1) === 1) || i === 0;
       if (!isYear && !showMonthTicks) return;
 
       const tick = document.createElement("div");
@@ -455,6 +481,23 @@ export class TimeSlider {
     this.update(Math.min(this.months.length - 1, Math.max(0, index)), true);
   }
 
+  private stepUnitWord(): string {
+    return this.stepUnit === "year"
+      ? "year"
+      : this.stepUnit === "day"
+        ? "day"
+        : "month";
+  }
+
+  /** The word for the entry a step of `delta` lands on, when the layer says. */
+  private stepName(delta: number, fallback: string): string {
+    const there = this.months[this.index + delta];
+    const here = this.months[this.index];
+    if (!there || !here || !this.stepBetween) return fallback;
+    const word = this.stepBetween(here, there);
+    return delta < 0 ? `Previous ${word} (←)` : `Next ${word} (→)`;
+  }
+
   private update(index: number, emit: boolean): void {
     const changed = index !== this.index;
     this.index = index;
@@ -474,12 +517,16 @@ export class TimeSlider {
     this.prevBtn.setAttribute("aria-disabled", String(index === 0));
     const atRecordEnd = index === this.months.length - 1;
     this.nextBtn.setAttribute("aria-disabled", String(atRecordEnd));
+    const previous = this.stepName(-1, `Previous ${this.stepUnitWord()} (←)`);
+    this.prevBtn.setAttribute("aria-label", previous);
+    this.prevBtn.title = previous;
     // A stepper that greys out with no reason reads as a broken control :
     // the end of the scrubber is where "why is there no July?" starts. Say
     // that the record simply stops here, on the control the user just pressed.
+    const nextBase = this.stepName(1, this.nextStepLabel);
     const nextLabel = atRecordEnd
-      ? `${this.nextStepLabel}: ${this.formatLabel(ym)} is the newest published`
-      : this.nextStepLabel;
+      ? `${nextBase}: ${this.formatLabel(ym)} is the newest published`
+      : nextBase;
     this.nextBtn.setAttribute("aria-label", nextLabel);
     this.nextBtn.title = nextLabel;
 

@@ -59,6 +59,10 @@ describe("parseSession tolerance", () => {
     expect(
       parseSession(JSON.stringify({ month: { year: 2020, month: 12 } })).month
     ).toEqual({ year: 2020, month: 12 });
+    expect(
+      parseSession(JSON.stringify({ month: { year: 2026, month: 12, day: 7 } }))
+        .month
+    ).toEqual({ year: 2026, month: 12, day: 7 });
   });
 
   it("keeps a chosen search and drops a broken one", () => {

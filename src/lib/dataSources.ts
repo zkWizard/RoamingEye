@@ -462,7 +462,7 @@ export const SATELLITES: readonly SatelliteFact[] = [
       "The GPM mission page lists the orbit height as 408 km, give or take 11 km.",
     heightKm: "408 km",
     revisit:
-      "About 16 laps a day, so a place is seen at different times of day. The rain map blends this satellite with others, and the globe shows the first day of each month.",
+      "About 16 laps a day, so a place is seen at different times of day. The rain map blends this satellite with others. Recent weeks are one day each. Older dates are the first day of the month.",
     sees: "About 16 times a day",
     equator:
       "It crosses the equator on every lap. The local time shifts. The mission page says the crossing time cycles in about 81 days.",
@@ -483,7 +483,7 @@ export const SATELLITES: readonly SatelliteFact[] = [
     entryIds: ["precip"],
     gives: "The rain map, blended with other satellites.",
     summary:
-      "The reference satellite for NASA's IMERG rain map. The globe shows the rain rate on the first day of each month. The newest days are an early estimate until the final one replaces them.",
+      "The reference satellite for NASA's IMERG rain map. Recent weeks show each day's rain. Older dates are the first day of the month, not a monthly total. The newest days are an early estimate until the final one replaces them.",
     image: {
       file: "gpm.webp",
       alt: "Artist concept of the GPM Core Observatory satellite above Earth.",
@@ -748,8 +748,7 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
   {
     id: "precip",
     name: "Rain",
-    shows:
-      "How hard it rained on the first day of the month, on land and ocean.",
+    shows: "How hard it rained that day, on land and ocean.",
     group: "science",
     provider: "NASA GPM, via GIBS",
     providerUrl: "https://gpm.nasa.gov/",
@@ -760,13 +759,13 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
     dataset: "GPM_3IMERGHH v07",
     resolution: "0.1 degrees, about 10 kilometres",
     update:
-      "The daily map arrives within a few days. This globe shows the first day of each month. The newest days are an early estimate until the final one replaces them.",
+      "The daily map arrives within a few days. Recent weeks step one day at a time. Older dates are the first day of the month. The newest days are an early estimate until the final one replaces them.",
     licence: GIBS_LICENCE,
     licenceUrl: "https://doi.org/10.5067/GPM/IMERG/3B-HH/07",
     citation:
       "Cite GPM IMERG Final Half Hourly v07. DOI 10.5067/GPM/IMERG/3B-HH/07.",
     citationUrl: "https://doi.org/10.5067/GPM/IMERG/3B-HH/07",
-    note: "Older months use the final IMERG run. The newest days use the early run until the final one is ready. Each month on the globe is the first day of that month, not a monthly total.",
+    note: "Older months use the final IMERG run. The newest days use the early run until the final one is ready. A date before the recent daily stretch is the first day of that month, not a monthly total.",
     layerId: "precip",
     feedIds: [],
     overlayIds: [],

@@ -36,10 +36,15 @@ export type LayerCategory =
   | "Land"
   | "Terrain";
 
-/** A calendar month. `month` is 1-12 (1 = January). */
+/**
+ * A calendar month. `month` is 1-12 (1 = January).
+ * `day`, when set, is a real day of that month (1-31). Absent means the
+ * entry is the month itself, which rain still addresses as the first day.
+ */
 export interface YearMonth {
   year: number;
   month: number;
+  day?: number;
 }
 
 /**
@@ -391,12 +396,15 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     id: "precip",
     label: "Precipitation",
     category: "Water",
-    // Daily GPM IMERG on GIBS (GetCapabilities 2026-12-08). There is no
-    // monthly IMERG layer. The scrubber still addresses YYYY-MM-01, and every
-    // month-start from 2000-06 through 2026-12 is inside the published daily
-    // ranges. Tile matrix is 2km, levels 0-5, PNG. The newest days are the
-    // early run (layer-identifier-actual IMERG_Precipitation_Rate_v7_NRT);
-    // older days are the final run (v7_STD).
+    // Daily GPM IMERG on GIBS (GetCapabilities and DescribeDomains,
+    // 2026-12-08). There is no monthly or multi-day accumulated IMERG layer.
+    // The catalog lists the daily rate and a 30-minute rate only. The daily
+    // domain ends 2026-12-07. Recent weeks on the scrubber are one day each
+    // (see rainTimeline.ts). Older dates stay one entry per month, and that
+    // entry is the first day, not a monthly total. Tile matrix is 2km,
+    // levels 0-5, PNG. The newest days are the early run
+    // (layer-identifier-actual IMERG_Precipitation_Rate_v7_NRT); older days
+    // are the final run (v7_STD).
     wmsLayer: "IMERG_Precipitation_Rate",
     dataset: {
       shortName: "GPM_3IMERGHH",
@@ -412,7 +420,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // picture is 1 December, which is inside that window.
     latest: { year: 2026, month: 12 },
     description:
-      "Rain rate for the first day of the month (GPM IMERG). Not the rain for the whole month. Green to red is rain, light to heavy. Pale blue is snow. Almost no rain is left clear.",
+      "Recent weeks show each day's rain (GPM IMERG). Older dates show the first day of that month, not the whole month. Green to red is rain, light to heavy. Pale blue is snow. Almost no rain is left clear.",
   },
   soil: {
     id: "soil",
@@ -711,9 +719,24 @@ export function nearestMonthIndex(months: YearMonth[], ym: YearMonth): number {
   return best;
 }
 
-/** Scrubber/provenance label: bare year for annual layers, "Mon YYYY" else. */
+/**
+ * Scrubber and provenance label. Annual layers are a bare year. Rain names
+ * the day: "Rain on 7 Dec" for a recent day, and "Rain on 1 Mar 2026, one
+ * day" when the entry is only the first day of an older month.
+ */
 export function formatTimelineLabel(layer: LayerConfig, ym: YearMonth): string {
+  if (layer.id === "precip") {
+    const mon = MONTH_NAMES[ym.month - 1];
+    if (ym.day !== undefined) return `Rain on ${ym.day} ${mon}`;
+    return `Rain on 1 ${mon} ${ym.year}, one day`;
+  }
   return layer.cadence === "annual" ? String(ym.year) : formatYm(ym);
+}
+
+/** GIBS TIME day. A month with no day is the first of that month. */
+export function gibsDay(ym: YearMonth): string {
+  const day = ym.day ?? 1;
+  return `${ym.year}-${String(ym.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 // --- Slider position mapping ------------------------------------------------
@@ -771,7 +794,7 @@ export function gibsWmsUrl(
   });
   if (transparent) params.set("TRANSPARENT", "TRUE");
   if (!layer.static) {
-    params.set("TIME", `${ym.year}-${String(ym.month).padStart(2, "0")}-01`);
+    params.set("TIME", gibsDay(ym));
   }
 
   return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params.toString()}`;
