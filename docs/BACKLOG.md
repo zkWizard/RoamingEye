@@ -39,9 +39,6 @@ take one directly when no Owner's pick applies to its domain.
       against GIBS and bump `LAYERS.landcover.latest` (currently 2024).
       _Checked 2026-08-15: DescribeDomains still ends at 2024-01-01
       (`2021-01-01/2024-01-01/P1Y`) — no bump due. Next check ~2026-12._
-- [ ] **Precipitation currency.** GLDAS publishes ~5 months behind. Evaluate
-      GPM IMERG monthly (`GPM_3IMERGM`, ~2-month lag) as a replacement or
-      additional layer — a data-sourcing decision, not a bug fix.
 - [ ] **The bottom HUD still covers the aim below ~610px of viewport.** #980
       moved the collision threshold from ~722px down to ~610px by taking the
       panel's spacing out at short heights, which clears every ordinary laptop.
@@ -158,6 +155,13 @@ take one directly when no Owner's pick applies to its domain.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Precipitation currency.** Rain now uses the daily GPM IMERG rate
+      (`IMERG_Precipitation_Rate`), addressed as the first day of the selected
+      month. GIBS has no monthly IMERG layer, and `GPM_3IMERGM` is not in
+      GetCapabilities. DescribeDomains on 8 December 2026 ended at 7 December
+      2026, so the newest picture is about a week old instead of about five
+      months. Months from June 2000 still scrub for Then and now and Compare.
+      Soil moisture stays on GLDAS.
 - [x] **A phone held in landscape reached none of the nine map overlays.**
       (#1027) Closed by keying the bottom-bar layout on height as well as
       width, which is the fix the item itself named, and by paying the vertical

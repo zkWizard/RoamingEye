@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-08 rain freshness: GIBS has no monthly IMERG layer (`GPM_3IMERGM` is not in capabilities). The usable product is the daily rate, and its heaviest reds sit inside the no-data black distance, so the legend stops at a red that still clears black. The old hydrology tests assumed a monthly kg/m²/s total, which a one-day mm/hr rate must not be turned into.
 - The sources photo well was already dark. Sentinel-2 still looked white because the white is inside the picture, and a viewer that flattens transparency onto white looks unchanged. Check the file composited on `#070b12`.
 - The phone follow card and the answer card were already kept off the station. What still filled the screen was the four labeled rows and the full-width Following button. Nearby card work landed on main while this was in progress, so start from the latest main.
 - 2026-12-08 tour stop framing: Sliding the picture until the horizon touches the top still leaves the place in a thin band, because a steep tilt parks the camera far south of that place. On a phone the story card is the bottom cover, and the compass stack is not a side panel.
