@@ -13,10 +13,9 @@ import type { FrameOcclusion } from "./placeFrame";
  * Where a tour stop sits in the window.
  *
  * The camera aims at the middle of the whole window. The story card, the
- * layer panel, and the timeline cover that middle, and a tilted stop then
- * drops the planet off the bottom. This slides the picture so the place the
- * shot is about lands in the open rectangle, and so that rectangle shows
- * the planet instead of empty sky.
+ * layer panel, and the timeline cover that middle, so the place the shot
+ * is about lands low, under the timeline. This slides the picture until
+ * that place sits in the centre of the open rectangle.
  *
  * Loaded when a story opens. The entry chunk stays on its size budget.
  */
@@ -82,53 +81,27 @@ export function freeRectFromOcclusion(
  * How far to slide the picture, in normalized device coordinates.
  * Positive x moves the picture right. Positive y moves it up.
  *
- * A globe that fits in the open rectangle is centered on the subject.
- * A close tilted globe is taller than that rectangle: it is pulled until
- * the open area is filled with the planet, and the subject stays inside.
+ * The place the shot is about lands on the centre of the open rectangle.
+ * A steep close view used to pin the horizon to the top of that rectangle
+ * instead, which left the place in a thin band and the foreground under
+ * the timeline.
  */
-export function frameShift(
-  disc: NdcRect,
-  subject: NdcPoint,
-  free: NdcRect
-): NdcPoint {
+export function frameShift(subject: NdcPoint, free: NdcRect): NdcPoint {
   return {
-    x: shiftAxis(disc.minX, disc.maxX, subject.x, free.minX, free.maxX),
-    y: shiftAxis(disc.minY, disc.maxY, subject.y, free.minY, free.maxY),
+    x: centerOn(subject.x, free.minX, free.maxX),
+    y: centerOn(subject.y, free.minY, free.maxY),
   };
 }
 
-function shiftAxis(
-  discMin: number,
-  discMax: number,
-  subject: number,
-  freeMin: number,
-  freeMax: number
-): number {
+function centerOn(subject: number, freeMin: number, freeMax: number): number {
   const span = freeMax - freeMin;
   if (!(span > 0.08) || !Number.isFinite(subject)) return 0;
   const center = (freeMin + freeMax) / 2;
-  const pad = Math.min(0.08, span * 0.12);
+  const pad = Math.min(0.04, span * 0.08);
   const lo = freeMin + pad - subject;
   const hi = freeMax - pad - subject;
-  if (!(hi > lo)) return 0;
   const ideal = center - subject;
-  const discLen = discMax - discMin;
-  if (!(discLen > 0)) return clamp(ideal, lo, hi);
-  if (discLen <= span) {
-    const insideLo = freeMin - discMin;
-    const insideHi = freeMax - discMax;
-    if (insideHi >= insideLo) {
-      return clamp(ideal, Math.max(lo, insideLo), Math.min(hi, insideHi));
-    }
-    return clamp(ideal, lo, hi);
-  }
-  // Leave a little sky above a horizon so the limb is not cut by the header.
-  const sky = Math.min(0.12, span * 0.16);
-  const coverLo = Math.min(freeMax - sky - discMax, freeMin - discMin);
-  const coverHi = Math.max(freeMax - sky - discMax, freeMin - discMin);
-  const a = Math.max(lo, coverLo);
-  const b = Math.min(hi, coverHi);
-  if (b >= a) return clamp(ideal, a, b);
+  if (!(hi > lo)) return ideal;
   return clamp(ideal, lo, hi);
 }
 
@@ -141,12 +114,12 @@ export function projectionPan(shift: NdcPoint): NdcPoint {
  * Subject and limb for the same pose the globe camera draws.
  * Pitch 0 looks at the earth's centre. A tilt looks at the ground point.
  */
-export function projectShot(
+function poseCamera(
   pose: GlobePose,
   surface: number,
   fovDeg: number,
   aspect: number
-): ShotProjection {
+): PerspectiveCamera {
   const camera = new PerspectiveCamera(
     fovDeg,
     Math.max(0.2, aspect),
@@ -156,22 +129,46 @@ export function projectShot(
   const tilted =
     clampPitch(pose.pitch) >= 0.05 ||
     Math.abs(wrapHeading(pose.heading)) >= 0.05;
-  let subjectPoint: Vector3;
   if (!tilted) {
     camera.up.set(0, 1, 0);
     camera.position.copy(latLngToVector3(pose.lat, pose.lon, pose.distance));
     camera.lookAt(0, 0, 0);
-    subjectPoint = latLngToVector3(pose.lat, pose.lon, surface);
   } else {
     const { eye, target } = poseVectors(pose, surface);
     camera.up.copy(poseUp(eye, target, pose.pitch));
     camera.position.copy(eye);
     camera.lookAt(target);
-    subjectPoint = target;
   }
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
-  const subjectNdc = subjectPoint.clone().project(camera);
+  return camera;
+}
+
+/** Where a ground point lands before the picture slides. */
+export function projectGround(
+  pose: GlobePose,
+  lat: number,
+  lon: number,
+  surface: number,
+  fovDeg: number,
+  aspect: number
+): NdcPoint {
+  const camera = poseCamera(pose, surface, fovDeg, aspect);
+  const ndc = latLngToVector3(lat, lon, surface).project(camera);
+  return { x: ndc.x, y: ndc.y };
+}
+
+export function projectShot(
+  pose: GlobePose,
+  surface: number,
+  fovDeg: number,
+  aspect: number
+): ShotProjection {
+  const camera = poseCamera(pose, surface, fovDeg, aspect);
+  const subjectVec = latLngToVector3(pose.lat, pose.lon, surface).project(
+    camera
+  );
+  const subjectNdc = { x: subjectVec.x, y: subjectVec.y };
   const eye = camera.position;
   const radius = Math.max(0.2, Math.min(surface, eye.length() - 1e-3));
   const axis = eye.clone().normalize();
@@ -229,7 +226,7 @@ export function panForPose(input: ShotFrameInput): NdcPoint {
   const occlude = measureFrameOcclusion(width, height);
   const free = freeRectFromOcclusion(occlude, 0.04);
   const shot = projectShot(input, input.surface, input.fovDeg, width / height);
-  return projectionPan(frameShift(shot.disc, shot.subject, free));
+  return projectionPan(frameShift(shot.subject, free));
 }
 
 /**
@@ -289,10 +286,13 @@ function absorb(
   const heightFrac = rect.height / height;
   const touchesLeft = rect.left < width * 0.08;
   const touchesRight = rect.right > width * 0.92;
-  if (touchesLeft && !touchesRight && widthFrac < 0.55 && rect.height > 80) {
+  // A compass stack is tall and narrow. A story card or the layer list
+  // is a real column, wide enough to cover the place.
+  const column = rect.width >= 160 && rect.height > 80 && widthFrac < 0.55;
+  if (touchesLeft && !touchesRight && column) {
     occlude.left = Math.max(occlude.left, rect.right / width);
   }
-  if (touchesRight && !touchesLeft && widthFrac < 0.55 && rect.height > 80) {
+  if (touchesRight && !touchesLeft && column) {
     occlude.right = Math.max(occlude.right, (width - rect.left) / width);
   }
   if (rect.top < height * 0.16 && widthFrac > 0.45 && heightFrac < 0.4) {

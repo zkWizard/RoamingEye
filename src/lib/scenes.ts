@@ -9,6 +9,11 @@ import type { LayerId, YearMonth } from "./timeline";
  * rolls the planet, so the region the story is about leaves the open part
  * of the window and the story card covers it.
  *
+ * The tilt stays gentle and the camera stays high enough that the place
+ * is a region in the middle of the view, not a thin band on the horizon.
+ * Steeper than {@link TOUR_TILT_MAX}, or closer than {@link TOUR_ALT_MIN},
+ * the camera sits far south of the place and the timeline covers it.
+ *
  * Each keyframe is a shot. The tour is one spline through every shot, not a
  * straight jump between them. `caption.duration` is how long that shot stays
  * on screen: the camera spends it easing toward the next shot, and the last
@@ -72,6 +77,18 @@ export interface Scene {
 
 const borders = ["borders"] as const;
 
+/**
+ * Steepest tilt that still reads as a place, in degrees up from straight
+ * down. Past this the horizon eats the subject.
+ */
+export const TOUR_TILT_MAX = 24;
+
+/**
+ * Closest a stop sits, as altitude above the globe. Nearer than this, a
+ * tilt fills the window with the ground south of the place.
+ */
+export const TOUR_ALT_MIN = 1.85;
+
 export const SCENES: readonly Scene[] = [
   {
     id: "canada-smoke-2023",
@@ -90,9 +107,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 54, lon: -90, alt: 1.65 },
+        camera: { lat: 54, lon: -90, alt: 1.85 },
         heading: 0,
-        tilt: 46,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2023, month: 6 },
@@ -103,9 +120,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 55, lon: -95, alt: 1.5 },
+        camera: { lat: 55, lon: -95, alt: 1.85 },
         heading: 0,
-        tilt: 55,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2023, month: 8 },
@@ -116,9 +133,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 44, lon: -78, alt: 1.4 },
+        camera: { lat: 44, lon: -78, alt: 1.85 },
         heading: 0,
-        tilt: 40,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2023, month: 9 },
@@ -147,9 +164,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: -8, lon: -58, alt: 1.55 },
+        camera: { lat: -8, lon: -58, alt: 1.85 },
         heading: 0,
-        tilt: 48,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 8 },
@@ -160,9 +177,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: -10, lon: -60, alt: 1.5 },
+        camera: { lat: -10, lon: -60, alt: 1.85 },
         heading: 0,
-        tilt: 54,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 9 },
@@ -173,9 +190,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: -16, lon: -57, alt: 1.62 },
+        camera: { lat: -16, lon: -57, alt: 1.85 },
         heading: 0,
-        tilt: 36,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 12 },
@@ -193,7 +210,7 @@ export const SCENES: readonly Scene[] = [
       {
         camera: { lat: 24, lon: -8, alt: 1.9 },
         heading: 0,
-        tilt: 28,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 2 },
@@ -204,9 +221,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 20, lon: -22, alt: 1.7 },
+        camera: { lat: 20, lon: -22, alt: 1.85 },
         heading: 0,
-        tilt: 46,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 6 },
@@ -217,9 +234,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 18, lon: -30, alt: 1.6 },
+        camera: { lat: 18, lon: -30, alt: 1.85 },
         heading: 0,
-        tilt: 52,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 7 },
@@ -230,9 +247,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 20, lon: -68, alt: 1.48 },
+        camera: { lat: 20, lon: -68, alt: 1.85 },
         heading: 0,
-        tilt: 42,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 10 },
@@ -261,9 +278,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: -35, lon: 149, alt: 1.48 },
+        camera: { lat: -35, lon: 149, alt: 1.85 },
         heading: 0,
-        tilt: 50,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2019, month: 12 },
@@ -274,9 +291,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: -30, lon: 150, alt: 1.5 },
+        camera: { lat: -30, lon: 150, alt: 1.85 },
         heading: 0,
-        tilt: 55,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 1 },
@@ -287,9 +304,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: -33, lon: 162, alt: 1.72 },
+        camera: { lat: -33, lon: 162, alt: 1.85 },
         heading: 0,
-        tilt: 34,
+        tilt: 24,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 4 },
@@ -318,9 +335,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 14, lon: 4, alt: 1.55 },
+        camera: { lat: 14, lon: 4, alt: 1.85 },
         heading: 0,
-        tilt: 44,
+        tilt: 24,
         look: "natural",
         layers: { base: "ndvi" },
         time: { year: 2024, month: 7 },
@@ -331,9 +348,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 13, lon: 0, alt: 1.4 },
+        camera: { lat: 13, lon: 0, alt: 1.85 },
         heading: 0,
-        tilt: 50,
+        tilt: 24,
         look: "natural",
         layers: { base: "ndvi" },
         time: { year: 2024, month: 9 },
@@ -344,9 +361,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 11, lon: -4, alt: 1.75 },
+        camera: { lat: 11, lon: -4, alt: 1.85 },
         heading: 0,
-        tilt: 28,
+        tilt: 24,
         look: "natural",
         layers: { base: "ndvi" },
         time: { year: 2024, month: 11 },
@@ -375,9 +392,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 58, lon: 48, alt: 1.75 },
+        camera: { lat: 58, lon: 48, alt: 1.85 },
         heading: 0,
-        tilt: 42,
+        tilt: 24,
         look: "natural",
         layers: { base: "snow" },
         time: { year: 2023, month: 11 },
@@ -388,9 +405,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 60, lon: 40, alt: 1.8 },
+        camera: { lat: 60, lon: 40, alt: 1.85 },
         heading: 0,
-        tilt: 48,
+        tilt: 24,
         look: "natural",
         layers: { base: "snow" },
         time: { year: 2024, month: 1 },
@@ -403,7 +420,7 @@ export const SCENES: readonly Scene[] = [
       {
         camera: { lat: 66, lon: 35, alt: 1.9 },
         heading: 0,
-        tilt: 30,
+        tilt: 24,
         look: "natural",
         layers: { base: "snow" },
         time: { year: 2024, month: 6 },
@@ -419,7 +436,7 @@ export const SCENES: readonly Scene[] = [
     id: "arctic-ice",
     keyframes: [
       {
-        camera: { lat: 74, lon: -30, alt: 1.7 },
+        camera: { lat: 74, lon: -30, alt: 1.85 },
         heading: 0,
         tilt: 22,
         look: "natural",
@@ -432,9 +449,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 80, lon: -20, alt: 1.42 },
+        camera: { lat: 80, lon: -20, alt: 1.85 },
         heading: 0,
-        tilt: 48,
+        tilt: 24,
         look: "natural",
         layers: { base: "snow" },
         time: { year: 2023, month: 11 },
@@ -445,9 +462,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 78, lon: -40, alt: 1.35 },
+        camera: { lat: 78, lon: -40, alt: 1.85 },
         heading: 0,
-        tilt: 54,
+        tilt: 24,
         look: "natural",
         layers: { base: "snow" },
         time: { year: 2024, month: 1 },
@@ -458,9 +475,9 @@ export const SCENES: readonly Scene[] = [
         },
       },
       {
-        camera: { lat: 70, lon: -55, alt: 1.45 },
+        camera: { lat: 70, lon: -55, alt: 1.85 },
         heading: 0,
-        tilt: 38,
+        tilt: 24,
         look: "natural",
         layers: { base: "snow" },
         time: { year: 2024, month: 3 },
