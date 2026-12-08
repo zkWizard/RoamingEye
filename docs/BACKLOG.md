@@ -136,14 +136,14 @@ here are folded into one line plus how they were checked.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **4. On a laptop, the live layers sit below the window.** The picture
+- [x] **4. On a laptop, the live layers sit below the window.** (#1379) The picture
       cards filled the right rail, so Borders started under a 900px window
       and Cities, Volcanoes and Earthquakes were off screen. The pictures are
       now one sideways row, and those layers sit in two columns under it, so
       they are on screen at 1440x900 and at 1280x720. A phone keeps the tall
       grid. Shots: `docs/laptop-rail-preview/`.
 
-- [x] **8. The credit line under the timeline is tiny.** Data sources, Open
+- [x] **8. The credit line under the timeline is tiny.** (#1379) Data sources, Open
       source and Give feedback were 16px words in the citation. They now sit
       on their own row of buttons, and the citation stays the smaller line
       above them. Shots: `docs/laptop-rail-preview/`.
