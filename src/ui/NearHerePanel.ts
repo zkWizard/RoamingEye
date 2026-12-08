@@ -77,7 +77,7 @@ export class NearHerePanel {
     this.weatherEl = document.createElement("p");
     this.weatherEl.className = "near-here__weather";
     this.weatherText = document.createElement("span");
-    this.weatherEl.append(cuteIconBox("cloud", 18), this.weatherText);
+    this.weatherEl.append(cuteIconBox("cloud", 22), this.weatherText);
     this.delay.root.classList.add("near-here__delay");
 
     this.listEl = document.createElement("ul");
@@ -136,7 +136,13 @@ export class NearHerePanel {
       const kind = document.createElement("span");
       kind.className = "near-here__kind";
       const kindIcon = KIND_ICON[row.kindLabel];
-      if (kindIcon) kind.append(cuteIconBox(kindIcon, 20));
+      if (kindIcon) {
+        const badge = document.createElement("span");
+        badge.className = "near-here__badge";
+        badge.dataset.kind = row.kindLabel.toLowerCase();
+        badge.append(cuteIconBox(kindIcon, 22));
+        kind.append(badge);
+      }
       kind.append(document.createTextNode(row.kindLabel));
       const title = document.createElement("span");
       title.className = "near-here__item-title";
@@ -198,7 +204,9 @@ export class NearHerePanel {
   /**
    * Keep the list off the middle of the globe. A city card owns the top left
    * on a desktop, and the place panel owns the left column, so this list
-   * steps aside for whichever of those is open.
+   * steps aside for whichever of those is open. The welcome card and a
+   * story card sit in that same corner, so the list drops below them
+   * instead of covering the words.
    */
   place(): void {
     const phone = window.matchMedia(
@@ -212,13 +220,40 @@ export class NearHerePanel {
     const withInsights = !phone && !!insights;
     this.root.classList.toggle("near-here--beside-card", beside);
     this.root.classList.toggle("near-here--with-insights", withInsights);
+    this.root.style.top = "";
+    this.root.style.bottom = "";
+    this.root.style.maxHeight = "";
     if (beside && card) {
       const bottom = card.getBoundingClientRect().bottom;
       this.root.style.top = `${Math.round(bottom + 10)}px`;
-    } else {
-      this.root.style.top = "";
+      return;
     }
+    if (withInsights) return;
+    const blocker = leftColumnBlocker();
+    if (!blocker) return;
+    const box = blocker.getBoundingClientRect();
+    if (phone) {
+      this.root.style.bottom = `${Math.round(window.innerHeight - box.top + 8)}px`;
+      return;
+    }
+    this.root.style.top = `${Math.round(box.bottom + 10)}px`;
+    const room = window.innerHeight - box.bottom - 10 - 96;
+    this.root.style.maxHeight = `${Math.max(160, Math.round(room))}px`;
   }
+}
+
+/** Welcome or story card, whichever reaches lower. Both live in the left column. */
+function leftColumnBlocker(): HTMLElement | null {
+  const nodes = [
+    document.querySelector<HTMLElement>("#intro:not([hidden])"),
+    document.querySelector<HTMLElement>(".stories__card:not([hidden])"),
+  ].filter((node): node is HTMLElement => node !== null);
+  if (nodes.length === 0) return null;
+  return nodes.reduce((lowest, node) =>
+    node.getBoundingClientRect().bottom > lowest.getBoundingClientRect().bottom
+      ? node
+      : lowest
+  );
 }
 
 export const NEAR_KIND_LABEL = {

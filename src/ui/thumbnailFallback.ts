@@ -18,7 +18,7 @@ export interface ThumbDecision {
   src?: string | null;
   /** False keeps the `<img>` from painting, which is what hides the icon. */
   showImage: boolean;
-  /** The per-layer gradient in the thumbnail box is the picture. */
+  /** The thumbnail box is the picture (a saved map, then the legend colour). */
   fallback: boolean;
   /** Wait this long before assigning `src`. Only a retry carries one. */
   delayMs?: number;

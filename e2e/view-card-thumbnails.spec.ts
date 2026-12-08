@@ -70,6 +70,8 @@ test("failed thumbnails retry once and show the layer gradient", async ({
   expect(background).toContain("linear-gradient");
   // Driest stop of the precipitation legend, #d53e4f.
   expect(background).toContain("213, 62, 79");
+  // A saved map sits in front of that gradient, so a failed preview is still a map.
+  expect(background).toContain("url(");
 });
 
 test("a decoded thumbnail is shown over the gradient", async ({ page }) => {
