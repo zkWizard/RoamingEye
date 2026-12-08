@@ -3,6 +3,8 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -18,6 +20,7 @@ import {
   gibsWmtsTileUrl,
   meshSegmentsForSpan,
   selectLodTiles,
+  sourceTileLevel,
   TileRetryLedger,
   tileBounds,
   textureBudgetBytes,
@@ -163,7 +166,10 @@ export class TiledImageryOverlay implements MapOverlay {
     this.lastSignature = signature;
 
     // Adaptive LOD: quadtree descent with horizon culling and per-tile
-    // screen-space-error subdivision (see lib/tiles.ts).
+    // screen-space-error subdivision (see lib/tiles.ts). Coarse layers stop
+    // at the source grid. A finer GIBS tile only repeats those cells, and
+    // draping it paints a hard block on top of the smoother field.
+    const cap = sourceTileLevel(this.layer.wmts);
     const wanted = selectLodTiles(
       {
         lat: subpoint.lat,
@@ -173,8 +179,8 @@ export class TiledImageryOverlay implements MapOverlay {
         aspect: camera.aspect,
         viewportHeightPx,
       },
-      MIN_LEVEL,
-      this.layer.wmts.maxLevel
+      Math.min(MIN_LEVEL, cap),
+      cap
     );
     if (wanted.length === 0) {
       // The base texture is already this sharp — show nothing, save memory.
@@ -353,23 +359,44 @@ export class TiledImageryOverlay implements MapOverlay {
         signal: this.generationAbort.signal,
         retries: 0,
       })
-        .then((texture) => {
+        .then(async (texture) => {
           this.loading.delete(job.key);
           if (generation !== this.generation) {
             texture.dispose(); // superseded by a layer/month change
           } else {
-            this.retries.recordSuccess(job.key);
-            texture.colorSpace = SRGBColorSpace;
-            texture.anisotropy = this.maxAnisotropy;
-            this.touch(job.key, texture);
-            // Only drape it if the view still wants it — the camera may have
-            // moved on while the request was in flight (it stays cached).
-            if (this.wantedKeys.has(job.key)) {
-              this.show(job.tile, job.key, texture, null);
+            if (this.layer?.wmts?.cellDegrees) {
+              try {
+                const { softenCoarseTexture } =
+                  await import("../lib/gridSmooth");
+                if (generation !== this.generation) {
+                  texture.dispose();
+                  this.pump();
+                  return;
+                }
+                softenCoarseTexture(texture);
+              } catch {
+                // The tile still draws. A blur failure is not a missing tile.
+              }
             }
-            this.failedWanted.delete(job.key);
-            this.emitCoverage();
-            this.evict();
+            if (generation !== this.generation) {
+              texture.dispose();
+            } else {
+              this.retries.recordSuccess(job.key);
+              texture.colorSpace = SRGBColorSpace;
+              texture.magFilter = LinearFilter;
+              texture.minFilter = LinearMipmapLinearFilter;
+              texture.generateMipmaps = true;
+              texture.anisotropy = this.maxAnisotropy;
+              this.touch(job.key, texture);
+              // Only drape it if the view still wants it — the camera may have
+              // moved on while the request was in flight (it stays cached).
+              if (this.wantedKeys.has(job.key)) {
+                this.show(job.tile, job.key, texture, null);
+              }
+              this.failedWanted.delete(job.key);
+              this.emitCoverage();
+              this.evict();
+            }
           }
           this.pump();
         })

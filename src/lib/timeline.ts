@@ -332,7 +332,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       doi: "10.5067/MODIS/MOD11C3.061",
       title: "MODIS/Terra LST/Emissivity Monthly L3 Global 0.05Deg CMG",
     },
-    wmts: { set: "2km", maxLevel: 5, ext: "png" },
+    // 0.05° climate-model grid. Levels 4 and 5 only repeat those cells.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.05 },
     start: { year: 2000, month: 3 },
     // Verified against GIBS DescribeDomains 2026-08-15. MOD11C3 and MOD10CM
     // are the fastest-publishing families; they set DATA_LATEST above.
@@ -350,7 +351,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       doi: "10.5067/AP1B0BA5PD2K",
       title: "MERRA-2 tavgM_2d_slv_Nx: Monthly Single-Level Diagnostics",
     },
-    wmts: { set: "2km", maxLevel: 5, ext: "png" },
+    // MERRA-2 is about half a degree. Finer tiles repeat each cell.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.5 },
     start: { year: 1980, month: 1 },
     // Verified against GIBS DescribeDomains 2026-08-18. MERRA-2 runs ~3
     // months behind the calendar; this is its own end, not the global one.
@@ -369,7 +371,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       doi: "10.5067/MODSA-MO9D9",
       title: "MODIS Aqua L3 SST Thermal IR Monthly 9km Daytime",
     },
-    wmts: { set: "2km", maxLevel: 5, ext: "png" },
+    // 9 km grid. About 0.081 degrees. Levels 4 and 5 repeat those cells.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.081 },
     start: { year: 2002, month: 7 },
     // Re-verified against GIBS DescribeDomains 2026-11-22 (still 2026-04).
     // Extended at boot by its own freshness family, so this pin is the
@@ -402,7 +405,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       title:
         "GPM IMERG Final Precipitation L3 Half Hourly 0.1 degree x 0.1 degree V07",
     },
-    wmts: { set: "2km", maxLevel: 5, ext: "png" },
+    // IMERG is 0.1 degrees. Levels 3 and finer repeat those cells.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.1 },
     start: { year: 2000, month: 6 },
     // DescribeDomains on 2026-12-08: 2026-11-01/2026-12-07/P1D. December's
     // picture is 1 December, which is inside that window.
@@ -421,7 +425,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       doi: "10.5067/SXAVCZFAQLNO",
       title: "GLDAS Noah Land Surface Model L4 monthly 0.25°",
     },
-    wmts: { set: "2km", maxLevel: 5, ext: "png" },
+    // GLDAS Noah is 0.25 degrees. Levels 2 and finer repeat those cells.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.25 },
     start: { year: 2000, month: 1 },
     // Soil stays on GLDAS. Rain moved to GPM IMERG, so this granule is
     // soil only. Verified end was 2026-08-15; the boot probe extends it.
@@ -443,7 +448,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       doi: "10.5067/MODIS/MOD10CM.061",
       title: "MODIS/Terra Snow Cover Monthly L3 Global 0.05Deg CMG",
     },
-    wmts: { set: "2km", maxLevel: 5, ext: "png" },
+    // MOD10CM is 0.05 degrees. Levels 4 and 5 repeat those cells.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.05 },
     start: { year: 2000, month: 3 },
     // Verified against GIBS DescribeDomains 2026-08-15 (interval end
     // 2026-07-01), matching the seventh advertised range documented above.
@@ -462,7 +468,10 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
       doi: "10.5067/FH9A0MLJPC7N",
       title: "MERRA-2 tavgM_2d_aer_Nx: Monthly Aerosol Diagnostics",
     },
-    wmts: { set: "2km", maxLevel: 5, ext: "png" },
+    // MERRA-2 aerosol is about half a degree, same grid family as air temp.
+    // Level 5 tiles repeat that grid. A level 3 tile's colors match level 0
+    // exactly, which is the block over the Sahara.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.5 },
     start: { year: 1980, month: 1 },
     // Same reanalysis stream as airtemp, different granule: verified
     // separately against GIBS DescribeDomains 2026-08-15.
