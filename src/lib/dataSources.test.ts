@@ -173,6 +173,42 @@ describe("data sources registry", () => {
     );
   });
 
+  it("keeps the satellite card facts short enough to scan", () => {
+    for (const satellite of SATELLITES) {
+      const sentences = satellite.gives
+        .split(/[.!?]+/)
+        .map((part) => part.trim())
+        .filter(Boolean);
+      expect(sentences, satellite.id).toHaveLength(1);
+      expect(satellite.gives.length, satellite.id).toBeLessThan(110);
+      expect(satellite.heightKm, satellite.id).toMatch(/\d/);
+      expect(satellite.heightKm, satellite.id).toMatch(/km/i);
+      expect(satellite.heightKm.length, satellite.id).toBeLessThan(20);
+      expect(satellite.sees.length, satellite.id).toBeLessThan(40);
+      const launched = satellite.launched ?? satellite.launchLabel;
+      expect(launched.length, satellite.id).toBeLessThan(32);
+      const operator = satellite.operatorShort ?? satellite.operator;
+      expect(operator.length, satellite.id).toBeLessThan(48);
+      expect(satellite.altitude.length, satellite.id).toBeGreaterThan(
+        satellite.heightKm.length
+      );
+      expect(satellite.revisit.length, satellite.id).toBeGreaterThan(
+        satellite.sees.length
+      );
+      for (const line of [
+        satellite.gives,
+        satellite.heightKm,
+        satellite.sees,
+        launched,
+        operator,
+      ]) {
+        expect(line, satellite.id).not.toMatch(
+          /status page|lists the|updated \d/i
+        );
+      }
+    }
+  });
+
   it("ships a picture for every satellite card", () => {
     for (const satellite of SATELLITES) {
       expect(

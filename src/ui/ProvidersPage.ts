@@ -67,7 +67,7 @@ export class ProvidersPage {
         <header class="providers__header">
           <div>
             <h2 class="providers__title" id="sources-title">Where our data comes from</h2>
-            <p class="providers__intro">The globe reads a handful of satellites, then weather and map services for everything else. Each card says who flies it, what we take from it, and the newest date we have.</p>
+            <p class="providers__intro">The globe reads a handful of satellites, then weather and map services for everything else.</p>
           </div>
           <button class="providers__close" type="button" aria-label="Close">${ICONS.close}</button>
         </header>
@@ -205,12 +205,21 @@ export class ProvidersPage {
     for (const card of this.container.querySelectorAll(".is-target")) {
       card.classList.remove("is-target");
     }
+    for (const details of this.container.querySelectorAll<HTMLDetailsElement>(
+      "details.sources__more"
+    )) {
+      details.open = false;
+    }
     if (!slug) return;
     const target = this.container.querySelector<HTMLElement>(
       `#source-${CSS.escape(slug)}`
     );
     if (!target || target.hidden) return;
     target.classList.add("is-target");
+    const more = target.querySelector<HTMLDetailsElement>(
+      "details.sources__more"
+    );
+    if (more) more.open = true;
     const reduce = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
@@ -289,7 +298,7 @@ export class ProvidersPage {
     const lead = document.createElement("p");
     lead.className = "sources__lead";
     lead.textContent =
-      "These are the spacecraft behind the pictures. A fact on a card is taken from the page linked at the bottom of that card.";
+      "Short facts are on each card. Open More about this satellite for the full note and the page it came from.";
     panel.append(lead);
 
     const grid = document.createElement("div");
@@ -343,21 +352,15 @@ export class ProvidersPage {
     card.id = `source-${satellite.id}`;
     card.tabIndex = -1;
 
+    const frame = document.createElement("div");
+    frame.className = "sources__frame";
     const photo = document.createElement("img");
     photo.className = "sources__photo";
     photo.alt = satellite.image.alt;
     photo.loading = "lazy";
     photo.decoding = "async";
-    const base = import.meta.env.BASE_URL;
-    photo.src = `${base}sources/${satellite.image.file}`;
-    const credit = document.createElement("p");
-    credit.className = "sources__credit";
-    const creditLink = document.createElement("a");
-    creditLink.href = satellite.image.creditUrl;
-    creditLink.target = "_blank";
-    creditLink.rel = "noopener";
-    creditLink.textContent = satellite.image.credit;
-    credit.append(creditLink);
+    photo.src = `${import.meta.env.BASE_URL}sources/${satellite.image.file}`;
+    frame.append(photo);
 
     const body = document.createElement("div");
     body.className = "sources__body";
@@ -371,26 +374,88 @@ export class ProvidersPage {
     status.textContent = satellite.statusLabel;
     kicker.append(name, status);
 
-    const summary = document.createElement("p");
-    summary.className = "sources__summary";
-    summary.textContent = satellite.summary;
+    const gives = document.createElement("p");
+    gives.className = "sources__summary";
+    gives.textContent = satellite.gives;
+
+    const facts = document.createElement("dl");
+    facts.className = "sources__glance";
+    this.fact(
+      facts,
+      "Who runs it",
+      satellite.operatorShort ?? satellite.operator
+    );
+    this.fact(facts, "Launched", satellite.launched ?? satellite.launchLabel);
+    this.fact(facts, "Height", satellite.heightKm);
+    this.fact(facts, "Sees a place", satellite.sees);
+    this.factNode(facts, "Layers", this.layerLinks(satellite));
+
+    body.append(kicker, gives, facts, this.satelliteMore(satellite));
+    card.append(frame, body);
+    return card;
+  }
+
+  private layerLinks(satellite: SatelliteFact): HTMLElement {
+    const layers = document.createElement("span");
+    layers.className = "sources__layer-links";
+    let added = 0;
+    for (const id of satellite.entryIds) {
+      const entry = entryById(id);
+      if (!entry) continue;
+      if (added > 0) layers.append(document.createTextNode(", "));
+      const link = document.createElement("a");
+      link.href = `#sources/${entry.id}`;
+      link.textContent = entry.name;
+      layers.append(link);
+      added += 1;
+    }
+    if (added === 0) layers.textContent = "None we show";
+    return layers;
+  }
+
+  /** Sourced paragraphs, the page they came from, and where the satellite is. */
+  private satelliteMore(satellite: SatelliteFact): HTMLElement {
+    const more = document.createElement("details");
+    more.className = "sources__more";
+    const toggle = document.createElement("summary");
+    toggle.textContent = "More about this satellite";
+    const spoken = document.createElement("span");
+    spoken.className = "sr-only";
+    spoken.textContent = `, ${satellite.name}`;
+    toggle.append(spoken);
+    more.append(toggle);
+
+    const detail = document.createElement("div");
+    detail.className = "sources__more-body";
+
+    const note = document.createElement("p");
+    note.className = "sources__detail-lead";
+    note.textContent = satellite.summary;
+    detail.append(note);
 
     const facts = document.createElement("dl");
     facts.className = "sources__facts";
+    if (
+      satellite.operatorShort &&
+      satellite.operatorShort !== satellite.operator
+    ) {
+      this.fact(facts, "Who runs it", satellite.operator);
+    }
+    if (satellite.launched && satellite.launched !== satellite.launchLabel) {
+      this.fact(facts, "Launch dates", satellite.launchLabel);
+    }
+    this.fact(facts, "Orbit", satellite.orbit);
+    this.fact(facts, "Height", satellite.altitude);
+    this.fact(facts, "How often", satellite.revisit);
+    this.fact(facts, "Equator", satellite.equator);
     const years = yearsInOrbit(satellite.launchIso, new Date());
-    this.fact(facts, "Operator", satellite.operator);
-    this.fact(facts, "Launch", satellite.launchLabel);
     this.fact(
       facts,
       "Years",
       years === 1 ? "1 year since launch." : `${years} years since launch.`
     );
-    this.fact(facts, "Orbit", satellite.orbit);
-    this.fact(facts, "Height", satellite.altitude);
-    this.fact(facts, "How often", satellite.revisit);
-    this.fact(facts, "Equator", satellite.equator);
+    detail.append(facts);
 
-    body.append(kicker, summary, facts);
     for (const instrument of satellite.instruments) {
       const block = document.createElement("div");
       block.className = "sources__instrument";
@@ -401,25 +466,14 @@ export class ProvidersPage {
       const resolution = document.createElement("p");
       resolution.textContent = instrument.resolution;
       block.append(title, measures, resolution);
-      body.append(block);
+      detail.append(block);
     }
 
     if (satellite.entryIds.length > 0) {
-      const links = document.createElement("div");
-      links.className = "sources__links";
-      for (const id of satellite.entryIds) {
-        const entry = entryById(id);
-        if (!entry) continue;
-        const link = document.createElement("a");
-        link.href = `#sources/${entry.id}`;
-        link.textContent = entry.name;
-        links.append(link);
-      }
-      body.append(links);
       const fresh = document.createElement("p");
       fresh.className = "sources__fresh";
       fresh.dataset.satelliteFresh = satellite.id;
-      body.append(fresh);
+      detail.append(fresh);
     }
 
     if (satellite.locate && satellite.locate.length > 0) {
@@ -433,7 +487,7 @@ export class ProvidersPage {
         button.addEventListener("click", () => this.locate(target.noradId));
         actions.append(button);
       }
-      body.append(actions);
+      detail.append(actions);
     }
 
     const cite = document.createElement("p");
@@ -452,10 +506,20 @@ export class ProvidersPage {
       extraLink.textContent = extra.label;
       cite.append(", ", extraLink);
     }
-    body.append(cite);
+    detail.append(cite);
 
-    card.append(photo, credit, body);
-    return card;
+    const credit = document.createElement("p");
+    credit.className = "sources__credit";
+    const creditLink = document.createElement("a");
+    creditLink.href = satellite.image.creditUrl;
+    creditLink.target = "_blank";
+    creditLink.rel = "noopener";
+    creditLink.textContent = satellite.image.credit;
+    credit.append("Picture: ", creditLink);
+    detail.append(credit);
+
+    more.append(detail);
+    return more;
   }
 
   private buildLayers(): HTMLElement {
@@ -717,11 +781,21 @@ export class ProvidersPage {
 }
 
 function haystack(satellite: SatelliteFact): string {
+  const layers = satellite.entryIds
+    .map((id) => entryById(id)?.name ?? "")
+    .join(" ");
   return [
     satellite.name,
     satellite.operator,
+    satellite.operatorShort ?? "",
+    satellite.gives,
     satellite.summary,
+    satellite.heightKm,
+    satellite.sees,
+    satellite.launched ?? "",
+    satellite.launchLabel,
     satellite.statusLabel,
+    layers,
     ...satellite.instruments.map((instrument) => instrument.name),
   ]
     .join(" ")

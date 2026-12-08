@@ -61,13 +61,33 @@ export interface SatelliteFact {
   status: SatelliteStatus;
   statusLabel: string;
   orbit: string;
+  /** Sourced height sentence. The card shows {@link heightKm}. */
   altitude: string;
+  /** Short height for the card, in kilometres. */
+  heightKm: string;
+  /** Sourced revisit sentence. The card shows {@link sees}. */
   revisit: string;
+  /** Short line for how often a place is seen. */
+  sees: string;
   equator: string;
   instruments: SatelliteInstrument[];
   /** Source-entry ids this satellite feeds. */
   entryIds: string[];
+  /**
+   * One sentence on the card: what this satellite gives us.
+   * The longer note is {@link summary}.
+   */
+  gives: string;
+  /** Longer note, shown under "More about this satellite". */
   summary: string;
+  /**
+   * Short launch line for the card, when {@link launchLabel} names several dates.
+   */
+  launched?: string;
+  /**
+   * Short operator line for the card, when {@link operator} is a long list.
+   */
+  operatorShort?: string;
   image: SatelliteImage;
   locate?: LocateTarget[];
 }
@@ -150,8 +170,10 @@ export const SATELLITES: readonly SatelliteFact[] = [
       "Sun-synchronous. The orbit stays in step with the Sun, so it crosses a given latitude at about the same local time. Tilt about 98.8 degrees. One lap takes about 101 minutes. The ground track repeats about every 16 days.",
     altitude:
       "NOAA's status page (5 November 2026) lists the height at 833 km.",
+    heightKm: "833 km",
     revisit:
       "The camera is wide, so most places are seen every day. The same viewing angle comes around about every 16 days.",
+    sees: "Most places, every day",
     equator:
       "Northbound around 1:25 in the afternoon, local time, on NOAA's status page.",
     instruments: [
@@ -164,8 +186,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: ["today", "fires"],
-    summary:
-      "The afternoon weather satellite behind today's colour photo, and one of the two satellites we use for fire detections. It was called JPSS-1 before launch.",
+    gives:
+      "Today's colour photo of Earth, and one of the two satellites we use for fires.",
+    summary: "It was called JPSS-1 before launch.",
     image: {
       file: "noaa-20.webp",
       alt: "Illustration of the NOAA-20 satellite above Earth, with a long solar panel.",
@@ -194,8 +217,10 @@ export const SATELLITES: readonly SatelliteFact[] = [
     orbit:
       "Sun-synchronous, same afternoon family as NOAA-20. Tilt about 98.8 degrees. One lap takes about 101 minutes. The ground track repeats about every 16 days (CEOS).",
     altitude: "CEOS lists the height at 833 km.",
+    heightKm: "833 km",
     revisit:
       "Most places are seen every day. NOAA has listed this as the primary afternoon satellite since 20 March 2024 (WMO OSCAR, updated 9 November 2026).",
+    sees: "Most places, every day",
     equator:
       "Northbound around 1:30 in the afternoon, local time (CEOS and WMO OSCAR).",
     instruments: [
@@ -207,8 +232,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: ["fires"],
+    gives: "The other satellite we use for fire detections.",
     summary:
-      "The newer afternoon satellite. It was called JPSS-2 before launch. Its heat detections are drawn with NOAA-20's.",
+      "The newer afternoon satellite. It was called JPSS-2 before launch.",
     image: {
       file: "noaa-21.webp",
       alt: "Illustration of the NOAA-21 satellite above the night side of Earth.",
@@ -232,8 +258,10 @@ export const SATELLITES: readonly SatelliteFact[] = [
       "Sun-synchronous, with NOAA-20 and NOAA-21. Tilt about 98.8 degrees. One lap takes about 101 minutes.",
     altitude:
       "NOAA's status page (5 November 2026) lists the height at 833 km.",
+    heightKm: "833 km",
     revisit:
       "It still sees most places every day. RoamingEye no longer asks for its pictures.",
+    sees: "Most places, every day",
     equator:
       "Northbound around 1:25 in the afternoon, local time, on NOAA's status page.",
     instruments: [
@@ -245,8 +273,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: [],
+    gives: "Still in orbit, but we no longer use its pictures.",
     summary:
-      "The satellite that proved VIIRS. It is still in orbit as the third afternoon satellite, but the days NASA was publishing for the layers we used have ended, so we do not request them.",
+      "The satellite that proved the VIIRS camera. NASA has stopped publishing the days we used to show.",
     image: {
       file: "suomi-npp.webp",
       alt: "Illustration of the Suomi NPP satellite against a star field.",
@@ -276,8 +305,10 @@ export const SATELLITES: readonly SatelliteFact[] = [
       "Was sun-synchronous, crossing each morning. After 2022 it was left to drift: lower, and earlier in the day. One design lap was about 99 minutes, and the ground track repeated about every 16 days.",
     altitude:
       "It flew for years at 705 km. In November 2026 the Terra site listed 693 km.",
+    heightKm: "693 km",
     revisit:
       "While it was collecting, MODIS saw most of the Earth every day. NASA says collection of new science data stopped on 1 December 2026. The maps already made stay available. Power-off is planned for January 2027.",
+    sees: "Most of Earth, every day",
     equator:
       "The design crossing was about 10:30 in the morning, heading south. In November 2026 the Terra site listed about 8:32 in the morning.",
     instruments: [
@@ -296,8 +327,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: ["ndvi", "evi", "lst", "snow", "today", "terrain"],
+    gives: "The plant, heat, and snow maps, from the record it already made.",
     summary:
-      "The long-running morning satellite behind the plant, heat, and snow maps. It has stopped taking new science data. What you see is the record it already made.",
+      "The long-running morning satellite. It has stopped taking new science data.",
     image: {
       file: "terra.webp",
       alt: "Model of the Terra satellite, gold body and a blue solar panel, on a black background.",
@@ -327,8 +359,10 @@ export const SATELLITES: readonly SatelliteFact[] = [
       "Sun-synchronous, now in free drift. The last orbit burn was in December 2021, so the height and the crossing time are slowly changing. A design lap was about 99 minutes, repeating about every 16 days.",
     altitude:
       "Designed for 705 km. NASA says it is now lower than that. The WMO catalog still prints 705 km (updated 9 November 2026) while noting the crossing time is drifting.",
+    heightKm: "Under 705 km",
     revisit:
       "MODIS still sees most of the ocean every day, on the days it can see through cloud. NASA's 2026 review recommended keeping Aqua into 2027.",
+    sees: "Most of the ocean, every day",
     equator:
       "Designed to head north around 1:30 in the afternoon. The WMO catalog (9 November 2026) lists a northbound crossing near 3:05 in the afternoon.",
     instruments: [
@@ -340,8 +374,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: ["sst"],
+    gives: "The ocean-temperature map.",
     summary:
-      "The afternoon sister of Terra. Our ocean-temperature map is its MODIS record. The monthly maps lag the land maps: the published range still ends earlier in 2026.",
+      "The afternoon sister of Terra. The monthly ocean maps still end earlier in 2026 than the land maps.",
     image: {
       file: "aqua.webp",
       alt: "Model of the Aqua satellite, gold instruments and a long blue solar wing.",
@@ -367,13 +402,16 @@ export const SATELLITES: readonly SatelliteFact[] = [
     launchIso: "2015-06-23",
     launchLabel:
       "Sentinel-2A on 23 June 2015. 2B on 7 March 2017. 2C on 5 September 2024.",
+    launched: "2015, 2017, and 2024",
     status: "active",
     statusLabel: "Still working",
     orbit:
       "Sun-synchronous, about 786 km up, tilted about 98.6 degrees. One lap takes about 101 minutes. Each satellite repeats its track about every 10 days.",
     altitude: "About 786 km (ESA).",
+    heightKm: "786 km",
     revisit:
       "With two satellites flying opposite each other, the same place is seen about every 5 days. Sentinel-2A is also still flying and adds extra passes over some regions.",
+    sees: "About every 5 days",
     equator: "Southbound around 10:30 in the morning, local time (ESA).",
     instruments: [
       {
@@ -385,8 +423,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: ["hls"],
+    gives: "The sharp close-up pictures, at about 30 metres.",
     summary:
-      "Three European land satellites. The sharp study patch, when you open one, is a Sentinel-2 scene harmonized to 30 metres.",
+      "Three European land satellites. A study patch is one Sentinel-2 scene, matched to 30 metres.",
     image: {
       file: "sentinel-2.webp",
       alt: "Model of a Sentinel-2 satellite, gold body and three blue solar panels, on white.",
@@ -414,14 +453,18 @@ export const SATELLITES: readonly SatelliteFact[] = [
     ],
     launchIso: "1998-11-20",
     launchLabel: "First module, Zarya, on 20 November 1998",
+    launched: "20 November 1998",
+    operatorShort: "NASA, Roscosmos, ESA, JAXA,\u00A0CSA",
     status: "active",
     statusLabel: "Still crewed",
     orbit:
       "Not sun-synchronous. Tilted about 51.6 degrees, so it never flies over the high Arctic or Antarctic. A lap takes about an hour and a half. It does not pass over the same city every lap.",
     altitude:
       "Kept near 400 km. The height changes a little whenever the station is boosted.",
+    heightKm: "About 400 km",
     revisit:
       "A given place usually gets a few passes in a row, then a gap. We do not take measurements from the station. We only show where it is.",
+    sees: "A few passes, then a gap",
     equator:
       "It crosses the equator on every lap, at a local time that shifts.",
     instruments: [
@@ -433,8 +476,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: ["satellites"],
+    gives: "Where the station is, not a measurement from it.",
     summary:
-      "We track the station with the live satellite layer. Catalog number 25544 is Zarya, the module CelesTrak uses for the station.",
+      "Catalog number 25544 is Zarya, the module the position list uses for the station.",
     image: {
       file: "iss.webp",
       alt: "The International Space Station above Earth, photographed from a departing shuttle.",
