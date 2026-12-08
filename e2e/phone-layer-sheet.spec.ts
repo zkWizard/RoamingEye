@@ -43,3 +43,60 @@ for (const phone of PHONES) {
     expect(box!.height).toBeGreaterThan(phone.height * 0.45);
   });
 }
+
+test("lower layer rows scroll clear of the timeline", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".layer-selector__trigger").click();
+  const panel = page.locator(".layer-selector__panel.is-open");
+  await expect(panel).toBeVisible();
+
+  const crossed = await page.evaluate(() => {
+    const sheet = document.querySelector(".layer-selector__panel");
+    const dock = document.querySelector(".overlay--bottom");
+    if (!sheet || !dock) return ["missing sheet"];
+    const box = sheet.getBoundingClientRect();
+    const dockTop = dock.getBoundingClientRect().top;
+    const problems: string[] = [];
+    if (box.bottom > dockTop + 2) {
+      problems.push(
+        `panel bottom ${Math.round(box.bottom)} is under the dock ${Math.round(dockTop)}`
+      );
+    }
+    const above = document.elementFromPoint(box.left + 24, dockTop - 4);
+    if (!above || !sheet.contains(above)) {
+      problems.push(`just above the dock -> ${above?.className || "none"}`);
+    }
+    return problems;
+  });
+  expect(crossed).toEqual([]);
+
+  await panel.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const reached = await page.evaluate(() => {
+    const sheet = document.querySelector(".layer-selector__panel");
+    const dock = document.querySelector(".overlay--bottom");
+    if (!sheet || !dock) return ["missing sheet"];
+    const dockTop = dock.getBoundingClientRect().top;
+    const last = [
+      ...sheet.querySelectorAll<HTMLElement>(".layer-selector__option"),
+    ].at(-1);
+    if (!last) return ["missing last option"];
+    const rect = last.getBoundingClientRect();
+    const y = Math.min(Math.max(rect.top + 12, rect.top), dockTop - 4);
+    const hit = document.elementFromPoint(rect.left + 24, y);
+    const problems: string[] = [];
+    if (rect.top >= dockTop) {
+      problems.push(
+        `last row starts under the dock at ${Math.round(rect.top)}`
+      );
+    }
+    if (!hit || !last.contains(hit)) {
+      problems.push(`last row -> ${hit?.className || "none"}`);
+    }
+    return problems;
+  });
+  expect(reached).toEqual([]);
+});
