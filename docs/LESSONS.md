@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-08. The rain bar and the probe do not share a ramp. Light rain was NASA dark green, which reads as forest, so the globe is repainted blue to white and the probe still inverts the original tiles. A small JPEG of the Rain card smears those colours past the match distance, so the card asks for a PNG.
 - 2026-12-08. The phone layer sheet is position fixed on the dock overlay, and that overlay's backdrop-filter is the containing block, so a top offset is measured from the dock and parks the sheet on the timeline. The gap under the search is the max-height reserve. Land cover and land shape share one Land heading, or Terrain becomes a second Land.
 - 2026-12-08. The live asset changed mid-review (`index-DAAPXbNR.js` to `index-U05uSSNn.js`) when daily rain deployed, and #1377, #1378, and #1379 landed after that load. Recheck the script URL before scoring, and check main before filing a live bug. Wait until the station card says Following before opening Data sources. A cold 390x844 curtain on that build was 2.7s, not the previous row's 0.8s.
 - 2026-12-08 laptop rail: four rows of picture cards are taller than the 500px panel, so the layer list has to become a short grid (or move above the cards) or Earthquakes stays below 900px. The credit buttons cannot stay in the citation sentence: at 1280px that line is already near the 92% plate-width test, and pills on the same line fail it.
