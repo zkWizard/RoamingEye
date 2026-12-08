@@ -208,6 +208,14 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **The phone first-globe time jumped from 0.8s to 2.7s on one cold load.**
+      Those two scorecard cells were single loads of roamingeye.org. Seven
+      cold loads at 390x844, with a 4x CPU slowdown and Fast 4G, median 1.7s
+      on current main and 1.6s on the tree from before #1364. The asset that
+      scored 2.7s (`index-U05uSSNn.js`) measures 1.7s the same way.
+      `npm run loop:score` now records that median. Shots:
+      `docs/first-globe-time-preview/`.
+
 - [x] **An earthquake answer disagrees with the dots, and the map smears.**
       (#1383) The card counted the last 24 hours while the globe drew the
       whole month, and the flight dove in until Greenery was a blur. While

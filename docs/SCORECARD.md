@@ -1,18 +1,23 @@
 # Loop scorecard
 
 One row per round. Cheap to refresh. `npm run loop:score` fills the columns
-it can measure and appends a row. It leaves phone first-globe time, the smoke
-result, and the reviewer score as `n/a` unless you pass them in:
+it can measure and appends a row. Phone first-globe time comes from
+`npm run loop:phone` unless `LOOP_SCORE_PHONE` is already set. Smoke and the
+reviewer score stay `n/a` unless you pass them in:
 
-- `LOOP_SCORE_PHONE`, for example `0.8s`
+- `LOOP_SCORE_PHONE`, for example `1.6s` (skips the browser timer)
 - `LOOP_SCORE_SMOKE`, for example `pass` or `not run`
 - `LOOP_SCORE_REVIEW`, the score out of 10 and one line on why
 
 Times are US Central. Phone first-globe time is the moment the loading
-curtain hides. This repo has no Playwright timer for that, so the script
-does not invent one. Eager JS is the gzip size of every script linked from
-`dist/index.html` (the entry plus its modulepreloads). Entry is that module
-script alone. Lazy chunks are not in either number.
+curtain starts to hide (`#loader` gains `is-hidden`), from navigation start.
+The curtain then fades for 0.6 s, and that fade is not in the number.
+`npm run loop:phone` cold-loads a local production preview 7 times at
+390x844, device pixel ratio 2, software WebGL, a 4x CPU slowdown, and Fast
+4G (165 ms, about 1.0 MB/s down). It reports the median. Eager JS is the
+gzip size of every script linked from `dist/index.html` (the entry plus its
+modulepreloads). Entry is that module script alone. Lazy chunks are not in
+either number.
 
 The August 2026 sheet (currency, reachability, file sizes) is in git history.
 It is not this table.
@@ -21,6 +26,7 @@ It is not this table.
 | ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo.                                                                                      |
 | 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 2        | 5                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
+| 2026-12-08 17:49 CT | 1.7s              | 234.5       | 49.3     | 5759       | not run | 1        | 6                 | 7/10. One cold load is not a regression. Seven phone loads put the curtain at 1.7s, the same band as before today's merges.                                                                                       |
 | 2026-12-08 17:50 CT | 2.1s              | 235.2       | 49.9     | 5770       | pass    | 1        | 6                 | 6/10. The wide globe, the dust tour, and a quake question now look like a map. Asking where the station is zooms into Africa and says the Atlantic, and searching Paris is a green blur.                          |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
@@ -43,6 +49,19 @@ requests are this one and #1299. The review is of that live build. #1377,
 #1378, and #1379 had not deployed yet. The torn photo, the station card on
 Data sources, the laptop rail, and the tiny credit line were still on the
 site. They are checked off in the queue.
+
+The 17:49 row: the 1.7s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G (165 ms, about 1.0 MB/s down). The stop is the moment
+`#loader` gains `is-hidden`, before the 0.6 s fade. Six loads were 1.7s to
+1.9s and one was 2.3s. The same timer on `27f74c91`, the tree before #1364,
+was 1.6s. The asset behind the 2.7s cell, `index-U05uSSNn.js` at `ac487b00`,
+was 1.7s across seven loads, from 1.6s to 1.8s. A fresh unthrottled pass of
+https://roamingeye.org was 1.0s median, from 0.7s to 1.0s, which is the band
+the 0.8s cell came from. The 2.7s cell was one slow load, not a regression
+in #1364 through #1381. Smoke was not run for this row. The unit count is
+`npm test` on this tree, 5759 passed. Merged since the 16:38 row is 6
+(#1378 through #1383). The open pull request at the count was #1299.
 
 The 17:50 row: the 2.1s phone time is the median of five cold loads of
 https://roamingeye.org at 390x844, software WebGL, from navigation until the
