@@ -2,7 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-08. `vitest list` reported 5382 tests while `npm test` passed 5727, because list collapses `it.each`. Count the run summary. `npm run loop:score` has to insert the row above the footnote, or the next row lands under the note.
+- 2026-12-08. `vitest list` collapsed `it.each` and undercounted the unit suite (5382 listed, 5727 passed, before the dust-tile tests). Count `npm test`. `npm run loop:score` has to insert the row above the footnote, or the next row lands under the note.
 - Rain moved to a 0.1 degree daily map while the dust fix was open. A level 5 IMERG tile repeats each cell for about 6 pixels, so the cap belongs at level 2, not the old quarter-degree level.
 - The Sahara block is real MERRA-2 haze. GIBS level 3 matches level 0 pixel for pixel, and level 5 repeats each cell into about 40 pixel squares. Capping the zoom removes the rectangle, but the native grid still stair-steps until a three-texel blur rounds the cells.
 - 2026-12-08. The four items marked "being fixed this round" merged to main while the queue was being written (answer-card width, sea names, shorter satellite cards, tour cinema, GPM rain). A live pass of roamingeye.org still showed the old deploy. Check the code on main before taking an item, and rebase before the first push.
@@ -18,4 +18,4 @@ Newest first. One or two lines on what slowed a run down, or what the brief miss
 - 2026-12-08. Required checks were green while the CI workflow was still red, because the Dependency audit job failed. Runs 48005143914, 48002662396, 48001921764, and 48001401753 (all 2026-12-08) failed that job and passed Lint, type-check, unit tests, Build, and E2E smoke. Merge from `gh pr checks <N> --required`, not from the workflow conclusion. Advisory E2E full and the Dependency audit are not the gate.
 - 2026-12-08. Push runs on main are often cancelled within minutes when the next PR merges (48013052271, 48008218894, 48007105742). A cancelled main run is the rebase race, not a broken build. Rebase onto the latest main and let the required checks run again.
 - 2026-12-08. PR 1299 has had the required checks passing since 2026-12-02 (Lint, type-check, unit tests, Build, E2E smoke, CodeQL) and was still open at the start of this round. Stopping at a green PR leaves the work unmerged. Stay through the rebase merge, or say why you stopped.
-- 2026-12-08. `docs/` held 1120 PNGs and 573 MB by the end of this pass (960 files and 496 MB at the start). Preview folders are most of the clone. A docs-only round should not add another folder of full-page PNGs. This round's evidence is a dozen JPEGs, about 1.4 MB.
+- 2026-12-08. `docs/` held 1125 PNGs and 574 MB by the end of this pass (960 files and 496 MB at the start). Preview folders are most of the clone. A docs-only round should not add another folder of full-page PNGs. This round's evidence is a dozen JPEGs, about 1.4 MB.
