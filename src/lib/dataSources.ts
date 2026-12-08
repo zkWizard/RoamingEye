@@ -428,8 +428,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       "Three European land satellites. A study patch is one Sentinel-2 scene, matched to 30 metres.",
     image: {
       file: "sentinel-2.webp",
-      alt: "Model of a Sentinel-2 satellite, gold body and three blue solar panels, on white.",
-      credit: "Illustration via Wikimedia Commons, CC BY-SA 2.0 FR.",
+      alt: "Model of a Sentinel-2 satellite, gold body and three blue solar panels.",
+      credit:
+        "Illustration via Wikimedia Commons, CC BY-SA 2.0 FR. White background removed.",
       creditUrl:
         "https://commons.wikimedia.org/wiki/File:Sentinel_2-IMG_5873-white_(crop).jpg",
     },
