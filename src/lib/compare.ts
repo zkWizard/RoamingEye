@@ -174,7 +174,7 @@ export function exportMonthStamp(live: YearMonth, pinned?: YearMonth): string {
 }
 
 /**
- * Clipboard payload for the "Imagery URL" export action: the GIBS WMS GetMap
+ * Clipboard payload for the "Copy picture link" action: the GIBS WMS GetMap
  * URL for every month the view is actually built from, pinned ("before", left
  * of the divider) first.
  *

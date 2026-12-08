@@ -1,8 +1,8 @@
 /**
  * Research export actions: download the current view as a PNG (for figures
- * and slides) and copy the raw GIBS imagery URL for every month the view is
- * built from: one normally, one per side while comparing (for pipelines and
- * citations). main.ts supplies both via callbacks.
+ * and slides) and copy a link to the satellite picture for every month
+ * the view is built from: one normally, one per side while comparing
+ * (for pipelines and citations). main.ts supplies both via callbacks.
  *
  * The copy button's confirmation needs a voice for the same reason the share
  * button's does: a copy flips no state, the accessible name is pinned by
@@ -41,8 +41,8 @@ export class ExportControls {
 
     const url = this.makeButton(
       URL_ICON,
-      "Imagery URL",
-      "Copy the GIBS imagery URL for each month on screen"
+      "Copy picture link",
+      "Copy picture link: the web address of the satellite picture on screen"
     );
     url.addEventListener("click", () => {
       void this.copy(url, actions.imageryUrl());
@@ -71,12 +71,12 @@ export class ExportControls {
     const label = button.querySelector(".export__label");
     try {
       await navigator.clipboard.writeText(text);
-      this.announce?.("Imagery URL copied");
+      this.announce?.("Picture link copied");
       if (label) {
         label.textContent = "Copied!";
         clearTimeout(this.resetTimer);
         this.resetTimer = setTimeout(() => {
-          label.textContent = "Imagery URL";
+          label.textContent = "Copy picture link";
         }, 1600);
       }
     } catch {
@@ -88,7 +88,7 @@ export class ExportControls {
       const urls = text.split("\n");
       urls.forEach((url, i) => {
         const which = urls.length > 1 ? ` (${i + 1} of ${urls.length})` : "";
-        window.prompt(`Copy this imagery URL${which}:`, url);
+        window.prompt(`Copy this picture link${which}:`, url);
       });
     }
   }
