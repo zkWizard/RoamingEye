@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- Full-page panels live inside `#app`, so a follow card on `document.body` paints over Data sources even when the panel's own z-index is higher. Lift the shell while a panel is open.
+- The phone layer list on main already ends on the timeline and scrolls. The live shot was the old deploy. A row whose box only crosses the dock edge can hit the group, not the timeline.
 - 2026-12-08. Every Ask answer called `showPhoto()`, so a quake count replaced the base map with yesterday's torn satellite day. The feed or the greenness layer is the only globe change that belongs to the answer. Close a chart of a different layer at the start of the answer, before the feed returns, or the Greenery panel sits through "Checking the USGS feed".
 - 2026-12-08 rain days: GetCapabilities still has no monthly IMERG product, only the daily rate and a 30-minute rate. DescribeDomains ends 2026-12-07, and the last contiguous range starts 2026-05-27, so the daily stretch can start on 1 Oct without a gap. The about text lives in the dock, and the dock grows upward onto the globe, so on a wide screen that text has to leave the dock.
 - 2026-12-08. `vitest list` collapsed `it.each` and undercounted the unit suite (5382 listed, 5727 passed, before the dust-tile tests). Count `npm test`. `npm run loop:score` has to insert the row above the footnote, or the next row lands under the note.
