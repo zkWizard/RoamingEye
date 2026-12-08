@@ -26,7 +26,7 @@ It is not this table.
 | ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo.                                                                                      |
 | 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 2        | 5                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
-| 2026-12-08 17:49 CT | 1.7s              | 234.5       | 49.3     | 5759       | not run | 1        | 6                 | 7/10. One cold load is not a regression. Seven phone loads put the curtain at 1.7s, the same band as before today's merges.                                                                                       |
+| 2026-12-08 17:49 CT | 1.7s              | 235.2       | 49.9     | 5776       | not run | 1        | 6                 | 7/10. One cold load is not a regression. Seven phone loads put the curtain at 1.7s, the same band as before today's merges.                                                                                       |
 | 2026-12-08 17:50 CT | 2.1s              | 235.2       | 49.9     | 5770       | pass    | 1        | 6                 | 6/10. The wide globe, the dust tour, and a quake question now look like a map. Asking where the station is zooms into Africa and says the Atlantic, and searching Paris is a green blur.                          |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
@@ -53,15 +53,18 @@ site. They are checked off in the queue.
 The 17:49 row: the 1.7s phone time is the median of 7 cold loads of the local
 production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
 slowdown, and Fast 4G (165 ms, about 1.0 MB/s down). The stop is the moment
-`#loader` gains `is-hidden`, before the 0.6 s fade. Six loads were 1.7s to
-1.9s and one was 2.3s. The same timer on `27f74c91`, the tree before #1364,
-was 1.6s. The asset behind the 2.7s cell, `index-U05uSSNn.js` at `ac487b00`,
-was 1.7s across seven loads, from 1.6s to 1.8s. A fresh unthrottled pass of
-https://roamingeye.org was 1.0s median, from 0.7s to 1.0s, which is the band
-the 0.8s cell came from. The 2.7s cell was one slow load, not a regression
-in #1364 through #1381. Smoke was not run for this row. The unit count is
-`npm test` on this tree, 5759 passed. Merged since the 16:38 row is 6
-(#1378 through #1383). The open pull request at the count was #1299.
+`#loader` gains `is-hidden`, before the 0.6 s fade. On the rebased tree the
+seven loads were 1.7s to 1.8s (`index-Dg62OGAu.js`). The same timer on
+`27f74c91`, the tree before #1364, was 1.6s. The asset behind the 2.7s cell,
+`index-U05uSSNn.js` at `ac487b00`, was 1.7s across seven loads, from 1.6s to
+1.8s. A fresh unthrottled pass of https://roamingeye.org was 1.0s median, from
+0.7s to 1.0s, which is the band the 0.8s cell came from. The 2.7s cell was one
+slow load, not a regression in #1364 through #1381. Smoke was not run for this
+row. The unit count is `npm test` on this tree, 5776 passed. Eager JS 235.2
+and entry 49.9 are that tree, after #1382 and #1383. Merged since the 16:38
+row is 6 (#1378 through #1383). The open pull request at the count was #1299.
+The 17:50 row beside this one waits until the fade finishes and does not slow
+the CPU, so its 2.1s is a different clock.
 
 The 17:50 row: the 2.1s phone time is the median of five cold loads of
 https://roamingeye.org at 390x844, software WebGL, from navigation until the
