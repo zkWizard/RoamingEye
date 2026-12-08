@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-08 laptop rail: four rows of picture cards are taller than the 500px panel, so the layer list has to become a short grid (or move above the cards) or Earthquakes stays below 900px. The credit buttons cannot stay in the citation sentence: at 1280px that line is already near the 92% plate-width test, and pills on the same line fail it.
 - Full-page panels live inside `#app`, so a follow card on `document.body` paints over Data sources even when the panel's own z-index is higher. Lift the shell while a panel is open.
 - The phone layer list on main already ends on the timeline and scrolls. The live shot was the old deploy. A row whose box only crosses the dock edge can hit the group, not the timeline.
 - 2026-12-08. Every Ask answer called `showPhoto()`, so a quake count replaced the base map with yesterday's torn satellite day. The feed or the greenness layer is the only globe change that belongs to the answer. Close a chart of a different layer at the start of the answer, before the feed returns, or the Greenery panel sits through "Checking the USGS feed".
