@@ -155,7 +155,7 @@ take one directly when no Owner's pick applies to its domain.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **Precipitation currency.** Rain now uses the daily GPM IMERG rate
+- [x] **Precipitation currency.** (#1372) Rain now uses the daily GPM IMERG rate
       (`IMERG_Precipitation_Rate`), addressed as the first day of the selected
       month. GIBS has no monthly IMERG layer, and `GPM_3IMERGM` is not in
       GetCapabilities. DescribeDomains on 8 December 2026 ended at 7 December
