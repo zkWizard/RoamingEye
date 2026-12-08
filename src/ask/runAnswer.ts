@@ -1,11 +1,9 @@
 import {
   biggestQuake,
-  countryWords,
   currentWeatherUrl,
   dayPhrase,
   fireCountSentence,
   greennessSentence,
-  issSentence,
   latestQuake,
   monthLabel,
   parseCurrentWeather,
@@ -18,7 +16,7 @@ import {
   type QuakeFact,
 } from "./facts";
 import { sunsetLocal, sunsetSentence } from "./sunset";
-import { oceanAt } from "./ocean";
+import { issPlaceAnswer } from "./place";
 import {
   countInGeometry,
   countWhere,
@@ -52,7 +50,10 @@ export interface PlanetAnswerHost {
     generatedAt: number | null;
   }>;
   fires(): Promise<unknown>;
-  followIss(): Promise<{ lat: number; lon: number } | null>;
+  followIss(): Promise<{
+    /** Ground position the marker is using at this instant. */
+    now(): { lat: number; lon: number; at: number } | null;
+  } | null>;
   goTo(result: GeoResult): void;
   showPoint(lat: number, lon: number): void;
   months(): readonly YearMonth[];
@@ -214,18 +215,31 @@ async function answerIss(
 ): Promise<void> {
   host.showPhoto();
   say(host, "Finding the space station…", "");
-  const fix = await host.followIss();
+  const indexPromise = import("../lib/countryIndex")
+    .then(({ loadCountryIndex }) => loadCountryIndex())
+    .catch((error: unknown) => {
+      console.warn("RoamingEye: country index failed", error);
+      return null;
+    });
+  const tracked = await host.followIss();
   if (!still()) return;
+  if (!tracked) {
+    say(host, "I couldn't find the space station just now.", "CelesTrak");
+    return;
+  }
+  const index = await indexPromise;
+  if (!still()) return;
+  // Read after the index load. The marker keeps moving, so the name has
+  // to use the position it is showing now, not the one from follow time.
+  const fix = tracked.now();
   if (!fix) {
     say(host, "I couldn't find the space station just now.", "CelesTrak");
     return;
   }
-  const { loadCountryIndex } = await import("../lib/countryIndex");
-  const index = await loadCountryIndex();
-  if (!still()) return;
-  const country = index.lookup(fix.lat, fix.lon);
-  const where = country ? countryWords(country) : oceanAt(fix.lat, fix.lon);
-  say(host, issSentence(where), "CelesTrak, just now");
+  const answer = issPlaceAnswer(fix, host.now(), (lat, lon) =>
+    index ? index.lookup(lat, lon) : null
+  );
+  say(host, answer.text, answer.source);
 }
 
 async function answerFires(

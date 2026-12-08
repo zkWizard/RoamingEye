@@ -105,6 +105,7 @@ export class SatelliteGroupOverlay implements MapOverlay {
   private ids: number[] = [];
   private speeds = new Float32Array(0);
   private countLabel = "";
+  private fixTimeMs = 0;
   private readonly scratch = new Vector3();
 
   constructor(private readonly spec: SatelliteGroup) {
@@ -140,6 +141,11 @@ export class SatelliteGroupOverlay implements MapOverlay {
       screenDist: 0,
       fields: this.fields(index),
     };
+  }
+
+  /** When the lat/lon arrays were last drawn. The marker reads the same arrays. */
+  fixTime(): number {
+    return this.fixTimeMs;
   }
 
   /** Latest fix for a loaded satellite, in world space. */
@@ -272,6 +278,7 @@ export class SatelliteGroupOverlay implements MapOverlay {
     const count = current.values.length / 4;
     if (this.lat.length !== count || !this.positionAttr || !this.geometry)
       return;
+    this.fixTimeMs = now;
     const span =
       previous && previous.timeMs < current.timeMs
         ? current.timeMs - previous.timeMs
