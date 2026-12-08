@@ -19,8 +19,13 @@ It is not this table.
 
 | When (Central)      | Phone first globe | Eager JS kB | Entry kB | Unit tests | Smoke   | Open PRs | Merged since last | Review                                                                                                                       |
 | ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 15:38 CT | 0.8s              | 232.0       | 47.7     | 5413       | not run | 2        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo. |
+| 2026-12-08 15:42 CT | 0.8s              | 232.5       | 47.9     | 5727       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo. |
 
 The 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
-0.84s). Smoke was not run in this round. Open PRs were #1299 and #1373.
+0.84s). That load still showed the one-word answer strip. The strip, the sea
+name, the satellite cards, tour cinema, and the GPM rain layer merged to main
+after the load. Smoke was not run in this round. Bundle sizes and the PR
+counts are from this tree. The open pull request was #1299. The unit
+count is `npm test` on this tree, 5727 passed. `vitest list` undercounts
+`it.each`.

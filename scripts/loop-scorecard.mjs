@@ -2,7 +2,7 @@
  * Append one row to docs/SCORECARD.md.
  *
  * Measures the production JS linked from dist/index.html, the unit-test
- * count (`vitest list`), and open / newly merged pull requests. Phone
+ * count (`vitest run`), and open / newly merged pull requests. Phone
  * first-globe time, the smoke result, and the reviewer line stay n/a
  * unless LOOP_SCORE_PHONE, LOOP_SCORE_SMOKE, or LOOP_SCORE_REVIEW is set.
  * There is no Playwright timer for the phone curtain in this repo.
@@ -100,16 +100,28 @@ function bundle() {
 }
 
 function testCount() {
+  // `vitest list` collapses each `it.each` into one name, so the count
+  // is the summary from the same run `npm test` uses.
   const file = join(tmpdir(), "loop-score-tests.json");
-  execFileSync("npx", ["vitest", "list", `--json=${file}`], {
-    stdio: ["ignore", "inherit", "inherit"],
-  });
-  const listed = JSON.parse(readFileSync(file, "utf8"));
-  if (!Array.isArray(listed) || listed.length === 0) {
-    console.error("loop-score: vitest list returned no tests");
+  execFileSync(
+    "npx",
+    [
+      "vitest",
+      "run",
+      "--pool=threads",
+      "--maxWorkers=4",
+      "--reporter=json",
+      `--outputFile=${file}`,
+    ],
+    { stdio: ["ignore", "inherit", "inherit"] }
+  );
+  const report = JSON.parse(readFileSync(file, "utf8"));
+  const total = report.numTotalTests;
+  if (!Number.isFinite(total) || total <= 0) {
+    console.error("loop-score: vitest run returned no tests");
     process.exit(1);
   }
-  return String(listed.length);
+  return String(total);
 }
 
 function ghJson(args) {
@@ -166,8 +178,7 @@ function lastStamp(markdown) {
 }
 
 const markdown = readFileSync(SCORECARD, "utf8");
-const header = "| When (Central) |";
-if (!markdown.includes(header)) {
+if (!markdown.includes("When (Central)")) {
   console.error("loop-score: docs/SCORECARD.md has no score table");
   process.exit(1);
 }
@@ -189,6 +200,15 @@ const row = [
   .map((value) => ` ${value} `)
   .join("|");
 const line = `|${row}|`;
-const next = markdown.trimEnd() + "\n" + line + "\n";
-writeFileSync(SCORECARD, next);
+const lines = markdown.replace(/\s*$/, "\n").split("\n");
+let lastTable = -1;
+for (let i = 0; i < lines.length; i++) {
+  if (lines[i].startsWith("|")) lastTable = i;
+}
+if (lastTable < 0) {
+  console.error("loop-score: docs/SCORECARD.md has no score table");
+  process.exit(1);
+}
+lines.splice(lastTable + 1, 0, line);
+writeFileSync(SCORECARD, lines.join("\n"));
 console.log(`loop-score: ${line}`);

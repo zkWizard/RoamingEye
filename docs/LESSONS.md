@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-08. `vitest list` reported 5382 tests while `npm test` passed 5727, because list collapses `it.each`. Count the run summary. `npm run loop:score` has to insert the row above the footnote, or the next row lands under the note.
 - Rain moved to a 0.1 degree daily map while the dust fix was open. A level 5 IMERG tile repeats each cell for about 6 pixels, so the cap belongs at level 2, not the old quarter-degree level.
 - The Sahara block is real MERRA-2 haze. GIBS level 3 matches level 0 pixel for pixel, and level 5 repeats each cell into about 40 pixel squares. Capping the zoom removes the rectangle, but the native grid still stair-steps until a three-texel blur rounds the cells.
 - 2026-12-08. The four items marked "being fixed this round" merged to main while the queue was being written (answer-card width, sea names, shorter satellite cards, tour cinema, GPM rain). A live pass of roamingeye.org still showed the old deploy. Check the code on main before taking an item, and rebase before the first push.
