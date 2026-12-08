@@ -176,6 +176,13 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **An earthquake answer disagrees with the dots, and the map smears.**
+      (#1383) The card counted the last 24 hours while the globe drew the
+      whole month, and the flight dove in until Greenery was a blur. While
+      the answer is up, the dots are that count, the camera stays where the
+      monthly picture is still a map, and the card says to turn the globe
+      for the rest. Shots: `docs/quake-answer-preview/`.
+
 - [x] **Rain on the daily map was dark green, so it looked like forest.** (#1382)
       The globe and the legend are now blue, then purple, then white. The About
       card is three short sentences, with the rest behind More. Shots:
