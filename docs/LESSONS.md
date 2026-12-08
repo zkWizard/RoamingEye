@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-08 rain days: GetCapabilities still has no monthly IMERG product, only the daily rate and a 30-minute rate. DescribeDomains ends 2026-12-07, and the last contiguous range starts 2026-05-27, so the daily stretch can start on 1 Oct without a gap. The about text lives in the dock, and the dock grows upward onto the globe, so on a wide screen that text has to leave the dock.
 - 2026-12-08. `vitest list` collapsed `it.each` and undercounted the unit suite (5382 listed, 5727 passed, before the dust-tile tests). Count `npm test`. `npm run loop:score` has to insert the row above the footnote, or the next row lands under the note.
 - Rain moved to a 0.1 degree daily map while the dust fix was open. A level 5 IMERG tile repeats each cell for about 6 pixels, so the cap belongs at level 2, not the old quarter-degree level.
 - The Sahara block is real MERRA-2 haze. GIBS level 3 matches level 0 pixel for pixel, and level 5 repeats each cell into about 40 pixel squares. Capping the zoom removes the rectangle, but the native grid still stair-steps until a three-texel blur rounds the cells.
