@@ -33,6 +33,7 @@ import {
   type LayerId,
   type YearMonth,
 } from "./lib/timeline";
+import { sourceSlugFromHash, sourcesHash } from "./lib/sourceLink";
 import {
   encodeViewState,
   decodeViewState,
@@ -2148,7 +2149,10 @@ function currentViewState() {
 }
 
 let hashTimer: ReturnType<typeof setTimeout> | undefined;
+/** While the sources page is open, the globe must not overwrite `#sources`. */
+let holdViewHash = sourceSlugFromHash(location.hash) !== undefined;
 function scheduleHashSync(): void {
+  if (holdViewHash) return;
   clearTimeout(hashTimer);
   hashTimer = setTimeout(() => {
     history.replaceState(null, "", `#${encodeViewState(currentViewState())}`);
@@ -4658,9 +4662,48 @@ if (hudCollapseEl && controlsEl) {
 }
 
 if (providersPageEl && providersLinkEl) {
-  lazyPanel(providersPageEl, providersLinkEl, "the data providers", () =>
+  lazyPanel(providersPageEl, providersLinkEl, "the data sources", () =>
     import("./ui/ProvidersPage").then((m) => m.ProvidersPage)
   );
+  const holdSources = (): void => {
+    holdViewHash = true;
+    clearTimeout(hashTimer);
+  };
+  providersLinkEl.addEventListener(
+    "click",
+    () => {
+      holdSources();
+      if (sourceSlugFromHash(location.hash) === undefined) {
+        history.replaceState(null, "", sourcesHash());
+      }
+    },
+    true
+  );
+  window.addEventListener("hashchange", () => {
+    if (sourceSlugFromHash(location.hash) === undefined) return;
+    holdSources();
+    providersLinkEl.click();
+  });
+  window.addEventListener("roamingeye:sources-closed", (event) => {
+    const restore =
+      (event as CustomEvent<{ restore?: boolean }>).detail?.restore !== false;
+    holdViewHash = false;
+    clearTimeout(hashTimer);
+    if (restore) {
+      history.replaceState(null, "", `#${encodeViewState(currentViewState())}`);
+    }
+  });
+  window.addEventListener("roamingeye:locate-satellite", (event) => {
+    const noradId = (event as CustomEvent<number>).detail;
+    if (!Number.isInteger(noradId)) return;
+    holdViewHash = false;
+    clearTimeout(hashTimer);
+    history.replaceState(null, "", `#${encodeViewState(currentViewState())}`);
+    void ensureLiveSatellites().then((api) => api.followNorad(noradId));
+  });
+  if (sourceSlugFromHash(location.hash) !== undefined) {
+    providersLinkEl.click();
+  }
 }
 
 // --- Mobile compact chrome ---------------------------------------------------
@@ -4842,6 +4885,12 @@ const dataStatusLinkEl =
   document.querySelector<HTMLElement>("#data-status-link");
 if (dataStatusLinkEl && fleetLinkEl) {
   dataStatusLinkEl.addEventListener("click", () => fleetLinkEl.click());
+}
+
+// Same idea as Data status: the phone hides the footer, so More opens it.
+const sourcesMenuLinkEl = document.querySelector<HTMLElement>("#sources-link");
+if (sourcesMenuLinkEl && providersLinkEl) {
+  sourcesMenuLinkEl.addEventListener("click", () => providersLinkEl.click());
 }
 
 // --- The actions pill's More menu --------------------------------------------
