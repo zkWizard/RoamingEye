@@ -45,7 +45,7 @@ export const STORIES: readonly Story[] = [
     layer: "aerosol",
     from: { year: 2023, month: 4 },
     to: { year: 2023, month: 9 },
-    camera: { lat: 55, lon: -95, alt: 1.5 },
+    camera: { lat: 55, lon: -95, alt: 1.85 },
     overlays: ["borders"],
   },
   {
@@ -56,7 +56,7 @@ export const STORIES: readonly Story[] = [
     layer: "aerosol",
     from: { year: 2020, month: 5 },
     to: { year: 2020, month: 12 },
-    camera: { lat: -10, lon: -60, alt: 1.5 },
+    camera: { lat: -10, lon: -60, alt: 1.85 },
     overlays: ["borders"],
   },
   {
@@ -67,7 +67,7 @@ export const STORIES: readonly Story[] = [
     layer: "aerosol",
     from: { year: 2020, month: 2 },
     to: { year: 2020, month: 10 },
-    camera: { lat: 18, lon: -30, alt: 1.6 },
+    camera: { lat: 18, lon: -30, alt: 1.85 },
     overlays: ["borders"],
   },
   {
@@ -78,7 +78,7 @@ export const STORIES: readonly Story[] = [
     layer: "aerosol",
     from: { year: 2019, month: 9 },
     to: { year: 2020, month: 4 },
-    camera: { lat: -30, lon: 150, alt: 1.5 },
+    camera: { lat: -30, lon: 150, alt: 1.85 },
     overlays: ["borders"],
   },
   {
@@ -89,7 +89,7 @@ export const STORIES: readonly Story[] = [
     layer: "ndvi",
     from: { year: 2024, month: 4 },
     to: { year: 2024, month: 11 },
-    camera: { lat: 13, lon: 0, alt: 1.4 },
+    camera: { lat: 13, lon: 0, alt: 1.85 },
   },
   {
     id: "northern-snow-2023",
@@ -99,7 +99,7 @@ export const STORIES: readonly Story[] = [
     layer: "snow",
     from: { year: 2023, month: 9 },
     to: { year: 2024, month: 6 },
-    camera: { lat: 60, lon: 40, alt: 1.8 },
+    camera: { lat: 60, lon: 40, alt: 1.85 },
   },
   {
     id: "arctic-ice",
@@ -109,7 +109,7 @@ export const STORIES: readonly Story[] = [
     layer: "snow",
     from: { year: 2023, month: 9 },
     to: { year: 2024, month: 3 },
-    camera: { lat: 78, lon: -40, alt: 1.35 },
+    camera: { lat: 78, lon: -40, alt: 1.85 },
   },
 ];
 

@@ -1,14 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { PerspectiveCamera, Vector3 } from "three";
+import { ellipsoidRadiusUnits } from "./cameraZoom";
+import { SCENES } from "./scenes";
 import {
   frameShift,
   freeRectFromOcclusion,
+  projectGround,
   projectShot,
   projectionPan,
   type NdcRect,
 } from "./shotFrame";
 
-const DESKTOP = { top: 0.1, right: 0.26, bottom: 0.2, left: 0.28 };
+// Measured with a story open. Desktop 1440x900: top bar, story card, layer
+// list, and the timeline. Phone 390x844: top bar, and the story strip plus
+// the timeline as one bottom cover. The compass stack is not a column.
+const VIEWS = [
+  {
+    name: "desktop 1440x900",
+    width: 1440,
+    height: 900,
+    occlude: { top: 0.127, right: 0.242, bottom: 0.203, left: 0.258 },
+  },
+  {
+    name: "phone 390x844",
+    width: 390,
+    height: 844,
+    occlude: { top: 0.107, right: 0, bottom: 0.403, left: 0 },
+  },
+] as const;
 
 function inside(point: { x: number; y: number }, free: NdcRect): boolean {
   return (
@@ -20,73 +39,71 @@ function inside(point: { x: number; y: number }, free: NdcRect): boolean {
 }
 
 describe("frameShift", () => {
-  it("centers a subject whose globe fits in the open rectangle", () => {
+  it("puts the subject on the centre of the open rectangle", () => {
     const free: NdcRect = { minX: -0.5, maxX: 0.4, minY: -0.4, maxY: 0.7 };
-    const disc: NdcRect = { minX: -0.15, maxX: 0.2, minY: -0.1, maxY: 0.2 };
     const subject = { x: 0.04, y: 0.02 };
-    const shift = frameShift(disc, subject, free);
-    const centerY = (free.minY + free.maxY) / 2;
-    expect(subject.y + shift.y).toBeCloseTo(centerY, 1);
-    expect(disc.minY + shift.y).toBeGreaterThanOrEqual(free.minY - 1e-6);
-    expect(disc.maxY + shift.y).toBeLessThanOrEqual(free.maxY + 1e-6);
+    const shift = frameShift(subject, free);
+    expect(subject.x + shift.x).toBeCloseTo((free.minX + free.maxX) / 2, 5);
+    expect(subject.y + shift.y).toBeCloseTo((free.minY + free.maxY) / 2, 5);
   });
 
-  it("fills the open rectangle when a tilted globe is taller than it", () => {
-    // The Saharan dust hold: the limb runs far off the bottom of the screen
-    // and the subject sits on the horizon, at the screen centre.
-    const free = freeRectFromOcclusion(DESKTOP, 0.04);
-    const disc: NdcRect = { minX: -0.76, maxX: 0.76, minY: -2.39, maxY: 0.24 };
+  it("still centres a subject when the globe is taller than the gap", () => {
+    const free = freeRectFromOcclusion(VIEWS[0].occlude, 0.04);
     const subject = { x: 0, y: 0 };
-    const shift = frameShift(disc, subject, free);
+    const shift = frameShift(subject, free);
     const moved = { x: subject.x + shift.x, y: subject.y + shift.y };
     expect(inside(moved, free)).toBe(true);
-    expect(disc.maxY + shift.y).toBeGreaterThan(free.maxY - 0.2);
-    expect(disc.minY + shift.y).toBeLessThan(free.minY);
-    // Empty sky used to fill the top of the window. The planet now reaches it.
-    expect(shift.y).toBeGreaterThan(0.3);
+    expect(moved.y).toBeCloseTo((free.minY + free.maxY) / 2, 5);
   });
 });
 
-describe("projectShot", () => {
-  it("keeps the dust subject inside the open rectangle after the slide", () => {
-    const pose = {
-      lat: 18,
-      lon: -30,
-      distance: 2.6,
-      pitch: 52,
-      heading: 0,
-    };
-    const shot = projectShot(pose, 1, 45, 1440 / 900);
-    expect(Math.abs(shot.subject.x)).toBeLessThan(0.05);
-    expect(Math.abs(shot.subject.y)).toBeLessThan(0.05);
-    expect(shot.disc.minY).toBeLessThan(-1.5);
-    const free = freeRectFromOcclusion(DESKTOP, 0.04);
-    const shift = frameShift(shot.disc, shot.subject, free);
-    const moved = {
-      x: shot.subject.x + shift.x,
-      y: shot.subject.y + shift.y,
-    };
-    expect(inside(moved, free)).toBe(true);
-    expect(shot.disc.maxY + shift.y).toBeGreaterThan(free.maxY - 0.25);
-    expect(shift.y).toBeGreaterThan(0.3);
-  });
+describe("tour stop framing", () => {
+  for (const scene of SCENES) {
+    for (const [index, frame] of scene.keyframes.entries()) {
+      // The tour flies at geocentric distance 1 + altitude, the same
+      // number main.ts hands the camera (EARTH_RADIUS is 1).
+      const pose = {
+        lat: frame.camera.lat,
+        lon: frame.camera.lon,
+        distance: 1 + frame.camera.alt,
+        pitch: frame.tilt,
+        heading: frame.heading,
+      };
+      const surface = ellipsoidRadiusUnits(frame.camera.lat);
 
-  it("lifts a phone horizon above the story strip", () => {
-    const free = freeRectFromOcclusion(
-      { top: 0.12, right: 0.02, bottom: 0.48, left: 0.02 },
-      0.04
-    );
-    const disc: NdcRect = {
-      minX: -2.6,
-      maxX: 2.6,
-      minY: -2.39,
-      maxY: 0.24,
-    };
-    const subject = { x: 0, y: 0 };
-    const shift = frameShift(disc, subject, free);
-    expect(inside({ x: shift.x, y: shift.y }, free)).toBe(true);
-    expect(shift.y).toBeGreaterThan(0.2);
-  });
+      for (const view of VIEWS) {
+        it(`${scene.id} stop ${index + 1} centres the place on ${view.name}`, () => {
+          const aspect = view.width / view.height;
+          const free = freeRectFromOcclusion(view.occlude, 0.04);
+          const shot = projectShot(pose, surface, 45, aspect);
+          const shift = frameShift(shot.subject, free);
+          const placed = {
+            x: shot.subject.x + shift.x,
+            y: shot.subject.y + shift.y,
+          };
+          expect(inside(placed, free)).toBe(true);
+          expect(placed.x).toBeCloseTo((free.minX + free.maxX) / 2, 2);
+          expect(placed.y).toBeCloseTo((free.minY + free.maxY) / 2, 2);
+
+          const northLat = Math.min(89, frame.camera.lat + 2);
+          const north = projectGround(
+            pose,
+            northLat,
+            frame.camera.lon,
+            surface,
+            45,
+            aspect
+          );
+          const dx = north.x - shot.subject.x;
+          const dy = north.y - shot.subject.y;
+          expect(dy).toBeGreaterThan(0);
+          expect(Math.abs(Math.atan2(dx, dy))).toBeLessThan(
+            (15 * Math.PI) / 180
+          );
+        });
+      }
+    }
+  }
 });
 
 describe("projectionPan", () => {

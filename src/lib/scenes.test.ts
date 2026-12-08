@@ -5,6 +5,8 @@ import {
   sceneForStory,
   SCENES,
   SCENE_EASINGS,
+  TOUR_ALT_MIN,
+  TOUR_TILT_MAX,
   type SceneEasing,
 } from "./scenes";
 import { STORIES } from "./stories";
@@ -66,6 +68,9 @@ describe("SCENES", () => {
           expect(frame.camera.alt).toBeLessThanOrEqual(20);
           expect(frame.tilt).toBeGreaterThanOrEqual(0);
           expect(frame.tilt).toBeLessThanOrEqual(PITCH_MAX_DEG);
+          // A steeper or closer stop puts the place on the horizon.
+          expect(frame.tilt).toBeLessThanOrEqual(TOUR_TILT_MAX);
+          expect(frame.camera.alt).toBeGreaterThanOrEqual(TOUR_ALT_MIN);
           // A turned heading rolls the globe. North stays up on every stop.
           expect(frame.heading).toBe(0);
           expect(isLookId(frame.look)).toBe(true);
