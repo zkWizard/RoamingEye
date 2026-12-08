@@ -202,7 +202,7 @@ in the second live pass.
 
 - **The note that the panel can fold, and the question of folding it on a
   tall phone.** Dropped as a status note. The fold shipped, and the tall-phone
-  default is the item marked fixed above. The leftover question is item 7.
+  default is the item marked fixed above. The leftover question is item 9.
 
 ## Done
 
@@ -257,7 +257,7 @@ in the second live pass.
       `docs/overlay-fixes-preview/layers-scrolled-phone-390x844.jpg`.
 - [x] **7. The More menu says "Imagery URL".** (#1378) The row now says "Copy picture
       link". It still copies the address of the satellite picture on screen,
-      including both months while comparing. "Look" is still open (item 4).
+      including both months while comparing. "Look" is still open (item 5).
       Shot: `docs/loop-review-2-preview/phone-more.jpg`.
 - [x] **A tilted tour stop sat under the story card and the timeline.**
       (#1370, #1374) Confirmed on https://roamingeye.org at
