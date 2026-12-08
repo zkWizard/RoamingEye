@@ -176,6 +176,10 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Rain on the daily map was dark green, so it looked like forest.** (#1382)
+      The globe and the legend are now blue, then purple, then white. The About
+      card is three short sentences, with the rest behind More. Shots:
+      `docs/rain-palette-preview/`.
 - [x] **On a phone, the layer list is hard to scan.** (#1381) "About this
       layer" repeated under every row, the headings said Cryosphere,
       Atmosphere, and Terrain, and the top of the sheet sat tight under the
