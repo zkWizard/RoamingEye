@@ -13,7 +13,9 @@ Rank is by how much a non-technical first-time visitor would notice, against
 the bar of a crisp, fast, cinematic Earth. A laptop frame is 1440x900. A phone
 frame is 390x844. Shots from the first 2026-12-08 live pass of
 https://roamingeye.org are in `docs/loop-queue-preview/`. The second pass,
-after those merges had deployed, is in `docs/loop-review-2-preview/`.
+after those merges had deployed, is in `docs/loop-review-2-preview/`. The
+third pass, after #1377, #1378, #1379, #1381, #1382, and #1383 had deployed,
+is in `docs/loop-review-3-preview/`.
 
 ## Landed on main during this pass
 
@@ -77,51 +79,81 @@ was being written, and the live site had not caught up. Do not take them again.
       lighter screenshot policy. Do not delete or recompress the existing
       preview folders. This item needs a decision from Quinn.
 
-## Live check, 8 December 2026
+## Live check, 8 December 2026 (third pass)
 
-https://roamingeye.org was serving `index-U05uSSNn.js` (main `ac487b00`).
+Ask flows were checked on https://roamingeye.org at `index-Dg62OGAu.js`
+(main `47ea0a28`). Rain, the dust tour, the phone layer sheet, and Data
+sources were checked on the previous publish of that same main,
+`index-SX6l9Zwf.js` (`fb107294`). The commit between them only changes the
+quake answer.
 
-- The phone answer card is about 366px wide. A quake count says "USGS,
-  updated just now".
-- Satellite cards show one sentence, short facts, and More about this
-  satellite.
-- Rain on a phone and a laptop says "Rain on 7 Dec", and the scale is mm/hr.
-- Smoke and dust for June 2020, zoomed to altitude 1.08, is a smooth haze.
-- The phone station card is one short row. The desktop card covered
-  Data sources on this deploy. #1378 has since landed on main. Do not
-  take it again.
-- The Sahara tour is checked off under Done. The torn photo and the leftover
-  chart were still on this deploy. #1377 has since landed on main. Do not
-  take them again.
-- The laptop rail and the credit line were still small on this deploy.
-  #1379 has since landed on main. Do not take them again.
+- A quake question stays on the Greenery globe. The card said "12 earthquakes
+  of magnitude 4.5 or larger in the last 24 hours. Turn the globe to see all
+  of them." and "USGS, updated just now." The picture stayed a map, with
+  land and a few marks, not a torn photo and not a blur. The phone card is
+  the width of the screen. Shots:
+  `docs/loop-review-3-preview/desk-quake.jpg`,
+  `docs/loop-review-3-preview/phone-quake.jpg`.
+- Data sources opened while the station card said Following. The card did
+  not cover the title or the satellite cards. The cards are one short fact
+  and More about this satellite. Shot:
+  `docs/loop-review-3-preview/desk-sources.jpg`.
+- At 1440x900 the picture cards are one row, and Borders, Cities, Plates,
+  Volcanoes, Earthquakes, and Time zones are on screen. Data sources, Open
+  source, Give feedback, and Data status are buttons under the citation.
+  Shot: `docs/loop-review-3-preview/desk-home.jpg`.
+- On a phone the layer sheet uses everyday headings, one info icon per row,
+  and starts under the search. Scrolled to the end, Land shape sits above
+  the timeline. Shot:
+  `docs/loop-review-3-preview/phone-layers-end.jpg`.
+- The Sahara tour hides the side rail. June 2020 shows the dust stream, the
+  African coast, and the Atlantic, at a 24 degree tilt, on a laptop and on
+  a phone. Shots: `docs/loop-review-3-preview/desk-sahara.jpg`,
+  `docs/loop-review-3-preview/phone-sahara.jpg`.
+- Rain over South America is blue, then purple, then white. The legend says
+  "Blue is light rain. Purple is heavier. White is the heaviest." The date
+  is "Rain on 7 Dec". Shot: `docs/loop-review-3-preview/desk-rain.jpg`.
+
+Still wrong on that deploy: the open items below.
 
 ## Open
 
-- [ ] **1. The station answer names the wrong ocean.** Repro: ask "where is
-      the ISS now" and wait until the card says Following. On the live site
-      at `index-U05uSSNn.js` the sentence said "The space station is over
-      the Indian Ocean" while the link was `lat=-2.08&lon=-90.02`, the
-      Pacific west of South America, and the picture showed that coast.
-      `oceanAt` on main maps that point to the Pacific, so the sentence and
-      the camera are not the same fix. #1377 leaves the base picture alone.
-      It does not change this sentence. Shot:
-      `docs/loop-review-2-preview/desk-iss-followed.jpg`.
+- [ ] **1. Asking where the station is does not show the station.** Repro: at
+      1440x900, skip the welcome and ask "where is the ISS now". Wait until
+      the card says Following. On `index-Dg62OGAu.js` the sentence said "The
+      space station is over the Atlantic Ocean" while the link stayed
+      `lat=15.00&lon=2.01` and the camera zoomed into Africa until Greenery
+      was a blur. No station icon was in view. On a phone the same sentence
+      sat over a blank dark ocean. Shots:
+      `docs/loop-review-3-preview/desk-iss.jpg`,
+      `docs/loop-review-3-preview/phone-iss.jpg`.
 
-- [ ] **2. On a phone, the More menu runs under the timeline.** Repro: at
+- [ ] **2. Searching a city fills the window with a green blur.** Repro: at
+      1440x900, skip the welcome and search Paris. The view drops to a soft
+      green field (`alt=0.02697` on Greenery). The city and the river are
+      faint labels. There are no streets. Shot:
+      `docs/loop-review-3-preview/desk-paris.jpg`.
+
+- [ ] **3. On a phone, the More menu runs under the timeline.** Repro: at
       390x844, open More. Keyboard shortcuts and Dark theme sit on the
-      bottom sheet, so the last rows are only partly on screen. Shot:
-      `docs/loop-review-2-preview/phone-more.jpg`.
+      bottom sheet, so the last rows are only partly on screen. If the
+      station card is open it also covers Data status and Data sources.
+      Shot: `docs/loop-review-3-preview/phone-more.jpg`.
 
-- [ ] **3. Every picture card says "Clip".** Repro: first load at 1440x900.
+- [ ] **4. Every picture card says "Clip".** Repro: first load at 1440x900.
       Each card under "What do you want to see?" ends in Then & now, Share,
       and Clip. Clip does not say that it saves a video. Shot:
-      `docs/loop-review-2-preview/desk-home.jpg`.
+      `docs/loop-review-3-preview/desk-home.jpg`.
 
-- [ ] **4. The More menu still says "Look".** Repro: at 390x844, open More.
+- [ ] **5. The More menu still says "Look".** Repro: at 390x844, open More.
       Stories, Data sources, and Save video are plain words. "Look" is not.
-      "Imagery URL" is now "Copy picture link" (#1378). Shot:
-      `docs/loop-review-2-preview/phone-more.jpg`.
+      "Copy picture link" is the picture address (#1378). Shot:
+      `docs/loop-review-3-preview/phone-more.jpg`.
+
+- [ ] **6. The timeline prints the dataset id.** Repro: first load at
+      1440x900. Under the year bar the dock reads
+      `MODIS_Terra_L3_NDVI_Monthly`. Shot:
+      `docs/loop-review-3-preview/desk-home.jpg`.
 
 ## Still open from the August queue
 
@@ -130,25 +162,25 @@ above: a first visit does not trip them. The long writeups that used to live
 here are folded into one line plus how they were checked. Not re-measured
 in the second live pass.
 
-- [ ] **5. The high-resolution study region still has no way in.**
+- [ ] **7. The high-resolution study region still has no way in.**
       `studyRegion.show` and `studyChip.show` have no call sites.
       `rg` on 2026-12-08 found none. Draw region still charts a box in the
       probe. It does not show the study chip. Same defect as the August
       filing.
 
-- [ ] **6. Land-cover freshness is still a yearly hand check.** The pin in
+- [ ] **8. Land-cover freshness is still a yearly hand check.** The pin in
       `src/lib/timeline.ts` is January 2024. GIBS DescribeDomains for
       `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` on 2026-12-08 returned
       `2024-01-01/2024-01-01/P1Y` (window asked from 2023 through 2027). No
       bump is due. Check again when a new year appears.
 
-- [ ] **7. A short laptop window can still open the bottom panel over the
+- [ ] **9. A short laptop window can still open the bottom panel over the
       middle of the view.** Auto-fold is only `max-height: 460px` or
       `max-width: 540px` (`applyCollapsed` in `src/main.ts`). A 1024x600
       window matches neither, so it still opens expanded. Not re-measured
       pixel by pixel this pass. It is a default, not a missing control.
 
-- [ ] **8. On some tall windows an open chart may still cover the colour
+- [ ] **10. On some tall windows an open chart may still cover the colour
       ramp.** The top-anchor rule in `src/style.css` stops at 880px of
       width, and the comment there still points at this file. At 1440x900
       on the first pass the chart sat on the left and the colour bar stayed
