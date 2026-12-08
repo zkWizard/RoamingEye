@@ -44,6 +44,54 @@ for (const phone of PHONES) {
   });
 }
 
+test("the phone layer list starts clear of the search bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".layer-selector__trigger").click();
+  const panel = page.locator(".layer-selector__panel.is-open");
+  await expect(panel).toBeVisible();
+
+  const place = await page.evaluate(() => {
+    const sheet = document.querySelector(".layer-selector__panel");
+    const search = document.querySelector(".search");
+    if (!sheet || !search) return null;
+    const sheetBox = sheet.getBoundingClientRect();
+    const searchBox = search.getBoundingClientRect();
+    const titles = [
+      ...sheet.querySelectorAll(".layer-selector__group-title"),
+    ].map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim());
+    const about = [
+      ...sheet.querySelectorAll<HTMLAnchorElement>(".layer-selector__about"),
+    ].map((el) => ({
+      text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
+      label: el.getAttribute("aria-label"),
+    }));
+    return {
+      gap: sheetBox.top - searchBox.bottom,
+      titles,
+      about,
+    };
+  });
+  expect(place).not.toBeNull();
+  expect(place!.gap).toBeGreaterThanOrEqual(40);
+  expect(place!.titles).toEqual([
+    "Vegetation",
+    "Temperature",
+    "Water",
+    "Snow & ice",
+    "Air",
+    "Land",
+  ]);
+  expect(place!.about.map((item) => item.text)).toEqual(
+    Array(place!.about.length).fill("")
+  );
+  expect(place!.about.map((item) => item.label)).toContain("About Greenery");
+  expect(place!.about).toHaveLength(11);
+});
+
 test("lower layer rows scroll clear of the timeline", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

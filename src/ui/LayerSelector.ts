@@ -1,6 +1,7 @@
 import {
   layerAdvancedLine,
   layerMethodNote,
+  layerSections,
   plainLayerName,
   plainLayerSubtitle,
 } from "../lib/plainLanguage";
@@ -25,8 +26,8 @@ const CATEGORY_ICON: Record<LayerCategory, CuteIconId> = {
 
 /**
  * A grouped dropdown for choosing the active data layer. A trigger button shows
- * the current layer; clicking opens a panel listing every layer grouped by
- * scientific category. Scales cleanly as the dataset grows.
+ * the current layer; clicking opens a panel listing every layer under a plain
+ * section name. A small info icon on each row opens that layer's source page.
  */
 export class LayerSelector {
   private readonly container: HTMLElement;
@@ -73,17 +74,19 @@ export class LayerSelector {
     // A role=listbox is an ARIA input and must carry an accessible name
     // (WCAG 4.1.2): the first violation the axe gate caught.
     list.setAttribute("aria-label", "Data layer");
-    for (const { category, ids } of layersByCategory()) {
+    for (const { category, title: sectionTitle, ids } of layerSections()) {
       const group = document.createElement("div");
       group.className = "layer-selector__group";
       const title = document.createElement("div");
       title.className = "layer-selector__group-title";
       title.append(
         cuteIconBox(CATEGORY_ICON[category], 18),
-        document.createTextNode(category)
+        document.createTextNode(sectionTitle)
       );
       group.appendChild(title);
       for (const id of ids) {
+        const row = document.createElement("div");
+        row.className = "layer-selector__row";
         const option = document.createElement("button");
         option.type = "button";
         option.className = "layer-selector__option";
@@ -92,11 +95,11 @@ export class LayerSelector {
         name.className = "layer-selector__option-name";
         name.textContent = plainLayerName(id);
         // One plain sentence, the same string the desktop menu and the view
-        // cards use. The dataset, model, and composite method stay in About
-        // (the legend caption) and in the Advanced fold below, so a phone
-        // can still read them without a hover. The sentence stays inside the
-        // button rather than moving to aria-describedby, so it is announced
-        // with the choice and the visible text matches the accessible name.
+        // cards use. The dataset, model, and composite method stay behind
+        // the info icon (the source page) and in the Advanced fold below,
+        // so a phone can still read them without a hover. The sentence stays
+        // inside the button rather than moving to aria-describedby, so it is
+        // announced with the choice and the visible text matches the name.
         const description = document.createElement("span");
         description.className = "layer-selector__option-desc";
         description.textContent = plainLayerSubtitle(id);
@@ -112,11 +115,14 @@ export class LayerSelector {
         const about = document.createElement("a");
         about.className = "layer-selector__about";
         about.href = `#sources/${id}`;
-        about.textContent = "About this layer";
+        about.setAttribute("aria-label", `About ${plainLayerName(id)}`);
+        about.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
         about.addEventListener("click", () => {
           this.close({ restoreFocus: false });
         });
-        group.append(option, about);
+        row.append(option, about);
+        group.appendChild(row);
       }
       list.appendChild(group);
     }
