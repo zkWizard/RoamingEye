@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- The sources photo well was already dark. Sentinel-2 still looked white because the white is inside the picture, and a viewer that flattens transparency onto white looks unchanged. Check the file composited on `#070b12`.
+- The phone follow card and the answer card were already kept off the station. What still filled the screen was the four labeled rows and the full-width Following button. Nearby card work landed on main while this was in progress, so start from the latest main.
 - 2026-12-08 tour stop framing: Sliding the picture until the horizon touches the top still leaves the place in a thin band, because a steep tilt parks the camera far south of that place. On a phone the story card is the bottom cover, and the compass stack is not a side panel.
 - 2026-12-08: The phone answer-card rule was nested under `#app`, but the card is mounted on `document.body`, so at 390px the desktop width went negative and the card became a one-word strip over the station. Forcing that card to one line then cut "United States" down to "United", so the short card keeps two lines.
 - The station's place was named from the position captured before the country index loaded, and the Red Sea sits inside the coarse Indian Ocean box, so the sentence and the marker could name different places.
