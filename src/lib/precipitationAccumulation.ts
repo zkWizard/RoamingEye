@@ -74,6 +74,11 @@ export function precipitationAccumulation(
   if (summary.publicationStatus !== "published") return null;
   if (summary.coverage.status !== "available") return null;
 
+  // Only a monthly-mean mass flux integrates to a monthly depth. The rain
+  // layer is now a one-day rate in mm/hr, and multiplying that by the
+  // seconds in the month would invent a total the picture does not show.
+  if (summary.metric.nativeUnit !== "kg/m²/s") return null;
+
   const rate = summary.observedValue;
   if (rate === null || !Number.isFinite(rate) || rate < 0) return null;
 

@@ -4,14 +4,12 @@ import type { DatasetRef, YearMonth } from "./timeline";
 /**
  * Gross-error plausibility band for monthly precipitation-rate observations.
  *
- * The precipitation layer stores a monthly-mean total precipitation rate (GLDAS
- * Noah land model) as a mass flux in kg/m²/s — a tiny number (a wet month is on
- * the order of 1e-4 kg/m²/s). `climate.ts` only guards that a usable value is
- * non-negative, which still admits physically impossible readings: a value left
- * in mm/day (say 20) passes as "20 kg/m²/s", a value in mm/month passes as
- * hundreds of kg/m²/s, and a mis-scaled or sign-flipped decode passes unchecked.
- * This module adds a conservative outer sanity band so such gross unit/decode
- * mistakes can be flagged before a caller surfaces them as a real observation.
+ * The rain layer stores a one-day rain rate from GPM IMERG in mm/hr.
+ * `climate.ts` only guards that a usable value is non-negative, which still
+ * admits physically impossible readings: a monthly millimetre total left in
+ * by mistake, or a sign-flipped decode. This module adds a conservative
+ * outer sanity band so such gross unit/decode mistakes can be flagged
+ * before a caller surfaces them as a real observation.
  *
  * Scientific honesty (kept in the code because callers will surface it):
  *  - This is a *gross-error* check, NOT a climatological range and NOT a
@@ -33,36 +31,33 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * This is a record, not a limit this module claims a monthly mean should
  * approach. Cherrapunji (Sohra), Meghalaya recorded ≈ 9,300 mm of rain in the
  * single calendar month of July 1861 — the wettest calendar month on record.
- * Spread across 31 days that is a ≈ 300 mm/day mean, i.e. ≈ 3.47e-3 kg/m²/s
- * (300 mm/day ÷ 86,400 s/day, with 1 mm ≡ 1 kg/m² of liquid water).
+ * Spread across 31 days that is a ≈ 300 mm/day mean, i.e. ≈ 12.5 mm/hr.
  */
 export const PRECIPITATION_RATE_RECORD_ANCHOR = {
   /** Wettest recorded calendar-month total, in millimetres. */
   wettestCalendarMonthMm: 9_300,
-  /** That total as a monthly-mean mass-flux rate, in kg/m²/s. */
-  wettestCalendarMonthKgM2S: 9_300 / (31 * 86_400), // ≈ 3.47e-3
+  /** That total as a steady rate, in mm/hr. The field name is historical. */
+  wettestCalendarMonthKgM2S: 9_300 / (31 * 24), // ≈ 12.5 mm/hr
 } as const;
 
 /**
  * Inclusive plausibility band for a monthly precipitation-rate reading, in
- * kg/m²/s. The upper bound sits well above the wettest recorded calendar month's
- * mean rate (≈ 3.47e-3 kg/m²/s ≈ 300 mm/day) so a real monthly mean is never
- * flagged; only impossible values (an unconverted mm/day or mm/month figure, a
- * mis-scaled sample, a decode error) fall outside it.
+ * mm/hr. The upper bound sits above the colormap's open cap (53.088 mm/hr)
+ * and above the wettest recorded calendar month's steady rate (≈ 12.5 mm/hr)
+ * so a real daily rate is never flagged. Only impossible values fall outside.
  */
 export const PLAUSIBLE_PRECIPITATION_RATE_KG_M2_S = {
-  /** A rainless month is real; a negative rate is a sign/decode error. */
+  /** A rainless day is real; a negative rate is a sign/decode error. */
   minKgM2S: 0,
-  /** ≈ 864 mm/day monthly mean — ≈ 2.9× the wettest recorded calendar month. */
-  maxKgM2S: 0.01,
+  /** Above the GPM open cap and well above the wettest recorded month. */
+  maxKgM2S: 100,
 } as const;
 
 const PLAUSIBILITY_BASIS =
-  "conservative gross-error band (0–0.01 kg/m²/s ≈ 0–864 mm/day monthly mean), " +
-  "wider than the wettest recorded calendar month (≈ 9,300 mm, Cherrapunji " +
-  "July 1861 ≈ 300 mm/day ≈ 3.47e-3 kg/m²/s); flags impossible values (an " +
-  "unconverted mm/day or mm/month figure, a mis-scaled sample), not " +
-  "climatological limits";
+  "conservative gross-error band (0-100 mm/hr), wider than the GPM colour " +
+  "bar's open cap (53.088 mm/hr) and the wettest recorded calendar month " +
+  "(about 9,300 mm, Cherrapunji July 1861, about 12.5 mm/hr if spread over " +
+  "the month); flags impossible values, not climatological limits";
 
 export type PrecipitationRatePlausibilityStatus =
   "plausible" | "implausibly-negative" | "implausibly-wet" | "not-usable";
@@ -159,12 +154,12 @@ export function formatPrecipitationRatePlausibility(
   if (result.status === "not-usable" || result.observedKgM2S === null) {
     return `No usable precipitation-rate value to check (${result.reason ?? "unspecified"}); source ${source}`;
   }
-  const value = `${formatNumber(result.observedKgM2S)} kg/m²/s`;
+  const value = `${formatNumber(result.observedKgM2S)} mm/hr`;
   if (result.status === "plausible") {
-    return `${value} within plausible precipitation-rate band ${result.bounds.minKgM2S}–${result.bounds.maxKgM2S} kg/m²/s (gross-error sanity pass, not a correctness guarantee); source ${source}`;
+    return `${value} within plausible precipitation-rate band ${result.bounds.minKgM2S}–${result.bounds.maxKgM2S} mm/hr (gross-error sanity pass, not a correctness guarantee); source ${source}`;
   }
   const side = result.status === "implausibly-negative" ? "below" : "above";
-  return `${value} is ${side} the plausible precipitation-rate band ${result.bounds.minKgM2S}–${result.bounds.maxKgM2S} kg/m²/s; likely a unit or decode error, not a real observation; source ${source}`;
+  return `${value} is ${side} the plausible precipitation-rate band ${result.bounds.minKgM2S}–${result.bounds.maxKgM2S} mm/hr; likely a unit or decode error, not a real observation; source ${source}`;
 }
 
 function formatNumber(value: number): string {

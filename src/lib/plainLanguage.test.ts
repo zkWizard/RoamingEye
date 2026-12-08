@@ -79,7 +79,7 @@ describe("plain layer subtitles", () => {
     expect(layerMethodNote(LAYERS.airtemp.description)).toContain(
       "MERRA-2 reanalysis"
     );
-    expect(layerMethodNote(LAYERS.precip.description)).toContain("land model");
+    expect(layerMethodNote(LAYERS.precip.description)).toContain("first day");
     expect(layerMethodNote(LAYERS.lst.description)).toBe(
       LAYERS.lst.description
     );

@@ -23,7 +23,8 @@ describe("describePrecipitationAccumulationResolvability", () => {
   it("reads the published figure in the unit it is documented in", () => {
     // The module scales a *rate* error by a day count, so it must use the
     // reported mm/day figure and never the native kg/m²/s value.
-    expect(SCALE_CONVERSIONS.precip?.unit).toBe(PRECIP_INVERSION_REPORTED_UNIT);
+    expect(SCALE_CONVERSIONS.precip).toBeUndefined();
+    expect(PRECIP_INVERSION_REPORTED_UNIT).toBe("mm/hr");
     expect(MEASURED_INVERSION.precip.rmse).not.toBeNull();
 
     const result = describePrecipitationAccumulationResolvability(
@@ -75,7 +76,7 @@ describe("describePrecipitationAccumulationResolvability", () => {
     expect(result?.resolution).toBe("resolved");
     expect(result?.statement).toContain("exceeds the");
     expect(result?.statement).toContain("31-day and 28-day pair");
-    expect(result?.statement).toContain("GLDAS_NOAH025_M v2.1");
+    expect(result?.statement).toContain("GPM_3IMERGHH v07");
   });
 
   it("does not resolve a difference inside the floor, and asserts no equality", () => {
@@ -175,7 +176,7 @@ describe("describePrecipitationAccumulationResolvability", () => {
 describe("precipitationInversionRmseMmPerDay", () => {
   it("reports the committed figure in the unit it is documented in", () => {
     expect(precipitationInversionRmseMmPerDay()).toBe(RATE_RMSE);
-    expect(PRECIP_INVERSION_REPORTED_UNIT).toBe("mm/day");
+    expect(PRECIP_INVERSION_REPORTED_UNIT).toBe("mm/hr");
   });
 
   it("is the figure the accumulation floor is built from", () => {

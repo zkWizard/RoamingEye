@@ -12,7 +12,12 @@ import type { YearMonth } from "./timeline";
 /** Build a published, usable precipitation-rate summary at a chosen month. */
 function precipSummary(rate: number | null, dataMonth: YearMonth) {
   return summarizeMonthlyClimate(
-    { metricId: "precipitation-rate", dataMonth, value: rate },
+    {
+      metricId: "precipitation-rate",
+      dataMonth,
+      value: rate,
+      nativeUnit: "kg/m²/s",
+    },
     { year: dataMonth.year + 1, month: dataMonth.month }
   );
 }
@@ -210,7 +215,7 @@ describe("month-over-month precipitation accumulation change", () => {
     expect(line).toMatch(/Feb 2026 vs Jan 2026/);
     expect(line).toMatch(/wetter by/);
     expect(line).toMatch(/mm/);
-    expect(line).toMatch(/GLDAS_NOAH025_M/);
+    expect(line).toMatch(/GPM_3IMERGHH/);
   });
 
   it("formats a withheld change honestly rather than as a number", () => {

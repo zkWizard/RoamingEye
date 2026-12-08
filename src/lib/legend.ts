@@ -252,31 +252,33 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   precip: {
-    measures: "Precipitation rate",
-    minLabel: "dry",
-    maxLabel: "wet",
-    reading: "Red is dry land. Blue is heavy rain.",
+    measures: "Rain rate",
+    minLabel: "light",
+    maxLabel: "heavy",
+    reading:
+      "Green is light rain. Red is heavy rain. Pale blue is snow. Clear means almost none.",
     interpretationNote:
-      "GIBS renders this layer on a spectral ramp where dry is red and wet is blue: the reverse of the usual rain palette. Red is the driest colour on the globe, not the heaviest rainfall.",
-    // Colours published in GLDAS_Surface_Total_Precipitation_Rate_Monthly (the
-    // colormap the tiles are rendered with), each placed at the position of the
-    // rate it stands for, so the bar the user reads and the LUT the probe
-    // inverts both describe the imagery. The previous tan → blue gradient was a
-    // hand-drawn guess: it put GIBS's pale-yellow mid-range rates nearest its
-    // dry end, so ~20 mm/day inverted to 0.0 mm/day and 23 of 50 ramp colours
-    // were rejected outright as no-data. See validation.MEASURED_INVERSION and
-    // the inversion-validation contract for the measured before/after.
+      "Each month shows the rain rate on the first day of that month, in millimetres per hour, not a monthly total. The steps follow a logarithmic scale, so a small move toward red is a much heavier rate. Snow uses a second, pale blue palette that this bar does not draw. Rates under 0.1 mm/hr are left clear. The bar stops at a red that is still clearly red, about 36 mm/hr. Darker reds on the globe are heavier. They are left off this bar so a blank area is not read as the heaviest rain. The newest days are an early estimate that NASA later replaces with the final one.",
+    // Eight colours from the Rain Rate legend in GPM_Precipitation_Rate
+    // (retrieved 2026-12-08), placed at the log position of each bin's
+    // geometric mid, then stretched so the bar still runs 0 to 1. Snow Rate
+    // is a second palette in the same document and is not drawn here.
     stops: [
-      { color: "#d53e4f", at: 0 }, // 0.0 mm/day: driest rendered rate
-      { color: "#eb5f46", at: 0.1111 }, // 4.8 mm/day
-      { color: "#f99254", at: 0.2222 }, // 9.6 mm/day
-      { color: "#fdbc6c", at: 0.3333 }, // 14.4 mm/day
-      { color: "#fae38c", at: 0.4444 }, // 19.2 mm/day
-      { color: "#e9f296", at: 0.5556 }, // 24.0 mm/day
-      { color: "#bbe3a0", at: 0.6667 }, // 28.8 mm/day
-      { color: "#8dd1a4", at: 0.7778 }, // 33.6 mm/day
-      { color: "#57b1ab", at: 0.8889 }, // 38.4 mm/day
-      { color: "#3288bd", at: 1 }, // 43.2 mm/day: monsoon-level rainfall
+      { color: "#00764e", at: 0 }, // 0.103 mm/hr
+      { color: "#009f0f", at: 0.1421 }, // 0.244 mm/hr
+      { color: "#68cb00", at: 0.289 }, // 0.613 mm/hr
+      { color: "#f5e000", at: 0.4266 }, // 1.454 mm/hr
+      { color: "#ff6522", at: 0.5734 }, // 3.651 mm/hr
+      { color: "#fa0000", at: 0.711 }, // 8.660 mm/hr
+      { color: "#960000", at: 0.8578 }, // 21.752 mm/hr
+      // The published ramp keeps going to #390000 (about 52 mm/hr), 57 RGB
+      // units from black. Blank ocean arrives as black, and that is inside
+      // the 60-unit no-data distance, so those last reds would be read as
+      // the heaviest rain on an empty pixel. The bar stops at #5e0000
+      // (about 36 mm/hr), 94 units from black. The same colour fills the
+      // rest of the bar. Darker globe reds still count as at least this heavy.
+      { color: "#5e0000", at: 0.94 },
+      { color: "#5e0000", at: 1 },
     ],
   },
   soil: {

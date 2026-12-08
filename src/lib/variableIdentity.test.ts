@@ -57,9 +57,9 @@ describe("variableQualifiers", () => {
         .filter((q) => q.kind === "observationTime")
         .map((q) => q.phrase)
     ).toEqual(["daytime overpass only"]);
-    const rate = variableQualifiers(
-      "Total Precipitation Rate (Monthly, Surface, Noah LSM,  GLDAS)"
-    ).find((q) => q.kind === "statistic" && q.text === "Rate");
+    const rate = variableQualifiers("Precipitation Rate (IMERG)").find(
+      (q) => q.kind === "statistic" && q.text === "Rate"
+    );
     expect(rate?.discriminating).toBe(true);
   });
 
@@ -135,12 +135,10 @@ describe("identityStatement", () => {
   it("does not repeat a qualifier the variable's own name already carries", () => {
     expect(
       identityStatement(
-        "GLDAS_Surface_Total_Precipitation_Rate_Monthly",
-        GIBS_VARIABLE_TITLES.GLDAS_Surface_Total_Precipitation_Rate_Monthly
+        "IMERG_Precipitation_Rate",
+        GIBS_VARIABLE_TITLES.IMERG_Precipitation_Rate
       )
-    ).toBe(
-      "Total Precipitation Rate (monthly): GIBS GLDAS_Surface_Total_Precipitation_Rate_Monthly"
-    );
+    ).toBe("Precipitation Rate: GIBS IMERG_Precipitation_Rate");
   });
 
   it("omits the parenthetical entirely when nothing is qualified", () => {

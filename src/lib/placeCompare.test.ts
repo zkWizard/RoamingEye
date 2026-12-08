@@ -41,10 +41,10 @@ describe("resolvePlaceCompareMonth", () => {
   it("falls back when the requested month is not published yet", () => {
     const resolved = resolvePlaceCompareMonth(
       precip,
-      parsed("Houston vs Austin rainfall 2026")
+      parsed("Houston vs Austin rainfall 2027")
     );
     expect(resolved?.month).toEqual(latest);
-    expect(resolved?.note).toContain("Sep 2026 isn't published yet");
+    expect(resolved?.note).toContain("Sep 2027 isn't published yet");
     expect(resolved?.note).toContain("latest available month");
   });
 
@@ -73,10 +73,10 @@ describe("resolvePlaceCompareMonth", () => {
     const resolved = resolvePlaceCompareMonth(
       precip,
       parsed("Houston vs Austin rainfall March 2020"),
-      { year: 2026, month: 9 }
+      { year: 2027, month: 9 }
     );
     expect(resolved?.month).toEqual(latest);
-    expect(resolved?.month).not.toEqual({ year: 2026, month: 9 });
+    expect(resolved?.month).not.toEqual({ year: 2027, month: 9 });
   });
 });
 

@@ -56,7 +56,7 @@ export const CLIMATE_METRICS: Record<ClimateMetricId, ClimateMetric> = {
     "precipitation-rate",
     "precip",
     "Precipitation rate",
-    "kg/m²/s"
+    "mm/hr"
   ),
   "air-temperature-2m": citedMetric(
     "air-temperature-2m",
@@ -78,6 +78,13 @@ export interface MonthlyClimateObservation {
   dataMonth: YearMonth;
   /** Source value in the metric's `nativeUnit`; null is no usable data. */
   value: number | null;
+  /**
+   * Override the metric's native unit for this one summary. Production
+   * callers leave it unset. Tests of the old monthly-mean mass-flux
+   * integrator set `kg/m²/s`, because the live rain layer is mm/hr and
+   * does not integrate to a monthly total.
+   */
+  nativeUnit?: string;
   /** Usable share of the sampled area, when spatial sampling provides it. */
   validFraction?: number;
   /**
@@ -167,7 +174,12 @@ export function summarizeMonthlyClimate(
   observation: MonthlyClimateObservation,
   availableThrough: YearMonth
 ): MonthlyClimateSummary {
-  const metric = CLIMATE_METRICS[observation.metricId];
+  const metric = observation.nativeUnit
+    ? {
+        ...CLIMATE_METRICS[observation.metricId],
+        nativeUnit: observation.nativeUnit,
+      }
+    : CLIMATE_METRICS[observation.metricId];
   const firstAvailableMonth = LAYERS[metric.layerId].start;
   // Read at call time: freshness.ts extends both bindings at boot, so a
   // summary must reflect the record as verified then, not as compiled in.

@@ -29,7 +29,7 @@ const COLORMAP_DOCS = {
   lst: "MODIS_Land_Surface_Temp",
   airtemp: "MERRA2_2m_Air_Temperature_Monthly",
   sst: "MODIS_Sea_Surface_Temperature",
-  precip: "GLDAS_Surface_Total_Precipitation_Rate_Monthly",
+  precip: "GPM_Precipitation_Rate",
   soil: "GLDAS_Underground_Soil_Moisture_Monthly",
   aerosol: "MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly",
 };

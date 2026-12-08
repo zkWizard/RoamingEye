@@ -33,7 +33,7 @@ describe("precipitation-rate plausibility band", () => {
       status: "plausible",
       observedKgM2S: 5e-5,
       reason: null,
-      bounds: { minKgM2S: 0, maxKgM2S: 0.01 },
+      bounds: { minKgM2S: 0, maxKgM2S: 100 },
     });
   });
 
@@ -62,14 +62,15 @@ describe("precipitation-rate plausibility band", () => {
     );
   });
 
-  it("flags an unconverted mm/day value mistakenly treated as kg/m²/s", () => {
-    // 20 "kg/m²/s" is ≈ 1.7 million mm/day — impossible; a classic unit slip.
+  it("flags a monthly millimetre total mistaken for an hourly rate", () => {
+    // 500 mm/hr as a day-long rate is past the band. A monthly total left
+    // in the rate slot looks like this.
     const result = precipitationRatePlausibility(
-      summaryOf("precipitation-rate", 20)
+      summaryOf("precipitation-rate", 500)
     );
 
     expect(result?.status).toBe("implausibly-wet");
-    expect(result?.observedKgM2S).toBe(20);
+    expect(result?.observedKgM2S).toBe(500);
   });
 
   it("flags a negative rate as impossible", () => {
@@ -89,10 +90,10 @@ describe("precipitation-rate plausibility band", () => {
       summaryOf("precipitation-rate", 0)
     );
     const atMax = precipitationRatePlausibility(
-      summaryOf("precipitation-rate", 0.01)
+      summaryOf("precipitation-rate", 100)
     );
     const justAbove = precipitationRatePlausibility(
-      summaryOf("precipitation-rate", 0.0101)
+      summaryOf("precipitation-rate", 100.1)
     );
 
     expect(atMin?.status).toBe("plausible");
@@ -148,14 +149,14 @@ describe("precipitation-rate plausibility formatting", () => {
       precipitationRatePlausibility(summaryOf("precipitation-rate", 5e-5))!
     );
 
-    expect(text).toContain("kg/m²/s");
+    expect(text).toContain("mm/hr");
     expect(text).toContain("sanity");
-    expect(text).toMatch(/GLDAS_NOAH025_M v2\.1/);
+    expect(text).toMatch(/GPM_3IMERGHH v07/);
   });
 
   it("names a flagged value as a likely unit or decode error", () => {
     const text = formatPrecipitationRatePlausibility(
-      precipitationRatePlausibility(summaryOf("precipitation-rate", 20))!
+      precipitationRatePlausibility(summaryOf("precipitation-rate", 500))!
     );
 
     expect(text).toContain("above");

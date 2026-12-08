@@ -64,8 +64,9 @@ describe("classifyTemporalAggregation", () => {
 
     // NDVI is a within-month best-value composite, not a monthly mean.
     expect(byId.vegetation).toBe("within-month-composite");
-    // GLDAS and MERRA-2 monthly fields are time-averages over the month.
-    expect(byId.rainfall).toBe("monthly-time-average");
+    // Rain is one day of the month, so it is not a monthly mean.
+    // Soil (GLDAS) and MERRA-2 air temperature are time-averages.
+    expect(byId.rainfall).toBe("unclassified");
     expect(byId["soil-moisture"]).toBe("monthly-time-average");
     expect(byId["air-temperature"]).toBe("monthly-time-average");
   });
@@ -95,15 +96,15 @@ describe("summarizeTemporalAggregation", () => {
     ]);
     expect(summary.aggregationCounts).toEqual({
       "within-month-composite": 1,
-      "monthly-time-average": 3,
-      unclassified: 0,
+      "monthly-time-average": 2,
+      unclassified: 1,
     });
-    expect(summary.unclassifiedCount).toBe(0);
+    expect(summary.unclassifiedCount).toBe(1);
     expect(summary.homogeneous).toBe(false);
     // A composite mixed with time-averages is not temporally commensurate.
     expect(summary.temporallyCommensurable).toBe(false);
     expect(summary.statement).toBe(
-      "4 usable observations: 1 within-month-composite, 3 monthly-time-average; classified signals mix within-month composites with monthly time-averages, so values dated the same month are not temporally commensurate: a composite is a selected within-month state, a time-average is a whole-month mean."
+      "4 usable observations: 1 within-month-composite, 2 monthly-time-average, 1 unclassified; classified signals mix within-month composites with monthly time-averages, so values dated the same month are not temporally commensurate: a composite is a selected within-month state, a time-average is a whole-month mean. 1 unclassified product not asserted."
     );
   });
 
@@ -120,11 +121,11 @@ describe("summarizeTemporalAggregation", () => {
       "Vegetation (NDVI): within-month composite (within-month-composite); source MOD13A3 v061."
     );
     expect(rain).toMatchObject({
-      aggregation: "monthly-time-average",
-      wholeMonthMean: true,
+      aggregation: "unclassified",
+      wholeMonthMean: false,
     });
     expect(rain?.statement).toBe(
-      "Precipitation (total rate, all phases): monthly time-average (monthly-time-average); source GLDAS_NOAH025_M v2.1."
+      "Precipitation (total rate, all phases): unclassified aggregation (unclassified); source GPM_3IMERGHH v07."
     );
   });
 
@@ -134,13 +135,13 @@ describe("summarizeTemporalAggregation", () => {
     expect(summary.consideredSignalIds).toEqual(["rainfall", "soil-moisture"]);
     expect(summary.aggregationCounts).toEqual({
       "within-month-composite": 0,
-      "monthly-time-average": 2,
-      unclassified: 0,
+      "monthly-time-average": 1,
+      unclassified: 1,
     });
-    expect(summary.homogeneous).toBe(true);
+    expect(summary.homogeneous).toBe(false);
     expect(summary.temporallyCommensurable).toBe(true);
     expect(summary.statement).toBe(
-      "2 usable observations: 2 monthly-time-average; all 2 classified are monthly time-averages over the whole month."
+      "2 usable observations: 1 monthly-time-average, 1 unclassified; all 1 classified is a monthly time-average over the whole month. 1 unclassified product not asserted."
     );
   });
 
@@ -161,7 +162,7 @@ describe("summarizeTemporalAggregation", () => {
 
     const all = summarizeTemporalAggregation(signals, { include: "all" });
     expect(all.consideredSignalIds).toContain("air-temperature");
-    expect(all.aggregationCounts["monthly-time-average"]).toBe(3);
+    expect(all.aggregationCounts["monthly-time-average"]).toBe(2);
   });
 
   it("does not assert an aggregation for an unclassified product", () => {

@@ -37,7 +37,7 @@ function saturation(ceiling: number, total: number) {
     ...Array<GldasRampSamplePosition>(ceiling).fill("at-or-above-ceiling"),
     ...Array<GldasRampSamplePosition>(total - ceiling).fill("interior"),
   ];
-  return summarizeGldasRampSaturation("precip", positions);
+  return summarizeGldasRampSaturation("soil", positions);
 }
 
 describe("describeGldasCensoredChange", () => {

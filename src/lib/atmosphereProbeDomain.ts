@@ -16,45 +16,30 @@ import {
  * atmosphere layers that sentence can be actively misleading, because the three
  * products do not cover the same part of the Earth's surface:
  *
- *  - Precipitation (`GLDAS_NOAH025_M`, rendered as "Total Precipitation Rate
- *    (Monthly, Surface, Noah LSM, GLDAS)") is a field of the GLDAS Noah
- *    land-surface model. That model is solved on land cells only; there are no
- *    ocean cells, so over open water the field is undefined rather than low.
+ *  - Precipitation (`GPM_3IMERGHH`, rendered as "Precipitation Rate (IMERG)")
+ *    is a merged satellite rain-rate estimate. It covers land and ocean, so
+ *    an empty record is not explained by the domain. Rates under 0.1 mm/hr
+ *    are left clear, and snow is a second palette the rain-rate bar does not
+ *    invert.
  *  - 2 m air temperature (`M2TMNXSLV`) and aerosol optical thickness
  *    (`M2TMNXAER`) are MERRA-2 global reanalysis fields, defined over land and
  *    ocean alike.
  *
- * So an all-empty precipitation record is the *expected* result of probing open
- * water, while an all-empty MERRA-2 record is not explained by the domain at
- * all. Reporting both as "no data" attributes a domain boundary to a retrieval
- * failure, and invites the opposite error too: reading an out-of-domain
- * absence as a dry month.
+ * An all-empty precipitation record is not the expected result of probing
+ * open water. The same is true of an all-empty MERRA-2 record. The domain
+ * does not explain either absence.
  *
  * How the emptiness itself arises is worth recording, because it is *correct*
  * behaviour being described wrongly. Measured against the live GIBS colormap
  * documents on 2026-08-11: all three declare their no-data fill as
  * `rgb(255,0,255)` with `transparent="true"`. The app fetches composites as
  * JPEG, which has no alpha channel, so an undrawn cell arrives as black. Black
- * sits 235.5 (precipitation), 227.8 (air temperature) and 161.6 (aerosol) RGB
+ * sits well clear of the rain ramp (the nearest colour is the light-rain green), and 227.8 (air temperature) and 161.6 (aerosol) RGB
  * units from the nearest published ramp colour: far outside the 60-unit
  * `NO_DATA_DISTANCE`: so every out-of-domain pixel is rejected exactly as it
  * should be. The sampler is right; only the sentence explaining it is wrong.
  *
- * The domain is not the only ordinary reading behind an empty *precipitation*
- * record, and this is why the land-only sentence carries a second clause. GIBS
- * publishes the GLDAS precipitation ramp with an open-ended `≥ 5.0e-04` kg/m²/s
- * top bin: 43.2 mm/day of monthly-mean rate: and `parseColormapEntries` drops
- * that cap by documented design (see gldasRampSaturation.ts). Its colour
- * rgb(94,79,162) sits 76.7 RGB units from the nearest colour on the legend ramp
- * the point probe actually inverts against, again far outside the 60-unit
- * threshold, so a cell that saturated in every sampled month empties a record
- * too. That reading is the *opposite* extreme of the one a bare domain sentence
- * invites: the wettest monsoon and tropical-orographic cells the ramp can
- * represent, not an absence of rain. Naming only the domain would leave a
- * reader free to settle on dryness, so both readings are stated and neither is
- * chosen.
- *
- * Air temperature needs the same second reading for its own ramp, and this is
+ * Air temperature needs a second reading for its own ramp, and this is
  * the one place the GLDAS wording must not simply be reused. MERRA-2's
  * `MERRA2_2m_Air_Temperature_Monthly` document publishes its continuous legend
  * between 220 K and 310 K and closes it at *both* ends with an open catch-all :
@@ -101,8 +86,8 @@ import {
  *    diagnose a cause it cannot see.
  *  - Only the three atmosphere layers are classified here. Other layers return
  *    null so this module never speaks for a discipline that does not own them :
- *    including GLDAS soil moisture, which shares precipitation's product and
- *    land-only domain but belongs to another specialist's modules.
+ *    including GLDAS soil moisture, which is land-only but belongs to another
+ *    specialist's modules. Rain no longer shares that product.
  *  - It composes with, and does not replace, `signalDomain.ts`, which makes the
  *    same distinction across the environment brief's four signals. That module
  *    is keyed by brief signal; this one is keyed by rendered `LayerId`, and the
@@ -193,11 +178,9 @@ const ATMOSPHERE_DOMAINS: Record<
   AtmosphereDomainClaim
 > = {
   precip: {
-    domain: "land-only",
-    quantity: "precipitation",
+    domain: "land-and-ocean",
     basis:
-      "the GLDAS Noah land-surface model is solved on land cells only, so open water carries no value by construction",
-    rampLayerId: "precip",
+      "GPM IMERG estimates rain over land and ocean, so open water is part of the map",
   },
   airtemp: {
     domain: "land-and-ocean",

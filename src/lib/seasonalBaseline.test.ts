@@ -57,8 +57,8 @@ describe("seasonal climate baseline comparisons", () => {
       isForecast: false,
       status: "available",
       metric: {
-        nativeUnit: "kg/m²/s",
-        source: expect.objectContaining({ shortName: "GLDAS_NOAH025_M" }),
+        nativeUnit: "mm/hr",
+        source: expect.objectContaining({ shortName: "GPM_3IMERGHH" }),
       },
       target: {
         dataMonth: { year: 2023, month: 8 },
@@ -80,7 +80,7 @@ describe("seasonal climate baseline comparisons", () => {
         wrongCalendarMonth: 1,
         wrongMetric: 1,
       },
-      anomalyUnit: "kg/m²/s",
+      anomalyUnit: "mm/hr",
       reason: null,
     });
     expect(comparison.baseline.mean).toBeCloseTo(0.00145);

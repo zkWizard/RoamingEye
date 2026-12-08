@@ -69,7 +69,10 @@ export const FRESHNESS_FAMILIES: FreshnessFamily[] = [
   { probe: "snow", layers: ["snow"], product: "MOD10CM" },
   { probe: "airtemp", layers: ["airtemp"], product: "M2TMNXSLV" },
   { probe: "aerosol", layers: ["aerosol"], product: "M2TMNXAER" },
-  { probe: "precip", layers: ["precip", "soil"], product: "GLDAS_NOAH025_M" },
+  // Rain and soil used to share one GLDAS granule. Rain is now daily GPM
+  // IMERG, so it has its own probe. Soil stays on GLDAS.
+  { probe: "precip", layers: ["precip"], product: "GPM_3IMERGHH" },
+  { probe: "soil", layers: ["soil"], product: "GLDAS_NOAH025_M" },
   // Re-verified against GIBS DescribeDomains on 2026-11-22. The monthly
   // MODIS L3 SST family (Aqua and Terra, 4 km and 9 km, day and night) still
   // ends at 2026-04. There is no newer monthly SST layer in the catalog:

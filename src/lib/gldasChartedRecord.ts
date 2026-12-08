@@ -174,7 +174,7 @@ export function gldasChartedRecordNote(
   layerId: LayerId | null | undefined,
   values: readonly (number | null | undefined)[] | null | undefined
 ): string | null {
-  if (layerId !== "precip" && layerId !== "soil") return null;
+  if (layerId !== "soil") return null;
   return gldasChartedRecordClause(summarizeGldasChartedRecord(layerId, values));
 }
 

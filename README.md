@@ -232,18 +232,19 @@ asks publications to cite them directly (each DOI resolves to a landing page
 with the full citation; CSV exports name theirs in `# data_product` /
 `# data_doi`):
 
-| Layer(s)                     | Dataset                                       | DOI                                                                    |
-| ---------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
-| Vegetation (NDVI, EVI)       | MOD13A3 v061                                  | [10.5067/MODIS/MOD13A3.061](https://doi.org/10.5067/MODIS/MOD13A3.061) |
-| Land surface temp            | MOD11C3 v061                                  | [10.5067/MODIS/MOD11C3.061](https://doi.org/10.5067/MODIS/MOD11C3.061) |
-| Air temperature (2 m)        | MERRA-2 M2TMNXSLV v5.12.4                     | [10.5067/AP1B0BA5PD2K](https://doi.org/10.5067/AP1B0BA5PD2K)           |
-| Sea surface temp             | MODIS Aqua L3 SST Thermal Monthly 9km v2019.0 | [10.5067/MODSA-MO9D9](https://doi.org/10.5067/MODSA-MO9D9)             |
-| Precipitation, soil moisture | GLDAS_NOAH025_M v2.1                          | [10.5067/SXAVCZFAQLNO](https://doi.org/10.5067/SXAVCZFAQLNO)           |
-| Snow cover                   | MOD10CM v61                                   | [10.5067/MODIS/MOD10CM.061](https://doi.org/10.5067/MODIS/MOD10CM.061) |
-| Aerosols (AOD)               | MERRA-2 M2TMNXAER v5.12.4                     | [10.5067/FH9A0MLJPC7N](https://doi.org/10.5067/FH9A0MLJPC7N)           |
-| Land cover (IGBP)            | MCD12Q1 v061                                  | [10.5067/MODIS/MCD12Q1.061](https://doi.org/10.5067/MODIS/MCD12Q1.061) |
-| Terrain (shaded relief)      | ASTGTM v003                                   | [10.5067/ASTER/ASTGTM.003](https://doi.org/10.5067/ASTER/ASTGTM.003)   |
-| High-res study patch         | HLSS30 v2.0                                   | [10.5067/HLS/HLSS30.002](https://doi.org/10.5067/HLS/HLSS30.002)       |
+| Layer(s)                | Dataset                                       | DOI                                                                      |
+| ----------------------- | --------------------------------------------- | ------------------------------------------------------------------------ |
+| Vegetation (NDVI, EVI)  | MOD13A3 v061                                  | [10.5067/MODIS/MOD13A3.061](https://doi.org/10.5067/MODIS/MOD13A3.061)   |
+| Land surface temp       | MOD11C3 v061                                  | [10.5067/MODIS/MOD11C3.061](https://doi.org/10.5067/MODIS/MOD11C3.061)   |
+| Air temperature (2 m)   | MERRA-2 M2TMNXSLV v5.12.4                     | [10.5067/AP1B0BA5PD2K](https://doi.org/10.5067/AP1B0BA5PD2K)             |
+| Sea surface temp        | MODIS Aqua L3 SST Thermal Monthly 9km v2019.0 | [10.5067/MODSA-MO9D9](https://doi.org/10.5067/MODSA-MO9D9)               |
+| Precipitation           | GPM_3IMERGHH v07                              | [10.5067/GPM/IMERG/3B-HH/07](https://doi.org/10.5067/GPM/IMERG/3B-HH/07) |
+| Soil moisture           | GLDAS_NOAH025_M v2.1                          | [10.5067/SXAVCZFAQLNO](https://doi.org/10.5067/SXAVCZFAQLNO)             |
+| Snow cover              | MOD10CM v61                                   | [10.5067/MODIS/MOD10CM.061](https://doi.org/10.5067/MODIS/MOD10CM.061)   |
+| Aerosols (AOD)          | MERRA-2 M2TMNXAER v5.12.4                     | [10.5067/FH9A0MLJPC7N](https://doi.org/10.5067/FH9A0MLJPC7N)             |
+| Land cover (IGBP)       | MCD12Q1 v061                                  | [10.5067/MODIS/MCD12Q1.061](https://doi.org/10.5067/MODIS/MCD12Q1.061)   |
+| Terrain (shaded relief) | ASTGTM v003                                   | [10.5067/ASTER/ASTGTM.003](https://doi.org/10.5067/ASTER/ASTGTM.003)     |
+| High-res study patch    | HLSS30 v2.0                                   | [10.5067/HLS/HLSS30.002](https://doi.org/10.5067/HLS/HLSS30.002)         |
 
 This table is generated from the same layer configuration the app runs on and
 is drift-guarded by a unit test — if a layer's source product changes, CI

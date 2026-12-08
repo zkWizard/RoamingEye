@@ -729,27 +729,27 @@ describe("environment brief attribution", () => {
 
     const attribution = attributeBrief(brief.signals);
 
-    // Rainfall and soil moisture are both GLDAS (one DOI): three distinct
-    // sources, not four, with the shared product credited once.
+    // Rain is GPM. Soil stays on GLDAS. Four sources, each credited once.
     expect(attribution.sources.map((s) => s.source.shortName)).toEqual([
       "MOD13A3",
+      "GPM_3IMERGHH",
       "GLDAS_NOAH025_M",
       "M2TMNXSLV",
     ]);
-    const gldas = attribution.sources[1];
-    expect(gldas.signalIds).toEqual(["rainfall", "soil-moisture"]);
-    expect(gldas.signalLabels).toEqual([
-      "Precipitation (total rate, all phases)",
-      "Soil moisture",
-    ]);
-    expect(gldas.contributedValue).toBe(true);
-    expect(gldas.doiUrl).toBe("https://doi.org/10.5067/SXAVCZFAQLNO");
+    const rain = attribution.sources[1];
+    expect(rain.signalIds).toEqual(["rainfall"]);
+    expect(rain.doiUrl).toBe("https://doi.org/10.5067/GPM/IMERG/3B-HH/07");
+    const soil = attribution.sources[2];
+    expect(soil.signalIds).toEqual(["soil-moisture"]);
+    expect(soil.doiUrl).toBe("https://doi.org/10.5067/SXAVCZFAQLNO");
 
     expect(attribution.acknowledgment).toBe(GIBS_ACKNOWLEDGMENT);
     expect(attribution.line).toBe(
       "Data sources: MOD13A3 v061: Vegetation (NDVI) " +
         "(https://doi.org/10.5067/MODIS/MOD13A3.061); " +
-        "GLDAS_NOAH025_M v2.1: Precipitation (total rate, all phases), Soil moisture " +
+        "GPM_3IMERGHH v07: Precipitation (total rate, all phases) " +
+        "(https://doi.org/10.5067/GPM/IMERG/3B-HH/07); " +
+        "GLDAS_NOAH025_M v2.1: Soil moisture " +
         "(https://doi.org/10.5067/SXAVCZFAQLNO); " +
         "M2TMNXSLV v5.12.4: Air temperature " +
         `(https://doi.org/10.5067/AP1B0BA5PD2K). ${GIBS_ACKNOWLEDGMENT}`

@@ -9,14 +9,10 @@ import type { DatasetRef, LayerId } from "./timeline";
  * Provenance-first *precipitation-phase* descriptor for a multi-signal
  * environment brief.
  *
- * The brief's precipitation signal reads
- * `GLDAS_Surface_Total_Precipitation_Rate_Monthly`, whose authoritative GIBS
- * `ows:Title` is "Total Precipitation Rate (Monthly, Surface, Noah LSM,
- * GLDAS)". That is the land model's **total** precipitation flux: rain and
- * snowfall summed, with no phase split rendered. The brief long labelled this
- * signal "Rainfall", which asserted a liquid-only quantity the product does not
- * serve: and asserted it most wrongly in exactly the places an environmental
- * reader cares about, where a winter total is largely snow.
+ * The brief's precipitation signal reads `IMERG_Precipitation_Rate`, whose
+ * GIBS title is "Precipitation Rate (IMERG)". The map paints snow in a second
+ * palette. This numeric signal inverts the rain-rate ramp only, so it does
+ * not say how much of the day was snow.
  *
  * Correcting the label (done at the definition site in `environmentBrief.ts`)
  * raises the question this module answers: *can the brief say anything about

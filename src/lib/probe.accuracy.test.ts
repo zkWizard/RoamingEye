@@ -48,6 +48,10 @@ const CLEAN_TOLERANCE = 0.01;
  */
 const CLEAN_TOLERANCE_OVERRIDES: Record<string, number> = {
   snow: 0.015,
+  // The rain bar holds its darkest red short of black, and that same colour
+  // is also the bar's right end. A noise-free sample of the right end can
+  // land on the earlier stop, about 6 points along the scale.
+  precip: 0.06,
 };
 
 const cleanTolerance = (id: string): number =>

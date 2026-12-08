@@ -17,11 +17,11 @@ describe("seasonal climate sampling plans", () => {
       status: "ready",
       metric: {
         nativeUnit: CLIMATE_METRICS["precipitation-rate"].nativeUnit,
-        source: expect.objectContaining({ shortName: "GLDAS_NOAH025_M" }),
+        source: expect.objectContaining({ shortName: "GPM_3IMERGHH" }),
       },
       layer: { id: "precip" },
       sourceAvailability: {
-        firstAvailableMonth: { year: 2000, month: 1 },
+        firstAvailableMonth: { year: 2000, month: 6 },
         availableThrough: LAYERS.precip.latest,
       },
       target: {
@@ -43,27 +43,27 @@ describe("seasonal climate sampling plans", () => {
   });
 
   it("uses each product's own availability rather than another layer's newer month", () => {
-    // One month past GLDAS's end — and still inside MERRA-2's, which is the
-    // whole point: the newer layer's record must not license this target.
-    const beyondPrecip = addMonths(LAYERS.precip.latest!, 1);
+    // One month past soil's end, and still inside the rain record. The
+    // newer layer must not license the older product's target.
+    const beyondSoil = addMonths(LAYERS.soil.latest!, 1);
+    const soil = planSeasonalClimateSampling("soil-moisture", beyondSoil);
     const precip = planSeasonalClimateSampling(
       "precipitation-rate",
-      beyondPrecip
+      beyondSoil
     );
-    const air = planSeasonalClimateSampling("air-temperature-2m", beyondPrecip);
 
-    expect(precip).toMatchObject({
+    expect(soil).toMatchObject({
       status: "target-not-yet-published",
       target: null,
       baselineRequests: [],
       sampleMonths: [],
       reason: "target-not-yet-published",
     });
-    expect(air).toMatchObject({
+    expect(precip).toMatchObject({
       status: "ready",
-      layer: { id: "airtemp" },
+      layer: { id: "precip" },
       sourceAvailability: {
-        availableThrough: LAYERS.airtemp.latest,
+        availableThrough: LAYERS.precip.latest,
       },
     });
   });

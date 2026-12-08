@@ -16,7 +16,7 @@ import type { YearMonth } from "./timeline";
 function observations(
   years: number,
   perMonthMmPerDay: readonly (number | null)[],
-  startYear = 2000
+  startYear = 2001
 ): MonthlyClimateObservation[] {
   const built: MonthlyClimateObservation[] = [];
   for (let y = 0; y < years; y++) {
@@ -26,6 +26,7 @@ function observations(
         metricId: "precipitation-rate",
         dataMonth: { year: startYear + y, month },
         value: perDay === null ? null : perDay / SECONDS_PER_DAY,
+        nativeUnit: "kg/m²/s",
       });
     }
   }
@@ -33,7 +34,7 @@ function observations(
 }
 
 /** The publication frontier implied by a `years`-long record from `startYear`. */
-function through(years: number, startYear = 2000): YearMonth {
+function through(years: number, startYear = 2001): YearMonth {
   return { year: startYear + years - 1, month: 12 };
 }
 
@@ -59,8 +60,8 @@ describe("describePrecipitationSeasonalTimingSeries", () => {
     expect(series?.centroidMonthName).toBe("Jul");
     expect(series?.centroidCalendarMonth).toBe(7);
     expect(series?.yearsUsed).toBe(5);
-    expect(series?.firstYear).toBe(2000);
-    expect(series?.lastYear).toBe(2004);
+    expect(series?.firstYear).toBe(2001);
+    expect(series?.lastYear).toBe(2005);
     // Half the year's water lands in July, so the resultant is substantial but
     // nowhere near 1 — the other eleven months still pull in every direction.
     expect(series?.concentration).toBeGreaterThan(0.3);
@@ -103,9 +104,9 @@ describe("describePrecipitationSeasonalTimingSeries", () => {
     const januaryHeavy = observations(
       1,
       [10, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-      2000
+      2001
     );
-    const julyHeavy = observations(4, ONE_WET_MONTH, 2001);
+    const julyHeavy = observations(4, ONE_WET_MONTH, 2002);
     const series = describePrecipitationSeasonalTimingSeries(
       [...januaryHeavy, ...julyHeavy],
       through(5)
@@ -115,16 +116,16 @@ describe("describePrecipitationSeasonalTimingSeries", () => {
   });
 
   it("drops an incomplete calendar year rather than folding it in", () => {
-    const complete = observations(3, ONE_WET_MONTH, 2000);
+    const complete = observations(3, ONE_WET_MONTH, 2001);
     // A trailing half-year: real water, but it covers only Jan-Jun and would
     // drag the pooled centroid toward the months it happens to contain.
-    const partial = observations(1, ONE_WET_MONTH, 2003).slice(0, 6);
+    const partial = observations(1, ONE_WET_MONTH, 2004).slice(0, 6);
     const series = describePrecipitationSeasonalTimingSeries(
       [...complete, ...partial],
-      { year: 2003, month: 6 }
+      { year: 2004, month: 6 }
     );
     expect(series?.yearsUsed).toBe(3);
-    expect(series?.lastYear).toBe(2002);
+    expect(series?.lastYear).toBe(2003);
   });
 
   it("drops a year with a missing month", () => {
@@ -185,10 +186,10 @@ describe("describePrecipitationSeasonalTimingSeries", () => {
     // cannot be pooled.
     const series = describePrecipitationSeasonalTimingSeries(
       observations(5, ONE_WET_MONTH),
-      { year: 2002, month: 12 }
+      { year: 2003, month: 12 }
     );
     expect(series?.yearsUsed).toBe(3);
-    expect(series?.lastYear).toBe(2002);
+    expect(series?.lastYear).toBe(2003);
   });
 
   it("rejects an invalid configuration rather than guessing", () => {

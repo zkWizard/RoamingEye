@@ -808,7 +808,7 @@ export interface PlaceObservationGeography {
 /** Native product units for the independently sampled place-insight signals. */
 export const PLACE_OBSERVATION_NATIVE_UNITS = {
   ndvi: NDVI_UNIT,
-  precip: "kg/m²/s",
+  precip: "mm/hr",
   soil: "kg/m²",
   airtemp: "K",
   // MOD11C3 stores land-surface temperature in kelvin. The panel card shows °C

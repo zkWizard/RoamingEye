@@ -24,10 +24,6 @@ import {
   type PlaceVegetationComparison,
 } from "./placeVegetationChange";
 import {
-  placeRainfallMonthLengthSplit,
-  rainfallMonthLengthNote,
-} from "./placeRainfallMonthLength";
-import {
   placeMonthStep,
   placeMonthStepNote,
   placeMonthStepRefusal,
@@ -45,11 +41,11 @@ export interface PlaceMetric {
 
 export const PLACE_METRICS: readonly PlaceMetric[] = [
   { id: "vegetation", layerId: "ndvi", label: "Vegetation" },
-  // The card reads GLDAS_Surface_Total_Precipitation_Rate_Monthly, whose GIBS
-  // ows:Title is "Total Precipitation Rate (Monthly, Surface, Noah LSM,
-  // GLDAS)" — a phase-summed total that includes snowfall. The metric id stays
-  // "rainfall" (a structural key), but the rendered label must not claim a
-  // liquid-only quantity the layer does not serve.
+  // The card reads IMERG_Precipitation_Rate. GIBS titles it
+  // "Precipitation Rate (IMERG)". The metric id stays "rainfall"
+  // (a structural key). The number is the rain rate in mm/hr on the first
+  // day of the month, not a monthly total. Snow is a second palette on the
+  // map and is not folded into this number.
   { id: "rainfall", layerId: "precip", label: "Precipitation" },
   { id: "soil", layerId: "soil", label: "Soil moisture" },
   { id: "air", layerId: "airtemp", label: "Air temperature" },
@@ -305,18 +301,6 @@ function makePlaceInsightReading(
     };
   }
   const delta = current - previous;
-  // A rainfall total is a rate integrated over the month's own length, so part
-  // of any month-over-month step is calendar rather than weather. Disclose that
-  // share instead of letting a longer month read as a wetter one.
-  const monthLength =
-    metric.id === "rainfall"
-      ? rainfallMonthLengthNote(
-          placeRainfallMonthLengthSplit(
-            [previousMonth, currentMonth],
-            [previous, current]
-          )
-        )
-      : "";
   // The panel attaches no climatological baseline, so this is a plain
   // difference of two absolute observations. Air temperature, precipitation and
   // soil moisture are more strongly seasonal at most latitudes than the NDVI
@@ -324,7 +308,7 @@ function makePlaceInsightReading(
   return {
     id: metric.id,
     value: formatPlaceValue(metric.id, current),
-    detail: `${formatDelta(metric.id, delta)} vs ${previousLabel} · ${currentLabel}${monthLength}${placeMonthStepNote(
+    detail: `${formatDelta(metric.id, delta)} vs ${previousLabel} · ${currentLabel}${placeMonthStepNote(
       step
     )}`,
   };
@@ -463,15 +447,14 @@ function formatCoveragePercent(fraction: number): string {
 
 function placeValue(
   metricId: PlaceMetricId,
-  value: number | null,
-  month: YearMonth
+  value: number | null
 ): number | null {
   if (value === null) return null;
   switch (metricId) {
     case "vegetation":
       return scaleValue(value, PROBE_SCALES.ndvi);
     case "rainfall":
-      return scaleValue(value, PROBE_SCALES.precip) * daysInMonth(month);
+      return scaleValue(value, PROBE_SCALES.precip);
     case "soil":
       return scaleValue(value, PROBE_SCALES.soil);
     case "air":
@@ -483,15 +466,14 @@ function placeValue(
 
 function physicalPlaceValue(
   metricId: PlaceMetricId,
-  value: number | null,
-  month: YearMonth
+  value: number | null
 ): number | null {
   if (value === null) return null;
   switch (metricId) {
     case "vegetation":
       return value;
     case "rainfall":
-      return value * daysInMonth(month);
+      return value;
     case "soil":
       return value;
     case "air":
@@ -506,7 +488,7 @@ function formatPlaceValue(metricId: PlaceMetricId, value: number): string {
     case "vegetation":
       return value.toFixed(2);
     case "rainfall":
-      return `${Math.round(value)} mm`;
+      return `${value.toFixed(1)} mm/hr`;
     case "soil":
       return `${Math.round(value)} kg/m2`;
     case "air":
@@ -522,7 +504,7 @@ function formatDelta(metricId: PlaceMetricId, value: number): string {
     case "vegetation":
       return `${sign}${value.toFixed(2)}`;
     case "rainfall":
-      return `${sign}${Math.round(value)} mm`;
+      return `${sign}${value.toFixed(1)} mm/hr`;
     case "soil":
       return `${sign}${Math.round(value)} kg/m2`;
     case "air":
@@ -536,8 +518,4 @@ function formatDelta(metricId: PlaceMetricId, value: number): string {
 
 function formatMonth(month: YearMonth): string {
   return `${MONTH_NAMES[month.month - 1]} ${month.year}`;
-}
-
-function daysInMonth(month: YearMonth): number {
-  return new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
 }

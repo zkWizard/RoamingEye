@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describePrecipitationCycleDrySpell } from "./precipitationCycleDrySpell";
+import { describePrecipitationAnnualCycle } from "./precipitationAnnualCycle";
+import { SECONDS_PER_DAY } from "./precipitationAccumulation";
 import {
   precipitationCycleClause,
   probePrecipitationCycle,
@@ -30,10 +32,27 @@ function series(
   return { months, values };
 }
 
-/** The cycle a probe series reduces to, for the dry-month descriptor to read. */
+/**
+ * A mean annual cycle built from monthly-mean mass fluxes. The live rain
+ * map is a one-day mm/hr sample and the probe bridge no longer integrates
+ * it, so these tests call the cycle descriptor directly.
+ */
 function cycleOf(perMonthMmPerDay: readonly number[]) {
-  const { months, values } = series(perMonthMmPerDay);
-  return probePrecipitationCycle("precip", months, values);
+  const observations = [];
+  for (let year = 2000; year < 2005; year++) {
+    for (let month = 1; month <= 12; month++) {
+      observations.push({
+        metricId: "precipitation-rate" as const,
+        dataMonth: { year, month },
+        value: perMonthMmPerDay[month - 1] / SECONDS_PER_DAY,
+        nativeUnit: "kg/m²/s",
+      });
+    }
+  }
+  return describePrecipitationAnnualCycle(observations, {
+    year: 2005,
+    month: 1,
+  });
 }
 
 // 1 mm/day integrates to 28-31 mm a month, comfortably below the 60 mm break;

@@ -80,7 +80,7 @@ describe("datasetReadout", () => {
     const notes = citedDatasets().map((entry) =>
       datasetReadoutNote(entry.dataset)
     );
-    expect(notes).toHaveLength(10);
+    expect(notes).toHaveLength(11);
     for (const note of notes) {
       expect(note.length).toBeGreaterThan(0);
       expect(note).toContain("RoamingEye");

@@ -90,7 +90,7 @@ describe("METHODS.md gross-error plausibility bands", () => {
       `${PLAUSIBLE_2M_AIR_TEMPERATURE_K.minKelvin}–${PLAUSIBLE_2M_AIR_TEMPERATURE_K.maxKelvin} K`
     );
     expect(methods).toContain(
-      `${PLAUSIBLE_PRECIPITATION_RATE_KG_M2_S.minKgM2S}–${PLAUSIBLE_PRECIPITATION_RATE_KG_M2_S.maxKgM2S} kg/m²/s`
+      `${PLAUSIBLE_PRECIPITATION_RATE_KG_M2_S.minKgM2S}–${PLAUSIBLE_PRECIPITATION_RATE_KG_M2_S.maxKgM2S} mm/hr`
     );
   });
 

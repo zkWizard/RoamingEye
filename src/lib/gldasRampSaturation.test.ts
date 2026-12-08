@@ -81,10 +81,8 @@ function retainedEntries(binWidth: number): ColormapEntry[] {
 }
 
 const SOIL_ENTRIES = retainedEntries(1);
-const PRECIP_ENTRIES = retainedEntries(1e-5);
 
 const LAYERS: readonly [GldasRampLayerId, ColormapEntry[]][] = [
-  ["precip", PRECIP_ENTRIES],
   ["soil", SOIL_ENTRIES],
 ];
 
@@ -97,9 +95,6 @@ function distance(
 
 describe("GLDAS ramp saturation facts", () => {
   it("keeps each layer pinned to its own GIBS colormap document", () => {
-    expect(GLDAS_RAMP_SATURATION.precip.colormapDocument).toBe(
-      COLORMAP_DOCS.precip
-    );
     expect(GLDAS_RAMP_SATURATION.soil.colormapDocument).toBe(
       COLORMAP_DOCS.soil
     );
@@ -134,12 +129,6 @@ describe("GLDAS ramp saturation facts", () => {
         6
       );
     }
-  });
-
-  it("converts the precipitation bound from the cited native rate", () => {
-    // 5.0e-04 kg/m²/s × 86 400 s/day = 43.2 mm/day (1 kg/m² ≡ 1 mm depth).
-    const { ceiling } = GLDAS_RAMP_SATURATION.precip;
-    expect(ceiling.boundNative * 86_400).toBeCloseTo(ceiling.boundReported, 6);
   });
 });
 
@@ -258,7 +247,7 @@ describe("summarizeGldasRampSaturation", () => {
 
   it("tallies every position and flags the dry bias", () => {
     const summary = summarizeGldasRampSaturation(
-      "precip",
+      "soil",
       positions({
         interior: 6,
         "at-or-above-ceiling": 2,
@@ -277,9 +266,9 @@ describe("summarizeGldasRampSaturation", () => {
     // off-ramp gaps and fill carry no value to be biased.
     expect(summary.saturatedFraction).toBeCloseTo(2 / 8, 12);
     expect(summary.meanIsDryBiased).toBe(true);
-    expect(summary.ceilingBoundReported).toBe(43.2);
-    expect(summary.reportedUnit).toBe("mm/day");
-    expect(summary.statement).toContain("43.2 mm/day");
+    expect(summary.ceilingBoundReported).toBe(50);
+    expect(summary.reportedUnit).toBe("kg/m²");
+    expect(summary.statement).toContain("50 kg/m²");
     expect(summary.statement).toContain("lower bound");
     expect(summary.limits).toBe(GLDAS_RAMP_SATURATION_LIMITATIONS);
   });
@@ -307,7 +296,7 @@ describe("summarizeGldasRampSaturation", () => {
   });
 
   it("has nothing to assess without samples", () => {
-    const summary = summarizeGldasRampSaturation("precip", []);
+    const summary = summarizeGldasRampSaturation("soil", []);
     expect(summary.consideredSamples).toBe(0);
     expect(summary.saturatedFraction).toBeNull();
     expect(summary.meanIsDryBiased).toBe(false);
@@ -347,7 +336,7 @@ describe("gldasRampSaturationNote", () => {
     expect(gldasRampSaturationNote(null)).toBe("");
     expect(gldasRampSaturationNote(undefined)).toBe("");
     expect(
-      gldasRampSaturationNote(summarizeGldasRampSaturation("precip", []))
+      gldasRampSaturationNote(summarizeGldasRampSaturation("soil", []))
     ).toBe("");
   });
 
@@ -364,10 +353,9 @@ describe("gldasRampSaturationNote", () => {
 
   it("cites the layer's own bound and unit", () => {
     const note = gldasRampSaturationNote(
-      summarizeGldasRampSaturation("precip", positions(1, 9))
+      summarizeGldasRampSaturation("soil", positions(1, 9))
     );
-    expect(note).toContain("43.2 mm/day");
-    expect(note).not.toContain("kg/m²");
+    expect(note).toContain("50 kg/m²");
   });
 
   it("does not claim a mean when every valued cell saturated", () => {
@@ -380,7 +368,7 @@ describe("gldasRampSaturationNote", () => {
 
   it("names no hydrologic condition", () => {
     const note = gldasRampSaturationNote(
-      summarizeGldasRampSaturation("precip", positions(3, 7))
+      summarizeGldasRampSaturation("soil", positions(3, 7))
     ).toLowerCase();
     for (const word of [
       "flood",
@@ -418,8 +406,8 @@ describe("gldasCensoredObservationBound", () => {
     // is exactly the case that must not travel as a plain number.
     expect(
       gldasCensoredObservationBound(
-        summarizeGldasRampSaturation("precip", positions(9, 0)),
-        43.2
+        summarizeGldasRampSaturation("soil", positions(9, 0)),
+        50
       )
     ).toBe("at-or-above");
   });
@@ -430,7 +418,7 @@ describe("gldasCensoredObservationBound", () => {
     // is what records that the assessment ran.
     expect(
       gldasCensoredObservationBound(
-        summarizeGldasRampSaturation("precip", positions(0, 40)),
+        summarizeGldasRampSaturation("soil", positions(0, 40)),
         3.1
       )
     ).toBeNull();
@@ -455,7 +443,7 @@ describe("gldasCensoredObservationBound", () => {
   it("only ever bounds upward, because the low end is closed", () => {
     // "< 0" is model fill, not a censored measurement, so a footprint full of
     // it yields no bound in either direction.
-    const fill = summarizeGldasRampSaturation("precip", [
+    const fill = summarizeGldasRampSaturation("soil", [
       "below-zero-fill",
       "below-zero-fill",
       "interior",

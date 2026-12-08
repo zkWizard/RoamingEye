@@ -34,7 +34,7 @@ This table is kept in sync with the measured figures by a CI drift-guard.
 | Layer                 | RMSE                   | Colours recovered | Verdict                           |
 | --------------------- | ---------------------- | ----------------- | --------------------------------- |
 | Vegetation (NDVI)     | **0.024** (scale 0–1)  | 140 / 140         | Good — usable for absolute values |
-| Precipitation         | **0.27** mm/day        | 50 / 50           | Good — usable for absolute values |
+| Precipitation         | **20.19** mm/hr        | 109 / 109         | Rough at the heavy end            |
 | Air temperature (2 m) | **0.485** K            | 180 / 180         | Good — usable for absolute values |
 | Aerosol optical depth | **0.13** (scale 0–0.9) | 180 / 180         | Good — usable for absolute values |
 | Sea surface temp      | **1.0** °C             | 213 / 213         | Good — usable for absolute values |
@@ -54,13 +54,13 @@ table. Note that the ramp's cold stop is GIBS's magenta with red pulled 197 →
 no-data threshold, so the unmodified hue would let an off-gradient magenta pixel
 read as a 200 K measurement.
 
-Precipitation was `20.4 mm/day` over `27 / 50` colours until 2026-08-11. Its
-legend was a hand-drawn tan → blue gradient, but GIBS renders the layer on a
-_spectral_ ramp (red = dry, blue = wet), so GIBS's pale-yellow mid-range rates
-landed nearest the legend's dry end: a true ~20 mm/day inverted to 0.0 mm/day,
-and 23 of 50 ramp colours were rejected outright as no-data. Rebuilding the
-stops from that colormap moved the layer from the worst-inverting to the
-best-inverting in the table.
+Precipitation was a monthly GLDAS rate (`0.27 mm/day` over `50 / 50` colours)
+until 2026-12-08. The rain layer is now GPM IMERG, one day of the month, in
+mm/hr, on a logarithmic green-to-red ramp. All 109 closed rain colours invert.
+The darkest reds are held at a clearly red `#5e0000` so a blank black pixel
+is not read as the heaviest rain, and those darker reds therefore come back
+as about 36 mm/hr. That is what lifts the error to 20.19 mm/hr. Light rain,
+the green end of the bar, is much tighter than that average.
 
 2 m air temperature was `19.0 K` over `46 / 90` colours until 2026-08-11. Its
 legend was a hand-drawn five-stop gradient that opened on violet, which is

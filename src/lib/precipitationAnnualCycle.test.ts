@@ -48,6 +48,7 @@ function precip(
     metricId: "precipitation-rate",
     dataMonth: { year, month },
     value: mmPerDay === null ? null : rateFromMmPerDay(mmPerDay),
+    nativeUnit: "kg/m²/s",
     ...extra,
   };
 }
@@ -75,7 +76,7 @@ describe("precipitation mean annual cycle", () => {
       isForecast: false,
       status: "available",
       unit: "mm",
-      sourceNativeUnit: "kg/m²/s",
+      sourceNativeUnit: "mm/hr",
       observationsSupplied: 36,
       observationsUsed: 36,
       calendarMonthsCovered: 12,
@@ -121,7 +122,7 @@ describe("precipitation mean annual cycle", () => {
     ]);
   });
 
-  it("preserves the cited GLDAS metric and dataset provenance", () => {
+  it("preserves the cited rain metric and dataset provenance", () => {
     const cycle = describePrecipitationAnnualCycle(
       fullCycleObservations(),
       AVAILABLE_THROUGH

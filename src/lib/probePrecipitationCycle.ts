@@ -16,11 +16,7 @@ import {
   type MonthlyClimateObservation,
 } from "./climate";
 import { precipitationAnnualTotal } from "./precipitationAnnualTotal";
-import {
-  describePrecipitationRecordMargin,
-  type PrecipitationRecordMargin,
-} from "./precipitationRecordMargin";
-import type { PrecipitationObservation } from "./precipitationPercentile";
+import type { PrecipitationRecordMargin } from "./precipitationRecordMargin";
 // Type only, so nothing of the soil bridge reaches this chunk: the interface is
 // the probe's own value-precision contract (see probeSoilMoistureStanding.ts),
 // and both bridges need the caller to derive it in the eager bundle rather than
@@ -117,30 +113,13 @@ function probePrecipitationObservations(
   availableThrough: YearMonth;
 } | null {
   if (layerId !== PRECIP_PROBE_LAYER) return null;
-
-  const observations: MonthlyClimateObservation[] = [];
-  let availableThrough: YearMonth | null = null;
-  for (let index = 0; index < months.length; index++) {
-    const month = months[index];
-    if (!month) continue;
-    const perDay = values[index] ?? null;
-    observations.push({
-      metricId: "precipitation-rate",
-      dataMonth: month,
-      value: perDay === null ? null : perDay / SECONDS_PER_DAY,
-    });
-    if (
-      availableThrough === null ||
-      month.year > availableThrough.year ||
-      (month.year === availableThrough.year &&
-        month.month > availableThrough.month)
-    ) {
-      availableThrough = month;
-    }
-  }
-  if (availableThrough === null) return null;
-
-  return { observations, availableThrough };
+  // The rain map is the first day of the month, in mm/hr, not a monthly
+  // mean. Integrating that one day across the calendar month would invent
+  // a monthly total. The cycle, timing, and annual-total readings stay
+  // silent. The arguments are part of the call shape the probe already uses.
+  void months;
+  void values;
+  return null;
 }
 
 /**
@@ -443,52 +422,11 @@ export function probePrecipitationRecordMargin(
   // footprint share and rejects an observation carrying none at any threshold,
   // so a mode that measures no share cannot be ranked through this helper.
   if (!validFractions) return null;
-
-  // Stored WITHOUT a metricId: the descriptor forces every candidate and the
-  // target onto the precipitation-rate metric itself, so stamping one here
-  // would only have to be stripped again before handing them over.
-  const observations: PrecipitationObservation[] = [];
-  let availableThrough: YearMonth | null = null;
-  let targetIndex: number | null = null;
-  for (let index = 0; index < months.length; index++) {
-    const month = months[index];
-    if (!month) continue;
-    const perDay = values[index] ?? null;
-    const share = validFractions[index] ?? null;
-    const value = perDay === null ? null : perDay / SECONDS_PER_DAY;
-    observations.push({
-      dataMonth: month,
-      value,
-      ...(share === null ? {} : { validFraction: share }),
-    });
-    if (availableThrough === null || isAfter(month, availableThrough)) {
-      availableThrough = month;
-    }
-    // The series is not guaranteed to arrive in calendar order, so the latest
-    // OBSERVED month is tracked by comparison rather than by position.
-    if (
-      value !== null &&
-      (targetIndex === null ||
-        isAfter(month, observations[targetIndex].dataMonth))
-    ) {
-      targetIndex = observations.length - 1;
-    }
-  }
-  if (availableThrough === null || targetIndex === null) return null;
-
-  return describePrecipitationRecordMargin(
-    observations[targetIndex],
-    observations.filter((_, index) => index !== targetIndex),
-    availableThrough
-  );
-}
-
-/** Later of two months, used to track the series' own publication frontier. */
-function isAfter(month: YearMonth, other: YearMonth): boolean {
-  return (
-    month.year > other.year ||
-    (month.year === other.year && month.month > other.month)
-  );
+  // Same limit as the cycle: a one-day rate is not a monthly mean, so it
+  // cannot be ranked as a monthly record.
+  void months;
+  void values;
+  return null;
 }
 
 /**
@@ -558,7 +496,7 @@ export function precipitationRecordClause(
   const reading = `${marginPhrase(margin, precision, recordExceedanceMargin, direction, heldBy)}`;
   return (
     `precipitation ${monthName} ${dataMonth.year} ${standingText}${reading} ` +
-    `(this record only, GLDAS-Noah modeled rate)`
+    `(this record only, GPM IMERG one-day rate)`
   );
 }
 
@@ -591,4 +529,4 @@ function marginPhrase(
 const PRECIPITATION_NATIVE_UNIT = "kg/m²/s";
 
 /** Unit the probe renders precipitation in, and the resolution floor's own. */
-const PROBE_PRECIPITATION_UNIT = "mm/day";
+const PROBE_PRECIPITATION_UNIT = "mm/hr";

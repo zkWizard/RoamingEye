@@ -1,4 +1,4 @@
-import { buildColormapLut, invertColormap } from "./probe";
+import { buildColormapLut, invertColormap, PROBE_SCALES } from "./probe";
 import { LEGENDS, type GradientLegendSpec } from "./legend";
 import { SCALE_CONVERSIONS, type CalibratedLayerId } from "./colormap";
 import type { ColormapEntry } from "./colormap";
@@ -140,7 +140,8 @@ export function findInversionBlindSpots(
 ): InversionBlindSpots {
   const spec = LEGENDS[layer];
   const conversion = SCALE_CONVERSIONS[layer];
-  const unit = conversion?.unit ?? options?.unit ?? null;
+  const unit =
+    conversion?.unit ?? options?.unit ?? PROBE_SCALES[layer].unit ?? null;
   if (spec.kind === "classes" || entries.length === 0) {
     return unassessed(layer, unit);
   }
@@ -359,8 +360,8 @@ export const MEASURED_BLIND_SPOTS: Record<
   },
   precip: {
     shape: "none",
-    recovered: 50,
-    total: 50,
+    recovered: 109,
+    total: 109,
     widest: null,
   },
   soil: {

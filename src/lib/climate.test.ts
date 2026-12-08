@@ -19,11 +19,11 @@ describe("monthly climate summaries", () => {
       kind: "observed-monthly-climate",
       isForecast: false,
       metric: {
-        nativeUnit: "kg/m²/s",
+        nativeUnit: "mm/hr",
         source: CLIMATE_METRICS["precipitation-rate"].source,
       },
       dataMonth: { year: 2026, month: 1 },
-      firstAvailableMonth: { year: 2000, month: 1 },
+      firstAvailableMonth: { year: 2000, month: 6 },
       availableThrough: { year: 2026, month: 5 },
       publicationStatus: "published",
       publicationLagMonths: 4,
@@ -161,12 +161,18 @@ describe("monthly climate summaries", () => {
   });
 
   it.each([
-    ["precipitation-rate", 0.0002, 2000, 317],
-    ["air-temperature-2m", 289.4, 1980, 557],
-    ["soil-moisture", 7.2, 2000, 317],
+    ["precipitation-rate", 0.0002, 2000, 6, 317],
+    ["air-temperature-2m", 289.4, 1980, 1, 557],
+    ["soil-moisture", 7.2, 2000, 1, 317],
   ] as const)(
     "withholds %s observations before the cited source record",
-    (metricId, value, firstAvailableYear, publicationLagMonths) => {
+    (
+      metricId,
+      value,
+      firstAvailableYear,
+      firstAvailableMonth,
+      publicationLagMonths
+    ) => {
       const summary = summarizeMonthlyClimate(
         {
           metricId,
@@ -187,7 +193,10 @@ describe("monthly climate summaries", () => {
           nativeUnit: CLIMATE_METRICS[metricId].nativeUnit,
         },
         dataMonth: { year: firstAvailableYear - 1, month: 12 },
-        firstAvailableMonth: { year: firstAvailableYear, month: 1 },
+        firstAvailableMonth: {
+          year: firstAvailableYear,
+          month: firstAvailableMonth,
+        },
         availableThrough: { year: 2026, month: 5 },
         publicationStatus: "before-source-record",
         publicationLagMonths,

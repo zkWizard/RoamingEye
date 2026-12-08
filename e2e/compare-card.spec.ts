@@ -92,7 +92,10 @@ async function installStubs(page: Page): Promise<void> {
   await page.route("**DescribeDomains**", (route) => {
     const layer =
       new URL(route.request().url()).searchParams.get("LAYER") ?? "";
-    const end = layer.includes("GLDAS") ? "2026-06-01" : "2026-07-01";
+    const end =
+      layer.includes("GLDAS") || layer.includes("IMERG")
+        ? "2026-06-01"
+        : "2026-07-01";
     return route.fulfill({
       contentType: "text/xml",
       body: `<Domain>2000-01-01/${end}/P1M</Domain>`,

@@ -258,15 +258,11 @@ const CLIMATE_SIGNAL_META: Record<
   SignalMeta & { metricId: ClimateMetricId }
 > = {
   // The signal id stays "rainfall": it is a structural key shared with the
-  // place panel and a dozen descriptor modules: but the *rendered label* must
-  // name the quantity GIBS actually serves. The layer behind this signal is
-  // GLDAS_Surface_Total_Precipitation_Rate_Monthly, whose authoritative
-  // ows:Title is "Total Precipitation Rate (Monthly, Surface, Noah LSM,
-  // GLDAS)": the model's total precipitation flux, which includes snowfall.
-  // Calling it "rainfall" asserted a liquid-only quantity the product does not
-  // render, and it did so exactly where the difference matters: cold seasons
-  // and cold regions. `briefPrecipitationPhase.ts` carries the consequence:
-  // the brief cannot resolve which phase the total fell as.
+  // place panel and a dozen descriptor modules. The layer is
+  // IMERG_Precipitation_Rate, whose GIBS title is "Precipitation Rate (IMERG)".
+  // The map paints rain and snow as two palettes. This number is the rain-rate
+  // inversion, so it does not split the phase. `briefPrecipitationPhase.ts`
+  // carries that limit.
   rainfall: {
     id: "rainfall",
     label: "Precipitation (total rate, all phases)",

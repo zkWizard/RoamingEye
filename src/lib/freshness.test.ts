@@ -174,13 +174,18 @@ describe("refreshDataLatest (per-product families)", () => {
   });
 
   it("a family's probe speaks for layers that share its granule", () => {
-    // GLDAS precipitation and soil moisture are one granule, one DOI.
-    const gldas = FRESHNESS_FAMILIES.find((f) => f.probe === "precip");
-    expect(gldas?.layers).toEqual(["precip", "soil"]);
-    expect(LAYERS.soil.dataset?.shortName).toBe(
+    // Rain is daily GPM IMERG. Soil stays on GLDAS. They no longer share
+    // a granule, a short name, or a DOI, so each has its own probe.
+    const rain = FRESHNESS_FAMILIES.find((f) => f.probe === "precip");
+    const soil = FRESHNESS_FAMILIES.find((f) => f.probe === "soil");
+    expect(rain?.layers).toEqual(["precip"]);
+    expect(rain?.product).toBe("GPM_3IMERGHH");
+    expect(soil?.layers).toEqual(["soil"]);
+    expect(soil?.product).toBe("GLDAS_NOAH025_M");
+    expect(LAYERS.soil.dataset?.shortName).not.toBe(
       LAYERS.precip.dataset?.shortName
     );
-    expect(LAYERS.soil.dataset?.doi).toBe(LAYERS.precip.dataset?.doi);
+    expect(LAYERS.soil.dataset?.doi).not.toBe(LAYERS.precip.dataset?.doi);
     // MERRA-2 air temperature and aerosol are NOT: different collections
     // (M2TMNXSLV vs M2TMNXAER), so they get a probe each.
     expect(LAYERS.airtemp.dataset?.shortName).not.toBe(
@@ -192,26 +197,38 @@ describe("refreshDataLatest (per-product families)", () => {
     respondByLayer({});
     await expect(refreshDataLatest(NOW)).resolves.toBe(false);
     const end = monthRangeForLayer(LAYERS.lst).at(-1);
-    expect(end).toEqual(DATA_LATEST);
+    expect(end).toEqual(compiled.get("lst"));
   });
 
   it("a lagging product never rides the leader's extension", async () => {
-    // NDVI two months ahead of the baseline, LST one, snow unreachable.
-    const floor = DATA_LATEST;
+    // NDVI two months ahead of its own baseline, LST one, snow unreachable.
+    // The global month is now rain's December pin, which sits on the clock
+    // used here, so extending from DATA_LATEST would land in a month that
+    // has not begun and be discarded.
+    const ndviFloor = compiled.get("ndvi")!;
+    const lstFloor = compiled.get("lst")!;
     respondByLayer({
-      ndvi: day(addMonths(floor, 2)),
-      lst: day(addMonths(floor, 1)),
+      ndvi: day(addMonths(ndviFloor, 2)),
+      lst: day(addMonths(lstFloor, 1)),
       snow: new Error("timeout"),
     });
     await expect(refreshDataLatest(NOW)).resolves.toBe(true);
-    expect(monthRangeForLayer(LAYERS.ndvi).at(-1)).toEqual(addMonths(floor, 2));
-    expect(monthRangeForLayer(LAYERS.evi).at(-1)).toEqual(addMonths(floor, 2));
+    expect(monthRangeForLayer(LAYERS.ndvi).at(-1)).toEqual(
+      addMonths(ndviFloor, 2)
+    );
+    expect(monthRangeForLayer(LAYERS.evi).at(-1)).toEqual(
+      addMonths(ndviFloor, 2)
+    );
     // LST is offered only its own verified end…
-    expect(monthRangeForLayer(LAYERS.lst).at(-1)).toEqual(addMonths(floor, 1));
+    expect(monthRangeForLayer(LAYERS.lst).at(-1)).toEqual(
+      addMonths(lstFloor, 1)
+    );
     // …and the failed family stays on the pre-refresh baseline even though
     // the global latest has moved past it (the old single-probe design
     // would have dragged both to the leader's end — blank months).
-    expect(monthRangeForLayer(LAYERS.snow).at(-1)).toEqual(floor);
+    expect(monthRangeForLayer(LAYERS.snow).at(-1)).toEqual(
+      compiled.get("snow")
+    );
     // The lagging families answered nothing, so they hold their own
     // compiled baselines — well behind the month NDVI just verified.
     expect(monthRangeForLayer(LAYERS.airtemp).at(-1)).toEqual(
@@ -272,19 +289,20 @@ describe("refreshDataLatest (per-product families)", () => {
   });
 
   it("a lagging family extends to a verified end below the global baseline", async () => {
-    // The defect this covers: GLDAS trails the MODIS composites, so its
-    // verified end sits *under* DATA_LATEST. Measured against the global
-    // floor it looked like a stale answer and was discarded, leaving
-    // published months (Feb–Mar 2026, when this was written) unreachable.
-    const baseline = compiled.get("precip")!;
+    // The defect this covers: soil (GLDAS) trails the global rain pin, so
+    // its verified end sits under DATA_LATEST. Measured against the global
+    // floor it looked like a stale answer and was discarded.
+    const baseline = compiled.get("soil")!;
     const verified = addMonths(baseline, 2);
     expect(compareYm(verified, DATA_LATEST)).toBeLessThan(0);
 
-    respondByLayer({ precip: day(verified) });
+    respondByLayer({ soil: day(verified) });
     await expect(refreshDataLatest()).resolves.toBe(true);
-    expect(monthRangeForLayer(LAYERS.precip).at(-1)).toEqual(verified);
-    // Soil moisture is the same granule, so it extends with it.
     expect(monthRangeForLayer(LAYERS.soil).at(-1)).toEqual(verified);
+    // Rain is a different product and must not move with soil.
+    expect(monthRangeForLayer(LAYERS.precip).at(-1)).toEqual(
+      compiled.get("precip")
+    );
   });
 
   it("a failed lagging family falls back to its own baseline, not the global", async () => {
@@ -329,8 +347,8 @@ describe("refreshDataLatest (per-product families)", () => {
     // DATA_LATEST would start the query after months it needs to discover.
     // Derived, not literal: this assertion must survive a pin bump (the
     // month after DATA_LATEST is a moving target — see phenologyBaseline).
-    const floor = LAYERS.precip.latest!;
-    const url = describeDomainsUrl("precip", floor);
+    const floor = LAYERS.soil.latest!;
+    const url = describeDomainsUrl("soil", floor);
     const open = addMonths(floor, -1);
     expect(url).toContain(
       `TIME=${open.year}-${String(open.month).padStart(2, "0")}-01/`

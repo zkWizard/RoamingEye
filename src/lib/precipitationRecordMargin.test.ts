@@ -57,7 +57,7 @@ describe("precipitation same-month record margin", () => {
         "record-standing-within-supplied-same-place-same-calendar-month-record-only",
       status: "available",
       calendarMonth: 7,
-      unit: "kg/m²/s",
+      unit: "mm/hr",
       sampleCount: 10,
       standing: "wettest-in-record",
       priorWettestValue: 150 * RATE,

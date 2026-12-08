@@ -207,7 +207,7 @@ describe("climate series extremes", () => {
       summary("precipitation-rate", 0.00008, { year: 2026, month: 7 }),
     ]);
 
-    expect(result.nativeUnit).toBe("kg/m²/s");
+    expect(result.nativeUnit).toBe("mm/hr");
     expect(result.minimum?.value).toBeCloseTo(0.00002, 12);
     expect(result.maximum?.value).toBeCloseTo(0.00008, 12);
     expect(result.rangeNative).toBeCloseTo(0.00006, 12);

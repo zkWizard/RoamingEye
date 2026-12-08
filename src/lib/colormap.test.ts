@@ -129,11 +129,9 @@ describe("calibrated scales bookkeeping", () => {
     }
   });
 
-  it("precip's mm/day conversion is the pinned factor times the GIBS span", () => {
-    const conv = SCALE_CONVERSIONS.precip!;
-    expect(conv.unit).toBe("mm/day");
-    expect(PROBE_SCALES.precip.unit).toBe("mm/day");
-    // 5.0e-4 kg/m²/s × 86 400 = 43.2 — the pinned max.
-    expect(5e-4 * conv.factor).toBeCloseTo(PROBE_SCALES.precip.max);
+  it("rain is already in mm/hr, on a log scale, with no extra conversion", () => {
+    expect(SCALE_CONVERSIONS.precip).toBeUndefined();
+    expect(PROBE_SCALES.precip.unit).toBe("mm/hr");
+    expect(PROBE_SCALES.precip.log).toBe(true);
   });
 });

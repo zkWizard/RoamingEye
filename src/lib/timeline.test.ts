@@ -120,8 +120,8 @@ describe("clampIndexToLayer", () => {
   });
 
   it("snaps back to a covered month for a lagging layer", () => {
-    const idx = clampIndexToLayer(months, 59, LAYERS.precip); // GLDAS lags
-    expect(months[idx]).toEqual(LAYERS.precip.latest);
+    const idx = clampIndexToLayer(months, 59, LAYERS.soil); // GLDAS lags
+    expect(months[idx]).toEqual(LAYERS.soil.latest);
   });
 
   it("leaves earlier indices untouched", () => {

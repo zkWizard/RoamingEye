@@ -75,15 +75,15 @@ describe("monthsFromDaily", () => {
 });
 
 describe("colormap fractions are not rainfall", () => {
-  it("prints an unscaled winter fraction as 0.0 mm/day", () => {
+  it("prints an unscaled winter fraction as 0.0 mm/hr", () => {
     const scale = PROBE_SCALES.precip;
     // Median legend position measured on the Jan 2026 GLDAS JPEG at Houston.
     const houstonFraction = 0.016;
     const austinFraction = 0.043;
-    expect(formatProbeValue(houstonFraction, scale)).toBe("0.0 mm/day");
+    expect(formatProbeValue(houstonFraction, scale)).toBe("0.0 mm/hr");
     const houston = scaleValue(houstonFraction, scale);
     const austin = scaleValue(austinFraction, scale);
-    expect(formatProbeValue(houston, scale)).toBe("0.7 mm/day");
+    expect(formatProbeValue(houston, scale)).toBe("0.1 mm/hr");
     expect(houston).toBeGreaterThan(0);
     expect(austin).toBeGreaterThan(houston);
   });

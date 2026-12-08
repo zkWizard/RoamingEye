@@ -389,6 +389,12 @@ export interface ProbeScale {
    * for trends and seasonality, but not in physical units.
    */
   calibrated: boolean;
+  /**
+   * True when position 0..1 is a fraction of the log span from min to max,
+   * not a fraction of the linear span. Rain (GPM IMERG) is the one scale
+   * that needs this: its bins are equal in log(mm/hr).
+   */
+  log?: boolean;
 }
 
 /** Fraction-of-scale fallback for layers without a trusted physical range. */
@@ -407,10 +413,10 @@ const scaleFraction = (label: string): ProbeScale => ({
  * SST). NDVI's bins are uneven (deviation 0.129) and its legend stops sit on
  * the ramp's value fractions, so the linear position-to-value step still
  * recovers the published colours (see vegetationIndexRamp).
- * Precipitation converts GIBS's kg/m²/s to mm/day (SCALE_CONVERSIONS).
- * The weekly contract suite re-derives the ranges from the live documents and
- * checks linearity against that rule, so an upstream palette change fails CI
- * instead of silently mis-scaling.
+ * Rain is the GPM IMERG log ramp in mm/hr (GPM_Precipitation_Rate), not a
+ * linear kg/m²/s conversion. The weekly contract pins that log shape.
+ * The weekly contract suite re-derives the ranges from the live documents,
+ * so an upstream palette change fails CI instead of silently mis-scaling.
  */
 export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
   ndvi: { label: "NDVI (approx.)", min: 0, max: 1, unit: "", calibrated: true },
@@ -444,11 +450,14 @@ export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
     calibrated: true,
   },
   precip: {
-    label: "Precipitation rate (approx.)",
-    min: 0,
-    max: 43.2, // 5.0e-4 kg/m²/s × 86 400 s/day
-    unit: "mm/day",
+    label: "Rain rate (approx.)",
+    // Closed rain-rate bins on GPM_Precipitation_Rate, 2026-12-08.
+    // Under 0.1 mm/hr is left clear. The open cap starts at 53.088.
+    min: 0.1,
+    max: 53.088,
+    unit: "mm/hr",
     calibrated: true,
+    log: true,
   },
   soil: {
     // Depth belongs in the label: it rides into the CSV's "# value:" header,
@@ -474,6 +483,10 @@ export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
 
 /** Map a 0..1 gradient position onto a layer's value scale. */
 export function scaleValue(t: number, scale: ProbeScale): number {
+  if (scale.log) {
+    const clamped = Math.min(1, Math.max(0, t));
+    return scale.min * (scale.max / scale.min) ** clamped;
+  }
   return scale.min + t * (scale.max - scale.min);
 }
 
