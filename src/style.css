@@ -2342,49 +2342,67 @@ a:focus-visible {
   outline-offset: -5px;
 }
 
-/* The gradient lives on the box, not the img. A failed <img> paints the
-   browser's broken-image icon on top of its own background; opacity stays 0
-   until a decode succeeds, and the box holds 64px so the card does not jump.
-   Colours are the layer legend stops, so a missing preview still reads as
-   that layer. */
+/* The live preview sits on the img. Opacity stays 0 until a decode
+   succeeds, so a failed image never paints the broken-image icon, and the
+   box holds 64px so the card does not jump. Until that preview arrives the
+   box shows a saved map of the same layer. The legend gradient is the
+   second layer, so a missing file still has a colour. */
 .view-card__thumbbox {
   display: block;
   width: 100%;
   height: 64px;
   overflow: hidden;
   background: linear-gradient(160deg, #163024, #101820 55%, #1a140c);
+  background-size: cover;
+  background-position: center;
 }
 
 .view-card__thumbbox[data-layer="ndvi"] {
-  background: linear-gradient(135deg, #f1ecec 0%, #a7cc4b 42%, #004800 100%);
+  background-image:
+    url("./ui/thumbs/ndvi.jpg"),
+    linear-gradient(135deg, #f1ecec 0%, #a7cc4b 42%, #004800 100%);
 }
 
 .view-card__thumbbox[data-layer="aerosol"] {
-  background: linear-gradient(135deg, #f5f2e9 0%, #e8c977 55%, #8f3a1f 100%);
+  background-image:
+    url("./ui/thumbs/aerosol.jpg"),
+    linear-gradient(135deg, #f5f2e9 0%, #e8c977 55%, #8f3a1f 100%);
 }
 
 .view-card__thumbbox[data-layer="snow"] {
-  background: linear-gradient(135deg, #f0f080 0%, #f09680 62%, #ff0000 100%);
+  background-image:
+    url("./ui/thumbs/snow.jpg"),
+    linear-gradient(135deg, #f0f080 0%, #f09680 62%, #ff0000 100%);
 }
 
 .view-card__thumbbox[data-layer="sst"] {
-  background: linear-gradient(135deg, #550249 0%, #2ea3ef 48%, #fa6d00 100%);
+  background-image:
+    url("./ui/thumbs/sst.jpg"),
+    linear-gradient(135deg, #550249 0%, #2ea3ef 48%, #fa6d00 100%);
 }
 
 .view-card__thumbbox[data-layer="lst"] {
-  background: linear-gradient(135deg, #c200ff 0%, #00ffff 46%, #ff0400 100%);
+  background-image:
+    url("./ui/thumbs/lst.jpg"),
+    linear-gradient(135deg, #c200ff 0%, #00ffff 46%, #ff0400 100%);
 }
 
 .view-card__thumbbox[data-layer="precip"] {
-  background: linear-gradient(135deg, #d53e4f 0%, #fae38c 52%, #3288bd 100%);
+  background-image:
+    url("./ui/thumbs/precip.jpg"),
+    linear-gradient(135deg, #d53e4f 0%, #fae38c 52%, #3288bd 100%);
 }
 
 .view-card__thumbbox[data-layer="soil"] {
-  background: linear-gradient(135deg, #d53e4f 0%, #e6f598 55%, #3288bd 100%);
+  background-image:
+    url("./ui/thumbs/soil.jpg"),
+    linear-gradient(135deg, #d53e4f 0%, #e6f598 55%, #3288bd 100%);
 }
 
 .view-card__thumbbox[data-layer="terrain"] {
-  background: linear-gradient(135deg, #3e7d47 0%, #b6a86a 58%, #e8e4dc 100%);
+  background-image:
+    url("./ui/thumbs/terrain.jpg"),
+    linear-gradient(135deg, #3e7d47 0%, #b6a86a 58%, #e8e4dc 100%);
 }
 
 .view-card__thumb {
@@ -2696,6 +2714,47 @@ a:focus-visible {
 .near-here__kind .cute-icon,
 .near-here__empty .cute-icon {
   color: var(--fg);
+}
+
+.near-here__badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg);
+}
+
+.near-here__badge .cute-icon {
+  color: inherit;
+}
+
+.near-here__badge[data-kind="quake"] {
+  background: #f8d4d4;
+  color: #9d1c1c;
+}
+
+.near-here__badge[data-kind="volcano"] {
+  background: #f8dcc8;
+  color: #b84312;
+}
+
+.near-here__badge[data-kind="fire"] {
+  background: #f8e4b8;
+  color: #8a5a00;
+}
+
+.near-here__badge[data-kind="storm"] {
+  background: #d4e4f8;
+  color: #1d4f91;
+}
+
+.near-here__badge[data-kind="city"] {
+  background: #d2efe6;
+  color: #0f6e56;
 }
 
 .near-here__item-title {
@@ -5227,6 +5286,14 @@ a:focus-visible {
   display: none;
 }
 
+/* The welcome card already covers the lower globe on a phone, and the
+   slider hint sits in that same band. Hold it until the card is gone.
+   The words stay in the page, so a reader that has not seen them yet
+   still has the sentence after Stop. */
+#app:has(#intro:not([hidden])) .time-hint {
+  visibility: hidden;
+}
+
 .stories__invite[hidden],
 .stories__card[hidden] {
   display: none;
@@ -7080,7 +7147,9 @@ a:focus-visible {
   body:has(#app.mobile-compact-ui) .near-here {
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
     z-index: 8;
-    max-height: 11rem;
+    /* A kind badge is taller than the old outline, so one row still
+       shows its detail and the weather credit. */
+    max-height: 14.5rem;
   }
 
   /* N, 3D, and Orbit here sit in a column just above the timeline.
