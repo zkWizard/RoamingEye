@@ -17,11 +17,12 @@ script alone. Lazy chunks are not in either number.
 The August 2026 sheet (currency, reachability, file sizes) is in git history.
 It is not this table.
 
-| When (Central)      | Phone first globe | Eager JS kB | Entry kB | Unit tests | Smoke   | Open PRs | Merged since last | Review                                                                                                                       |
-| ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo. |
+| When (Central)      | Phone first globe | Eager JS kB | Entry kB | Unit tests | Smoke   | Open PRs | Merged since last | Review                                                                                                                                                                                                            |
+| ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo.                                                                                      |
+| 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5745       | pass    | 2        | 3                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
 
-The 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
+The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
 0.84s). That load still showed the one-word answer strip. The strip, the sea
 name, the satellite cards, tour cinema, and the GPM rain layer merged to main
@@ -29,3 +30,9 @@ after the load. Smoke was not run in this round. Bundle sizes and the PR
 counts are from this tree. The open pull request was #1299. The unit
 count is `npm test` on this tree, 5735 passed. `vitest list` undercounts
 `it.each`.
+
+The 16:38 row: the 2.7s phone time is one cold load of https://roamingeye.org
+at 390x844, software WebGL, from navigation until the loading curtain hid
+(measured 2.7s on `index-U05uSSNn.js`). Two loads of the previous asset were
+2.5s. Smoke was the local Chromium `@smoke` set, 8 passed. The unit count is
+`npm test` on this tree, 5745 passed. The review is of that live build.
