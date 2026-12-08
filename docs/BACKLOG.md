@@ -11,8 +11,9 @@ Skip anything under **Needs Quinn**. That one is waiting on a decision.
 
 Rank is by how much a non-technical first-time visitor would notice, against
 the bar of a crisp, fast, cinematic Earth. A laptop frame is 1440x900. A phone
-frame is 390x844. Shots from the 2026-12-08 live pass of
-https://roamingeye.org are in `docs/loop-queue-preview/`.
+frame is 390x844. Shots from the first 2026-12-08 live pass of
+https://roamingeye.org are in `docs/loop-queue-preview/`. The second pass,
+after those merges had deployed, is in `docs/loop-review-2-preview/`.
 
 ## Landed on main during this pass
 
@@ -40,13 +41,14 @@ was being written, and the live site had not caught up. Do not take them again.
       page still showed the long NOAA-20 and Terra paragraphs. Shots:
       `docs/loop-queue-preview/desk-sources.jpg`,
       `docs/loop-queue-preview/phone-sources.jpg`. The station card that
-      covered that page is item 5.
+      covered that page is checked off under Done (#1378).
 
 - [x] **The Saharan tour stop was a steep tilt, and the picture cards stayed
       up.** Tilt on that tour is now 24 degrees, and tour cinema hides the
       picture cards, search, and chart while a story plays (`9a4a0583`).
-      The timeline and the story card stay. What is left is item 3. Before
-      shots: `docs/loop-queue-preview/desk-sahara.jpg`,
+      The timeline and the story card stay. The second live pass found the
+      plume and the coast on screen, so this is checked off under Done.
+      Before shots: `docs/loop-queue-preview/desk-sahara.jpg`,
       `docs/loop-queue-preview/phone-sahara.jpg`.
 
 - [x] **On a phone the Ask answer was a one-word strip.** The card is mounted
@@ -58,9 +60,10 @@ was being written, and the live site had not caught up. Do not take them again.
       `docs/loop-queue-preview/phone-quake-answer.jpg`.
 
 - [x] **A story never got the screen because the picture cards stayed up.**
-      Tour cinema hides the toolbar while a story plays. The live desktop
-      shot still shows the rail. Shot:
-      `docs/loop-queue-preview/desk-sahara.jpg`. The remaining cover is item 3.
+      Tour cinema hides the toolbar while a story plays. The first live
+      desktop shot still shows the rail. Shot:
+      `docs/loop-queue-preview/desk-sahara.jpg`. The second pass shows the
+      rail hidden. Checked off under Done.
 
 - [x] **Precipitation moved off the slow GLDAS month.** Rain is now the first
       day of the month from GPM IMERG (`2c34cd29`). There is no monthly IMERG
@@ -74,44 +77,81 @@ was being written, and the live site had not caught up. Do not take them again.
       lighter screenshot policy. Do not delete or recompress the existing
       preview folders. This item needs a decision from Quinn.
 
+## Live check, 8 December 2026
+
+https://roamingeye.org was serving `index-U05uSSNn.js` (main `ac487b00`).
+
+- The phone answer card is about 366px wide. A quake count says "USGS,
+  updated just now".
+- Satellite cards show one sentence, short facts, and More about this
+  satellite.
+- Rain on a phone and a laptop says "Rain on 7 Dec", and the scale is mm/hr.
+- Smoke and dust for June 2020, zoomed to altitude 1.08, is a smooth haze.
+- The phone station card is one short row. The desktop card covered
+  Data sources on this deploy. #1378 has since landed on main. Do not
+  take it again.
+- The Sahara tour is checked off under Done. The torn photo and the leftover
+  chart were still on this deploy. #1377 has since landed on main. Do not
+  take them again.
+- The laptop rail and the credit line were still small on this deploy.
+  #1379 has since landed on main. Do not take them again.
+
 ## Open
 
-- [ ] **3. A tilted tour stop still sits under the story card and the
-      timeline.** Cinema mode hides the picture cards. The story strip and
-      the timeline stay, and the framing note in `docs/LESSONS.md` says a
-      tilt still leaves the place in a thin band. Confirm on the next deploy
-      before treating this as done. Repro: phone 390x844, open the Saharan
-      dust tour. Before shot of the previous deploy:
-      `docs/loop-queue-preview/phone-sahara.jpg`.
+- [ ] **1. The station answer names the wrong ocean.** Repro: ask "where is
+      the ISS now" and wait until the card says Following. On the live site
+      at `index-U05uSSNn.js` the sentence said "The space station is over
+      the Indian Ocean" while the link was `lat=-2.08&lon=-90.02`, the
+      Pacific west of South America, and the picture showed that coast.
+      `oceanAt` on main maps that point to the Pacific, so the sentence and
+      the camera are not the same fix. #1377 leaves the base picture alone.
+      It does not change this sentence. Shot:
+      `docs/loop-review-2-preview/desk-iss-followed.jpg`.
+
+- [ ] **2. On a phone, the More menu runs under the timeline.** Repro: at
+      390x844, open More. Keyboard shortcuts and Dark theme sit on the
+      bottom sheet, so the last rows are only partly on screen. Shot:
+      `docs/loop-review-2-preview/phone-more.jpg`.
+
+- [ ] **3. Every picture card says "Clip".** Repro: first load at 1440x900.
+      Each card under "What do you want to see?" ends in Then & now, Share,
+      and Clip. Clip does not say that it saves a video. Shot:
+      `docs/loop-review-2-preview/desk-home.jpg`.
+
+- [ ] **4. The More menu still says "Look".** Repro: at 390x844, open More.
+      Stories, Data sources, and Save video are plain words. "Look" is not.
+      "Imagery URL" is now "Copy picture link" (#1378). Shot:
+      `docs/loop-review-2-preview/phone-more.jpg`.
 
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
 above: a first visit does not trip them. The long writeups that used to live
-here are folded into one line plus how they were checked.
+here are folded into one line plus how they were checked. Not re-measured
+in the second live pass.
 
-- [ ] **9. The high-resolution study region still has no way in.**
+- [ ] **5. The high-resolution study region still has no way in.**
       `studyRegion.show` and `studyChip.show` have no call sites.
       `rg` on 2026-12-08 found none. Draw region still charts a box in the
       probe. It does not show the study chip. Same defect as the August
       filing.
 
-- [ ] **10. Land-cover freshness is still a yearly hand check.** The pin in
+- [ ] **6. Land-cover freshness is still a yearly hand check.** The pin in
       `src/lib/timeline.ts` is January 2024. GIBS DescribeDomains for
       `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` on 2026-12-08 returned
       `2024-01-01/2024-01-01/P1Y` (window asked from 2023 through 2027). No
       bump is due. Check again when a new year appears.
 
-- [ ] **11. A short laptop window can still open the bottom panel over the
+- [ ] **7. A short laptop window can still open the bottom panel over the
       middle of the view.** Auto-fold is only `max-height: 460px` or
       `max-width: 540px` (`applyCollapsed` in `src/main.ts`). A 1024x600
       window matches neither, so it still opens expanded. Not re-measured
       pixel by pixel this pass. It is a default, not a missing control.
 
-- [ ] **12. On some tall windows an open chart may still cover the colour
+- [ ] **8. On some tall windows an open chart may still cover the colour
       ramp.** The top-anchor rule in `src/style.css` stops at 880px of
       width, and the comment there still points at this file. At 1440x900
-      on this pass the chart sat on the left and the colour bar stayed
+      on the first pass the chart sat on the left and the colour bar stayed
       visible, so that one size looks clear. The old width sweep (about
       900 to 1280) was not repeated.
 
@@ -130,7 +170,7 @@ here are folded into one line plus how they were checked.
 
 - **The note that the panel can fold, and the question of folding it on a
   tall phone.** Dropped as a status note. The fold shipped, and the tall-phone
-  default is the item marked fixed above. The leftover question is item 11.
+  default is the item marked fixed above. The leftover question is item 7.
 
 ## Done
 
@@ -153,28 +193,44 @@ here are folded into one line plus how they were checked.
       mount on the page behind it, so the card painted over the title and
       the search field. The shell now sits above those cards while Data
       sources, Find software, Data status, or the shortcuts sheet is open.
-      Closing the page puts the card back, still Following. Shots:
+      Closing the page puts the card back, still Following. The second live
+      pass still showed the cover at `index-U05uSSNn.js`. Shot:
+      `docs/loop-review-2-preview/desk-sources-followed.jpg`, and the fix in
       `docs/overlay-fixes-preview/`.
 - [x] **6. On a phone, the layer list runs under the timeline.** (#1378) On main the
       sheet already ends on the bottom bar, and the rows below Rain scroll
       into that box. The live shot was the previous deploy. The last row
-      is now pinned as reachable above the timeline.
-      Shots: `docs/overlay-fixes-preview/layers-open-phone-390x844.jpg`,
+      is now pinned as reachable above the timeline. Second-pass shot:
+      `docs/loop-review-2-preview/phone-layers.jpg`. Fix shots:
+      `docs/overlay-fixes-preview/layers-open-phone-390x844.jpg`,
       `docs/overlay-fixes-preview/layers-scrolled-phone-390x844.jpg`.
 - [x] **7. The More menu says "Imagery URL".** (#1378) The row now says "Copy picture
       link". It still copies the address of the satellite picture on screen,
-      including both months while comparing.
+      including both months while comparing. "Look" is still open (item 4).
+      Shot: `docs/loop-review-2-preview/phone-more.jpg`.
+- [x] **A tilted tour stop sat under the story card and the timeline.**
+      (#1370, #1374) Confirmed on https://roamingeye.org at
+      `index-U05uSSNn.js` (main `ac487b00`). Cinema mode hides the picture
+      cards, the search, and the top buttons. The Sahara stop holds a 24
+      degree tilt, and the dust stream, the African coast, and the Atlantic
+      are on screen at 1440x900 and at 390x844. The story card and the
+      timeline stay. Shots:
+      `docs/loop-review-2-preview/desk-sahara.jpg`,
+      `docs/loop-review-2-preview/phone-sahara.jpg`.
 - [x] **Ask earthquakes replaces the globe with a torn satellite photo.**
       (#1377) A quake question turns the quake marks on and leaves the base
       picture alone. The same rule covers the other answers: only a greenness
-      question is about a science layer. Shots:
-      `docs/ask-globe-preview/`.
+      question is about a science layer. The live site at `index-U05uSSNn.js`
+      still showed the torn photo. That deploy had not caught up. Shots:
+      `docs/ask-globe-preview/`, and the previous deploy in
+      `docs/loop-review-2-preview/desk-quake.jpg`.
 
 - [x] **A chart you opened stays up after you ask something else.** (#1377)
       A new answer closes a chart that is about a different layer. A
-      greenness question keeps a greenery chart. Shots:
-      `docs/ask-globe-preview/`.
-
+      greenness question keeps a greenery chart. The live site at
+      `index-U05uSSNn.js` still left the Greenery chart up. Shots:
+      `docs/ask-globe-preview/`, and the previous deploy in
+      `docs/loop-review-2-preview/desk-quake-chart.jpg`.
 - [x] **Precipitation currency.** (#1372) Rain now uses the daily GPM IMERG rate
       (`IMERG_Precipitation_Rate`), addressed as the first day of the selected
       month. GIBS has no monthly IMERG layer, and `GPM_3IMERGM` is not in
