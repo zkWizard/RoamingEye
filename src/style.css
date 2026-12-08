@@ -2233,12 +2233,38 @@ a:focus-visible {
   cursor: pointer;
 }
 
-#app.mobile-compact-ui .answer-card {
-  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 3.6rem);
-  left: clamp(0.75rem, 2vw, 1.25rem);
-  right: clamp(0.75rem, 2vw, 1.25rem);
-  width: auto;
-  transform: none;
+/* The card is mounted on body, so a rule under #app never reaches it.
+   On a phone the desktop width (viewport minus the side panels) goes
+   negative and the card collapses to a one-word strip down the middle. */
+@media (max-width: 540px) {
+  .answer-card {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 3.6rem);
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    right: clamp(0.75rem, 2vw, 1.25rem);
+    width: auto;
+    transform: none;
+  }
+
+  /* Once the satellite card is open, keep the answer to the sentence
+     and its source. A long sentence stops at two lines so the two cards
+     cannot stack over the thing being followed. */
+  body:has(.entity-card:not([hidden])) .answer-card__text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  body:has(.entity-card:not([hidden])) .answer-card__examples {
+    display: none;
+  }
+
+  /* Keep the follow card in the lower third so the marker stays in view.
+     The compact-ui rule later in this file is less specific. */
+  body:has(#app.mobile-compact-ui):has(.answer-card:not([hidden]))
+    .entity-card {
+    max-height: min(13.5rem, 34dvh);
+  }
 }
 
 .search__popup:has(.search__chips:not([hidden])) .search__results {
