@@ -3,9 +3,9 @@
  *
  * Measures the production JS linked from dist/index.html, the unit-test
  * count (`vitest run`), and open / newly merged pull requests. Phone
- * first-globe time, the smoke result, and the reviewer line stay n/a
- * unless LOOP_SCORE_PHONE, LOOP_SCORE_SMOKE, or LOOP_SCORE_REVIEW is set.
- * There is no Playwright timer for the phone curtain in this repo.
+ * first-globe time comes from scripts/measure-first-globe.mjs unless
+ * LOOP_SCORE_PHONE is already set. Smoke and the reviewer line stay n/a
+ * unless LOOP_SCORE_SMOKE or LOOP_SCORE_REVIEW is set.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -177,6 +177,28 @@ function lastStamp(markdown) {
   return stamps.length > 0 ? stamps[stamps.length - 1][1] : null;
 }
 
+function phoneTime() {
+  const given = process.env.LOOP_SCORE_PHONE?.trim();
+  if (given) return given;
+  console.log("loop-score: measuring phone first globe");
+  const out = execFileSync(
+    process.execPath,
+    ["scripts/measure-first-globe.mjs"],
+    {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "inherit"],
+      timeout: 12 * 60 * 1000,
+    }
+  );
+  process.stdout.write(out.endsWith("\n") ? out : `${out}\n`);
+  const match = /^LOOP_SCORE_PHONE=(\S+)/m.exec(out);
+  if (!match) {
+    console.error("loop-score: phone timer did not print LOOP_SCORE_PHONE=");
+    process.exit(1);
+  }
+  return match[1];
+}
+
 const markdown = readFileSync(SCORECARD, "utf8");
 if (!markdown.includes("When (Central)")) {
   console.error("loop-score: docs/SCORECARD.md has no score table");
@@ -184,11 +206,12 @@ if (!markdown.includes("When (Central)")) {
 }
 
 const sizes = bundle();
+const phone = phoneTime();
 const tests = testCount();
 const prs = pullRequests(lastStamp(markdown));
 const row = [
   centralStamp(new Date()),
-  cell(process.env.LOOP_SCORE_PHONE),
+  cell(phone),
   sizes.eagerKb,
   sizes.entryKb,
   tests,
