@@ -416,8 +416,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // IMERG is 0.1 degrees. Levels 3 and finer repeat those cells.
     wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.1 },
     start: { year: 2000, month: 6 },
-    // DescribeDomains on 2026-12-08: 2026-11-01/2026-12-07/P1D. December's
-    // picture is 1 December, which is inside that window.
+    // DescribeDomains on 2026-12-08 ends 2026-12-07. This month pin is
+    // December. The scrubber's newest day lives in rainTimeline.ts.
     latest: { year: 2026, month: 12 },
     description:
       "Recent weeks show each day's rain (GPM IMERG). Older dates show the first day of that month, not the whole month. Green to red is rain, light to heavy. Pale blue is snow. Almost no rain is left clear.",
