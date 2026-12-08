@@ -109,7 +109,14 @@ export class LayerSelector {
         });
         this.options.set(id, option);
         this.optionOrder.push(option);
-        group.appendChild(option);
+        const about = document.createElement("a");
+        about.className = "layer-selector__about";
+        about.href = `#sources/${id}`;
+        about.textContent = "About this layer";
+        about.addEventListener("click", () => {
+          this.close({ restoreFocus: false });
+        });
+        group.append(option, about);
       }
       list.appendChild(group);
     }

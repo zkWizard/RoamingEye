@@ -538,6 +538,7 @@ html.is-footage[data-theme="light"] .brand span {
 .export__button,
 .software-link,
 .data-status-link,
+.sources-link,
 .shortcuts-link,
 .theme-toggle {
   display: flex;
@@ -567,6 +568,7 @@ html.is-footage[data-theme="light"] .brand span {
 .export__button:hover,
 .software-link:hover,
 .data-status-link:hover,
+.sources-link:hover,
 .shortcuts-link:hover,
 .theme-toggle:hover {
   background: var(--control-bg);
@@ -581,6 +583,7 @@ html.is-footage[data-theme="light"] .brand span {
 .export__button:focus-visible,
 .software-link:focus-visible,
 .data-status-link:focus-visible,
+.sources-link:focus-visible,
 .shortcuts-link:focus-visible,
 .theme-toggle:focus-visible {
   outline: 2px solid var(--accent);
@@ -1469,6 +1472,14 @@ a:focus-visible {
   opacity: 0.78;
 }
 
+.layer-selector__about {
+  display: inline-block;
+  margin: 0 0.55rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
 .layer-selector__option:hover {
   background: var(--control-bg);
 }
@@ -1643,6 +1654,13 @@ a:focus-visible {
 
 .legend__source-note a {
   color: inherit;
+}
+
+.legend__sources-link {
+  display: inline-block;
+  margin-top: 0.2rem;
+  font-weight: 650;
+  color: var(--accent);
 }
 
 /* Categorical layers (land cover) have too many classes to name in the dock,
@@ -4554,6 +4572,7 @@ a:focus-visible {
   .stories__close,
   .software-link,
   .data-status-link,
+  .sources-link,
   .shortcuts-link,
   .theme-toggle,
   .share-button,

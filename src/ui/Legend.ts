@@ -296,6 +296,7 @@ export class Legend {
       source,
       `. ${context.accessibleNotice} ${this.terrainCoverageNotice}`
     );
+    this.appendSourcesLink();
   }
 
   private renderSourceNote(provenance: LegendProvenance): void {
@@ -312,6 +313,16 @@ export class Legend {
       source,
       provenance.note ? `. ${provenance.note}` : "."
     );
+    this.appendSourcesLink();
+  }
+
+  /** Jumps to this layer on the sources page. Outside the disclosure button. */
+  private appendSourcesLink(): void {
+    const link = document.createElement("a");
+    link.className = "legend__sources-link";
+    link.href = `#sources/${this.activeLayer}`;
+    link.textContent = "Where this data comes from";
+    this.sourceNote.append(document.createElement("br"), link);
   }
 }
 

@@ -247,8 +247,8 @@ with the full citation; CSV exports name theirs in `# data_product` /
 
 This table is generated from the same layer configuration the app runs on and
 is drift-guarded by a unit test — if a layer's source product changes, CI
-fails until the docs follow. The in-app **Data providers** page (footer link)
-shows the same list.
+fails until the docs follow. The in-app **Data sources** page (footer link, and `#sources`)
+shows where each layer comes from, including the satellites.
 
 > A Zenodo DOI (for stable, versioned citations) is planned — maintainers: mint
 > one by connecting the repo at [zenodo.org](https://zenodo.org/account/settings/github/)
