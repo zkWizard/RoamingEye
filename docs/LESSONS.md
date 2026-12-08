@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-08. The live script changed three times during the pass and ended on `index-Dg62OGAu.js`, so score the asset you just reloaded. A fresh station question left the camera at lat 15 lon 2 and only zoomed. The first phone frame of the dust tour was tiled for about a second, then smooth, so that flash is not a queue item.
 - 2026-12-08. Fitting every quake in the day's window into one box backed the camera out to a tiny globe and aimed at the empty ocean, because the short arc still crosses the date line. A tight glance at the densest side, floored on the orbital picture (0.176 deg/px, outside the terrain drape), keeps Greenery a map. The phone's narrow view cannot hold that whole side, so the card says to turn the globe instead of naming a count the screen does not show.
 - 2026-12-08. The rain bar and the probe do not share a ramp. Light rain was NASA dark green, which reads as forest, so the globe is repainted blue to white and the probe still inverts the original tiles. A small JPEG of the Rain card smears those colours past the match distance, so the card asks for a PNG.
 - 2026-12-08. The phone layer sheet is position fixed on the dock overlay, and that overlay's backdrop-filter is the containing block, so a top offset is measured from the dock and parks the sheet on the timeline. The gap under the search is the max-height reserve. Land cover and land shape share one Land heading, or Terrain becomes a second Land.
