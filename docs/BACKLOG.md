@@ -147,20 +147,20 @@ here are folded into one line plus how they were checked.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **5. The station card stays on top of Data sources.** Full-page panels
+- [x] **5. The station card stays on top of Data sources.** (#1378) Full-page panels
       live inside the app shell, and the station card and the answer card
       mount on the page behind it, so the card painted over the title and
       the search field. The shell now sits above those cards while Data
       sources, Find software, Data status, or the shortcuts sheet is open.
       Closing the page puts the card back, still Following. Shots:
       `docs/overlay-fixes-preview/`.
-- [x] **6. On a phone, the layer list runs under the timeline.** On main the
+- [x] **6. On a phone, the layer list runs under the timeline.** (#1378) On main the
       sheet already ends on the bottom bar, and the rows below Rain scroll
       into that box. The live shot was the previous deploy. The last row
       is now pinned as reachable above the timeline.
       Shots: `docs/overlay-fixes-preview/layers-open-phone-390x844.jpg`,
       `docs/overlay-fixes-preview/layers-scrolled-phone-390x844.jpg`.
-- [x] **7. The More menu says "Imagery URL".** The row now says "Copy picture
+- [x] **7. The More menu says "Imagery URL".** (#1378) The row now says "Copy picture
       link". It still copies the address of the satellite picture on screen,
       including both months while comparing.
 - [x] **Ask earthquakes replaces the globe with a torn satellite photo.**
