@@ -2187,7 +2187,12 @@ controls.addEventListener("end", () => syncNearHere());
 // to track one, when search asks, or the first time the map menu is touched.
 let liveFrame: (() => void) | undefined;
 let liveBoot:
-  Promise<{ followNorad(noradId: number): Promise<void> }> | undefined;
+  | Promise<{
+      followNorad(
+        noradId: number
+      ): Promise<{ lat: number; lon: number } | null>;
+    }>
+  | undefined;
 const ensureLiveSatellites = () =>
   (liveBoot ??= import("./live/satellites/boot").then(
     ({ bootLiveSatellites }) =>
@@ -2838,6 +2843,73 @@ if (searchEl) {
         },
         layer: () => currentLayer,
         onSearch: () => record("search"),
+        onClearAnswer: () => {
+          void import("./ui/AnswerCard").then(({ dismissAnswerCard }) =>
+            dismissAnswerCard()
+          );
+        },
+        onAnswer: (question) => {
+          void import("./ask/runAnswer").then(({ runPlanetAnswer }) => {
+            void runPlanetAnswer(question, {
+              now: () => Date.now(),
+              announce: (message) => announcer.announce(message),
+              showPhoto: () => showPhotoBase(),
+              pressOverlay: (id) => {
+                toolbar?.press(id, true);
+              },
+              quakes: async () => {
+                await earthquakesOverlay.ensureLoaded();
+                const snap = earthquakesOverlay.snapshot;
+                return {
+                  events: snap?.events ?? [],
+                  generatedAt: snap?.metadata.generatedTime ?? null,
+                };
+              },
+              fires: async () => {
+                await liveFires.ensureLoaded?.();
+                return liveFires.nearbyBundle?.() ?? null;
+              },
+              followIss: async () => {
+                const api = await ensureLiveSatellites();
+                return api.followNorad(25544);
+              },
+              goTo: (result) => {
+                dismissPlaceCompare();
+                closeProbe?.();
+                adoptSearchResult(result, true);
+                studyRegion.hide();
+                studyChip?.hide();
+                void import("./lib/placeFrame").then(({ flyToDistance }) => {
+                  const aim = globePlaceAim(result.lat, result.boundingBox);
+                  flyToView(aim.lat, result.lon, flyToDistance(aim.box));
+                  highlight.show({
+                    lat: aim.lat,
+                    lon: result.lon,
+                    geometry: result.geometry,
+                  });
+                });
+              },
+              showPoint: (lat, lon) => {
+                const pad = 8;
+                void import("./lib/placeFrame").then(({ flyToDistance }) => {
+                  const aim = globePlaceAim(lat, [
+                    lat - pad,
+                    lat + pad,
+                    lon - pad,
+                    lon + pad,
+                  ]);
+                  flyToView(aim.lat, lon, flyToDistance(aim.box));
+                });
+              },
+              months: () => months,
+              openThenNow: (pick) => {
+                void import("./lib/openComparisons").then(({ openThenNow }) => {
+                  void openThenNow(pick, comparisonHost());
+                });
+              },
+            });
+          });
+        },
         onLook: (id) => {
           installLooks();
           void looksReady?.then(() => {

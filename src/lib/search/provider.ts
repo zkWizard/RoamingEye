@@ -1,5 +1,6 @@
 import type { LookId } from "../../fx/looks";
 import type { GeoGeometry } from "../geojson";
+import type { PlanetQuestion } from "./questions";
 
 /**
  * One row a provider can offer for a query.
@@ -81,7 +82,8 @@ export type SearchAction =
   | { type: "overlay"; overlayId: string; flyQuery?: string }
   | { type: "tilt" }
   | { type: "fly-query"; query: string; tilt3d?: boolean }
-  | { type: "orbit"; query?: string };
+  | { type: "orbit"; query?: string }
+  | { type: "answer"; question: PlanetQuestion };
 
 /**
  * A source of search rows.

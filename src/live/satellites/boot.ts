@@ -50,7 +50,7 @@ export function bootLiveSatellites(
   instant: boolean,
   setFrame: SatelliteHost["setFrame"]
 ): {
-  followNorad(noradId: number): Promise<void>;
+  followNorad(noradId: number): Promise<{ lat: number; lon: number } | null>;
 } {
   const host: SatelliteHost = {
     scene,
@@ -106,14 +106,22 @@ export function bootLiveSatellites(
     writeTrackHash(followed);
   });
 
-  async function followNorad(noradId: number): Promise<void> {
+  async function followNorad(
+    noradId: number
+  ): Promise<{ lat: number; lon: number } | null> {
     const found = await findNorad(byGroup, host, noradId);
-    if (!found) return;
+    if (!found) return null;
+    let fix = found.overlay.fixAt(found.index);
+    for (let attempt = 0; !fix && attempt < 8; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      fix = found.overlay.fixAt(found.index);
+    }
     const selection = found.overlay.selectionAt(found.index);
-    if (!selection) return;
+    if (!selection) return null;
     tracker.followSelection(selection, noradId);
     void showPaths(byGroup, tracker, noradId);
     void showPass(found.overlay.groupId, found.index, tracker);
+    return { lat: selection.lat, lon: selection.lon };
   }
 
   const linked = trackFromHash(location.hash);

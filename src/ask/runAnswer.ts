@@ -1,0 +1,536 @@
+import {
+  biggestQuake,
+  countryWords,
+  currentWeatherUrl,
+  dayPhrase,
+  fireCountSentence,
+  greennessSentence,
+  issSentence,
+  latestQuake,
+  monthLabel,
+  parseCurrentWeather,
+  quakeBiggestSentence,
+  quakeCountSentence,
+  quakesInWindow,
+  rainSentence,
+  sourceAge,
+  windSentence,
+  type QuakeFact,
+} from "./facts";
+import { sunsetLocal, sunsetSentence } from "./sunset";
+import { oceanAt } from "./ocean";
+import {
+  countInGeometry,
+  countWhere,
+  inLonLatBox,
+  namesMatch,
+  type DatedPoint,
+} from "./count";
+import type { GeoResult } from "../lib/geocoding";
+import type { GeoGeometry } from "../lib/geojson";
+import {
+  readPlanetQuestion,
+  QUESTION_EXAMPLES,
+  type PlanetQuestion,
+} from "../lib/search/questions";
+import type { YearMonth } from "../lib/timeline";
+import type { ThenNowPick } from "../lib/openComparisons";
+import { showAnswerCard } from "../ui/AnswerCard";
+
+/**
+ * Turn a parsed question into a short card and point the globe at the evidence.
+ * Loaded here, not in the first paint, so the entry chunk stays the same size.
+ */
+
+export interface PlanetAnswerHost {
+  now(): number;
+  announce(message: string): void;
+  showPhoto(): void;
+  pressOverlay(id: string): void;
+  quakes(): Promise<{
+    events: readonly QuakeFact[];
+    generatedAt: number | null;
+  }>;
+  fires(): Promise<unknown>;
+  followIss(): Promise<{ lat: number; lon: number } | null>;
+  goTo(result: GeoResult): void;
+  showPoint(lat: number, lon: number): void;
+  months(): readonly YearMonth[];
+  openThenNow(pick: ThenNowPick): void;
+}
+
+let generation = 0;
+let inflight: AbortController | undefined;
+
+function titlePlace(place: string): string {
+  return place.replace(
+    /(^|\s)([a-z])/g,
+    (_match, space: string, letter: string) => space + letter.toUpperCase()
+  );
+}
+
+function say(
+  host: PlanetAnswerHost,
+  text: string,
+  source: string,
+  examples?: readonly string[]
+): void {
+  showAnswerCard({ text, source, examples }, (question) => {
+    const input = document.querySelector<HTMLInputElement>(".search__input");
+    if (input) input.value = question;
+    const next = readPlanetQuestion(question);
+    if (next) void runPlanetAnswer(next, host);
+  });
+  host.announce(source ? `${text} ${source}` : text);
+}
+
+function readDetections(bundle: unknown): DatedPoint[] {
+  if (!bundle || typeof bundle !== "object") return [];
+  const detections = (bundle as { detections?: unknown }).detections;
+  if (!Array.isArray(detections)) return [];
+  const out: DatedPoint[] = [];
+  for (const row of detections) {
+    if (!row || typeof row !== "object") continue;
+    const rec = row as {
+      lat?: unknown;
+      lon?: unknown;
+      acquiredDate?: unknown;
+    };
+    if (typeof rec.lat !== "number" || typeof rec.lon !== "number") continue;
+    out.push({
+      lat: rec.lat,
+      lon: rec.lon,
+      date: typeof rec.acquiredDate === "string" ? rec.acquiredDate : null,
+    });
+  }
+  return out;
+}
+
+async function locatePlace(
+  query: string,
+  signal: AbortSignal,
+  preferOutline: boolean
+): Promise<GeoResult | null> {
+  const { loadPlaceCatalog, matchPlaces } =
+    await import("../lib/search/catalog");
+  const catalog = await loadPlaceCatalog();
+  const wanted = query.toLowerCase();
+  const groups = preferOutline
+    ? ([
+        ["countries", "Countries"],
+        ["states", "States"],
+      ] as const)
+    : ([
+        ["cities", "Cities"],
+        ["countries", "Countries"],
+        ["states", "States"],
+      ] as const);
+  for (const [key, group] of groups) {
+    for (const hit of matchPlaces(catalog[key], query, group, 6)) {
+      if (hit.data.type !== "place") continue;
+      if (hit.title.toLowerCase() !== wanted) continue;
+      return {
+        name: hit.data.name,
+        displayName: hit.data.subtitle,
+        lat: hit.data.lat,
+        lon: hit.data.lon,
+        type: key,
+        category: key === "cities" ? "place" : "boundary",
+        boundingBox: hit.data.boundingBox,
+        geometry: hit.data.geometry,
+      };
+    }
+  }
+  const { geocode } = await import("../lib/geocoding");
+  const { chooseCompareHit, needsNaturalFeature } =
+    await import("../lib/thenNow");
+  const found = await geocode(query, signal);
+  if (signal.aborted) return null;
+  let natural: GeoResult[] = [];
+  if (needsNaturalFeature(found[0])) {
+    natural = await geocode(query, signal, "natural");
+  }
+  return chooseCompareHit(found, natural) ?? null;
+}
+
+function areaGeometry(geometry: GeoGeometry | null): GeoGeometry | null {
+  if (!geometry) return null;
+  if (geometry.type !== "Polygon" && geometry.type !== "MultiPolygon")
+    return null;
+  return geometry;
+}
+
+function boxGeometry(box: GeoResult["boundingBox"]): GeoGeometry | null {
+  if (!box) return null;
+  const [south, north, west, east] = box;
+  return {
+    type: "Polygon",
+    coordinates: [
+      [
+        [west, south],
+        [east, south],
+        [east, north],
+        [west, north],
+        [west, south],
+      ],
+    ],
+  };
+}
+
+async function answerQuakes(
+  question: Extract<PlanetQuestion, { kind: "quake-count" | "quake-biggest" }>,
+  host: PlanetAnswerHost,
+  still: () => boolean
+): Promise<void> {
+  host.showPhoto();
+  host.pressOverlay("quakes");
+  say(host, "Checking the USGS feed…", "");
+  let feed: { events: readonly QuakeFact[]; generatedAt: number | null };
+  try {
+    feed = await host.quakes();
+  } catch (error) {
+    console.warn("RoamingEye: earthquake answer failed", error);
+    if (!still()) return;
+    say(host, "The USGS feed did not load.", "USGS");
+    return;
+  }
+  if (!still()) return;
+  const windowed = quakesInWindow(feed.events, host.now(), question.window);
+  const source = `${sourceAge("USGS", host.now(), feed.generatedAt)}. Magnitude 4.5 and up.`;
+  if (question.kind === "quake-count") {
+    const latest = latestQuake(windowed);
+    if (latest) host.showPoint(latest.lat, latest.lon);
+    say(host, quakeCountSentence(windowed.length, question.window), source);
+    return;
+  }
+  const big = biggestQuake(windowed);
+  if (big) host.showPoint(big.lat, big.lon);
+  say(host, quakeBiggestSentence(big, question.window), source);
+}
+
+async function answerIss(
+  host: PlanetAnswerHost,
+  still: () => boolean
+): Promise<void> {
+  host.showPhoto();
+  say(host, "Finding the space station…", "");
+  const fix = await host.followIss();
+  if (!still()) return;
+  if (!fix) {
+    say(host, "I couldn't find the space station just now.", "CelesTrak");
+    return;
+  }
+  const { loadCountryIndex } = await import("../lib/countryIndex");
+  const index = await loadCountryIndex();
+  if (!still()) return;
+  const country = index.lookup(fix.lat, fix.lon);
+  const where = country ? countryWords(country) : oceanAt(fix.lat, fix.lon);
+  say(host, issSentence(where), "CelesTrak, just now");
+}
+
+async function answerFires(
+  place: string,
+  host: PlanetAnswerHost,
+  signal: AbortSignal,
+  still: () => boolean
+): Promise<void> {
+  host.showPhoto();
+  host.pressOverlay("fires");
+  say(host, `Counting fire hot spots in ${titlePlace(place)}…`, "");
+  let found: GeoResult | null;
+  try {
+    found = await locatePlace(place, signal, true);
+  } catch (error) {
+    if (!still() || signal.aborted) return;
+    console.warn("RoamingEye: fire place lookup failed", error);
+    say(host, "The place lookup did not answer.", "OpenStreetMap");
+    return;
+  }
+  if (!still()) return;
+  if (!found) {
+    say(host, `I couldn't find ${titlePlace(place)}.`, "");
+    return;
+  }
+  host.goTo(found);
+  let bundle: unknown;
+  try {
+    bundle = await host.fires();
+  } catch (error) {
+    if (!still()) return;
+    console.warn("RoamingEye: fire answer failed", error);
+    say(host, "The fire map did not load.", "NASA fires");
+    return;
+  }
+  if (!still()) return;
+  if (!bundle) {
+    say(host, "The fire map did not load.", "NASA fires");
+    return;
+  }
+  const points = readDetections(bundle);
+  const pool = found.boundingBox
+    ? points.filter((point) =>
+        inLonLatBox(point.lat, point.lon, found.boundingBox!)
+      )
+    : points;
+  const { loadCountryIndex } = await import("../lib/countryIndex");
+  const index = await loadCountryIndex();
+  if (!still()) return;
+  const named = index.lookup(found.lat, found.lon);
+  const outline = areaGeometry(found.geometry);
+  let counted;
+  let boxed = false;
+  if (named && (namesMatch(named, place) || namesMatch(named, found.name))) {
+    counted = countWhere(pool, (lat, lon) => {
+      const hit = index.lookup(lat, lon);
+      return hit !== null && namesMatch(hit, named);
+    });
+  } else if (outline) {
+    counted = countInGeometry(pool, outline);
+  } else if (found.boundingBox) {
+    boxed = true;
+    counted = countWhere(pool, (lat, lon) =>
+      inLonLatBox(lat, lon, found.boundingBox!)
+    );
+  } else {
+    say(host, `I couldn't match ${found.name} on the map.`, "");
+    return;
+  }
+  const day = dayPhrase(counted.date);
+  const source = day ? `NASA fires, ${day}` : "NASA fires, latest pass";
+  say(host, fireCountSentence(counted.count, found.name, boxed), source);
+}
+
+async function answerWeather(
+  kind: "rain" | "wind",
+  place: string,
+  host: PlanetAnswerHost,
+  signal: AbortSignal,
+  still: () => boolean
+): Promise<void> {
+  const label = titlePlace(place);
+  host.showPhoto();
+  host.pressOverlay("weather");
+  say(
+    host,
+    kind === "rain"
+      ? `Checking the rain in ${label}…`
+      : `Checking the wind in ${label}…`,
+    ""
+  );
+  let found: GeoResult | null;
+  try {
+    found = await locatePlace(place, signal, false);
+  } catch (error) {
+    if (!still() || signal.aborted) return;
+    console.warn("RoamingEye: weather place lookup failed", error);
+    say(host, "The place lookup did not answer.", "OpenStreetMap");
+    return;
+  }
+  if (!still()) return;
+  if (!found) {
+    say(host, `I couldn't find ${label}.`, "");
+    return;
+  }
+  host.goTo(found);
+  try {
+    const { fetchJson } = await import("../lib/net");
+    const json = await fetchJson(currentWeatherUrl(found.lat, found.lon), {
+      signal,
+    });
+    if (!still()) return;
+    const weather = parseCurrentWeather(json);
+    const sentence = !weather
+      ? null
+      : kind === "rain"
+        ? rainSentence(found.name, weather)
+        : windSentence(found.name, weather);
+    if (!sentence) {
+      say(
+        host,
+        `Open-Meteo did not send a reading for ${found.name}.`,
+        "Open-Meteo"
+      );
+      return;
+    }
+    say(
+      host,
+      sentence,
+      sourceAge("Open-Meteo", host.now(), weather?.timeMs ?? null)
+    );
+  } catch (error) {
+    if (!still() || signal.aborted) return;
+    console.warn("RoamingEye: weather answer failed", error);
+    say(host, `Open-Meteo did not answer for ${found.name}.`, "Open-Meteo");
+  }
+}
+
+async function answerSunset(
+  place: string,
+  host: PlanetAnswerHost,
+  signal: AbortSignal,
+  still: () => boolean
+): Promise<void> {
+  const label = titlePlace(place);
+  say(host, `Working out sunset in ${label}…`, "");
+  let found: GeoResult | null;
+  try {
+    found = await locatePlace(place, signal, false);
+  } catch (error) {
+    if (!still() || signal.aborted) return;
+    console.warn("RoamingEye: sunset place lookup failed", error);
+    say(host, "The place lookup did not answer.", "OpenStreetMap");
+    return;
+  }
+  if (!still()) return;
+  if (!found) {
+    say(host, `I couldn't find ${label}.`, "");
+    return;
+  }
+  host.showPhoto();
+  host.goTo(found);
+  const clock = sunsetLocal(found.lat, found.lon, new Date(host.now()));
+  say(host, sunsetSentence(found.name, clock), "Computed here, today.");
+}
+
+async function answerGreenness(
+  question: Extract<PlanetQuestion, { kind: "greenness" }>,
+  host: PlanetAnswerHost,
+  signal: AbortSignal,
+  still: () => boolean
+): Promise<void> {
+  const label = titlePlace(question.place);
+  say(host, `Reading greenness for ${label}…`, "");
+  const { resolveCompareMonths } = await import("../lib/thenNow");
+  const pair = resolveCompareMonths(host.months(), {
+    place: question.place,
+    layer: "ndvi",
+    earlier: { year: question.earlierYear, month: 8 },
+    later: { year: question.laterYear, month: 8 },
+  });
+  if (!pair) {
+    say(
+      host,
+      `Those months are not in the greenness record for ${label}.`,
+      "NASA greenness"
+    );
+    return;
+  }
+  let found: GeoResult | null;
+  try {
+    found = await locatePlace(question.place, signal, true);
+  } catch (error) {
+    if (!still() || signal.aborted) return;
+    console.warn("RoamingEye: greenness place lookup failed", error);
+    say(host, "The place lookup did not answer.", "OpenStreetMap");
+    return;
+  }
+  if (!still()) return;
+  if (!found) {
+    say(host, `I couldn't find ${label}.`, "");
+    return;
+  }
+  host.openThenNow({
+    place: found.name,
+    layerId: "ndvi",
+    earlierYear: pair.earlier.year,
+    earlierMonth: pair.earlier.month,
+    laterYear: pair.later.year,
+    laterMonth: pair.later.month,
+  });
+  const earlierLabel = monthLabel(pair.earlier.year, pair.earlier.month);
+  const laterLabel = monthLabel(pair.later.year, pair.later.month);
+  const source = `NASA greenness, ${earlierLabel} and ${laterLabel}.`;
+  const outline =
+    areaGeometry(found.geometry) ?? boxGeometry(found.boundingBox);
+  if (!outline) {
+    say(
+      host,
+      `The map is open for ${found.name}. I don't have an outline to measure.`,
+      source
+    );
+    return;
+  }
+  try {
+    const { ProbeSampler } = await import("../probe/ProbeSampler");
+    const { LAYERS } = await import("../lib/timeline");
+    const { formatProbeValue, PROBE_SCALES } = await import("../lib/probe");
+    const sampled = await new ProbeSampler().sampleGeometry(
+      LAYERS.ndvi,
+      [pair.earlier, pair.later],
+      outline,
+      { lat: found.lat, lon: found.lon }
+    );
+    if (!still()) return;
+    const scale = PROBE_SCALES.ndvi;
+    const text = (value: number | null | undefined): string | null =>
+      typeof value === "number" && Number.isFinite(value)
+        ? formatProbeValue(value, scale)
+        : null;
+    say(
+      host,
+      greennessSentence(
+        found.name,
+        { label: earlierLabel, value: text(sampled.values[0]) },
+        { label: laterLabel, value: text(sampled.values[1]) }
+      ),
+      source
+    );
+  } catch (error) {
+    if (!still()) return;
+    console.warn("RoamingEye: greenness sample failed", error);
+    say(
+      host,
+      `The map is open for ${found.name}, but the greenness number did not come back.`,
+      source
+    );
+  }
+}
+
+/** Answer one question and show it on the card. */
+export async function runPlanetAnswer(
+  question: PlanetQuestion,
+  host: PlanetAnswerHost
+): Promise<void> {
+  inflight?.abort();
+  const controller = new AbortController();
+  inflight = controller;
+  const token = ++generation;
+  const still = () => token === generation && !controller.signal.aborted;
+
+  if (question.kind === "unknown") {
+    say(
+      host,
+      "I don't know that question. Try one of these.",
+      "",
+      QUESTION_EXAMPLES
+    );
+    return;
+  }
+  if (question.kind === "quake-count" || question.kind === "quake-biggest") {
+    await answerQuakes(question, host, still);
+    return;
+  }
+  if (question.kind === "iss") {
+    await answerIss(host, still);
+    return;
+  }
+  if (question.kind === "fire-count") {
+    await answerFires(question.place, host, controller.signal, still);
+    return;
+  }
+  if (question.kind === "rain" || question.kind === "wind") {
+    await answerWeather(
+      question.kind,
+      question.place,
+      host,
+      controller.signal,
+      still
+    );
+    return;
+  }
+  if (question.kind === "sunset") {
+    await answerSunset(question.place, host, controller.signal, still);
+    return;
+  }
+  await answerGreenness(question, host, controller.signal, still);
+}

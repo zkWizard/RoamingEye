@@ -2131,6 +2131,98 @@ a:focus-visible {
   outline-offset: 1px;
 }
 
+/* Answer card: centred at the top on a wide screen, clear of the layer
+   list on the right and the place card on the left. On a phone it sits
+   under the search field. */
+.answer-card {
+  position: fixed;
+  z-index: 9;
+  top: clamp(0.75rem, 2vw, 1.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(24rem, calc(100vw - 36rem));
+  padding: 0.75rem 0.85rem 0.8rem;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  box-shadow: var(--surface-shadow);
+  backdrop-filter: blur(16px);
+}
+
+.answer-card[hidden] {
+  display: none;
+}
+
+.answer-card__text {
+  margin: 0;
+  padding-right: 2.8rem;
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.answer-card__source {
+  margin: 0.4rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.answer-card__source[hidden] {
+  display: none;
+}
+
+.answer-card__examples {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.answer-card__examples[hidden] {
+  display: none;
+}
+
+.answer-card__example {
+  font: inherit;
+  text-align: left;
+  font-size: 0.82rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--panel-bg);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.answer-card__example:hover,
+.answer-card__example:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.answer-card__close {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.55rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+#app.mobile-compact-ui .answer-card {
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 3.6rem);
+  left: clamp(0.75rem, 2vw, 1.25rem);
+  right: clamp(0.75rem, 2vw, 1.25rem);
+  width: auto;
+  transform: none;
+}
+
 .search__popup:has(.search__chips:not([hidden])) .search__results {
   border-top: 1px solid var(--control-border);
   margin-top: 0.35rem;

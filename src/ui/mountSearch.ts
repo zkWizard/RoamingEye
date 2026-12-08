@@ -14,6 +14,7 @@ import { cityFrameForQuery } from "../lib/search/cityFrames";
 import { loadPlaceCatalog, matchPlaces } from "../lib/search/catalog";
 import { recentSearchProvider } from "../lib/search/recent";
 import type { SearchAction, SearchHit } from "../lib/search/provider";
+import type { PlanetQuestion } from "../lib/search/questions";
 import { searchProviders } from "../lib/search/providers";
 import type { RecentSearch } from "../lib/sessionState";
 import { LAYERS, type LayerId } from "../lib/timeline";
@@ -71,6 +72,10 @@ export interface SearchHandlers {
    * jumps to the newest month. Null forgets a month that never flew.
    */
   onHoldMonth?: (month: { year: number; month: number } | null) => void;
+  /** A plain question: show a sourced answer and the evidence on the globe. */
+  onAnswer?: (question: PlanetQuestion) => void;
+  /** Hide the answer card when the next choice is a command or a place. */
+  onClearAnswer?: () => void;
   /**
    * A live feed (fires, quakes, storms, wind, a satellite) should sit on
    * the satellite photo, not on a science colour.
@@ -177,6 +182,7 @@ export async function performSearchAction(
   handlers: SearchHandlers,
   announce?: (message: string) => void
 ): Promise<boolean> {
+  if (data.type !== "answer") handlers.onClearAnswer?.();
   switch (data.type) {
     case "place":
       handlers.onPlace({
@@ -269,6 +275,10 @@ export async function performSearchAction(
         return true;
       }
       return runOrbitQuery(data.query, handlers, announce);
+    case "answer":
+      if (!handlers.onAnswer) return false;
+      handlers.onAnswer(data.question);
+      return true;
   }
 }
 
