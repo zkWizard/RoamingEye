@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- Tour cinema fades the layer list out, so it is still painted for a moment. The safe-area check has to follow `data-tour-cinema`, or the picture stays framed in the old gap until the fade ends. On a phone the strip's Exit control is only an icon unless the word is shown.
 - 2026-12-08 rain freshness: GIBS has no monthly IMERG layer (`GPM_3IMERGM` is not in capabilities). The usable product is the daily rate, and its heaviest reds sit inside the no-data black distance, so the legend stops at a red that still clears black. The old hydrology tests assumed a monthly kg/m²/s total, which a one-day mm/hr rate must not be turned into.
 - The sources photo well was already dark. Sentinel-2 still looked white because the white is inside the picture, and a viewer that flattens transparency onto white looks unchanged. Check the file composited on `#070b12`.
 - The phone follow card and the answer card were already kept off the station. What still filled the screen was the four labeled rows and the full-width Following button. Nearby card work landed on main while this was in progress, so start from the latest main.

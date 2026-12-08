@@ -5178,10 +5178,39 @@ if (storiesEl) {
     enforceCameraLimits();
     flyer.takeDone()?.();
   };
+  /**
+   * Tuck the dashboard while a story card is on screen. The welcome flight
+   * has no story card, so it keeps the search field and the layer list.
+   * Pausing stays tucked. The tour ending, or Exit, puts the panels back
+   * exactly as they were.
+   */
+  const setTourCinema = (on: boolean): void => {
+    const root = document.documentElement;
+    if (on) root.dataset.tourCinema = "1";
+    else delete root.dataset.tourCinema;
+    if (!on) return;
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) return;
+    if (
+      !active.closest(
+        ".toolbar, .actions, .search, .tilt-dock, .place-insights, .near-here, .probe, .answer-card, .entity-card"
+      )
+    ) {
+      return;
+    }
+    document
+      .querySelector<HTMLButtonElement>(
+        '.stories__card:not([hidden]) button[title="Leave this tour"]'
+      )
+      ?.focus();
+  };
   /** Fly a story's scene and play its months. Does not retire the welcome card. */
   const runStory = (story: Story): void => {
     dropScene();
     tourClock = false;
+    if (document.querySelector(".stories__card:not([hidden])")) {
+      setTourCinema(true);
+    }
     // A recording waits until this play has actually started, not until a
     // shot from the tour we just stopped reports in.
     tourStarted = false;
@@ -5210,6 +5239,7 @@ if (storiesEl) {
         },
         phase: (phase) => {
           storyCard?.setPlayback(phase);
+          if (phase === "ended") setTourCinema(false);
           if (phase === "paused") timeSlider?.pause();
           if (phase === "playing" && tourClock) {
             timeSlider?.resumeHold(tourStop, TOUR_MONTH_HOLD_MS);
@@ -5313,6 +5343,7 @@ if (storiesEl) {
       runStory(story);
     },
     end: () => {
+      setTourCinema(false);
       stopStoryMotion();
       for (const id of storyOverlays) toolbar?.press(id, false);
       storyOverlays = [];

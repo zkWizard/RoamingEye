@@ -103,6 +103,85 @@ test("picking a layer yourself ends the story", async ({ page }) => {
   await expect(card(page)).toBeHidden();
 });
 
+test("a playing tour tucks the dashboard away and Exit brings it back", async ({
+  page,
+}) => {
+  await page.goto("/#story=saharan-dust-2020");
+  await awaitAppInteractive(page);
+  await expect(card(page)).toBeVisible();
+  await expect(page.locator("#toolbar")).toBeHidden();
+  await expect(page.locator(".actions")).toBeHidden();
+  await expect(page.locator(".search")).toBeHidden();
+  await expect(page.locator(".tilt-dock")).toBeHidden();
+  await expect(page.locator(".overlay--bottom")).toBeVisible();
+  await expect(page.locator("#timeline")).toBeVisible();
+  await expect(
+    card(page).locator('button[title="Leave this tour"]')
+  ).toBeVisible();
+
+  await card(page).locator('button[title="Leave this tour"]').click();
+  await expect(card(page)).toBeHidden();
+  await expect(page.locator("#toolbar")).toBeVisible();
+  await expect(page.locator(".actions")).toBeVisible();
+  await expect(page.locator(".search")).toBeVisible();
+  await expect(page.locator(".tilt-dock")).toBeVisible();
+});
+
+test("a paused tour stays tucked, and finishing it restores the panels", async ({
+  page,
+}) => {
+  await page.goto("/#story=saharan-dust-2020");
+  await awaitAppInteractive(page);
+  await expect(card(page)).toBeVisible();
+  await expect(page.locator("#toolbar")).toBeHidden();
+  // The scene player arrives after the card. Clicking Pause before that
+  // does nothing, so keep trying until the tour is actually held.
+  await page.waitForFunction(
+    () => {
+      if (document.querySelector('button[title="Resume the tour"]'))
+        return true;
+      const pause = document.querySelector('button[title="Pause the tour"]');
+      if (
+        pause instanceof HTMLButtonElement &&
+        pause.getAttribute("aria-disabled") !== "true"
+      ) {
+        pause.click();
+      }
+      return false;
+    },
+    null,
+    { timeout: 20_000 }
+  );
+  await expect(page.locator("#toolbar")).toBeHidden();
+
+  const skip = card(page).locator('button[title="Skip to the next part"]');
+  for (let step = 0; step < 8; step++) {
+    if ((await skip.getAttribute("aria-disabled")) === "true") break;
+    await skip.click();
+  }
+  await expect(skip).toHaveAttribute("aria-disabled", "true");
+  await expect(card(page)).toBeVisible();
+  await expect(page.locator("#toolbar")).toBeVisible();
+  await expect(page.locator(".actions")).toBeVisible();
+});
+
+test("a phone tour shows Exit in words and tucks the compass", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#story=saharan-dust-2020");
+  await awaitAppInteractive(page);
+  await expect(card(page)).toHaveClass(/is-strip/);
+  const exit = card(page).locator('button[title="Leave this tour"]');
+  await expect(exit).toBeVisible();
+  await expect(exit.locator(".stories__label")).toBeVisible();
+  await expect(exit.locator(".stories__label")).toHaveText("Exit");
+  await expect(page.locator(".tilt-dock")).toBeHidden();
+  await expect(page.locator(".search")).toBeHidden();
+  await expect(page.locator("#timeline")).toBeVisible();
+  await expect(page.locator(".overlay--bottom")).toBeVisible();
+});
+
 test("the stories are one tap away in the More menu", async ({ page }) => {
   await page.goto("/");
   await awaitAppInteractive(page);
