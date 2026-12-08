@@ -2,8 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * "Share view" and "Imagery URL" both confirm a copy by swapping their own
- * visible label — "Link copied!", "Copied!" — for 1.6 s.
+ * "Share view" and "Copy picture link" both confirm a copy by swapping
+ * their own visible label ("Link copied!", "Copied!") for 1.6 s.
  *
  * For a screen reader that confirmation does not exist. A copy flips no state,
  * so there is no `aria-pressed` or value change to ride on; the clipboard
@@ -95,12 +95,12 @@ test("copying the share link says so", async ({ page }) => {
   expect(await announced(page)).toEqual(["Link copied"]);
 });
 
-test("copying the imagery URL names what was copied", async ({ page }) => {
+test("copying the picture link names what was copied", async ({ page }) => {
   await page.goto("/");
   await awaitAppInteractive(page);
   await watchAnnouncements(page);
 
-  const button = page.locator('.export__button[aria-label*="imagery URL"]');
+  const button = page.locator('.export__button[aria-label*="picture link"]');
   const nameBefore = await button.getAttribute("aria-label");
 
   // The exports sit in the actions pill's More menu: open it from the
@@ -108,7 +108,7 @@ test("copying the imagery URL names what was copied", async ({ page }) => {
   // label swap below is still on screen.
   await tabTo(page, "#more-button");
   await page.keyboard.press("Enter");
-  await tabTo(page, '.export__button[aria-label*="imagery URL"]');
+  await tabTo(page, '.export__button[aria-label*="picture link"]');
   await page.keyboard.press("Enter");
 
   await expect(button.locator(".export__label")).toHaveText("Copied!");
@@ -123,7 +123,7 @@ test("copying the imagery URL names what was copied", async ({ page }) => {
 
   // "Copied!" alone has lost its subject once the label is not the accessible
   // name, so the spoken form names what went to the clipboard.
-  expect(await announced(page)).toEqual(["Imagery URL copied"]);
+  expect(await announced(page)).toEqual(["Picture link copied"]);
 });
 
 test("a copy the browser refuses stays silent", async ({ page }) => {
