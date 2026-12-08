@@ -11,6 +11,7 @@ import { pointBox } from "./outline";
 import { matchScore } from "./rank";
 import { eventSearchProvider } from "../eventSearch";
 import { matchCommandIntents, suggestCommandChips } from "./intents";
+import { questionSearchHit } from "./questions";
 import type { SearchHit, SearchProvider } from "./provider";
 
 const PLACE_GROUPS = [
@@ -63,6 +64,17 @@ function storyProvider(): SearchProvider {
         });
       }
       return hits.sort((a, b) => b.score - a.score).slice(0, 4);
+    },
+  };
+}
+
+function questionProvider(): SearchProvider {
+  return {
+    id: "questions",
+    when: "instant",
+    search: (query) => {
+      const hit = questionSearchHit(query);
+      return hit ? [hit] : [];
     },
   };
 }
@@ -201,6 +213,7 @@ function nominatimProvider(): SearchProvider {
 export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
   void loadPlaceCatalog();
   return [
+    questionProvider(),
     comparisonSearchProvider(activeLayer),
     coordinateProvider(),
     dateProvider(),

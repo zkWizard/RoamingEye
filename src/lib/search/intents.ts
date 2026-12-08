@@ -11,6 +11,7 @@ import {
   type AskClock,
 } from "./ask";
 import type { SearchAction, SearchHit } from "./provider";
+import { readPlanetQuestion } from "./questions";
 import { issSearchHit, normalizeSatelliteQuery } from "./satellites";
 
 const GROUP = "Commands";
@@ -340,6 +341,8 @@ export function parseIntent(
 ): SearchHit | null {
   const normalized = normalizeCommandQuery(query);
   if (normalized.length < 2) return null;
+  // A plain question is answered on its own row, not as a command.
+  if (readPlanetQuestion(query)) return null;
   // "Phoenix 2000 vs 2025" is a comparison. Leave it on that path.
   if (deferAskToCompare(normalized)) return null;
 
@@ -434,6 +437,7 @@ export function matchCommandIntents(
   query: string,
   clock?: AskClock
 ): SearchHit[] {
+  if (readPlanetQuestion(query)) return [];
   const exact = parseIntent(query, clock);
   if (exact) return [exact];
 
