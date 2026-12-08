@@ -11,21 +11,23 @@ import {
   type NdcRect,
 } from "./shotFrame";
 
-// Measured with a story open. Desktop 1440x900: top bar, story card, layer
-// list, and the timeline. Phone 390x844: top bar, and the story strip plus
-// the timeline as one bottom cover. The compass stack is not a column.
+// Measured while a tour is playing, with the layer list, the search field,
+// and the view toolbar tucked away. Desktop 1440x900: wordmark, story card,
+// and the timeline. The right edge is clear. Phone 390x844: wordmark, and
+// the story strip plus the timeline as one bottom cover. The compass stack
+// is not a column.
 const VIEWS = [
   {
     name: "desktop 1440x900",
     width: 1440,
     height: 900,
-    occlude: { top: 0.127, right: 0.242, bottom: 0.203, left: 0.258 },
+    occlude: { top: 0.112, right: 0, bottom: 0.203, left: 0.258 },
   },
   {
     name: "phone 390x844",
     width: 390,
     height: 844,
-    occlude: { top: 0.107, right: 0, bottom: 0.403, left: 0 },
+    occlude: { top: 0.049, right: 0, bottom: 0.403, left: 0 },
   },
 ] as const;
 
@@ -37,6 +39,24 @@ function inside(point: { x: number; y: number }, free: NdcRect): boolean {
     point.y < free.maxY
   );
 }
+
+describe("tour cinema safe area", () => {
+  it("opens the right edge the layer list used to cover", () => {
+    const cinema = freeRectFromOcclusion(VIEWS[0].occlude, 0.04);
+    const crowded = freeRectFromOcclusion(
+      {
+        top: VIEWS[0].occlude.top,
+        right: 0.242,
+        bottom: VIEWS[0].occlude.bottom,
+        left: VIEWS[0].occlude.left,
+      },
+      0.04
+    );
+    expect(VIEWS[0].occlude.right).toBe(0);
+    expect(VIEWS[1].occlude.right).toBe(0);
+    expect(cinema.maxX).toBeGreaterThan(crowded.maxX + 0.3);
+  });
+});
 
 describe("frameShift", () => {
   it("puts the subject on the centre of the open rectangle", () => {

@@ -7867,3 +7867,130 @@ html[data-finish="cinematic"] *::after {
     font-size: 0.72rem;
   }
 }
+
+/* --- Tour cinema -------------------------------------------------------------
+   While a story card is playing, the dashboard fades out so the globe can
+   fill the window. The story card, the timeline, and the wordmark stay.
+   Removing the attribute fades the same panels back, still open or closed
+   exactly as the reader left them. The phone strip's Exit icon grows its
+   word so the way out is readable without opening the card. */
+html[data-tour-cinema="1"]
+  :is(
+    .toolbar,
+    .actions,
+    .search,
+    .tilt-dock,
+    .legend-stack,
+    .place-insights,
+    .near-here,
+    .probe,
+    .answer-card,
+    .entity-card,
+    .place-compare,
+    .look-picker,
+    .study-chip,
+    .weather-readout,
+    .data-delay-stack,
+    .time-hint,
+    #compare-divider
+  ) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+
+html:not([data-tour-cinema])
+  :is(
+    .toolbar,
+    .actions,
+    .search,
+    .tilt-dock,
+    .legend-stack,
+    .place-insights,
+    .near-here,
+    .probe,
+    .answer-card,
+    .entity-card,
+    .place-compare,
+    .look-picker,
+    .study-chip,
+    .weather-readout,
+    .data-delay-stack,
+    .time-hint,
+    #compare-divider
+  ) {
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-tour-cinema="1"]
+    :is(
+      .toolbar,
+      .actions,
+      .search,
+      .tilt-dock,
+      .legend-stack,
+      .place-insights,
+      .near-here,
+      .probe,
+      .answer-card,
+      .entity-card,
+      .place-compare,
+      .look-picker,
+      .study-chip,
+      .weather-readout,
+      .data-delay-stack,
+      .time-hint,
+      #compare-divider
+    ),
+  html:not([data-tour-cinema])
+    :is(
+      .toolbar,
+      .actions,
+      .search,
+      .tilt-dock,
+      .legend-stack,
+      .place-insights,
+      .near-here,
+      .probe,
+      .answer-card,
+      .entity-card,
+      .place-compare,
+      .look-picker,
+      .study-chip,
+      .weather-readout,
+      .data-delay-stack,
+      .time-hint,
+      #compare-divider
+    ) {
+    transition: none;
+  }
+}
+
+html[data-tour-cinema="1"]
+  .stories__card.is-strip:not(.is-open)
+  .stories__button[title="Leave this tour"] {
+  flex: 0 0 auto;
+  width: auto;
+  gap: 0.3rem;
+  padding: 0 0.75rem;
+}
+
+html[data-tour-cinema="1"]
+  .stories__card.is-strip:not(.is-open)
+  .stories__button[title="Leave this tour"]
+  .stories__label {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: nowrap;
+}

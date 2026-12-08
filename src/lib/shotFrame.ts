@@ -12,10 +12,14 @@ import type { FrameOcclusion } from "./placeFrame";
 /**
  * Where a tour stop sits in the window.
  *
- * The camera aims at the middle of the whole window. The story card, the
- * layer panel, and the timeline cover that middle, so the place the shot
- * is about lands low, under the timeline. This slides the picture until
- * that place sits in the centre of the open rectangle.
+ * The camera aims at the middle of the whole window. The story card and
+ * the timeline cover that middle, so the place the shot is about lands
+ * low, under the timeline. This slides the picture until that place sits
+ * in the centre of the open rectangle.
+ *
+ * While a tour is playing, the layer list, the search field, and the
+ * view toolbar are tucked away. Those edges are clear even during the
+ * fade, because the fade keeps them painted for a moment.
  *
  * Loaded when a story opens. The entry chunk stays on its size budget.
  */
@@ -230,8 +234,15 @@ export function panForPose(input: ShotFrameInput): NdcPoint {
 }
 
 /**
- * Fractions of the viewport covered by the story card, the layer panel,
- * the timeline, and the top bar. 0 is a clear edge.
+ * Tucked while a tour plays. The fade still paints them, so a visibility
+ * check would keep the old, crowded safe area until the fade finished.
+ */
+const TOUR_CINEMA_CLEAR = new Set([".toolbar", ".search", ".actions"]);
+
+/**
+ * Fractions of the viewport covered by the story card, the timeline, and
+ * the top bar. While a tour plays, the layer list and the view toolbar
+ * are not part of this. 0 is a clear edge.
  */
 export function measureFrameOcclusion(
   width: number,
@@ -239,7 +250,9 @@ export function measureFrameOcclusion(
 ): FrameOcclusion {
   const occlude: FrameOcclusion = { top: 0, right: 0, bottom: 0, left: 0 };
   if (typeof document === "undefined") return occlude;
+  const cinema = document.documentElement.dataset.tourCinema === "1";
   const take = (selector: string): void => {
+    if (cinema && TOUR_CINEMA_CLEAR.has(selector)) return;
     const el = document.querySelector(selector);
     if (!(el instanceof HTMLElement)) return;
     if (!visible(el)) return;
@@ -254,6 +267,7 @@ export function measureFrameOcclusion(
   // The wordmark and the search field share a top band even when neither
   // one spans the window. Keep the horizon below that band.
   const band = (selector: string): void => {
+    if (cinema && TOUR_CINEMA_CLEAR.has(selector)) return;
     const el = document.querySelector(selector);
     if (!(el instanceof HTMLElement) || !visible(el)) return;
     const rect = el.getBoundingClientRect();
