@@ -39,8 +39,8 @@ was being written, and the live site had not caught up. Do not take them again.
       fact and a "More about this satellite" control. The live Data sources
       page still showed the long NOAA-20 and Terra paragraphs. Shots:
       `docs/loop-queue-preview/desk-sources.jpg`,
-      `docs/loop-queue-preview/phone-sources.jpg`. The station card covering
-      that page is still open (item 5).
+      `docs/loop-queue-preview/phone-sources.jpg`. The station card that
+      covered that page is item 5.
 
 - [x] **The Saharan tour stop was a steep tilt, and the picture cards stayed
       up.** Tilt on that tour is now 24 degrees, and tour cinema hides the
@@ -89,21 +89,6 @@ was being written, and the live site had not caught up. Do not take them again.
       Borders starts near the bottom edge. Cities, Volcanoes, and Earthquakes
       sit below a 900px window. Shot:
       `docs/loop-queue-preview/desk-first.jpg`.
-
-- [ ] **5. The station card stays on top of Data sources.** Repro: ask "where
-      is the ISS", wait until the station card says Following, then open
-      Data sources. The card covers the page title and the search field.
-      Shot: `docs/loop-queue-preview/desk-sources.jpg`.
-
-- [ ] **6. On a phone, the layer list runs under the timeline.** Repro: at
-      390x844, open the layer menu (Greenery). The lower rows, from Rain
-      downward, slide behind the bottom sheet. Shot:
-      `docs/loop-queue-preview/phone-layers.jpg`.
-
-- [ ] **7. The More menu says "Imagery URL".** Repro: at 390x844, open More.
-      The rest of the menu is plain words (Stories, Data sources, Save
-      video). "Imagery URL" is not. Shot:
-      `docs/loop-queue-preview/phone-more.jpg`.
 
 - [ ] **8. The credit line under the timeline is tiny.** Repro: first load at
       1440x900. Data sources, Open source, and Give feedback are about 16px
@@ -162,6 +147,22 @@ here are folded into one line plus how they were checked.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **5. The station card stays on top of Data sources.** Full-page panels
+      live inside the app shell, and the station card and the answer card
+      mount on the page behind it, so the card painted over the title and
+      the search field. The shell now sits above those cards while Data
+      sources, Find software, Data status, or the shortcuts sheet is open.
+      Closing the page puts the card back, still Following. Shots:
+      `docs/overlay-fixes-preview/`.
+- [x] **6. On a phone, the layer list runs under the timeline.** On main the
+      sheet already ends on the bottom bar, and the rows below Rain scroll
+      into that box. The live shot was the previous deploy. The last row
+      is now pinned as reachable above the timeline.
+      Shots: `docs/overlay-fixes-preview/layers-open-phone-390x844.jpg`,
+      `docs/overlay-fixes-preview/layers-scrolled-phone-390x844.jpg`.
+- [x] **7. The More menu says "Imagery URL".** The row now says "Copy picture
+      link". It still copies the address of the satellite picture on screen,
+      including both months while comparing.
 - [x] **Ask earthquakes replaces the globe with a torn satellite photo.**
       (#1377) A quake question turns the quake marks on and leaves the base
       picture alone. The same rule covers the other answers: only a greenness
