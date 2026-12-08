@@ -146,6 +146,12 @@ describe("place sentences", () => {
     expect(issSentence("Pacific Ocean")).toBe(
       "The space station is over the Pacific Ocean."
     );
+    expect(issSentence("Red Sea")).toBe(
+      "The space station is over the Red Sea."
+    );
+    expect(issSentence("the coast of Saudi Arabia")).toBe(
+      "The space station is over the coast of Saudi Arabia."
+    );
   });
 
   it("states both greenness readings", () => {
@@ -169,16 +175,25 @@ describe("place sentences", () => {
 describe("source age", () => {
   const now = Date.UTC(2026, 11, 8, 12);
 
-  it("says last hour, then hours, then days", () => {
+  it("says when the feed was updated, not the counted window", () => {
+    expect(sourceAge("USGS", now, now - 5 * 60 * 1000)).toBe(
+      "USGS, updated 5 minutes ago"
+    );
     expect(sourceAge("USGS", now, now - 20 * 60 * 1000)).toBe(
-      "USGS, last hour"
+      "USGS, updated 20 minutes ago"
+    );
+    expect(sourceAge("USGS", now, now - 30 * 1000)).toBe(
+      "USGS, updated just now"
     );
     expect(sourceAge("USGS", now, now - 3 * 60 * 60 * 1000)).toBe(
-      "USGS, 3 hours ago"
+      "USGS, updated 3 hours ago"
     );
     expect(sourceAge("Open-Meteo", now, null)).toBe("Open-Meteo");
     expect(sourceAge("USGS", now, now - 3 * 24 * 60 * 60 * 1000)).toBe(
-      "USGS, 3 days ago"
+      "USGS, updated 3 days ago"
+    );
+    expect(sourceAge("Open-Meteo", now, now - 60 * 60 * 1000)).toBe(
+      "Open-Meteo, updated 1 hour ago"
     );
   });
 });
