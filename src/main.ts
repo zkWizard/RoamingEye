@@ -2927,17 +2927,22 @@ if (searchEl) {
                   });
                 });
               },
-              showPoint: (lat, lon) => {
-                const pad = 8;
-                void import("./lib/placeFrame").then(({ flyToDistance }) => {
-                  const aim = globePlaceAim(lat, [
-                    lat - pad,
-                    lat + pad,
-                    lon - pad,
-                    lon + pad,
-                  ]);
-                  flyToView(aim.lat, lon, flyToDistance(aim.box));
-                });
+              focusQuakes: (events, focus) => {
+                earthquakesOverlay.showForAnswer(events);
+                void import("./ask/quakeFrame").then(
+                  ({ poseForQuakeAnswer }) => {
+                    const pose = poseForQuakeAnswer(
+                      events,
+                      currentLayer,
+                      focus
+                    );
+                    if (!pose) return;
+                    flyToView(globeLatitude(pose.lat), pose.lon, pose.distance);
+                  }
+                );
+              },
+              restoreQuakes: () => {
+                earthquakesOverlay.showForAnswer(null);
               },
               months: () => months,
               openThenNow: (pick) => {

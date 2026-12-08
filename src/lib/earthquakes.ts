@@ -431,6 +431,30 @@ export function magnitudeClass(magnitude: number): MagnitudeClass | null {
   return "micro";
 }
 
+/** Identity shared by a feed event and the short fact an answer counts. */
+export function quakeMatchKey(quake: {
+  time: number;
+  lat: number;
+  lon: number;
+}): string {
+  return `${quake.time}|${quake.lat}|${quake.lon}`;
+}
+
+/**
+ * Events whose identity is in `wanted`. `wanted` null keeps the whole feed.
+ * An empty list keeps none, which is how an answer hides the rest of the month.
+ */
+export function quakesMatching<
+  T extends { time: number; lat: number; lon: number },
+>(
+  earthquakes: readonly T[],
+  wanted: readonly { time: number; lat: number; lon: number }[] | null
+): T[] {
+  if (!wanted) return [...earthquakes];
+  const keys = new Set(wanted.map(quakeMatchKey));
+  return earthquakes.filter((quake) => keys.has(quakeMatchKey(quake)));
+}
+
 /**
  * Select events inside inclusive magnitude, depth, and time bounds. Invalid
  * bounds return no events so callers never silently broaden a requested

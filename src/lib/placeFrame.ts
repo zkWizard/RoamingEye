@@ -204,7 +204,8 @@ export function framePair(
  */
 export function frameBox(
   box: readonly [number, number, number, number],
-  view: PairFrameView
+  view: PairFrameView,
+  minDistance = 0
 ): PairFrame {
   const [south, north, west, east] = box;
   const midLat = (south + north) / 2;
@@ -219,7 +220,13 @@ export function frameBox(
   const pad = 1.12;
   const halfNorth = Math.max(0.35, Math.abs(north - south) / 2) * pad;
   const halfEast = Math.max(0.35, (span / 2) * cos) * pad;
-  return frameExtents({ lat: midLat, lon: midLon }, halfEast, halfNorth, view);
+  return frameExtents(
+    { lat: midLat, lon: midLon },
+    halfEast,
+    halfNorth,
+    view,
+    minDistance
+  );
 }
 
 function frameExtents(

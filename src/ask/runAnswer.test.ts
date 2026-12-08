@@ -29,7 +29,8 @@ function host(
     fires: async () => null,
     followIss: async () => null,
     goTo: () => calls.push("goto"),
-    showPoint: () => calls.push("point"),
+    focusQuakes: (events) => calls.push(`quakes:${events.length}`),
+    restoreQuakes: () => calls.push("restore-quakes"),
     months: () => [],
     openThenNow: () => calls.push("then-now"),
     ...patch,
@@ -142,14 +143,51 @@ describe("runPlanetAnswer", () => {
     expect(calls.filter((call) => call !== "say")).toEqual([
       "close-chart",
       "overlay:quakes",
-      "point",
+      "quakes:1",
     ]);
+  });
+
+  it("frames only the quakes inside the answer window", async () => {
+    const calls: string[] = [];
+    const seen: number[] = [];
+    await runPlanetAnswer(
+      { kind: "quake-count", window: "day" },
+      host(calls, "ndvi", {
+        focusQuakes: (events) => {
+          calls.push(`quakes:${events.length}`);
+          seen.push(...events.map((event) => event.time));
+        },
+        quakes: async () => ({
+          events: [
+            {
+              lat: 1,
+              lon: 2,
+              magnitude: 5,
+              time: NOW,
+              place: "Today",
+            },
+            {
+              lat: 3,
+              lon: 4,
+              magnitude: 6,
+              time: NOW - 3 * 24 * 60 * 60 * 1000,
+              place: "Older",
+            },
+          ],
+          generatedAt: NOW,
+        }),
+      })
+    );
+    expect(seen).toEqual([NOW]);
   });
 
   it("closes a chart for the station and does not turn a feed on", async () => {
     const calls: string[] = [];
     await runPlanetAnswer({ kind: "iss" }, host(calls, "ndvi"));
-    expect(calls.filter((call) => call !== "say")).toEqual(["close-chart"]);
+    expect(calls.filter((call) => call !== "say")).toEqual([
+      "close-chart",
+      "restore-quakes",
+    ]);
   });
 
   it("leaves a greenery chart up when the question is about greenness", async () => {

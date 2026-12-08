@@ -54,13 +54,21 @@ function magnitudeWords(value: number): string {
   return value.toFixed(1);
 }
 
-export function quakeCountSentence(count: number, window: FactWindow): string {
+export function quakeCountSentence(
+  count: number,
+  window: FactWindow,
+  onThisSide?: number
+): string {
   const when = windowWords(window);
   if (count === 0) {
     return `No earthquakes of magnitude 4.5 or larger ${when}.`;
   }
   const noun = count === 1 ? "earthquake" : "earthquakes";
-  return `${count} ${noun} of magnitude 4.5 or larger ${when}.`;
+  const lead = `${count} ${noun} of magnitude 4.5 or larger ${when}.`;
+  // A worldwide day does not fit in one view. The dots are still exactly
+  // this count; the rest are around the globe, not a different set.
+  if (onThisSide == null || onThisSide >= count || onThisSide < 1) return lead;
+  return `${lead} Turn the globe to see all of them.`;
 }
 
 export function quakeBiggestSentence(

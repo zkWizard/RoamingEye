@@ -18,6 +18,7 @@ export class AnswerCard {
   private readonly sourceEl: HTMLParagraphElement;
   private readonly examplesEl: HTMLDivElement;
   private onExample: (question: string) => void = () => {};
+  private onDismiss: () => void = () => {};
   private readonly onKey: (event: KeyboardEvent) => void;
 
   constructor(parent: HTMLElement = document.body) {
@@ -49,8 +50,13 @@ export class AnswerCard {
     };
   }
 
-  show(model: AnswerModel, onExample: (question: string) => void): void {
+  show(
+    model: AnswerModel,
+    onExample: (question: string) => void,
+    onDismiss: () => void = () => {}
+  ): void {
     this.onExample = onExample;
+    this.onDismiss = onDismiss;
     this.textEl.textContent = model.text;
     this.sourceEl.textContent = model.source;
     this.sourceEl.hidden = model.source.length === 0;
@@ -70,8 +76,12 @@ export class AnswerCard {
   }
 
   hide(): void {
+    if (this.root.hidden) return;
     this.root.hidden = true;
     document.removeEventListener("keydown", this.onKey);
+    const dismiss = this.onDismiss;
+    this.onDismiss = () => {};
+    dismiss();
   }
 }
 
@@ -79,10 +89,11 @@ let card: AnswerCard | undefined;
 
 export function showAnswerCard(
   model: AnswerModel,
-  onExample: (question: string) => void
+  onExample: (question: string) => void,
+  onDismiss: () => void = () => {}
 ): void {
   card ??= new AnswerCard();
-  card.show(model, onExample);
+  card.show(model, onExample, onDismiss);
 }
 
 export function dismissAnswerCard(): void {

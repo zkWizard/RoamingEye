@@ -10,6 +10,8 @@ import {
   parseEarthquakeFeed,
   parseEarthquakeFeedWithCoverage,
   parseEarthquakeFeedSnapshot,
+  quakeMatchKey,
+  quakesMatching,
   depthClass,
   earthquakeHoverLabel,
   formatEarthquakeObservation,
@@ -466,6 +468,17 @@ describe("magnitudeClass", () => {
       "major",
       "great",
     ]);
+  });
+});
+
+describe("quakesMatching", () => {
+  it("keeps the whole feed until an answer names a subset", () => {
+    const older = { time: 1, lat: 10, lon: 20, depthKm: 10, magnitude: 5 };
+    const today = { time: 2, lat: 11, lon: 21, depthKm: 12, magnitude: 5.4 };
+    expect(quakesMatching([older, today], null)).toEqual([older, today]);
+    expect(quakesMatching([older, today], [today])).toEqual([today]);
+    expect(quakesMatching([older, today], [])).toEqual([]);
+    expect(quakeMatchKey(today)).toBe(quakeMatchKey({ ...today }));
   });
 });
 
