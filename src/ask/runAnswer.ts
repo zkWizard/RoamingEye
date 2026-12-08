@@ -4,7 +4,6 @@ import {
   dayPhrase,
   fireCountSentence,
   greennessSentence,
-  latestQuake,
   monthLabel,
   parseCurrentWeather,
   quakeBiggestSentence,
@@ -34,6 +33,7 @@ import {
 import type { LayerId, YearMonth } from "../lib/timeline";
 import type { ThenNowPick } from "../lib/openComparisons";
 import { showAnswerCard } from "../ui/AnswerCard";
+import { quakeFacing } from "./quakeFrame";
 
 /**
  * Turn a parsed question into a short card and point the globe at the evidence.
@@ -102,7 +102,16 @@ export interface PlanetAnswerHost {
     now(): { lat: number; lon: number; at: number } | null;
   } | null>;
   goTo(result: GeoResult): void;
-  showPoint(lat: number, lon: number): void;
+  /**
+   * Draw only these quakes and frame them. The rest of the month stays off
+   * while this answer is up, so the dots match the sentence.
+   */
+  focusQuakes(
+    events: readonly QuakeFact[],
+    focus?: { lat: number; lon: number } | null
+  ): void;
+  /** Put the full month of quake marks back. */
+  restoreQuakes(): void;
   months(): readonly YearMonth[];
   openThenNow(pick: ThenNowPick): void;
 }
@@ -123,12 +132,16 @@ function say(
   source: string,
   examples?: readonly string[]
 ): void {
-  showAnswerCard({ text, source, examples }, (question) => {
-    const input = document.querySelector<HTMLInputElement>(".search__input");
-    if (input) input.value = question;
-    const next = readPlanetQuestion(question);
-    if (next) void runPlanetAnswer(next, host);
-  });
+  showAnswerCard(
+    { text, source, examples },
+    (question) => {
+      const input = document.querySelector<HTMLInputElement>(".search__input");
+      if (input) input.value = question;
+      const next = readPlanetQuestion(question);
+      if (next) void runPlanetAnswer(next, host);
+    },
+    () => host.restoreQuakes()
+  );
   host.announce(source ? `${text} ${source}` : text);
 }
 
@@ -237,20 +250,25 @@ async function answerQuakes(
   } catch (error) {
     console.warn("RoamingEye: earthquake answer failed", error);
     if (!still()) return;
+    host.restoreQuakes();
     say(host, "The USGS feed did not load.", "USGS");
     return;
   }
   if (!still()) return;
   const windowed = quakesInWindow(feed.events, host.now(), question.window);
   const source = `${sourceAge("USGS", host.now(), feed.generatedAt)}. Magnitude 4.5 and up.`;
+  const big = biggestQuake(windowed);
+  const focus = question.kind === "quake-biggest" ? big : null;
+  host.focusQuakes(windowed, focus);
+  const onThisSide = quakeFacing(windowed, focus)?.members.length ?? 0;
   if (question.kind === "quake-count") {
-    const latest = latestQuake(windowed);
-    if (latest) host.showPoint(latest.lat, latest.lon);
-    say(host, quakeCountSentence(windowed.length, question.window), source);
+    say(
+      host,
+      quakeCountSentence(windowed.length, question.window, onThisSide),
+      source
+    );
     return;
   }
-  const big = biggestQuake(windowed);
-  if (big) host.showPoint(big.lat, big.lon);
   say(host, quakeBiggestSentence(big, question.window), source);
 }
 
@@ -544,6 +562,9 @@ function focusAnswer(question: PlanetQuestion, host: PlanetAnswerHost): void {
   if (answerClosesChart(host.layer(), question)) host.closeChart();
   const overlay = answerSubject(question).overlay;
   if (overlay) host.pressOverlay(overlay);
+  // A quake answer replaces the month with its own dots. Anything else
+  // puts that month back, including while the previous card is still up.
+  if (overlay !== "quakes") host.restoreQuakes();
 }
 
 /** Answer one question and show it on the card. */

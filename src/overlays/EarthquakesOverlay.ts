@@ -31,6 +31,7 @@ import {
   formatEarthquakeObservation,
   DEPTH_CLASS_COLORS,
   MAGNITUDE_SIZE_BUCKETS,
+  quakesMatching,
   USGS_FEED_URL,
   type DepthClass,
   type Earthquake,
@@ -84,6 +85,20 @@ export class EarthquakesOverlay implements MapOverlay {
     [];
   /** Major cities, for "how far" when the USGS place has no distance. */
   private cities: CityPoint[] | null = null;
+  /**
+   * While an answer is up, only these events are drawn. Null keeps the
+   * whole loaded month, which is what the layer's own label describes.
+   */
+  private answerWanted:
+    | readonly {
+        time: number;
+        lat: number;
+        lon: number;
+      }[]
+    | null = null;
+  private ringTexture: Texture | null = null;
+  private depthNote: (depthKm: number) => string | null = () => null;
+  private networkNote: (quake: Earthquake) => string | null = () => null;
 
   constructor(
     private readonly url = USGS_FEED_URL,
@@ -115,7 +130,22 @@ export class EarthquakesOverlay implements MapOverlay {
 
   /** Quakes already parsed from the summary feed. Empty until loaded. */
   nearbyBundle(): { quakes: Earthquake[] } {
-    return { quakes: this.feedSnapshot?.events ?? [] };
+    return { quakes: this.shownEvents() };
+  }
+
+  /**
+   * Draw only the quakes an answer just counted. Pass null to put the
+   * whole month back, which is the layer the menu describes.
+   */
+  showForAnswer(
+    wanted: readonly { time: number; lat: number; lon: number }[] | null
+  ): void {
+    this.answerWanted = wanted;
+    if (this.feedSnapshot) this.paint(this.shownEvents());
+  }
+
+  private shownEvents(): Earthquake[] {
+    return quakesMatching(this.feedSnapshot?.events ?? [], this.answerWanted);
   }
 
   private async load(): Promise<void> {
@@ -132,9 +162,25 @@ export class EarthquakesOverlay implements MapOverlay {
     const { reportedDepthBasisNote } = depthMod;
     const { networkGeometryNote } = networkMod;
     this.cities = cityJson ? citiesMod.parseCityList(cityJson) : [];
+    this.depthNote = reportedDepthBasisNote;
+    this.networkNote = networkGeometryNote;
     this.feedSnapshot = parseEarthquakeFeedSnapshot(feed);
-    const quakes = this.feedSnapshot.events;
+    this.paint(this.shownEvents());
+  }
 
+  private clearMarkers(): void {
+    for (const cloud of this.markerClouds) {
+      this.object.remove(cloud.points);
+      cloud.points.geometry.dispose();
+      const material = cloud.points.material;
+      if (!Array.isArray(material)) material.dispose();
+    }
+    this.markerClouds.length = 0;
+    this.hoverSources.fill(undefined);
+  }
+
+  private paint(quakes: readonly Earthquake[]): void {
+    this.clearMarkers();
     for (const [bucketIndex, bucket] of SIZE_BUCKETS.entries()) {
       const inBucket = quakes.filter((q) => bucketFor(q.magnitude) === bucket);
       if (inBucket.length === 0) continue;
@@ -158,8 +204,7 @@ export class EarthquakesOverlay implements MapOverlay {
           // the marker's own position — which is strictly more than the
           // default-depth clause says. So it takes the slot when both apply,
           // rather than trailing a second qualifier on one readout.
-          const note =
-            networkGeometryNote(quake) ?? reportedDepthBasisNote(quake.depthKm);
+          const note = this.networkNote(quake) ?? this.depthNote(quake.depthKm);
           const observation = formatEarthquakeObservation(quake);
           return note ? `${observation} · ${note}` : observation;
         },
@@ -204,7 +249,11 @@ export class EarthquakesOverlay implements MapOverlay {
     };
   }
 
-  private buildPoints(quakes: Earthquake[], size: number): Points {
+  private ring(): Texture {
+    return (this.ringTexture ??= makeRingTexture());
+  }
+
+  private buildPoints(quakes: readonly Earthquake[], size: number): Points {
     const positions: number[] = [];
     const colors: number[] = [];
     for (const q of quakes) {
@@ -222,7 +271,7 @@ export class EarthquakesOverlay implements MapOverlay {
       size,
       vertexColors: true,
       sizeAttenuation: false,
-      map: makeRingTexture(),
+      map: this.ring(),
       transparent: true,
       depthWrite: false,
     });
