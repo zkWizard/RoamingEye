@@ -191,6 +191,7 @@ import {
   wrapHeading,
 } from "./lib/cameraPose";
 import type { EarthEvent } from "./lib/events";
+import type { ShotFrameInput } from "./lib/shotFrame";
 import { pageview, record, track } from "./analytics";
 
 /**
@@ -1860,16 +1861,72 @@ window.addEventListener("roamingeye-story-chrome", () => {
   syncMobileViewOffset();
 });
 
-function applyPhoneGlobeShift(): void {
-  if (phoneGlobeShift === 0) {
-    // A resize off the phone leaves the previous pan in the matrix.
-    if (camera.projectionMatrix.elements[9] !== 0 && !camera.view?.enabled) {
-      camera.updateProjectionMatrix();
+/** Slide applied while a story card covers part of the window. */
+let shotPanX = 0;
+let shotPanY = 0;
+let shotFraming = false;
+let shotFramer: ((pose: ShotFrameInput) => { x: number; y: number }) | null =
+  null;
+let shotFramerLoading = false;
+
+/**
+ * While a story is on screen, slide the picture so the place it is about
+ * sits in the open gap. The module loads on the first story. Until it
+ * arrives, the phone shift still applies.
+ */
+function syncShotFrame(): void {
+  const card = document.querySelector(".stories__card:not([hidden])");
+  if (!(card instanceof HTMLElement)) {
+    shotPanX = 0;
+    shotPanY = 0;
+    shotFraming = false;
+    return;
+  }
+  if (!shotFramer) {
+    if (!shotFramerLoading) {
+      shotFramerLoading = true;
+      void import("./lib/shotFrame").then(
+        (mod) => {
+          shotFramer = mod.panForPose;
+        },
+        () => {
+          shotFramerLoading = false;
+        }
+      );
     }
     return;
   }
+  const { width, height } = viewCssSize();
+  const pan = shotFramer({
+    lat: nadirLat,
+    lon: nadirLon,
+    distance: nadirDistance,
+    pitch: gazePitch,
+    heading: gazeHeading,
+    fovDeg: camera.fov,
+    width,
+    height,
+    surface: ellipsoidRadiusUnits(nadirLat),
+  });
+  shotPanX = pan.x;
+  shotPanY = pan.y;
+  shotFraming = true;
+}
+
+function applyPhoneGlobeShift(): void {
+  const y = (shotFraming ? 0 : phoneGlobeShift) + shotPanY;
+  const x = shotFraming ? shotPanX : 0;
+  if (y === 0 && x === 0) {
+    // A resize off the phone, or a closed story, leaves the previous pan.
+    const drift =
+      camera.projectionMatrix.elements[8] !== 0 ||
+      camera.projectionMatrix.elements[9] !== 0;
+    if (drift && !camera.view?.enabled) camera.updateProjectionMatrix();
+    return;
+  }
   camera.updateProjectionMatrix();
-  camera.projectionMatrix.elements[9] += phoneGlobeShift;
+  camera.projectionMatrix.elements[8] += x;
+  camera.projectionMatrix.elements[9] += y;
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
@@ -5439,6 +5496,7 @@ function adaptResolution(now: number): void {
 // The scene, then a look when one is selected. Natural draws the scene and
 // stops, so the extra pass is not run and its chunk stays unloaded.
 function drawScene(): void {
+  syncShotFrame();
   applyPhoneGlobeShift();
   const draw = (gl: WebGLRenderer): void => {
     if (compare.showing) {
