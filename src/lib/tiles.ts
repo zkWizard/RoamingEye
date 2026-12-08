@@ -38,6 +38,12 @@ export interface WmtsConfig {
   maxLevel: number;
   /** Tile image extension GIBS serves for this layer. */
   ext: "png" | "jpg";
+  /**
+   * Source grid spacing in degrees. GIBS fills every finer matrix level by
+   * repeating each cell, so those tiles are flat blocks. Omit when the
+   * published max level is already about one cell per texel.
+   */
+  cellDegrees?: number;
 }
 
 /**
@@ -51,6 +57,27 @@ export const LEVEL0_DEG_PER_PIXEL = 0.5625;
 /** Ground resolution of a tile texel at a level, in degrees per pixel. */
 export function degreesPerPixel(level: number): number {
   return LEVEL0_DEG_PER_PIXEL / 2 ** level;
+}
+
+/**
+ * Finest level that still shows the source grid.
+ *
+ * A cell may cover up to 1.25 texels. Any finer level is GIBS painting the
+ * same colour across a block, which is what draws the hard edges on coarse
+ * science layers (MERRA-2 haze, IMERG rain). Layers without `cellDegrees`
+ * keep their published max level.
+ */
+export function sourceTileLevel(wmts: WmtsConfig): number {
+  const cell = wmts.cellDegrees;
+  const top = Math.max(0, Math.floor(wmts.maxLevel));
+  if (cell == null || !(cell > 0)) return top;
+  const finest = cell / 1.25;
+  let level = 0;
+  for (let next = 0; next <= top; next++) {
+    if (degreesPerPixel(next) + 1e-9 < finest) break;
+    level = next;
+  }
+  return level;
 }
 
 /** Degrees spanned by one tile edge at a level (288° at level 0). */
@@ -517,14 +544,25 @@ export function gibsMercatorZoom(wmts: WmtsConfig): number {
   return Math.max(0, Math.min(19, zoom));
 }
 
-/** `levels` argument for a slippy overlay of {@link gibsMercatorZoom}. */
+/**
+ * `levels` argument for a slippy overlay. The count stops at the source
+ * grid ({@link sourceTileLevel}), while the matrix name in the URL stays
+ * the published set so lower zooms still resolve.
+ */
 export function gibsMercatorLevels(wmts: WmtsConfig): number {
-  return gibsMercatorZoom(wmts) + 1;
+  const published = gibsMercatorZoom(wmts);
+  const metresPerPixel = degreesPerPixel(sourceTileLevel(wmts)) * M_PER_DEG;
+  const zoom = Math.round(Math.log2(MERCATOR_Z0_M_PER_PX / metresPerPixel));
+  return Math.max(0, Math.min(published, zoom)) + 1;
 }
 
-/** Ground size of one texel at the layer's finest published level, in metres. */
+/**
+ * Ground size of one texel at the level the globe actually drapes, in
+ * metres. That is the source grid for a coarse layer, and the published
+ * max level otherwise.
+ */
 export function gibsNativeMetresPerPixel(wmts: WmtsConfig): number {
-  return degreesPerPixel(wmts.maxLevel) * M_PER_DEG;
+  return degreesPerPixel(sourceTileLevel(wmts)) * M_PER_DEG;
 }
 
 /**

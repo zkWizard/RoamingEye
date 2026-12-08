@@ -16,6 +16,7 @@ import {
   gibsMercatorTemplate,
   gibsMercatorZoom,
   gibsNativeMetresPerPixel,
+  sourceTileLevel,
   centralAngleRad,
   angleToTileRad,
   selectLodTiles,
@@ -333,6 +334,55 @@ describe("selectLodTiles", () => {
     expect(tiles.length).toBeGreaterThan(0);
     for (const t of tiles) expect(t.level).toBeLessThanOrEqual(5);
   });
+
+  it("stays on level 0 when the source grid is half a degree", () => {
+    // The June 2020 dust stop sits near this distance. Without the cap the
+    // nadir asks for level 3, and those tiles are flat copies of the cells.
+    const tour = {
+      lat: 20,
+      lon: -22,
+      distance: 2.85,
+      fovDeg: 45,
+      aspect: 1440 / 900,
+      viewportHeightPx: 900,
+    };
+    const overzoomed = selectLodTiles(tour, 2, 5);
+    expect(
+      Math.max(...overzoomed.map((tile) => tile.level))
+    ).toBeGreaterThanOrEqual(3);
+    const capped = selectLodTiles(tour, 0, 0);
+    expect(capped.length).toBeGreaterThan(0);
+    for (const tile of capped) expect(tile.level).toBe(0);
+  });
+});
+
+describe("sourceTileLevel", () => {
+  it("stops where a source cell would otherwise be repeated", () => {
+    const png = "png" as const;
+    expect(
+      sourceTileLevel({ set: "2km", maxLevel: 5, ext: png, cellDegrees: 0.5 })
+    ).toBe(0);
+    expect(
+      sourceTileLevel({ set: "2km", maxLevel: 5, ext: png, cellDegrees: 0.25 })
+    ).toBe(1);
+    expect(
+      sourceTileLevel({ set: "2km", maxLevel: 5, ext: png, cellDegrees: 0.1 })
+    ).toBe(2);
+    expect(
+      sourceTileLevel({ set: "2km", maxLevel: 5, ext: png, cellDegrees: 0.05 })
+    ).toBe(3);
+    expect(
+      sourceTileLevel({ set: "2km", maxLevel: 5, ext: png, cellDegrees: 0.081 })
+    ).toBe(3);
+  });
+
+  it("keeps a layer that is already one cell per texel", () => {
+    expect(sourceTileLevel({ set: "1km", maxLevel: 6, ext: "png" })).toBe(6);
+    expect(sourceTileLevel({ set: "500m", maxLevel: 7, ext: "png" })).toBe(7);
+    expect(sourceTileLevel({ set: "31.25m", maxLevel: 11, ext: "jpg" })).toBe(
+      11
+    );
+  });
 });
 
 describe("ancestorOf", () => {
@@ -461,6 +511,30 @@ describe("gibsMercatorTemplate", () => {
 
   it("matches the 2 km land-temperature matrix to Level6", () => {
     expect(gibsMercatorZoom({ set: "2km", maxLevel: 5, ext: "png" })).toBe(6);
+  });
+
+  it("keeps the published mercator matrix and stops fetching repeated cells", () => {
+    const wmts = {
+      set: "2km",
+      maxLevel: 5,
+      ext: "png" as const,
+      cellDegrees: 0.5,
+    };
+    expect(gibsMercatorZoom(wmts)).toBe(6);
+    expect(gibsMercatorLevels(wmts)).toBe(2);
+    expect(gibsNativeMetresPerPixel(wmts)).toBeCloseTo(
+      0.5625 * 111319.490793,
+      0
+    );
+    expect(
+      gibsMercatorTemplate(
+        "MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly",
+        "2020-06-01",
+        wmts
+      )
+    ).toBe(
+      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly/default/2020-06-01/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png"
+    );
   });
 
   it("omits the time segment for a static layer and still requests PNG", () => {

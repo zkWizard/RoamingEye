@@ -97,7 +97,7 @@ interface ScienceRequest {
   key: string;
   url: string;
   levels: number;
-  /** Ground metres per texel at the layer's finest published zoom. */
+  /** Ground metres per texel at the level the overlay is allowed to fetch. */
   nativeMetres: number;
 }
 

@@ -22,6 +22,28 @@ import {
   type YearMonth,
 } from "./timeline";
 import { FRESHNESS_FAMILIES, isObservableMonth } from "./freshness";
+import { sourceTileLevel } from "./tiles";
+
+describe("coarse monthly tile caps", () => {
+  it("stops every over-zoomed science layer at its source grid", () => {
+    expect(sourceTileLevel(LAYERS.aerosol.wmts!)).toBe(0);
+    expect(sourceTileLevel(LAYERS.airtemp.wmts!)).toBe(0);
+    expect(sourceTileLevel(LAYERS.precip.wmts!)).toBe(2);
+    expect(sourceTileLevel(LAYERS.soil.wmts!)).toBe(1);
+    expect(sourceTileLevel(LAYERS.lst.wmts!)).toBe(3);
+    expect(sourceTileLevel(LAYERS.snow.wmts!)).toBe(3);
+    expect(sourceTileLevel(LAYERS.sst.wmts!)).toBe(3);
+    // These already match the source grid, so the cap is the published level.
+    expect(sourceTileLevel(LAYERS.ndvi.wmts!)).toBe(LAYERS.ndvi.wmts!.maxLevel);
+    expect(sourceTileLevel(LAYERS.evi.wmts!)).toBe(LAYERS.evi.wmts!.maxLevel);
+    expect(sourceTileLevel(LAYERS.landcover.wmts!)).toBe(
+      LAYERS.landcover.wmts!.maxLevel
+    );
+    expect(sourceTileLevel(LAYERS.terrain.wmts!)).toBe(
+      LAYERS.terrain.wmts!.maxLevel
+    );
+  });
+});
 
 describe("year/month arithmetic", () => {
   it("round-trips index <-> year/month", () => {
