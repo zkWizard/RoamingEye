@@ -1,0 +1,183 @@
+import { describe, expect, it, vi } from "vitest";
+import type { LayerId } from "../lib/timeline";
+import type { PlanetQuestion } from "../lib/search/questions";
+import {
+  answerClosesChart,
+  answerSubject,
+  runPlanetAnswer,
+  type PlanetAnswerHost,
+} from "./runAnswer";
+
+vi.mock("../ui/AnswerCard", () => ({
+  showAnswerCard: vi.fn(),
+}));
+
+const NOW = Date.UTC(2026, 11, 8, 18);
+
+function host(
+  calls: string[],
+  layer: LayerId,
+  patch: Partial<PlanetAnswerHost> = {}
+): PlanetAnswerHost {
+  return {
+    now: () => NOW,
+    announce: () => calls.push("say"),
+    layer: () => layer,
+    closeChart: () => calls.push("close-chart"),
+    pressOverlay: (id) => calls.push(`overlay:${id}`),
+    quakes: async () => ({ events: [], generatedAt: NOW }),
+    fires: async () => null,
+    followIss: async () => null,
+    goTo: () => calls.push("goto"),
+    showPoint: () => calls.push("point"),
+    months: () => [],
+    openThenNow: () => calls.push("then-now"),
+    ...patch,
+  };
+}
+
+describe("answerSubject", () => {
+  it("turns on the feed a question is about and never a base picture", () => {
+    expect(answerSubject({ kind: "quake-count", window: "day" })).toEqual({
+      overlay: "quakes",
+      layer: null,
+    });
+    expect(answerSubject({ kind: "quake-biggest", window: "week" })).toEqual({
+      overlay: "quakes",
+      layer: null,
+    });
+    expect(answerSubject({ kind: "fire-count", place: "australia" })).toEqual({
+      overlay: "fires",
+      layer: null,
+    });
+    expect(answerSubject({ kind: "rain", place: "london" })).toEqual({
+      overlay: "weather",
+      layer: null,
+    });
+    expect(answerSubject({ kind: "wind", place: "chicago" })).toEqual({
+      overlay: "weather",
+      layer: null,
+    });
+    expect(
+      answerSubject({
+        kind: "greenness",
+        place: "amazon",
+        earlierYear: 2005,
+        laterYear: 2020,
+      })
+    ).toEqual({ overlay: null, layer: "ndvi" });
+    expect(answerSubject({ kind: "iss" })).toEqual({
+      overlay: null,
+      layer: null,
+    });
+    expect(answerSubject({ kind: "sunset", place: "tokyo" })).toEqual({
+      overlay: null,
+      layer: null,
+    });
+    expect(answerSubject({ kind: "unknown" })).toEqual({
+      overlay: null,
+      layer: null,
+    });
+  });
+});
+
+describe("answerClosesChart", () => {
+  const questions: PlanetQuestion[] = [
+    { kind: "quake-count", window: "day" },
+    { kind: "quake-biggest", window: "week" },
+    { kind: "iss" },
+    { kind: "fire-count", place: "australia" },
+    { kind: "rain", place: "london" },
+    { kind: "wind", place: "chicago" },
+    { kind: "sunset", place: "tokyo" },
+    { kind: "unknown" },
+  ];
+
+  it("closes a chart that is about a different layer", () => {
+    for (const question of questions) {
+      expect(answerClosesChart("ndvi", question)).toBe(true);
+    }
+    expect(
+      answerClosesChart("lst", {
+        kind: "greenness",
+        place: "amazon",
+        earlierYear: 2005,
+        laterYear: 2020,
+      })
+    ).toBe(true);
+  });
+
+  it("keeps a greenery chart for a greenness question", () => {
+    expect(
+      answerClosesChart("ndvi", {
+        kind: "greenness",
+        place: "amazon",
+        earlierYear: 2005,
+        laterYear: 2020,
+      })
+    ).toBe(false);
+  });
+});
+
+describe("runPlanetAnswer", () => {
+  it("shows quakes on the current globe and closes another layer's chart", async () => {
+    const calls: string[] = [];
+    await runPlanetAnswer(
+      { kind: "quake-count", window: "day" },
+      host(calls, "ndvi", {
+        quakes: async () => ({
+          events: [
+            {
+              lat: 10,
+              lon: -90,
+              magnitude: 5.1,
+              time: NOW,
+              place: "Test",
+            },
+          ],
+          generatedAt: NOW,
+        }),
+      })
+    );
+    expect(calls.filter((call) => call !== "say")).toEqual([
+      "close-chart",
+      "overlay:quakes",
+      "point",
+    ]);
+  });
+
+  it("closes a chart for the station and does not turn a feed on", async () => {
+    const calls: string[] = [];
+    await runPlanetAnswer({ kind: "iss" }, host(calls, "ndvi"));
+    expect(calls.filter((call) => call !== "say")).toEqual(["close-chart"]);
+  });
+
+  it("leaves a greenery chart up when the question is about greenness", async () => {
+    const calls: string[] = [];
+    await runPlanetAnswer(
+      {
+        kind: "greenness",
+        place: "amazon",
+        earlierYear: 2005,
+        laterYear: 2020,
+      },
+      host(calls, "ndvi")
+    );
+    expect(calls).not.toContain("close-chart");
+    expect(calls.some((call) => call.startsWith("overlay:"))).toBe(false);
+  });
+
+  it("closes a temperature chart before answering about greenness", async () => {
+    const calls: string[] = [];
+    await runPlanetAnswer(
+      {
+        kind: "greenness",
+        place: "amazon",
+        earlierYear: 2005,
+        laterYear: 2020,
+      },
+      host(calls, "lst")
+    );
+    expect(calls[0]).toBe("close-chart");
+  });
+});
