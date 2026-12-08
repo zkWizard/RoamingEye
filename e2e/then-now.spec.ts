@@ -193,7 +193,9 @@ test("Houston vs Austin rainfall 2026 offers a comparison while typing", async (
     .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
     .toMatch(/layer=precip/);
   await expect(panel.locator(".place-compare__meta")).toContainText("Jun 2026");
-  await expect(page.locator(".timeline__readout")).toHaveText("Jun 2026");
+  await expect(page.locator(".timeline__readout")).toHaveText(
+    "Rain on 1 Jun 2026, one day"
+  );
   await expect(page.locator("#provenance")).toContainText("Jun 2026");
   await expect(panel.locator(".place-compare__map-note")).toBeHidden();
   await panel.locator(".place-compare__collapse").click();

@@ -258,7 +258,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     reading:
       "Green is light rain. Red is heavy rain. Pale blue is snow. Clear means almost none.",
     interpretationNote:
-      "Each month shows the rain rate on the first day of that month, in millimetres per hour, not a monthly total. The steps follow a logarithmic scale, so a small move toward red is a much heavier rate. Snow uses a second, pale blue palette that this bar does not draw. Rates under 0.1 mm/hr are left clear. The bar stops at a red that is still clearly red, about 36 mm/hr. Darker reds on the globe are heavier. They are left off this bar so a blank area is not read as the heaviest rain. The newest days are an early estimate that NASA later replaces with the final one.",
+      "Recent weeks are one day each, in millimetres per hour. Older dates are the first day of that month, not a monthly total. The steps follow a logarithmic scale, so a small move toward red is a much heavier rate. Snow uses a second, pale blue palette that this bar does not draw. Rates under 0.1 mm/hr are left clear. The bar stops at a red that is still clearly red, about 36 mm/hr. Darker reds on the globe are heavier. They are left off this bar so a blank area is not read as the heaviest rain. The newest days are an early estimate that NASA later replaces with the final one.",
     // Eight colours from the Rain Rate legend in GPM_Precipitation_Rate
     // (retrieved 2026-12-08), placed at the log position of each bin's
     // geometric mid, then stretched so the bar still runs 0 to 1. Snow Rate

@@ -44,7 +44,9 @@ describe("resolvePlaceCompareMonth", () => {
       parsed("Houston vs Austin rainfall 2027")
     );
     expect(resolved?.month).toEqual(latest);
-    expect(resolved?.note).toContain("Sep 2027 isn't published yet");
+    expect(resolved?.note).toContain(
+      "Rain on 1 Sep 2027, one day isn't published yet"
+    );
     expect(resolved?.note).toContain("latest available month");
   });
 

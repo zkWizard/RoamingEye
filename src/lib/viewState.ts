@@ -151,7 +151,7 @@ export interface ViewState {
   cine?: boolean;
 }
 
-const MONTH_RE = /^(\d{4})-(\d{2})$/;
+const MONTH_RE = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/;
 
 const STORY_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -304,9 +304,12 @@ export function encodeViewState(state: ViewState): string {
   if (state.story) params.set("story", state.story);
   if (state.layer) params.set("layer", state.layer);
   if (state.month) {
+    const month = `${state.month.year}-${String(state.month.month).padStart(2, "0")}`;
     params.set(
       "t",
-      `${state.month.year}-${String(state.month.month).padStart(2, "0")}`
+      state.month.day
+        ? `${month}-${String(state.month.day).padStart(2, "0")}`
+        : month
     );
   }
   if (state.camera) {
@@ -343,9 +346,12 @@ export function encodeViewState(state: ViewState): string {
     );
   }
   if (state.pin) {
+    const month = `${state.pin.year}-${String(state.pin.month).padStart(2, "0")}`;
     params.set(
       "pin",
-      `${state.pin.year}-${String(state.pin.month).padStart(2, "0")}`
+      state.pin.day
+        ? `${month}-${String(state.pin.day).padStart(2, "0")}`
+        : month
     );
   }
   if (state.place) {
@@ -390,8 +396,15 @@ export function decodeViewState(hash: string): ViewState {
   if (t) {
     const year = Number(t[1]);
     const month = Number(t[2]);
-    if (year >= 1900 && year <= 2200 && month >= 1 && month <= 12) {
-      state.month = { year, month };
+    const day = t[3] === undefined ? undefined : Number(t[3]);
+    if (
+      year >= 1900 &&
+      year <= 2200 &&
+      month >= 1 &&
+      month <= 12 &&
+      (day === undefined || (day >= 1 && day <= 31))
+    ) {
+      state.month = day === undefined ? { year, month } : { year, month, day };
     }
   }
 
@@ -466,8 +479,15 @@ export function decodeViewState(hash: string): ViewState {
   if (pin) {
     const year = Number(pin[1]);
     const month = Number(pin[2]);
-    if (year >= 1900 && year <= 2200 && month >= 1 && month <= 12) {
-      state.pin = { year, month };
+    const day = pin[3] === undefined ? undefined : Number(pin[3]);
+    if (
+      year >= 1900 &&
+      year <= 2200 &&
+      month >= 1 &&
+      month <= 12 &&
+      (day === undefined || (day >= 1 && day <= 31))
+    ) {
+      state.pin = day === undefined ? { year, month } : { year, month, day };
     }
   }
 

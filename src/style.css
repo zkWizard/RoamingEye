@@ -1065,6 +1065,84 @@ a:focus-visible {
   display: none;
 }
 
+/* About stays a grid child of the dock until a wide screen opens it. Then it
+   leaves the dock: the dock grows upward, and that growth is what sat the
+   text on the lower globe. display:contents keeps the closed and phone
+   layouts on the dock grid. */
+.legend__about {
+  display: contents;
+}
+
+/* A rain date is a sentence ("Rain on 1 Mar 2026, one day"). On one row that
+   sentence squeezes the scrubber down to a few pixels and the year numbers
+   land on the play button. The scrubber takes the row under it instead. */
+@media (min-width: 900px) {
+  .controls.is-daily {
+    grid-template-columns: auto auto auto auto auto minmax(8rem, 1fr) auto;
+    grid-template-areas:
+      "keys keys keys keys keys keys keys"
+      "title title title title title title title"
+      "caption caption caption caption caption caption caption"
+      "classes classes classes classes classes classes classes"
+      "source source source source source source source"
+      "layer prev month next play scale fold"
+      "track track track track track track track"
+      "meta meta meta meta meta meta meta";
+  }
+
+  .controls.is-daily .timeline__track {
+    margin-top: 0.15rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .legend__about.is-docked-aside {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 5.25rem;
+    left: 0.75rem;
+    width: min(300px, 22vw);
+    max-height: min(520px, calc(100vh - 11rem));
+    overflow: auto;
+    z-index: 6;
+    padding: 0.75rem 0.85rem 0.85rem;
+    text-align: left;
+    color: var(--fg);
+    background: var(--panel-bg);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--surface-edge), var(--surface-shadow);
+    backdrop-filter: var(--material-blur);
+    pointer-events: auto;
+  }
+
+  .legend__about.is-docked-aside
+    :is(.legend__measures, .legend__caption, .legend__source-note) {
+    display: block;
+    margin: 0 0 0.45rem;
+  }
+
+  .legend__about.is-docked-aside .legend__source-note {
+    border-bottom: 0;
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
+
+  .legend__about.is-docked-aside .legend__classes:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.65rem;
+    margin: 0 0 0.45rem;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    border: 0;
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+}
+
 /* The meta line: status (and Retry) on the left; the citation and the details
    toggle on the right. The status gives way first when the line is short of
    room; its full text is also in its `title`. The citation never truncates. */
@@ -1769,6 +1847,7 @@ a:focus-visible {
   font-size: 0.92rem;
   font-weight: 500;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .timeline__track {
@@ -7252,6 +7331,44 @@ a:focus-visible {
 
   #app.mobile-compact-ui .timeline__steps {
     display: none;
+  }
+
+  /* Rain steps by day, so the phone keeps the arrows. They sit on the month
+     row. Play moves down beside the track, where there is room. */
+  #app.mobile-compact-ui .controls.is-daily:not(.is-collapsed) {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "layer prev month next fold"
+      "play track track track track"
+      "scale scale scale scale scale"
+      "meta meta meta meta meta";
+  }
+
+  #app.mobile-compact-ui
+    .controls.is-daily:not(.is-collapsed)
+    .timeline__steps {
+    display: contents;
+  }
+
+  #app.mobile-compact-ui .controls.is-daily .timeline__readout {
+    font-size: 0.72rem;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* The phone dock opens folded, which hid the day arrows. Rain needs them
+     there: the scrubber's last stretch is the only daily part. */
+  #app.mobile-compact-ui .controls.is-daily.is-collapsed {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "layer prev month next fold"
+      "play track track track track";
+    max-height: 8.5rem;
+  }
+
+  #app.mobile-compact-ui .controls.is-daily.is-collapsed .timeline__steps {
+    display: contents;
   }
 
   #app.mobile-compact-ui .timeline__track {

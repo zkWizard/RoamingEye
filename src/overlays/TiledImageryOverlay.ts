@@ -32,6 +32,7 @@ import {
   addMonths,
   compareYm,
   DATA_LATEST,
+  gibsDay,
   type LayerConfig,
   type YearMonth,
 } from "../lib/timeline";
@@ -544,7 +545,7 @@ function addrKey(tile: TileAddress): string {
   return `${tile.level}:${tile.row}:${tile.col}`;
 }
 
-/** GIBS WMTS time path segment for a month (addressed by its first day). */
+/** GIBS WMTS time path. A month with no day is the first of that month. */
 function timeString(ym: YearMonth): string {
-  return `${ym.year}-${String(ym.month).padStart(2, "0")}-01`;
+  return gibsDay(ym);
 }

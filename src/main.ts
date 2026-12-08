@@ -27,7 +27,6 @@ import {
   monthRangeForLayer,
   nearestMonthIndex,
   formatTimelineLabel,
-  ymEqual,
   utcYearMonth,
   type LayerConfig,
   type LayerId,
@@ -57,6 +56,12 @@ import {
   type GeoGeometry,
 } from "./lib/geojson";
 import { refreshDataLatest } from "./lib/freshness";
+import {
+  rainDailyStartIndex,
+  rainStepWord,
+  scrubberIndex,
+  scrubberMonths,
+} from "./lib/rainTimeline";
 import {
   isAbortError,
   isBenignGlobeError,
@@ -574,13 +579,14 @@ function loadStoredSession(): SessionState {
 const storedSession = loadStoredSession();
 let recentSearches: RecentSearch[] = storedSession.recent ?? [];
 let currentLayer: LayerId = initialView.layer ?? storedSession.layer ?? "ndvi";
-let months: YearMonth[] = monthRangeForLayer(LAYERS[currentLayer]);
-let currentIndex = months.length - 1; // default: the most recent month
+let months: YearMonth[] = scrubberMonths(LAYERS[currentLayer]);
+let currentIndex = months.length - 1; // default: the newest entry
 // Nearest-entry mapping (not raw month arithmetic) so annual layers'
-// non-consecutive timelines restore correctly too.
+// non-consecutive timelines restore correctly too. Rain's bare latest
+// month opens on the newest day.
 const restoredMonth = initialView.month ?? storedSession.month;
 if (restoredMonth) {
-  currentIndex = nearestMonthIndex(months, restoredMonth);
+  currentIndex = scrubberIndex(months, restoredMonth);
 }
 currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[currentLayer]);
 let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
@@ -760,10 +766,20 @@ function buildTimeline(): void {
       scheduleHashSync();
     },
     (ym) => formatTimelineLabel(LAYERS[currentLayer], ym),
-    LAYERS[currentLayer].cadence === "annual" ? "year" : "month",
+    LAYERS[currentLayer].cadence === "annual"
+      ? "year"
+      : LAYERS[currentLayer].id === "precip"
+        ? "day"
+        : "month",
     (message) => announcer.announce(message),
     {
       isFrameReady: () => imageryReady,
+      replayFrom:
+        LAYERS[currentLayer].id === "precip"
+          ? () => rainDailyStartIndex(months)
+          : undefined,
+      stepBetween:
+        LAYERS[currentLayer].id === "precip" ? rainStepWord : undefined,
       onUserScrub: () => {
         record("scrub");
         dismissTimeHint();
@@ -800,6 +816,7 @@ function buildTimeline(): void {
       ?.setAttribute("aria-describedby", "time-hint");
   }
   if (todayEarthOn) syncTodayTimeline();
+  controlsEl?.classList.toggle("is-daily", currentLayer === "precip");
 }
 buildTimeline();
 
@@ -1028,6 +1045,7 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   closeProbe?.();
   compareControls?.exit();
   const selected = months[currentIndex];
+  const wasAtEnd = currentIndex === months.length - 1;
   currentLayer = id;
   legend?.setLayer(id);
   // A failed chunk already raised its own toast when the search ran.
@@ -1035,11 +1053,15 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
     (m) => m.setActivePlaceLayer(id),
     () => undefined
   );
-  months = monthRangeForLayer(LAYERS[id]);
+  months = scrubberMonths(LAYERS[id]);
   // Keep the closest calendar month selected where the new layer covers it;
   // clamp into range otherwise (reanalysis/ocean products start/lag apart,
-  // annual layers step by year).
-  currentIndex = nearestMonthIndex(months, selected);
+  // annual layers step by year). Opening rain from the newest entry of
+  // another layer lands on the newest rain day.
+  currentIndex =
+    id === "precip" && wasAtEnd
+      ? months.length - 1
+      : scrubberIndex(months, selected);
   currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[id]);
   buildTimeline();
   if (studyRegion.active) studyRegion.setMonth(months[currentIndex]);
@@ -1070,19 +1092,27 @@ afterFirstLoad.push(() => {
       }
       // Each product family is pinned on its own. Rebuild only when the
       // current layer's record actually grew.
-      const fresh = monthRangeForLayer(LAYERS[currentLayer]);
-      if (ymEqual(fresh[fresh.length - 1], months[months.length - 1])) {
+      const fresh = scrubberMonths(LAYERS[currentLayer]);
+      const prevEnd = months[months.length - 1];
+      const nextEnd = fresh[fresh.length - 1];
+      if (
+        prevEnd &&
+        nextEnd &&
+        prevEnd.year === nextEnd.year &&
+        prevEnd.month === nextEnd.month &&
+        (prevEnd.day ?? 1) === (nextEnd.day ?? 1)
+      ) {
         resetPrefetch();
         return;
       }
       const selected = months[currentIndex];
       const wasAtEnd = currentIndex === months.length - 1;
       months = fresh;
-      // Follow the newest month if the user was already on it (the default
-      // view); otherwise stay on whatever month they had selected.
+      // Follow the newest entry if the user was already on it (the default
+      // view); otherwise stay on whatever date they had selected.
       currentIndex = wasAtEnd
         ? months.length - 1
-        : nearestMonthIndex(months, selected);
+        : scrubberIndex(months, selected);
       buildTimeline();
       refreshGlobe();
       resetPrefetch();
@@ -4528,6 +4558,7 @@ if (hudInfoEl && controlsEl) {
   hudInfoEl.addEventListener("click", () => {
     const open = controlsEl.classList.toggle("is-details-open");
     hudInfoEl.setAttribute("aria-expanded", String(open));
+    legend?.setDetailsOpen(open);
   });
 }
 

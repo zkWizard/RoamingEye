@@ -226,6 +226,10 @@ describe("imageryTime", () => {
     expect(imageryTime({ year: 2024, month: 3 })).toBe("2024-03-01");
   });
 
+  it("addresses a rain day by that day", () => {
+    expect(imageryTime({ year: 2026, month: 12, day: 7 })).toBe("2026-12-07");
+  });
+
   it("preserves the unavailable time dimension for static imagery", () => {
     expect(imageryTime({ year: 2024, month: 3 }, true)).toBeNull();
   });

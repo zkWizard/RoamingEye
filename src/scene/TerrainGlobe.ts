@@ -37,7 +37,7 @@ import {
   gibsNativeMetresPerPixel,
 } from "../lib/tiles";
 import { scienceOverlayOpacity, scienceShouldDrape } from "../lib/terrainView";
-import type { LayerConfig, YearMonth } from "../lib/timeline";
+import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
 
 /** Esri World Imagery: keyless global satellite base map. */
 const BASE_IMAGERY_URL =
@@ -305,9 +305,7 @@ export class TerrainGlobe {
       this.retireScience();
       return;
     }
-    const time = layer.static
-      ? null
-      : `${ym.year}-${String(ym.month).padStart(2, "0")}-01`;
+    const time = layer.static ? null : gibsDay(ym);
     const key = `${layer.id}:${time ?? "static"}`;
     if (this.desired?.key === key) return;
     this.desired = {

@@ -85,6 +85,12 @@ describe("captions", () => {
     expect(
       isTrivialCompare({ year: 2020, month: 1 }, { year: 2020, month: 2 })
     ).toBe(false);
+    expect(
+      isTrivialCompare(
+        { year: 2026, month: 12, day: 1 },
+        { year: 2026, month: 12, day: 7 }
+      )
+    ).toBe(false);
   });
 });
 
@@ -323,6 +329,17 @@ describe("resolvePinnedMonth", () => {
       expect(resolved).toBeDefined();
       expect(annual).toContainEqual(resolved);
     }
+  });
+
+  it("keeps a rain day pin on that day", () => {
+    const slots = [
+      { year: 2026, month: 11, day: 30 },
+      { year: 2026, month: 12, day: 1 },
+      { year: 2026, month: 12, day: 7 },
+    ];
+    expect(
+      resolvePinnedMonth(slots, { year: 2026, month: 12, day: 7 })
+    ).toEqual(slots[2]);
   });
 
   it("declines an empty timeline", () => {

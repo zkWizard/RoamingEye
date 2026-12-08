@@ -136,12 +136,21 @@ export function resolvePinnedMonth(
   ) {
     return undefined;
   }
+  if (pin.day !== undefined) {
+    const exact = months.findIndex(
+      (entry) =>
+        entry.year === pin.year &&
+        entry.month === pin.month &&
+        entry.day === pin.day
+    );
+    if (exact >= 0) return months[exact];
+  }
   return months[nearestMonthIndex(months, pin)];
 }
 
 /** Comparing a month to itself shows nothing — callers surface a hint. */
 export function isTrivialCompare(pinned: YearMonth, live: YearMonth): boolean {
-  return ymEqual(pinned, live);
+  return ymEqual(pinned, live) && (pinned.day ?? 1) === (live.day ?? 1);
 }
 
 /**
@@ -195,5 +204,6 @@ export function imageryUrlExport(
 }
 
 function isoYm(ym: YearMonth): string {
-  return `${ym.year}-${String(ym.month).padStart(2, "0")}`;
+  const month = `${ym.year}-${String(ym.month).padStart(2, "0")}`;
+  return ym.day ? `${month}-${String(ym.day).padStart(2, "0")}` : month;
 }

@@ -34,6 +34,16 @@ describe("encodeViewState", () => {
       "t=2021-03"
     );
   });
+
+  it("keeps a rain day in the link", () => {
+    const state = { month: { year: 2026, month: 12, day: 7 } };
+    expect(encodeViewState(state)).toBe("t=2026-12-07");
+    expect(decodeViewState(encodeViewState(state))).toEqual(state);
+    expect(decodeViewState("#t=2026-03").month).toEqual({
+      year: 2026,
+      month: 3,
+    });
+  });
 });
 
 describe("decodeViewState", () => {
@@ -143,6 +153,9 @@ describe("analysis deep links (probe + pin)", () => {
     ).toBe("probe=-3.4653%2C-62.2159%2Cpoint");
     expect(encodeViewState({ pin: { year: 2019, month: 7 } })).toBe(
       "pin=2019-07"
+    );
+    expect(encodeViewState({ pin: { year: 2026, month: 12, day: 7 } })).toBe(
+      "pin=2026-12-07"
     );
   });
 

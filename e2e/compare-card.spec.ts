@@ -133,9 +133,12 @@ async function openHouston(page: Page): Promise<void> {
   await row.click();
   await expect(page.locator(".place-compare.is-open")).toBeVisible();
   await expect(page.locator(".compare-pin--a")).toBeVisible();
-  await expect(page.locator(".timeline__readout")).toHaveText("Jun 2026", {
-    timeout: 15_000,
-  });
+  await expect(page.locator(".timeline__readout")).toHaveText(
+    "Rain on 1 Jun 2026, one day",
+    {
+      timeout: 15_000,
+    }
+  );
 }
 
 async function pinLayout(page: Page) {
@@ -220,7 +223,9 @@ test("compare card matches the map month and frames both cities", async ({
   }
 
   await page.locator(".timeline__step").first().click();
-  await expect(page.locator(".timeline__readout")).toHaveText("May 2026");
+  await expect(page.locator(".timeline__readout")).toHaveText(
+    "Rain on 1 May 2026, one day"
+  );
   await expect(panel.locator(".place-compare__meta")).toContainText("May 2026");
   await expect(page.locator("#provenance")).toContainText("May 2026");
   await expect(panel).toBeVisible();
@@ -237,7 +242,9 @@ test("compare card matches the map month and frames both cities", async ({
     "Dallas",
     { timeout: 15_000 }
   );
-  await expect(page.locator(".timeline__readout")).toHaveText("Jun 2026");
+  await expect(page.locator(".timeline__readout")).toHaveText(
+    "Rain on 1 Jun 2026, one day"
+  );
   await expect(panel.locator(".place-compare__meta")).toContainText("Jun 2026");
   await expect(page.locator("#provenance")).toContainText("Jun 2026");
 
@@ -251,9 +258,12 @@ test("compare card matches the map month and frames both cities", async ({
   await awaitAppInteractive(page);
   const restored = page.locator(".place-compare.is-open");
   await expect(restored).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".timeline__readout")).toHaveText("Jun 2026", {
-    timeout: 15_000,
-  });
+  await expect(page.locator(".timeline__readout")).toHaveText(
+    "Rain on 1 Jun 2026, one day",
+    {
+      timeout: 15_000,
+    }
+  );
   await expect(restored.locator(".place-compare__meta")).toContainText(
     "Jun 2026"
   );
@@ -279,7 +289,9 @@ test("a phone sheet leaves both compared cities in the open map", async ({
 
   const panel = page.locator(".place-compare.is-open");
   await expect(panel.locator(".place-compare__meta")).toContainText("Jun 2026");
-  await expect(page.locator(".timeline__readout")).toHaveText("Jun 2026");
+  await expect(page.locator(".timeline__readout")).toHaveText(
+    "Rain on 1 Jun 2026, one day"
+  );
 
   const framed = await pinLayout(page);
   expect(framed.alt).toBeLessThan(1);
