@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { LAYERS, LAYER_ORDER, type LayerId } from "./timeline";
+import {
+  LAYERS,
+  LAYER_ORDER,
+  type LayerCategory,
+  type LayerId,
+} from "./timeline";
 import {
   layerAdvancedLine,
   layerMethodNote,
+  layerSections,
+  plainCategoryName,
   plainLayerName,
   plainLayerSubtitle,
+  PLAIN_CATEGORY_NAMES,
   PLAIN_LAYER_NAMES,
   PLAIN_LAYER_SUBTITLES,
 } from "./plainLanguage";
@@ -48,6 +56,37 @@ describe("plain layer names", () => {
     expect(layerAdvancedLine(LAYERS.aerosol)).toContain(LAYERS.aerosol.label);
     expect(layerAdvancedLine(LAYERS.sst)).toContain(LAYERS.sst.label);
     expect(plainLayerName("ndvi")).not.toBe(LAYERS.ndvi.label);
+  });
+});
+
+describe("plain section names", () => {
+  it("replaces the scientific headings and joins the two land sections", () => {
+    expect(PLAIN_CATEGORY_NAMES).toEqual({
+      Vegetation: "Vegetation",
+      Temperature: "Temperature",
+      Water: "Water",
+      Cryosphere: "Snow & ice",
+      Atmosphere: "Air",
+      Land: "Land",
+      Terrain: "Land",
+    });
+    const categories = Object.keys(PLAIN_CATEGORY_NAMES) as LayerCategory[];
+    for (const category of categories) {
+      const title = plainCategoryName(category);
+      expect(title).toBe(PLAIN_CATEGORY_NAMES[category]);
+      expect(title).not.toMatch(/cryosphere|atmosphere|terrain/i);
+      expect(title).not.toContain("\u2014");
+    }
+    expect(layerSections().map((section) => section.title)).toEqual([
+      "Vegetation",
+      "Temperature",
+      "Water",
+      "Snow & ice",
+      "Air",
+      "Land",
+    ]);
+    const land = layerSections().find((section) => section.title === "Land");
+    expect(land?.ids).toEqual(["landcover", "terrain"]);
   });
 });
 

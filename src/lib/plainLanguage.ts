@@ -1,4 +1,10 @@
-import { LAYERS, type LayerConfig, type LayerId } from "./timeline";
+import {
+  LAYERS,
+  layersByCategory,
+  type LayerCategory,
+  type LayerConfig,
+  type LayerId,
+} from "./timeline";
 
 /**
  * One short name a visitor can say. The phone layer sheet, the desktop layer
@@ -50,6 +56,52 @@ export const PLAIN_LAYER_SUBTITLES: Record<LayerId, string> = {
 
 export function plainLayerSubtitle(id: LayerId): string {
   return PLAIN_LAYER_SUBTITLES[id];
+}
+
+/**
+ * The words on a section heading in the layer menu. The catalog category
+ * stays the scientific name (Cryosphere, Atmosphere, Terrain). A visitor
+ * sees the plain one, and two catalog categories that share a plain name
+ * become one section.
+ */
+export const PLAIN_CATEGORY_NAMES: Record<LayerCategory, string> = {
+  Vegetation: "Vegetation",
+  Temperature: "Temperature",
+  Water: "Water",
+  Cryosphere: "Snow & ice",
+  Atmosphere: "Air",
+  Land: "Land",
+  Terrain: "Land",
+};
+
+export function plainCategoryName(category: LayerCategory): string {
+  return PLAIN_CATEGORY_NAMES[category];
+}
+
+export interface LayerSection {
+  title: string;
+  /** First catalog category in the section. Its picture marks the heading. */
+  category: LayerCategory;
+  ids: LayerId[];
+}
+
+/** Sections in menu order. Land cover and land shape share one Land heading. */
+export function layerSections(): LayerSection[] {
+  const sections: LayerSection[] = [];
+  for (const group of layersByCategory()) {
+    const title = plainCategoryName(group.category);
+    const existing = sections.find((section) => section.title === title);
+    if (existing) {
+      existing.ids.push(...group.ids);
+      continue;
+    }
+    sections.push({
+      title,
+      category: group.category,
+      ids: [...group.ids],
+    });
+  }
+  return sections;
 }
 
 /** Scientific name, dataset id, and the GIBS layer. The Advanced fold. */

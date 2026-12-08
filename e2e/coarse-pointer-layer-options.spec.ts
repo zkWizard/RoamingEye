@@ -6,8 +6,8 @@ import { awaitAppInteractive } from "./boot";
  *
  * `@media (pointer: coarse)` grows every other piece of chrome to the 44px
  * touch guidance. The options themselves use a real `min-height: 44px` on a
- * coarse pointer, because they are block children of `.layer-selector__group`
- * with no gap between them: the vertical pitch IS the box, and any area grown
+ * coarse pointer, because each one fills a `.layer-selector__row` and the
+ * rows stack with no gap: the vertical pitch IS the box, and any area grown
  * downward is taken back by the next option, which wins on DOM order. A
  * transparent `::after` cannot buy that height.
  *

@@ -1529,12 +1529,17 @@ a:focus-visible {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   color: var(--accent);
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+/* The info icon sits on the name line. The button stays the choice, and the
+   link stays its own control, so the icon is not inside the button. */
+.layer-selector__row {
+  position: relative;
 }
 
 .layer-selector__option {
@@ -1547,7 +1552,9 @@ a:focus-visible {
   background: transparent;
   border: 1px solid transparent;
   border-radius: 10px;
-  padding: 0.4rem 0.55rem;
+  /* Room for the info icon on the name line. The subtitle can use it too,
+     so a long sentence does not run through the icon. */
+  padding: 0.4rem 2rem 0.4rem 0.55rem;
   cursor: pointer;
 }
 
@@ -1563,11 +1570,30 @@ a:focus-visible {
 }
 
 .layer-selector__about {
-  display: inline-block;
-  margin: 0 0.55rem 0.45rem;
-  font-size: 0.72rem;
-  font-weight: 650;
+  position: absolute;
+  top: 0.15rem;
+  right: 0.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
   color: var(--accent);
+  border-radius: 999px;
+}
+
+.layer-selector__about svg {
+  width: 16px;
+  height: 16px;
+}
+
+.layer-selector__about:hover {
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+}
+
+.layer-selector__row:has(.layer-selector__option[aria-selected="true"])
+  .layer-selector__about {
+  color: var(--on-accent);
 }
 
 .layer-selector__option:hover {
@@ -1602,12 +1628,19 @@ a:focus-visible {
     position: fixed;
     left: 0;
     right: 0;
+    /* bottom is the dock height, and this element is fixed to the dock
+       overlay (its backdrop-filter is the containing block), so a `top`
+       value would count from the dock, not from the screen. The 8.25rem
+       reserve is what keeps the sheet's top under the search: the field
+       ends near 4.6rem, and the extra room is a strip of globe so a row
+       is not cut off against the search. */
     bottom: var(--phone-readout-gap, 8.25rem);
     width: auto;
-    max-height: calc(100dvh - var(--phone-readout-gap, 8.25rem) - 6.75rem);
+    max-height: calc(100dvh - var(--phone-readout-gap, 8.25rem) - 8.25rem);
     border-radius: 20px 20px 0 0;
     transform: none;
     overscroll-behavior: contain;
+    scroll-padding-top: 0.75rem;
     background: rgb(13, 15, 20);
     backdrop-filter: none;
   }
@@ -5011,8 +5044,8 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
   }
 
   /* Coarse pointers get a real 44px floor on each option. A transparent
-     `::after` buys nothing: the options are block children of
-     `.layer-selector__group` with no gap, so the vertical pitch IS the box
+     `::after` buys nothing: each option fills its `.layer-selector__row`,
+     and the rows stack with no gap, so the vertical pitch IS the box
      and the next option takes back any area grown downward.
 
      The plain subtitle already adds that height. The floor stays so a
@@ -5024,6 +5057,14 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
     flex-direction: column;
     justify-content: center;
     min-height: 44px;
+    padding-right: 3rem;
+  }
+
+  .layer-selector__about {
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
   }
 }
 
