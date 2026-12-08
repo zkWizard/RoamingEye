@@ -66,7 +66,8 @@ describe("SCENES", () => {
           expect(frame.camera.alt).toBeLessThanOrEqual(20);
           expect(frame.tilt).toBeGreaterThanOrEqual(0);
           expect(frame.tilt).toBeLessThanOrEqual(PITCH_MAX_DEG);
-          expect(Math.abs(frame.heading)).toBeLessThanOrEqual(180);
+          // A turned heading rolls the globe. North stays up on every stop.
+          expect(frame.heading).toBe(0);
           expect(isLookId(frame.look)).toBe(true);
           expect(EASINGS.has(frame.caption.easing)).toBe(true);
           expect(frame.caption.duration).toBeGreaterThanOrEqual(2);

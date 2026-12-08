@@ -213,20 +213,13 @@ export function frameBox(
   if (midLon > 180) midLon -= 360;
   const cos = Math.max(0.2, Math.cos((midLat * Math.PI) / 180));
   // A little margin so the coastline is not flush with a panel.
-  const pad = 1.08;
+  // The box itself chooses the distance. A shared floor used to park every
+  // wide place at the same continental height, so a state opened on the
+  // whole continent.
+  const pad = 1.12;
   const halfNorth = Math.max(0.35, Math.abs(north - south) / 2) * pad;
   const halfEast = Math.max(0.35, (span / 2) * cos) * pad;
-  // A wide place stays far enough that the daily photo is the base.
-  // Closer than that, the terrain photo is still loading and the state
-  // reads as a blurry coast.
-  const wide = Math.abs(north - south) >= 4 || span >= 4;
-  return frameExtents(
-    { lat: midLat, lon: midLon },
-    halfEast,
-    halfNorth,
-    view,
-    wide ? 1.78 : 0
-  );
+  return frameExtents({ lat: midLat, lon: midLon }, halfEast, halfNorth, view);
 }
 
 function frameExtents(

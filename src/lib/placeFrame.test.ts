@@ -137,6 +137,9 @@ describe("frameBox", () => {
     const eastEdge = Math.max(...corners.map((corner) => corner.x));
     expect(eastEdge).toBeLessThan(safe.maxX + 0.02);
     expect(pose.lon).toBeGreaterThan(-119.25);
+    // A continental floor (distance 1.78) used to show all of North America.
+    expect(pose.distance).toBeGreaterThan(1.15);
+    expect(pose.distance).toBeLessThan(1.55);
   });
 
   it("lifts a wide state above a phone dock", () => {

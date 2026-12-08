@@ -72,6 +72,21 @@ describe("camera pose", () => {
     expect(origin.y).toBeLessThan(-0.4);
   });
 
+  it("keeps north above the subject when the view pitches straight back", () => {
+    const camera = new PerspectiveCamera(45, 1440 / 900, 0.01, 100);
+    applyPose(
+      camera,
+      { lat: 18, lon: -30, distance: 2.6, pitch: 52, heading: 0 },
+      surface
+    );
+    camera.updateMatrixWorld();
+    camera.updateProjectionMatrix();
+    const subject = latLngToVector3(18, -30, surface).project(camera);
+    const north = latLngToVector3(28, -30, surface).project(camera);
+    expect(north.y).toBeGreaterThan(subject.y + 0.02);
+    expect(Math.abs(north.x - subject.x)).toBeLessThan(0.08);
+  });
+
   it("keeps a steep eye outside a raised ground distance", () => {
     const pose = {
       lat: 27.99,
