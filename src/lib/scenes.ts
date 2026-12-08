@@ -3,7 +3,11 @@ import type { LayerId, YearMonth } from "./timeline";
 
 /**
  * A cinematic tour: the same curated stories (lib/stories.ts), told as a
- * short drone flight instead of one jump and a time-lapse.
+ * short flight instead of one jump and a time-lapse.
+ *
+ * Every stop looks straight along a north-up heading. A sideways heading
+ * rolls the planet, so the region the story is about leaves the open part
+ * of the window and the story card covers it.
  *
  * Each keyframe is a shot. The tour is one spline through every shot, not a
  * straight jump between them. `caption.duration` is how long that shot stays
@@ -74,7 +78,7 @@ export const SCENES: readonly Scene[] = [
     keyframes: [
       {
         camera: { lat: 50, lon: -96, alt: 2.15 },
-        heading: 15,
+        heading: 0,
         tilt: 16,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -87,7 +91,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 54, lon: -90, alt: 1.65 },
-        heading: -20,
+        heading: 0,
         tilt: 46,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -100,7 +104,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 55, lon: -95, alt: 1.5 },
-        heading: 35,
+        heading: 0,
         tilt: 55,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -113,7 +117,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 44, lon: -78, alt: 1.4 },
-        heading: 70,
+        heading: 0,
         tilt: 40,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -131,7 +135,7 @@ export const SCENES: readonly Scene[] = [
     keyframes: [
       {
         camera: { lat: -6, lon: -62, alt: 2.1 },
-        heading: 8,
+        heading: 0,
         tilt: 18,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -144,7 +148,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: -8, lon: -58, alt: 1.55 },
-        heading: -25,
+        heading: 0,
         tilt: 48,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -157,7 +161,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: -10, lon: -60, alt: 1.5 },
-        heading: 18,
+        heading: 0,
         tilt: 54,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -170,7 +174,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: -16, lon: -57, alt: 1.62 },
-        heading: 55,
+        heading: 0,
         tilt: 36,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -188,7 +192,7 @@ export const SCENES: readonly Scene[] = [
     keyframes: [
       {
         camera: { lat: 24, lon: -8, alt: 1.9 },
-        heading: -40,
+        heading: 0,
         tilt: 28,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -201,7 +205,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 20, lon: -22, alt: 1.7 },
-        heading: -75,
+        heading: 0,
         tilt: 46,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -214,7 +218,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 18, lon: -30, alt: 1.6 },
-        heading: -90,
+        heading: 0,
         tilt: 52,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -227,7 +231,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 20, lon: -68, alt: 1.48 },
-        heading: -110,
+        heading: 0,
         tilt: 42,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -245,7 +249,7 @@ export const SCENES: readonly Scene[] = [
     keyframes: [
       {
         camera: { lat: -33, lon: 147, alt: 1.95 },
-        heading: 12,
+        heading: 0,
         tilt: 20,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -258,7 +262,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: -35, lon: 149, alt: 1.48 },
-        heading: 30,
+        heading: 0,
         tilt: 50,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -271,7 +275,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: -30, lon: 150, alt: 1.5 },
-        heading: -15,
+        heading: 0,
         tilt: 55,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -284,7 +288,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: -33, lon: 162, alt: 1.72 },
-        heading: 75,
+        heading: 0,
         tilt: 34,
         look: "natural",
         layers: { base: "aerosol", overlays: borders },
@@ -315,7 +319,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 14, lon: 4, alt: 1.55 },
-        heading: 20,
+        heading: 0,
         tilt: 44,
         look: "natural",
         layers: { base: "ndvi" },
@@ -328,7 +332,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 13, lon: 0, alt: 1.4 },
-        heading: -8,
+        heading: 0,
         tilt: 50,
         look: "natural",
         layers: { base: "ndvi" },
@@ -341,7 +345,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 11, lon: -4, alt: 1.75 },
-        heading: -35,
+        heading: 0,
         tilt: 28,
         look: "natural",
         layers: { base: "ndvi" },
@@ -359,7 +363,7 @@ export const SCENES: readonly Scene[] = [
     keyframes: [
       {
         camera: { lat: 64, lon: 30, alt: 2.15 },
-        heading: 10,
+        heading: 0,
         tilt: 18,
         look: "natural",
         layers: { base: "snow" },
@@ -372,7 +376,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 58, lon: 48, alt: 1.75 },
-        heading: 28,
+        heading: 0,
         tilt: 42,
         look: "natural",
         layers: { base: "snow" },
@@ -385,7 +389,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 60, lon: 40, alt: 1.8 },
-        heading: -18,
+        heading: 0,
         tilt: 48,
         look: "natural",
         layers: { base: "snow" },
@@ -398,7 +402,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 66, lon: 35, alt: 1.9 },
-        heading: 60,
+        heading: 0,
         tilt: 30,
         look: "natural",
         layers: { base: "snow" },
@@ -416,7 +420,7 @@ export const SCENES: readonly Scene[] = [
     keyframes: [
       {
         camera: { lat: 74, lon: -30, alt: 1.7 },
-        heading: 5,
+        heading: 0,
         tilt: 22,
         look: "natural",
         layers: { base: "snow" },
@@ -429,7 +433,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 80, lon: -20, alt: 1.42 },
-        heading: 35,
+        heading: 0,
         tilt: 48,
         look: "natural",
         layers: { base: "snow" },
@@ -442,7 +446,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 78, lon: -40, alt: 1.35 },
-        heading: -20,
+        heading: 0,
         tilt: 54,
         look: "natural",
         layers: { base: "snow" },
@@ -455,7 +459,7 @@ export const SCENES: readonly Scene[] = [
       },
       {
         camera: { lat: 70, lon: -55, alt: 1.45 },
-        heading: 85,
+        heading: 0,
         tilt: 38,
         look: "natural",
         layers: { base: "snow" },
