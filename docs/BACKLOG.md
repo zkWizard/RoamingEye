@@ -76,21 +76,6 @@ was being written, and the live site had not caught up. Do not take them again.
 
 ## Open
 
-- [ ] **1. Ask earthquakes replaces the globe with a torn satellite photo.**
-      Repro: ask "how many earthquakes today". The globe switches to a daily
-      satellite photo with a hard torn edge and a chip that says "Satellite
-      view from Dec 7" and "Some areas not imaged". The question was about
-      quakes, not a photo. Shots:
-      `docs/loop-queue-preview/phone-quake-answer.jpg`,
-      `docs/loop-queue-preview/desk-quake.jpg`.
-
-- [ ] **2. A chart you opened stays up after you ask something else.** Repro:
-      click the globe (a Greenery chart opens), then ask "how many
-      earthquakes today". The chart stays, still titled Greenery, and says
-      "Sampling …/320 months" and "Approximate: values reconstructed from
-      imagery colors". Shots: `docs/loop-queue-preview/desk-quake.jpg`,
-      `docs/loop-queue-preview/desk-chart.jpg`.
-
 - [ ] **3. A tilted tour stop still sits under the story card and the
       timeline.** Cinema mode hides the picture cards. The story strip and
       the timeline stay, and the framing note in `docs/LESSONS.md` says a
@@ -176,6 +161,17 @@ here are folded into one line plus how they were checked.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Ask earthquakes replaces the globe with a torn satellite photo.**
+      (#1377) A quake question turns the quake marks on and leaves the base
+      picture alone. The same rule covers the other answers: only a greenness
+      question is about a science layer. Shots:
+      `docs/ask-globe-preview/`.
+
+- [x] **A chart you opened stays up after you ask something else.** (#1377)
+      A new answer closes a chart that is about a different layer. A
+      greenness question keeps a greenery chart. Shots:
+      `docs/ask-globe-preview/`.
 
 - [x] **Precipitation currency.** (#1372) Rain now uses the daily GPM IMERG rate
       (`IMERG_Precipitation_Rate`), addressed as the first day of the selected
