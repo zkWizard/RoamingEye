@@ -107,10 +107,10 @@ export interface LayerConfig {
  * `refreshDataLatest` writes back at runtime (the maximum over the families).
  * It is deliberately not a month every layer can serve: each dynamic layer
  * carries its own verified `latest` below, so nothing resolves a record end
- * through this value. Last bumped 2026-08-15: Jul 2026, verified against
- * MOD11C3's and MOD10CM's DescribeDomains answers.
+ * through this value. Last bumped 2026-12-08: Dec 2026, verified against
+ * IMERG_Precipitation_Rate's DescribeDomains answer (ends 2026-12-07).
  */
-export let DATA_LATEST: YearMonth = { year: 2026, month: 7 };
+export let DATA_LATEST: YearMonth = { year: 2026, month: 12 };
 
 /** Move the runtime latest forward (never backward): see lib/freshness.ts. */
 export function extendDataLatest(ym: YearMonth): void {
@@ -388,19 +388,27 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     id: "precip",
     label: "Precipitation",
     category: "Water",
-    wmsLayer: "GLDAS_Surface_Total_Precipitation_Rate_Monthly",
+    // Daily GPM IMERG on GIBS (GetCapabilities 2026-12-08). There is no
+    // monthly IMERG layer. The scrubber still addresses YYYY-MM-01, and every
+    // month-start from 2000-06 through 2026-12 is inside the published daily
+    // ranges. Tile matrix is 2km, levels 0-5, PNG. The newest days are the
+    // early run (layer-identifier-actual IMERG_Precipitation_Rate_v7_NRT);
+    // older days are the final run (v7_STD).
+    wmsLayer: "IMERG_Precipitation_Rate",
     dataset: {
-      shortName: "GLDAS_NOAH025_M",
-      version: "2.1",
-      doi: "10.5067/SXAVCZFAQLNO",
-      title: "GLDAS Noah Land Surface Model L4 monthly 0.25°",
+      shortName: "GPM_3IMERGHH",
+      version: "07",
+      doi: "10.5067/GPM/IMERG/3B-HH/07",
+      title:
+        "GPM IMERG Final Precipitation L3 Half Hourly 0.1 degree x 0.1 degree V07",
     },
     wmts: { set: "2km", maxLevel: 5, ext: "png" },
-    start: { year: 2000, month: 1 },
-    // Verified against GIBS DescribeDomains 2026-08-15. GLDAS is the app's
-    // slowest family (~5 months behind); precip and soil share the granule.
-    latest: { year: 2026, month: 3 },
-    description: "Total precipitation rate (GLDAS land model).",
+    start: { year: 2000, month: 6 },
+    // DescribeDomains on 2026-12-08: 2026-11-01/2026-12-07/P1D. December's
+    // picture is 1 December, which is inside that window.
+    latest: { year: 2026, month: 12 },
+    description:
+      "Rain rate for the first day of the month (GPM IMERG). Not the rain for the whole month. Green to red is rain, light to heavy. Pale blue is snow. Almost no rain is left clear.",
   },
   soil: {
     id: "soil",
@@ -415,7 +423,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     },
     wmts: { set: "2km", maxLevel: 5, ext: "png" },
     start: { year: 2000, month: 1 },
-    // Same GLDAS granule as precip: same verified end (2026-08-15).
+    // Soil stays on GLDAS. Rain moved to GPM IMERG, so this granule is
+    // soil only. Verified end was 2026-08-15; the boot probe extends it.
     latest: { year: 2026, month: 3 },
     // Depth is GIBS's own ("Soil Moisture (Monthly, 0-10 cm, Noah LSM,
     // GLDAS)"), not the root zone. Kept literal to preserve this module's

@@ -126,8 +126,8 @@ describe("inversionAccuracyClause", () => {
     // Precipitation's RMSE is already stored post-conversion (mm/day). A
     // second conversion here would scale the error twice.
     const a = probeInversionAccuracy("precip");
-    expect(a.rmse).toBe(0.27);
-    expect(inversionAccuracyClause(a)).toContain("mm/day");
+    expect(a.rmse).toBe(20.19);
+    expect(inversionAccuracyClause(a)).toContain("mm/hr");
   });
 });
 

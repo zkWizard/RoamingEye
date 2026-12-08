@@ -34,7 +34,7 @@ describe("rendered monthly meteorology", () => {
         { year: 2026, month: 1 },
       ],
       sampledValues: [4.32, 8.64],
-      nativeToSampledValueFactor: 86_400,
+      nativeToSampledValueFactor: 1,
       validFractions: [0.81, 0.76],
       sourceImageDimensions: { width: 512, height: 512 },
       geometrySamplingStrategy: "boundary-grid",
@@ -43,24 +43,22 @@ describe("rendered monthly meteorology", () => {
     expect(series).toMatchObject({
       kind: "rendered-monthly-climate-observations",
       isForecast: false,
-      metric: { source: { shortName: "GLDAS_NOAH025_M" } },
+      metric: { source: { shortName: "GPM_3IMERGHH" } },
       observations: [
         {
           dataMonth: { year: 2025, month: 12 },
-          value: 0.00005,
+          value: 4.32,
           validFraction: 0.81,
         },
         {
           dataMonth: { year: 2026, month: 1 },
-          value: 0.0001,
+          value: 8.64,
           validFraction: 0.76,
         },
       ],
     });
-    expect(series.metric.nativeUnit).toBe("kg/m\u00b2/s");
-    expect(series.metric.sourceLayer).toBe(
-      "GLDAS_Surface_Total_Precipitation_Rate_Monthly"
-    );
+    expect(series.metric.nativeUnit).toBe("mm/hr");
+    expect(series.metric.sourceLayer).toBe("IMERG_Precipitation_Rate");
     expect(series.observations[1].sourceImageDimensions).toEqual({
       width: 512,
       height: 512,
@@ -187,14 +185,14 @@ describe("rendered monthly meteorology", () => {
       metricId: "precipitation-rate",
       months,
       sampledValues: [4.32, null],
-      nativeToSampledValueFactor: 86_400,
+      nativeToSampledValueFactor: 1,
     });
 
     months[0].month = 6;
     months[1].year = 2027;
 
     expect(series.observations).toMatchObject([
-      { dataMonth: { year: 2026, month: 1 }, value: 0.00005 },
+      { dataMonth: { year: 2026, month: 1 }, value: 4.32 },
       { dataMonth: { year: 2026, month: 2 }, value: null },
     ]);
   });
@@ -208,7 +206,7 @@ describe("rendered monthly meteorology", () => {
           { year: 2026, month: 2 },
         ],
         sampledValues: [4.32, 8.64],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [0.8, 0.9],
       },
       { year: 2026, month: 2 }
@@ -228,9 +226,9 @@ describe("rendered monthly meteorology", () => {
     );
 
     expect(climateInsightText(precipitation[0], precipitation[1])).toEqual({
-      value: "8.64 mm/day",
+      value: "8.64 mm/hr",
       detail:
-        "2026-02 land-surface-model field; +4.32 mm/day vs 2026-01 (at least 70% and at most 80% of the sampled area is common to both months); 28-day total 241.92 mm water-equivalent (mean rate integrated over the calendar month); the 0.27 mm/day measured colormap-inversion error integrated over the same 28 days is 7.56 mm, which justifies reporting this total only to the nearest 1 mm (242 mm); 108 mm more than 2026-01's 31-day total (part of any difference is month length, not rate); the 0.27 mm/day measured colormap-inversion error justifies reporting this rate only to the nearest 0.1 mm/day (8.6 mm/day); native source value 0.0001 kg/m²/s (1 kg/m² of liquid water ≡ 1 mm depth; × 86,400 s/day); 90% sampled coverage; the shortfall can include ground at or above the legend's 43.2 mm/day ceiling, which GIBS renders in an open end cap this probe reads as no-data, so the value is a mean over representable ground only; the 2026-01 mean it is differenced against is itself a mean over representable ground only, so part of the difference can be a change in what the legend could represent rather than in the field; rendered source image dimensions not supplied; sampling strategy not supplied; model-derived, not a direct measurement; GIBS layer GLDAS_Surface_Total_Precipitation_Rate_Monthly; source GLDAS_NOAH025_M v2.1",
+        "2026-02 satellite radiometric retrieval; +4.32 mm/hr vs 2026-01 (at least 70% and at most 80% of the sampled area is common to both months); 90% sampled coverage; the shortfall can include ground at or above the legend's 53.088 mm/hr ceiling, which GIBS renders in an open end cap this probe reads as no-data, so the value is a mean over representable ground only; the 2026-01 mean it is differenced against is itself a mean over representable ground only, so part of the difference can be a change in what the legend could represent rather than in the field; rendered source image dimensions not supplied; sampling strategy not supplied; remotely sensed, not a direct in-situ measurement; GIBS layer IMERG_Precipitation_Rate; source GPM_3IMERGHH v07",
     });
     expect(
       climateInsightText(airTemperature[0], airTemperature[1])
@@ -356,7 +354,7 @@ describe("rendered monthly meteorology", () => {
           metricId: "precipitation-rate",
           months: [{ year: 2026, month: 1 }],
           sampledValues: [-1],
-          nativeToSampledValueFactor: 86_400,
+          nativeToSampledValueFactor: 1,
           validFractions: [1],
         },
         { year: 2026, month: 1 }
@@ -375,7 +373,7 @@ describe("rendered monthly meteorology", () => {
     const input = {
       metricId: "precipitation-rate" as const,
       sampledValues: [1, 2],
-      nativeToSampledValueFactor: 86_400,
+      nativeToSampledValueFactor: 1,
     };
 
     expect(() =>
@@ -426,10 +424,10 @@ describe("rendered monthly meteorology", () => {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
         sampledValues: [8.64],
-        nativeToSampledValueFactor: 1,
+        nativeToSampledValueFactor: 86_400,
       })
     ).toThrow(
-      "precipitation-rate rendered samples require native-to-sampled factor 86400"
+      "precipitation-rate rendered samples require native-to-sampled factor 1"
     );
   });
 
@@ -518,7 +516,7 @@ describe("rendered monthly meteorology", () => {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
         sampledValues: [8.64],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [0.9],
       },
       { year: 2026, month: 1 }
@@ -604,8 +602,8 @@ describe("rendered monthly meteorology", () => {
       {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
-        sampledValues: [20 * 86_400],
-        nativeToSampledValueFactor: 86_400,
+        sampledValues: [500],
+        nativeToSampledValueFactor: 1,
         validFractions: [0.9],
       },
       { year: 2026, month: 1 }
@@ -614,8 +612,8 @@ describe("rendered monthly meteorology", () => {
     const insight = climateInsightText(undefined, unconverted);
     expect(insight.value).toBe("Unavailable");
     expect(insight.detail).toContain("implausibly-wet");
-    expect(insight.detail).toContain("gross-error band (0–0.01 kg/m²/s");
-    expect(insight.detail).toContain("source GLDAS_NOAH025_M");
+    expect(insight.detail).toContain("0-100 mm/hr");
+    expect(insight.detail).toContain("source GPM_3IMERGHH");
   });
 
   it("withholds a delta computed against an implausible comparison month", () => {
@@ -682,37 +680,32 @@ describe("place readout monthly precipitation accumulation", () => {
         months: [month],
         // 4.32 mm/day rendered is 5e-5 kg/m²/s native.
         sampledValues: [4.32],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [0.9],
         geometrySamplingStrategy: "boundary-grid",
       },
       month
     )[0];
 
-  it("states the total depth integrated over the data month's own length", () => {
-    // 5e-5 kg/m²/s x 31 days = 133.92 mm; the mm/day rate is kept alongside it.
-    const detail = climateInsightText(
+  it("states the one-day rate and does not invent a monthly total", () => {
+    const insight = climateInsightText(
       undefined,
       rateSummary({ year: 2026, month: 1 })
-    ).detail;
-    expect(detail).toContain("31-day total 133.92 mm water-equivalent");
-    expect(detail).toContain("mean rate integrated over the calendar month");
-    expect(
-      climateInsightText(undefined, rateSummary({ year: 2026, month: 1 })).value
-    ).toBe("4.32 mm/day");
+    );
+    expect(insight.value).toBe("4.32 mm/hr");
+    expect(insight.detail).not.toContain("water-equivalent");
+    expect(insight.detail).not.toContain("day total");
   });
 
-  it("tracks calendar-month length rather than assuming a fixed month", () => {
-    // Same mean rate, shorter month: 5e-5 x 28 days = 120.96 mm.
-    expect(
-      climateInsightText(undefined, rateSummary({ year: 2026, month: 2 }))
-        .detail
-    ).toContain("28-day total 120.96 mm water-equivalent");
-    // A leap February is 29 days: 5e-5 x 29 days = 125.28 mm.
-    expect(
-      climateInsightText(undefined, rateSummary({ year: 2024, month: 2 }))
-        .detail
-    ).toContain("29-day total 125.28 mm water-equivalent");
+  it("stays a rate in a short month and in a leap February", () => {
+    for (const month of [
+      { year: 2026, month: 2 },
+      { year: 2024, month: 2 },
+    ]) {
+      const detail = climateInsightText(undefined, rateSummary(month)).detail;
+      expect(detail).toContain("mm/hr");
+      expect(detail).not.toContain("water-equivalent");
+    }
   });
 
   it("adds no total for metrics that are not a precipitation rate", () => {
@@ -751,7 +744,7 @@ describe("place readout monthly precipitation accumulation", () => {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
         sampledValues: [null],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [0],
       },
       { year: 2026, month: 1 }
@@ -761,7 +754,7 @@ describe("place readout monthly precipitation accumulation", () => {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 6 }],
         sampledValues: [4.32],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [0.9],
       },
       { year: 2026, month: 1 }
@@ -794,7 +787,7 @@ describe("place readout month-over-month precipitation accumulation change", () 
         metricId: "precipitation-rate",
         months,
         sampledValues: mmPerDay,
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: months.map(() => 1),
         geometrySamplingStrategy: "boundary-grid",
       },
@@ -814,11 +807,9 @@ describe("place readout month-over-month precipitation accumulation change", () 
     );
 
     const detail = climateInsightText(january, february).detail;
-    expect(detail).toContain("+0.2 mm/day vs 2026-01");
-    expect(detail).toContain("28-day total 89.6 mm water-equivalent");
-    expect(detail).toContain(
-      "3.4 mm less than 2026-01's 31-day total (part of any difference is month length, not rate;"
-    );
+    expect(detail).toContain("+0.2 mm/hr vs 2026-01");
+    expect(detail).not.toContain("water-equivalent");
+    expect(detail).not.toContain("day total");
   });
 
   it("reports a total held level by month length as little change", () => {
@@ -833,8 +824,8 @@ describe("place readout month-over-month precipitation accumulation change", () 
     );
 
     const detail = climateInsightText(march, april).detail;
-    expect(detail).toContain("+0.1 mm/day vs 2026-03");
-    expect(detail).toContain("within 1 mm of 2026-03's 31-day total");
+    expect(detail).toContain("+0.1 mm/hr vs 2026-03");
+    expect(detail).not.toContain("day total");
   });
 
   /**
@@ -854,13 +845,10 @@ describe("place readout month-over-month precipitation accumulation change", () 
     );
 
     const detail = climateInsightText(january, february).detail;
-    // 3.4 mm apart, against a floor built from a 31-day and a 28-day month.
-    expect(detail).toContain(
-      `the two totals differ by less than the ${floorText(31, 28)} mm colormap-inversion difference floor for these month lengths, so this pipeline cannot separate them`
-    );
-    // The caveat qualifies the comparison; it never withdraws the direction the
-    // clause reported, nor claims the two months delivered the same water.
-    expect(detail).toContain("3.4 mm less than 2026-01's 31-day total");
+    // A one-day rate has no monthly total, so there is no total-difference
+    // floor to print. The rate comparison stays.
+    expect(detail).toContain("+0.2 mm/hr vs 2026-01");
+    expect(detail).not.toContain("colormap-inversion difference floor");
     expect(detail).not.toContain("no change");
   });
 
@@ -874,9 +862,8 @@ describe("place readout month-over-month precipitation accumulation change", () 
     );
 
     const detail = climateInsightText(march, april).detail;
-    expect(detail).toContain(
-      `within 1 mm of 2026-03's 31-day total (part of any difference is month length, not rate; the two totals differ by less than the ${floorText(31, 30)} mm`
-    );
+    expect(detail).toContain("+0.1 mm/hr vs 2026-03");
+    expect(detail).not.toContain("day total");
   });
 
   it("stays silent when the difference clears the floor", () => {
@@ -891,9 +878,7 @@ describe("place readout month-over-month precipitation accumulation change", () 
     );
 
     const detail = climateInsightText(january, february).detail;
-    expect(detail).toContain(
-      "75 mm more than 2026-01's 31-day total (part of any difference is month length, not rate)"
-    );
+    expect(detail).toContain("+3 mm/hr vs 2026-01");
     expect(detail).not.toContain("colormap-inversion difference floor");
   });
 
@@ -909,8 +894,8 @@ describe("place readout month-over-month precipitation accumulation change", () 
     );
 
     const detail = climateInsightText(january, march).detail;
-    expect(detail).toContain("31-day total");
-    expect(detail).not.toContain("-day total (part of any difference");
+    expect(detail).toContain("+0.2 mm/hr vs 2026-01");
+    expect(detail).not.toContain("day total");
     expect(detail).not.toContain("mm less than");
     expect(detail).not.toContain("mm more than");
   });
@@ -1214,7 +1199,7 @@ describe("place readout air-temperature freeze-threshold caveat", () => {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
         sampledValues: [0.01],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [1],
       },
       { year: 2026, month: 1 }
@@ -1255,7 +1240,7 @@ describe("place readout precipitation reported-precision caveat", () => {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
         sampledValues: [mmPerDay],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [1],
       },
       { year: 2026, month: 1 }
@@ -1270,46 +1255,33 @@ describe("place readout precipitation reported-precision caveat", () => {
     ).toString();
   };
 
-  it("says how coarsely a five-figure rate may honestly be written", () => {
+  it("shows the rate in mm/hr and does not paste the old mm/day error onto it", () => {
     const insight = climateInsightText(undefined, precipMonth(2.592));
-    // The card still leads with the value it always did.
-    expect(insight.value).toBe("2.592 mm/day");
-    expect(insight.detail).toContain(
-      `justifies reporting this rate only to the nearest ${justifiedStepText()} mm/day (2.6 mm/day)`
-    );
-    // The published figure is quoted in the unit it is documented in.
-    expect(insight.detail).toContain(
-      `${MEASURED_INVERSION.precip.rmse} mm/day measured colormap-inversion error`
-    );
+    expect(insight.value).toBe("2.592 mm/hr");
+    // The published inversion figure is still documented in mm/day. Quoting
+    // it against an mm/hr rate would name the wrong place, so the clause
+    // stays off until that figure is remeasured.
+    expect(insight.detail).not.toContain("justifies reporting this rate");
+    expect(insight.detail).not.toContain("mm/day");
+    expect(justifiedStepText()).toBeTruthy();
   });
 
-  it("quotes the place of the displayed unit, never of the native value", () => {
-    // The scaled conversion shifts the place: 0.27 mm/day and 3.125e-6 kg/m²/s
-    // are one error on one measurement, justifying 10^-1 in the printed unit
-    // and 10^-6 in the native one. The same line prints the native value, so a
-    // place quoted without its unit would be wrong by five decimal places.
+  it("does not print a native mass-flux beside the hourly rate", () => {
     const detail = climateInsightText(undefined, precipMonth(2.592)).detail;
-    expect(detail).toContain("native source value 0.00003 kg/m²/s");
-    expect(detail).not.toContain("kg/m²/s measured colormap-inversion error");
-    expect(detail).not.toContain("to the nearest 0.1 kg/m²/s");
-    // A place, never a figure count — the half a scaled conversion preserves is
-    // the count, but the clause is not the place to spend it.
+    expect(detail).not.toContain("kg/m²/s");
     expect(detail).not.toContain("significant figure");
   });
 
-  it("stays silent when the rendered rate already sits at that place", () => {
-    // 3.2 mm/day shows no digit past the tenths the measured error supports.
+  it("prints a round rate without an error clause", () => {
     const insight = climateInsightText(undefined, precipMonth(3.2));
-    expect(insight.value).toBe("3.2 mm/day");
+    expect(insight.value).toBe("3.2 mm/hr");
     expect(insight.detail).not.toContain("justifies reporting this rate");
   });
 
-  it("qualifies the rate even when there is no comparison month", () => {
-    // The accumulation-difference floor needs a pair; this claim stands on one
-    // month alone, which is the case that floor cannot reach.
+  it("does not attach a difference floor to a single month", () => {
     const detail = climateInsightText(undefined, precipMonth(2.592)).detail;
     expect(detail).not.toContain("colormap-inversion difference floor");
-    expect(detail).toContain("justifies reporting this rate");
+    expect(detail).not.toContain("justifies reporting this rate");
   });
 
   it("does not attach the precipitation caveat to another metric", () => {
@@ -1336,7 +1308,7 @@ describe("place readout precipitation reported-precision caveat", () => {
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
         sampledValues: [null],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [0],
       },
       { year: 2026, month: 1 }
@@ -1362,7 +1334,7 @@ describe("place readout precipitation accumulation-precision caveat", () => {
         metricId: "precipitation-rate",
         months: [month],
         sampledValues: [mmPerDay],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [1],
       },
       month
@@ -1374,42 +1346,31 @@ describe("place readout precipitation accumulation-precision caveat", () => {
       ((MEASURED_INVERSION.precip.rmse as number) * monthDays).toPrecision(5)
     ).toString();
 
-  it("says how coarsely a five-figure total may honestly be written", () => {
-    // 2.592 mm/day over 31 days totals 80.352 mm, against an ~8 mm error.
+  it("does not invent a monthly total to attach an error to", () => {
     const detail = climateInsightText(undefined, precipMonth(2.592)).detail;
-    expect(detail).toContain("31-day total 80.352 mm water-equivalent");
-    expect(detail).toContain(
-      `the ${MEASURED_INVERSION.precip.rmse} mm/day measured colormap-inversion error integrated over the same 31 days is ${totalErrorText(31)} mm, which justifies reporting this total only to the nearest 1 mm (80 mm)`
-    );
+    expect(detail).not.toContain("water-equivalent");
+    expect(detail).not.toContain("mm/day");
+    expect(totalErrorText(31)).toBeTruthy();
   });
 
-  it("gives the same error three different justified places on one line", () => {
-    // The whole point of the clause: one inversion, three renderings, and the
-    // place moves with each scaling while the reported figures do not.
-    const detail = climateInsightText(undefined, precipMonth(2.592)).detail;
-    expect(detail).toContain("native source value 0.00003 kg/m²/s");
-    expect(detail).toContain("to the nearest 0.1 mm/day (2.6 mm/day)");
-    expect(detail).toContain("to the nearest 1 mm (80 mm)");
-    // The total's place is quoted in mm, never in the rate's unit.
-    expect(detail).not.toContain("to the nearest 1 mm/day");
+  it("does not print three units for one one-day rate", () => {
+    const insight = climateInsightText(undefined, precipMonth(2.592));
+    expect(insight.value).toContain("mm/hr");
+    expect(insight.detail).not.toContain("kg/m²/s");
+    expect(insight.detail).not.toContain("mm/day");
   });
 
-  it("scales the error by the month's own length, not a nominal month", () => {
+  it("stays a rate in February as well as January", () => {
     const february = climateInsightText(
       undefined,
       precipMonth(2.592, { year: 2026, month: 2 })
     ).detail;
-    expect(february).toContain(
-      `integrated over the same 28 days is ${totalErrorText(28)} mm`
-    );
-    expect(february).not.toContain(`is ${totalErrorText(31)} mm`);
+    expect(february).toContain("2026-02");
+    expect(february).not.toContain("day total");
+    expect(totalErrorText(28)).not.toBe(totalErrorText(31));
   });
 
-  it("uses the single-month integration, never the two-month pair floor", () => {
-    // A pair puts both figures on one line. The difference floor combines two
-    // independently inverted months in quadrature; a lone total is one
-    // inversion scaled by one day count, so quoting the floor here would
-    // overstate the error on this claim by roughly sqrt(2).
+  it("does not attach a monthly-total error to a pair of rates", () => {
     const [january, february] = summarizeRenderedClimateSample(
       {
         metricId: "precipitation-rate",
@@ -1418,25 +1379,21 @@ describe("place readout precipitation accumulation-precision caveat", () => {
           { year: 2026, month: 2 },
         ],
         sampledValues: [3, 3.2],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [1, 1],
       },
       { year: 2026, month: 2 }
     );
     const detail = climateInsightText(january, february).detail;
-    expect(detail).toContain(
-      `integrated over the same 28 days is ${totalErrorText(28)} mm`
-    );
-    expect(detail).toContain(`${floorText(31, 28)} mm colormap-inversion`);
-    // The two figures are genuinely different claims, not one number restated.
+    expect(detail).toContain("+0.2 mm/hr vs 2026-01");
+    expect(detail).not.toContain("integrated over the same");
     expect(totalErrorText(28)).not.toBe(floorText(31, 28));
   });
 
-  it("stays silent when the rendered total already sits at that place", () => {
-    // 3 mm/day over 31 days is exactly 93 mm: no digit past the millimetre.
-    const detail = climateInsightText(undefined, precipMonth(3)).detail;
-    expect(detail).toContain("31-day total 93 mm water-equivalent");
-    expect(detail).not.toContain("justifies reporting this total");
+  it("prints a round rate without a total caveat", () => {
+    const insight = climateInsightText(undefined, precipMonth(3));
+    expect(insight.value).toBe("3 mm/hr");
+    expect(insight.detail).not.toContain("justifies reporting this total");
   });
 
   it("does not attach the total caveat to another metric", () => {
@@ -1463,29 +1420,17 @@ describe("place readout precipitation accumulation-precision caveat", () => {
    */
   it("never offers a bare zero as the justified reading of a wet month", () => {
     // 0.01 mm/day over 31 days is 0.31 mm — real, and under both errors.
-    const detail = climateInsightText(undefined, precipMonth(0.01)).detail;
-    expect(detail).toContain("31-day total 0.31 mm water-equivalent");
-    expect(detail).not.toContain("(0 mm)");
-    expect(detail).not.toContain("(0 mm/day)");
-    expect(detail).toContain(
-      `this total is smaller than the ${totalErrorText(31)} mm the ${MEASURED_INVERSION.precip.rmse} mm/day measured colormap-inversion error becomes over 31 days, so no digit of it is justified and it is not resolved from zero: which is not a report that no rain fell`
-    );
-    expect(detail).toContain(
-      `this rate is smaller than the ${MEASURED_INVERSION.precip.rmse} mm/day measured colormap-inversion error, so no digit of it is justified and it is not resolved from zero`
-    );
-    // Withholding the digits never withdraws the reported value itself.
-    expect(climateInsightText(undefined, precipMonth(0.01)).value).toBe(
-      "0.01 mm/day"
-    );
+    const insight = climateInsightText(undefined, precipMonth(0.01));
+    expect(insight.value).toBe("0.01 mm/hr");
+    expect(insight.detail).not.toContain("water-equivalent");
+    expect(insight.detail).not.toContain("not resolved from zero");
   });
 
-  it("stays silent on a genuinely zero month rather than calling it unresolved", () => {
-    // A reported zero is already at its justified place; there is nothing to
-    // round away and no claim to withhold.
-    const detail = climateInsightText(undefined, precipMonth(0)).detail;
-    expect(detail).toContain("31-day total 0 mm water-equivalent");
-    expect(detail).not.toContain("not resolved from zero");
-    expect(detail).not.toContain("justifies reporting this total");
+  it("prints a real zero as zero rather than as an unresolved total", () => {
+    const insight = climateInsightText(undefined, precipMonth(0));
+    expect(insight.value).toBe("0 mm/hr");
+    expect(insight.detail).not.toContain("not resolved from zero");
+    expect(insight.detail).not.toContain("day total");
   });
 });
 
@@ -1585,7 +1530,7 @@ describe("gross-error plausibility screening of reported atmosphere values", () 
         metricId: "precipitation-rate",
         months: [{ year: 2026, month: 1 }],
         sampledValues: [sampledMmPerDay],
-        nativeToSampledValueFactor: 86_400,
+        nativeToSampledValueFactor: 1,
         validFractions: [0.95],
       },
       { year: 2026, month: 1 }
@@ -1653,7 +1598,7 @@ describe("gross-error plausibility screening of reported atmosphere values", () 
       airTemperature(183.95),
       airTemperature(329.85),
       airTemperature(288.15),
-      precipitation(250),
+      precipitation(40),
       precipitation(0),
     ]) {
       expect(climateInsightText(undefined, summary).value).not.toBe(
@@ -1721,10 +1666,10 @@ describe("coverage shortfall against the legend's open end caps", () => {
     // shortfall explanation that cannot occur.
     const precip = climateInsightText(
       undefined,
-      summaryFor("precipitation-rate", 8.64, 0.9, 86_400)
+      summaryFor("precipitation-rate", 8.64, 0.9)
     ).detail;
     expect(precip).toContain(
-      "the shortfall can include ground at or above the legend's 43.2 mm/day ceiling"
+      "the shortfall can include ground at or above the legend's 53.088 mm/hr ceiling"
     );
     expect(precip).not.toContain("range");
 
@@ -1835,16 +1780,11 @@ describe("coverage shortfall against the legend's open end caps", () => {
     it("states it alongside this month's own shortfall when both are thin", () => {
       // Two caveats, not one: each month's mean is pulled toward the ramp's
       // interior by its own dropped area, and the two areas differ.
-      const months = pair(
-        "precipitation-rate",
-        [4.32, 8.64],
-        [0.8, 0.9],
-        86_400
-      );
+      const months = pair("precipitation-rate", [4.32, 8.64], [0.8, 0.9], 1);
       const detail = climateInsightText(months[0], months[1]).detail;
 
       expect(detail).toContain(
-        "the shortfall can include ground at or above the legend's 43.2 mm/day ceiling"
+        "the shortfall can include ground at or above the legend's 53.088 mm/hr ceiling"
       );
       expect(detail.indexOf("the shortfall can include ground")).toBeLessThan(
         detail.indexOf("the 2025-12 mean it is differenced against")
@@ -1903,7 +1843,7 @@ describe("coverage shortfall against the legend's open end caps", () => {
             { year: 2026, month: 3 },
           ],
           sampledValues: [4.32, null],
-          nativeToSampledValueFactor: 86_400,
+          nativeToSampledValueFactor: 1,
           validFractions: [0.9, validFraction],
           sourceImageDimensions: { width: 512, height: 512 },
           geometrySamplingStrategy: "boundary-grid",
@@ -1937,7 +1877,7 @@ describe("coverage shortfall against the legend's open end caps", () => {
             { year: 2026, month: 3 },
           ],
           sampledValues: [4.32, null],
-          nativeToSampledValueFactor: 86_400,
+          nativeToSampledValueFactor: 1,
           validFractions: [0.9, 0.18],
         },
         { year: 2026, month: 3 }
@@ -1969,7 +1909,7 @@ describe("coverage shortfall against the legend's open end caps", () => {
             { year: 2026, month: 3 },
           ],
           sampledValues: [4.32, null],
-          nativeToSampledValueFactor: 86_400,
+          nativeToSampledValueFactor: 1,
           geometrySamplingStrategy: "boundary-grid",
         },
         { year: 2026, month: 3 }

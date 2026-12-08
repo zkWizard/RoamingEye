@@ -8,7 +8,7 @@ import {
   MAX_LINEARITY_DEVIATION,
   type CalibratedLayerId,
 } from "../src/lib/colormap";
-import { PROBE_SCALES } from "../src/lib/probe";
+import { PROBE_SCALES, scaleValue } from "../src/lib/probe";
 import { MEASURED_VEGETATION_RAMP } from "../src/lib/vegetationIndexRamp";
 
 /**
@@ -43,6 +43,22 @@ async function fetchColormap(doc: string): Promise<string> {
       await new Promise((r) => setTimeout(r, 5000));
     }
   }
+}
+
+/** Max gap between a bin edge's index fraction and its log-value fraction. */
+function logLinearityDeviation(bins: { lo: number; hi: number }[]): number {
+  if (bins.length === 0) return Infinity;
+  const min = bins[0].lo;
+  const max = bins[bins.length - 1].hi;
+  if (min <= 0 || max <= min) return Infinity;
+  const span = Math.log(max / min);
+  let worst = 0;
+  for (let i = 0; i < bins.length; i++) {
+    const uniform = (i + 1) / bins.length;
+    const value = Math.log(bins[i].hi / min) / span;
+    worst = Math.max(worst, Math.abs(uniform - value));
+  }
+  return worst;
 }
 
 describe("GIBS colormap ↔ PROBE_SCALES contract", () => {
@@ -85,6 +101,21 @@ describe("GIBS colormap ↔ PROBE_SCALES contract", () => {
           `${id} ramp linearity drifted from the value-fraction legend pin ` +
             `${pinned} (update the NDVI legend and vegetationIndexRamp)`
         ).toBeCloseTo(pinned, 2);
+      } else if (id === "precip") {
+        // GPM rain rate is logarithmic. The probe maps position with
+        // ProbeScale.log. A linear ceiling here would reject the product.
+        expect(scale.log, "rain rate uses a log scale").toBe(true);
+        expect(deviation, "rain rate is not a linear ramp").toBeGreaterThan(
+          0.4
+        );
+        expect(
+          logLinearityDeviation(ramp.bins),
+          "rain rate bins are spaced in log(mm/hr)"
+        ).toBeLessThan(0.01);
+        expect(scaleValue(0.5, scale)).toBeCloseTo(
+          Math.sqrt(scale.min * scale.max),
+          6
+        );
       } else {
         expect(deviation, `${id} ramp linear-in-value`).toBeLessThan(
           MAX_LINEARITY_DEVIATION

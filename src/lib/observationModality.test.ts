@@ -48,7 +48,7 @@ describe("classifyModality", () => {
     );
 
     expect(byId.vegetation).toBe("satellite-derived-index");
-    expect(byId.rainfall).toBe("land-surface-model");
+    expect(byId.rainfall).toBe("satellite-radiometric-retrieval");
     expect(byId["soil-moisture"]).toBe("land-surface-model");
     expect(byId["air-temperature"]).toBe("atmospheric-reanalysis");
   });
@@ -91,18 +91,18 @@ describe("summarizeObservationModality", () => {
     ]);
     expect(summary.modalityCounts).toEqual({
       "satellite-derived-index": 1,
-      "satellite-radiometric-retrieval": 0,
-      "land-surface-model": 2,
+      "satellite-radiometric-retrieval": 1,
+      "land-surface-model": 1,
       "atmospheric-reanalysis": 1,
       unclassified: 0,
     });
-    // Rainfall, soil moisture (GLDAS) and air temperature (MERRA-2) are all
-    // model/reanalysis fields; only NDVI is remotely sensed.
-    expect(summary.modelDerivedCount).toBe(3);
+    // Soil moisture (GLDAS) and air temperature (MERRA-2) are model fields.
+    // NDVI and rain (IMERG) are remotely sensed.
+    expect(summary.modelDerivedCount).toBe(2);
     expect(summary.unclassifiedCount).toBe(0);
     expect(summary.homogeneous).toBe(false);
     expect(summary.statement).toBe(
-      "4 usable observations: 1 satellite-derived-index, 2 land-surface-model, 1 atmospheric-reanalysis; 3 of 4 classified are model or reanalysis fields, not direct measurements."
+      "4 usable observations: 1 satellite-derived-index, 1 satellite-radiometric-retrieval, 1 land-surface-model, 1 atmospheric-reanalysis; 2 of 4 classified are model or reanalysis fields, not direct measurements."
     );
   });
 
@@ -140,9 +140,9 @@ describe("summarizeObservationModality", () => {
       "soil-moisture",
       "air-temperature",
     ]);
-    expect(summary.modelDerivedCount).toBe(3);
+    expect(summary.modelDerivedCount).toBe(2);
     expect(summary.statement).toBe(
-      "3 usable observations: 2 land-surface-model, 1 atmospheric-reanalysis; all 3 classified are model or reanalysis fields, not direct measurements: agreement across them is not independent measurement confirmation."
+      "3 usable observations: 1 satellite-radiometric-retrieval, 1 land-surface-model, 1 atmospheric-reanalysis; 2 of 3 classified are model or reanalysis fields, not direct measurements."
     );
   });
 
@@ -174,8 +174,8 @@ describe("summarizeObservationModality", () => {
     );
 
     expect(summary.consideredSignalIds).not.toContain("soil-moisture");
-    expect(summary.modalityCounts["land-surface-model"]).toBe(1);
-    expect(summary.modelDerivedCount).toBe(2);
+    expect(summary.modalityCounts["land-surface-model"]).toBe(0);
+    expect(summary.modelDerivedCount).toBe(1);
   });
 
   it("can describe the whole modality basis with include: all", () => {
@@ -186,7 +186,7 @@ describe("summarizeObservationModality", () => {
 
     // soil-moisture is unavailable but still cites GLDAS, so it is classified.
     expect(summary.consideredSignalIds).toContain("soil-moisture");
-    expect(summary.modalityCounts["land-surface-model"]).toBe(2);
+    expect(summary.modalityCounts["land-surface-model"]).toBe(1);
   });
 
   it("handles a brief with no usable observations", () => {

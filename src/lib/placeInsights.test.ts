@@ -31,13 +31,13 @@ describe("place insights", () => {
 
   it("uses each product's own latest two months", () => {
     expect(latestComparisonMonths("precip")).toEqual([
-      { year: 2026, month: 2 },
-      { year: 2026, month: 3 },
+      { year: 2026, month: 11 },
+      { year: 2026, month: 12 },
     ]);
     expect(latestComparisonMonths("ndvi")).not.toBeNull();
   });
 
-  it("reports rainfall as a monthly total and compares it month over month", () => {
+  it("reports rainfall as a one-day rate and compares it month over month", () => {
     const rainfall = PLACE_METRICS.find((metric) => metric.id === "rainfall");
     if (!rainfall) throw new Error("rainfall metric missing");
     expect(
@@ -51,12 +51,12 @@ describe("place insights", () => {
       )
     ).toEqual({
       id: "rainfall",
-      value: "268 mm",
-      detail: "+134 mm vs Dec 2025 · Jan 2026 · annual cycle not removed",
+      value: "0.4 mm/hr",
+      detail: "+0.2 mm/hr vs Dec 2025 · Jan 2026 · annual cycle not removed",
     });
   });
 
-  it("uses the physical GLDAS rainfall rate when NASA's colormap is available", () => {
+  it("uses the physical rain rate when NASA's colormap is available", () => {
     const rainfall = PLACE_METRICS.find((metric) => metric.id === "rainfall");
     if (!rainfall) throw new Error("rainfall metric missing");
     expect(
@@ -70,12 +70,12 @@ describe("place insights", () => {
       )
     ).toEqual({
       id: "rainfall",
-      value: "268 mm",
-      detail: "+134 mm vs Dec 2025 · Jan 2026 · annual cycle not removed",
+      value: "8.6 mm/hr",
+      detail: "+4.3 mm/hr vs Dec 2025 · Jan 2026 · annual cycle not removed",
     });
   });
 
-  it("says how much of a rainfall step is month length, not weather", () => {
+  it("compares rain rates without turning them into a monthly total", () => {
     const rainfall = PLACE_METRICS.find((metric) => metric.id === "rainfall");
     if (!rainfall) throw new Error("rainfall metric missing");
     // 3.0 mm/day in February, 2.8 mm/day in March: the total rises 3 mm only
@@ -92,9 +92,8 @@ describe("place insights", () => {
       )
     ).toEqual({
       id: "rainfall",
-      value: "87 mm",
-      detail:
-        "+3 mm vs Feb 2026 · Mar 2026; +9 mm of that is 28 d → 31 d month length, and the daily rate moved the other way (3.0 → 2.8 mm/day) · annual cycle not removed",
+      value: "2.8 mm/hr",
+      detail: "-0.2 mm/hr vs Feb 2026 · Mar 2026 · annual cycle not removed",
     });
   });
 

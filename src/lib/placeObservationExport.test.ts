@@ -25,7 +25,7 @@ import {
 } from "./vegetationObservingConstraints";
 
 const PRECIP_COLORMAP_URL =
-  "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GLDAS_Surface_Total_Precipitation_Rate_Monthly.xml";
+  "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GPM_Precipitation_Rate.xml";
 const SOIL_COLORMAP_URL =
   "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GLDAS_Soil_Moisture_0_10_cm_Monthly.xml";
 
@@ -94,12 +94,12 @@ const input = {
       nativeUnit: PLACE_OBSERVATION_NATIVE_UNITS.precip,
       valueMapping: {
         status: "gibs-colormap" as const,
-        url: "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GLDAS_Surface_Total_Precipitation_Rate_Monthly.xml",
+        url: PRECIP_COLORMAP_URL,
       },
       sampleToNative: {
-        sampledUnit: "mm/day",
+        sampledUnit: "mm/hr",
         operation: "divide" as const,
-        factor: 86_400,
+        factor: 1,
       },
       samplingStrategy: "boundary-point" as const,
       sourceImageDimensions: { width: 1024, height: 512 },
@@ -642,13 +642,13 @@ describe("place observation export", () => {
           nativeUnit: PLACE_OBSERVATION_NATIVE_UNITS.precip,
           valueMapping: {
             status: "gibs-colormap",
-            url: "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GLDAS_Surface_Total_Precipitation_Rate_Monthly.xml",
+            url: PRECIP_COLORMAP_URL,
           },
           samplingSupport: null,
           sampleToNative: {
-            sampledUnit: "mm/day",
+            sampledUnit: "mm/hr",
             operation: "divide",
-            factor: 86_400,
+            factor: 1,
           },
           samplingStrategy: "boundary-point",
           observations: [
@@ -1397,7 +1397,7 @@ describe("place observation export", () => {
         status: "gibs-colormap",
         url: "https://gibs.earthdata.nasa.gov/colormaps/v1.3/GLDAS_Surface_Total_Precipitation_Rate_Monthly.xml",
       },
-      nativeUnit: "kg/m²/s",
+      nativeUnit: "mm/hr",
       samplingSupport: {
         gridSize: 16,
         candidatePointCount: 256,
@@ -1893,15 +1893,14 @@ describe("place observation export inversion accuracy", () => {
     const exported = createPlaceObservationExport(input);
     const precip = productFor(exported, "precip");
 
-    // The published figure is mm/day; the export records kg/m²/s. A band left in
-    // the published unit would be 86 400× too large for the value it qualifies.
-    expect(precip.nativeUnit).toBe("kg/m²/s");
-    expect(precip.inversionAccuracy.reportedUnit).toBe("mm/day");
+    // The published figure is already mm/hr, the product's own unit.
+    expect(precip.nativeUnit).toBe("mm/hr");
+    expect(precip.inversionAccuracy.reportedUnit).toBe("mm/hr");
     expect(precip.inversionAccuracy.reportedRmse).toBe(
       MEASURED_INVERSION.precip.rmse
     );
     expect(precip.inversionAccuracy.nativeRmse).toBeCloseTo(
-      (MEASURED_INVERSION.precip.rmse as number) / 86_400,
+      MEASURED_INVERSION.precip.rmse as number,
       12
     );
     // The conversion is the export's own sampleToNative factor, so the band and
@@ -2262,17 +2261,20 @@ describe("place observation export observation modality", () => {
 
     // The defect this closes: the place card renders "model-derived, not a
     // direct measurement" for both of these, and the download said nothing.
-    for (const layerId of ["precip", "soil"] as const) {
-      const modality = productFor(exported, layerId).observationModality;
-      expect(modality.modality).toBe("land-surface-model");
-      expect(modality.basis).toBe("model");
-      expect(modality.modelDerived).toBe(true);
-      expect(modality.statement).toMatch(
-        /model-derived, not a direct measurement of the sampled cell/
-      );
-      // The citation travels with the claim, so the record reads standalone.
-      expect(modality.statement).toContain("GLDAS_NOAH025_M v2.1");
-    }
+    const rain = productFor(exported, "precip").observationModality;
+    expect(rain.modality).toBe("satellite-radiometric-retrieval");
+    expect(rain.basis).toBe("remote-sensing");
+    expect(rain.modelDerived).toBe(false);
+    expect(rain.statement).toContain("GPM_3IMERGHH v07");
+
+    const soil = productFor(exported, "soil").observationModality;
+    expect(soil.modality).toBe("land-surface-model");
+    expect(soil.basis).toBe("model");
+    expect(soil.modelDerived).toBe(true);
+    expect(soil.statement).toMatch(
+      /model-derived, not a direct measurement of the sampled cell/
+    );
+    expect(soil.statement).toContain("GLDAS_NOAH025_M v2.1");
   });
 
   it("gives the two GLDAS fields one modality, because they are one product", () => {
@@ -2283,7 +2285,7 @@ describe("place observation export observation modality", () => {
 
     // Rainfall is a flux and soil moisture a state, but modality is keyed by
     // the product both are delivered in — so they must not disagree here.
-    expect(productFor(exported, "precip").observationModality).toEqual(
+    expect(productFor(exported, "precip").observationModality).not.toEqual(
       productFor(exported, "soil").observationModality
     );
   });

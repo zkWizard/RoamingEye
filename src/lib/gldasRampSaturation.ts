@@ -53,8 +53,8 @@ import { NO_DATA_DISTANCE, type Rgb } from "./probe";
  * GIBS colormap document named per layer; the cited dataset is unchanged.
  */
 
-/** The two Water-category layers this module characterizes. */
-export type GldasRampLayerId = "precip" | "soil";
+/** Soil moisture is the GLDAS water-cycle layer this module still characterizes. Rain moved to GPM IMERG. */
+export type GldasRampLayerId = "soil";
 
 /** One open-ended catch-all swatch at an end of a GLDAS ramp. */
 export interface GldasRampTerminal {
@@ -99,27 +99,6 @@ export const GLDAS_RAMP_SATURATION: Record<
   GldasRampLayerId,
   GldasRampSaturationFacts
 > = {
-  precip: {
-    layerId: "precip",
-    colormapDocument: COLORMAP_DOCS.precip,
-    nativeUnit: "kg/m²/s",
-    reportedUnit: "mm/day",
-    publishedSwatchCount: 52,
-    retainedSwatchCount: 50,
-    closedSpanReported: { min: 0, max: 43.2 },
-    belowZeroFill: {
-      rgb: { r: 158, g: 1, b: 66 },
-      boundNative: 0,
-      boundReported: 0,
-      publishedLabel: "< 0.0e+00",
-    },
-    ceiling: {
-      rgb: { r: 94, g: 79, b: 162 },
-      boundNative: 5.0e-4,
-      boundReported: 43.2,
-      publishedLabel: "≥ 5.0e-04",
-    },
-  },
   soil: {
     layerId: "soil",
     colormapDocument: COLORMAP_DOCS.soil,

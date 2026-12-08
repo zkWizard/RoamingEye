@@ -17,9 +17,10 @@ import type { DatasetRef } from "./timeline";
  *  - NDVI (MOD13A3) is a satellite-derived spectral index: a normalized
  *    difference of remotely-sensed reflectances, not a physical measurement in
  *    SI units.
- *  - Rainfall and soil moisture (GLDAS_NOAH025_M) are fields produced by the
- *    GLDAS Noah land-surface *model*, constrained by observations but not a
- *    direct measurement of rain or soil water.
+ *  - Soil moisture (GLDAS_NOAH025_M) is a field of the GLDAS Noah
+ *    land-surface *model*, constrained by observations but not a direct
+ *    measurement of soil water.
+ *  - Rain (GPM_3IMERGHH) is a merged satellite precipitation estimate.
  *  - Air temperature (M2TMNXSLV) is an atmospheric *reanalysis* field: a model
  *    state assimilating many observations, not a thermometer reading.
  *
@@ -107,8 +108,14 @@ const MODALITY_INFO: Record<ObservationModality, ModalityInfo> = {
 const PRODUCT_MODALITY: Record<string, ObservationModality> = {
   // MODIS/Terra Vegetation Indices Monthly (NDVI/EVI).
   MOD13A3: "satellite-derived-index",
-  // GLDAS Noah Land Surface Model L4 monthly (precipitation, soil moisture).
+  // GLDAS Noah Land Surface Model L4 monthly. Soil moisture still uses it.
+  // Rain moved to GPM IMERG.
   GLDAS_NOAH025_M: "land-surface-model",
+  // GPM IMERG Final half-hourly precipitation. A merged multi-satellite
+  // estimate (microwave and infrared), not one camera's split-window
+  // retrieval. The closest class in this table is a satellite retrieval.
+  // It is not a land-surface model.
+  GPM_3IMERGHH: "satellite-radiometric-retrieval",
   // MERRA-2 monthly single-level diagnostics (2 m air temperature).
   M2TMNXSLV: "atmospheric-reanalysis",
   // MODIS/Aqua L3 SST Thermal IR Monthly 9km Daytime: a split-window retrieval

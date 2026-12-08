@@ -48,9 +48,9 @@ describe("the brief's precipitation label", () => {
     const signal = briefWith({ rainfall: obs(0.00002) }).signals.find(
       (s) => s.layerId === "precip"
     )!;
-    // GIBS ows:Title for GLDAS_Surface_Total_Precipitation_Rate_Monthly is
-    // "Total Precipitation Rate (Monthly, Surface, Noah LSM, GLDAS)" — a
-    // rain+snow total. A liquid-only label would misname the quantity.
+    // GIBS ows:Title for IMERG_Precipitation_Rate is
+    // "Precipitation Rate (IMERG)", a rain and snow total. A liquid-only
+    // label would misname the quantity.
     expect(signal.label).toMatch(/precipitation/i);
     expect(signal.label).not.toMatch(/rainfall|rain\b/i);
     expect(signal.statement).not.toMatch(/rainfall/i);
@@ -186,8 +186,8 @@ describe("describeBriefPrecipitationPhase", () => {
 
   it("carries provenance and the limits that make the statement honest", () => {
     const result = phaseFor(280);
-    expect(result.precipitation!.source.shortName).toBe("GLDAS_NOAH025_M");
-    expect(result.precipitation!.source.doi).toBe("10.5067/SXAVCZFAQLNO");
+    expect(result.precipitation!.source.shortName).toBe("GPM_3IMERGHH");
+    expect(result.precipitation!.source.doi).toBe("10.5067/GPM/IMERG/3B-HH/07");
     expect(result.limits.join(" ")).toMatch(/no rain\/snow split/i);
     expect(result.limits.join(" ")).toMatch(
       /not the hours precipitation actually fell/i

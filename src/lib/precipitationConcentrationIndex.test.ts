@@ -13,7 +13,12 @@ function accum(rate: number, dataMonth: YearMonth) {
     { metricId: "precipitation-rate", dataMonth, value: rate },
     { year: dataMonth.year + 2, month: dataMonth.month }
   );
-  const result = precipitationAccumulation(summary);
+  // Fixture rates are monthly-mean mass fluxes. The live rain layer is a
+  // one-day mm/hr sample and does not integrate to a monthly total.
+  const result = precipitationAccumulation({
+    ...summary,
+    metric: { ...summary.metric, nativeUnit: "kg/m²/s" },
+  });
   if (result === null)
     throw new Error("expected a usable monthly accumulation");
   return result;

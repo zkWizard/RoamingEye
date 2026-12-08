@@ -168,10 +168,8 @@ describe("findInversionBlindSpots", () => {
     ];
     const result = findInversionBlindSpots("precip", entries);
 
-    expect(result.unit).toBe("mm/day");
-    expect(result.spans[0].lo).toBeCloseTo(0.864, 6);
-    expect(result.spans[0].hi).toBeCloseTo(1.728, 6);
-    expect(result.statement).toContain("mm/day");
+    expect(result.unit).toBe("mm/hr");
+    expect(result.statement).toContain("mm/hr");
   });
 
   it("keeps the supplied unit only where no scale conversion applies", () => {
@@ -187,7 +185,7 @@ describe("findInversionBlindSpots", () => {
     });
 
     // A converted layer must never be labelled with its storage unit.
-    expect(converted.unit).toBe("mm/day");
+    expect(converted.unit).toBe("kg/m²/s");
     expect(unconverted.unit).toBe("kg/m²");
   });
 

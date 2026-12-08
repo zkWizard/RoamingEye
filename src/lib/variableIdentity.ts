@@ -268,8 +268,7 @@ export const GIBS_VARIABLE_TITLES: Record<string, string> = {
     "2-meter Air Temperature, (Monthly, MERRA2)",
   MODIS_Aqua_L3_SST_Thermal_9km_Day_Monthly:
     "Sea Surface Temperature (L3, Day, Monthly, Thermal, 9 km, MODIS, Aqua)",
-  GLDAS_Surface_Total_Precipitation_Rate_Monthly:
-    "Total Precipitation Rate (Monthly, Surface, Noah LSM,  GLDAS)",
+  IMERG_Precipitation_Rate: "Precipitation Rate (IMERG)",
   GLDAS_Underground_Soil_Moisture_Monthly:
     "Soil Moisture (Monthly, 0-10 cm, Noah LSM, GLDAS)",
   MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct:

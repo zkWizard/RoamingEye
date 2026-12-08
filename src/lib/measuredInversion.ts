@@ -11,7 +11,7 @@ import type { CalibratedLayerId } from "./colormap";
  *
  * These are sobering by design, and the spread tracks one thing: whether the
  * layer's legend was drawn from the colormap GIBS renders with. Every dynamic
- * layer's now is (precipitation, RMSE 0.27 mm/day over the whole ramp; 2 m air
+ * layer's now is (precipitation, RMSE 20.19 mm/hr over the whole ramp; 2 m air
  * temperature, 0.485 K; SST, 1.0 °C; soil moisture, 0.23 kg/m²; aerosol, 0.13;
  * land surface temperature, 0.3174 K), and every one of them now inverts its
  * whole published ramp. No layer rejects a colour.
@@ -57,10 +57,11 @@ export const MEASURED_INVERSION: Record<
   // rebuilt from GIBS's own stops (#717 + #758 combined).
   airtemp: { rmse: 0.485, nulls: 0, total: 180 },
   sst: { rmse: 1.0, nulls: 0, total: 213 },
-  // Re-measured 2026-08-11 after the precip legend was rebuilt from GIBS's own
-  // ramp (was rmse 20.36 / nulls 23, when the hand-drawn tan to blue gradient
-  // sent mid-range rates to the dry end).
-  precip: { rmse: 0.27, nulls: 0, total: 50 },
+  // Re-measured 2026-12-08 on GPM IMERG daily rain rate. The ramp is
+  // logarithmic, and the darkest reds are held at #5e0000 so a blank
+  // (black) pixel is not read as the heaviest rain. Those dark reds
+  // therefore invert to about 36 mm/hr, which is what lifts the RMSE.
+  precip: { rmse: 20.19, nulls: 0, total: 109 },
   soil: { rmse: 0.23, nulls: 0, total: 50 },
   aerosol: { rmse: 0.13, nulls: 0, total: 180 },
 };

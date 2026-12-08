@@ -60,11 +60,8 @@ describe("monthly and annual values", () => {
     ).toBe(12 / 9);
   });
 
-  it("turns a mean precipitation rate into an annual total", () => {
-    expect(annualValue("precip", months(Array(12).fill(2)))).toBeCloseTo(
-      730.5,
-      6
-    );
+  it("keeps a mean rain rate as a rate, not a yearly total", () => {
+    expect(annualValue("precip", months(Array(12).fill(2)))).toBeCloseTo(2, 6);
   });
 
   it("judges coverage against the place's own best month, not the boundary", () => {
@@ -126,7 +123,7 @@ describe("change headlines", () => {
     expect(change.direction).toBe("down");
     expect(change.tone).toBe("warm"); // drier
     expect(formatHeadline(metric("precip"), change)).toBe("−15%");
-    expect(formatSpan(metric("precip"), change)).toBe("800 → 680 mm/yr");
+    expect(formatSpan(metric("precip"), change)).toBe("800.0 → 680.0 mm/hr");
   });
 
   it("keeps one decimal for small percentages", () => {
@@ -153,7 +150,9 @@ describe("change headlines", () => {
 
   it("prints thousands separators and a true minus sign", () => {
     const change = placeChange(metric("precip"), 1200, 1500);
-    expect(formatSpan(metric("precip"), change)).toBe("1,200 → 1,500 mm/yr");
+    expect(formatSpan(metric("precip"), change)).toBe(
+      "1,200.0 → 1,500.0 mm/hr"
+    );
     const cold = placeChange(metric("airtemp"), -3.2, -1.1);
     expect(formatSpan(metric("airtemp"), cold)).toBe("−3.2 → −1.1 °C");
   });

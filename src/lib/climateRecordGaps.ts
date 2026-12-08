@@ -50,9 +50,10 @@ import {
  * own advertised record. Ordered oldest → newest.
  *
  * Measured 2026-08-11 from GIBS WMTS GetCapabilities (EPSG:4326 / best).
- * `GLDAS_Surface_Total_Precipitation_Rate_Monthly` and
- * `GLDAS_Underground_Soil_Moisture_Monthly` each advertise a single contiguous
- * range, so their gap sets are empty *as measured*: not merely unchecked.
+ * `IMERG_Precipitation_Rate` has daily gaps, and none of them falls on a
+ * month's first day, so the monthly addresses this app uses have an empty
+ * gap set. `GLDAS_Underground_Soil_Moisture_Monthly` advertises one
+ * contiguous range. Both gap sets are empty as measured, not merely unchecked.
  */
 export const CLIMATE_RECORD_GAPS: Record<
   ClimateMetricId,

@@ -9,30 +9,20 @@ import {
 const AVAILABLE_THROUGH = { year: 2026, month: 5 } as const;
 
 describe("conventional-unit climate companions", () => {
-  it("converts a precipitation rate to mm/day with an exact factor and unchanged provenance", () => {
+  it("leaves a rain rate in mm/hr with no extra conversion", () => {
     const summary = summarizeMonthlyClimate(
       {
         metricId: "precipitation-rate",
         dataMonth: { year: 2026, month: 1 },
-        value: 0.0002, // kg/m²/s
+        value: 2,
         validFraction: 0.74,
       },
       AVAILABLE_THROUGH
     );
 
-    const converted = toConventionalClimateValue(summary);
-
-    expect(converted).toMatchObject({
-      kind: "conventional-unit-climate-value",
-      isForecast: false,
-      metricId: "precipitation-rate",
-      nativeUnit: "kg/m²/s",
-      conventionalUnit: "mm/day",
-      source: summary.metric.source,
-      dataMonth: { year: 2026, month: 1 },
-    });
-    // 0.0002 kg/m²/s × 86,400 s/day = 17.28 mm/day.
-    expect(converted?.value).toBeCloseTo(17.28, 10);
+    expect(summary.metric.nativeUnit).toBe("mm/hr");
+    expect(toConventionalClimateValue(summary)).toBeNull();
+    expect(conventionalUnitConversionFor("precipitation-rate")).toBeNull();
   });
 
   it("converts a 2 m air temperature from kelvin to Celsius with the fixed offset", () => {
@@ -88,10 +78,9 @@ describe("conventional-unit climate companions", () => {
     const futureConverted = toConventionalClimateValue(future);
     const missingConverted = toConventionalClimateValue(missing);
 
-    // The summary withholds observedValue for these, so the companion is null
-    // while still carrying the unit and provenance metadata.
-    expect(futureConverted?.value).toBeNull();
-    expect(futureConverted?.conventionalUnit).toBe("mm/day");
+    // Rain has no conventional companion. Air temperature still does, and
+    // a missing value stays null rather than becoming a number.
+    expect(futureConverted).toBeNull();
     expect(missingConverted?.value).toBeNull();
   });
 

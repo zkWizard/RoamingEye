@@ -5,12 +5,13 @@ import type { DatasetRef, YearMonth } from "./timeline";
  * Conventional-unit companions for native atmospheric climate observations.
  *
  * Source products store atmospheric values in machine-native units that are
- * hard to read: precipitation as a kg/m²/s mass flux, 2 m air temperature in
- * kelvin. These helpers re-express a usable native observation in the unit
- * scientific convention prefers (mm/day, °C) using only *exact, dimensional*
- * conversions. They add no estimate, anomaly, forecast, or interpretation: a
- * converted value carries the same information and the same cited provenance
- * as the native observation it wraps, just on a more legible scale.
+ * hard to read: 2 m air temperature in kelvin. Rain is already stored in
+ * mm/hr, so it has no conversion here. These helpers re-express a usable
+ * native observation in the unit scientific convention prefers (°C) using
+ * only *exact, dimensional* conversions. They add no estimate, anomaly,
+ * forecast, or interpretation: a converted value carries the same
+ * information and the same cited provenance as the native observation it
+ * wraps, just on a more legible scale.
  *
  * Only the atmospheric metrics this module owns are converted. Metrics outside
  * that scope (soil moisture) return null so no caller mistakes an absent
@@ -32,24 +33,15 @@ export interface ConventionalUnitConversion {
 }
 
 /**
- * Exact conversions for the atmospheric climate metrics. Both are dimensional
+ * Exact conversions for the atmospheric climate metrics. Dimensional
  * identities, not fitted approximations:
- * - Precipitation rate: 1 kg/m² of liquid water is a 1 mm water-equivalent
- *   depth (water density 1000 kg/m³), and there are 86,400 s in a day, so
- *   kg/m²/s × 86,400 gives mm/day with no loss.
  * - 2 m air temperature: kelvin to Celsius is a fixed −273.15 offset.
+ * Rain has no entry: the GPM layer is already in mm/hr, and a daily rate
+ * is not a monthly millimetre total.
  */
 const CONVENTIONAL_UNIT_CONVERSIONS: Partial<
   Record<ClimateMetricId, ConventionalUnitConversion>
 > = {
-  "precipitation-rate": {
-    metricId: "precipitation-rate",
-    nativeUnit: "kg/m²/s",
-    conventionalUnit: "mm/day",
-    scale: 86_400,
-    offset: 0,
-    basis: "1 kg/m² of liquid water ≡ 1 mm depth; × 86,400 s/day",
-  },
   "air-temperature-2m": {
     metricId: "air-temperature-2m",
     nativeUnit: "K",

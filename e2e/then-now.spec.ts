@@ -119,12 +119,16 @@ test("Houston vs Austin rainfall 2026 offers a comparison while typing", async (
       body: JSON.stringify([stubPlace(name, lat, lon, box)]),
     });
   });
-  // Pin GLDAS at June 2026 so the card's month does not follow a live
-  // DescribeDomains answer (a 31-day month would change the millimetre totals).
+  // Pin rain (IMERG) and soil (GLDAS) at June 2026 so the card's month does
+  // not follow a live DescribeDomains answer (a 31-day month would change
+  // the millimetre totals).
   await page.route("**DescribeDomains**", (route) => {
     const layer =
       new URL(route.request().url()).searchParams.get("LAYER") ?? "";
-    const end = layer.includes("GLDAS") ? "2026-06-01" : "2026-07-01";
+    const end =
+      layer.includes("GLDAS") || layer.includes("IMERG")
+        ? "2026-06-01"
+        : "2026-07-01";
     return route.fulfill({
       contentType: "text/xml",
       body: `<Domain>2000-01-01/${end}/P1M</Domain>`,

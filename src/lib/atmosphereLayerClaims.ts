@@ -44,21 +44,15 @@ export type AtmosphereLayerId = (typeof ATMOSPHERE_LAYER_IDS)[number];
  * a caption cannot read as a measurement, and that failure has nothing to do
  * with whether the quantity is atmospheric.
  *
- * `soil` is the layer that made the distinction worth drawing. It is the second
- * variable GLDAS_NOAH025_M supplies: the same land-surface model run that
- * produces `precip`: but it is categorized Water rather than Atmosphere, so
- * the audit that requires its sibling to say "land model" never read it, and
- * its caption named the model only as a proper noun ("GLDAS Noah") in a
- * parenthetical slot every observed layer fills with an instrument
- * ("MODIS/Terra", "ASTER GDEM"). A reader who learned the convention from the
- * other captions read it as one more sensor.
+ * `soil` is the layer that made the distinction worth drawing. It is the
+ * GLDAS Noah land model, categorized Water rather than Atmosphere, so an
+ * atmosphere-only audit never read it, and its caption named the model only
+ * as a proper noun ("GLDAS Noah") in a parenthetical slot every observed
+ * layer fills with an instrument ("MODIS/Terra", "ASTER GDEM"). A reader who
+ * learned the convention from the other captions read it as one more sensor.
+ * Rain is a GPM IMERG retrieval, so it is not in this list.
  */
-export const MODEL_PRODUCED_LAYER_IDS = [
-  "airtemp",
-  "precip",
-  "aerosol",
-  "soil",
-] as const;
+export const MODEL_PRODUCED_LAYER_IDS = ["airtemp", "aerosol", "soil"] as const;
 
 export type ModelProducedLayerId = (typeof MODEL_PRODUCED_LAYER_IDS)[number];
 
@@ -95,7 +89,7 @@ const SHARED_CLAIM_RULES: readonly CaptionClaimRule[] = [
       "in-situ",
     ],
     reason:
-      "Every atmosphere layer is model output: MERRA-2 is a reanalysis (a model constrained by assimilated observations) and GLDAS is a land-surface model: so a rendered value is a modelled monthly mean, not a direct measurement.",
+      "Air temperature and aerosol are MERRA-2 reanalysis, and rain is a satellite retrieval: none of them is a direct measurement of the cell.",
   },
 ];
 
@@ -146,7 +140,6 @@ const PRODUCTION_METHOD_PHRASES: Record<
   readonly string[]
 > = {
   airtemp: ["reanalysis"],
-  precip: ["land model", "land-surface model", "land surface model"],
   aerosol: ["reanalysis"],
   soil: ["land model", "land-surface model", "land surface model"],
 };
@@ -155,7 +148,7 @@ export type AtmosphereCaptionFindingKind =
   "unsupported-claim" | "unstated-production-method";
 
 export interface AtmosphereCaptionFinding {
-  layerId: ModelProducedLayerId;
+  layerId: AtmosphereLayerId | ModelProducedLayerId;
   kind: AtmosphereCaptionFindingKind;
   /** The matched phrase, or null when the finding is a missing statement. */
   phrase: string | null;
@@ -208,13 +201,19 @@ export function auditAtmosphereCaption(
  * quantity it renders is atmospheric.
  */
 export function auditProductionMethod(
-  layerId: ModelProducedLayerId,
+  layerId: AtmosphereLayerId | ModelProducedLayerId,
   caption: string
 ): AtmosphereCaptionFinding[] {
   const haystack = caption.toLowerCase();
-  const namesMethod = PRODUCTION_METHOD_PHRASES[layerId].some((phrase) =>
-    haystack.includes(phrase)
-  );
+  const phrases = (Object.keys(PRODUCTION_METHOD_PHRASES) as string[]).includes(
+    layerId
+  )
+    ? PRODUCTION_METHOD_PHRASES[layerId as ModelProducedLayerId]
+    : undefined;
+  // Rain is a satellite retrieval, not a land model, so it has no
+  // production-method phrase to require.
+  if (!phrases) return [];
+  const namesMethod = phrases.some((phrase) => haystack.includes(phrase));
   if (namesMethod) return [];
   return [
     {

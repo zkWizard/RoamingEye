@@ -17,6 +17,7 @@ function monthlySummary(
       dataMonth,
       value,
       validFraction,
+      nativeUnit: "kg/m²/s",
       sourceImageDimensions: { width: 2048, height: 1024 },
     },
     { year: dataMonth.year + 1, month: dataMonth.month }

@@ -212,7 +212,7 @@ export function gldasAveragedSupportNote(
   values: readonly (number | null | undefined)[] | null | undefined,
   validFractions: readonly (number | null | undefined)[] | null | undefined
 ): string | null {
-  if (layerId !== "precip" && layerId !== "soil") return null;
+  if (layerId !== "soil") return null;
   return gldasAveragedSupportClause(
     summarizeGldasAveragedSupport(layerId, footprint, values, validFractions)
   );

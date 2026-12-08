@@ -9,23 +9,21 @@ import { GLDAS_RAMP_SATURATION } from "./gldasRampSaturation";
 
 describe("summarizeGldasChartedRecord", () => {
   it("reports no sampled months as unreported", () => {
-    expect(summarizeGldasChartedRecord("precip", []).status).toBe("unreported");
-    expect(summarizeGldasChartedRecord("precip", null).status).toBe(
-      "unreported"
-    );
+    expect(summarizeGldasChartedRecord("soil", []).status).toBe("unreported");
+    expect(summarizeGldasChartedRecord("soil", null).status).toBe("unreported");
     expect(summarizeGldasChartedRecord("soil", undefined).status).toBe(
       "unreported"
     );
   });
 
   it("separates a fully charted record from a partial and an empty one", () => {
-    expect(summarizeGldasChartedRecord("precip", [1, 2, 3]).status).toBe(
+    expect(summarizeGldasChartedRecord("soil", [1, 2, 3]).status).toBe(
       "fully-charted"
     );
-    expect(summarizeGldasChartedRecord("precip", [1, null, 3]).status).toBe(
+    expect(summarizeGldasChartedRecord("soil", [1, null, 3]).status).toBe(
       "partly-charted"
     );
-    expect(summarizeGldasChartedRecord("precip", [null, null]).status).toBe(
+    expect(summarizeGldasChartedRecord("soil", [null, null]).status).toBe(
       "no-charted-month"
     );
   });
@@ -46,7 +44,7 @@ describe("summarizeGldasChartedRecord", () => {
   it("counts a charted zero as charted", () => {
     // A dry month really does invert to 0 mm/day on this ramp — unlike snow,
     // whose 0% is transparent. Only absence excludes.
-    const summary = summarizeGldasChartedRecord("precip", [0, null]);
+    const summary = summarizeGldasChartedRecord("soil", [0, null]);
     expect(summary.chartedMonths).toBe(1);
     expect(summary.status).toBe("partly-charted");
   });
@@ -64,14 +62,14 @@ describe("gldasChartedRecordClause", () => {
   it("stays silent unless months were actually excluded", () => {
     for (const values of [[1, 2, 3], [null, null], []]) {
       expect(
-        gldasChartedRecordClause(summarizeGldasChartedRecord("precip", values))
+        gldasChartedRecordClause(summarizeGldasChartedRecord("soil", values))
       ).toBeNull();
     }
   });
 
   it("reports the charted count against the sampled one", () => {
     const clause = gldasChartedRecordClause(
-      summarizeGldasChartedRecord("precip", [1, null, null, 4])
+      summarizeGldasChartedRecord("soil", [1, null, null, 4])
     );
     expect(clause).toContain("charted in 2 of 4 sampled months");
   });
@@ -92,7 +90,7 @@ describe("gldasChartedRecordClause", () => {
     // printed max must never be read as an upper bound.
     const clause =
       gldasChartedRecordClause(
-        summarizeGldasChartedRecord("precip", [1, null])
+        summarizeGldasChartedRecord("soil", [1, null])
       ) ?? "";
     expect(clause).toContain("maximum need not be the record's");
     expect(clause).toContain("charted months");
@@ -101,12 +99,11 @@ describe("gldasChartedRecordClause", () => {
   it("quotes each ramp's ceiling in the unit the probe reports", () => {
     // Never the published label: precipitation publishes `>= 5.0e-04 kg/m2/s`
     // while the panel beside it prints mm/day.
-    const precip =
+    const soilClause =
       gldasChartedRecordClause(
-        summarizeGldasChartedRecord("precip", [1, null])
+        summarizeGldasChartedRecord("soil", [1, null])
       ) ?? "";
-    expect(precip).toContain("≥ 43.2 mm/day");
-    expect(precip).not.toContain("5.0e-04");
+    expect(soilClause).toContain("≥ 50 kg/m²");
 
     const soil =
       gldasChartedRecordClause(
@@ -116,7 +113,7 @@ describe("gldasChartedRecordClause", () => {
   });
 
   it("re-derives both ceilings from the colormap facts rather than hardcoding", () => {
-    for (const layerId of ["precip", "soil"] as const) {
+    for (const layerId of ["soil"] as const) {
       const facts = GLDAS_RAMP_SATURATION[layerId];
       const clause =
         gldasChartedRecordClause(
@@ -130,7 +127,7 @@ describe("gldasChartedRecordClause", () => {
   it("claims no hydrologic condition, correction or forecast", () => {
     const clause =
       gldasChartedRecordClause(
-        summarizeGldasChartedRecord("precip", [1, null])
+        summarizeGldasChartedRecord("soil", [1, null])
       ) ?? "";
     for (const forbidden of [
       "drought",
@@ -147,10 +144,9 @@ describe("gldasChartedRecordClause", () => {
 });
 
 describe("gldasChartedRecordNote", () => {
-  it("speaks for both water-cycle layers", () => {
-    expect(gldasChartedRecordNote("precip", [1, null])).toContain(
-      "sampled months"
-    );
+  it("speaks for soil moisture and stays silent for rain", () => {
+    // Rain is GPM IMERG now. This note describes the GLDAS land model.
+    expect(gldasChartedRecordNote("precip", [1, null])).toBeNull();
     expect(gldasChartedRecordNote("soil", [1, null])).toContain(
       "sampled months"
     );

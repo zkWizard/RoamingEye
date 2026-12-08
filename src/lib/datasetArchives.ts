@@ -78,6 +78,7 @@ const ARCHIVE_BY_DOI: Readonly<Record<string, DatasetArchive>> = {
   "10.5067/AP1B0BA5PD2K": GES_DISC, // disc.gsfc.nasa.gov: M2TMNXSLV_5.12.4
   "10.5067/FH9A0MLJPC7N": GES_DISC, // disc.gsfc.nasa.gov: M2TMNXAER_5.12.4
   "10.5067/SXAVCZFAQLNO": GES_DISC, // disc.gsfc.nasa.gov: GLDAS_NOAH025_M_2.1
+  "10.5067/GPM/IMERG/3B-HH/07": GES_DISC, // earthdata catalog: C2723754847-GES_DISC
   "10.5067/MODSA-MO9D9": PO_DAAC, // earthdata catalog: pocloud-modis-aqua-l3-sst-…
   "10.5067/MODIS/MOD10CM.061": NSIDC_DAAC, // nsidc.org/data/MOD10CM/versions/61
 };

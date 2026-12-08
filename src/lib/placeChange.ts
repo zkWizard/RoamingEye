@@ -51,12 +51,12 @@ export const PLACE_CHANGE_METRICS: readonly PlaceChangeMetric[] = [
   {
     layerId: "precip",
     label: "Precipitation",
-    unit: "mm/yr",
-    decimals: 0,
+    unit: "mm/hr",
+    decimals: 1,
     headline: "percent",
     rise: "cool",
     fall: "warm",
-    source: "GLDAS Noah land model, annual total",
+    source: "Mean of each month's first-day rain rate, GPM IMERG",
   },
   {
     layerId: "soil",
@@ -131,7 +131,6 @@ export const PLACE_CHANGE_METRICS: readonly PlaceChangeMetric[] = [
 export const MIN_MONTHS_PER_YEAR = 9;
 /** A year enters the range only once its source has published this much of it. */
 const MIN_PUBLISHED_MONTHS = 11;
-const DAYS_PER_YEAR = 365.25;
 const KELVIN_OFFSET = -273.15;
 const MINUS = "−";
 
@@ -188,8 +187,9 @@ export function annualValue(
   }
   if (count < MIN_MONTHS_PER_YEAR) return null;
   const mean = sum / count;
-  // Precipitation is a rate (mm/day); a year of it reads as a total.
-  return layerId === "precip" ? mean * DAYS_PER_YEAR : mean;
+  // Rain is a one-day rate (mm/hr), not a daily rate that can be multiplied
+  // out into a yearly total. The card reports the mean of those rates.
+  return mean;
 }
 
 /** Years the layer has (nearly) fully published, oldest first. */

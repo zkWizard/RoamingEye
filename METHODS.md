@@ -68,7 +68,7 @@ Two sources, both stated in every export:
   | Layer                 | Inversion RMSE   | Recovered |
   | --------------------- | ---------------- | --------- |
   | Vegetation (NDVI)     | 0.024 (of 0–1)   | 140 / 140 |
-  | Precipitation         | 0.27 mm/day      | 50 / 50   |
+  | Precipitation         | 20.2 mm/hr       | 109 / 109 |
   | Air temperature (2 m) | 0.485 K          | 180 / 180 |
   | Aerosol optical depth | 0.13 (of 0–0.9)  | 180 / 180 |
   | Snow cover            | 0.62 (of 0–100%) | 100 / 100 |
@@ -94,7 +94,7 @@ Two sources, both stated in every export:
 
 Separately from the uncertainty above, each atmospheric reading is checked
 against a fixed **gross-error band** before it is shown: 170–340 K for 2 m air
-temperature, 0–0.01 kg/m²/s for precipitation rate. A value outside its band
+temperature, 0–100 mm/hr for precipitation rate. A value outside its band
 is withheld from the place panel as a unit or decode failure rather than
 displayed as a measurement, and a month-over-month change is withheld when the
 comparison month fails its band.

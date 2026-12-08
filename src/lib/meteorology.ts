@@ -582,9 +582,8 @@ const RAMP_END_CAPS: Record<
   // 220 K in winter, and the Sahara and Arabian Peninsula approach 310 K in
   // July: so this ramp is capped at both ends.
   "air-temperature-2m": { belowNative: 220, atOrAboveNative: 310 },
-  // GLDAS_Surface_Total_Precipitation_Rate_Monthly: "[5.0e-04,+INF)" kg/m²/s,
-  // i.e. 43.2 mm/day, which monsoon-core monthly means exceed.
-  "precipitation-rate": { belowNative: null, atOrAboveNative: 5.0e-4 },
+  // GPM_Precipitation_Rate open top bin starts at 53.088 mm/hr.
+  "precipitation-rate": { belowNative: null, atOrAboveNative: 53.088 },
   // GLDAS_Underground_Soil_Moisture_Monthly: "[50.0,+INF)" kg/m².
   "soil-moisture": { belowNative: null, atOrAboveNative: 50 },
 };

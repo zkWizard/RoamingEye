@@ -24,7 +24,7 @@ describe("summarizeGldasAveragedSupport", () => {
   it("separates an empty record from an unusable share", () => {
     expect(
       summarizeGldasAveragedSupport(
-        "precip",
+        "soil",
         "sampled-area",
         [null, null],
         [1, 1]
@@ -32,7 +32,7 @@ describe("summarizeGldasAveragedSupport", () => {
     ).toBe("no-charted-month");
 
     const unusable = summarizeGldasAveragedSupport(
-      "precip",
+      "soil",
       "sampled-area",
       [3, 4],
       [1.4, -0.2]
@@ -92,7 +92,7 @@ describe("gldasAveragedSupportClause", () => {
     expect(
       gldasAveragedSupportClause(
         summarizeGldasAveragedSupport(
-          "precip",
+          "soil",
           "sampled-area",
           [null, null],
           [0.3, 0.4]
@@ -124,12 +124,7 @@ describe("gldasAveragedSupportClause", () => {
 
   it("names the drawn region when that is the footprint", () => {
     const clause = gldasAveragedSupportClause(
-      summarizeGldasAveragedSupport(
-        "precip",
-        "drawn-region",
-        [1, 2, 3],
-        partial
-      )
+      summarizeGldasAveragedSupport("soil", "drawn-region", [1, 2, 3], partial)
     );
     expect(clause).toContain("drawn region");
   });
@@ -162,7 +157,7 @@ describe("gldasAveragedSupportClause", () => {
     const clause =
       gldasAveragedSupportClause(
         summarizeGldasAveragedSupport(
-          "precip",
+          "soil",
           "drawn-region",
           [1, 2],
           [783 / 784, 783 / 784]
@@ -187,19 +182,7 @@ describe("gldasAveragedSupportClause", () => {
     expect(clause).toContain(">99%–100%");
   });
 
-  it("quotes each ceiling in the unit the probe reports, not the native label", () => {
-    // The precipitation ramp publishes `≥ 5.0e-04` in kg/m²/s while the panel
-    // beside the clause prints mm/day — quoting the published label would
-    // misstate the bound by four orders of magnitude.
-    const precip = gldasAveragedSupportClause(
-      summarizeGldasAveragedSupport("precip", "sampled-area", [1, 2], partial)
-    );
-    expect(precip).toContain("≥ 43.2 mm/day");
-    expect(precip).not.toContain("5.0e-04");
-    expect(precip).not.toContain(
-      GLDAS_RAMP_SATURATION.precip.ceiling.publishedLabel
-    );
-
+  it("quotes the soil ceiling in the unit the probe reports", () => {
     const soil = gldasAveragedSupportClause(
       summarizeGldasAveragedSupport("soil", "sampled-area", [1, 2], partial)
     );
@@ -207,7 +190,7 @@ describe("gldasAveragedSupportClause", () => {
   });
 
   it("re-derives both bounds from the ramp facts rather than trusting prose", () => {
-    for (const layerId of ["precip", "soil"] as const) {
+    for (const layerId of ["soil"] as const) {
       const facts = GLDAS_RAMP_SATURATION[layerId];
       const clause = gldasAveragedSupportClause(
         summarizeGldasAveragedSupport(layerId, "sampled-area", [1, 2], partial)
@@ -221,13 +204,12 @@ describe("gldasAveragedSupportClause", () => {
 });
 
 describe("gldasAveragedSupportNote", () => {
-  it("speaks for both water-cycle layers and no others", () => {
-    for (const layerId of ["precip", "soil"] as const) {
-      expect(
-        gldasAveragedSupportNote(layerId, "sampled-area", [1, 2, 3], partial)
-      ).toBeTruthy();
-    }
+  it("speaks for soil moisture and stays silent for rain", () => {
+    expect(
+      gldasAveragedSupportNote("soil", "sampled-area", [1, 2, 3], partial)
+    ).toBeTruthy();
     for (const layerId of [
+      "precip",
       "sst",
       "snow",
       "ndvi",

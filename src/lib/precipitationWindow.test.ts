@@ -20,7 +20,10 @@ function accum(rate: number, dataMonth: YearMonth, validFraction?: number) {
     },
     { year: dataMonth.year + 2, month: dataMonth.month }
   );
-  const result = precipitationAccumulation(summary);
+  const result = precipitationAccumulation({
+    ...summary,
+    metric: { ...summary.metric, nativeUnit: "kg/m²/s" },
+  });
   if (result === null)
     throw new Error("expected a usable monthly accumulation");
   return result;
@@ -42,7 +45,10 @@ function coveredAccum(
     },
     { year: dataMonth.year + 2, month: dataMonth.month }
   );
-  const result = precipitationAccumulation(summary);
+  const result = precipitationAccumulation({
+    ...summary,
+    metric: { ...summary.metric, nativeUnit: "kg/m²/s" },
+  });
   if (result === null)
     throw new Error("expected a usable monthly accumulation");
   return result;

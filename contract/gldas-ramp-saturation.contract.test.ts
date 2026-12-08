@@ -66,7 +66,7 @@ function decodeEntities(text: string): string {
     .replace(/&amp;/g, "&");
 }
 
-const LAYER_IDS: GldasRampLayerId[] = ["precip", "soil"];
+const LAYER_IDS: GldasRampLayerId[] = ["soil"];
 
 describe("GIBS GLDAS colormap ↔ ramp-saturation contract", () => {
   for (const layerId of LAYER_IDS) {

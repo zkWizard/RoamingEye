@@ -551,7 +551,7 @@ describe("scales", () => {
     // Monthly means over arid and semi-arid land sit below 1 mm/day. Whole-
     // millimetre rounding printed all of them — and true zero — as "0 mm/day".
     const arid = formatProbeValue(0.4, PROBE_SCALES.precip);
-    expect(arid).toBe("0.4 mm/day");
+    expect(arid).toBe("0.4 mm/hr");
     expect(arid).not.toBe(formatProbeValue(0, PROBE_SCALES.precip));
   });
 

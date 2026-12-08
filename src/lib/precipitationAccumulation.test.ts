@@ -16,23 +16,40 @@ function precipSummary(
     sourceImageDimensions?: { width: number; height: number };
   }
 ) {
-  return summarizeMonthlyClimate(
+  const summary = summarizeMonthlyClimate(
     { metricId: "precipitation-rate", dataMonth, value: rate, ...sampling },
     { year: dataMonth.year + 1, month: dataMonth.month }
   );
+  // These fixtures are monthly-mean mass fluxes. The live rain layer is
+  // mm/hr and the integrator refuses that unit.
+  return {
+    ...summary,
+    metric: { ...summary.metric, nativeUnit: "kg/m²/s" },
+  };
 }
 
 describe("precipitation monthly accumulation", () => {
-  it("retains spatial coverage and rendered-image provenance", () => {
+  it("does not invent a monthly total from the live one-day rain rate", () => {
     const summary = summarizeMonthlyClimate(
       {
         metricId: "precipitation-rate",
-        dataMonth: { year: 2026, month: 3 },
-        value: 0.0001,
+        dataMonth: { year: 2026, month: 12 },
+        value: 2,
+      },
+      { year: 2027, month: 1 }
+    );
+    expect(summary.metric.nativeUnit).toBe("mm/hr");
+    expect(precipitationAccumulation(summary)).toBeNull();
+  });
+
+  it("retains spatial coverage and rendered-image provenance", () => {
+    const summary = precipSummary(
+      0.0001,
+      { year: 2026, month: 3 },
+      {
         validFraction: 0.875,
         sourceImageDimensions: { width: 640, height: 320 },
-      },
-      { year: 2026, month: 4 }
+      }
     );
 
     expect(precipitationAccumulation(summary)).toMatchObject({

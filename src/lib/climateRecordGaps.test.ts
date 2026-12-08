@@ -165,9 +165,7 @@ describe("refining a summary against its source's distribution", () => {
       summaryOf("precipitation-rate", { year: 2024, month: 1 }, 0.0001)
     );
     expect(gap.status).toBe("within-distributed-record");
-    expect(gap.sourceLayer).toBe(
-      "GLDAS_Surface_Total_Precipitation_Rate_Monthly"
-    );
+    expect(gap.sourceLayer).toBe("IMERG_Precipitation_Rate");
   });
 
   it("carries no observed value: it describes availability, not the atmosphere", () => {

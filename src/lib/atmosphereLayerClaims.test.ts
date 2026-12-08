@@ -24,13 +24,12 @@ describe("atmosphereLayerClaims", () => {
 
   it("audits the production method of every layer built by the same model run as one it already audits", () => {
     // The rule that would have caught `soil`. A dataset DOI identifies a
-    // model run, not a variable: GLDAS_NOAH025_M supplies both `precip` and
-    // `soil`, and MERRA-2's two collections likewise back `airtemp` and
-    // `aerosol`. If one variable off a run is modelled then every variable off
-    // that same run is, so a layer sharing an audited layer's DOI cannot be
-    // exempt from stating a production method — whatever GIBS category it
+    // model run, not a variable. MERRA-2's collections back `airtemp` and
+    // `aerosol`. If one variable off a run is modelled then every variable
+    // off that same run is, so a layer sharing an audited layer's DOI cannot
+    // be exempt from stating a production method, whatever GIBS category it
     // happens to carry. `soil` is categorized Water, which is exactly why the
-    // atmosphere-shaped set above never read it.
+    // atmosphere-shaped set above never read it. Rain is a different dataset.
     const audited = new Set<string>(MODEL_PRODUCED_LAYER_IDS);
     const modelledDois = new Set(
       Object.values(LAYERS)
@@ -178,14 +177,11 @@ describe("atmosphereLayerClaims", () => {
   });
 
   it("reports a missing production method on its own", () => {
-    const findings = auditAtmosphereCaption(
-      "precip",
-      "Total precipitation rate."
-    );
+    const findings = auditProductionMethod("soil", "Surface soil moisture.");
 
     expect(findings).toEqual([
       {
-        layerId: "precip",
+        layerId: "soil",
         kind: "unstated-production-method",
         phrase: null,
         claim: "production method",

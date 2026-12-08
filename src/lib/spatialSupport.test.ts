@@ -104,7 +104,7 @@ describe("summarizeSpatialSupport", () => {
       "rainfall",
       "soil-moisture",
     ]);
-    expect(summary.distinctStatedGrids).toBe(2);
+    expect(summary.distinctStatedGrids).toBe(3);
     expect(summary.unknownGridSignalIds).toEqual([]);
     expect(summary.finestMetres).toBe(1000);
     expect(summary.coarsestMetres).toBe(0.25 * 111_320);
@@ -169,7 +169,7 @@ describe("summarizeSpatialSupport", () => {
   });
 
   it("asserts a common grid only when every considered signal shares one", () => {
-    // Rainfall and soil moisture are both GLDAS 0.25° — one native grid.
+    // Rain is about 10 km. Soil is 0.25 degree. They do not share a grid.
     const brief = briefWith({
       rainfall: obs(4, 0.9),
       soilMoisture: obs(0.3, 0.9),
@@ -177,12 +177,9 @@ describe("summarizeSpatialSupport", () => {
 
     const summary = summarizeSpatialSupport(brief.signals);
 
-    expect(summary.distinctStatedGrids).toBe(1);
-    expect(summary.commonGrid).toBe(true);
-    expect(summary.scaleRatio).toBe(1);
-    expect(summary.areaScaleRatio).toBe(1);
-    expect(summary.statement).toContain("share one");
-    expect(summary.statement).not.toContain("not co-registered");
+    expect(summary.distinctStatedGrids).toBe(2);
+    expect(summary.commonGrid).toBe(false);
+    expect(summary.statement).toContain("not co-registered");
   });
 
   it("does not infer co-registration from equal nominal cell sizes", () => {
@@ -190,14 +187,14 @@ describe("summarizeSpatialSupport", () => {
       rainfall: obs(4, 0.9),
       soilMoisture: obs(0.3, 0.9),
     });
-    const rainfall = brief.signals.find((signal) => signal.id === "rainfall")!;
     const soil = brief.signals.find((signal) => signal.id === "soil-moisture")!;
     const independentProduct = {
       ...soil,
+      id: "rainfall" as const,
       source: { ...soil.source, shortName: "INDEPENDENT025", version: "1" },
     };
 
-    const summary = summarizeSpatialSupport([rainfall, independentProduct]);
+    const summary = summarizeSpatialSupport([soil, independentProduct]);
 
     expect(summary.finestMetres).toBe(summary.coarsestMetres);
     expect(summary.distinctStatedGrids).toBe(2);

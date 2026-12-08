@@ -79,16 +79,16 @@ const DOMAIN_INFO: Record<SpatialDomain, DomainInfo> = {
  * Domain of definition keyed by the brief signal id. Where a product carries a
  * defined value is a fixed property of that product and variable, so it is
  * asserted per signal here: this is the single place each brief signal's domain
- * is declared. The two GLDAS fields (rainfall and soil moisture) share a product
- * and are both land-only; NDVI is a separate land product; only the MERRA-2
- * air-temperature reanalysis spans the ocean. A signal id absent from this table
+ * is declared. Soil moisture (GLDAS) and NDVI are land-only. Rain (GPM IMERG)
+ * and the MERRA-2 air-temperature reanalysis span land and ocean. A signal id absent from this table
  * resolves to `unclassified`; a domain is never inferred from a value.
  */
 const SIGNAL_DOMAIN: Record<EnvironmentSignalId, SpatialDomain> = {
   // MOD13A3 NDVI: a land vegetation index; open water is masked out.
   vegetation: "land-only",
   // GLDAS Noah land-surface model: solved on land cells only, no ocean.
-  rainfall: "land-only",
+  // GPM IMERG estimates rain over land and ocean.
+  rainfall: "land-and-ocean",
   // GLDAS Noah land-surface model: solved on land cells only, no ocean.
   "soil-moisture": "land-only",
   // MERRA-2 global reanalysis: 2 m air temperature is defined over land and ocean.
@@ -264,7 +264,7 @@ function domainStatement(
   } else if (landOnlyCount > 0 && oceanCount > 0) {
     domainClause = `${landOnlySignalIds.join(
       ", "
-    )} ${landOnlyCount === 1 ? "is" : "are"} defined over land only: over open water ${landOnlyCount === 1 ? "its" : "their"} absence is out of the product's domain, not a low value, while the land-and-ocean signal remains defined`;
+    )} ${landOnlyCount === 1 ? "is" : "are"} defined over land only: over open water ${landOnlyCount === 1 ? "its" : "their"} absence is out of the product's domain, not a low value, while the land-and-ocean ${oceanCount === 1 ? "signal remains" : "signals remain"} defined`;
   } else if (landOnlyCount > 0) {
     const verb = landOnlyCount === 1 ? "is" : "are";
     domainClause = `all ${landOnlyCount} classified ${verb} defined over land only, so over open water an absence is out of the product's domain, not a low value`;

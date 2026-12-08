@@ -38,7 +38,7 @@ function signalsFor(input: EnvironmentBriefInput): EnvironmentSignalBrief[] {
 describe("classifySignalDomain", () => {
   it("asserts the four brief signals' documented domains", () => {
     expect(classifySignalDomain("vegetation")).toBe("land-only");
-    expect(classifySignalDomain("rainfall")).toBe("land-only");
+    expect(classifySignalDomain("rainfall")).toBe("land-and-ocean");
     expect(classifySignalDomain("soil-moisture")).toBe("land-only");
     expect(classifySignalDomain("air-temperature")).toBe("land-and-ocean");
   });
@@ -63,17 +63,14 @@ describe("summarizeSignalDomains", () => {
       "soil-moisture",
       "air-temperature",
     ]);
-    // NDVI + both GLDAS fields are land-only; only MERRA-2 air temp spans ocean.
+    // NDVI and soil moisture are land-only. Rain (IMERG) and air temperature
+    // cover land and ocean.
     expect(summary.domainCounts).toEqual({
-      "land-only": 3,
-      "land-and-ocean": 1,
+      "land-only": 2,
+      "land-and-ocean": 2,
       unclassified: 0,
     });
-    expect(summary.landOnlySignalIds).toEqual([
-      "vegetation",
-      "rainfall",
-      "soil-moisture",
-    ]);
+    expect(summary.landOnlySignalIds).toEqual(["vegetation", "soil-moisture"]);
     expect(summary.unclassifiedCount).toBe(0);
     expect(summary.homogeneous).toBe(false);
     expect(summary.mixesLandOnlyAndOcean).toBe(true);
@@ -84,7 +81,7 @@ describe("summarizeSignalDomains", () => {
     });
     expect(summary.signals[0].coversOcean).toBe(false);
     expect(summary.statement).toBe(
-      "4 usable observations: 3 land-only, 1 land-and-ocean; vegetation, rainfall, soil-moisture are defined over land only: over open water their absence is out of the product's domain, not a low value, while the land-and-ocean signal remains defined."
+      "4 usable observations: 2 land-only, 2 land-and-ocean; vegetation, soil-moisture are defined over land only: over open water their absence is out of the product's domain, not a low value, while the land-and-ocean signals remain defined."
     );
   });
 
@@ -109,14 +106,15 @@ describe("summarizeSignalDomains", () => {
     };
     const summary = summarizeSignalDomains(signalsFor(input));
 
-    // soil moisture unavailable, air temperature no-data → two land-only left.
+    // Soil moisture is unavailable and air temperature has no data.
+    // Vegetation is land-only. Rain covers land and ocean.
     expect(summary.consideredSignalIds).toEqual(["vegetation", "rainfall"]);
-    expect(summary.domainCounts["land-only"]).toBe(2);
-    expect(summary.domainCounts["land-and-ocean"]).toBe(0);
-    expect(summary.homogeneous).toBe(true);
-    expect(summary.mixesLandOnlyAndOcean).toBe(false);
+    expect(summary.domainCounts["land-only"]).toBe(1);
+    expect(summary.domainCounts["land-and-ocean"]).toBe(1);
+    expect(summary.homogeneous).toBe(false);
+    expect(summary.mixesLandOnlyAndOcean).toBe(true);
     expect(summary.statement).toBe(
-      "2 usable observations: 2 land-only; all 2 classified are defined over land only, so over open water an absence is out of the product's domain, not a low value."
+      "2 usable observations: 1 land-only, 1 land-and-ocean; vegetation is defined over land only: over open water its absence is out of the product's domain, not a low value, while the land-and-ocean signal remains defined."
     );
   });
 
@@ -136,7 +134,7 @@ describe("summarizeSignalDomains", () => {
       "soil-moisture",
       "air-temperature",
     ]);
-    expect(summary.domainCounts["land-only"]).toBe(3);
+    expect(summary.domainCounts["land-only"]).toBe(2);
     expect(summary.mixesLandOnlyAndOcean).toBe(true);
   });
 

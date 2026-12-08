@@ -441,6 +441,59 @@ export const SATELLITES: readonly SatelliteFact[] = [
     ],
   },
   {
+    id: "gpm",
+    name: "GPM",
+    operator: "NASA and JAXA",
+    citeUrl: "https://gpm.nasa.gov/missions/GPM/core-observatory",
+    citeLabel: "GPM Core Observatory page",
+    alsoCite: [
+      {
+        url: "https://celestrak.org/NORAD/elements/gp.php?NAME=GPM&FORMAT=json",
+        label: "CelesTrak catalog",
+      },
+    ],
+    launchIso: "2014-02-27",
+    launchLabel: "27 February 2014",
+    status: "active",
+    statusLabel: "Still working",
+    orbit:
+      "Not sun-synchronous. Tilted about 65 degrees, so it crosses the orbits of the other rain satellites and covers the latitudes where almost all rain falls. CelesTrak listed the tilt at 64.97 degrees on 8 December 2026. About 16 laps a day.",
+    altitude:
+      "The GPM mission page lists the orbit height as 408 km, give or take 11 km.",
+    heightKm: "408 km",
+    revisit:
+      "About 16 laps a day, so a place is seen at different times of day. The rain map blends this satellite with others, and the globe shows the first day of each month.",
+    sees: "About 16 times a day",
+    equator:
+      "It crosses the equator on every lap. The local time shifts. The mission page says the crossing time cycles in about 81 days.",
+    instruments: [
+      {
+        name: "GMI",
+        measures:
+          "Microwave brightness that the rain map turns into a rain rate, from light rain through heavy rain.",
+        resolution: "The IMERG rain map is 0.1 degrees, about 10 kilometres.",
+      },
+      {
+        name: "DPR",
+        measures:
+          "A two-frequency radar that measures rain and snow down through the cloud. It also calibrates the other satellites in the blend.",
+        resolution: "A swath about 245 kilometres wide.",
+      },
+    ],
+    entryIds: ["precip"],
+    gives: "The rain map, blended with other satellites.",
+    summary:
+      "The reference satellite for NASA's IMERG rain map. The globe shows the rain rate on the first day of each month. The newest days are an early estimate until the final one replaces them.",
+    image: {
+      file: "gpm.webp",
+      alt: "Artist concept of the GPM Core Observatory satellite above Earth.",
+      credit: "NASA illustration, public domain.",
+      creditUrl:
+        "https://commons.wikimedia.org/wiki/File:Artist_concept_of_the_GPM_Core_Observatory_satellite.jpg",
+    },
+    locate: [{ noradId: 39574, label: "Where is it now" }],
+  },
+  {
     id: "iss",
     name: "International Space Station",
     operator: "NASA, Roscosmos, ESA, JAXA, and the Canadian Space Agency",
@@ -695,22 +748,25 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
   {
     id: "precip",
     name: "Rain",
-    shows: "How hard rain and snow are falling, on land.",
+    shows:
+      "How hard it rained on the first day of the month, on land and ocean.",
     group: "science",
-    provider: "NASA GLDAS, via GIBS",
-    providerUrl: "https://ldas.gsfc.nasa.gov/gldas",
-    satelliteIds: [],
+    provider: "NASA GPM, via GIBS",
+    providerUrl: "https://gpm.nasa.gov/",
+    satelliteIds: ["gpm"],
     instrument:
-      "Not one satellite. GLDAS is a land model (Noah) forced by weather data.",
-    productId: "GLDAS_Surface_Total_Precipitation_Rate_Monthly",
-    dataset: "GLDAS_NOAH025_M v2.1",
-    resolution: "0.25 degrees, about 25 kilometres",
+      "GPM Microwave Imager and Dual-frequency Precipitation Radar, blended with other satellites.",
+    productId: "IMERG_Precipitation_Rate",
+    dataset: "GPM_3IMERGHH v07",
+    resolution: "0.1 degrees, about 10 kilometres",
     update:
-      "Monthly. This is one of the slower products, often a few months behind.",
+      "The daily map arrives within a few days. This globe shows the first day of each month. The newest days are an early estimate until the final one replaces them.",
     licence: GIBS_LICENCE,
-    licenceUrl: "https://doi.org/10.5067/SXAVCZFAQLNO",
-    citation: "Cite GLDAS Noah v2.1. DOI 10.5067/SXAVCZFAQLNO.",
-    citationUrl: "https://doi.org/10.5067/SXAVCZFAQLNO",
+    licenceUrl: "https://doi.org/10.5067/GPM/IMERG/3B-HH/07",
+    citation:
+      "Cite GPM IMERG Final Half Hourly v07. DOI 10.5067/GPM/IMERG/3B-HH/07.",
+    citationUrl: "https://doi.org/10.5067/GPM/IMERG/3B-HH/07",
+    note: "Older months use the final IMERG run. The newest days use the early run until the final one is ready. Each month on the globe is the first day of that month, not a monthly total.",
     layerId: "precip",
     feedIds: [],
     overlayIds: [],
@@ -725,11 +781,13 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
     provider: "NASA GLDAS, via GIBS",
     providerUrl: "https://ldas.gsfc.nasa.gov/gldas",
     satelliteIds: [],
-    instrument: "Same GLDAS Noah land model as rain.",
+    instrument:
+      "Not one satellite. GLDAS is a land model (Noah) forced by weather data.",
     productId: "GLDAS_Underground_Soil_Moisture_Monthly",
     dataset: "GLDAS_NOAH025_M v2.1",
     resolution: "0.25 degrees, about 25 kilometres",
-    update: "Monthly, on the same schedule as rain.",
+    update:
+      "Monthly. This is one of the slower products, often a few months behind.",
     licence: GIBS_LICENCE,
     licenceUrl: "https://doi.org/10.5067/SXAVCZFAQLNO",
     citation: "Cite GLDAS Noah v2.1. DOI 10.5067/SXAVCZFAQLNO.",
@@ -1420,7 +1478,7 @@ export const OTHER_SOURCES: readonly OtherSource[] = [
     org: "NASA Goddard",
     url: "https://ldas.gsfc.nasa.gov/gldas",
     licence: "Public domain",
-    summary: "Rain and soil moisture. A land model, not one satellite.",
+    summary: "Soil moisture. A land model, not one satellite.",
   },
 ];
 

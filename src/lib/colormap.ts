@@ -92,7 +92,7 @@ export const COLORMAP_DOCS = {
   lst: "MODIS_Land_Surface_Temp",
   airtemp: "MERRA2_2m_Air_Temperature_Monthly",
   sst: "MODIS_Sea_Surface_Temperature",
-  precip: "GLDAS_Surface_Total_Precipitation_Rate_Monthly",
+  precip: "GPM_Precipitation_Rate",
   soil: "GLDAS_Underground_Soil_Moisture_Monthly",
   aerosol: "MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly",
 } as const;
@@ -105,15 +105,13 @@ export function colormapUrl(doc: string): string {
 
 /**
  * Unit conversions applied between GIBS's stored ramp and the scale the
- * probe reports, where scientific convention differs from storage:
- * precipitation rate kg/m²/s → mm/day (1 kg/m² of water ≡ 1 mm depth;
- * × 86 400 s/day). Everything else is reported in GIBS's own units.
+ * probe reports, where scientific convention differs from storage.
+ * Rain is already mm/hr on the GPM ramp, so it has no entry. Everything
+ * here is reported in GIBS's own units.
  */
 export const SCALE_CONVERSIONS: Partial<
   Record<CalibratedLayerId, { factor: number; unit: string }>
-> = {
-  precip: { factor: 86_400, unit: "mm/day" },
-};
+> = {};
 
 /** Parse a GIBS colormap document into its physical ramp. */
 export function parseColormap(xml: string): ColormapRamp {
@@ -158,8 +156,10 @@ export function linearityDeviation(bins: ColormapRamp["bins"]): number {
  * The ceiling on linearityDeviation for a calibrated layer whose legend does
  * not itself encode the ramp's value spacing. Live values at derivation time
  * (2026-07-09): 0% everywhere except SST's 0.16%, an order of magnitude of
- * headroom without letting a genuinely non-linear re-render (e.g. a log
- * precip ramp) slip through.
+ * headroom. Rain is the exception this ceiling was written to catch: the
+ * GPM ramp is logarithmic (linear deviation about 0.55) and the probe maps
+ * it with `ProbeScale.log`. The contract pins that log shape instead of
+ * applying this ceiling.
  *
  * NDVI is calibrated and still sits above this ceiling (0.129). Its legend
  * stops are placed on MODIS_L3_NDVI's value fractions, so the uneven bins

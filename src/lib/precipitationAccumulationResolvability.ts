@@ -49,7 +49,7 @@ import type { DatasetRef } from "./timeline";
  * change to the probe's reported unit makes this module withhold a floor
  * instead of silently scaling a rate error by a day count it no longer matches.
  */
-export const PRECIP_INVERSION_REPORTED_UNIT = "mm/day" as const;
+export const PRECIP_INVERSION_REPORTED_UNIT = "mm/hr" as const;
 
 /** The climate metric id whose observations this module's figures describe. */
 export const PRECIPITATION_RATE_METRIC_ID = "precipitation-rate" as const;
