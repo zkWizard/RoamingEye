@@ -17,8 +17,8 @@ the gap between the two cards.
 
 Desktop is 1440x900. Phone is 390x844.
 
-| Question                   | Desktop before                      | Desktop after                      | Phone before                     | Phone after                     |
-| -------------------------- | ----------------------------------- | ---------------------------------- | -------------------------------- | ------------------------------- |
-| how many earthquakes today | before-desktop-1440x900-quakes.png  | after-desktop-1440x900-quakes.png  | before-phone-390x844-quakes.png  | after-phone-390x844-quakes.png  |
-| where is the ISS now       | before-desktop-1440x900-iss.png     | after-desktop-1440x900-iss.png     | before-phone-390x844-iss.png     | after-phone-390x844-iss.png     |
-| is it raining in London    | before-desktop-1440x900-rain.png    | after-desktop-1440x900-rain.png    | before-phone-390x844-rain.png    | after-phone-390x844-rain.png    |
+| Question                   | Desktop before                     | Desktop after                     | Phone before                    | Phone after                    |
+| -------------------------- | ---------------------------------- | --------------------------------- | ------------------------------- | ------------------------------ |
+| how many earthquakes today | before-desktop-1440x900-quakes.png | after-desktop-1440x900-quakes.png | before-phone-390x844-quakes.png | after-phone-390x844-quakes.png |
+| where is the ISS now       | before-desktop-1440x900-iss.png    | after-desktop-1440x900-iss.png    | before-phone-390x844-iss.png    | after-phone-390x844-iss.png    |
+| is it raining in London    | before-desktop-1440x900-rain.png   | after-desktop-1440x900-rain.png   | before-phone-390x844-rain.png   | after-phone-390x844-rain.png   |
