@@ -142,17 +142,31 @@ export default defineConfig({
             {
               name: "buildings",
               priority: 12,
-              includeDependenciesRecursively: true,
+              // Street meshes only. Leaving this on pulled the WGS84 ellipsoid
+              // into the same file, and the preload helper then rode along, so
+              // the first frame downloaded building code it never draws.
+              includeDependenciesRecursively: false,
               test: /src[\\/]scene[\\/]osmBuildings[\\/]/,
             },
-            // The sampler, the probe chart's notes and the overlays' hover
-            // context: loaded at boot, but not needed to draw the first frame.
-            // They used to sit in chunks shared with the old place panel; once
-            // that panel stopped importing them, the bundler folded them into
-            // the entry, which then crossed its budget although fewer bytes
-            // load at boot. Naming them keeps the split deliberate.
+            // Libraries the first frame reads (timeline, legend, quakes).
+            // One file, and it is preloaded. They used to travel inside the
+            // science chunk, which the entry had to finish before it could run,
+            // and which the head deliberately does not preload.
+            {
+              name: "records",
+              priority: 8,
+              includeDependenciesRecursively: false,
+              test: /src[\\/]lib[\\/](timeline|net|lastGood|geojson|earthquakes|magnitudeScale|volcanoes|volcanoMorphology|volcanoTectonicSetting|probe|trend|anomalyBaselineDepth|legend|landCoverLegendNote|colormap|vegetationIndexRamp|vegetationIndexRenderedRange|landCover|landCoverPalette|doiLink|numerics|soilMoistureDepth|measuredInversion)\.ts$/,
+            },
+            // Probe notes and hover context. Not drawn on the first frame.
+            // Dependencies stay out: with the default (true) this group also
+            // swallowed the timeline, the legend and the network helper, and
+            // the entry had to finish that download before it could run.
+            // The head still skips preloading a science chunk (modulePreload
+            // above) so a later probe does not compete with the first picture.
             {
               name: "science",
+              includeDependenciesRecursively: false,
               test: /src[\\/](probe[\\/](ProbeSampler|scienceNotes)|lib[\\/](aerosolLoading|averagedRampCensoring|briefValueUncertainty|coverageAdequacy|gldasRampSaturation|lstRampCensoring|marineAveragedSstCensoring|marineCoverage|plateBoundaryHover|plates|probeRetrievalFailure|seawaterFreezingPoint|seismicFixedDepth|seismicNetworkGeometry|snowCover|snowCoverIllumination|spatialSupport|sstNativeSupport|sstObservingConstraints|sstRampCensoring|validation|vegetationObservingConstraints|volcanoContext))\.ts$/,
             },
           ],

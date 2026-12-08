@@ -5,7 +5,7 @@ import {
 } from "./colormap";
 import type { ProbeInversionAccuracyStatus } from "./probeInversionAccuracy";
 import type { LayerId } from "./timeline";
-import { MEASURED_INVERSION } from "./validation";
+import { MEASURED_INVERSION } from "./measuredInversion";
 
 /**
  * How faithfully RoamingEye's vegetation-index legend reproduces NASA GIBS's
