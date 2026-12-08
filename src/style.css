@@ -7404,22 +7404,6 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
     max-height: none;
   }
 
-  #app.mobile-compact-ui .actions__menu[data-overflow="end"],
-  #app.mobile-compact-ui .actions__menu[data-overflow="both"] {
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      #000 0,
-      #000 calc(100% - 16px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to bottom,
-      #000 0,
-      #000 calc(100% - 16px),
-      transparent 100%
-    );
-  }
-
   #app.mobile-compact-ui .actions__menu > #draw,
   #app.mobile-compact-ui .actions__menu > #compare,
   #app.mobile-compact-ui .actions__menu > #share {
