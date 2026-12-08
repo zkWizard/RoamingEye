@@ -234,6 +234,23 @@ export class Toolbar {
     };
     img.addEventListener("load", () => {
       if (box.classList.contains("is-fallback")) return;
+      if (box.dataset.layer === "precip" && img.dataset.rain !== "1") {
+        img.dataset.rain = "1";
+        const src = img.currentSrc || img.src;
+        void fetch(src)
+          .then((response) => (response.ok ? response.blob() : null))
+          .then(async (blob) => {
+            if (!blob) return null;
+            const { recolorRainBlob } = await import("../lib/rainRecolor");
+            return URL.createObjectURL(await recolorRainBlob(blob, true));
+          })
+          .then((next) => {
+            if (next) img.src = next;
+            else apply(thumbOnLoad(img.naturalWidth));
+          })
+          .catch(() => apply(thumbOnLoad(img.naturalWidth)));
+        return;
+      }
       apply(thumbOnLoad(img.naturalWidth));
     });
     img.addEventListener("error", () => {

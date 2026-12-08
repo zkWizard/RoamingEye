@@ -365,6 +365,20 @@ export class TiledImageryOverlay implements MapOverlay {
           if (generation !== this.generation) {
             texture.dispose(); // superseded by a layer/month change
           } else {
+            if (this.layer?.id === "precip") {
+              try {
+                const { recolorRainTexture } =
+                  await import("../lib/rainRecolor");
+                if (generation !== this.generation) {
+                  texture.dispose();
+                  this.pump();
+                  return;
+                }
+                recolorRainTexture(texture);
+              } catch {
+                // The NASA colours still draw. A tint failure is not a missing tile.
+              }
+            }
             if (this.layer?.wmts?.cellDegrees) {
               try {
                 const { softenCoarseTexture } =

@@ -5,6 +5,7 @@ import {
   type GibsImageOptions,
 } from "../lib/timeline";
 import { LEGENDS } from "../lib/legend";
+import { inversionStops } from "../lib/rainInversion";
 import {
   areaWeight,
   buildColormapLut,
@@ -508,7 +509,7 @@ export class ProbeSampler {
         `RoamingEye: layer "${layer.id}" is categorical - nothing to sample`
       );
     }
-    const lut = buildColormapLut(spec.stops);
+    const lut = buildColormapLut(inversionStops(layer.id, spec.stops));
     return (rgb) => invertColormap(rgb, lut);
   }
 

@@ -96,7 +96,7 @@ describe("LEGENDS", () => {
     expect(
       LEGENDS.precip.kind === "classes" ? "" : LEGENDS.precip.reading
     ).toBe(
-      "Green is light rain. Red is heavy rain. Pale blue is snow. Clear means almost none."
+      "Blue is light rain. Purple is heavier. White is the heaviest. Pale blue is snow. Clear means almost none."
     );
     expect(LEGENDS.snow.kind === "classes" ? "" : LEGENDS.snow.reading).toBe(
       "Yellow is a little snow. Red is full cover."

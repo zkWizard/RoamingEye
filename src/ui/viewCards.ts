@@ -84,18 +84,22 @@ export const VIEW_CARDS: readonly ViewCard[] = [
  */
 export function viewCardThumbnail(layerId: LayerId): string {
   const layer = LAYERS[layerId];
+  // Rain is PNG so the colours stay exact. A JPEG of this small map smears
+  // the ramp and the repaint misses most of the rain.
+  const rain = layerId === "precip";
   const params = new URLSearchParams({
     SERVICE: "WMS",
     REQUEST: "GetMap",
     VERSION: "1.3.0",
     LAYERS: layer.wmsLayer,
     STYLES: "",
-    FORMAT: "image/jpeg",
+    FORMAT: rain ? "image/png" : "image/jpeg",
     CRS: "EPSG:4326",
     BBOX: "-58,-170,72,180",
     WIDTH: "280",
     HEIGHT: "150",
     TIME: layer.static ? "2000-03-01" : "2024-06-01",
   });
+  if (rain) params.set("TRANSPARENT", "TRUE");
   return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params}`;
 }

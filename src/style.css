@@ -1050,7 +1050,7 @@ a:focus-visible {
 /* "About this layer": the scale's title, the caption, a categorical layer's
    named classes, and the source note. */
 .legend__measures,
-.legend__caption,
+.legend__caption-block,
 .legend__source-note {
   margin: 0 0.35rem 0.2rem;
   text-align: left;
@@ -1061,8 +1061,29 @@ a:focus-visible {
   margin-top: 0.2rem;
 }
 
-.legend__caption {
+.legend__caption-block {
   grid-area: caption;
+}
+
+.legend__caption-block .legend__caption {
+  margin: 0;
+}
+
+.legend__more {
+  margin-top: 0.35rem;
+}
+
+.legend__more summary {
+  cursor: pointer;
+  color: var(--fg);
+  font-size: 0.75rem;
+}
+
+.legend__more p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
 }
 
 .legend__source-note {
@@ -1073,7 +1094,7 @@ a:focus-visible {
 }
 
 .controls:not(.is-details-open)
-  :is(.legend__measures, .legend__caption, .legend__source-note) {
+  :is(.legend__measures, .legend__caption-block, .legend__source-note) {
   display: none;
 }
 
@@ -1130,7 +1151,7 @@ a:focus-visible {
   }
 
   .legend__about.is-docked-aside
-    :is(.legend__measures, .legend__caption, .legend__source-note) {
+    :is(.legend__measures, .legend__caption-block, .legend__source-note) {
     display: block;
     margin: 0 0 0.45rem;
   }
@@ -1764,6 +1785,7 @@ a:focus-visible {
 
 .legend.is-photo .legend__row,
 .legend.is-photo .legend__classes,
+.legend.is-photo .legend__caption-block,
 .legend.is-photo .legend__caption:not(.legend__photo),
 .legend.is-photo .legend__source-note {
   display: none;
@@ -2653,7 +2675,7 @@ a:focus-visible {
 .view-card__thumbbox[data-layer="precip"] {
   background-image:
     url("./ui/thumbs/precip.jpg"),
-    linear-gradient(135deg, #d53e4f 0%, #fae38c 52%, #3288bd 100%);
+    linear-gradient(135deg, #7ec8ff 0%, #a032c0 52%, #fff6fb 100%);
 }
 
 .view-card__thumbbox[data-layer="soil"] {
@@ -7504,6 +7526,19 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
       "meta meta meta meta meta";
   }
 
+  /* About text is named rows. Without them the title, caption, and source
+     land on the same cell and paint over each other. */
+  #app.mobile-compact-ui .controls.is-details-open:not(.is-collapsed) {
+    grid-template-areas:
+      "layer play month spacer fold"
+      "track track track track track"
+      "scale scale scale scale scale"
+      "title title title title title"
+      "caption caption caption caption caption"
+      "source source source source source"
+      "meta meta meta meta meta";
+  }
+
   #app.mobile-compact-ui
     .controls.is-collapsed
     > :not(.controls__collapse):not(#layer-selector):not(#timeline):not(
@@ -7601,6 +7636,17 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
       "layer prev month next fold"
       "play track track track track"
       "scale scale scale scale scale"
+      "meta meta meta meta meta";
+  }
+
+  #app.mobile-compact-ui .controls.is-daily.is-details-open:not(.is-collapsed) {
+    grid-template-areas:
+      "layer prev month next fold"
+      "play track track track track"
+      "scale scale scale scale scale"
+      "title title title title title"
+      "caption caption caption caption caption"
+      "source source source source source"
       "meta meta meta meta meta";
   }
 

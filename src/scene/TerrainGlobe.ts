@@ -544,7 +544,10 @@ export class TerrainGlobe {
    * Cache immutable tile URLs and fetch the ones under the camera first.
    * The shared queue sorts a lower priority number first.
    */
-  private prioritizeImagery(overlay: XYZTilesOverlay): XYZTilesOverlay {
+  private prioritizeImagery(
+    overlay: XYZTilesOverlay,
+    recolorRain = false
+  ): XYZTilesOverlay {
     const queued = overlay as unknown as {
       fetchOptions: RequestInit;
       downloadQueue: {
@@ -572,7 +575,34 @@ export class TerrainGlobe {
       return this.downloadQueue.add(
         url,
         { priority },
-        () => fetchTileWithFallback(url, request),
+        async () => {
+          const response = await fetchTileWithFallback(url, request);
+          if (!recolorRain || !response.ok) return response;
+          const type = response.headers.get("content-type") ?? "";
+          if (
+            type.includes("html") ||
+            type.includes("xml") ||
+            type.includes("json")
+          ) {
+            return response;
+          }
+          const blob = await response.blob();
+          try {
+            const { recolorRainBlob } = await import("../lib/rainRecolor");
+            const painted = await recolorRainBlob(blob);
+            const headers = new Headers(response.headers);
+            headers.set("content-type", "image/png");
+            return new Response(painted, {
+              status: response.status,
+              headers,
+            });
+          } catch {
+            return new Response(blob, {
+              status: response.status,
+              headers: response.headers,
+            });
+          }
+        },
         options?.signal ?? null
       );
     };
@@ -660,7 +690,8 @@ export class TerrainGlobe {
         url: job.url,
         levels: job.levels,
         opacity: 0,
-      })
+      }),
+      job.key.startsWith("precip:")
     ) as InitializableOverlay;
     this.pinOverlayResolution(next, resolution);
     this.imageOverlays.addOverlay(next);

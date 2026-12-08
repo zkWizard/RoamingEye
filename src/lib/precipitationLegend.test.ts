@@ -1,15 +1,15 @@
 import { describe, it, expect } from "vitest";
 import { LEGENDS, type GradientLegendSpec } from "./legend";
+import { RAIN_GIBS_STOPS } from "./rainInversion";
 import { buildColormapLut, invertColormap, scaleValue } from "./probe";
 import { PROBE_SCALES } from "./probe";
 import { MEASURED_INVERSION } from "./validation";
 
 /**
- * The rain legend has to describe the ramp GIBS renders the tiles with,
- * because the probe recovers a rain rate by inverting a sampled colour
- * through it. GPM_Precipitation_Rate paints rain from green (light) to red
- * (heavy) on a logarithmic mm/hr scale. Snow is a second palette and is
- * not on this bar.
+ * The probe recovers a rain rate by inverting a sampled NASA colour through
+ * the original green-to-red ramp. The legend bar is a separate blue, purple,
+ * and white scale, so these checks invert through the NASA stops, not the
+ * colours on screen. Snow is a second palette and is not on this bar.
  *
  * These are offline checks over colours taken from that rain-rate legend
  * on 2026-12-08. The live re-measurement is the weekly inversion contract.
@@ -35,6 +35,7 @@ const GIBS_RAMP: {
 
 const scale = PROBE_SCALES.precip;
 const spec = LEGENDS.precip as GradientLegendSpec;
+const inversion = { stops: RAIN_GIBS_STOPS };
 
 /** Run a rendered colour through the production inversion, as the probe does. */
 function invertToMmPerHour(rgb: {
@@ -42,7 +43,7 @@ function invertToMmPerHour(rgb: {
   g: number;
   b: number;
 }): number | null {
-  const pos = invertColormap(rgb, buildColormapLut(spec.stops));
+  const pos = invertColormap(rgb, buildColormapLut(inversion.stops));
   return pos === null ? null : scaleValue(pos, scale);
 }
 
@@ -80,11 +81,13 @@ describe("precipitation legend ↔ the GIBS ramp it inverts", () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
-  it("says green is light rain and red is heavy rain", () => {
+  it("shows blue as light rain and white as the heaviest", () => {
     expect(spec.interpretationNote).toBeTruthy();
-    expect(spec.interpretationNote!.toLowerCase()).toContain("red");
-    expect(spec.reading?.toLowerCase()).toContain("green is light rain");
-    expect(spec.stops[0].color).toBe("#00764e");
-    expect(spec.stops[spec.stops.length - 1].color).toBe("#5e0000");
+    expect(spec.interpretationNote!.toLowerCase()).toContain("white");
+    expect(spec.reading?.toLowerCase()).toContain("blue is light rain");
+    expect(spec.stops[0].color).toBe("#7ec8ff");
+    expect(spec.stops[spec.stops.length - 1].color).toBe("#fff6fb");
+    expect(inversion.stops[0].color).toBe("#00764e");
+    expect(inversion.stops[inversion.stops.length - 1].color).toBe("#5e0000");
   });
 });

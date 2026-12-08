@@ -9,6 +9,7 @@ import { MEASURED_INVERSION } from "./validation";
 import { COLORMAP_DOCS, type CalibratedLayerId } from "./colormap";
 import type { ColormapEntry } from "./colormap";
 import { LEGENDS, type GradientLegendSpec } from "./legend";
+import { inversionStops } from "./rainInversion";
 import { buildColormapLut } from "./probe";
 
 /**
@@ -23,7 +24,9 @@ const LUTS = new Map<CalibratedLayerId, ReturnType<typeof buildColormapLut>>();
 function onRamp(layer: CalibratedLayerId, t: number): ColormapEntry["rgb"] {
   let lut = LUTS.get(layer);
   if (!lut) {
-    lut = buildColormapLut((LEGENDS[layer] as GradientLegendSpec).stops);
+    lut = buildColormapLut(
+      inversionStops(layer, (LEGENDS[layer] as GradientLegendSpec).stops)
+    );
     LUTS.set(layer, lut);
   }
   return lut[Math.round(t * (lut.length - 1))];

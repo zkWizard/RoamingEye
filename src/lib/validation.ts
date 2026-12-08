@@ -1,5 +1,6 @@
 import { buildColormapLut, invertColormap } from "./probe";
 import { LEGENDS, type GradientLegendSpec } from "./legend";
+import { inversionStops } from "./rainInversion";
 import { PROBE_SCALES } from "./probe";
 import { SCALE_CONVERSIONS, type CalibratedLayerId } from "./colormap";
 import type { ColormapEntry } from "./colormap";
@@ -51,7 +52,9 @@ export function validateInversion(
   if (spec.kind === "classes") {
     return { rmse: null, bias: null, p95: null, n: 0, nulls: 0, total: 0 };
   }
-  const lut = buildColormapLut((spec as GradientLegendSpec).stops);
+  const lut = buildColormapLut(
+    inversionStops(layer, (spec as GradientLegendSpec).stops)
+  );
   const scale = PROBE_SCALES[layer];
   const span = scale.max - scale.min;
   const factor = SCALE_CONVERSIONS[layer]?.factor ?? 1;

@@ -1,4 +1,5 @@
 import { buildColormapLut, invertColormap, PROBE_SCALES } from "./probe";
+import { inversionStops } from "./rainInversion";
 import { LEGENDS, type GradientLegendSpec } from "./legend";
 import { SCALE_CONVERSIONS, type CalibratedLayerId } from "./colormap";
 import type { ColormapEntry } from "./colormap";
@@ -146,7 +147,9 @@ export function findInversionBlindSpots(
     return unassessed(layer, unit);
   }
 
-  const lut = buildColormapLut((spec as GradientLegendSpec).stops);
+  const lut = buildColormapLut(
+    inversionStops(layer, (spec as GradientLegendSpec).stops)
+  );
   const factor = conversion?.factor ?? 1;
   const ordered = entries
     .map((entry) => ({

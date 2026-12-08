@@ -37,6 +37,9 @@ export class Legend {
     Record<"min" | "mid" | "max", HTMLSpanElement>
   > = {};
   private readonly caption: HTMLParagraphElement;
+  private readonly captionBlock: HTMLDivElement;
+  private readonly more: HTMLDetailsElement;
+  private readonly moreBody: HTMLParagraphElement;
   private readonly sourceNote: HTMLParagraphElement;
   private readonly about: HTMLDivElement;
   private detailsOpen = false;
@@ -100,6 +103,16 @@ export class Legend {
 
     this.caption = document.createElement("p");
     this.caption.className = "legend__caption";
+    this.moreBody = document.createElement("p");
+    this.more = document.createElement("details");
+    this.more.className = "legend__more";
+    this.more.hidden = true;
+    const moreSummary = document.createElement("summary");
+    moreSummary.textContent = "More";
+    this.more.append(moreSummary, this.moreBody);
+    this.captionBlock = document.createElement("div");
+    this.captionBlock.className = "legend__caption-block";
+    this.captionBlock.append(this.caption, this.more);
 
     this.sourceNote = document.createElement("p");
     this.sourceNote.className = "legend__source-note";
@@ -127,7 +140,7 @@ export class Legend {
     this.about.append(
       this.measures,
       this.classes,
-      this.caption,
+      this.captionBlock,
       this.sourceNote
     );
     container.append(row, this.keys, this.about, this.photoNote);
@@ -210,6 +223,9 @@ export class Legend {
     );
     this.measures.textContent = spec.measures;
     this.caption.textContent = layerMethodNote(LAYERS[id].description);
+    this.more.open = false;
+    this.more.hidden = true;
+    this.moreBody.textContent = "";
     const reading = spec.kind === "classes" ? "" : (spec.reading ?? "");
     this.reading.textContent = reading;
     this.reading.hidden = reading.length === 0;
@@ -221,7 +237,14 @@ export class Legend {
     if (id === "terrain") {
       this.renderTerrainSourceNote();
     } else if (provenance) {
-      this.renderSourceNote(provenance);
+      // The long note sits behind More so the panel stays two or three
+      // sentences. The source line itself stays visible.
+      const behindMore = id === "precip" && provenance.note;
+      this.more.hidden = !behindMore;
+      this.moreBody.textContent = behindMore ? provenance.note! : "";
+      this.renderSourceNote(
+        behindMore ? { ...provenance, note: undefined } : provenance
+      );
     }
 
     // Categorical layers get named class swatches instead of a gradient bar.

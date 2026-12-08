@@ -227,13 +227,15 @@ export class GlobeTextureManager {
           }
         )
           .then((texture) => {
-            if (seq === this.prefetchSeq) {
+            void this.paintRain(layer, texture).then(() => {
+              if (seq !== this.prefetchSeq) {
+                texture.dispose();
+                return;
+              }
               this.prep(texture, true);
               this.previewCache.set(key, texture);
               this.evictPreviews();
-            } else {
-              texture.dispose();
-            }
+            });
           })
           .catch(() => {
             // Abort or network failure — either way the pump moves on; a
@@ -281,23 +283,25 @@ export class GlobeTextureManager {
       priority: "high",
     })
       .then((texture) => {
-        if (signal.aborted || key !== this.currentKey) {
-          texture.dispose();
-          return;
-        }
-        if (this.sharpCache.has(key)) {
-          texture.dispose();
-          return;
-        }
-        this.prep(texture, true);
-        // Apply first so the previous small image is no longer the map and
-        // discardPrime can free it.
-        this.apply(texture, key);
-        this.discardPrime();
-        this.primeShown = texture;
-        this.onDisplayed?.("prime");
-        if (!this.refinementHeld) this.loadSharpNow(layer, ym, key);
-        this.onLoadingChange?.(false);
+        void this.paintRain(layer, texture).then(() => {
+          if (signal.aborted || key !== this.currentKey) {
+            texture.dispose();
+            return;
+          }
+          if (this.sharpCache.has(key)) {
+            texture.dispose();
+            return;
+          }
+          this.prep(texture, true);
+          // Apply first so the previous small image is no longer the map and
+          // discardPrime can free it.
+          this.apply(texture, key);
+          this.discardPrime();
+          this.primeShown = texture;
+          this.onDisplayed?.("prime");
+          if (!this.refinementHeld) this.loadSharpNow(layer, ym, key);
+          this.onLoadingChange?.(false);
+        });
       })
       .catch((err: unknown) => {
         if (isAbortError(err) || isBenignGlobeError(err)) return;
@@ -357,18 +361,20 @@ export class GlobeTextureManager {
       }
     )
       .then((texture) => {
-        // Drop if a newer selection or sharp request superseded this one.
-        if (seq !== this.sharpSeq || key !== this.currentKey) {
-          texture.dispose();
-          return;
-        }
-        this.prep(texture, false);
-        this.touchSharp(key, texture);
-        this.evictSharp();
-        this.apply(texture, key);
-        this.discardPrime();
-        this.onDisplayed?.("sharp");
-        this.onLoadingChange?.(false);
+        void this.paintRain(layer, texture).then(() => {
+          // Drop if a newer selection or sharp request superseded this one.
+          if (seq !== this.sharpSeq || key !== this.currentKey) {
+            texture.dispose();
+            return;
+          }
+          this.prep(texture, false);
+          this.touchSharp(key, texture);
+          this.evictSharp();
+          this.apply(texture, key);
+          this.discardPrime();
+          this.onDisplayed?.("sharp");
+          this.onLoadingChange?.(false);
+        });
       })
       .catch((err: unknown) => {
         // An abort is a non-event by design: the superseding request owns
@@ -421,15 +427,17 @@ export class GlobeTextureManager {
       { signal }
     )
       .then((texture) => {
-        if (signal.aborted || key !== this.currentKey) {
-          texture.dispose();
-          return;
-        }
-        this.prep(texture, true);
-        this.touchPreview(key, texture);
-        this.evictPreviews();
-        this.apply(texture, key);
-        this.onLoadingChange?.(false);
+        void this.paintRain(layer, texture).then(() => {
+          if (signal.aborted || key !== this.currentKey) {
+            texture.dispose();
+            return;
+          }
+          this.prep(texture, true);
+          this.touchPreview(key, texture);
+          this.evictPreviews();
+          this.apply(texture, key);
+          this.onLoadingChange?.(false);
+        });
       })
       .catch((err: unknown) => {
         if (signal.aborted || isAbortError(err) || isBenignGlobeError(err)) {
@@ -440,6 +448,18 @@ export class GlobeTextureManager {
         this.currentKey = undefined;
         this.onLoadingChange?.(false);
         this.onError?.(key);
+      });
+  }
+
+  /** Rain tiles arrive green. Repaint them before they are cached or shown. */
+  private paintRain(layer: LayerConfig, texture: Texture): Promise<void> {
+    if (layer.id !== "precip") return Promise.resolve();
+    return import("../lib/rainRecolor")
+      .then(({ recolorRainTexture }) => {
+        recolorRainTexture(texture);
+      })
+      .catch(() => {
+        // The NASA colours still draw. A tint failure is not a missing month.
       });
   }
 
