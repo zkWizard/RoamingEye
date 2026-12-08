@@ -69,7 +69,7 @@ was being written, and the live site had not caught up. Do not take them again.
 
 ## Needs Quinn
 
-- [ ] **Screenshot weight.** `docs/` holds 1120 PNGs, about 573 MB, measured
+- [ ] **Screenshot weight.** `docs/` holds 1125 PNGs, about 574 MB, measured
       on 2026-12-08 after the merges that landed during this pass. Consider a
       lighter screenshot policy. Do not delete or recompress the existing
       preview folders. This item needs a decision from Quinn.
