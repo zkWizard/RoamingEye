@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-08. Every Ask answer called `showPhoto()`, so a quake count replaced the base map with yesterday's torn satellite day. The feed or the greenness layer is the only globe change that belongs to the answer. Close a chart of a different layer at the start of the answer, before the feed returns, or the Greenery panel sits through "Checking the USGS feed".
 - 2026-12-08 rain days: GetCapabilities still has no monthly IMERG product, only the daily rate and a 30-minute rate. DescribeDomains ends 2026-12-07, and the last contiguous range starts 2026-05-27, so the daily stretch can start on 1 Oct without a gap. The about text lives in the dock, and the dock grows upward onto the globe, so on a wide screen that text has to leave the dock.
 - 2026-12-08. `vitest list` collapsed `it.each` and undercounted the unit suite (5382 listed, 5727 passed, before the dust-tile tests). Count `npm test`. `npm run loop:score` has to insert the row above the footnote, or the next row lands under the note.
 - Rain moved to a 0.1 degree daily map while the dust fix was open. A level 5 IMERG tile repeats each cell for about 6 pixels, so the cap belongs at level 2, not the old quarter-degree level.
