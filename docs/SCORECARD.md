@@ -20,7 +20,7 @@ It is not this table.
 | When (Central)      | Phone first globe | Eager JS kB | Entry kB | Unit tests | Smoke   | Open PRs | Merged since last | Review                                                                                                                                                                                                            |
 | ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo.                                                                                      |
-| 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 3        | 4                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
+| 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 2        | 5                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -35,8 +35,10 @@ The 16:38 row: the 2.7s phone time is one cold load of https://roamingeye.org
 at 390x844, software WebGL, from navigation until the loading curtain hid
 (measured 2.7s on `index-U05uSSNn.js`). Two loads of the previous asset were
 2.5s. Smoke was the local Chromium `@smoke` set, 8 passed. The unit count is
-`npm test` on this tree, 5752 passed. #1378 added no unit tests. Eager JS
-was rechecked after rebasing onto #1378 and is still 234.3 and 49.2. Merged
-since the 15:47 row is 4, including #1378, which landed after this stamp.
-The review is of that live build. #1377 and #1378 had not deployed yet, so
-the torn photo was still on the site. Both are checked off in the queue.
+`npm test` on this tree, 5752 passed. #1378 and #1379 added no unit tests.
+Eager JS was rechecked after rebasing onto #1379 and is still 234.3 and
+49.2. Merged since the 15:47 row is 5 (#1375 through #1379). Open pull
+requests are this one and #1299. The review is of that live build. #1377,
+#1378, and #1379 had not deployed yet. The torn photo, the station card on
+Data sources, the laptop rail, and the tiny credit line were still on the
+site. They are checked off in the queue.
