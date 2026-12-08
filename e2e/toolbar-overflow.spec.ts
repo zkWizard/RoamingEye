@@ -2,16 +2,21 @@ import { test, expect, type Page } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * The overlay toolbar scrolls on a different axis in each layout — sideways as
- * the phone bottom bar, downward as the capped column in a short desktop
- * window — and `data-overflow` drives the edge fade that says so. Measuring
- * only one axis left the desktop case silently truncated: at 1280x800 four of
- * the nine toggles are on screen, at 1366x768 three, and the overlay scrollbar
- * is painted only while scrolling, so at rest the bar looked complete.
+ * The overlay toolbar scrolls on a different axis in each layout, sideways as
+ * the phone bottom bar and downward as the capped column in a short desktop
+ * window, and `data-overflow` drives the edge fade that says so. Measuring
+ * only one axis left the desktop case silently truncated: the overlay
+ * scrollbar is painted only while scrolling, so at rest a cut-off column
+ * looked complete.
  *
- * These specs assert their own premise — that the bar really does overflow at
- * the size in question — so a future layout change that gives the column room
+ * These specs assert their own premise, that the bar really does overflow at
+ * the size in question, so a future layout change that gives the column room
  * fails here loudly instead of quietly turning the tests into no-ops.
+ *
+ * 1280x800 used to be that size. The picture row and the two-column layer
+ * list now fit there, and at 1440x900, which e2e/laptop-rail.spec.ts pins.
+ * The fade is checked at 1280x620, where the panel is shorter than that
+ * list and the lower layers are still below the fold.
  */
 
 const TOOLBAR = "#toolbar";
@@ -30,6 +35,10 @@ async function offScreenLabels(page: Page): Promise<string[]> {
     const box = el.getBoundingClientRect();
     return [...el.querySelectorAll(".toolbar__item")]
       .filter((b) => {
+        // A closed fold's rows are not on the list. This Chromium still
+        // reports a box for them, and that box sits outside the port even
+        // when the open list fits and the body does not scroll.
+        if (b.closest("details:not([open])")) return false;
         const r = b.getBoundingClientRect();
         return (
           r.height > 0 && (r.top < box.top - 1 || r.bottom > box.bottom + 1)
@@ -49,14 +58,14 @@ test.describe("toolbar overflow affordance", () => {
   test("a short desktop window fades the column's hidden end", async ({
     page,
   }) => {
-    await boot(page, 1280, 800);
+    await boot(page, 1280, 620);
     const toolbar = page.locator(TOOLBAR);
 
     // Premise: the column is capped and genuinely has toggles below the fold.
     const hidden = await offScreenLabels(page);
     expect(
       hidden.length,
-      "toolbar fits at 1280x800: the fade is no longer needed here"
+      "toolbar fits at 1280x620: the fade is no longer needed here"
     ).toBeGreaterThan(0);
 
     // At rest the hidden items are below, so only the bottom edge fades.
@@ -103,7 +112,17 @@ test.describe("toolbar overflow affordance", () => {
     await expect(toolbar).toHaveClass(/is-collapsed/);
     await expect(toolbar).toHaveAttribute("data-overflow", "none");
 
-    await page.locator(".toolbar__handle").click();
+    // Compact chrome hides the grabber. Map opens from More, same as the
+    // phone sheet smoke test. A wider phone still uses the grabber.
+    const compact = await page.evaluate(() =>
+      document.getElementById("app")?.classList.contains("mobile-compact-ui")
+    );
+    if (compact) {
+      await page.locator("#more-button").click();
+      await page.locator("#map-overlays-link").click();
+    } else {
+      await page.locator(".toolbar__handle").click();
+    }
     const axes = await page.locator("#toolbar-body").evaluate((el) => ({
       x: el.scrollWidth - el.clientWidth,
       y: el.scrollHeight - el.clientHeight,

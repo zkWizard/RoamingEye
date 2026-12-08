@@ -766,6 +766,18 @@ html.is-footage[data-theme="light"] .brand span {
   pointer-events: auto; /* keep the link clickable */
 }
 
+/* Short windows keep these in the sentence. A dot between them is how the
+   line read before they had their own row. */
+.attribution__actions {
+  display: inline;
+}
+
+.attribution__actions > * + *::before {
+  content: " · ";
+  color: #d5deea;
+  font-weight: 400;
+}
+
 /* --- Focus ring parity ------------------------------------------------------
  * Most controls declare `outline: 2px solid var(--accent)` on :focus-visible,
  * but these ones never did and fell back to the browser's default ring: which,
@@ -2673,6 +2685,92 @@ a:focus-visible {
   background: var(--panel-bg);
 }
 
+/* A laptop first load used to spend the whole rail on the picture grid.
+   At 1440x900 the panel is about 500px and four rows of cards are about
+   700px, so Borders started under the window and Cities, Volcanoes and
+   Earthquakes were a scroll away. One row of pictures, scrolled sideways,
+   leaves that list on screen. Phones keep the tall grid: the sheet is the
+   whole width and a sideways strip is the wrong shape there. */
+@media (min-width: 541px) and (min-height: 461px) {
+  .toolbar__heading {
+    padding: 0.5rem 0.75rem 0.3rem;
+  }
+
+  .view-cards {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    padding: 0 0.55rem 0.35rem;
+    scrollbar-width: thin;
+  }
+
+  .view-card {
+    flex: 0 0 8.75rem;
+    scroll-snap-align: start;
+  }
+
+  .view-card__open {
+    position: relative;
+  }
+
+  .view-card__thumbbox,
+  .view-card__thumb {
+    height: 64px;
+  }
+
+  .view-card__thumbbox {
+    position: relative;
+  }
+
+  .view-card__thumbbox::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.4rem;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent);
+    pointer-events: none;
+  }
+
+  .view-card__title,
+  .view-card__blurb {
+    position: absolute;
+    left: 0.35rem;
+    right: 0.35rem;
+    z-index: 1;
+    padding: 0;
+    color: #f4f7fb;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  }
+
+  .view-card__title {
+    bottom: 1.05rem;
+    font-size: 0.7rem;
+  }
+
+  .view-card__blurb {
+    bottom: 0.18rem;
+    font-size: 0.58rem;
+    color: rgba(244, 247, 251, 0.9);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .view-card__actions {
+    padding: 0.05rem 0.1rem 0.2rem;
+  }
+
+  .view-card__action {
+    padding: 0.18rem 0.05rem;
+    font-size: 0.58rem;
+    white-space: nowrap;
+  }
+}
+
 .toolbar__fold {
   margin: 0 0.45rem;
   border-top: 1px solid var(--control-border);
@@ -3146,6 +3244,53 @@ a:focus-visible {
   flex-direction: column;
   gap: 0.15rem;
   padding-bottom: 0.4rem;
+}
+
+/* The picture strip above this list is one row. Two columns here keep
+   Borders through Earthquakes inside a 720px window as well as a 900px
+   one, without dropping the short line that says what each layer is. */
+@media (min-width: 541px) and (min-height: 461px) {
+  .toolbar__fold--details .toolbar__list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.2rem;
+    padding: 0 0.35rem 0.45rem;
+  }
+
+  .toolbar__fold--details .toolbar__item {
+    position: relative;
+    min-height: 34px;
+    gap: 0.4rem;
+    padding: 0.28rem 1.15rem 0.28rem 0.4rem;
+  }
+
+  .toolbar__fold--details .toolbar__text {
+    min-width: 0;
+  }
+
+  .toolbar__fold--details .toolbar__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The half-width cell cannot hold "Coastlines and borders on the data"
+     on its own line without growing the row past a 720px window. The
+     button title still says it, and a screen reader still reads it. */
+  .toolbar__fold--details .toolbar__detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .toolbar__fold--details .toolbar__icon {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .toolbar__note {
@@ -3908,6 +4053,70 @@ a:focus-visible {
    card is where the reader left it. */
 body:has(.providers.is-open, .shortcuts.is-open) #app {
   z-index: 10;
+}
+
+/* The sentence under the timeline is the citation, and it stays small.
+   Data sources, Open source and Give feedback were the same 16px grey
+   run, so a click had to land on a word. On a laptop they sit on their
+   own row, tall enough to hit, while the citation stays one quiet line.
+   The plate under the row is dark in both themes, so the words are light
+   ink rather than the theme's own text colour. A short landscape window
+   is excluded: a second row there pushes the dock over the middle. */
+@media (min-width: 541px) and (min-height: 461px) {
+  .attribution {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    letter-spacing: 0;
+  }
+
+  .attribution__long {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: min(100%, 72rem);
+    font-size: 0.7rem;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+
+  .attribution__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.35rem;
+    letter-spacing: 0;
+  }
+
+  .attribution__actions > * + *::before {
+    content: none;
+  }
+
+  .attribution__actions a,
+  .attribution__actions .attribution__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.84rem;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: 0;
+    color: #e8eef7;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 999px;
+  }
+
+  .attribution__actions a:hover,
+  .attribution__actions .attribution__link:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.16);
+  }
 }
 
 /* --- Providers page (modal) ------------------------------------------------- */

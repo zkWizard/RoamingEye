@@ -84,17 +84,6 @@ was being written, and the live site had not caught up. Do not take them again.
       dust tour. Before shot of the previous deploy:
       `docs/loop-queue-preview/phone-sahara.jpg`.
 
-- [ ] **4. On a laptop, the live layers sit below the window.** Repro: first
-      load at 1440x900. "What do you want to see?" fills the right rail.
-      Borders starts near the bottom edge. Cities, Volcanoes, and Earthquakes
-      sit below a 900px window. Shot:
-      `docs/loop-queue-preview/desk-first.jpg`.
-
-- [ ] **8. The credit line under the timeline is tiny.** Repro: first load at
-      1440x900. Data sources, Open source, and Give feedback are about 16px
-      tall, in one long grey line. Shot:
-      `docs/loop-queue-preview/desk-first.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -146,6 +135,18 @@ here are folded into one line plus how they were checked.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **4. On a laptop, the live layers sit below the window.** The picture
+      cards filled the right rail, so Borders started under a 900px window
+      and Cities, Volcanoes and Earthquakes were off screen. The pictures are
+      now one sideways row, and those layers sit in two columns under it, so
+      they are on screen at 1440x900 and at 1280x720. A phone keeps the tall
+      grid. Shots: `docs/laptop-rail-preview/`.
+
+- [x] **8. The credit line under the timeline is tiny.** Data sources, Open
+      source and Give feedback were 16px words in the citation. They now sit
+      on their own row of buttons, and the citation stays the smaller line
+      above them. Shots: `docs/laptop-rail-preview/`.
 
 - [x] **5. The station card stays on top of Data sources.** (#1378) Full-page panels
       live inside the app shell, and the station card and the answer card

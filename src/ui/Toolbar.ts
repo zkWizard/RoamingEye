@@ -273,6 +273,7 @@ export class Toolbar {
   ): HTMLElement {
     const fold = document.createElement("details");
     fold.className = "toolbar__fold";
+    if (group === "details") fold.classList.add("toolbar__fold--details");
     if (group === "settings") fold.classList.add("toolbar__fold--settings");
     if (group === "live") fold.classList.add("toolbar__fold--live");
     fold.open = open;
