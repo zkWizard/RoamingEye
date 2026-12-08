@@ -2887,7 +2887,11 @@ if (searchEl) {
             void runPlanetAnswer(question, {
               now: () => Date.now(),
               announce: (message) => announcer.announce(message),
-              showPhoto: () => showPhotoBase(),
+              layer: () => currentLayer,
+              closeChart: () => {
+                closeProbe?.();
+                scheduleHashSync();
+              },
               pressOverlay: (id) => {
                 toolbar?.press(id, true);
               },

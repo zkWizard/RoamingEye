@@ -31,19 +31,66 @@ import {
   QUESTION_EXAMPLES,
   type PlanetQuestion,
 } from "../lib/search/questions";
-import type { YearMonth } from "../lib/timeline";
+import type { LayerId, YearMonth } from "../lib/timeline";
 import type { ThenNowPick } from "../lib/openComparisons";
 import { showAnswerCard } from "../ui/AnswerCard";
 
 /**
  * Turn a parsed question into a short card and point the globe at the evidence.
  * Loaded here, not in the first paint, so the entry chunk stays the same size.
+ *
+ * An answer changes only what it is about. A quake question turns the quake
+ * marks on and leaves the base picture as it is. A chart of some other layer
+ * closes, because that chart is not the answer.
  */
+
+/** The globe changes that belong to one answer. */
+export interface AnswerSubject {
+  /** Live marks to turn on. Null when the answer is not about a feed. */
+  overlay: string | null;
+  /**
+   * Science layer the answer is about. Null when it is not about one,
+   * so a chart of the layer on screen is about something else.
+   */
+  layer: LayerId | null;
+}
+
+/** What this answer may change. The base picture is never in the list. */
+export function answerSubject(question: PlanetQuestion): AnswerSubject {
+  switch (question.kind) {
+    case "quake-count":
+    case "quake-biggest":
+      return { overlay: "quakes", layer: null };
+    case "fire-count":
+      return { overlay: "fires", layer: null };
+    case "rain":
+    case "wind":
+      return { overlay: "weather", layer: null };
+    case "greenness":
+      return { overlay: null, layer: "ndvi" };
+    case "iss":
+    case "sunset":
+    case "unknown":
+      return { overlay: null, layer: null };
+  }
+}
+
+/** True when an open chart of `openLayer` is not what this answer is about. */
+export function answerClosesChart(
+  openLayer: LayerId,
+  question: PlanetQuestion
+): boolean {
+  const about = answerSubject(question).layer;
+  return about === null || about !== openLayer;
+}
 
 export interface PlanetAnswerHost {
   now(): number;
   announce(message: string): void;
-  showPhoto(): void;
+  /** The science layer on the globe right now. */
+  layer(): LayerId;
+  /** Hide a chart the new answer is not about. */
+  closeChart(): void;
   pressOverlay(id: string): void;
   quakes(): Promise<{
     events: readonly QuakeFact[];
@@ -183,8 +230,6 @@ async function answerQuakes(
   host: PlanetAnswerHost,
   still: () => boolean
 ): Promise<void> {
-  host.showPhoto();
-  host.pressOverlay("quakes");
   say(host, "Checking the USGS feed…", "");
   let feed: { events: readonly QuakeFact[]; generatedAt: number | null };
   try {
@@ -213,7 +258,6 @@ async function answerIss(
   host: PlanetAnswerHost,
   still: () => boolean
 ): Promise<void> {
-  host.showPhoto();
   say(host, "Finding the space station…", "");
   const indexPromise = import("../lib/countryIndex")
     .then(({ loadCountryIndex }) => loadCountryIndex())
@@ -248,8 +292,6 @@ async function answerFires(
   signal: AbortSignal,
   still: () => boolean
 ): Promise<void> {
-  host.showPhoto();
-  host.pressOverlay("fires");
   say(host, `Counting fire hot spots in ${titlePlace(place)}…`, "");
   let found: GeoResult | null;
   try {
@@ -322,8 +364,6 @@ async function answerWeather(
   still: () => boolean
 ): Promise<void> {
   const label = titlePlace(place);
-  host.showPhoto();
-  host.pressOverlay("weather");
   say(
     host,
     kind === "rain"
@@ -400,7 +440,6 @@ async function answerSunset(
     say(host, `I couldn't find ${label}.`, "");
     return;
   }
-  host.showPhoto();
   host.goTo(found);
   const clock = sunsetLocal(found.lat, found.lon, new Date(host.now()));
   say(host, sunsetSentence(found.name, clock), "Computed here, today.");
@@ -500,6 +539,13 @@ async function answerGreenness(
   }
 }
 
+/** Turn on this answer's evidence and drop a chart about something else. */
+function focusAnswer(question: PlanetQuestion, host: PlanetAnswerHost): void {
+  if (answerClosesChart(host.layer(), question)) host.closeChart();
+  const overlay = answerSubject(question).overlay;
+  if (overlay) host.pressOverlay(overlay);
+}
+
 /** Answer one question and show it on the card. */
 export async function runPlanetAnswer(
   question: PlanetQuestion,
@@ -510,6 +556,7 @@ export async function runPlanetAnswer(
   inflight = controller;
   const token = ++generation;
   const still = () => token === generation && !controller.signal.aborted;
+  focusAnswer(question, host);
 
   if (question.kind === "unknown") {
     say(
