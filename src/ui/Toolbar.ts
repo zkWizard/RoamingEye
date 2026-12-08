@@ -37,6 +37,7 @@ type OverlayToggle = (
 export class Toolbar {
   private readonly buttons = new Map<string, HTMLButtonElement>();
   private readonly cards = new Map<string, HTMLElement>();
+  private cardRail: HTMLElement | null = null;
   private readonly container: HTMLElement;
   private readonly body: HTMLElement;
   private readonly handle: HTMLButtonElement;
@@ -90,6 +91,9 @@ export class Toolbar {
     this.body.addEventListener("scroll", () => this.updateOverflow(), {
       passive: true,
     });
+    this.cardRail?.addEventListener("scroll", () => this.updateCardRail(), {
+      passive: true,
+    });
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(() => {
         this.updateOverflow();
@@ -141,8 +145,16 @@ export class Toolbar {
     heading.textContent = "What do you want to see?";
     section.appendChild(heading);
 
+    const scroller = document.createElement("div");
+    scroller.className = "view-cards-scroller";
     const grid = document.createElement("div");
     grid.className = "view-cards";
+    scroller.append(
+      grid,
+      this.cardStep("prev", "Earlier pictures"),
+      this.cardStep("next", "More pictures")
+    );
+    this.cardRail = grid;
     // The card list and its thumbnail URLs stay out of the entry chunk.
     void import("./viewCards").then(({ VIEW_CARDS, viewCardThumbnail }) => {
       for (const card of VIEW_CARDS)
@@ -150,8 +162,43 @@ export class Toolbar {
       if (this.activeLayer) this.setActiveLayer(this.activeLayer);
       this.updateOverflow();
     });
-    section.appendChild(grid);
+    section.appendChild(scroller);
     return section;
+  }
+
+  /** One step along the laptop picture row. Hidden until the row overflows. */
+  private cardStep(
+    direction: "prev" | "next",
+    label: string
+  ): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `view-cards__step view-cards__step--${direction}`;
+    button.setAttribute("aria-label", label);
+    button.innerHTML =
+      direction === "next"
+        ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+        : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    button.addEventListener("click", () =>
+      this.scrollCards(direction === "next" ? 1 : -1)
+    );
+    return button;
+  }
+
+  private scrollCards(direction: 1 | -1): void {
+    const rail = this.cardRail;
+    if (!rail) return;
+    const card = rail.querySelector<HTMLElement>(".view-card");
+    const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
+    const step =
+      (card?.getBoundingClientRect().width ?? rail.clientWidth * 0.8) + gap;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    rail.scrollBy({
+      left: direction * step,
+      behavior: reduce ? "auto" : "smooth",
+    });
   }
 
   private mountCard(
@@ -193,7 +240,9 @@ export class Toolbar {
         this.handlers.onThenNow?.(card)
       ),
       this.cardAction("Share", card.title, () => this.handlers.onShare?.(card)),
-      this.cardAction("Clip", card.title, () => this.handlers.onClip?.(card))
+      this.cardAction("Save video", card.title, () =>
+        this.handlers.onClip?.(card)
+      )
     );
 
     article.append(open, actions);
@@ -473,6 +522,7 @@ export class Toolbar {
   }
 
   private updateOverflow(): void {
+    this.updateCardRail();
     const el = this.body;
     if (this.container.classList.contains("is-collapsed")) {
       this.container.dataset.overflow = "none";
@@ -491,5 +541,24 @@ export class Toolbar {
       : atEnd
         ? "start"
         : "both";
+  }
+
+  /**
+   * The laptop picture row scrolls sideways. The fade and the arrows follow
+   * which side still has cards. A phone grid does not overflow this way.
+   */
+  private updateCardRail(): void {
+    const rail = this.cardRail;
+    const scroller = rail?.parentElement;
+    if (!rail || !scroller) return;
+    const hidden = rail.scrollWidth - rail.clientWidth;
+    if (hidden <= 2) {
+      delete scroller.dataset.overflow;
+      return;
+    }
+    const pos = rail.scrollLeft;
+    const atStart = pos <= 2;
+    const atEnd = pos >= hidden - 2;
+    scroller.dataset.overflow = atStart ? "end" : atEnd ? "start" : "both";
   }
 }

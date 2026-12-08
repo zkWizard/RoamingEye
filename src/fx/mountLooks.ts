@@ -17,7 +17,7 @@ interface ControlSet {
 
 /**
  * The look controls, and the pass behind them. One set lives in Settings.
- * The same choices open from the Look button, with a small preview on each.
+ * The same choices open from Picture style, with a small preview on each.
  */
 export function mountLooks(options: {
   renderer: WebGLRenderer;
@@ -74,13 +74,13 @@ export function mountLooks(options: {
     if (inSettings) {
       const label = document.createElement("span");
       label.className = "look-row__label";
-      label.textContent = "Look";
+      label.textContent = "Picture style";
       row.append(label);
     }
     const grid = document.createElement("div");
     grid.className = "look-grid";
     grid.setAttribute("role", "group");
-    grid.setAttribute("aria-label", "Look");
+    grid.setAttribute("aria-label", "Picture style");
     const buttons: HTMLButtonElement[] = [];
     for (const look of LOOKS) {
       const button = document.createElement("button");
@@ -134,7 +134,7 @@ export function mountLooks(options: {
   const heading = document.createElement("h2");
   heading.id = "look-picker-title";
   heading.className = "look-picker__title";
-  heading.textContent = "Look";
+  heading.textContent = "Picture style";
   const close = document.createElement("button");
   close.type = "button";
   close.className = "look-picker__close";

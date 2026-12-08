@@ -2744,8 +2744,18 @@ a:focus-visible {
    At 1440x900 the panel is about 500px and four rows of cards are about
    700px, so Borders started under the window and Cities, Volcanoes and
    Earthquakes were a scroll away. One row of pictures, scrolled sideways,
-   leaves that list on screen. Phones keep the tall grid: the sheet is the
+   leaves that list on screen. Two cards fit whole. The photo fades at the
+   edge and an arrow moves the row, so the next title is not cut off.
+   Phones keep the tall grid: the sheet is the
    whole width and a sideways strip is the wrong shape there. */
+.view-cards-scroller {
+  position: relative;
+}
+
+.view-cards__step {
+  display: none;
+}
+
 @media (min-width: 541px) and (min-height: 461px) {
   .toolbar__heading {
     padding: 0.5rem 0.75rem 0.3rem;
@@ -2757,72 +2767,123 @@ a:focus-visible {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    padding: 0 0.55rem 0.35rem;
-    scrollbar-width: thin;
+    scroll-padding-inline: 0.55rem 0;
+    padding: 0 0 0.4rem 0.55rem;
+    scrollbar-width: none;
   }
 
+  .view-cards::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Two whole cards fill the row. No right padding, so the next card
+     starts off screen instead of showing a cut word. */
   .view-card {
-    flex: 0 0 8.75rem;
+    flex: 0 0 calc(50% - 0.2rem);
     scroll-snap-align: start;
   }
 
-  .view-card__open {
-    position: relative;
+  /* The fade sits on the photo only. The title under it stays sharp. */
+  .view-cards-scroller[data-overflow="end"]::after,
+  .view-cards-scroller[data-overflow="both"]::after,
+  .view-cards-scroller[data-overflow="start"]::before,
+  .view-cards-scroller[data-overflow="both"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    z-index: 1;
+    width: 2.75rem;
+    height: 44px;
+    pointer-events: none;
+  }
+
+  .view-cards-scroller[data-overflow="end"]::after,
+  .view-cards-scroller[data-overflow="both"]::after {
+    right: 0;
+    background: linear-gradient(to right, transparent, var(--panel-bg));
+  }
+
+  .view-cards-scroller[data-overflow="start"]::before,
+  .view-cards-scroller[data-overflow="both"]::before {
+    left: 0;
+    background: linear-gradient(to left, transparent, var(--panel-bg));
   }
 
   .view-card__thumbbox,
   .view-card__thumb {
-    height: 64px;
-  }
-
-  .view-card__thumbbox {
-    position: relative;
-  }
-
-  .view-card__thumbbox::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2.4rem;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent);
-    pointer-events: none;
-  }
-
-  .view-card__title,
-  .view-card__blurb {
-    position: absolute;
-    left: 0.35rem;
-    right: 0.35rem;
-    z-index: 1;
-    padding: 0;
-    color: #f4f7fb;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    height: 44px;
   }
 
   .view-card__title {
-    bottom: 1.05rem;
-    font-size: 0.7rem;
+    padding: 0.28rem 0.45rem 0;
+    overflow: hidden;
+    font-size: 0.84rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .view-card__blurb {
-    bottom: 0.18rem;
-    font-size: 0.58rem;
-    color: rgba(244, 247, 251, 0.9);
-    white-space: nowrap;
+    padding: 0.04rem 0.45rem 0.2rem;
     overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   .view-card__actions {
-    padding: 0.05rem 0.1rem 0.2rem;
+    flex-wrap: wrap;
+    gap: 0 0.28rem;
+    padding: 0 0.4rem 0.22rem;
   }
 
   .view-card__action {
-    padding: 0.18rem 0.05rem;
-    font-size: 0.58rem;
+    flex: 0 1 auto;
+    padding: 0.06rem 0;
+    font-size: 0.75rem;
     white-space: nowrap;
+  }
+
+  .view-cards__step {
+    position: absolute;
+    top: 8px;
+    z-index: 2;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--fg);
+    background: var(--panel-bg-strong);
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    box-shadow: var(--surface-shadow);
+    cursor: pointer;
+  }
+
+  .view-cards__step svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .view-cards__step--next {
+    right: 0.3rem;
+  }
+
+  .view-cards__step--prev {
+    left: 0.3rem;
+  }
+
+  .view-cards__step:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .view-cards-scroller[data-overflow="end"] .view-cards__step--next,
+  .view-cards-scroller[data-overflow="both"] .view-cards__step--next,
+  .view-cards-scroller[data-overflow="start"] .view-cards__step--prev,
+  .view-cards-scroller[data-overflow="both"] .view-cards__step--prev {
+    display: grid;
   }
 }
 
@@ -7326,6 +7387,37 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
 
   #app.mobile-compact-ui .actions:has(.actions__menu:not([hidden])) {
     z-index: 7;
+  }
+
+  /* The menu hangs from the pill. A coarse pointer makes each row 44px, so
+     the list is taller than the gap above the timeline and the last rows
+     (Keyboard shortcuts, Dark theme) sit on the sheet. Pin the menu between
+     the pill and that sheet, and let the rest scroll. */
+  #app.mobile-compact-ui .actions__menu {
+    position: fixed;
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 8px);
+    right: clamp(0.75rem, 2vw, 1.25rem);
+    /* The dock height, not the hidden "slide" hint. A hint with
+       visibility:hidden still has a box, and reserving it left a gap. */
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 16px);
+    width: min(17.5rem, calc(100vw - 1.5rem));
+    max-height: none;
+  }
+
+  #app.mobile-compact-ui .actions__menu[data-overflow="end"],
+  #app.mobile-compact-ui .actions__menu[data-overflow="both"] {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0,
+      #000 calc(100% - 16px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0,
+      #000 calc(100% - 16px),
+      transparent 100%
+    );
   }
 
   #app.mobile-compact-ui .actions__menu > #draw,

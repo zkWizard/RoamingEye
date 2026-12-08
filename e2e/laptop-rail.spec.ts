@@ -67,21 +67,52 @@ test("map layers are on screen without scrolling at laptop heights", async ({
 });
 
 test("picture cards stay one sideways row on a laptop", async ({ page }) => {
-  await boot(page, 1440, 900);
-  const row = await page.locator(".view-cards").evaluate((el) => {
-    const cards = [...el.querySelectorAll(".view-card")].map((card) =>
-      card.getBoundingClientRect()
-    );
-    const tops = new Set(cards.map((box) => Math.round(box.top)));
-    return {
-      count: cards.length,
-      rows: tops.size,
-      sideways: el.scrollWidth - el.clientWidth,
-    };
-  });
-  expect(row.count).toBeGreaterThanOrEqual(8);
-  expect(row.rows).toBe(1);
-  expect(row.sideways).toBeGreaterThan(20);
+  for (const size of [
+    { w: 1440, h: 900 },
+    { w: 1280, h: 720 },
+  ]) {
+    await boot(page, size.w, size.h);
+    await page.locator(".view-card").nth(7).waitFor();
+    const row = await page.locator(".view-cards").evaluate((el) => {
+      const rail = el.getBoundingClientRect();
+      const cards = [...el.querySelectorAll(".view-card")].map((card) => {
+        const box = card.getBoundingClientRect();
+        const title = card.querySelector(".view-card__title");
+        const blurb = card.querySelector(".view-card__blurb");
+        return {
+          top: Math.round(box.top),
+          fullyInside: box.left >= rail.left - 1 && box.right <= rail.right + 1,
+          title: parseFloat(getComputedStyle(title!).fontSize),
+          blurb: parseFloat(getComputedStyle(blurb!).fontSize),
+        };
+      });
+      const tops = new Set(cards.map((box) => box.top));
+      const actions = [...el.querySelectorAll(".view-card__action")].map(
+        (node) => (node.textContent || "").trim()
+      );
+      return {
+        count: cards.length,
+        rows: tops.size,
+        sideways: el.scrollWidth - el.clientWidth,
+        whole: cards.filter((card) => card.fullyInside).length,
+        title: cards[0]?.title ?? 0,
+        blurb: cards[0]?.blurb ?? 0,
+        actions,
+      };
+    });
+    const at = `${size.w}x${size.h}`;
+    expect(row.count, at).toBeGreaterThanOrEqual(8);
+    expect(row.rows, at).toBe(1);
+    expect(row.sideways, at).toBeGreaterThan(20);
+    expect(row.whole, at).toBeGreaterThanOrEqual(2);
+    expect(row.title, at).toBeGreaterThanOrEqual(13);
+    expect(row.blurb, at).toBeGreaterThanOrEqual(12);
+    expect(row.actions, at).toContain("Save video");
+    expect(row.actions, at).not.toContain("Clip");
+    await expect(
+      page.getByRole("button", { name: "More pictures" })
+    ).toBeVisible();
+  }
 });
 
 test("project links are a readable row under the citation", async ({
