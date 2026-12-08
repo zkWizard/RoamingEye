@@ -35,14 +35,14 @@ the HTML deliberately did not preload.
 |             |    6 Dec | Main, 8 Dec |    After |
 | ----------- | -------: | ----------: | -------: |
 | Entry chunk |  45.1 kB |     47.2 kB |  47.3 kB |
-| Eager JS    | 213.9 kB |    218.1 kB | 230.6 kB |
-| Blocking JS | 259.6 kB |    265.3 kB | 230.6 kB |
+| Eager JS    | 213.9 kB |    218.1 kB | 230.5 kB |
+| Blocking JS | 259.6 kB |    265.3 kB | 230.5 kB |
 | Stylesheet  |  17.1 kB |     23.8 kB |  23.8 kB |
 
 Eager JS went up because the timeline and legend moved out of the hidden
 science file and into a preloaded file (21.1 kB). Blocking JS, the number
-that has to finish before the globe code runs, dropped by 34.7 kB. The probe
-notes file is 13.2 kB and is no longer on that path. The entry stays under
+that has to finish before the globe code runs, dropped by 34.8 kB. Probe
+notes stay off that path. The entry stays under
 its 50 kB cap. The three.js file is unchanged at 143.5 kB (cap 148). The
 terrain file went from 35.5 kB to 36.7 kB (cap 40) because the Earth shape
 math moved in with the terrain code. Building drawings went from 9.5 kB to

@@ -159,14 +159,17 @@ export default defineConfig({
               test: /src[\\/]lib[\\/](timeline|net|lastGood|geojson|earthquakes|magnitudeScale|volcanoes|volcanoMorphology|volcanoTectonicSetting|probe|trend|anomalyBaselineDepth|legend|landCoverLegendNote|colormap|vegetationIndexRamp|vegetationIndexRenderedRange|landCover|landCoverPalette|doiLink|numerics|soilMoistureDepth|measuredInversion)\.ts$/,
             },
             // Probe notes and hover context. Not drawn on the first frame.
-            // Dependencies stay out: with the default (true) this group also
-            // swallowed the timeline, the legend and the network helper, and
-            // the entry had to finish that download before it could run.
+            // Dependencies stay with this group. Leaving them out split a
+            // cycle across files, and the notes chunk then read a list before
+            // it existed. The records group above has the higher priority, so
+            // the timeline, the legend and the network helper stay in the
+            // preloaded file instead of riding along here.
             // The head still skips preloading a science chunk (modulePreload
             // above) so a later probe does not compete with the first picture.
             {
               name: "science",
-              includeDependenciesRecursively: false,
+              priority: 4,
+              includeDependenciesRecursively: true,
               test: /src[\\/](probe[\\/](ProbeSampler|scienceNotes)|lib[\\/](aerosolLoading|averagedRampCensoring|briefValueUncertainty|coverageAdequacy|gldasRampSaturation|lstRampCensoring|marineAveragedSstCensoring|marineCoverage|plateBoundaryHover|plates|probeRetrievalFailure|seawaterFreezingPoint|seismicFixedDepth|seismicNetworkGeometry|snowCover|snowCoverIllumination|spatialSupport|sstNativeSupport|sstObservingConstraints|sstRampCensoring|validation|vegetationObservingConstraints|volcanoContext))\.ts$/,
             },
           ],
