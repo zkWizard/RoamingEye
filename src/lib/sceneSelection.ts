@@ -317,6 +317,13 @@ export interface SceneFill {
   gap: boolean;
 }
 
+/** How many cloud pixels a later pass replaced with ground. */
+export interface CloudFillReport {
+  /** Index of the later pass that replaced the most cloud. -1 when none did. */
+  pass: number;
+  pixels: number;
+}
+
 export function monthProbeOrder(ym: YearMonth): string[] {
   const daysInMonth = new Date(Date.UTC(ym.year, ym.month, 0)).getUTCDate();
   const mm = String(ym.month).padStart(2, "0");
@@ -509,6 +516,75 @@ export function leadWithClearDay(
   return [lead, ...rest].slice(0, maxPasses);
 }
 
+function shadeIsCloud(value: number): boolean {
+  return value >= SCENE_HAZE_MIN;
+}
+
+function shadeIsGround(value: number): boolean {
+  return value > SCENE_CUT_MAX && value < SCENE_HAZE_MIN;
+}
+
+/**
+ * A day already probed whose ground covers the lead day's cloud.
+ * Null when the lead is almost clear, or when no fetched day is clear
+ * in those pixels. This does not start a new date search.
+ */
+export function cloudDonorDay(
+  days: readonly DayCoverage[],
+  lead: DayCoverage
+): DayCoverage | null {
+  const shade = lead.shade;
+  if (!shade || shade.length === 0) return null;
+  let cloud = 0;
+  for (let i = 0; i < shade.length; i++) {
+    if (shadeIsCloud(shade[i])) cloud++;
+  }
+  if (cloud < shade.length * 0.04) return null;
+  let best: DayCoverage | null = null;
+  let bestCleared = 0;
+  for (const day of days) {
+    if (day.date === lead.date && day.layer.id === lead.layer.id) continue;
+    const donor = day.shade;
+    if (!donor || donor.length !== shade.length) continue;
+    let cleared = 0;
+    for (let i = 0; i < shade.length; i++) {
+      if (shadeIsCloud(shade[i]) && shadeIsGround(donor[i])) cleared++;
+    }
+    if (cleared < cloud * 0.12) continue;
+    if (
+      best === null ||
+      cleared > bestCleared ||
+      (cleared === bestCleared && day.date > best.date)
+    ) {
+      best = day;
+      bestCleared = cleared;
+    }
+  }
+  return best;
+}
+
+/**
+ * Keep the named day first, and add one already-probed day that clears
+ * its cloud when that day is not already in the mosaic. The list never
+ * grows past the drape limit.
+ */
+export function withCloudDonor(
+  days: readonly DayCoverage[],
+  picked: readonly DayCoverage[],
+  maxPasses = SCENE_MAX_PASSES
+): DayCoverage[] {
+  const lead = picked[0];
+  if (!lead) return [];
+  const donor = cloudDonorDay(days, lead);
+  if (!donor) return picked.slice(0, maxPasses);
+  const already = picked.some(
+    (day) => day.date === donor.date && day.layer.id === donor.layer.id
+  );
+  if (already) return picked.slice(0, maxPasses);
+  const rest = picked.slice(1);
+  return [lead, donor, ...rest].slice(0, maxPasses);
+}
+
 /**
  * Greedy cover: each pick is the day that fills the most still-empty ground.
  * A clearer day wins a tie, so a cloudy twin of the same swath loses.
@@ -628,6 +704,77 @@ export function frameFromMask(
       south: bounds.north - ((r1 + 1) / height) * latSpan,
     },
     gap,
+  };
+}
+
+/**
+ * Cut a photo back to the pixels that are actually there.
+ * A pass that never reached one side leaves a band of the base map.
+ * Null when the photo already meets every edge, so a soft rim stays put.
+ */
+export function cropOpaqueScene(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  bounds: Bounds
+): {
+  pixels: Uint8ClampedArray;
+  width: number;
+  height: number;
+  frame: Bounds;
+} | null {
+  if (!(bounds.east > bounds.west) || !(bounds.north > bounds.south))
+    return null;
+  const count = width * height;
+  if (width < 2 || height < 2 || pixels.length < count * 4) return null;
+  const mask = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    if (pixels[i * 4 + 3] >= 128) mask[i] = 1;
+  }
+  const fit = frameFromMask(mask, width, height, bounds);
+  if (!fit.frame) return null;
+  const lonSpan = bounds.east - bounds.west;
+  const latSpan = bounds.north - bounds.south;
+  const c0 = Math.max(
+    0,
+    Math.min(
+      width - 1,
+      Math.floor(((fit.frame.west - bounds.west) / lonSpan) * width)
+    )
+  );
+  const c1 = Math.max(
+    c0 + 1,
+    Math.min(
+      width,
+      Math.ceil(((fit.frame.east - bounds.west) / lonSpan) * width)
+    )
+  );
+  const r0 = Math.max(
+    0,
+    Math.min(
+      height - 1,
+      Math.floor(((bounds.north - fit.frame.north) / latSpan) * height)
+    )
+  );
+  const r1 = Math.max(
+    r0 + 1,
+    Math.min(
+      height,
+      Math.ceil(((bounds.north - fit.frame.south) / latSpan) * height)
+    )
+  );
+  const croppedW = c1 - c0;
+  const croppedH = r1 - r0;
+  const cropped = new Uint8ClampedArray(croppedW * croppedH * 4);
+  for (let y = 0; y < croppedH; y++) {
+    const src = ((r0 + y) * width + c0) * 4;
+    cropped.set(pixels.subarray(src, src + croppedW * 4), y * croppedW * 4);
+  }
+  return {
+    pixels: cropped,
+    width: croppedW,
+    height: croppedH,
+    frame: fit.frame,
   };
 }
 
@@ -866,6 +1013,150 @@ function blendSeams(
       pixels[o] = Math.round(rs / n);
       pixels[o + 1] = Math.round(gs / n);
       pixels[o + 2] = Math.round(bs / n);
+    }
+  }
+}
+
+function pixelIsCloud(r: number, g: number, b: number): boolean {
+  const lum = sceneLum(r, g, b);
+  const sat = Math.max(r, g, b) - Math.min(r, g, b);
+  return lum >= 200 && sat <= 22;
+}
+
+/**
+ * Cloud from one day is often a stack of hard white tiles. Blend a straight
+ * jump between cloud pixels, and soften the cliff where that cloud meets
+ * ground. Forest and water are left alone.
+ */
+function blendCloudSeams(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  if (width < 16 || height < 16) return;
+  const count = width * height;
+  const cloud = new Uint8Array(count);
+  const lum = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    if (pixels[o + 3] === 0) continue;
+    const r = pixels[o];
+    const g = pixels[o + 1];
+    const b = pixels[o + 2];
+    lum[i] = sceneLum(r, g, b);
+    if (pixelIsCloud(r, g, b)) cloud[i] = 1;
+  }
+  const seam = new Uint8Array(count);
+  const markVertical = (x: number): void => {
+    for (let y = 0; y < height; y++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        if (xx < 0 || xx >= width) continue;
+        const i = y * width + xx;
+        if (cloud[i]) seam[i] = 1;
+      }
+    }
+  };
+  const markHorizontal = (y: number): void => {
+    for (let x = 0; x < width; x++) {
+      for (let dy = -2; dy <= 2; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        const i = yy * width + x;
+        if (cloud[i]) seam[i] = 1;
+      }
+    }
+  };
+  const minRun = (axis: number): number => Math.max(4, Math.floor(axis * 0.15));
+  for (let x = 1; x < width; x++) {
+    let jumps = 0;
+    for (let y = 0; y < height; y++) {
+      const i = y * width + x;
+      const j = i - 1;
+      if (!cloud[i] || !cloud[j]) continue;
+      if (Math.abs(lum[i] - lum[j]) >= 18) jumps++;
+    }
+    if (jumps >= minRun(height)) markVertical(x);
+  }
+  for (let y = 1; y < height; y++) {
+    let jumps = 0;
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const j = i - width;
+      if (!cloud[i] || !cloud[j]) continue;
+      if (Math.abs(lum[i] - lum[j]) >= 18) jumps++;
+    }
+    if (jumps >= minRun(width)) markHorizontal(y);
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (!cloud[i] || seam[i]) continue;
+      let touch = false;
+      for (let dy = -2; dy <= 2 && !touch; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          const j = yy * width + xx;
+          if (pixels[j * 4 + 3] === 0) continue;
+          if (!cloud[j]) {
+            touch = true;
+            break;
+          }
+        }
+      }
+      if (touch) seam[i] = 1;
+    }
+  }
+  const src = new Uint8ClampedArray(pixels);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (!seam[i]) continue;
+      const o = i * 4;
+      let n = 0;
+      let rs = 0;
+      let gs = 0;
+      let bs = 0;
+      let cn = 0;
+      let cr = 0;
+      let cg = 0;
+      let cb = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          const j = yy * width + xx;
+          const jo = j * 4;
+          if (src[jo + 3] === 0) continue;
+          n++;
+          rs += src[jo];
+          gs += src[jo + 1];
+          bs += src[jo + 2];
+          if (cloud[j]) {
+            cn++;
+            cr += src[jo];
+            cg += src[jo + 1];
+            cb += src[jo + 2];
+          }
+        }
+      }
+      const againstGround = n > cn;
+      const useN = againstGround ? n : cn;
+      if (useN === 0) continue;
+      const useR = againstGround ? rs : cr;
+      const useG = againstGround ? gs : cg;
+      const useB = againstGround ? bs : cb;
+      // A cloud tile seam becomes the neighbourhood average. The edge
+      // against ground only leans that way, so forest is not painted white.
+      const mix = againstGround ? 0.45 : 1;
+      pixels[o] = Math.round(src[o] * (1 - mix) + (useR / useN) * mix);
+      pixels[o + 1] = Math.round(src[o + 1] * (1 - mix) + (useG / useN) * mix);
+      pixels[o + 2] = Math.round(src[o + 2] * (1 - mix) + (useB / useN) * mix);
     }
   }
 }
@@ -1153,6 +1444,34 @@ function softenSceneEdge(
   }
 }
 
+/**
+ * Fade the photo into the base along the image border only.
+ * The blur above clamps at that border, so a full rectangle stays a hard
+ * frame. A fade measured across the whole picture would veil the ground,
+ * so this rim stays a few dozen pixels even on the full close-up.
+ */
+function featherOuterRim(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  const short = Math.min(width, height);
+  if (short < 96) return;
+  const rim = Math.min(40, Math.max(8, Math.round(short * 0.03)));
+  const lastX = width - 1;
+  const lastY = height - 1;
+  for (let y = 0; y < height; y++) {
+    const dy = Math.min(y, lastY - y);
+    for (let x = 0; x < width; x++) {
+      const edge = Math.min(dy, Math.min(x, lastX - x));
+      if (edge >= rim) continue;
+      const o = (y * width + x) * 4;
+      if (pixels[o + 3] === 0) continue;
+      pixels[o + 3] = Math.round(pixels[o + 3] * ((edge + 0.5) / rim));
+    }
+  }
+}
+
 function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0;
   const index = Math.min(
@@ -1231,10 +1550,12 @@ export function stretchTrueColor(pixels: Uint8ClampedArray): void {
  * ground beside them, and the remaining edge fades so the stair softens.
  * Anything still empty stays transparent. Pass `width` for that cleanup.
  * Without it, each pixel is only ranked, which is what the small tests use.
+ * `report` counts cloud pixels a later pass replaced with ground.
  */
 export function compositeScene(
   layers: readonly SceneLayerPixels[],
-  width = 0
+  width = 0,
+  report?: CloudFillReport
 ): Uint8ClampedArray {
   const pixelCount =
     layers.length > 0 ? Math.floor(layers[0].pixels.length / 4) : 0;
@@ -1249,6 +1570,7 @@ export function compositeScene(
   const out = new Uint8ClampedArray(pixelCount * 4);
   const rank = new Float32Array(pixelCount);
   const winner = new Uint16Array(pixelCount);
+  const replaced = report ? new Uint32Array(prepared.length) : null;
   winner.fill(65535);
   for (let pass = 0; pass < prepared.length; pass++) {
     const bonus = Math.min(1, Math.max(0, prepared[pass].clear)) * 0.002;
@@ -1268,6 +1590,8 @@ export function compositeScene(
       const ground = quality >= 1;
       if (haveGround && ground && quality < rank[i] + 0.08) continue;
       if (quality <= rank[i]) continue;
+      const wasCloud = rank[i] > 0 && rank[i] < 1;
+      if (wasCloud && ground && pass > 0 && replaced) replaced[pass]++;
       rank[i] = quality;
       winner[i] = pass;
       out[o] = r;
@@ -1276,11 +1600,25 @@ export function compositeScene(
       out[o + 3] = 255;
     }
   }
+  if (report) {
+    report.pass = -1;
+    report.pixels = 0;
+    if (replaced) {
+      for (let pass = 1; pass < replaced.length; pass++) {
+        if (replaced[pass] > report.pixels) {
+          report.pixels = replaced[pass];
+          report.pass = pass;
+        }
+      }
+    }
+  }
   if (!spatial) return out;
   fillThinHoles(out, winner, width, height);
   blendSeams(out, winner, width, height);
+  blendCloudSeams(out, width, height);
   cleanOuterFringe(out, width, height);
   softenSceneEdge(out, width, height);
+  featherOuterRim(out, width, height);
   stretchTrueColor(out);
   return out;
 }
@@ -1319,6 +1657,31 @@ export function sceneGapFraction(pixels: Uint8ClampedArray): number {
     if (pixels[i * 4 + 3] === 0) holes++;
   }
   return holes / total;
+}
+
+function plainDay(date: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const month = match ? PLAIN_MONTHS[Number(match[2]) - 1] : undefined;
+  if (match && month) return `${Number(match[3])} ${month} ${match[1]}`;
+  return date;
+}
+
+/**
+ * The line under the day. Names the other day when its ground replaced
+ * cloud, and still says so when some cloud is left.
+ */
+export function closeUpCloudNote(
+  filledDate: string | null,
+  stillCloudy: boolean
+): string | null {
+  if (filledDate) {
+    const day = plainDay(filledDate);
+    return stillCloudy
+      ? `Cloud filled from ${day}. Some cloud is still in the picture.`
+      : `Cloud filled from ${day}.`;
+  }
+  if (stillCloudy) return "Cloud or no photo for part of this area on this day";
+  return null;
 }
 
 /** Chip line for the day the close-up shows. Later passes only fill holes. */
@@ -1498,7 +1861,10 @@ export async function pickSceneFill(
     );
     days = days.concat(landsat.days);
   }
-  const picked = leadWithClearDay(days, selectMosaic(days));
+  const picked = withCloudDonor(
+    days,
+    leadWithClearDay(days, selectMosaic(days))
+  );
   if (picked.length === 0) return null;
   const width = Math.round(Math.sqrt(picked[0].mask.length));
   const mask = new Uint8Array(picked[0].mask.length);

@@ -520,7 +520,7 @@ function frameStudyBounds(bounds: Bounds): void {
         fovDeg: camera.fov,
         aspect: width / Math.max(height, 1),
         occlude: measureStudyOcclusion(width, height),
-        padding: 0.04,
+        padding: 0.012,
       }
     );
     flyToView(globeLatitude(pose.lat), pose.lon, pose.distance, undefined, {
@@ -553,7 +553,7 @@ const studyRegion = lazyStudyRegion(renderer.capabilities.getMaxAnisotropy(), {
     setStatus(loading ? "Loading a close-up photo…" : ""),
   onStatus: (text) => studyChip?.setDetail(text),
   onFrame: (bounds) => frameStudyBounds(bounds),
-  onGap: (gap) => studyChip?.setGap(gap),
+  onGap: (note) => studyChip?.setNote(note),
 });
 scene.add(studyRegion.object);
 
@@ -2063,7 +2063,11 @@ function syncShotFrame(): void {
 }
 
 function applyPhoneGlobeShift(): void {
-  const y = (shotFraming ? 0 : phoneGlobeShift) + shotPanY;
+  // A drawn close-up is already framed into the open screen. The pan that
+  // seats the whole Earth between the header and the dock pushes that photo
+  // under the search and leaves the base showing above the dock.
+  const seated = studyRegion.active ? 0 : phoneGlobeShift;
+  const y = (shotFraming ? 0 : seated) + shotPanY;
   const x = shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
     // A resize off the phone, or a closed story, leaves the previous pan.

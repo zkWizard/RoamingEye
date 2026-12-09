@@ -50,10 +50,19 @@ export class StudyChip {
     this.detailEl.textContent = text;
   }
 
+  /** A short line under the day. Null hides it. */
+  setNote(text: string | null): void {
+    const show = text !== null && text.length > 0;
+    if (show) this.noteEl.textContent = text;
+    this.noteEl.hidden = !show;
+    this.container.classList.toggle("has-gap", show);
+  }
+
   /** A short line when the framed photo still has a hole. */
   setGap(gap: boolean): void {
-    this.noteEl.hidden = !gap;
-    this.container.classList.toggle("has-gap", gap);
+    this.setNote(
+      gap ? "Cloud or no photo for part of this area on this day" : null
+    );
   }
 
   hide(): void {

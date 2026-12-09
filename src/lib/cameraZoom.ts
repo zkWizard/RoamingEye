@@ -263,6 +263,32 @@ export function photoOverlayResolution(metresPerPixel: number): number {
   return 512;
 }
 
+/**
+ * Error target while a drawn close-up is up. The ordinary target at a few
+ * hundred metres per pixel stays near 3 px, and the margin around the photo
+ * is then a coarse mosaic. Cap it near 1.5 px so the base asks for a finer
+ * zoom, and leave orbit and street level on the ordinary target.
+ */
+export function studyBaseErrorTarget(
+  metresPerPixel: number,
+  pitchDeg = 0
+): number {
+  const usual = terrainErrorTarget(metresPerPixel, pitchDeg);
+  if (!(metresPerPixel > 0) || metresPerPixel >= 8000) return usual;
+  return Math.min(usual, 1.5);
+}
+
+/**
+ * Photo canvas while a drawn close-up is up. 256 stretches one slippy tile
+ * across the margin. 512 is one zoom finer and still paints. 1024 on every
+ * tile never finishes, so this does not ask for it. Orbit stays at 256.
+ */
+export function studyPhotoResolution(metresPerPixel: number): number {
+  const usual = photoOverlayResolution(metresPerPixel);
+  if (!(metresPerPixel > 0) || metresPerPixel >= 4000) return usual;
+  return Math.max(usual, 512);
+}
+
 /** True-scale relief on the unit globe. */
 export const TERRAIN_HEIGHT_SCALE = 1;
 /** Vertical exaggeration while the view is pitched for readable relief. */

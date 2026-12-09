@@ -18,12 +18,15 @@ import {
 } from "../lib/imagery";
 import { isAbortError } from "../lib/net";
 import {
+  closeUpCloudNote,
   compositeScene,
+  cropOpaqueScene,
   mapWithConcurrency,
   pickSceneFill,
   plainMosaicStatus,
   SCENE_HOLE_FRACTION,
   sceneUnclearFraction,
+  type CloudFillReport,
   type SceneFill,
 } from "../lib/sceneSelection";
 import { loadAbortableBitmap } from "../lib/textures";
@@ -35,8 +38,8 @@ interface StudyCallbacks {
   onStatus?: (text: string) => void;
   /** A tighter box when empty swath edges can leave the view. */
   onFrame?: (bounds: Bounds) => void;
-  /** True when part of the framed photo is still empty. */
-  onGap?: (gap: boolean) => void;
+  /** A line under the day, or null when the photo has no cloud note. */
+  onGap?: (note: string | null) => void;
 }
 
 /** Full photo size. A drawn box is many kilometres across, so this stays sharp on screen. */
@@ -58,6 +61,8 @@ export class StudyRegion {
   private monthKey: string | undefined;
 
   private seq = 0;
+  /** Frame once more after the first photo, when the chart has folded. */
+  private settleFrame = false;
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private texAbort: AbortController | undefined;
 
@@ -75,6 +80,7 @@ export class StudyRegion {
   /** Show the patch for a region at a timeline month, rebuilding for new bounds. */
   show(bounds: Bounds, ym: YearMonth): void {
     this.drawn = bounds;
+    this.settleFrame = true;
     this.ensureMesh(bounds);
     this.object.visible = true;
     nameStudyDock(ym);
@@ -104,7 +110,7 @@ export class StudyRegion {
     const seq = ++this.seq;
 
     this.callbacks.onLoadingChange?.(true);
-    this.callbacks.onGap?.(false);
+    this.callbacks.onGap?.(null);
     this.callbacks.onStatus?.(`Looking for a clear photo of ${formatYm(ym)}…`);
 
     // No abort: a superseded resolve is cheap (tiny thumbnails) and is ignored
@@ -119,7 +125,7 @@ export class StudyRegion {
 
     if (!fill) {
       this.callbacks.onLoadingChange?.(false);
-      this.callbacks.onGap?.(false);
+      this.callbacks.onGap?.(null);
       this.callbacks.onStatus?.(
         `No clear photo for ${formatYm(ym)}. Try another month.`
       );
@@ -151,25 +157,56 @@ export class StudyRegion {
         this.fetchPixels(pass.layer.wmsLayer, pass.date, view, signal)
       );
       if (seq !== this.seq || !this.mesh) return;
+      const report: CloudFillReport = { pass: -1, pixels: 0 };
       const composited = compositeScene(
         pixels.map((layer, index) => ({
           pixels: layer,
           clear: fill.passes[index].clear,
         })),
-        CLOSEUP_TEXTURE
+        CLOSEUP_TEXTURE,
+        report
       );
+      let picture = composited;
+      let pictureW = CLOSEUP_TEXTURE;
+      let pictureH = CLOSEUP_TEXTURE;
+      let framed = view;
+      const cropped = cropOpaqueScene(
+        composited,
+        CLOSEUP_TEXTURE,
+        CLOSEUP_TEXTURE,
+        view
+      );
+      if (cropped) {
+        picture = cropped.pixels;
+        pictureW = cropped.width;
+        pictureH = cropped.height;
+        framed = cropped.frame;
+        this.ensureMesh(framed);
+      }
       const canvas = document.createElement("canvas");
-      canvas.width = CLOSEUP_TEXTURE;
-      canvas.height = CLOSEUP_TEXTURE;
+      canvas.width = pictureW;
+      canvas.height = pictureH;
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("2d context unavailable");
-      const image = ctx.createImageData(CLOSEUP_TEXTURE, CLOSEUP_TEXTURE);
-      image.data.set(composited);
+      const image = ctx.createImageData(pictureW, pictureH);
+      image.data.set(picture);
       ctx.putImageData(image, 0, 0);
-      const gap = sceneUnclearFraction(composited) > SCENE_HOLE_FRACTION;
+      const unclear = sceneUnclearFraction(picture) > SCENE_HOLE_FRACTION;
+      const minFill = Math.max(
+        800,
+        Math.floor(CLOSEUP_TEXTURE * CLOSEUP_TEXTURE * 0.004)
+      );
+      const donor =
+        report.pass > 0 && report.pixels >= minFill
+          ? (fill.passes[report.pass]?.date ?? null)
+          : null;
       this.applyTexture(new CanvasTexture(canvas), seq, () => {
         this.callbacks.onStatus?.(plainMosaicStatus(fill.passes));
-        this.callbacks.onGap?.(gap);
+        this.callbacks.onGap?.(closeUpCloudNote(donor, unclear));
+        if (this.settleFrame) {
+          this.settleFrame = false;
+          this.callbacks.onFrame?.(framed);
+        }
       });
     } catch (err) {
       if (!isAbortError(err))

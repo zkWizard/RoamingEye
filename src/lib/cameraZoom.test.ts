@@ -21,6 +21,8 @@ import {
   storyStripBandBottom,
   photoOverlayResolution,
   scienceOverlayResolution,
+  studyBaseErrorTarget,
+  studyPhotoResolution,
   terrainErrorTarget,
   terrainHeightScale,
   wheelAltitudeFactor,
@@ -190,6 +192,18 @@ describe("satellite photo resolution", () => {
     expect(photoOverlayResolution(40)).toBe(512);
     expect(photoOverlayResolution(4)).toBe(512);
     expect(photoOverlayResolution(0)).toBe(256);
+  });
+});
+
+describe("close-up base", () => {
+  it("asks for a finer zoom around the box and stays coarse from orbit", () => {
+    expect(studyBaseErrorTarget(824)).toBeLessThanOrEqual(1.5);
+    expect(studyBaseErrorTarget(824)).toBeLessThan(terrainErrorTarget(824));
+    expect(studyBaseErrorTarget(8_000)).toBe(terrainErrorTarget(8_000));
+    expect(studyBaseErrorTarget(0.3)).toBe(terrainErrorTarget(0.3));
+    expect(studyPhotoResolution(824)).toBe(512);
+    expect(studyPhotoResolution(8_000)).toBe(256);
+    expect(studyPhotoResolution(40)).toBe(512);
   });
 });
 

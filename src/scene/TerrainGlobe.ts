@@ -20,6 +20,8 @@ import {
   TERRAIN_SURFACE_SCALE,
   photoOverlayResolution,
   scienceOverlayResolution,
+  studyBaseErrorTarget,
+  studyPhotoResolution,
   terrainErrorTarget,
   terrainHeightScale,
   WGS84_EQUATORIAL_RADIUS_M,
@@ -387,10 +389,16 @@ export class TerrainGlobe {
     this.terrain.heightScale = terrainHeightScale(obliqueMpp, pitchDeg);
     // Recomputed every frame: an orbital target never requests z19, and a
     // street-level target from orbit would refine the whole disc.
-    this.tiles.errorTarget = terrainErrorTarget(obliqueMpp, pitchDeg);
-    // A 256 canvas is one slippy tile. On a city view that tile is stretched
-    // over the streets, so the photo goes soft. Orbit stays at 256.
-    this.applyPhotoResolution(photoOverlayResolution(obliqueMpp));
+    // A drawn close-up sits above a coarse mosaic unless the base asks for
+    // a finer zoom. Orbit and a city view keep the ordinary targets.
+    this.tiles.errorTarget = this.studyBase
+      ? studyBaseErrorTarget(obliqueMpp, pitchDeg)
+      : terrainErrorTarget(obliqueMpp, pitchDeg);
+    this.applyPhotoResolution(
+      this.studyBase
+        ? studyPhotoResolution(obliqueMpp)
+        : photoOverlayResolution(obliqueMpp)
+    );
     // A wide city view composites many tiles. The shared queue of 10 leaves
     // the ones on screen unfinished, so the mesh stays the flat base colour
     // after the image bytes have already arrived.

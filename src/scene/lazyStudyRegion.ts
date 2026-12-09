@@ -7,7 +7,7 @@ type StudyCallbacks = {
   onLoadingChange?: (loading: boolean) => void;
   onStatus?: (text: string) => void;
   onFrame?: (bounds: Bounds) => void;
-  onGap?: (gap: boolean) => void;
+  onGap?: (note: string | null) => void;
 };
 
 /**
