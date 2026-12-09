@@ -22,16 +22,17 @@ either number.
 The August 2026 sheet (currency, reachability, file sizes) is in git history.
 It is not this table.
 
-| When (Central)      | Phone first globe | Eager JS kB | Entry kB | Unit tests | Smoke   | Open PRs | Merged since last | Review                                                                                                                                                                                                            |
-| ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo.                                                                                      |
-| 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 2        | 5                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
-| 2026-12-08 17:49 CT | 1.7s              | 235.2       | 49.9     | 5776       | not run | 2        | 6                 | 7/10. One cold load is not a regression. Seven phone loads put the curtain at 1.7s, the same band as before today's merges.                                                                                       |
-| 2026-12-08 17:50 CT | 2.1s              | 235.2       | 49.9     | 5770       | pass    | 1        | 6                 | 6/10. The wide globe, the dust tour, and a quake question now look like a map. Asking where the station is zooms into Africa and says the Atlantic, and searching Paris is a green blur.                          |
-| 2026-12-08 19:08 CT | 1.6s              | 234.7       | 49.3     | 5785       | 7/8     | 2        | 5                 | 5/10. Greenery is the home picture and the Amazon stays black after the tiles return. Paris is still a green blur. The station sentence and the phone menu held.                                                  |
-| 2026-12-08 22:04 CT | 1.7s              | 235.0       | 49.7     | 5796       | 8/8     | 1        | 9                 | 6/10. The home globe is green and crisp, and a phone search can show the streets. A laptop search for Paris stays a flat colour after the satellite tiles return.                                                 |
-| 2026-12-08 23:41 CT | 1.7s              | 235.4       | 50.0     | 5820       | 8/8     | 2        | 6                 | 6/10. The phone Earth sits in the middle and a city search shows the streets. Tokyo is still grey boxes, and a close-up is cloud with a jagged edge.                                                              |
-| 2026-12-09 01:08 CT | 1.7s              | 235.4       | 50.0     | 5828       | 8/8     | 1        | 2                 | 6/10. A city search shows the streets, and a drawn close-up can show a river. Tokyo is still grey boxes, the satellite dock repeats its name in an empty bar, and the close-up still says Greenery.               |
+| When (Central)      | Phone first globe | Eager JS kB | Entry kB | Unit tests | Smoke   | Open PRs | Merged since last | Review                                                                                                                                                                                                                  |
+| ------------------- | ----------------- | ----------- | -------- | ---------- | ------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-08 15:47 CT | 0.8s              | 232.8       | 48.0     | 5735       | not run | 1        | n/a               | 6/10. The first globe is clear and the names are plain. The first question on a phone is a one-word strip over a torn photo.                                                                                            |
+| 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 2        | 5                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific.       |
+| 2026-12-08 17:49 CT | 1.7s              | 235.2       | 49.9     | 5776       | not run | 2        | 6                 | 7/10. One cold load is not a regression. Seven phone loads put the curtain at 1.7s, the same band as before today's merges.                                                                                             |
+| 2026-12-08 17:50 CT | 2.1s              | 235.2       | 49.9     | 5770       | pass    | 1        | 6                 | 6/10. The wide globe, the dust tour, and a quake question now look like a map. Asking where the station is zooms into Africa and says the Atlantic, and searching Paris is a green blur.                                |
+| 2026-12-08 19:08 CT | 1.6s              | 234.7       | 49.3     | 5785       | 7/8     | 2        | 5                 | 5/10. Greenery is the home picture and the Amazon stays black after the tiles return. Paris is still a green blur. The station sentence and the phone menu held.                                                        |
+| 2026-12-08 22:04 CT | 1.7s              | 235.0       | 49.7     | 5796       | 8/8     | 1        | 9                 | 6/10. The home globe is green and crisp, and a phone search can show the streets. A laptop search for Paris stays a flat colour after the satellite tiles return.                                                       |
+| 2026-12-08 23:41 CT | 1.7s              | 235.4       | 50.0     | 5820       | 8/8     | 2        | 6                 | 6/10. The phone Earth sits in the middle and a city search shows the streets. Tokyo is still grey boxes, and a close-up is cloud with a jagged edge.                                                                    |
+| 2026-12-09 01:08 CT | 1.7s              | 235.4       | 50.0     | 5828       | 8/8     | 1        | 2                 | 6/10. A city search shows the streets, and a drawn close-up can show a river. Tokyo is still grey boxes, the satellite dock repeats its name in an empty bar, and the close-up still says Greenery.                     |
+| 2026-12-09 14:35 CT | 1.7s              | 228.4       | 43.8     | 5839       | 8/8     | 2        | 5                 | 6/10. The home globe is clear, a city search shows the streets, and the close-up dock names the photo. A drawn close-up is still a square in the monthly map, and on a phone an earthquake answer crushes the time bar. |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -142,3 +143,18 @@ is gone. Tokyo is still grey boxes. The satellite dock says its name twice.
 The close-up dock still says Greenery. #1406 merged while this review was
 waiting on checks, so it is not in the merged count. The live pass is still
 `index-DHER6l5N.js`.
+
+The 14:35 row: the 1.7s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G. The seven times were 1.7s (`index-B3nyQfvl.js`, the
+file https://roamingeye.org was serving for main `63b463d7`). The stop is the
+moment `#loader` gains `is-hidden`, before the 0.6 s fade. Smoke was the
+local Chromium `@smoke` set, 8 passed. The unit count is `npm test` on this
+tree, 5839 passed. Eager JS is 228.4 and the entry is 43.8. Merged since the
+01:08 row is 5 (#1406, #1407, #1408, #1409, and #1410). Open pull requests
+were #1299 and #1411. This review was not open yet. The home globe, the
+question, the cities, the close-up, and Data sources are of
+`index-B3nyQfvl.js`. #1410 deployed as `index-DBS4gY1V.js` while the row was
+being written. A story opened after the station on that asset frames Canada.
+#1411 was not on either deploy. The close-up is still a square in the monthly
+map. On a phone an earthquake answer crushes the time bar.

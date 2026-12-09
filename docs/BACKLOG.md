@@ -21,6 +21,8 @@ pass, after #1392, #1393, #1394, #1395, #1396, and #1397 had deployed, is in
 `docs/loop-review-5-preview/`. The sixth pass, after #1399, #1400, #1401,
 #1402, and #1403 had deployed, is in `docs/loop-review-6-preview/`. The
 seventh pass, after #1404 had deployed, is in `docs/loop-review-7-preview/`.
+The eighth pass, after #1406, #1408, and #1409 had deployed, is in
+`docs/loop-review-8-preview/`.
 
 ## Landed on main during this pass
 
@@ -300,24 +302,100 @@ sixth pass. The only other open pull request was #1299. Shots:
 
 Still wrong on this deploy: the open items below.
 
+## Live check, 9 December 2026 (eighth pass)
+
+The home globe, the question, the cities, the close-up, and Data sources
+were checked on https://roamingeye.org at `index-B3nyQfvl.js` (main
+`63b463d7`, pages branch `Deploy 63b463d`). That build includes #1406,
+#1408, and #1409. #1410 merged while this was being written and deployed
+as `index-DBS4gY1V.js` (`Deploy d3cef3f`). The story-after-the-station
+check below is that second asset. #1411 was open and not on either
+deploy, so the close-up was judged from the live picture. The other open
+pull request was #1299. Shots: `docs/loop-review-8-preview/`.
+
+- The home globe at 1440x900, after Stop, is green and still tilted from
+  the welcome. Africa reads as a map. The dock says Greenery, Nov 2026.
+  The first script is smaller, and the home picture looks the same. Shot:
+  `docs/loop-review-8-preview/desk-home.jpg`.
+- On a phone the welcome sits over the globe, with three plain examples,
+  and the planet stays visible above the card. After Stop the Earth is
+  flat, in the middle, with the colour scale and "NASA Terra satellite,
+  monthly · Nov 2026". N, 3D, and Orbit here sit clear of the limb, and
+  3D is not stuck on. Shots:
+  `docs/loop-review-8-preview/phone-welcome.jpg`,
+  `docs/loop-review-8-preview/phone-home.jpg`.
+- "how many earthquakes today" said "16 earthquakes of magnitude 4.5 or
+  larger in the last 24 hours. Turn the globe to see all of them." and
+  "USGS, updated just now." The picture stayed a map. On a phone the dock
+  grew for the quake key, the layer pill showed "G.", and the month sat
+  on the play button. Shot:
+  `docs/loop-review-8-preview/phone-ask.jpg`.
+- A story opened on its own plays Canada's smoke summer over Canada. The
+  side rail is hidden on a laptop. On a phone the card is the strip at
+  the bottom, and the picture is Canada.
+- On `index-B3nyQfvl.js`, opening that story while the station card said
+  Following left the globe on the station (the Indian Ocean near
+  Australia) with the orbit line. #1410 then deployed as
+  `index-DBS4gY1V.js`. The same steps on that asset let the station go.
+  The story frames Canada, and the orbit line is gone. Shots of the fix:
+  `docs/loop-review-8-preview/desk-story-fixed.jpg`,
+  `docs/loop-review-8-preview/phone-story-fixed.jpg`. The earlier asset:
+  `docs/loop-review-8-preview/desk-story-followed.jpg`,
+  `docs/loop-review-8-preview/phone-story-followed.jpg`.
+- Data sources shows one short fact per satellite and More about this
+  satellite. The title is not covered.
+- Searching Tokyo, after the photo settles, shows the streets and the
+  palace gardens. The blocks take a colour from the photo, and they have
+  no roofs. The dock is a short pill, "Satellite photo", and one line,
+  "Esri, Maxar, and others". The year bar is gone. Near here says nothing
+  is nearby. A frame while the tiles are still uploading is one olive
+  colour. Paris shows the streets, the river, and the Royal Palace
+  Garden, and only a scatter of blocks. The dock is the same short pill.
+  Shots: `docs/loop-review-8-preview/desk-tokyo.jpg`,
+  `docs/loop-review-8-preview/desk-paris.jpg`.
+- Draw region on the green of the Amazon, then See this area close up.
+  The dock says "Satellite photo, Nov 2026" and "NASA, Sentinel-2 and
+  Landsat". The year bar and the greenness scale stay hidden. On a laptop
+  the photo is a square of forest and cloud, the monthly map shows around
+  it, and the Greenery chart stays open. Near here was not on screen.
+  The chip says "Cloud or no photo for part of this area on this day".
+  On a phone the photo is a band, the bright green month shows above it
+  and below it, the chart is a chip, and the dock says "Satellite photo,
+  Nov 2026". Shots: `docs/loop-review-8-preview/desk-study.jpg`,
+  `docs/loop-review-8-preview/phone-study.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
 
-- [ ] **A drawn close-up still leaves the chart up.** The photo can
-      show a river and the trees, and on a phone Near here is a small
-      chip (#1404). On a laptop the Greenery chart stays open on the
-      left. On a phone the chart is a chip under the banner. The dock
-      name, the year slider, and the greenness scale are done in #1409.
-      Shots:
-      `docs/loop-review-7-preview/desk-study.jpg`,
-      `docs/loop-review-7-preview/phone-study.jpg`.
+- [ ] **On a phone, an earthquake answer crushes the time bar.** Ask "how
+      many earthquakes today". The card is readable and the globe stays a
+      map. The dock grows to hold the quake key, the layer pill shows
+      "G." instead of Greenery, and the month sits on the play button.
+      Shot: `docs/loop-review-8-preview/phone-ask.jpg`.
 
 - [ ] **A close-up photo does not cover the view.** Draw a box on the
-      green of the Amazon and choose See this area close up. On a laptop
-      the picture is a rectangle of forest, and the rest of the globe is
-      black. On a phone the picture is a band, and the bright green month
-      shows above it and below it. Shots:
-      `docs/loop-review-7-preview/desk-study.jpg`,
-      `docs/loop-review-7-preview/phone-study.jpg`.
+      green of the Amazon and choose See this area close up. The dock now
+      says "Satellite photo, Nov 2026" (#1409). On a laptop the picture is
+      a square of forest and cloud, and the monthly map shows around it.
+      On a phone the picture is a band, and the bright green month shows
+      above it and below it. The chip says part of the area has no photo.
+      Shots: `docs/loop-review-8-preview/desk-study.jpg`,
+      `docs/loop-review-8-preview/phone-study.jpg`.
+
+- [ ] **A drawn close-up still leaves the chart up.** On a laptop the
+      Greenery chart stays open beside the photo. Near here was not on
+      screen at 1440x900, so it did not cover the chart. On a phone the
+      chart is a chip. Shot:
+      `docs/loop-review-8-preview/desk-study.jpg`.
+
+- [ ] **City blocks are tinted boxes with no roofs.** Search Tokyo and
+      wait until the streets are in. The blocks take a colour from the
+      photo, and they have no roofs. Paris shows the streets and only a
+      scatter of blocks. Those street walls are not in the footprint
+      data, so do not invent them. Shots:
+      `docs/loop-review-8-preview/desk-tokyo.jpg`,
+      `docs/loop-review-8-preview/desk-paris.jpg`.
 
 ## Still open from the August queue
 
