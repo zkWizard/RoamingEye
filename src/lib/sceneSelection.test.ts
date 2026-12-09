@@ -5,10 +5,13 @@ import {
   coverageScore,
   stretchTrueColor,
   formatSceneSelectionStatus,
+  cropOpaqueScene,
   frameFromMask,
   mapWithConcurrency,
   maskFromPixels,
   monthProbeOrder,
+  closeUpCloudNote,
+  cloudDonorDay,
   leadWithClearDay,
   plainMosaicStatus,
   plainSceneStatus,
@@ -19,6 +22,7 @@ import {
   sceneProbeFilled,
   sceneUnclearFraction,
   selectMosaic,
+  withCloudDonor,
   type DayCoverage,
 } from "./sceneSelection";
 
@@ -315,6 +319,26 @@ describe("selectMosaic", () => {
     expect(named?.date).toBe("2026-11-11");
   });
 
+  it("adds an already probed day that clears the lead cloud", () => {
+    const leadShade = new Uint8Array(100).fill(80);
+    for (let i = 0; i < 40; i++) leadShade[i] = 240;
+    const lead = day(new Uint8Array(100).fill(1), 0.6, "2026-11-29");
+    lead.shade = leadShade;
+    const donor = day(new Uint8Array(100).fill(1), 0.9, "2026-11-23");
+    donor.shade = new Uint8Array(100).fill(80);
+    const cloudy = day(new Uint8Array(100).fill(1), 0.1, "2026-11-20");
+    cloudy.shade = new Uint8Array(100).fill(240);
+    expect(cloudDonorDay([lead, cloudy, donor], lead)?.date).toBe("2026-11-23");
+    expect(cloudDonorDay([lead, cloudy], lead)).toBeNull();
+    const added = withCloudDonor([lead, donor, cloudy], [lead]);
+    expect(added.map((pass) => pass.date)).toEqual([
+      "2026-11-29",
+      "2026-11-23",
+    ]);
+    const kept = withCloudDonor([lead, donor], [lead, donor]);
+    expect(kept.map((pass) => pass.date)).toEqual(["2026-11-29", "2026-11-23"]);
+  });
+
   it("leads the mosaic with that day and keeps the other passes", () => {
     const swath = new Uint8Array(100).fill(1);
     const older = day(swath, 0.9, "2026-11-05");
@@ -354,6 +378,31 @@ describe("frameFromMask", () => {
     expect(fit.frame?.east).toBeLessThan(-65);
     expect(fit.frame?.north).toBeCloseTo(10);
     expect(fit.frame?.south).toBeCloseTo(-10);
+  });
+
+  it("drops an empty southern band from the draped photo", () => {
+    const width = 40;
+    const height = 40;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < 30; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 20;
+        pixels[o + 1] = 80;
+        pixels[o + 2] = 30;
+        pixels[o + 3] = 255;
+      }
+    }
+    const bounds = { south: -10, north: 10, west: -80, east: -60 };
+    const crop = cropOpaqueScene(pixels, width, height, bounds);
+    expect(crop?.width).toBe(40);
+    expect(crop?.height).toBe(30);
+    expect(crop?.frame.north).toBeCloseTo(10);
+    expect(crop?.frame.south).toBeCloseTo(-5);
+    expect(crop?.pixels[1]).toBe(80);
+    const full = new Uint8ClampedArray(pixels);
+    for (let i = 0; i < full.length; i += 4) full[i + 3] = 255;
+    expect(cropOpaqueScene(full, width, height, bounds)).toBeNull();
   });
 
   it("keeps a diagonal swath's box and names the empty corners as a gap", () => {
@@ -527,6 +576,74 @@ describe("compositeScene", () => {
     const inside = (40 * width + 40) * 4;
     expect(out[inside + 3]).toBe(255);
     expect(out[inside + 1]).toBeGreaterThan(80);
+  });
+
+  it("counts cloud a later pass replaced and fades only the outer rim", () => {
+    const cloudy = px([250, 250, 250], 2);
+    const clear = new Uint8ClampedArray([
+      ...px([30, 60, 20], 1),
+      ...px([0, 0, 0], 1),
+    ]);
+    const report = { pass: -1, pixels: 0 };
+    compositeScene(
+      [
+        { pixels: cloudy, clear: 0.1 },
+        { pixels: clear, clear: 0.8 },
+      ],
+      0,
+      report
+    );
+    expect(report.pass).toBe(1);
+    expect(report.pixels).toBe(1);
+    const width = 128;
+    const solid = px([40, 110, 40], width * width);
+    const faded = compositeScene([{ pixels: solid, clear: 0.8 }], width);
+    expect(faded[3]).toBeLessThan(80);
+    const mid = (64 * width + 64) * 4;
+    expect(faded[mid + 3]).toBe(255);
+  });
+
+  it("blends a cloud tile seam and leaves the forest", () => {
+    const width = 32;
+    const tiles = px([40, 120, 50], width * width);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        const v = x < 16 ? 250 : 210;
+        tiles[o] = v;
+        tiles[o + 1] = v;
+        tiles[o + 2] = v;
+      }
+    }
+    const blended = compositeScene([{ pixels: tiles, clear: 0.2 }], width);
+    const left = (8 * width + 15) * 4;
+    const right = (8 * width + 16) * 4;
+    expect(Math.abs(blended[left] - blended[right])).toBeLessThan(20);
+    expect(blended[(8 * width + 2) * 4]).toBeGreaterThan(240);
+    const forest = px([40, 120, 50], width * width);
+    for (let y = 0; y < width; y++) {
+      const o = (y * width + 4) * 4;
+      forest[o] = 250;
+      forest[o + 1] = 250;
+      forest[o + 2] = 250;
+    }
+    const kept = compositeScene([{ pixels: forest, clear: 0.8 }], width);
+    const tree = (10 * width + 20) * 4;
+    expect(kept[tree]).toBe(40);
+    expect(kept[tree + 1]).toBe(120);
+  });
+
+  it("says when another day filled the cloud", () => {
+    expect(closeUpCloudNote(null, false)).toBeNull();
+    expect(closeUpCloudNote(null, true)).toBe(
+      "Cloud or no photo for part of this area on this day"
+    );
+    expect(closeUpCloudNote("2026-11-23", false)).toBe(
+      "Cloud filled from 23 Nov 2026."
+    );
+    expect(closeUpCloudNote("2026-11-23", true)).toBe(
+      "Cloud filled from 23 Nov 2026. Some cloud is still in the picture."
+    );
   });
 });
 

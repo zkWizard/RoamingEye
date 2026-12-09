@@ -317,19 +317,21 @@ function freeRectangle(
 }
 
 /**
- * How full the short side of a drawn close-up should be.
- * Below this, the camera moves in until the box fills the open screen.
- * A wide box on a tall phone would otherwise stay a band.
+ * How full the short side of a drawn close-up should be, in the
+ * tangent angles. 1 is the cover distance. The sphere then draws that
+ * angle a little small on the pixels, which left about 80 px of base
+ * on the left of a 1440 px laptop. Past 1, the camera moves closer
+ * than the cover distance so the short side meets the chrome.
  */
-const STUDY_SHORT_FILL = 0.88;
+const STUDY_SHORT_FILL = 1.08;
 
 /**
  * Camera pose that fills the open screen with a drawn close-up.
  *
- * The box stays inside the free rectangle when its shape is close to that
- * rectangle. When one side would leave a wide empty band, the camera moves
- * in until that side fills the screen and the long side may run off the
- * edge. Padding on the free rectangle is the margin.
+ * When the box is close to the shape of the free rectangle, both sides
+ * meet that rectangle. When one side would leave a wide empty band, the
+ * camera moves in until that side fills the screen and the long side may
+ * run off the edge. Padding on the free rectangle is the margin.
  */
 export function frameStudy(
   box: readonly [number, number, number, number],
@@ -363,15 +365,20 @@ export function frameStudy(
       subtendedHalf(gN, distance) / halfV,
       subtendedHalf(gE, distance) / halfH
     );
+  const surface = ellipsoidRadiusUnits(midLat);
+  const floor = surface + MIN_FLY_UNITS;
+  // Cover fills the short side to 1. The target is past that, so keep
+  // stepping in until the angle is large enough for the pixels.
+  let near = dCover;
+  for (let i = 0; i < 16 && near > floor + 1e-4; i++) {
+    if (fillAt(near) >= STUDY_SHORT_FILL) break;
+    near = Math.max(floor, floor + (near - floor) * 0.86);
+  }
   const chosen =
     fillAt(dContain) >= STUDY_SHORT_FILL
       ? dContain
-      : studyFillDistance(dCover, dContain, fillAt, STUDY_SHORT_FILL);
-  const surface = ellipsoidRadiusUnits(midLat);
-  const distance = Math.min(
-    MAX_CAMERA_DISTANCE,
-    Math.max(surface + MIN_FLY_UNITS, chosen)
-  );
+      : studyFillDistance(near, dContain, fillAt, STUDY_SHORT_FILL);
+  const distance = Math.min(MAX_CAMERA_DISTANCE, Math.max(floor, chosen));
   const ayCenter = (ayMax + ayMin) / 2;
   const axCenter = (axMax + axMin) / 2;
   const lat = clamp(

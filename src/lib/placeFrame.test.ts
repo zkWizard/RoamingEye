@@ -203,8 +203,8 @@ describe("frameStudy", () => {
     const width = maxX - minX;
     const freeH = safe.maxY - safe.minY;
     const freeW = safe.maxX - safe.minX;
-    expect(Math.max(height / freeH, width / freeW)).toBeGreaterThan(0.8);
-    expect(Math.min(height / freeH, width / freeW)).toBeGreaterThan(0.7);
+    expect(Math.max(height / freeH, width / freeW)).toBeGreaterThan(0.9);
+    expect(Math.min(height / freeH, width / freeW)).toBeGreaterThan(0.9);
   });
 
   it("fills a phone instead of leaving a wide band", () => {
@@ -219,7 +219,7 @@ describe("frameStudy", () => {
     const north = project({ lat: box[1], lon: -62 }, pose, 45, 390 / 844);
     const south = project({ lat: box[0], lon: -62 }, pose, 45, 390 / 844);
     const span = Math.abs(north.y - south.y);
-    expect(span).toBeGreaterThan((safe.maxY - safe.minY) * 0.75);
+    expect(span).toBeGreaterThan((safe.maxY - safe.minY) * 0.9);
     expect(pose.distance).toBeLessThan(1.7);
   });
 });

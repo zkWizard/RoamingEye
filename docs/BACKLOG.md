@@ -448,15 +448,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-9-preview/desk-iss.jpg`,
       `docs/loop-review-9-preview/desk-quake.jpg`.
 
-- [ ] **A drawn close-up is still a broken photo.** Draw a box on the
-      Amazon and choose See this area close up. The chart and Near here
-      fold to chips, and the dock says Satellite photo. A wide box stays a
-      rectangle in the middle, with a blur around it, black squares, and
-      hard white blocks. A smaller box comes closer, and a white stripe
-      still cuts the forest. Shots:
-      `docs/loop-review-9-preview/desk-study.jpg`,
-      `docs/loop-review-9-preview/desk-study-tight.jpg`.
-
 - [ ] **On a phone, a quake answer shows no place names, and some marks are
       cut off.** Ask "how many earthquakes today". The card names the
       group, and the dock is one pill. The globe is far enough out that no
@@ -518,6 +509,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A drawn close-up is still a broken photo.** On a laptop the photo sat in the middle of the open screen and the true-colour ground around it was a blur. Cloud was a hard white rectangle. The photo now fills the open screen, on a laptop and on a phone, with a small margin, and the edge fades into a sharper base. Where the clearest day still has cloud, tile seams are blended, and a second clear day that was already loaded fills those pixels. The banner says so in plain words. Shots: `docs/closeup-fill-2-preview/`.
 
 - [x] **City blocks are tinted boxes with no roofs.** (#1416) Buildings now come from Overture Maps, which has the Paris footprints OpenFreeMap left out. If that archive does not answer, the square falls back to OpenFreeMap. A low simple block grows a hip roof, and every roof is a darker shade of the photo. A footprint with no measured height stays on the photo, so a 12 m guess does not hide the towers. The palace gardens stay open. Shots: `docs/paris-buildings-preview/`.
 
