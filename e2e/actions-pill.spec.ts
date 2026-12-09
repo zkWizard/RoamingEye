@@ -79,7 +79,7 @@ const SEGMENTS = [
 
 const MENU_ROWS = [
   "#stories-link",
-  '.export__button[aria-label*="PNG"]',
+  '.export__button[aria-label*="Save picture"]',
   '.export__button[aria-label*="picture link"]',
   "#clip-link",
   "#software-link",

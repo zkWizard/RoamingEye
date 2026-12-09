@@ -3,7 +3,7 @@ import { awaitAppInteractive } from "./boot";
 import { openMoreMenu } from "./actions";
 
 /**
- * "Save PNG" renders a fresh frame and reads the canvas back with
+ * "Save picture" renders a fresh frame and reads the canvas back with
  * `canvas.toBlob`. When the encode fails the callback is handed a null blob,
  * and the handler used to return on the spot: no file, and no word about it.
  *
@@ -55,7 +55,7 @@ function announced(page: Page): Promise<string[]> {
 }
 
 const saveButton = (page: Page) =>
-  page.getByRole("button", { name: /Save PNG/ });
+  page.getByRole("button", { name: /Save picture/ });
 
 test("a PNG the browser could not encode says so", async ({ page }) => {
   await stubEncode(page, false);
@@ -67,7 +67,7 @@ test("a PNG the browser could not encode says so", async ({ page }) => {
   await expect(toast).toHaveCount(0);
 
   // Keyboard only: the press must be the sole cause of whatever appears.
-  // Save PNG is a row in the actions pill's More menu.
+  // Save picture is a row in the actions pill's More menu.
   await openMoreMenu(page);
   const save = saveButton(page);
   await save.focus();
@@ -101,7 +101,7 @@ test("a PNG that saves stays silent: the download reports itself", async ({
   await awaitAppInteractive(page);
   await watchAnnouncements(page);
 
-  // Save PNG is a row in the actions pill's More menu.
+  // Save picture is a row in the actions pill's More menu.
   await openMoreMenu(page);
   const save = saveButton(page);
   await save.focus();
