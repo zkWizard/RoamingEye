@@ -1,6 +1,8 @@
+import { PITCH_3D_DEG } from "./cameraPose";
 import {
   ellipsoidRadiusUnits,
   MAX_CAMERA_DISTANCE,
+  metresAboveEllipsoid,
   MIN_FLY_ALTITUDE_M,
   TERRAIN_SURFACE_SCALE,
   WGS84_EQUATORIAL_RADIUS_M,
@@ -320,6 +322,18 @@ function distanceFor(ground: number, beta: number): number {
   const sum = ground + beta;
   if (sum >= Math.PI / 2 - 0.02) return MAX_CAMERA_DISTANCE;
   return Math.sin(sum) / Math.sin(beta);
+}
+
+/**
+ * Pitch for a search that lands in a city. A country frame stays overhead.
+ * Kept with the flight math so the first-paint chunk does not carry it.
+ */
+export function citySearchGaze(
+  distance: number,
+  lat: number
+): { pitch: number; heading: number } | undefined {
+  if (!(metresAboveEllipsoid(distance, lat) <= 45_000)) return undefined;
+  return { pitch: PITCH_3D_DEG, heading: 0 };
 }
 
 /** Ground angle (radians from nadir) that lands on camera angle `beta`. */
