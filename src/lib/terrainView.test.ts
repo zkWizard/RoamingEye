@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   scienceOverlayOpacity,
   scienceShouldDrape,
+  sphereStepsAside,
   type ScienceDrapeInput,
 } from "./terrainView";
 
@@ -39,6 +40,41 @@ describe("scienceShouldDrape", () => {
   it("defers to the sphere while a comparison is showing or the drape is not ready", () => {
     expect(scienceShouldDrape({ ...ready, comparing: true })).toBe(false);
     expect(scienceShouldDrape({ ...ready, scienceReady: false })).toBe(false);
+  });
+});
+
+describe("sphereStepsAside", () => {
+  it("keeps the month up until a terrain tile exists", () => {
+    expect(
+      sphereStepsAside({
+        comparing: false,
+        inBand: true,
+        studyBase: true,
+        surfaceMeshes: 0,
+      })
+    ).toBe(false);
+  });
+
+  it("steps aside for a drawn close-up once the satellite mesh is drawn", () => {
+    expect(
+      sphereStepsAside({
+        comparing: false,
+        inBand: false,
+        studyBase: true,
+        surfaceMeshes: 2,
+      })
+    ).toBe(true);
+  });
+
+  it("leaves a comparison on the sphere", () => {
+    expect(
+      sphereStepsAside({
+        comparing: true,
+        inBand: true,
+        studyBase: true,
+        surfaceMeshes: 4,
+      })
+    ).toBe(false);
   });
 });
 

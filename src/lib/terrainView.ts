@@ -38,6 +38,24 @@ export interface ScienceDrapeInput {
   draped: boolean;
 }
 
+/**
+ * Hide the science sphere so the satellite photo is the ground.
+ *
+ * A close view already does this once the drape is in range. A drawn
+ * close-up does it as soon as a terrain tile is on screen, including when
+ * the box is still wide, so the margin around the photo is true colour
+ * instead of the month's colours.
+ */
+export function sphereStepsAside(input: {
+  comparing: boolean;
+  inBand: boolean;
+  studyBase: boolean;
+  surfaceMeshes: number;
+}): boolean {
+  if (input.comparing || input.surfaceMeshes < 1) return false;
+  return input.inBand || input.studyBase;
+}
+
 /** True when this frame should hide the science sphere and show the draped month. */
 export function scienceShouldDrape(input: ScienceDrapeInput): boolean {
   if (input.comparing || !input.scienceReady) return false;

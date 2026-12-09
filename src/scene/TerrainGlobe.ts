@@ -37,7 +37,11 @@ import {
   gibsMercatorTemplate,
   gibsNativeMetresPerPixel,
 } from "../lib/tiles";
-import { scienceOverlayOpacity, scienceShouldDrape } from "../lib/terrainView";
+import {
+  scienceOverlayOpacity,
+  scienceShouldDrape,
+  sphereStepsAside,
+} from "../lib/terrainView";
 import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
 
 /** Esri World Imagery: keyless global satellite base map. */
@@ -130,6 +134,8 @@ export class TerrainGlobe {
   dataCover = 1;
   /** Live marks are the subject, so the science colour stays off. */
   private photoOnly = false;
+  /** A drawn close-up is up, so the margin around it stays a photograph. */
+  private studyBase = false;
 
   private readonly tiles: TilesRenderer;
   private readonly terrain: TerrariumMeshPlugin;
@@ -314,6 +320,16 @@ export class TerrainGlobe {
     if (on) this.dataCover = 0;
   }
 
+  /**
+   * The drawn close-up is the subject. The month's colours step aside
+   * wherever a terrain tile is already drawn, so the margin is the
+   * satellite photo rather than Greenery or an empty black field.
+   */
+  setStudyBase(on: boolean): void {
+    this.studyBase = on;
+    if (on) this.dataCover = 0;
+  }
+
   /** Remember the month to drape. The overlay is built only once the camera is close. */
   setScience(layer: LayerConfig, ym: YearMonth): void {
     if (!layer.wmts) {
@@ -477,9 +493,17 @@ export class TerrainGlobe {
     if (this.science) this.science.opacity = this.photoOnly ? 0 : cover;
     // The shell steps aside only once a terrain tile is actually drawn.
     // Marking the drape ready when the tiling scheme exists, before any
-    // mesh, left the close view as stars and borders.
-    this.scienceDraped = draped && this.surfaceMeshes > 0;
-    this.dataCover = this.photoOnly ? 0 : draped ? (ready ? shown : 0) : 1;
+    // mesh, left the close view as stars and borders. A drawn close-up
+    // uses the same rule outside the usual close band, so the margin
+    // around the photo is the satellite picture.
+    this.scienceDraped = sphereStepsAside({
+      comparing,
+      inBand,
+      studyBase: this.studyBase,
+      surfaceMeshes: this.surfaceMeshes,
+    });
+    this.dataCover =
+      this.photoOnly || this.studyBase ? 0 : draped ? (ready ? shown : 0) : 1;
     return this.scienceDraped;
   }
 
