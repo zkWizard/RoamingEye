@@ -2878,6 +2878,31 @@ function releaseAnswerSheet(): void {
   collapseHudPanel?.(answerSheetWasCollapsed);
 }
 
+/**
+ * A story is its own picture. Drop the last Ask answer: its key, its
+ * marks, and the true-colour photo it borrowed. Close does not put them back.
+ */
+function clearAskForStory(): void {
+  earthquakesOverlay.object.visible = false;
+  earthquakesOverlay.showForAnswer(null);
+  for (const id of ["quakes", "fires", "weather"]) toolbar?.press(id, false);
+  releasePlainEarth();
+  releaseAnswerSheet();
+  const hideQuakes = (): void => {
+    earthquakesOverlay.object.visible = false;
+    earthquakesOverlay.showForAnswer(null);
+    if (overlayState.has("quakes")) toolbar?.press("quakes", false);
+  };
+  void import("./ui/AnswerCard").then(({ dismissAnswerCard }) => {
+    dismissAnswerCard();
+    hideQuakes();
+  });
+  void import("./ask/runAnswer").then(({ cancelPlanetAnswer }) => {
+    cancelPlanetAnswer();
+    hideQuakes();
+  });
+}
+
 // Assigned once the stories block builds the card. Search can ask for a story
 // before that block runs; the call itself is always later, after boot.
 let openStory: (storyId: string) => void = () => {};
@@ -4301,6 +4326,7 @@ if (storiesEl) {
   };
   /** Fly a story's scene and play its months. Does not retire the welcome card. */
   const runStory = (story: Story): void => {
+    clearAskForStory();
     cameraHandoff.claimFlight();
     cameraHandoff.setStoryPlaying(true);
     dropScene();

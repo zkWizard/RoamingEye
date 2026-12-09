@@ -155,6 +155,15 @@ export interface PlanetAnswerHost {
 
 let generation = 0;
 let inflight: AbortController | undefined;
+
+/** Drop an answer that is still loading, so a story does not inherit its marks. */
+export function cancelPlanetAnswer(): void {
+  stopIssWatch();
+  inflight?.abort();
+  inflight = undefined;
+  generation += 1;
+}
+
 let issWatch: ReturnType<typeof setInterval> | undefined;
 
 function stopIssWatch(): void {
