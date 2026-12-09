@@ -4171,6 +4171,14 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
   z-index: 10;
 }
 
+/* The phone More menu lives in the top overlay (z-index 2), so its own
+   z-index cannot cover a station card mounted on the page. Lift the shell
+   while that menu is open, the same way a full-page panel does. Toasts
+   stay at 11. Closing the menu puts the card back. */
+body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app {
+  z-index: 10;
+}
+
 /* The sentence under the timeline is the citation, and it stays small.
    Data sources, Open source and Give feedback were the same 16px grey
    run, so a click had to land on a word. On a laptop they sit on their

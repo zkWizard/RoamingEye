@@ -194,8 +194,9 @@ in the second live pass.
 
 - [x] **3. On a phone, the More menu runs under the timeline.** At 390x844
       with a coarse pointer each row is 44px, so Keyboard shortcuts and
-      Dark theme sat on the bottom sheet. The menu now stops above the
-      sheet and scrolls. Shots: `docs/menu-copy-preview/`.
+      Dark theme sat on the bottom sheet, and an open station card covered
+      the lower rows. The menu now stops above the sheet, sits in front of
+      that card, and scrolls. Shots: `docs/menu-copy-preview/`.
 
 - [x] **4. Every picture card says "Clip".** The action now says Save video,
       and the row stays compact. Shots: `docs/menu-copy-preview/`.
