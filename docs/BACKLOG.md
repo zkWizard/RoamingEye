@@ -177,6 +177,20 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **The phone More menu said "Save PNG", and its first three rows sat a step left.** (#1389)
+      The row says Save picture. Share view, Compare, and Draw region use
+      the same icon column and the same gap as the rows under them. Shots:
+      `docs/menu-polish-preview/`.
+
+- [x] **Opening the phone More menu washed the page to a pale blank.** (#1389)
+      The menu is a solid sheet, and a thin dark veil sits over the globe so
+      the Earth stays visible, the way it does behind the other sheets.
+
+- [x] **The timeline source line was still tiny grey mono.** (#1389) "NASA
+      Terra satellite, monthly" and the date beside it use the normal dock
+      type, at a size and contrast you can read. The phone dock has to be
+      opened before that line is on screen.
+
 - [x] **6. The timeline prints the dataset id.** (#1388) Under the year bar
       the dock said `MODIS_Terra_L3_NDVI_Monthly`. It now says a plain source
       name from the layer, such as "NASA Terra satellite, monthly", and the
