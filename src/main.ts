@@ -4812,7 +4812,10 @@ const syncStatusNotices = (): void => {
     getComputedStyle(tilt).display !== "none"
   ) {
     const rect = tilt.getBoundingClientRect();
-    if (rect.width > 0) {
+    // A left-edge stack must not be measured as a right inset, or the
+    // pill is squeezed to nothing. Only a column on the right reserves
+    // that side.
+    if (rect.width > 0 && rect.left > window.innerWidth * 0.5) {
       side = Math.max(
         side,
         Math.round(window.innerWidth - rect.left + STATUS_NOTICE_GAP_PX)
@@ -4858,6 +4861,12 @@ const syncMobileCompact = (): void => {
 
 mobileCompactMq?.addEventListener("change", syncMobileCompact);
 syncMobileCompact();
+const calmPhoneHint = (): void => {
+  if (!(mobileCompactMq?.matches ?? false)) return;
+  void import("./ui/phoneHint").then((m) => m.watchPhoneHint());
+};
+mobileCompactMq?.addEventListener("change", calmPhoneHint);
+calmPhoneHint();
 (
   window as Window & { __FIT_MOBILE_GLOBE__?: () => void }
 ).__FIT_MOBILE_GLOBE__ = fitMobileGlobeInChrome;

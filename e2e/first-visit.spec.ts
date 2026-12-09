@@ -149,13 +149,17 @@ test("opening the layer list does not leave the timeline hint drawn over it", as
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("#app")).toHaveClass(/mobile-compact-ui/);
+  // Resizing a wide window does not fold the dock, so the phone dock is
+  // open and the bubble stays off the globe. A scrub is still what retires
+  // it for good.
+  await expect(page.locator("#time-hint")).toBeHidden();
   await page.locator(".layer-selector__trigger").click();
   await expect(page.locator(".layer-selector__panel")).toHaveClass(/is-open/);
   const phone = await hintPaintedOverList(page);
-  expect(phone.overlaps).toBe(true);
+  expect(phone.overlaps).toBe(false);
   expect(phone.onTop).toBe(false);
   await page.keyboard.press("Escape");
-  await expect(page.locator("#time-hint")).toBeVisible();
+  await expect(page.locator("#time-hint")).toBeHidden();
   expect(
     await page.evaluate(() => localStorage.getItem("roamingeye:time-hint"))
   ).toBeNull();
@@ -360,9 +364,13 @@ test("a phone Stop lands flat, and the loading chip stays off the welcome card",
   await frames(page);
   await expect(page.locator("#controls")).not.toHaveClass(/is-collapsed/);
   await expect(page.locator("#legend")).toBeVisible();
+  await expect(page.locator(".legend__bar")).toBeVisible();
+  await expect(page.locator("#time-hint")).toBeHidden();
+  await page.locator("#hud-info").click();
   await expect(page.locator("#provenance")).toContainText(
     "NASA Terra satellite, monthly"
   );
+  await page.locator("#hud-info").click();
 
   await page.locator(".tilt-dock__3d").click();
   await expect
