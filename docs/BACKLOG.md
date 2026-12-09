@@ -302,22 +302,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **Searching a city shows grey blocks instead of buildings.** At
-      1440x900, search Tokyo. The streets and the palace gardens appear,
-      Near here says nothing is nearby, and the year bar is gone. The
-      buildings are plain grey boxes, thick over the palace and the
-      rivers. Paris shows the streets and the Royal Palace Garden, with
-      only a few blocks. The seventh pass still shows this. Shots:
-      `docs/loop-review-7-preview/desk-tokyo.jpg`,
-      `docs/loop-review-7-preview/desk-paris.jpg`.
-
-- [ ] **Under Satellite photo, the dock is a wide empty bar that says the
-      name twice.** Search Tokyo or Paris at 1440x900. The year bar steps
-      aside, which leaves one long bar. The layer button says Satellite
-      photo, and the line under it says Satellite photo again. The middle
-      of the bar is blank. Shot:
-      `docs/loop-review-7-preview/desk-tokyo.jpg`.
-
 - [ ] **A drawn close-up still wears the Greenery dock.** The photo can
       show a river and the trees, and on a phone Near here is a small
       chip (#1404). The dock still says Greenery, with the colour scale
@@ -377,6 +361,10 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Searching a city shows grey blocks instead of buildings.** (#1408) At 1440x900, Tokyo's blocks take a colour from the satellite photo under each footprint, with a soft sun shade, and a new block fades in. Paris still shows only a scatter: the zoom-14 tiles are mostly tiny footprints or courtyard outlines marked hidden in 3D, and zoom 15 is empty, so those street walls were not invented. Shots: `docs/city-buildings-preview/`.
+
+- [x] **Under Satellite photo, the dock is a wide empty bar that says the name twice.** (#1408) On a laptop the bar shrinks to the pill and one line, "Esri, Maxar, and others". The pill still says Satellite photo, once. A phone keeps the full-width sheet. Shots: `docs/city-buildings-preview/`.
 
 - [x] **The first script was full, so every new feature had to squeeze.** (#1406) The entry chunk was 50.0 kB gzip against a 50 kB cap. Charts, Draw region, the hover readout, and the freshness probe now load after the first globe, and the first page does not preload them. The entry is 43.8 kB gzip. The home picture is the same. A cold phone load still hides the curtain at 1.8s. Shots: `docs/entry-trim-preview/`.
 
