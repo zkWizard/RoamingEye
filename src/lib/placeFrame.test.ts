@@ -6,6 +6,7 @@ import {
   citySearchGaze,
   frameBox,
   framePair,
+  frameStudy,
   type FrameOcclusion,
 } from "./placeFrame";
 
@@ -160,6 +161,66 @@ describe("frameBox", () => {
     expect(south.y).toBeGreaterThan(safe.minY - 0.04);
     expect(pose.distance).toBeGreaterThan(1.05);
     expect(pose.distance).toBeLessThan(3);
+  });
+});
+
+describe("frameStudy", () => {
+  const desk: FrameOcclusion = {
+    top: 0.12,
+    right: 0.24,
+    bottom: 0.18,
+    left: 0.3,
+  };
+  const phone: FrameOcclusion = {
+    top: 0.16,
+    right: 0.04,
+    bottom: 0.28,
+    left: 0.04,
+  };
+
+  it("fills a laptop gap with a drawn Amazon box", () => {
+    const box = [-4.2, -2.6, -63.2, -60.6] as const;
+    const pose = frameStudy(box, {
+      fovDeg: 45,
+      aspect: 1440 / 900,
+      occlude: desk,
+      padding: 0.04,
+    });
+    expect(pose.distance).toBeGreaterThan(1.02);
+    expect(pose.distance).toBeLessThan(1.7);
+    const safe = safeNdc(desk, 0.04);
+    const corners = [
+      { lat: box[0], lon: box[2] },
+      { lat: box[0], lon: box[3] },
+      { lat: box[1], lon: box[2] },
+      { lat: box[1], lon: box[3] },
+    ].map((place) => project(place, pose, 45, 1440 / 900));
+    const minY = Math.min(...corners.map((corner) => corner.y));
+    const maxY = Math.max(...corners.map((corner) => corner.y));
+    const minX = Math.min(...corners.map((corner) => corner.x));
+    const maxX = Math.max(...corners.map((corner) => corner.x));
+    const height = maxY - minY;
+    const width = maxX - minX;
+    const freeH = safe.maxY - safe.minY;
+    const freeW = safe.maxX - safe.minX;
+    expect(Math.max(height / freeH, width / freeW)).toBeGreaterThan(0.8);
+    expect(Math.min(height / freeH, width / freeW)).toBeGreaterThan(0.7);
+  });
+
+  it("fills a phone instead of leaving a wide band", () => {
+    const box = [-3.8, -3.1, -64.5, -59.5] as const;
+    const pose = frameStudy(box, {
+      fovDeg: 45,
+      aspect: 390 / 844,
+      occlude: phone,
+      padding: 0.04,
+    });
+    const safe = safeNdc(phone, 0.04);
+    const north = project({ lat: box[1], lon: -62 }, pose, 45, 390 / 844);
+    const south = project({ lat: box[0], lon: -62 }, pose, 45, 390 / 844);
+    const span = Math.abs(north.y - south.y);
+    expect(span).toBeGreaterThan((safe.maxY - safe.minY) * 0.75);
+    expect(pose.distance).toBeLessThan(1.7);
   });
 });
 

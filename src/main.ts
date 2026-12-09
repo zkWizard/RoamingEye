@@ -396,10 +396,19 @@ let terrainGlobe: TerrainGlobe | null = null;
 let terrainView: { layer: LayerConfig; ym: YearMonth } | null = null;
 /** True while a multi-month probe owns the network. Survives the chunk arriving mid-sample. */
 let terrainSampling = false;
+/** A drawn close-up is open, so the margin around it is the satellite photo. */
+let studyBase = false;
 
 function setTerrainSampling(active: boolean): void {
   terrainSampling = active;
-  terrainGlobe?.setSampling(active);
+  // The chart can keep sampling. The close-up needs those connections for
+  // the satellite picture around the photo, or the margin stays empty.
+  terrainGlobe?.setSampling(studyBase ? false : active);
+}
+
+function syncStudyBase(): void {
+  terrainGlobe?.setPhotoOnly(photoBase || studyBase);
+  terrainGlobe?.setStudyBase(studyBase);
 }
 
 let terrainBootStarted = false;
@@ -416,7 +425,7 @@ function startTerrain(): void {
       if (terrainView) {
         terrainGlobe.setScience(terrainView.layer, terrainView.ym);
       }
-      terrainGlobe.setPhotoOnly(photoBase);
+      syncStudyBase();
     })
     .catch((err: unknown) => {
       console.warn("RoamingEye: terrain globe failed to load", err);
@@ -492,20 +501,32 @@ let onStudyPhoto: ((open: boolean) => void) | undefined;
 function exitStudyRegion(): void {
   studyRegion.hide();
   studyChip?.hide();
+  studyBase = false;
+  syncStudyBase();
+  terrainGlobe?.setSampling(terrainSampling);
   onStudyPhoto?.(false);
 }
 
-/** Frame a box the way a drawn close-up does, including a tighter crop. */
+/** Frame a box so the drawn close-up fills the open screen. */
 function frameStudyBounds(bounds: Bounds): void {
-  const midLat = (bounds.south + bounds.north) / 2;
-  const rawLon = (bounds.west + bounds.east) / 2;
-  const midLon = ((((rawLon + 180) % 360) + 360) % 360) - 180;
-  void import("./lib/placeFrame").then(({ flyToDistance }) => {
-    flyToView(
-      globeLatitude(midLat),
-      midLon,
-      flyToDistance([bounds.south, bounds.north, bounds.west, bounds.east])
+  const { width, height } = viewCssSize();
+  void Promise.all([
+    import("./lib/placeFrame"),
+    import("./lib/shotFrame"),
+  ]).then(([{ frameStudy }, { measureStudyOcclusion }]) => {
+    const pose = frameStudy(
+      [bounds.south, bounds.north, bounds.west, bounds.east],
+      {
+        fovDeg: camera.fov,
+        aspect: width / Math.max(height, 1),
+        occlude: measureStudyOcclusion(width, height),
+        padding: 0.04,
+      }
     );
+    flyToView(globeLatitude(pose.lat), pose.lon, pose.distance, undefined, {
+      pitch: 0,
+      heading: 0,
+    });
   });
 }
 
@@ -513,11 +534,16 @@ function frameStudyBounds(bounds: Bounds): void {
 function openDrawnStudy(bounds: Bounds): void {
   const ym = months[currentIndex];
   if (!ym) return;
+  studyBase = true;
+  syncStudyBase();
+  terrainGlobe?.setSampling(false);
   studyChip?.setGap(false);
   studyChip?.show("this area");
   studyRegion.show(bounds, ym);
-  frameStudyBounds(bounds);
+  // Fold the chart first when that hook is already installed, so the
+  // frame measures the chip and not the open panel.
   onStudyPhoto?.(true);
+  frameStudyBounds(bounds);
 }
 const studyChip = studyChipEl
   ? new StudyChip(studyChipEl, exitStudyRegion)
@@ -1039,7 +1065,7 @@ function showPhotoBase(): void {
     photoBase = true;
     photoBroughtToday = !overlayState.has("today-earth");
   }
-  terrainGlobe?.setPhotoOnly(true);
+  syncStudyBase();
   legend?.setPhotoBase(true);
   if (photoBroughtToday) toolbar?.press("today-earth", true);
   else layerSelector?.setStandIn("Satellite photo");
@@ -1048,7 +1074,7 @@ function showPhotoBase(): void {
 function clearPhotoBase(): void {
   if (!photoBase) return;
   photoBase = false;
-  terrainGlobe?.setPhotoOnly(false);
+  syncStudyBase();
   legend?.setPhotoBase(false);
   if (photoBroughtToday && overlayState.has("today-earth")) {
     photoBroughtToday = false;

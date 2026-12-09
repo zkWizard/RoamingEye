@@ -281,6 +281,43 @@ export function measureFrameOcclusion(
   return occlude;
 }
 
+/**
+ * Chrome around a drawn close-up. The open chart and the layer list are
+ * columns. A folded chart is only a chip, so it does not shrink the photo.
+ */
+export function measureStudyOcclusion(
+  width: number,
+  height: number
+): FrameOcclusion {
+  const occlude = measureFrameOcclusion(width, height);
+  if (typeof document === "undefined") return occlude;
+  const probe = document.querySelector("#probe-panel");
+  if (
+    probe instanceof HTMLElement &&
+    probe.classList.contains("is-open") &&
+    !probe.classList.contains("is-photo-chip")
+  ) {
+    const rect = probe.getBoundingClientRect();
+    if (rect.width > 80 && rect.height > 80 && rect.left < width * 0.45) {
+      occlude.left = Math.max(
+        occlude.left,
+        Math.min(0.48, rect.right / Math.max(width, 1))
+      );
+    }
+  }
+  const dock = document.querySelector(".overlay--bottom");
+  if (dock instanceof HTMLElement && visible(dock)) {
+    const rect = dock.getBoundingClientRect();
+    if (rect.height > 8 && rect.top > height * 0.4) {
+      occlude.bottom = Math.max(
+        occlude.bottom,
+        (height - rect.top) / Math.max(height, 1)
+      );
+    }
+  }
+  return occlude;
+}
+
 function visible(el: HTMLElement): boolean {
   if (el.hidden) return false;
   const style = getComputedStyle(el);

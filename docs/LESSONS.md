@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. A drawn close-up aimed at 24 degrees inside a 45 degree camera, so the photo stayed a small rectangle. The chart's month sample also paused the satellite tiles, and the margin stayed the month's colours until that pause was lifted.
 - 2026-12-09. A city frame at 45 seconds was still one colour after the Esri tiles were HTTP 200, and the streets were in the next shot. A phone welcome at 2 seconds was a blank light page; the globe was there a second later. Near here did not cover the laptop close-up chart. #1410 deployed mid-pass, and the story after the station then framed Canada.
 - 2026-12-09. Follow writes the camera after the story flight each frame, so the story has to drop the follow before its path starts. A follow that is still loading needs a ticket or it lands on the story, and a path that arrives after the card closes draws the orbit again. The station card shares its class with fires and storms, so the check skips the cards that cannot follow.
 - 2026-12-09. HLS true colour is already surface reflectance. The grey look is the flat JPEG stretch, so a gated contrast lift is enough, and a colourful, dark, or sandy scene has to skip it or a clear day gets repainted. A feather measured as a share of the picture turns a diagonal pass into a veil, so only the rim fades. The month label had to live in the close-up chunk while the entry sat on the 50 kB cap.

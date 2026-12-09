@@ -316,6 +316,101 @@ function freeRectangle(
   return { top, right, bottom, left };
 }
 
+/**
+ * How full the short side of a drawn close-up should be.
+ * Below this, the camera moves in until the box fills the open screen.
+ * A wide box on a tall phone would otherwise stay a band.
+ */
+const STUDY_SHORT_FILL = 0.88;
+
+/**
+ * Camera pose that fills the open screen with a drawn close-up.
+ *
+ * The box stays inside the free rectangle when its shape is close to that
+ * rectangle. When one side would leave a wide empty band, the camera moves
+ * in until that side fills the screen and the long side may run off the
+ * edge. Padding on the free rectangle is the margin.
+ */
+export function frameStudy(
+  box: readonly [number, number, number, number],
+  view: PairFrameView
+): PairFrame {
+  const [south, north, west, east] = box;
+  const midLat = (south + north) / 2;
+  const span = longitudeSpanDegrees(west, east);
+  let midLon = west + span / 2;
+  if (midLon > 180) midLon -= 360;
+  const cos = Math.max(0.2, Math.cos((midLat * Math.PI) / 180));
+  const halfNorth = Math.max(0.02, Math.abs(north - south) / 2);
+  const halfEast = Math.max(0.02, (span / 2) * cos);
+  const free = freeRectangle(view.occlude, view.padding);
+  const betaV = (view.fovDeg * Math.PI) / 180 / 2;
+  const betaH = Math.atan(Math.tan(betaV) * Math.max(0.35, view.aspect));
+  const ayMax = betaV * (1 - 2 * free.top);
+  const ayMin = betaV * (2 * free.bottom - 1);
+  const axMin = betaH * (2 * free.left - 1);
+  const axMax = betaH * (1 - 2 * free.right);
+  const halfV = Math.max(0.04, (ayMax - ayMin) / 2);
+  const halfH = Math.max(0.04, (axMax - axMin) / 2);
+  const gN = (halfNorth * Math.PI) / 180;
+  const gE = (halfEast * Math.PI) / 180;
+  const dNorth = distanceFor(gN, halfV);
+  const dEast = distanceFor(gE, halfH);
+  const dContain = Math.max(dNorth, dEast);
+  const dCover = Math.min(dNorth, dEast);
+  const fillAt = (distance: number): number =>
+    Math.min(
+      subtendedHalf(gN, distance) / halfV,
+      subtendedHalf(gE, distance) / halfH
+    );
+  const chosen =
+    fillAt(dContain) >= STUDY_SHORT_FILL
+      ? dContain
+      : studyFillDistance(dCover, dContain, fillAt, STUDY_SHORT_FILL);
+  const surface = ellipsoidRadiusUnits(midLat);
+  const distance = Math.min(
+    MAX_CAMERA_DISTANCE,
+    Math.max(surface + MIN_FLY_UNITS, chosen)
+  );
+  const ayCenter = (ayMax + ayMin) / 2;
+  const axCenter = (axMax + axMin) / 2;
+  const lat = clamp(
+    midLat - (groundAngle(ayCenter, distance) * 180) / Math.PI,
+    -75,
+    75
+  );
+  const lonScale = Math.max(0.25, Math.cos((lat * Math.PI) / 180));
+  let lon =
+    midLon - (groundAngle(axCenter, distance) * 180) / Math.PI / lonScale;
+  lon = wrapDegrees(lon);
+  return { lat, lon, distance };
+}
+
+/** Furthest camera that still fills `target` of the short side. */
+function studyFillDistance(
+  closer: number,
+  farther: number,
+  fillAt: (distance: number) => number,
+  target: number
+): number {
+  let lo = Math.min(closer, farther);
+  let hi = Math.max(closer, farther);
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (fillAt(mid) >= target) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Camera half-angle (radians) at which `ground` lands for this distance. */
+function subtendedHalf(ground: number, distance: number): number {
+  const d = Math.max(1.001, distance);
+  const denom = d - Math.cos(ground);
+  if (!(denom > 1e-4)) return Math.PI / 2;
+  return Math.atan(Math.sin(ground) / denom);
+}
+
 /** Geocentric distance at which `ground` (radians from nadir) reaches `beta`. */
 function distanceFor(ground: number, beta: number): number {
   if (!(beta > 0.02)) return MAX_CAMERA_DISTANCE;
