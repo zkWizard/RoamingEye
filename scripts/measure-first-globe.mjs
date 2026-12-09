@@ -23,6 +23,7 @@ import { chromium, devices } from "@playwright/test";
 import {
   PHONE_VIEW,
   formatCurtain,
+  isGibsRequest,
   median,
   networkConditions,
   parseCpuRate,
@@ -106,9 +107,7 @@ function trackLoads(client) {
   });
   return {
     imageEndMs() {
-      const gibs = done.filter((row) =>
-        row.url.includes("gibs.earthdata.nasa.gov")
-      );
+      const gibs = done.filter((row) => isGibsRequest(row.url));
       if (gibs.length === 0) return null;
       return Math.min(...gibs.map((row) => row.endMs));
     },
