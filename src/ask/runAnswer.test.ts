@@ -7,6 +7,7 @@ import {
   answerFoldsPhoneSheet,
   answerShowsPlainEarth,
   answerSubject,
+  cancelPlanetAnswer,
   runPlanetAnswer,
   type PlanetAnswerHost,
 } from "./runAnswer";
@@ -202,6 +203,37 @@ describe("runPlanetAnswer", () => {
       "answer-open",
       "quakes:1",
     ]);
+  });
+
+  it("does not draw quakes after a story has started", async () => {
+    const calls: string[] = [];
+    let release: (value: {
+      events: {
+        lat: number;
+        lon: number;
+        magnitude: number;
+        time: number;
+        place: string;
+      }[];
+      generatedAt: number;
+    }) => void = () => undefined;
+    const pending = runPlanetAnswer(
+      { kind: "quake-count", window: "day" },
+      host(calls, "ndvi", {
+        quakes: () =>
+          new Promise((resolve) => {
+            release = resolve;
+          }),
+      })
+    );
+    await Promise.resolve();
+    cancelPlanetAnswer();
+    release({
+      events: [{ lat: 10, lon: -90, magnitude: 5.1, time: NOW, place: "Test" }],
+      generatedAt: NOW,
+    });
+    await pending;
+    expect(calls).not.toContain("quakes:1");
   });
 
   it("frames only the quakes inside the answer window", async () => {
