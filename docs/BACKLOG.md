@@ -18,7 +18,8 @@ third pass, after #1377, #1378, #1379, #1381, #1382, and #1383 had deployed,
 is in `docs/loop-review-3-preview/`. The fourth pass, after #1385, #1386, #1387, and #1388 had deployed, and
 again after #1389 deployed, is in `docs/loop-review-4-preview/`. The fifth
 pass, after #1392, #1393, #1394, #1395, #1396, and #1397 had deployed, is in
-`docs/loop-review-5-preview/`.
+`docs/loop-review-5-preview/`. The sixth pass, after #1399, #1400, #1401,
+#1402, and #1403 had deployed, is in `docs/loop-review-6-preview/`.
 
 ## Landed on main during this pass
 
@@ -223,7 +224,70 @@ The pages branch said `Deploy 08d5b98`. That build includes #1392, #1393,
 
 Still wrong on this deploy: the open items below.
 
+## Live check, 9 December 2026 (sixth pass)
+
+City search and the drawn close-up were checked on
+https://roamingeye.org at `index-S5ThpW90.js` (main `6e256f7e`, the pages
+branch said `Deploy 6e256f7`). That build includes #1399, #1400, #1401,
+and #1402. Phone Stop was checked again after #1403 deployed, at
+`index-Lkgq0Cm4.js` (main `552446c9`, `Deploy 552446c`). That commit only
+moves the phone globe. #1404 was open and not on either deploy, so the
+close-up was judged from the live picture. Shots:
+`docs/loop-review-6-preview/`.
+
+- After Stop on a phone, and on a later visit, the Earth sits in the
+  middle of the space under the search. The colour scale and "NASA Terra
+  satellite, monthly" are open. N, 3D, and Orbit here sit clear of the
+  limb, and 3D is not stuck on. Shot:
+  `docs/loop-review-6-preview/phone-stop.jpg`.
+- Searching Paris on a laptop shows the streets, the river, and the Royal
+  Palace Garden. The dark roof is gone. The dock says Satellite photo, and
+  the year bar is not on screen. Near here says "Nothing else nearby right
+  now." Only a few blocks stand up. Shot:
+  `docs/loop-review-6-preview/desk-paris.jpg`.
+- Searching Tokyo shows the streets and the palace gardens. The year bar
+  is gone, and Near here says nothing is nearby. The buildings are plain
+  grey boxes. Shot: `docs/loop-review-6-preview/desk-tokyo.jpg`.
+- Draw region on the green of northern South America, then See this area
+  close up, paints several November days into one picture. It is cloud and
+  haze, with a stair-step edge and black cuts. The banner says "Cloud or
+  no photo for part of this area on this day." The Greenery chart stays
+  open on the left. The year bar is hidden. Shot:
+  `docs/loop-review-6-preview/desk-study.jpg`.
+- On a phone, More, then Draw region, on the coast of northern Peru, then
+  the same button: the picture is mostly cloud, with a stair-step black
+  edge. The control still says Greenery, and the year bar stays. A large
+  Near here card covers the lower photo and lists fires about 99 km and
+  105 km away. The Greenery chart chip sits under the banner, not on it.
+  Shot: `docs/loop-review-6-preview/phone-study.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
+
+- [ ] **Searching a city shows grey blocks instead of buildings.** At
+      1440x900, search Tokyo. The streets and the palace gardens appear,
+      the dock says Satellite photo, the year bar is gone, and Near here
+      says nothing is nearby. The buildings are plain grey boxes, thick
+      over the palace and the rivers. Paris shows the streets and the
+      Royal Palace Garden, with only a few blocks. Shots:
+      `docs/loop-review-6-preview/desk-tokyo.jpg`,
+      `docs/loop-review-6-preview/desk-paris.jpg`.
+
+- [ ] **See this area close up is a cloudy picture with a stair-step edge,
+      and on a phone a fire card covers it.** On a laptop, Draw region
+      over the green of northern South America (about 9.5 S, 84 W to
+      4.9 N, 66 W) and tap See this area close up. The picture is cloud
+      and haze, the edge is a stair-step with black cuts, and the banner
+      says part of the area has no photo. The Greenery chart stays open
+      on the left. On a phone, open More, Draw region along the coast of
+      northern Peru, and tap the same button. The picture is mostly cloud
+      with a stair-step black edge. The control still says Greenery, and
+      the year bar stays. A large Near here card covers the lower photo
+      and lists fires about 99 km and 105 km away. The chart chip sits
+      under the banner. Shots:
+      `docs/loop-review-6-preview/desk-study.jpg`,
+      `docs/loop-review-6-preview/phone-study.jpg`.
 
 ## Still open from the August queue
 
