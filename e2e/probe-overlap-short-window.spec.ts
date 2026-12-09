@@ -149,9 +149,8 @@ for (const size of SHORT) {
 
 test("a window above the height arm is untouched", async ({ page }) => {
   // 1280x800 clears the arm, so the probe stays vertically centred and keeps
-  // its full-height chart. It still overlaps the panel there — what it covers
-  // is a stretch of the legend rather than a control, and closing that is a
-  // question about a reader's default that docs/BACKLOG.md carries.
+  // its full-height chart. The colour ramp sits on the right of the dock, so
+  // this centred chart does not cover it. layout-fit.spec.ts pins that.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
   await awaitAppInteractive(page);

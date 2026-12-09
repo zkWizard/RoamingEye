@@ -143,19 +143,6 @@ in the second live pass.
       `2024-01-01/2024-01-01/P1Y` (window asked from 2023 through 2027). No
       bump is due. Check again when a new year appears.
 
-- [ ] **9. A short laptop window can still open the bottom panel over the
-      middle of the view.** Auto-fold is only `max-height: 460px` or
-      `max-width: 540px` (`applyCollapsed` in `src/main.ts`). A 1024x600
-      window matches neither, so it still opens expanded. Not re-measured
-      pixel by pixel this pass. It is a default, not a missing control.
-
-- [ ] **10. On some tall windows an open chart may still cover the colour
-      ramp.** The top-anchor rule in `src/style.css` stops at 880px of
-      width, and the comment there still points at this file. At 1440x900
-      on the first pass the chart sat on the left and the colour bar stayed
-      visible, so that one size looks clear. The old width sweep (about
-      900 to 1280) was not repeated.
-
 ## Dropped this pass
 
 - **A phone held upright should open the panel folded.** Fixed. `applyCollapsed`
@@ -171,11 +158,23 @@ in the second live pass.
 
 - **The note that the panel can fold, and the question of folding it on a
   tall phone.** Dropped as a status note. The fold shipped, and the tall-phone
-  default is the item marked fixed above. The leftover question is item 9.
+  default is the item marked fixed above. The leftover question was item 9,
+  now checked off under Done.
 
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **9. A short laptop window can still open the bottom panel over the
+      middle of the view.** The dock is one short row, so at 1280x720,
+      1366x768, 1440x900, 1440x1200 and 1920x1080 the middle stays on the
+      globe. A 1024x600 window does too. The old note assumed the tall panel.
+
+- [x] **10. On some tall windows an open chart may still cover the colour
+      ramp.** The ramp sits on the right of that dock, so a chart on the left
+      does not meet it at those sizes, even after the readout grows. At
+      1280x720 the chart was still pinned over the name. It now sits under
+      the wordmark, clear of the ramp. The phone dock is unchanged.
 
 - [x] **The phone More menu said "Save PNG", and its first three rows sat a step left.** (#1389)
       The row says Save picture. Share view, Compare, and Draw region use

@@ -1,0 +1,145 @@
+import { test, expect } from "@playwright/test";
+import { awaitAppInteractive } from "./boot";
+
+/**
+ * The bottom dock and an open chart leave the globe and the colour ramp
+ * usable at the laptop sizes people actually have.
+ *
+ * A short laptop used to pin the chart to the top of the window, which covered
+ * the name, because that rule was written for a dock hundreds of pixels tall.
+ * The dock is one short row now. The ramp sits on its right, so a chart on the
+ * left does not meet it. These sizes lock both facts. The phone layout is the
+ * last test: it opens folded, and this file must not move it.
+ */
+
+const LAPTOPS = [
+  { name: "1280x720", width: 1280, height: 720 },
+  { name: "1366x768", width: 1366, height: 768 },
+  { name: "1440x900", width: 1440, height: 900 },
+  { name: "1440x1200", width: 1440, height: 1200 },
+  { name: "1920x1080", width: 1920, height: 1080 },
+];
+
+const LONG_DETAIL =
+  "About 0.02 per value. The colours are a guide, so a small shift can change the reading. The months are spread across the year, and a cloudy month is left out.";
+
+function rects(page: import("@playwright/test").Page) {
+  return page.evaluate(() => {
+    const box = (sel: string) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return null;
+      return {
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        left: r.left,
+      };
+    };
+    const mid = document.elementFromPoint(
+      Math.round(window.innerWidth / 2),
+      Math.round(window.innerHeight / 2)
+    );
+    return {
+      mid: mid?.id ?? "",
+      probe: box(".probe"),
+      ramp: box(".legend__bar"),
+      dock: box("#controls"),
+      brand: box(".brand"),
+      height: window.innerHeight,
+    };
+  });
+}
+
+function overlap(
+  a: { top: number; right: number; bottom: number; left: number },
+  b: { top: number; right: number; bottom: number; left: number }
+) {
+  const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return x > 0 && y > 0;
+}
+
+for (const size of LAPTOPS) {
+  test(`the dock and the chart fit at ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto("/");
+    await awaitAppInteractive(page);
+
+    const closed = await rects(page);
+    expect(closed.mid, "the dock covers the middle").toBe("globe");
+    expect(closed.dock, "the dock is missing").not.toBeNull();
+    expect(closed.dock!.top, "the dock reaches the middle").toBeGreaterThan(
+      size.height / 2
+    );
+    expect(closed.ramp, "the colour ramp is missing").not.toBeNull();
+
+    const aim = {
+      x: Math.round(size.width * 0.55),
+      y: Math.round(size.height * 0.34),
+    };
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (point) => document.elementFromPoint(point.x, point.y)?.id ?? "",
+          aim
+        )
+      )
+      .toBe("globe");
+    await page.locator("#globe").click({ position: aim });
+    await expect(page.locator(".probe")).toHaveClass(/is-open/, {
+      timeout: 20_000,
+    });
+    await page.evaluate((text) => {
+      const detail = document.querySelector<HTMLElement>(
+        ".probe__status-detail"
+      );
+      if (!detail) return;
+      detail.hidden = false;
+      detail.textContent = text;
+    }, LONG_DETAIL);
+
+    const open = await rects(page);
+    expect(open.mid, "the chart covers the middle").toBe("globe");
+    expect(open.probe, "the chart did not open").not.toBeNull();
+    expect(
+      open.ramp,
+      "the colour ramp hid when the chart opened"
+    ).not.toBeNull();
+    expect(
+      overlap(open.probe!, open.ramp!),
+      "the chart covers the colour ramp"
+    ).toBe(false);
+    expect(open.probe!.bottom, "the chart stands on the dock").toBeLessThan(
+      open.dock!.top
+    );
+    if (size.height <= 720) {
+      expect(open.brand, "the wordmark is missing").not.toBeNull();
+      expect(
+        open.probe!.top,
+        "the chart covers the name"
+      ).toBeGreaterThanOrEqual(open.brand!.bottom - 1);
+    }
+  });
+}
+
+test("a phone still opens with the dock folded", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+
+  await expect(page.locator("#app")).toHaveClass(/mobile-compact-ui/);
+  await expect(page.locator("#controls")).toHaveClass(/is-collapsed/);
+  await expect(page.locator("#hud-collapse")).toBeVisible();
+  await expect(page.locator("#hud-collapse")).toHaveAttribute(
+    "aria-expanded",
+    "false"
+  );
+  await expect(page.locator(".legend__bar")).toBeHidden();
+  await expect(page.locator("#timeline")).toBeVisible();
+
+  const closed = await rects(page);
+  expect(closed.mid, "the folded dock covers the middle").toBe("globe");
+  expect(closed.dock!.top).toBeGreaterThan(844 / 2);
+});
