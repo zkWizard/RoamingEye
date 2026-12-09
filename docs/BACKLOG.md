@@ -173,19 +173,6 @@ Still wrong on this deploy: the open items below. #1389 then deployed as
 
 ## Open
 
-- [ ] **13. Greenery stays a black map.** The home layer is selected and the
-      land has no green. Repro: at 1440x900, come back with the welcome
-      already closed and wait until the curtain is gone and the dock says
-      Nov 2026. The Americas are a dark field. The Greenery card is the
-      only green. Then open
-      `#layer=ndvi&t=2026-11&lat=-3.40&lon=-62.00&alt=0.35`. The Amazon is
-      black, with borders and stars. A NASA map of that month is bright
-      green, and the tiles return. This is the settled picture, not a frame
-      grabbed while the tiles were still on the way. Checked on
-      `index-BwOFQaxa.js` (main `65c13c1`). Shots:
-      `docs/loop-review-4-preview/desk-greenery.jpg`,
-      `docs/loop-review-4-preview/desk-amazon.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -226,6 +213,12 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **13. Greenery stays a black map.** (#1393) The home layer keeps the
+      NASA colours, so the Americas stay green after dusk. Up close the
+      month previews leave connections free, and the globe shell stays up
+      until a terrain tile is drawn, so the Amazon is green instead of
+      stars and borders. Shots: `docs/greenery-fix-preview/`.
 
 - [x] **On a phone, the open timeline crowds the globe.** (#1395) At 390x844
       the year hint and the N, 3D, and Orbit here buttons sat on the globe,
