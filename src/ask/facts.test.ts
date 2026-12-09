@@ -158,6 +158,12 @@ describe("place sentences", () => {
     expect(issSentence("the coast of Saudi Arabia")).toBe(
       "The space station is over the coast of Saudi Arabia."
     );
+    expect(issSentence("Malacca Strait")).toBe(
+      "The space station is over the Malacca Strait."
+    );
+    expect(issSentence("Bay of Bengal")).toBe(
+      "The space station is over the Bay of Bengal."
+    );
   });
 
   it("states both greenness readings", () => {

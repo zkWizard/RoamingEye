@@ -48,7 +48,10 @@ export function bootLiveSatellites(
   isOn: SatelliteHost["isOn"],
   restore: SatelliteHost["restore"],
   instant: boolean,
-  setFrame: SatelliteHost["setFrame"]
+  setFrame: SatelliteHost["setFrame"],
+  onFollowGround?: (
+    ground: { lat: number; lon: number; distance: number } | null
+  ) => void
 ): {
   followNorad(noradId: number): Promise<{
     now(): { lat: number; lon: number; at: number } | null;
@@ -103,8 +106,20 @@ export function bootLiveSatellites(
     },
   });
 
+  let followAnnounced = false;
   host.setFrame(() => {
     tracker.update();
+    if (followed === undefined) {
+      if (followAnnounced) {
+        followAnnounced = false;
+        onFollowGround?.(null);
+      }
+    } else {
+      followAnnounced = true;
+      const ground = tracker.followedGround();
+      if (ground) onFollowGround?.(ground);
+    }
+    // After the ground point, so a fresh hash keeps track=.
     writeTrackHash(followed);
   });
 
@@ -124,7 +139,9 @@ export function bootLiveSatellites(
     void showPaths(byGroup, tracker, noradId);
     void showPass(found.overlay.groupId, found.index, tracker);
     const read = (): { lat: number; lon: number; at: number } | null => {
-      const live = found.overlay.fixAt(found.index);
+      const index = found.overlay.indexOfNorad(noradId);
+      if (index < 0) return null;
+      const live = found.overlay.fixAt(index);
       if (!live) return null;
       const at = found.overlay.fixTime();
       return {
@@ -133,6 +150,9 @@ export function bootLiveSatellites(
         at: at > 0 ? at : Date.now(),
       };
     };
+    const ground = tracker.followedGround();
+    if (ground) onFollowGround?.(ground);
+    writeTrackHash(followed);
     return { now: read };
   }
 
