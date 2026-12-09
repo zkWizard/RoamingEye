@@ -1826,6 +1826,29 @@ a:focus-visible {
     "meta meta meta";
 }
 
+/* A city photo has no year bar, so the old row was a wide empty pill that
+   said Satellite photo twice. On a laptop the bar shrinks to the pill and
+   the source line beside it. A phone keeps the full-width sheet. */
+@media (min-width: 900px) {
+  .controls:has(.legend.is-satellite) {
+    width: max-content;
+    max-width: min(860px, calc(100vw - 13rem));
+    grid-template-columns: auto auto auto;
+    grid-template-areas:
+      "keys keys keys"
+      "title title title"
+      "caption caption caption"
+      "classes classes classes"
+      "source source source"
+      "layer meta fold";
+  }
+
+  .controls:has(.legend.is-satellite) .controls__meta {
+    width: max-content;
+    margin-left: 0.65rem;
+  }
+}
+
 .legend__source-note {
   font-size: 0.68rem;
   line-height: 1.35;

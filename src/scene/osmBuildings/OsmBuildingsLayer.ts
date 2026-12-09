@@ -1,4 +1,4 @@
-import { Group, Mesh, type ShaderMaterial } from "three";
+import { Group, Mesh, ShaderMaterial } from "three";
 import {
   buildingHiddenIn3d,
   parseBuildingHeight,
@@ -9,11 +9,22 @@ import {
   extrudeMetres,
   rawGroundMetres,
 } from "./buildingPlacement";
-import { buildTileGeometry, placeOnEllipsoid } from "./buildingExtrude";
+import {
+  buildTileGeometry,
+  placeOnEllipsoid,
+  writeRoofAttribute,
+  type FootprintPart,
+} from "./buildingExtrude";
 import { createBuildingMaterial } from "./buildingMaterial";
 import { buildingSunDirection } from "./buildingSun";
 import { facadeKind, facadeSeedUnit, facadeWallRgb } from "./buildingFacade";
 import { parseOsmColour } from "./buildingTint";
+import {
+  imageryTileUrl,
+  paintRoofShades,
+  rgbaFromBitmap,
+  type RgbaImage,
+} from "./roofShade";
 import { createNightGround } from "./cityGround";
 import {
   buildStreetGeometry,
@@ -41,6 +52,7 @@ type Prepared = {
   minH: number;
   seed: number;
   colour: unknown;
+  roof?: { r: number; g: number; b: number } | null;
 };
 
 type RoadLine = {
@@ -53,7 +65,23 @@ type ParsedTile = {
   roads: RoadLine[];
 };
 
-type TileRecord = { mesh: Mesh | null; streets: Mesh | null; key: string };
+type TileRecord = {
+  mesh: Mesh | null;
+  streets: Mesh | null;
+  key: string;
+  fade: { value: number } | null;
+  /** First frame the mesh was on screen. The fade starts then. */
+  born: number | null;
+  parts: FootprintPart[];
+};
+
+const FADE_MS = 640;
+
+function yieldFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
 
 type FootprintJob = {
   feature: {
@@ -68,9 +96,11 @@ type FootprintJob = {
  * Extruded OSM building footprints (OpenFreeMap vector tiles) at city zoom.
  * Loaded lazily from TerrainGlobe; fetches only the tiles under the view aim.
  * Each tile is one building mesh. The shader shades it from the real sun
- * and draws the windows, so the blocks stay one draw. At night one disc
- * darkens the ground photo, and a second mesh per tile lays street-light
- * glow on the roads from the same tile.
+ * and draws the windows, so the blocks stay one draw. A roof takes a
+ * subtle tint from the satellite picture under the footprint, and the
+ * mesh fades in when it first appears. At night one disc darkens the
+ * ground photo, and a second mesh per tile lays street-light glow on
+ * the roads from the same tile.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
@@ -78,6 +108,8 @@ export class OsmBuildingsLayer {
   private readonly tiles = new Map<string, TileRecord>();
   private readonly pending = new Map<string, ParsedTile>();
   private readonly inflight = new Set<string>();
+  /** One roof sample at a time, so a city landing does not read nine images. */
+  private shadeChain: Promise<void> = Promise.resolve();
   private readonly material = createBuildingMaterial();
   private readonly streetsMaterial = createStreetMaterial();
   private readonly nightGround: Mesh;
@@ -151,6 +183,7 @@ export class OsmBuildingsLayer {
       void this.loadTile(key);
     }
     for (const key of this.pending.keys()) this.materialize(key);
+    this.tickFades();
     // TilesGroup only recomputes child matrices when the terrain transform
     // itself changes, so a footprint added afterwards would sit at the origin.
     this.root.updateMatrixWorld(true);
@@ -184,6 +217,10 @@ export class OsmBuildingsLayer {
     if (!entry) return;
     if (entry.mesh) {
       entry.mesh.geometry.dispose();
+      const material = entry.mesh.material;
+      if (material !== this.material && !Array.isArray(material)) {
+        material.dispose();
+      }
       this.root.remove(entry.mesh);
     }
     if (entry.streets) {
@@ -198,15 +235,25 @@ export class OsmBuildingsLayer {
     this.inflight.add(key);
     try {
       const url = `https://tiles.openfreemap.org/planet/latest/${z}/${x}/${y}.pbf`;
+      const shadePromise = this.loadShade(z, x, y);
       const res = await fetch(url, { cache: "force-cache" });
       if (!res.ok) return;
       const buffer = await res.arrayBuffer();
       if (buffer.byteLength === 0) return;
       if (!this.visible) return;
+      // One tile's parse and mesh per turn, so nine arrivals do not hitch.
+      await yieldFrame();
+      if (!this.visible) return;
       const parsed = await this.parseTile(buffer, x, y, z);
       if (!this.visible) return;
+      const shade = await Promise.race([
+        shadePromise,
+        yieldFrame().then(() => null),
+      ]);
+      if (shade) paintRoofShades(parsed.parts, shade, x, y, z);
       this.pending.set(key, parsed);
       this.materialize(key);
+      if (!shade) this.applyShadeLater(key, x, y, z, shadePromise);
     } catch {
       /* empty tile or a dropped request */
     } finally {
@@ -250,6 +297,7 @@ export class OsmBuildingsLayer {
         color: facadeWallRgb(part.top, part.seed, parseOsmColour(part.colour)),
         kind: facadeKind(part.top, part.seed),
         seedUnit: facadeSeedUnit(part.seed),
+        roof: part.roof ?? null,
       });
     }
     const geometry = buildTileGeometry(parts, center.lat, center.lon);
@@ -259,16 +307,108 @@ export class OsmBuildingsLayer {
       return;
     }
     let mesh: Mesh | null = null;
+    let fade: { value: number } | null = null;
     if (geometry) {
-      mesh = new Mesh(geometry, this.material);
+      const material = this.materialForMesh();
+      fade = material.uniforms.uFade;
+      mesh = new Mesh(geometry, material);
       mesh.frustumCulled = true;
       mesh.layers.enable(1);
       placeOnEllipsoid(mesh, center.lat, center.lon);
       this.root.add(mesh);
     }
-    this.tiles.set(key, { mesh, streets, key });
+    this.tiles.set(key, { mesh, streets, key, fade, born: null, parts });
     this.pending.delete(key);
     this.root.updateMatrixWorld(true);
+  }
+
+  /**
+   * A fresh material per tile so the fade is its own uniform. The sun and
+   * the height scale stay shared with the template.
+   */
+  private materialForMesh(): ShaderMaterial {
+    const material = this.material.clone();
+    material.uniforms.uSunDir = this.material.uniforms.uSunDir;
+    material.uniforms.uHeightScale = this.material.uniforms.uHeightScale;
+    material.uniforms.uFade = { value: 0 };
+    material.transparent = true;
+    material.depthWrite = false;
+    return material;
+  }
+
+  /**
+   * The picture was still loading when the mesh went up. Tint the roofs
+   * when it arrives, without building the block again.
+   */
+  private applyShadeLater(
+    key: string,
+    x: number,
+    y: number,
+    z: number,
+    shadePromise: Promise<RgbaImage | null>
+  ): void {
+    void shadePromise.then((shade) => {
+      if (!shade) return;
+      const pending = this.pending.get(key);
+      if (pending) {
+        paintRoofShades(pending.parts, shade, x, y, z);
+        return;
+      }
+      const entry = this.tiles.get(key);
+      if (!entry?.mesh || entry.parts.length === 0) return;
+      paintRoofShades(entry.parts, shade, x, y, z);
+      writeRoofAttribute(entry.mesh.geometry, entry.parts);
+    });
+  }
+
+  /** The satellite tile for this square. A miss leaves the plain roof shade. */
+  private loadShade(
+    z: number,
+    x: number,
+    y: number
+  ): Promise<RgbaImage | null> {
+    const job = this.shadeChain.then(async () => {
+      await yieldFrame();
+      try {
+        const res = await fetch(imageryTileUrl(z, x, y), {
+          cache: "force-cache",
+        });
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        const bitmap = await createImageBitmap(blob);
+        try {
+          return rgbaFromBitmap(bitmap);
+        } finally {
+          bitmap.close();
+        }
+      } catch {
+        return null;
+      }
+    });
+    this.shadeChain = job.then(
+      () => undefined,
+      () => undefined
+    );
+    return job;
+  }
+
+  /** Ease each new mesh in. The clock starts the first frame it is shown. */
+  private tickFades(): void {
+    if (!this.visible) return;
+    const now = performance.now();
+    for (const entry of this.tiles.values()) {
+      if (!entry.fade || entry.fade.value >= 1 || !entry.mesh) continue;
+      if (entry.born == null) entry.born = now;
+      const t = Math.min(1, (now - entry.born) / FADE_MS);
+      const eased = t * t * (3 - 2 * t);
+      entry.fade.value = eased;
+      if (eased < 1) continue;
+      const material = entry.mesh.material;
+      if (Array.isArray(material) || !material.transparent) continue;
+      material.transparent = false;
+      material.depthWrite = true;
+      material.needsUpdate = true;
+    }
   }
 
   private buildStreets(

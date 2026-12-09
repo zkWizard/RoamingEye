@@ -1149,7 +1149,9 @@ afterFirstLoad.push(() => {
 function updateProvenance(): void {
   if (!provenanceEl) return;
   if (satelliteDock) {
-    provenanceEl.textContent = "Satellite photo";
+    // The pill already says Satellite photo. This line names the picture.
+    // Esri publishes no single day for the whole Earth, so there is no date.
+    provenanceEl.textContent = "Esri, Maxar, and others";
     return;
   }
   if (todayEarthOn) {
