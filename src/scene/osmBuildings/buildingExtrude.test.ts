@@ -51,6 +51,29 @@ describe("buildTileGeometry roofs", () => {
     expect(eave).toBe(true);
   });
 
+  it("stores the long wall once, pointing north or east", () => {
+    const geometry = buildTileGeometry(
+      [
+        {
+          ...base,
+          ring: square(48.85, 2.35, 0.00008, 0.00011),
+          extrudeM: 12,
+        },
+      ],
+      48.85,
+      2.35
+    );
+    const axis = geometry!.getAttribute("aAxis");
+    const pos = geometry!.getAttribute("position");
+    expect(axis.count).toBe(pos.count);
+    expect(Math.hypot(axis.getX(0), axis.getY(0))).toBeCloseTo(1, 4);
+    expect(axis.getY(0)).toBeGreaterThanOrEqual(-1e-6);
+    for (let i = 1; i < axis.count; i++) {
+      expect(axis.getX(i)).toBeCloseTo(axis.getX(0), 5);
+      expect(axis.getY(i)).toBeCloseTo(axis.getY(0), 5);
+    }
+  });
+
   it("leaves a tower with a flat top", () => {
     const geometry = buildTileGeometry(
       [

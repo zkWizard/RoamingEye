@@ -1,4 +1,4 @@
-import { Group, Mesh, ShaderMaterial } from "three";
+import { Group, Mesh, ShaderMaterial, Vector2 } from "three";
 import {
   baseRawMetres,
   extrudeMetres,
@@ -11,6 +11,7 @@ import {
   type FootprintPart,
 } from "./buildingExtrude";
 import { createBuildingMaterial } from "./buildingMaterial";
+import { buildingEdgeRange } from "./buildingEdge";
 import { buildingSunDirection } from "./buildingSun";
 import { facadeKind, facadeSeedUnit, facadeWallRgb } from "./buildingFacade";
 import { parseOsmColour } from "./buildingTint";
@@ -45,6 +46,9 @@ type TileRecord = {
   /** First frame the mesh was on screen. The fade starts then. */
   born: number | null;
   parts: FootprintPart[];
+  origin: { lat: number; lon: number };
+  tx: number;
+  ty: number;
 };
 
 const FADE_MS = 640;
@@ -61,8 +65,10 @@ function yieldFrame(): Promise<void> {
  * the fallback when that archive does not answer, and it still supplies
  * the road lines. Loaded lazily from TerrainGlobe. Each tile is one mesh.
  * The shader shades it from the real sun and draws the windows. A low
- * block grows a simple hip roof. The roof takes its colour from the
- * satellite picture, and the mesh fades in when it first appears.
+ * block grows a simple hip roof. Walls and roofs take their colour from
+ * the satellite picture, and the mesh fades in when it first appears.
+ * Blocks also fade out before the edge of the loaded square, so the city
+ * does not end in a straight cut.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
@@ -121,6 +127,9 @@ export class OsmBuildingsLayer {
     this.material.uniforms.uHeightScale.value = heightScale;
     this.streetsMaterial.uniforms.uHeightScale.value = heightScale;
     this.material.uniforms.uSunDir.value.copy(buildingSunDirection());
+    const edge = buildingEdgeRange(view.lat, BUILDING_ZOOM, 1);
+    this.material.uniforms.uEdge0.value = edge.start;
+    this.material.uniforms.uEdge1.value = edge.end;
 
     const [cx, cy] = tileIndex(view.lat, view.lon, BUILDING_ZOOM);
     const wanted = new Set<string>();
@@ -148,6 +157,7 @@ export class OsmBuildingsLayer {
     }
     for (const key of this.pending.keys()) this.materialize(key);
     this.tickFades();
+    this.syncTileFade(view.lat, view.lon, cx, cy);
     // TilesGroup only recomputes child matrices when the terrain transform
     // itself changes, so a footprint added afterwards would sit at the origin.
     this.root.updateMatrixWorld(true);
@@ -288,7 +298,17 @@ export class OsmBuildingsLayer {
       placeOnEllipsoid(mesh, center.lat, center.lon);
       this.root.add(mesh);
     }
-    this.tiles.set(key, { mesh, streets, key, fade, born: null, parts });
+    this.tiles.set(key, {
+      mesh,
+      streets,
+      key,
+      fade,
+      born: null,
+      parts,
+      origin: center,
+      tx: x,
+      ty: y,
+    });
     this.pending.delete(key);
     this.root.updateMatrixWorld(true);
   }
@@ -301,7 +321,10 @@ export class OsmBuildingsLayer {
     const material = this.material.clone();
     material.uniforms.uSunDir = this.material.uniforms.uSunDir;
     material.uniforms.uHeightScale = this.material.uniforms.uHeightScale;
+    material.uniforms.uEdge0 = this.material.uniforms.uEdge0;
+    material.uniforms.uEdge1 = this.material.uniforms.uEdge1;
     material.uniforms.uFade = { value: 0 };
+    material.uniforms.uAim = { value: new Vector2() };
     material.transparent = true;
     material.depthWrite = false;
     return material;
@@ -373,12 +396,43 @@ export class OsmBuildingsLayer {
       const t = Math.min(1, (now - entry.born) / FADE_MS);
       const eased = t * t * (3 - 2 * t);
       entry.fade.value = eased;
-      if (eased < 1) continue;
+    }
+  }
+
+  /**
+   * The centre tile stays solid. The ring fades out in the shader, so it
+   * stays transparent after the intro. Depth is written once the intro
+   * is done, and the blocks still stack.
+   */
+  private syncTileFade(lat: number, lon: number, cx: number, cy: number): void {
+    const deg = Math.PI / 180;
+    for (const entry of this.tiles.values()) {
+      if (!entry.mesh) continue;
       const material = entry.mesh.material;
-      if (Array.isArray(material) || !material.transparent) continue;
-      material.transparent = false;
-      material.depthWrite = true;
-      material.needsUpdate = true;
+      if (!(material instanceof ShaderMaterial)) continue;
+      const aim = material.uniforms.uAim?.value;
+      if (aim instanceof Vector2) {
+        const north = (lat - entry.origin.lat) * deg * 6_371_000;
+        const east =
+          (lon - entry.origin.lon) *
+          deg *
+          6_371_000 *
+          Math.cos(entry.origin.lat * deg);
+        aim.set(east, north);
+      }
+      if (!entry.fade) continue;
+      const intro = entry.fade.value < 1;
+      const centre = entry.tx === cx && entry.ty === cy;
+      const transparent = intro || !centre;
+      if (material.transparent !== transparent) {
+        material.transparent = transparent;
+        material.needsUpdate = true;
+      }
+      const write = !intro;
+      if (material.depthWrite !== write) {
+        material.depthWrite = write;
+        material.needsUpdate = true;
+      }
     }
   }
 

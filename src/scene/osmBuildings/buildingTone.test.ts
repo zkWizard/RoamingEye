@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import {
+  NIGHT_UNSAMPLED,
+  blockShade,
+  buildingNightDim,
+  lowCapFromWall,
+  lowCapGlsl,
+  roofFromWall,
+  roofLiftGlsl,
+  toneLuma,
+} from "./buildingTone";
+
+describe("building tone", () => {
+  it("keeps a roof a touch lighter and bluer than the wall", () => {
+    const wall = { r: 0.55, g: 0.52, b: 0.46 };
+    const roof = roofFromWall(wall);
+    expect(toneLuma(roof)).toBeGreaterThan(toneLuma(wall));
+    expect(toneLuma(roof)).toBeLessThan(toneLuma(wall) * 1.12);
+    expect(roof.b / roof.r).toBeGreaterThan(wall.b / wall.r);
+    expect(roof.r).toBeGreaterThanOrEqual(wall.r);
+    expect(roof.g).toBeGreaterThan(wall.g);
+    expect(roof.b - roof.r).toBeGreaterThan(wall.b - wall.r);
+    expect(roofLiftGlsl()).toBe("1.02, 1.05, 1.14");
+  });
+
+  it("keeps a low roof cooler than the wall and about as bright", () => {
+    const wall = { r: 0.55, g: 0.52, b: 0.46 };
+    const cap = lowCapFromWall(wall);
+    expect(toneLuma(cap)).toBeGreaterThan(toneLuma(wall) * 0.9);
+    expect(toneLuma(cap)).toBeLessThan(toneLuma(wall) * 1.15);
+    expect(cap.b - cap.r).toBeGreaterThan(wall.b - wall.r);
+    expect(lowCapGlsl()).toBe("0.94, 1.02, 1.20");
+  });
+
+  it("separates neighbours without dropping the row below the picture", () => {
+    const mid = blockShade(0.5, 0.5);
+    expect(mid).toBeGreaterThan(0.95);
+    expect(mid).toBeLessThan(1.05);
+    expect(blockShade(0, 0.5)).toBeLessThan(0.7);
+    expect(blockShade(1, 0.5)).toBeGreaterThan(1.3);
+    let sum = 0;
+    let darkest = 1;
+    for (let a = 0; a <= 10; a++) {
+      for (let s = 0; s <= 10; s++) {
+        const shade = blockShade(a / 10, s / 10);
+        sum += shade;
+        darkest = Math.min(darkest, shade);
+      }
+    }
+    const mean = sum / 121;
+    expect(mean).toBeGreaterThan(0.9);
+    expect(mean).toBeLessThan(1.1);
+    expect(darkest).toBeGreaterThan(0.45);
+  });
+
+  it("does not dim a sampled block after dark", () => {
+    expect(buildingNightDim(1, 1)).toBe(1);
+    expect(buildingNightDim(0, 1)).toBe(1);
+    expect(buildingNightDim(1, 0)).toBeCloseTo(NIGHT_UNSAMPLED);
+    expect(buildingNightDim(0.5, 0)).toBeCloseTo(
+      1 + (NIGHT_UNSAMPLED - 1) * 0.5
+    );
+    expect(buildingNightDim(Number.NaN, 1)).toBe(1);
+  });
+});

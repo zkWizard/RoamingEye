@@ -84,6 +84,33 @@ function uniqueOpen(
   return decimate(open);
 }
 
+/** Unit direction of the longest wall. The sign is fixed to the north-east. */
+function longestAxis(plan: readonly { east: number; north: number }[]): {
+  x: number;
+  y: number;
+} {
+  let best = 0;
+  let x = 1;
+  let y = 0;
+  for (let i = 0; i < plan.length; i++) {
+    const a = plan[i];
+    const b = plan[(i + 1) % plan.length];
+    const dx = b.east - a.east;
+    const dy = b.north - a.north;
+    const len = dx * dx + dy * dy;
+    if (len <= best) continue;
+    best = len;
+    const span = Math.sqrt(len) || 1;
+    x = dx / span;
+    y = dy / span;
+  }
+  if (y < 0 || (y === 0 && x < 0)) {
+    x = -x;
+    y = -y;
+  }
+  return { x, y };
+}
+
 function appendFootprint(
   part: FootprintPart,
   tileLat: number,
@@ -93,6 +120,7 @@ function appendFootprint(
   colors: number[],
   roofs: number[],
   facades: number[],
+  axes: number[],
   indices: number[],
   roofCounts: number[]
 ): void {
@@ -119,6 +147,7 @@ function appendFootprint(
     roofCounts.push(0);
     return;
   }
+  const axis = longestAxis(plan);
   const roof = chooseRoof({
     plan,
     holes: holePlans.length,
@@ -136,6 +165,7 @@ function appendFootprint(
     colors.push(part.color.r, part.color.g, part.color.b);
     roofs.push(part.roof?.r ?? 0, part.roof?.g ?? 0, part.roof?.b ?? 0);
     facades.push(wallH, part.seedUnit, part.kind);
+    axes.push(axis.x, axis.y);
   };
   for (const ring of rings) {
     for (const p of ring) pushVert(p.east, p.north, 0);
@@ -211,6 +241,7 @@ export function buildTileGeometry(
   const colors: number[] = [];
   const roofs: number[] = [];
   const facades: number[] = [];
+  const axes: number[] = [];
   const indices: number[] = [];
   const roofCounts: number[] = [];
 
@@ -224,6 +255,7 @@ export function buildTileGeometry(
       colors,
       roofs,
       facades,
+      axes,
       indices,
       roofCounts
     );
@@ -236,6 +268,7 @@ export function buildTileGeometry(
   geometry.setAttribute("aColor", new Float32BufferAttribute(colors, 3));
   geometry.setAttribute("aRoof", new Float32BufferAttribute(roofs, 3));
   geometry.setAttribute("aFacade", new Float32BufferAttribute(facades, 3));
+  geometry.setAttribute("aAxis", new Float32BufferAttribute(axes, 2));
   geometry.setIndex(new Uint32BufferAttribute(indices, 1));
   geometry.userData.roofCounts = roofCounts;
   geometry.computeBoundingSphere();

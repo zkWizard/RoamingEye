@@ -3,7 +3,7 @@
  *
  * Houses and other low blocks get a hipped cap, so the silhouette is not a
  * box. Towers, courtyards, and odd outlines keep a flat top. The shader
- * darkens that top, whether or not the cap is pitched.
+ * tints that top from the picture, whether or not the cap is pitched.
  */
 
 import { ringCrossSum, type PlanPoint } from "./buildingPlacement";
