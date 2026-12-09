@@ -225,6 +225,13 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
+- [ ] **A city photo still has a dark patch, a year slider, and far-off fires.**
+      Paris shows a dark shape over the Royal Palace Garden, the dock still
+      has the year slider under Satellite photo, and a laptop Near here card
+      lists fires about 33 km from Tokyo. A phone city search already keeps
+      only what is within about 18 km. The whole-Earth Greenery view stays
+      as it is. Shots: `docs/city-sharp-preview/`.
+
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
