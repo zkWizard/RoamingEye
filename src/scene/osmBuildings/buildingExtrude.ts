@@ -8,6 +8,12 @@ import {
 } from "three";
 import { WGS84_ELLIPSOID } from "3d-tiles-renderer/three";
 import { ensureCounterClockwise, type PlanPoint } from "./buildingPlacement";
+import {
+  areaCentroid,
+  chooseRoof,
+  ensureClockwise,
+  triangulatePolygon,
+} from "./buildingRoof";
 import type { Rgb } from "./buildingTint";
 
 const DEG2RAD = Math.PI / 180;
@@ -23,7 +29,9 @@ const _pos = new Vector3();
 
 export interface FootprintPart {
   ring: { lat: number; lon: number }[];
-  /** Metres of wall, from the part's base to its top. */
+  /** Courtyard rings. Left open, so the garden is not a roof. */
+  holes?: { lat: number; lon: number }[][];
+  /** Metres of wall, from the part's base to its top, roof included. */
   extrudeM: number;
   /** Unscaled metres above the ellipsoid. The shader applies height scale. */
   baseRawM: number;
@@ -34,6 +42,8 @@ export interface FootprintPart {
   seedUnit: number;
   /** Satellite tint for the roof. Null keeps the plain shade. */
   roof?: Rgb | null;
+  roofShape?: string | null;
+  roofHeight?: number | null;
 }
 
 function enu(
@@ -74,6 +84,119 @@ function uniqueOpen(
   return decimate(open);
 }
 
+function appendFootprint(
+  part: FootprintPart,
+  tileLat: number,
+  tileLon: number,
+  positions: number[],
+  bases: number[],
+  colors: number[],
+  roofs: number[],
+  facades: number[],
+  indices: number[],
+  roofCounts: number[]
+): void {
+  if (!(part.extrudeM > 0.5)) {
+    roofCounts.push(0);
+    return;
+  }
+  const open = uniqueOpen(part.ring);
+  if (open.length < 3) {
+    roofCounts.push(0);
+    return;
+  }
+  const plan = ensureCounterClockwise(
+    open.map((p) => enu(p.lat, p.lon, tileLat, tileLon))
+  );
+  const holePlans = (part.holes ?? [])
+    .map((ring) => uniqueOpen(ring))
+    .filter((ring) => ring.length >= 3)
+    .map((ring) =>
+      ensureClockwise(ring.map((p) => enu(p.lat, p.lon, tileLat, tileLon)))
+    )
+    .filter((ring) => ring.length >= 3);
+  if (plan.length < 3) {
+    roofCounts.push(0);
+    return;
+  }
+  const roof = chooseRoof({
+    plan,
+    holes: holePlans.length,
+    heightM: part.extrudeM,
+    roofShape: part.roofShape,
+    roofHeight: part.roofHeight,
+  });
+  const wallH = part.extrudeM - roof.rise;
+  const rings = roof.rise > 0 ? [plan] : [plan, ...holePlans];
+  const total = rings.reduce((sum, ring) => sum + ring.length, 0);
+  const base = positions.length / 3;
+  const pushVert = (east: number, north: number, z: number) => {
+    positions.push(east, north, z);
+    bases.push(part.baseRawM);
+    colors.push(part.color.r, part.color.g, part.color.b);
+    roofs.push(part.roof?.r ?? 0, part.roof?.g ?? 0, part.roof?.b ?? 0);
+    facades.push(wallH, part.seedUnit, part.kind);
+  };
+  for (const ring of rings) {
+    for (const p of ring) pushVert(p.east, p.north, 0);
+  }
+  for (const ring of rings) {
+    for (const p of ring) pushVert(p.east, p.north, wallH);
+  }
+  let capStart = -1;
+  if (roof.rise > 0) {
+    capStart = positions.length / 3;
+    const centroid = areaCentroid(plan);
+    for (const p of plan) {
+      pushVert(
+        centroid.east + (p.east - centroid.east) * roof.cap,
+        centroid.north + (p.north - centroid.north) * roof.cap,
+        part.extrudeM
+      );
+    }
+  }
+  let start = 0;
+  for (const ring of rings) {
+    const count = ring.length;
+    for (let i = 0; i < count; i++) {
+      const j = (i + 1) % count;
+      const b0 = base + start + i;
+      const b1 = base + start + j;
+      const t0 = base + total + start + i;
+      const t1 = base + total + start + j;
+      indices.push(b0, b1, t0, b1, t1, t0);
+    }
+    start += count;
+  }
+  if (capStart >= 0) {
+    const n = plan.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const e0 = base + total + i;
+      const e1 = base + total + j;
+      const c0 = capStart + i;
+      const c1 = capStart + j;
+      indices.push(e0, e1, c0, e1, c1, c0);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      indices.push(capStart, capStart + i, capStart + i + 1);
+    }
+    for (let i = 1; i < n - 1; i++) {
+      indices.push(base, base + i + 1, base + i);
+    }
+  } else {
+    const tris = triangulatePolygon(plan, holePlans);
+    for (let t = 0; t < tris.length; t += 3) {
+      const a = tris[t];
+      const b = tris[t + 1];
+      const c = tris[t + 2];
+      indices.push(base + total + a, base + total + b, base + total + c);
+      indices.push(base + c, base + b, base + a);
+    }
+  }
+  roofCounts.push(positions.length / 3 - base);
+}
+
 /**
  * One mesh for a tile: every footprint in the tile's east-north-up frame,
  * sitting on the ellipsoid. Ground lift is a per-vertex `aBase` attribute.
@@ -92,49 +215,18 @@ export function buildTileGeometry(
   const roofCounts: number[] = [];
 
   for (const part of parts) {
-    if (!(part.extrudeM > 0.5)) {
-      roofCounts.push(0);
-      continue;
-    }
-    const open = uniqueOpen(part.ring);
-    if (open.length < 3) {
-      roofCounts.push(0);
-      continue;
-    }
-    const plan = ensureCounterClockwise(
-      open.map((p) => enu(p.lat, p.lon, tileLat, tileLon))
+    appendFootprint(
+      part,
+      tileLat,
+      tileLon,
+      positions,
+      bases,
+      colors,
+      roofs,
+      facades,
+      indices,
+      roofCounts
     );
-    if (plan.length < 3) {
-      roofCounts.push(0);
-      continue;
-    }
-    const base = indices.length === 0 ? 0 : positions.length / 3;
-    const n = plan.length;
-    const h = part.extrudeM;
-    const pushVert = (east: number, north: number, z: number) => {
-      positions.push(east, north, z);
-      bases.push(part.baseRawM);
-      colors.push(part.color.r, part.color.g, part.color.b);
-      roofs.push(part.roof?.r ?? 0, part.roof?.g ?? 0, part.roof?.b ?? 0);
-      facades.push(h, part.seedUnit, part.kind);
-    };
-    for (const p of plan) pushVert(p.east, p.north, 0);
-    for (const p of plan) pushVert(p.east, p.north, h);
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      const b0 = base + i;
-      const b1 = base + j;
-      const t0 = base + n + i;
-      const t1 = base + n + j;
-      indices.push(b0, b1, t0, b1, t1, t0);
-    }
-    for (let i = 1; i < n - 1; i++) {
-      indices.push(base + n, base + n + i, base + n + i + 1);
-    }
-    for (let i = 1; i < n - 1; i++) {
-      indices.push(base, base + i + 1, base + i);
-    }
-    roofCounts.push(n * 2);
   }
 
   if (positions.length === 0) return null;

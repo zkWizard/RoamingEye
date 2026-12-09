@@ -3,7 +3,7 @@ import { facadeGlslConstants } from "./buildingFacade";
 import { buildingSunDirection } from "./buildingSun";
 
 /**
- * One material for every footprint. Face shading, window grids, a lighter
+ * One material for every footprint. Face shading, window grids, a darker
  * roof, and night lights come from the fragment shader, so a tile is still
  * a single draw and nothing is downloaded.
  *
@@ -86,7 +86,7 @@ void main() {
   float day = clamp(ndl * 0.62 + 0.34, 0.0, 1.0);
   float shade = mix(0.58, 1.08, day);
   vec3 grade = mix(vec3(0.90, 0.94, 1.04), vec3(1.08, 1.02, 0.92), day);
-  float roof = smoothstep(0.70, 0.96, nrm.z);
+  float roof = smoothstep(0.55, 0.92, nrm.z);
   // Gentle darkening at the foot, so the wall meets the street.
   float ao = mix(0.70, 1.0, smoothstep(0.0, 22.0, vExtrude));
   ao *= mix(0.86, 1.0, smoothstep(0.0, 2.4, vExtrude));
@@ -160,10 +160,10 @@ void main() {
     color += bulb * lit * night * glowPane * mix(0.25, 1.0, crisp);
   }
 
-  // The roof is the picture itself, a little darker than the wall. With
-  // no sample it is just a darker wall.
-  vec3 plainRoof = color * vec3(0.82, 0.80, 0.76);
-  vec3 photoRoof = photo * sunLit * 0.88;
+  // The roof is the same picture, darker and a little warmer, so the top
+  // reads as a roof. A pitched cap has a sloping normal and takes this too.
+  vec3 plainRoof = color * vec3(0.74, 0.68, 0.60);
+  vec3 photoRoof = photo * sunLit * vec3(0.78, 0.72, 0.64);
   vec3 roofCol = mix(plainRoof, photoRoof, take);
   color = mix(color, roofCol, roof);
   float eaves = smoothstep(1.4, 0.15, vFacade.x - vExtrude) * (1.0 - roof);

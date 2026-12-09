@@ -534,7 +534,19 @@ export const PROVIDERS: Provider[] = [
     license: "ODbL",
     use: "core",
     description:
-      "The open map of the world. Place search and administrative boundaries come from Nominatim. Close-up 3D buildings, the night street lights under them, and city labels (neighbourhoods, major roads, parks, and water) are OpenStreetMap data served as vector tiles by OpenFreeMap.",
+      "The open map of the world. Place search and administrative boundaries come from Nominatim. City labels (neighbourhoods, major roads, parks, and water) are OpenStreetMap data served as vector tiles by OpenFreeMap. Most building footprints in the Overture buildings theme also come from OpenStreetMap.",
+  },
+  {
+    name: "Overture Maps",
+    org: "Overture Maps Foundation",
+    region: "Global",
+    group: "Vector & base maps",
+    url: "https://overturemaps.org/",
+    license: "ODbL, plus CC BY 4.0 for some footprints",
+    licenseUrl: "https://docs.overturemaps.org/attribution/",
+    use: "core",
+    description:
+      "Keyless building footprints and heights at city zoom, read from the public buildings PMTiles file. No account. If that file does not answer, the same view falls back to OpenFreeMap. Credit: © OpenStreetMap contributors, Overture Maps Foundation. Also Esri Community Maps, Microsoft, and Google Open Buildings.",
   },
   {
     name: "OpenFreeMap",
@@ -546,7 +558,7 @@ export const PROVIDERS: Provider[] = [
     licenseUrl: "https://www.openstreetmap.org/copyright",
     use: "core",
     description:
-      "Keyless OpenStreetMap vector tiles (OpenMapTiles schema) used for the 3D building footprints at city zoom, the road lines that glow as street lights after dark, and neighbourhood, road, park, and water labels. Buildings, roads, and names: © OpenStreetMap contributors, tiles © OpenFreeMap.",
+      "Keyless OpenStreetMap vector tiles (OpenMapTiles schema) used for neighbourhood, road, park, and water labels, and as the fallback for 3D building footprints when the Overture archive does not answer. Names: © OpenStreetMap contributors, tiles © OpenFreeMap.",
   },
   {
     name: "Natural Earth",
