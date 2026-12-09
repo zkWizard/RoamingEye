@@ -147,7 +147,7 @@ test("shortcuts overlay is axe-clean", async ({ page }) => {
 });
 
 // The More menu is `hidden` while closed, so the resting scans never see its
-// rows. Save PNG's visible label has to sit inside its accessible name, and
+// rows. Save picture's visible label has to sit inside its accessible name, and
 // that only exists once the menu is open.
 test("more menu open is axe-clean", async ({ page }) => {
   await openMoreMenu(page);

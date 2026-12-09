@@ -33,9 +33,9 @@ export class ExportControls {
 
     const png = this.makeButton(
       DOWNLOAD_ICON,
-      "Save PNG",
+      "Save picture",
       // The visible label has to sit inside the name (WCAG 2.5.3).
-      "Save PNG: download this view as a PNG"
+      "Save picture: download this view as a picture"
     );
     png.addEventListener("click", () => actions.downloadPng());
 

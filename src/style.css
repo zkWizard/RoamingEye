@@ -1365,7 +1365,9 @@ a:focus-visible {
     flex: 0 1 auto;
     min-width: 0;
     text-align: right;
-    overflow-wrap: anywhere;
+    /* Break on the spaces in the sentence, so the date stays one piece
+       beside the source instead of splitting inside a word. */
+    overflow-wrap: normal;
   }
 }
 
@@ -2144,14 +2146,18 @@ a:focus-visible {
   }
 }
 
-/* --- Provenance line (the dock's meta line) ---------------------------------- */
+/* --- Provenance line (the dock's meta line) ----------------------------------
+   The line used to print a dataset id, so it was a tiny grey mono. It now
+   names the source in plain words, with the date in the same sentence, so
+   it uses the dock's own type at a size you can read. */
 .provenance {
   flex: none;
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  opacity: 0.85;
+  color: var(--fg);
   user-select: text; /* researchers copy this into notes and citations */
 }
 
@@ -4177,6 +4183,25 @@ body:has(.providers.is-open, .shortcuts.is-open) #app {
    stay at 11. Closing the menu puts the card back. */
 body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app {
   z-index: 10;
+}
+
+/* A light dim over the globe while that menu is open. The light-theme
+   scrim is a near-solid pale plate, and a blurred menu on the lifted shell
+   left the page that colour with the Earth gone. This veil stays thin and
+   dark in both themes, under the chrome, so the globe still reads. */
+body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #globe {
+  position: relative;
+  z-index: 0;
+  background: #05070d;
+}
+
+body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: rgba(5, 7, 13, 0.32);
+  pointer-events: none;
 }
 
 /* The sentence under the timeline is the citation, and it stays small.
@@ -7410,6 +7435,14 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 16px);
     width: min(17.5rem, calc(100vw - 1.5rem));
     max-height: none;
+    /* A solid sheet, like the layer list. A blur here, on the lifted
+       shell, sampled the page colour and washed the globe out. */
+    background: rgb(13, 15, 20);
+    backdrop-filter: none;
+  }
+
+  :root[data-theme="light"] #app.mobile-compact-ui .actions__menu {
+    background: rgb(255, 255, 255);
   }
 
   #app.mobile-compact-ui .actions__menu > #draw,
@@ -7418,11 +7451,17 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app {
     display: block;
   }
 
+  /* Same column as the rows below. The pill's own gap (0.4rem) and
+     padding (0.5rem) are tighter, and they used to leave Share view,
+     Compare, and Draw region a step left of Map overlays. */
   #app.mobile-compact-ui .actions__menu .draw-button,
   #app.mobile-compact-ui .actions__menu .compare-button,
   #app.mobile-compact-ui .actions__menu .share-button {
     display: flex;
+    align-items: center;
+    gap: 0.6rem;
     width: 100%;
+    height: auto;
     min-height: 44px;
     padding: 0 0.75rem;
     font-size: 0.8rem;
@@ -7433,6 +7472,13 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app {
   #app.mobile-compact-ui .actions__menu .compare-button__icon,
   #app.mobile-compact-ui .actions__menu .share-button__icon {
     display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    overflow: hidden;
   }
 
   #app.mobile-compact-ui .attribution__brief {
@@ -7811,7 +7857,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app {
     min-width: 0;
     max-width: 100%;
     text-align: left;
-    overflow-wrap: anywhere;
+    /* The date stays one word beside the source. A long id used to need
+       a break in the middle of the token; this sentence does not. */
+    overflow-wrap: normal;
   }
 
   #app.mobile-compact-ui .controls__info {

@@ -21,6 +21,60 @@ test("the More menu stays clear of the timeline on a phone", async ({
   await page.locator("#more-button").click();
   await expect(page.locator("#more-menu")).toBeVisible();
   await expect(page.locator("#look-link")).toHaveText("Picture style");
+  await expect(
+    page.getByRole("button", { name: /Save picture/ })
+  ).toBeVisible();
+  await expect(page.locator("#more-menu")).not.toContainText("PNG");
+
+  const column = await page.evaluate(() => {
+    const leftOf = (selector: string, part: "icon" | "label") => {
+      const button = document.querySelector<HTMLElement>(selector);
+      if (!button) return null;
+      if (part === "icon") {
+        const icon = button.querySelector("span");
+        return icon ? Math.round(icon.getBoundingClientRect().left) : null;
+      }
+      const label = button.querySelector(
+        ".export__label, .draw-button__label, .compare-button__label, .share-button__label"
+      );
+      if (label) return Math.round(label.getBoundingClientRect().left);
+      const range = document.createRange();
+      for (const node of button.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) {
+          range.selectNodeContents(node);
+          return Math.round(range.getBoundingClientRect().left);
+        }
+      }
+      return null;
+    };
+    const rows = [
+      ".share-button",
+      ".compare-button",
+      ".draw-button",
+      ".map-overlays-link",
+      ".stories-link",
+      ".export__button",
+    ];
+    return {
+      icons: rows.map((row) => leftOf(row, "icon")),
+      labels: rows.map((row) => leftOf(row, "label")),
+    };
+  });
+  const icons = column.icons.filter((n): n is number => n !== null);
+  const labels = column.labels.filter((n): n is number => n !== null);
+  expect(Math.max(...icons) - Math.min(...icons)).toBeLessThanOrEqual(1);
+  expect(Math.max(...labels) - Math.min(...labels)).toBeLessThanOrEqual(2);
+
+  const behind = await page.evaluate(() => {
+    const veil = getComputedStyle(document.querySelector("#app")!, "::after");
+    const at = document.elementFromPoint(24, 420);
+    return {
+      veil: veil.backgroundColor,
+      hit: at?.id || at?.tagName || "",
+    };
+  });
+  expect(behind.veil).toBe("rgba(5, 7, 13, 0.32)");
+  expect(behind.hit).toBe("globe");
 
   const gap = await page.evaluate(() => {
     const menu = document.querySelector("#more-menu")!.getBoundingClientRect();

@@ -151,7 +151,15 @@ for (const size of LANDSCAPE) {
     await expect(page.locator(".layer-selector__trigger")).toBeVisible();
     const provenance = page.locator("#provenance");
     await expect(provenance).toBeVisible();
-    await expect(provenance).toContainText("NASA Terra satellite, monthly");
+    await expect(provenance).toContainText(
+      /NASA Terra satellite, monthly · \w+ \d{4}/
+    );
+    const face = await provenance.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { family: style.fontFamily, size: parseFloat(style.fontSize) };
+    });
+    expect(face.family.toLowerCase()).not.toContain("mono");
+    expect(face.size).toBeGreaterThanOrEqual(12);
 
     // The fold is an offer, not a verdict: the control that undoes it is on
     // screen and unfolding restores the rows.

@@ -67,7 +67,7 @@ _Urban climate / land-use change — "is my city measurably hotter than 2000?"_
    urban-heat-island signal, and it is legible directly in the imagery: hold a
    summer month and step year-by-year with PageUp/PageDown to compare like with
    like.
-3. **Save PNG** at each end of your study window for a before/after pair, then
+3. **Save picture** at each end of your study window for a before/after pair, then
    pull **MOD11C3 v061** (`10.5067/MODIS/MOD11C3.061`) for the actual values.
    Use this recipe to decide _whether_ a site is worth that pull — which is what
    it is genuinely good for — not to produce the numbers themselves.
@@ -118,7 +118,7 @@ _Land-use change / conservation — publication-ready evidence in minutes._
 1. Pick **Vegetation (NDVI)** and search the frontier you study (e.g.
    "Novo Progresso, Pará").
 2. The high-res study patch drapes over the area. Scrub to a year early in
-   your study window; **Save PNG** exports the view, provenance included in
+   your study window; **Save picture** exports the view, provenance included in
    the filename.
 3. Scrub to the present, export again. The scene chip labels each image with
    instrument + acquisition date (e.g. _Sentinel-2 · HLS S30 · 2026-05-11_),
