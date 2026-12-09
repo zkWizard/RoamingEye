@@ -6,8 +6,8 @@ import { fetchJson, isAbortError } from "../lib/net";
 import {
   candidatesFromBundles,
   cityUnderView,
-  cityZoomAltitude,
   listNearHere,
+  nearHereAsChip,
   nearHereListRadiusKm,
   openMeteoPlaceUrl,
   parsePlaceWeather,
@@ -67,6 +67,7 @@ export function syncNearHere(host: NearHereHost): void {
   hostRef = host;
   panel ??= createPanel();
   watchPlaceInsights();
+  watchStudyPhoto();
   clearTimeout(timer);
   timer = setTimeout(() => {
     void refresh(host);
@@ -95,6 +96,26 @@ function watchPlaceInsights(): void {
   new MutationObserver(() => {
     if (hostRef) syncNearHere(hostRef);
   }).observe(insights, { attributes: true, attributeFilter: ["class"] });
+}
+
+let watchingStudy = false;
+
+/** The close-up chip is already on the page. A phone list folds while it shows. */
+function studyCloseUp(): boolean {
+  return (
+    document.getElementById("study-chip")?.classList.contains("is-visible") ===
+    true
+  );
+}
+
+function watchStudyPhoto(): void {
+  if (watchingStudy) return;
+  const chip = document.getElementById("study-chip");
+  if (!chip) return;
+  watchingStudy = true;
+  new MutationObserver(() => {
+    if (hostRef) syncNearHere(hostRef);
+  }).observe(chip, { attributes: true, attributeFilter: ["class"] });
 }
 
 function focusKey(lat: number, lon: number): string {
@@ -178,15 +199,21 @@ async function refresh(host: NearHereHost): Promise<void> {
     `Local time ${weatherKey === rounded && weatherClock ? weatherClock : guessedTime}`;
   const weatherNow = () =>
     weatherKey === rounded ? weatherLine : "Checking the local weather…";
-  const cityChip = compactPhone() && cityZoomAltitude(altitudeM);
+  const closeUp = studyCloseUp();
+  const asChip = nearHereAsChip({
+    compactPhone: compactPhone(),
+    altitudeM,
+    studyCloseUp: closeUp,
+  });
+  const panelKey = asChip && closeUp ? `${key}:study` : key;
   panel?.show({
     place: pin?.title ?? "This view",
     localTime: clockNow(),
     weather: weatherNow(),
     items: [],
     empty: null,
-    chip: cityChip,
-    focusKey: key,
+    chip: asChip,
+    focusKey: panelKey,
   });
   void loadWeather(lat, lon);
 
@@ -220,8 +247,8 @@ async function refresh(host: NearHereHost): Promise<void> {
       weather: weatherNow(),
       items: rows,
       empty: rows.length === 0 ? "Nothing else nearby right now." : null,
-      chip: compactPhone() && cityZoomAltitude(altitudeM),
-      focusKey: key,
+      chip: asChip,
+      focusKey: panelKey,
     });
   };
 

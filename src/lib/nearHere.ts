@@ -98,6 +98,20 @@ export function cityZoomAltitude(altitudeM: number): boolean {
 }
 
 /**
+ * A phone city search, and a phone study close-up, open Near here as a
+ * chip. A wide window keeps the card, including during a close-up.
+ */
+export function nearHereAsChip(input: {
+  compactPhone: boolean;
+  altitudeM: number;
+  studyCloseUp: boolean;
+}): boolean {
+  if (!input.compactPhone) return false;
+  if (input.studyCloseUp) return true;
+  return cityZoomAltitude(input.altitudeM);
+}
+
+/**
  * Kilometres that still count as near when the photo shows a city.
  * About the ground a 45 degree camera can see, and never a neighbouring
  * city. A phone and a laptop both use this at city height. Higher up,
