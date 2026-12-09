@@ -463,12 +463,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-9-preview/desk-paris.jpg`,
       `docs/loop-review-9-preview/desk-tokyo.jpg`.
 
-- [ ] **Smoke and dust is a blurry stain with a hard block.** Open Smoke
-      and dust on June 2020, over the Atlantic. The plume is an orange
-      wash. A dark rectangle sits on the West African coast. The Canada
-      story is easier to read because the country names are on the map.
-      Shot: `docs/loop-review-9-preview/desk-dust.jpg`.
-
 - [ ] **A story opened after an earthquake question keeps the quake key.**
       Ask about earthquakes, close the card, then open Canada's smoke
       summer. The smoke picture is there, and the time bar still shows the
@@ -509,6 +503,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Smoke and dust is a blurry stain with a hard block.** (#1419) Open Smoke and dust on June 2020, over the Atlantic. The plume was an orange wash, and a dark rectangle sat on the West African coast. The globe now shows the plumes with soft edges, and the colour bar matches. The darkest colour is every column at 0.9 or above. Shots: `docs/smoke-crisp-preview/`.
 
 - [x] **A drawn close-up is still a broken photo.** (#1418) On a laptop the photo sat in the middle of the open screen and the true-colour ground around it was a blur. Cloud was a hard white rectangle. The photo now fills the open screen, on a laptop and on a phone, with a small margin, and the edge fades into a sharper base. Where the clearest day still has cloud, tile seams are blended, and a second clear day that was already loaded fills those pixels. The banner says so in plain words. Shots: `docs/closeup-fill-2-preview/`.
 
