@@ -29,12 +29,21 @@ export interface LightChoice {
 }
 
 /**
- * Empty when the choice is the default: the satellite is lit, and data
- * layers get a gentle day and night so the first view reads as a planet.
+ * The satellite photo keeps day and night. Data layers stay the colormap.
+ *
+ * Greenery is the home layer. Shading it with the science night floor
+ * (0.045) multiplies a dark forest green down to a black field for the
+ * hours the Americas are in night, which is what a first visit shows.
+ * `light=science` is the opt-in that brings that shade back. `light=flat`
+ * is the older name for this default, and links that already say it
+ * still parse.
  */
+export const DEFAULT_LIGHT: LightChoice = { real: true, science: false };
+
+/** Empty when the choice is {@link DEFAULT_LIGHT}. */
 export function formatLightQuery(choice: LightChoice): string {
   if (!choice.real) return "light=off";
-  if (!choice.science) return "light=flat";
+  if (choice.science) return "light=science";
   return "";
 }
 
@@ -48,7 +57,9 @@ export function parseLightQuery(hash: string): LightChoice | null {
   }
   if (light === "off") return { real: false, science: false };
   if (light === "flat") return { real: true, science: false };
-  // Links written when shading data was the exception, not the default.
+  // Day and night on the data. Off by default: the night floor turns
+  // Greenery black. Older links used this same flag when the shade was
+  // the exception.
   if (light === "science") return { real: true, science: true };
   return null;
 }
@@ -214,7 +225,7 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
   if (!sunLight || !earthMaterial) return;
 
   const fromHash = parseLightQuery(window.location.hash);
-  let choice = fromHash ?? readStoredLight() ?? { real: true, science: true };
+  let choice = fromHash ?? readStoredLight() ?? { ...DEFAULT_LIGHT };
   if (fromHash) writeStoredLight(choice);
   const current = (): LightChoice => choice;
 

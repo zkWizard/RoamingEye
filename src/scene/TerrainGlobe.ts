@@ -145,6 +145,12 @@ export class TerrainGlobe {
   private sampling = false;
   /** The science overlay was removed because the view no longer needs it. */
   private scienceHeldBack = false;
+  /**
+   * Terrain tiles whose picture is in the scene. The globe shell stays up
+   * until this is at least one, so a close view never opens onto the stars
+   * while the month's tiles are still waiting for a connection.
+   */
+  private surfaceMeshes = 0;
   /** Resolution the live overlay was built at. 0 until one exists. */
   private scienceResolution = 0;
   /** Resolution the current view needs. Raised as the camera backs out. */
@@ -204,6 +210,7 @@ export class TerrainGlobe {
     // drops tiles whose summits cross it and the gap reads as a crack. The
     // tiles renderer already culls with the elevation-aware bounds.
     tiles.addEventListener("load-model", ({ scene }) => {
+      this.surfaceMeshes += 1;
       scene.traverse((child) => {
         if (!(child instanceof Mesh)) return;
         child.frustumCulled = false;
@@ -212,6 +219,9 @@ export class TerrainGlobe {
         sharpenTerrainMaterial(child.material, this.maxAnisotropy);
         this.applyRealLight(child.material);
       });
+    });
+    tiles.addEventListener("dispose-model", () => {
+      this.surfaceMeshes = Math.max(0, this.surfaceMeshes - 1);
     });
 
     const group = tiles.group;
@@ -449,9 +459,12 @@ export class TerrainGlobe {
     const draped = !comparing && inBand;
     const cover = draped && ready ? shown : 0;
     if (this.science) this.science.opacity = this.photoOnly ? 0 : cover;
-    this.scienceDraped = draped;
+    // The shell steps aside only once a terrain tile is actually drawn.
+    // Marking the drape ready when the tiling scheme exists, before any
+    // mesh, left the close view as stars and borders.
+    this.scienceDraped = draped && this.surfaceMeshes > 0;
     this.dataCover = this.photoOnly ? 0 : draped ? (ready ? shown : 0) : 1;
-    return draped;
+    return this.scienceDraped;
   }
 
   dispose(): void {
