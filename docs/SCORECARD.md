@@ -33,6 +33,7 @@ It is not this table.
 | 2026-12-08 23:41 CT | 1.7s              | 235.4       | 50.0     | 5820       | 8/8     | 2        | 6                 | 6/10. The phone Earth sits in the middle and a city search shows the streets. Tokyo is still grey boxes, and a close-up is cloud with a jagged edge.                                                                    |
 | 2026-12-09 01:08 CT | 1.7s              | 235.4       | 50.0     | 5828       | 8/8     | 1        | 2                 | 6/10. A city search shows the streets, and a drawn close-up can show a river. Tokyo is still grey boxes, the satellite dock repeats its name in an empty bar, and the close-up still says Greenery.                     |
 | 2026-12-09 14:35 CT | 1.7s              | 228.4       | 43.8     | 5839       | 8/8     | 2        | 5                 | 6/10. The home globe is clear, a city search shows the streets, and the close-up dock names the photo. A drawn close-up is still a square in the monthly map, and on a phone an earthquake answer crushes the time bar. |
+| 2026-12-09 16:52 CT | 1.8s              | 229.3       | 44.5     | 5887       | 8/8     | 1        | 6                 | 6/10. The home globe is clear, a phone question is readable, and a story frames the place. Today's picture still tears into tiles, and a close-up is cut by white and black rectangles.                                 |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -158,3 +159,19 @@ question, the cities, the close-up, and Data sources are of
 being written. A story opened after the station on that asset frames Canada.
 #1411 was not on either deploy. The close-up is still a square in the monthly
 map. On a phone an earthquake answer crushes the time bar.
+
+The 16:52 row: the 1.8s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G. The seven times were 1.7s to 1.8s
+(`index-DjSzLRIz.js`, the same file https://roamingeye.org was serving for
+main `1db31552`). The stop is the moment `#loader` gains `is-hidden`, before
+the 0.6 s fade. Smoke was the local Chromium `@smoke` set, 8 passed. The
+unit count is `npm test` on this tree, 5887 passed. Eager JS is 229.3 and
+the entry is 44.5. Merged since the 14:35 row is 6 (#1412, #1411, #1413,
+#1414, #1415, and #1416). The open pull request was #1299. This review was
+not open yet. The home globe, the station, the quake question, the dust
+layer, and Data sources on a laptop are of `index-BwANa98h.js` (main
+`0bd47858`). #1416 deployed as `index-DjSzLRIz.js` while the pass was open.
+The cities, the close-up, and the phone pass are that asset. A phone quake
+answer is a readable card on a small pill. Today's picture still tears into
+tiles, and a close-up is cut by white and black rectangles.
