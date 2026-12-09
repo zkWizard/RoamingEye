@@ -2,9 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * An earthquake answer used to crush the phone time bar: the layer pill
- * shrank to "G.", the month sat on the play button, and the quake key
- * stacked in a narrow column. The card also said to turn the globe.
+ * An earthquake answer used to leave faint dots on the green globe, and the
+ * phone sheet covered the lower third. The counted quakes glow, the picture
+ * is the plain true-colour Earth, and the phone sheet is one line.
  */
 
 const USGS = "**earthquake.usgs.gov**";
@@ -52,7 +52,6 @@ async function askQuakes(page: Page): Promise<void> {
     "earthquakes of magnitude 4.5",
     { timeout: 20_000 }
   );
-  await expect(page.locator(".legend__keys")).toContainText("Quake depth");
 }
 
 async function sheetBoxes(page: Page) {
@@ -95,48 +94,59 @@ test.describe("phone quake sheet", () => {
     { name: "390x844", width: 390, height: 844 },
     { name: "360x800", width: 360, height: 800 },
   ]) {
-    test(`the time bar stays readable at ${phone.name}`, async ({ page }) => {
+    test(`the sheet is one line and the picture is plain at ${phone.name}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: phone.width, height: phone.height });
       await askQuakes(page);
       const sheet = await sheetBoxes(page);
-      expect(sheet.name).toBe("Greenery");
+      expect(sheet.name).toBe("Today's Earth");
       expect(sheet.truncated).toBe(false);
       expect(sheet.text).not.toContain("Turn the globe");
       expect(sheet.text).toContain("around Indonesia");
-      expect(
-        sheet.play && sheet.month && separated(sheet.play, sheet.month)
-      ).toBe(true);
-      expect(
-        sheet.keys && sheet.play && separated(sheet.keys, sheet.play)
-      ).toBe(true);
-      expect(
-        sheet.keys && sheet.month && separated(sheet.keys, sheet.month)
-      ).toBe(true);
-      expect(sheet.keys && sheet.dock).toBeTruthy();
-      if (sheet.keys && sheet.dock) {
-        expect(sheet.keys.right - sheet.keys.left).toBeGreaterThan(
-          (sheet.dock.right - sheet.dock.left) * 0.7
+      const dock = page.locator("#controls");
+      await expect(dock).toHaveClass(/is-answer-open/);
+      await expect(dock).toHaveClass(/is-collapsed/);
+      await expect(page.locator(".timeline__track")).toBeHidden();
+      await expect(page.locator(".legend__keys")).toBeHidden();
+      const height = await dock.evaluate(
+        (el) => el.getBoundingClientRect().height
+      );
+      expect(height).toBeLessThan(88);
+      await page.locator("#hud-collapse").click();
+      await expect(page.locator(".legend__keys")).toContainText("Quake depth");
+      const open = await sheetBoxes(page);
+      expect(open.keys && open.dock).toBeTruthy();
+      if (open.keys && open.dock) {
+        expect(open.keys.right - open.keys.left).toBeGreaterThan(
+          (open.dock.right - open.dock.left) * 0.7
         );
-        expect(sheet.keys.bottom - sheet.keys.top).toBeLessThan(72);
       }
+      await page.getByRole("button", { name: "Close answer" }).click();
+      await expect(page.locator(".layer-selector__current")).toHaveText(
+        "Greenery"
+      );
+      await expect(dock).not.toHaveClass(/is-answer-open/);
+      await expect(dock).not.toHaveClass(/is-collapsed/);
     });
   }
 });
 
-test("a wide window still names the group and keeps the dock in one row", async ({
+test("a wide window keeps the dock open on the plain photo", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await askQuakes(page);
   const sheet = await sheetBoxes(page);
-  expect(sheet.name).toBe("Greenery");
+  expect(sheet.name).toBe("Today's Earth");
   expect(sheet.truncated).toBe(false);
   expect(sheet.text).not.toContain("Turn the globe");
   expect(sheet.text).toContain("around Indonesia");
-  expect(sheet.play && sheet.month && separated(sheet.play, sheet.month)).toBe(
+  await expect(page.locator("#controls")).not.toHaveClass(/is-answer-open/);
+  await expect(page.locator(".legend__keys")).toBeVisible();
+  expect(sheet.keys && sheet.month && separated(sheet.keys, sheet.month)).toBe(
     true
   );
-  expect(sheet.keys && sheet.play && separated(sheet.keys, sheet.play)).toBe(
-    true
-  );
+  await page.getByRole("button", { name: "Close answer" }).click();
+  await expect(page.locator(".layer-selector__current")).toHaveText("Greenery");
 });

@@ -7894,6 +7894,23 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     max-height: 100px;
   }
 
+  /* An Ask answer on a phone keeps one line: the layer pill and the fold.
+     The time bar and the keys come back with that one tap. */
+  #app.mobile-compact-ui .controls.is-answer-open.is-collapsed {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+    grid-template-areas: "layer spacer fold";
+    min-height: 0;
+    max-height: none;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+    row-gap: 0;
+  }
+
+  #app.mobile-compact-ui .controls.is-answer-open.is-collapsed > #timeline,
+  #app.mobile-compact-ui .controls.is-answer-open.is-collapsed .controls__meta {
+    display: none;
+  }
+
   #app.mobile-compact-ui
     .controls.is-collapsed
     > :not(.controls__collapse):not(#layer-selector):not(#timeline):not(
@@ -8921,6 +8938,12 @@ html[data-finish="cinematic"] *::after {
 }
 
 .today-earth-label[hidden] {
+  display: none;
+}
+
+/* The date pill sits on the same corner as the answer card. The dock
+   already names the picture, so the pill steps aside while the card is up. */
+body:has(.answer-card:not([hidden])) #today-earth-label {
   display: none;
 }
 

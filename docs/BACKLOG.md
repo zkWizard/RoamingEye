@@ -368,6 +368,12 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
+- [ ] **An earthquake answer hides the quakes it counted.** Ask "how many
+      earthquakes today". The card names the biggest group, but the dots
+      are small and faint, the globe stays green, and on a phone the sheet
+      covers the lower third. Shot:
+      `docs/phone-quake-sheet-preview/after-phone-390x844.jpg`.
+
 - [ ] **City blocks are tinted boxes with no roofs.** Search Tokyo and
       wait until the streets are in. The blocks take a colour from the
       photo, and they have no roofs. Paris shows the streets and only a
