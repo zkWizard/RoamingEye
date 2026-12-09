@@ -3158,6 +3158,10 @@ a:focus-visible {
   line-height: 1.3;
 }
 
+.near-here__chip {
+  display: none;
+}
+
 .near-here__close {
   border: 0;
   /* The card corner is 14px. The same radius on Close turns the keyboard
@@ -7541,9 +7545,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui .attribution__brief {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow: visible;
+    text-overflow: unset;
+    white-space: normal;
     min-width: 0;
     flex: 1 1 auto;
     line-height: 1.35;
@@ -7610,8 +7614,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     padding: 0.15rem 0.15rem 0.05rem;
     /* The shared credit colour is light ink for a dark plate. This row sits
        on the dock, whose plate is off, so that ink disappears in the light
-       theme. Follow the dock's own text. One line, and the info button
-       opens the full credit list. */
+       theme. Follow the dock's own text. It wraps onto a second line when
+       the names do not fit, and the info button opens the full credit list. */
     color: var(--fg);
     font-size: 0.75rem;
     letter-spacing: 0;
@@ -7873,14 +7877,15 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     display: contents;
   }
 
-  /* Open phone dock: one row of layer and play, the timeline, the colour
-     scale. The sentence under the bar, the freshness note, and the source
-     line wait behind About, so the dock does not take the lower third. */
+  /* Open phone dock: layer row, timeline, colour scale, and the plain
+     source name on its own line. The freshness note still waits behind
+     About, so the dock does not take the lower third. */
   #app.mobile-compact-ui .controls:not(.is-collapsed):not(.is-details-open) {
     grid-template-areas:
       "layer play month info fold"
       "track track track track track"
-      "scale scale scale scale scale";
+      "scale scale scale scale scale"
+      "cite cite cite cite cite";
   }
 
   #app.mobile-compact-ui
@@ -7889,7 +7894,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     grid-template-areas:
       "layer prev month next info fold"
       "play track track track track track"
-      "scale scale scale scale scale scale";
+      "scale scale scale scale scale scale"
+      "cite cite cite cite cite cite";
   }
 
   #app.mobile-compact-ui .controls:not(.is-details-open) .legend__reading {
@@ -7905,8 +7911,21 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   #app.mobile-compact-ui
     .controls:not(.is-collapsed):not(.is-details-open)
     .controls__meta
-    > :not(#hud-info) {
+    > :not(#hud-info):not(#provenance) {
     display: none;
+  }
+
+  /* The plain source name. The info icon used to be the only thing in
+     this row, so the name never reached the screen. */
+  #app.mobile-compact-ui
+    .controls:not(.is-collapsed):not(.is-details-open)
+    #provenance {
+    display: block;
+    grid-area: cite;
+    min-width: 0;
+    margin: 0.15rem 0.2rem 0;
+    text-align: left;
+    white-space: normal;
   }
 
   #app.mobile-compact-ui
@@ -8155,8 +8174,54 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     max-height: 8.5rem;
   }
 
-  body:has(#app.mobile-compact-ui):has(.near-here:not([hidden])) .entity-card {
+  body:has(#app.mobile-compact-ui):has(.near-here:not([hidden]):not(.is-chip))
+    .entity-card {
     max-height: 10.5rem;
+  }
+
+  /* A city search starts as a chip, so the photo stays on screen. The
+     full list opens from the chip. A wide window never gets this class. */
+  body:has(#app.mobile-compact-ui) .near-here.is-chip {
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    right: auto;
+    width: max-content;
+    max-width: calc(100vw - 9.2rem);
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  body:has(#app.mobile-compact-ui) .near-here.is-chip > :not(.near-here__chip) {
+    display: none;
+  }
+
+  body:has(#app.mobile-compact-ui) .near-here.is-chip .near-here__chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    background: var(--panel-bg-strong);
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    line-height: 1.2;
+    box-shadow: var(--surface-shadow);
+    cursor: pointer;
+  }
+
+  body:has(#app.mobile-compact-ui)
+    .near-here.is-chip
+    .near-here__chip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   #app.mobile-compact-ui .probe {
@@ -8177,7 +8242,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
      folding the timeline is how that chart stays clear of the layer chip. */
   body:has(#app.mobile-compact-ui):has(
       .entity-card:not([hidden]),
-      .near-here:not([hidden])
+      .near-here:not([hidden]):not(.is-chip)
     )
     #toolbar
     .toolbar__body {
@@ -8186,7 +8251,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   body:has(#app.mobile-compact-ui):has(
       .entity-card:not([hidden]),
-      .near-here:not([hidden])
+      .near-here:not([hidden]):not(.is-chip)
     )
     .controls
     :is(#legend, .controls__meta) {

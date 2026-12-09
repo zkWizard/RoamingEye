@@ -27,6 +27,10 @@ export interface NearHereModel {
   weather: string;
   items: NearHereRow[];
   empty: string | null;
+  /** Phone city zoom starts as a chip until the reader opens the list. */
+  chip?: boolean;
+  /** A new place starts collapsed again. */
+  focusKey?: string;
 }
 
 /**
@@ -47,6 +51,11 @@ export class NearHerePanel {
   private weatherUpdatedAt: number | null = null;
   private readonly listEl: HTMLElement;
   private readonly emptyEl: HTMLElement;
+  private readonly chipButton: HTMLButtonElement;
+  private readonly chipLabel: HTMLElement;
+  private focusKey = "";
+  private expanded = false;
+  private chipAvailable = false;
 
   constructor(parent: HTMLElement = document.body) {
     const root = document.createElement("aside");
@@ -69,8 +78,17 @@ export class NearHerePanel {
     close.className = "near-here__close";
     close.textContent = "Close";
     close.setAttribute("aria-label", "Close Near here");
-    close.addEventListener("click", () => this.dismiss());
+    close.addEventListener("click", () => this.collapseOrDismiss());
     head.append(titles, close);
+
+    this.chipButton = document.createElement("button");
+    this.chipButton.type = "button";
+    this.chipButton.className = "near-here__chip";
+    this.chipButton.setAttribute("aria-expanded", "false");
+    this.chipLabel = document.createElement("span");
+    this.chipLabel.textContent = "Near here";
+    this.chipButton.append(this.chipLabel);
+    this.chipButton.addEventListener("click", () => this.expand());
 
     this.timeEl = document.createElement("p");
     this.timeEl.className = "near-here__time";
@@ -93,6 +111,7 @@ export class NearHerePanel {
     credit.textContent = "Weather by Open-Meteo";
 
     root.append(
+      this.chipButton,
       head,
       this.timeEl,
       this.weatherEl,
@@ -119,6 +138,11 @@ export class NearHerePanel {
 
   show(model: NearHereModel): void {
     const opening = this.root.hidden;
+    if (model.focusKey && model.focusKey !== this.focusKey) {
+      this.focusKey = model.focusKey;
+      this.expanded = false;
+    }
+    this.chipAvailable = model.chip === true;
     this.root.hidden = false;
     this.placeEl.textContent = model.place;
     this.timeEl.textContent = model.localTime;
@@ -161,8 +185,39 @@ export class NearHerePanel {
     this.emptyEl.hidden = !model.empty;
     this.emptyText.textContent = model.empty ?? "";
     this.renderDelay(true);
+    this.applyChip();
     this.place();
-    if (opening) this.focus.enter({ takeFocus: visitorHasActed() });
+    if (opening && !this.root.classList.contains("is-chip")) {
+      this.focus.enter({ takeFocus: visitorHasActed() });
+    }
+  }
+
+  /** City zoom on a phone: a chip, until the reader asks for the list. */
+  private applyChip(): void {
+    const asChip = this.chipAvailable && !this.expanded;
+    this.root.classList.toggle("is-chip", asChip);
+    this.chipButton.setAttribute("aria-expanded", asChip ? "false" : "true");
+    const place = this.placeEl.textContent?.trim() ?? "";
+    this.chipLabel.textContent =
+      place && place !== "This view" ? `Near here, ${place}` : "Near here";
+  }
+
+  private expand(): void {
+    if (!this.chipAvailable) return;
+    this.expanded = true;
+    this.applyChip();
+    this.focus.enter({ takeFocus: visitorHasActed() });
+  }
+
+  /** Close returns to the chip at city zoom, and hides the card otherwise. */
+  private collapseOrDismiss(): void {
+    if (this.chipAvailable) {
+      this.expanded = false;
+      this.applyChip();
+      this.focus.leave();
+      return;
+    }
+    this.dismiss();
   }
 
   setWeather(weather: string, localTime?: string): void {
@@ -190,8 +245,11 @@ export class NearHerePanel {
     this.root.style.top = "";
     this.root.classList.remove(
       "near-here--beside-card",
-      "near-here--with-insights"
+      "near-here--with-insights",
+      "is-chip"
     );
+    this.expanded = false;
+    this.chipAvailable = false;
   }
 
   private renderDelay(visible: boolean): void {

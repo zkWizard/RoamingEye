@@ -1907,6 +1907,30 @@ function syncMobileViewOffset(): void {
   }
   const aimY = (band.top + band.bottom) / 2;
   phoneGlobeShift = phoneGlobeVerticalPan(height, aimY);
+  liftPhoneGlobeClearOfOrbit(band, width, height, aimY);
+}
+
+/**
+ * The whole-Earth phone view centers in the band, so the lower limb meets
+ * Orbit here. Raise that view until the button stack has a gap. A city
+ * photo is already inside 2.2 radii and is left where the flight put it.
+ */
+function liftPhoneGlobeClearOfOrbit(
+  band: { top: number; bottom: number },
+  width: number,
+  height: number,
+  aimY: number
+): void {
+  if (!window.matchMedia("(max-width: 540px)").matches) return;
+  if (poseIsTilted() || camera.position.length() < 2.2) return;
+  const tilt = document.querySelector(".tilt-dock");
+  if (!(tilt instanceof HTMLElement)) return;
+  if (getComputedStyle(tilt).display === "none") return;
+  const box = Math.min(width - 32, band.bottom - band.top - 32, width);
+  const radius = Math.max(16, box) / 2;
+  const raised = tilt.getBoundingClientRect().top - 28 - radius;
+  const next = Math.max(band.top + radius + 12, Math.min(aimY, raised));
+  phoneGlobeShift = phoneGlobeVerticalPan(height, next);
 }
 
 // The story card measures itself, then asks the globe to reframe.
@@ -4871,6 +4895,11 @@ const syncMobileDockHeight = (): void => {
     `${Math.round(gap)}px`
   );
   syncStatusNotices();
+  const band = mobileGlobeChromeBand();
+  if (!band) return;
+  const { width, height } = viewCssSize();
+  const aimY = (band.top + band.bottom) / 2;
+  liftPhoneGlobeClearOfOrbit(band, width, height, aimY);
 };
 
 const syncMobileCompact = (): void => {

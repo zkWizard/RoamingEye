@@ -5,7 +5,9 @@ import { LAST_GOOD_FEEDS, loadJsonWithLastGood } from "../lib/lastGood";
 import { fetchJson, isAbortError } from "../lib/net";
 import {
   candidatesFromBundles,
+  cityNearRadiusKm,
   cityUnderView,
+  cityZoomAltitude,
   listNearHere,
   nearHereRadiusFor,
   openMeteoPlaceUrl,
@@ -104,6 +106,11 @@ function phone(): boolean {
   return window.matchMedia("(max-width: 540px), (max-height: 460px)").matches;
 }
 
+/** The upright phone sheet. A short landscape window keeps the wide list. */
+function compactPhone(): boolean {
+  return window.matchMedia("(max-width: 540px)").matches;
+}
+
 function insightsCoveringPhone(): boolean {
   if (!phone()) return false;
   return document.querySelector(".place-insights.is-open") !== null;
@@ -172,12 +179,15 @@ async function refresh(host: NearHereHost): Promise<void> {
     `Local time ${weatherKey === rounded && weatherClock ? weatherClock : guessedTime}`;
   const weatherNow = () =>
     weatherKey === rounded ? weatherLine : "Checking the local weather…";
+  const cityChip = compactPhone() && cityZoomAltitude(altitudeM);
   panel?.show({
     place: pin?.title ?? "This view",
     localTime: clockNow(),
     weather: weatherNow(),
     items: [],
     empty: null,
+    chip: cityChip,
+    focusKey: key,
   });
   void loadWeather(lat, lon);
 
@@ -193,7 +203,11 @@ async function refresh(host: NearHereHost): Promise<void> {
       id: pin?.id ?? named?.id,
       kind: pin ? undefined : named ? "city" : undefined,
     };
-    const radius = nearHereRadiusFor(altitudeM, tapped);
+    const wide = nearHereRadiusFor(altitudeM, tapped);
+    const radius =
+      compactPhone() && cityZoomAltitude(altitudeM)
+        ? cityNearRadiusKm(altitudeM)
+        : wide;
     const items =
       radius === null ? [] : listNearHere(focus, radius, candidates);
     const rows: NearHereRow[] = items.map((item) => ({
@@ -211,6 +225,8 @@ async function refresh(host: NearHereHost): Promise<void> {
       weather: weatherNow(),
       items: rows,
       empty: rows.length === 0 ? "Nothing else nearby right now." : null,
+      chip: compactPhone() && cityZoomAltitude(altitudeM),
+      focusKey: key,
     });
   };
 
