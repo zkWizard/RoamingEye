@@ -149,6 +149,8 @@ export class TerrainGlobe {
   private scienceResolution = 0;
   /** Resolution the current view needs. Raised as the camera backs out. */
   private overlayResolution = 256;
+  /** Camera distance the last time the stream decision ran. */
+  private lastStreamDistance = 0;
   /**
    * Day and night shading, installed when the sun chunk loads. Re-applied to
    * every tile: 3d-tiles-renderer builds a fresh material per model.
@@ -416,11 +418,20 @@ export class TerrainGlobe {
           : TILES_PROCESSED_ORBIT;
       this.tiles.setResolutionFromRenderer(this.camera, this.renderer);
       this.camera.updateMatrixWorld();
-      this.tiles.update();
-      // A zoom that has already moved on should not keep a connection busy
-      // with the altitude it left. Queued tiles are dropped by the renderer;
-      // in-flight ones are aborted here once they are no longer on screen.
-      if (previewDistance != null) this.cancelStaleDownloads();
+      // A search flight passes every altitude on the way down. Updating on
+      // those frames queues a tile for each one, and those parses sit ahead
+      // of the city, so the landing stays a smear. Skip a frame that jumped
+      // and stream once the camera is holding still.
+      const rushed = Math.abs(distance - this.lastStreamDistance) > 0.004;
+      this.lastStreamDistance = distance;
+      if (!rushed) {
+        this.tiles.update();
+        // A zoom that has already moved on should not keep a connection
+        // busy with the altitude it left. Queued tiles are dropped by the
+        // renderer; in-flight ones are aborted here once they are no
+        // longer on screen.
+        if (previewDistance != null) this.cancelStaleDownloads();
+      }
     }
 
     const camLl = vector3ToLatLng(this.camera.position);
