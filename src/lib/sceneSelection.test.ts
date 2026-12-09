@@ -9,8 +9,10 @@ import {
   mapWithConcurrency,
   maskFromPixels,
   monthProbeOrder,
+  leadWithClearDay,
   plainMosaicStatus,
   plainSceneStatus,
+  preferClearDay,
   SCENE_LAYERS,
   sceneGapFraction,
   sceneNeedsLandsat,
@@ -141,7 +143,7 @@ describe("formatSceneSelectionStatus", () => {
     ).toBe("Landsat photo, 29 Feb 2024");
   });
 
-  it("names one day or a short run of passes", () => {
+  it("names the day the close-up shows", () => {
     expect(
       plainMosaicStatus([
         { layer: SCENE_LAYERS[0], date: "2026-11-14", clear: 0.4 },
@@ -152,13 +154,13 @@ describe("formatSceneSelectionStatus", () => {
         { layer: SCENE_LAYERS[0], date: "2026-11-14", clear: 0.4 },
         { layer: SCENE_LAYERS[0], date: "2026-11-05", clear: 0.5 },
       ])
-    ).toBe("Sentinel-2 photos, 5 to 14 Nov 2026");
+    ).toBe("Sentinel-2 photo, 14 Nov 2026");
     expect(
       plainMosaicStatus([
-        { layer: SCENE_LAYERS[0], date: "2026-11-05", clear: 0.4 },
         { layer: SCENE_LAYERS[1], date: "2026-11-08", clear: 0.3 },
+        { layer: SCENE_LAYERS[0], date: "2026-11-05", clear: 0.4 },
       ])
-    ).toBe("Satellite photos, 5 to 8 Nov 2026");
+    ).toBe("Landsat photo, 8 Nov 2026");
   });
 
   it("does not invent a percent for an invalid score", () => {
@@ -291,6 +293,37 @@ describe("selectMosaic", () => {
     const picked = selectMosaic([hazy, clearDay]);
     expect(picked[0]?.date).toBe("2026-11-05");
     expect(picked.map((pass) => pass.date)).toContain("2026-11-08");
+  });
+
+  it("names the most recent day that is at least half clear", () => {
+    const full = new Uint8Array(10).fill(1);
+    const named = preferClearDay([
+      day(full, 0.2, "2026-11-23"),
+      day(full.slice(), 0.7, "2026-11-17"),
+      day(full.slice(), 0.85, "2026-11-11"),
+    ]);
+    expect(named?.date).toBe("2026-11-17");
+  });
+
+  it("names the clearest day when every day is mostly cloud", () => {
+    const full = new Uint8Array(10).fill(1);
+    const named = preferClearDay([
+      day(full, 0.2, "2026-11-23"),
+      day(full.slice(), 0.15, "2026-11-17"),
+      day(full.slice(), 0.4, "2026-11-11"),
+    ]);
+    expect(named?.date).toBe("2026-11-11");
+  });
+
+  it("leads the mosaic with that day and keeps the other passes", () => {
+    const swath = new Uint8Array(100).fill(1);
+    const older = day(swath, 0.9, "2026-11-05");
+    const recent = day(swath.slice(), 0.6, "2026-11-20");
+    const picked = selectMosaic([older, recent]);
+    const led = leadWithClearDay([older, recent], picked);
+    expect(led[0]?.date).toBe("2026-11-20");
+    expect(led.map((pass) => pass.date)).toContain("2026-11-05");
+    expect(led.length).toBeLessThanOrEqual(8);
   });
 
   it("ignores a pass that adds only a sliver", () => {

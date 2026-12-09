@@ -98,16 +98,17 @@ export function cityZoomAltitude(altitudeM: number): boolean {
 }
 
 /**
- * A phone city search, and a phone study close-up, open Near here as a
- * chip. A wide window keeps the card, including during a close-up.
+ * A close-up, on a phone or a laptop, opens Near here as a chip so the
+ * card does not cover the photo. A phone city search does the same.
+ * A wide window keeps the card when there is no close-up.
  */
 export function nearHereAsChip(input: {
   compactPhone: boolean;
   altitudeM: number;
   studyCloseUp: boolean;
 }): boolean {
-  if (!input.compactPhone) return false;
   if (input.studyCloseUp) return true;
+  if (!input.compactPhone) return false;
   return cityZoomAltitude(input.altitudeM);
 }
 
