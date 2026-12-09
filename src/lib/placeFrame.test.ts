@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { PerspectiveCamera } from "three";
 import { latLngToVector3 } from "./geo";
-import { frameBox, framePair, type FrameOcclusion } from "./placeFrame";
+import { PITCH_3D_DEG } from "./cameraPose";
+import {
+  citySearchGaze,
+  frameBox,
+  framePair,
+  type FrameOcclusion,
+} from "./placeFrame";
 
 const HOUSTON = { lat: 29.76, lon: -95.37 };
 const AUSTIN = { lat: 30.27, lon: -97.74 };
@@ -154,5 +160,15 @@ describe("frameBox", () => {
     expect(south.y).toBeGreaterThan(safe.minY - 0.04);
     expect(pose.distance).toBeGreaterThan(1.05);
     expect(pose.distance).toBeLessThan(3);
+  });
+});
+
+describe("citySearchGaze", () => {
+  it("pitches a city landing and stays overhead for a country", () => {
+    expect(citySearchGaze(1, 48.8)).toEqual({
+      pitch: PITCH_3D_DEG,
+      heading: 0,
+    });
+    expect(citySearchGaze(2, 48.8)).toBeUndefined();
   });
 });

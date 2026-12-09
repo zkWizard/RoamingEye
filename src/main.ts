@@ -165,7 +165,6 @@ import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
 import {
   atlasBordersWanted,
   atlasPhotoView,
-  photoCoversView,
   type AtlasChoice,
 } from "./lib/atlasBorders";
 import { rotateSpeedForDistance, stepGlobeView } from "./lib/navigation";
@@ -2814,7 +2813,12 @@ if (searchEl) {
           heldSearchMonth = null;
           // Framing stays out of the first-paint chunk.
           void import("./lib/placeFrame").then(
-            ({ flyToDistance, longitudesInGeometry, placePickMonthIndex }) => {
+            ({
+              flyToDistance,
+              longitudesInGeometry,
+              placePickMonthIndex,
+              citySearchGaze,
+            }) => {
               if (heldMonth) {
                 timeSlider?.seek(nearestMonthIndex(months, heldMonth));
               } else {
@@ -2850,16 +2854,11 @@ if (searchEl) {
                   aim.box,
                   longitudesInGeometry(result.geometry)
                 );
-                // A city-scale landing pitches so building footprints read.
-                // A country frame stays overhead.
-                const altitudeM = metresAboveEllipsoid(distance, aim.lat);
                 showPlace(
                   aim.lat,
                   result.lon,
                   distance,
-                  altitudeM <= 45_000
-                    ? { pitch: PITCH_3D_DEG, heading: 0 }
-                    : undefined
+                  citySearchGaze(distance, aim.lat)
                 );
               }
               // A search result can be a postcode, city, state, or country.
@@ -6043,16 +6042,13 @@ const renderFrame = (): void => {
   atlasPhoto = photo;
   // The month has faded, so the dock names the photo and drops the green
   // scale. Today's Earth and a live command keep the names they already set.
-  const satellite =
-    !photoBase &&
-    !compare.showing &&
-    !todayEarthOn &&
-    photoCoversView(cover, satelliteDock);
+  const satellite = photo && !photoBase && !compare.showing && !todayEarthOn;
   if (satellite !== satelliteDock) {
     satelliteDock = satellite;
     legend?.setSatelliteView(satellite);
-    if (satellite) layerSelector?.setStandIn("Satellite photo");
-    else if (!photoBase && !todayEarthOn) layerSelector?.setStandIn(null);
+    if (!photoBase && !todayEarthOn) {
+      layerSelector?.setStandIn(satellite ? "Satellite photo" : null);
+    }
     updateProvenance();
   }
   if (atlasStory) atlasWasInStory = true;
