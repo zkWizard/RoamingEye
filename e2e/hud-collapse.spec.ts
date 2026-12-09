@@ -81,9 +81,18 @@ test("folding the panel keeps the layer, the product ID and the month", async ({
   await clickHudCollapse(page);
   await expect(button).toHaveAttribute("aria-expanded", "true");
 
+  // The open phone dock is the layer row, the timeline, and the colour
+  // scale. The source line stays behind About, so the citation is not lost.
   const provenance = page.locator("#provenance");
+  await expect(page.locator(".legend__bar")).toBeVisible();
+  await expect(provenance).toBeHidden();
   const cited = (await provenance.textContent())?.trim() ?? "";
   expect(cited).not.toBe("");
+  await page.locator("#hud-info").click();
+  await expect(provenance).toBeVisible();
+  await expect(provenance).toHaveText(cited);
+  await page.locator("#hud-info").click();
+  await expect(provenance).toBeHidden();
 
   await clickHudCollapse(page);
 
@@ -99,7 +108,8 @@ test("folding the panel keeps the layer, the product ID and the month", async ({
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#legend")).toBeVisible();
   await expect(page.locator("#timeline")).toBeVisible();
-  await expect(provenance).toBeVisible();
+  await expect(page.locator(".legend__bar")).toBeVisible();
+  await expect(provenance).toBeHidden();
   await expect(provenance).toHaveText(cited);
 });
 
@@ -227,9 +237,14 @@ test.describe("on a phone held upright", () => {
     await expect(page.locator("#legend")).toBeVisible();
     await expect(page.locator("#timeline")).toBeVisible();
     await expect(page.locator("#layer-selector")).toBeVisible();
+    await expect(page.locator(".legend__bar")).toBeVisible();
     const cited = (await provenance.textContent())?.trim() ?? "";
     expect(cited).not.toBe("");
+    await expect(provenance).toBeHidden();
+    await page.locator("#hud-info").click();
     await expect(provenance).toBeVisible();
+    await expect(provenance).toContainText(/NASA Terra satellite, monthly/);
+    await page.locator("#hud-info").click();
 
     // And it is a fold, not a one-way door.
     await clickHudCollapse(page);

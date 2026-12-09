@@ -7236,7 +7236,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 /* The compass row publishes where it sits. The legend column and a dock
    that is still a direct child of the page read the same offset, so a
    taller row lifts the legend with the buttons. On a phone the buttons
-   leave this column and sit on the right. */
+   leave this column and sit on the left edge, above the dock. */
 #app {
   --tilt-dock-bottom: 7.5rem;
   --tilt-dock-height: 2.75rem;
@@ -7246,7 +7246,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 /* Bottom-left column. Legends go in #legend-stack. The compass row is the
    last child, so the column grows upward and a legend cannot cover N, 3D,
    or Orbit here. An empty stack takes no gap, and the buttons stay where
-   they were. On a phone the buttons leave this column and sit on the right.
+   they were. On a phone the buttons leave this column and sit on the left.
    A direct child of #app is the fallback when the column is missing. */
 .corner-stack {
   position: absolute;
@@ -7504,9 +7504,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui .attribution__brief {
     display: block;
-    overflow: visible;
-    text-overflow: unset;
-    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     min-width: 0;
     flex: 1 1 auto;
     line-height: 1.35;
@@ -7570,11 +7570,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 0.4rem 0.15rem 0.1rem;
+    padding: 0.15rem 0.15rem 0.05rem;
     /* The shared credit colour is light ink for a dark plate. This row sits
        on the dock, whose plate is off, so that ink disappears in the light
-       theme. Follow the dock's own text, and wrap so the sources are not
-       cut off at the info button. */
+       theme. Follow the dock's own text. One line, and the info button
+       opens the full credit list. */
     color: var(--fg);
     font-size: 0.75rem;
     letter-spacing: 0;
@@ -7836,6 +7836,104 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     display: contents;
   }
 
+  /* Open phone dock: one row of layer and play, the timeline, the colour
+     scale. The sentence under the bar, the freshness note, and the source
+     line wait behind About, so the dock does not take the lower third. */
+  #app.mobile-compact-ui .controls:not(.is-collapsed):not(.is-details-open) {
+    grid-template-areas:
+      "layer play month info fold"
+      "track track track track track"
+      "scale scale scale scale scale";
+  }
+
+  #app.mobile-compact-ui
+    .controls.is-daily:not(.is-collapsed):not(.is-details-open) {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "layer prev month next info fold"
+      "play track track track track track"
+      "scale scale scale scale scale scale";
+  }
+
+  #app.mobile-compact-ui .controls:not(.is-details-open) .legend__reading {
+    display: none;
+  }
+
+  #app.mobile-compact-ui
+    .controls:not(.is-collapsed):not(.is-details-open)
+    .controls__meta {
+    display: contents;
+  }
+
+  #app.mobile-compact-ui
+    .controls:not(.is-collapsed):not(.is-details-open)
+    .controls__meta
+    > :not(#hud-info) {
+    display: none;
+  }
+
+  #app.mobile-compact-ui
+    .controls:not(.is-collapsed):not(.is-details-open)
+    #hud-info {
+    grid-area: info;
+    justify-self: end;
+    align-self: center;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+    gap: 0;
+  }
+
+  #app.mobile-compact-ui
+    .controls:not(.is-collapsed):not(.is-details-open)
+    #hud-info
+    svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Loading and failures still have to be readable. Float that sentence
+     above the bar, the way the folded dock already does. */
+  #app.mobile-compact-ui
+    .controls:not(.is-collapsed):not(.is-details-open)
+    .controls__meta:has(.timeline-status[data-transient])
+    > #timeline-status {
+    display: block;
+    position: absolute;
+    left: 0.45rem;
+    right: auto;
+    bottom: calc(100% + 0.4rem);
+    z-index: 4;
+    width: max-content;
+    max-width: calc(100% - 5.5rem);
+    margin: 0;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--fg);
+    white-space: normal;
+    background: var(--panel-bg-strong);
+    border: 1px solid var(--control-border);
+    border-radius: 16px;
+    box-shadow: var(--surface-edge), var(--surface-shadow);
+    pointer-events: auto;
+  }
+
+  #app.mobile-compact-ui
+    .controls:not(.is-collapsed):not(.is-details-open)
+    .controls__meta:has(.timeline-status[data-transient])
+    > .status-retry:not([hidden]) {
+    display: inline-block;
+    position: absolute;
+    left: 0.45rem;
+    bottom: calc(100% + 2.6rem);
+    z-index: 4;
+  }
+
   #app.mobile-compact-ui .timeline__track {
     /* Tall enough for the year under the line, so it does not sit on
        the credits. Side room keeps the end years on screen. The width
@@ -7853,6 +7951,15 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     max-width: min(18rem, calc(100vw - 2.5rem));
     white-space: normal;
     text-align: center;
+  }
+
+  /* An open dock already shows the bar. The bubble would sit on the globe,
+     so it stays off until the dock is folded again, and the script drops
+     it for the rest of the visit. */
+  #app.mobile-compact-ui
+    .overlay--bottom:has(#controls:not(.is-collapsed))
+    .time-hint {
+    display: none;
   }
 
   #app.mobile-compact-ui .timeline__readout {
@@ -7901,37 +8008,35 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     align-self: center;
   }
 
-  /* The compass column moves to the right. position:fixed keeps that
-     offset on the screen, not inside the legend column. The legends stay
-     in the column, above the timeline, and clear of this column. */
+  /* N, 3D, and Orbit here are a slim stack on the left edge, just above
+     the dock. They used to sit on the right of the globe. Legends start
+     to the right of that stack. */
   .corner-stack {
-    left: 0.5rem;
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.6rem);
   }
 
   .legend-stack {
-    width: min(210px, calc(100vw - 6.5rem));
+    width: min(210px, calc(100vw - 9rem));
   }
 
   .tilt-dock {
     position: fixed;
-    left: auto;
-    right: max(0.6rem, env(safe-area-inset-right, 0px));
-    bottom: calc(
-      var(--toolbar-height, 3.25rem) + var(--mobile-dock-height, 3.25rem) +
-        5.5rem
-    );
+    left: max(0.45rem, env(safe-area-inset-left, 0px));
+    right: auto;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.55rem);
     flex-direction: column;
+    align-items: flex-start;
     gap: 0.35rem;
     z-index: 5;
+    max-width: 7.25rem;
   }
 
-  /* The delay pill is centred and almost as wide as the screen, so it
-     ran through Orbit here. Keep it in the gap to the left of that
-     column. 8.5rem clears the button before the measurement lands. */
+  /* The delay pill used to run through Orbit here on the right. The
+     stack is on the left now, so the pill starts beside it. */
   .data-delay-stack {
-    left: max(0.75rem, env(safe-area-inset-left, 0px));
-    right: var(--status-notice-side, 8.5rem);
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    right: max(0.75rem, env(safe-area-inset-right, 0px));
     width: auto;
     transform: none;
     align-items: stretch;
@@ -7951,7 +8056,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   .tilt-dock__orbit {
     min-height: 44px;
-    height: 44px;
+    height: auto;
+    max-width: 7.25rem;
+    padding: 0.35rem 0.55rem;
+    white-space: normal;
+    line-height: 1.15;
+    text-align: center;
   }
 
   /* Opening the map sheet sets --toolbar-height to the sheet's full height.
@@ -7989,11 +8099,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     max-height: 14.5rem;
   }
 
-  /* N, 3D, and Orbit here sit in a column just above the timeline.
-     A full-width card covered that column, so the buttons disappeared
-     and a tap there hit the card. Leave the column clear. */
+  /* N, 3D, and Orbit here sit in a slim stack on the left, just above
+     the dock. A full-width card covered that stack, so the buttons
+     disappeared and a tap there hit the card. Leave the stack clear. */
   body:has(#app.mobile-compact-ui) :is(.near-here, .entity-card) {
-    right: calc(max(0.6rem, env(safe-area-inset-right, 0px)) + 6.35rem);
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
   }
 
   body:has(#app.mobile-compact-ui) .near-here__distance {
