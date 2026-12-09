@@ -166,12 +166,12 @@ in the second live pass.
 <!-- The shipping PR moves its item here, with the PR number. -->
 
 - [x] **9. A short laptop window can still open the bottom panel over the
-      middle of the view.** The dock is one short row, so at 1280x720,
+      middle of the view.** (#1390) The dock is one short row, so at 1280x720,
       1366x768, 1440x900, 1440x1200 and 1920x1080 the middle stays on the
       globe. A 1024x600 window does too. The old note assumed the tall panel.
 
 - [x] **10. On some tall windows an open chart may still cover the colour
-      ramp.** The ramp sits on the right of that dock, so a chart on the left
+      ramp.** (#1390) The ramp sits on the right of that dock, so a chart on the left
       does not meet it at those sizes, even after the readout grows. At
       1280x720 the chart was still pinned over the name. It now sits under
       the wordmark, clear of the ramp. The phone dock is unchanged.
