@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. The dark wedge over the Royal Palace Garden was the Louvre outline. OpenMapTiles marks it hide_3d (about 71,000 m², courtyards included). Skipping that flag leaves the photo. The year slider hides from the satellite legend class, and a laptop city list uses the same 18 km limit as the phone. The entry chunk stayed at 50.0 kB gzip. Tokyo's grey boxes are the plain blocks.
 - 2026-12-09. A laptop city search stayed one olive colour after the Esri tiles returned HTTP 200 because a 1024 overlay canvas on every tile in the wide view never finished, so the mesh kept the flat base colour. 512 paints. A 0.05 degree pad was still one stretched tile. The entry chunk sits on the 50 kB cap, so the dock hook reuses the photo flag the borders already compute.
 - 2026-12-09. A cold later visit at 390x844 was folded the same as Stop. The open dock in the fifth-review shot was the target, not the boot state. Stop paints the 3D button before pitch is cleared on the next frame, so the flat globe has to clear that press itself. The entry chunk is 49.9 kB gzip.
 - 2026-12-09. One Sentinel-2 day is a slanted swath, so a drawn box stays mostly black until the other days of that month are painted together. The phone chart has to fold when that photo opens, and the month probe keeps the connection pool busy, so the photo can take a couple of minutes to settle.
