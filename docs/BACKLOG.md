@@ -15,8 +15,8 @@ frame is 390x844. Shots from the first 2026-12-08 live pass of
 https://roamingeye.org are in `docs/loop-queue-preview/`. The second pass,
 after those merges had deployed, is in `docs/loop-review-2-preview/`. The
 third pass, after #1377, #1378, #1379, #1381, #1382, and #1383 had deployed,
-is in `docs/loop-review-3-preview/`. The fourth pass, after #1385,
-#1386, #1387, and #1388 had deployed, is in `docs/loop-review-4-preview/`.
+is in `docs/loop-review-3-preview/`. The fourth pass, after #1385, #1386, #1387, and #1388 had deployed, and
+again after #1389 deployed, is in `docs/loop-review-4-preview/`.
 
 ## Landed on main during this pass
 
@@ -159,9 +159,32 @@ not on this deploy. The other open pull request was #1299.
   `docs/loop-review-4-preview/phone-layers.jpg`,
   `docs/loop-review-4-preview/phone-source.jpg`.
 
-Still wrong on this deploy: the open items below.
+Still wrong on this deploy: the open items below. #1389 then deployed as
+`index-BwOFQaxa.js` (main `65c13c1`).
+
+- Greenery is selected and the land stays dark on that asset. Eight seconds
+  after the curtain, the NDVI tiles have come back (HTTP 200) and a close
+  view of the Amazon is a black field with country borders. The Greenery
+  card is green, and a NASA map of November 2026 for that same box is
+  bright green. The dock shot in `docs/menu-polish-preview/after-dock-1440x900.jpg`
+  is this same dark land, in the dark theme. A light-theme load is dark
+  land too. Shots: `docs/loop-review-4-preview/desk-greenery.jpg`,
+  `docs/loop-review-4-preview/desk-amazon.jpg`.
 
 ## Open
+
+- [ ] **13. Greenery stays a black map.** The home layer is selected and the
+      land has no green. Repro: at 1440x900, come back with the welcome
+      already closed and wait until the curtain is gone and the dock says
+      Nov 2026. The Americas are a dark field. The Greenery card is the
+      only green. Then open
+      `#layer=ndvi&t=2026-11&lat=-3.40&lon=-62.00&alt=0.35`. The Amazon is
+      black, with borders and stars. A NASA map of that month is bright
+      green, and the tiles return. This is the settled picture, not a frame
+      grabbed while the tiles were still on the way. Checked on
+      `index-BwOFQaxa.js` (main `65c13c1`). Shots:
+      `docs/loop-review-4-preview/desk-greenery.jpg`,
+      `docs/loop-review-4-preview/desk-amazon.jpg`.
 
 - [ ] **2. Searching a city fills the window with a green blur.** Repro: at
       1440x900, skip the welcome and search Paris. The view drops to a soft
