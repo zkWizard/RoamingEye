@@ -15,7 +15,8 @@ frame is 390x844. Shots from the first 2026-12-08 live pass of
 https://roamingeye.org are in `docs/loop-queue-preview/`. The second pass,
 after those merges had deployed, is in `docs/loop-review-2-preview/`. The
 third pass, after #1377, #1378, #1379, #1381, #1382, and #1383 had deployed,
-is in `docs/loop-review-3-preview/`.
+is in `docs/loop-review-3-preview/`. The fourth pass, after #1385,
+#1386, #1387, and #1388 had deployed, is in `docs/loop-review-4-preview/`.
 
 ## Landed on main during this pass
 
@@ -116,13 +117,76 @@ quake answer.
 
 Still wrong on that deploy: the open items below.
 
+## Live check, 9 December 2026 (fourth pass)
+
+Checked on https://roamingeye.org at `index-BDFAFWIk.js` (main `4d5f4958`).
+The pages branch said `Deploy 4d5f495`. #1389 had not merged when the shots
+were taken. It was open by the time the scorecard was written, and it was
+not on this deploy. The other open pull request was #1299.
+
+- The picture row at 1440x900 shows two whole cards, Greenery and Smoke &
+  dust, with Then & now, Share, and Save video. An arrow moves the row. The
+  dock reads "NASA Terra satellite, monthly · Nov 2026". Shot:
+  `docs/loop-review-4-preview/desk-home.jpg`.
+- The More menu says Picture style, Copy picture link, and Save video.
+  Keyboard shortcuts and Dark theme are on the laptop menu. Shot:
+  `docs/loop-review-4-preview/desk-more.jpg`.
+- On a phone the same menu stops above the timeline. Scrolled to the end,
+  Dark theme is the control under the finger and sits 22px clear of the
+  dock. With the station card open, a tap on Data sources hits the menu.
+  Shots: `docs/loop-review-4-preview/phone-more-scrolled.jpg`,
+  `docs/loop-review-4-preview/phone-more-station.jpg`.
+- The phone picture cards say Save video. Shot:
+  `docs/loop-review-4-preview/phone-cards.jpg`.
+- "where is the ISS now" frames the station at altitude 1.50 and the card
+  says Following. On a laptop the sentence was "The space station is over
+  the Pacific Ocean" at 2.30 N, 117.28 W, and the marker sat in open water
+  west of Mexico. On a phone a few minutes later the same sentence was at
+  25.22 S, 96.04 W, and the marker sat in open water with the coast in the
+  corner. This orbit was not the China border, so that frame was not
+  re-shot. The sentence matched the water under the marker both times.
+  Shots: `docs/loop-review-4-preview/desk-iss.jpg`,
+  `docs/loop-review-4-preview/phone-iss.jpg`.
+- A quake question said "12 earthquakes of magnitude 4.5 or larger in the
+  last 24 hours. Turn the globe to see all of them." and "USGS, updated 3
+  minutes ago." The picture stayed a map. Shot:
+  `docs/loop-review-4-preview/desk-quake.jpg`.
+- The layer list heading is Snow & ice and the only row under it is Snow
+  cover, on a laptop and on a phone. About this layer for Snow cover still
+  prints the dataset id. The dock line stays the plain source name. On a
+  phone that line shows once the dock stays open. Shots:
+  `docs/loop-review-4-preview/desk-layers.jpg`,
+  `docs/loop-review-4-preview/phone-layers.jpg`,
+  `docs/loop-review-4-preview/phone-source.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
 
 - [ ] **2. Searching a city fills the window with a green blur.** Repro: at
       1440x900, skip the welcome and search Paris. The view drops to a soft
       green field (`alt=0.02697` on Greenery). The city and the river are
-      faint labels. There are no streets. Shot:
-      `docs/loop-review-3-preview/desk-paris.jpg`.
+      faint labels. There are no streets. The fourth pass at
+      `index-BDFAFWIk.js` landed on the same altitude, with the Seine in
+      faint type on a green field. Shots:
+      `docs/loop-review-3-preview/desk-paris.jpg`,
+      `docs/loop-review-4-preview/desk-paris.jpg`.
+
+- [ ] **11. On a phone, the welcome leaves the globe tilted and the dock
+      will not stay open.** Repro: at 390x844, first visit, tap Stop. The
+      view rests near a 16 degree tilt. Tap the arrow on the right of the
+      timeline. The dock opens, and the next frame shuts it, because a tilt
+      of 5 degrees or more folds the dock on every frame. The colour scale
+      and "NASA Terra satellite, monthly" stay hidden. A later visit with
+      the welcome already closed sits flat, and the dock stays open on that
+      source line. Shots: `docs/loop-review-4-preview/phone-dock.jpg`,
+      `docs/loop-review-4-preview/phone-source.jpg`.
+
+- [ ] **12. On a phone, "Loading imagery..." sits on the welcome card.**
+      Repro: at 390x844, first visit, while the welcome is up and tiles are
+      still loading. The status chip covers the bottom left corner of the
+      card. The story buttons stay readable. Shot:
+      `docs/loop-review-4-preview/phone-welcome.jpg`.
 
 ## Still open from the August queue
 
