@@ -274,21 +274,13 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-6-preview/desk-tokyo.jpg`,
       `docs/loop-review-6-preview/desk-paris.jpg`.
 
-- [ ] **See this area close up is a cloudy picture with a stair-step edge,
-      and on a phone a fire card covers it.** On a laptop, Draw region
-      over the green of northern South America (about 9.5 S, 84 W to
-      4.9 N, 66 W) and tap See this area close up. The picture is cloud
-      and haze, the edge is a stair-step with black cuts, and the banner
-      says part of the area has no photo. The Greenery chart stays open
-      on the left. On a phone, open More, Draw region along the coast of
-      northern Peru, and tap the same button. The picture is mostly cloud
-      with a stair-step black edge. The control still says Greenery, and
-      the year bar stays. A large Near here card covers the lower photo
-      and lists fires about 99 km and 105 km away. The chart chip sits
-      under the banner. Shots:
-      `docs/loop-review-6-preview/desk-study.jpg`,
+- [ ] **A drawn close-up still leaves the chart and the year bar up.**
+      The photo keeps the least cloudy pixels, and on a phone Near here
+      is a chip (#1404). On a laptop the Greenery chart stays open on
+      the left of that photo. On a phone the dock still says Greenery,
+      the year bar stays, and the chart chip sits under the banner.
+      Shots: `docs/loop-review-6-preview/desk-study.jpg`,
       `docs/loop-review-6-preview/phone-study.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -323,6 +315,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **The close-up of a drawn region is white cloud, with a stair-step edge and a black cut.** (#1404) Neighbouring passes already filled the box, and the picture kept the cloudy pixels, a stair-step edge, and a black cut. The close-up now keeps the least cloudy real pixel from the month, including Landsat where it helps, blends the seams, and smooths a thin stair-step. A part with no clear picture still says "Cloud or no photo for part of this area on this day". On a phone, Near here stays a small chip. The desktop card is unchanged. Shots: `docs/study-clear-preview/`.
 
 - [x] **After Stop on a phone, the whole-Earth globe sits high, with a black
       gap under it.** (#1403) At 390x844 the globe now sits in the middle of
