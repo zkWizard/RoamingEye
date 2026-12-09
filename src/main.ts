@@ -901,6 +901,12 @@ let regionDrawer: RegionDrawer | undefined;
 // Same cut as NEAR_HERE_ZOOM_M in lib/nearHere.ts. The number lives here so
 // the Near here chunk stays unloaded until a place is actually in view.
 const NEAR_HERE_ZOOM_M = 2_000_000;
+// The same two sentences are shown for a point and for a drawn box. One
+// copy keeps the entry script under its size cap.
+const NO_TIME_SERIES =
+  "This layer has no time dimension: pick a monthly layer to chart a series.";
+const NO_NUMERIC_SERIES =
+  "This layer shows classes, not a measurement: there is no numeric series to chart.";
 
 interface NearPinState {
   id: string;
@@ -3611,9 +3617,7 @@ if (probeEl) {
     if (!probeWasOpen) foldHudForOverlay?.();
     panel.setModeToggleVisible(true);
     if (layer.static) {
-      panel.setStatus(
-        "This layer has no time dimension: pick a monthly layer to chart a series."
-      );
+      panel.setStatus(NO_TIME_SERIES);
       return;
     }
     if (layer.categorical) {
@@ -3628,9 +3632,7 @@ if (probeEl) {
         readLandCoverClass(layer, months[currentIndex], lat, lon, mode, abort);
         return;
       }
-      panel.setStatus(
-        "This layer shows classes, not a measurement: there is no numeric series to chart."
-      );
+      panel.setStatus(NO_NUMERIC_SERIES);
       return;
     }
 
@@ -4058,9 +4060,7 @@ if (probeEl) {
     panel.setModeToggleVisible(false);
     if (!place) panel.setCloseUp(() => openDrawnStudy(bounds));
     if (layer.static) {
-      panel.setStatus(
-        "This layer has no time dimension: pick a monthly layer to chart a series."
-      );
+      panel.setStatus(NO_TIME_SERIES);
       return;
     }
     if (layer.categorical) {
@@ -4077,9 +4077,7 @@ if (probeEl) {
         readLandCoverRegion(layer, months[currentIndex], bounds, abort);
         return;
       }
-      panel.setStatus(
-        "This layer shows classes, not a measurement: there is no numeric series to chart."
-      );
+      panel.setStatus(NO_NUMERIC_SERIES);
       return;
     }
 
