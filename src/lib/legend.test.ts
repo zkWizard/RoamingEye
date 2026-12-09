@@ -401,6 +401,7 @@ describe("legend dataset provenance", () => {
         `${LAYERS[id].dataset!.shortName} v${LAYERS[id].dataset!.version}`
       );
       expect(provenance!.doi).toBe(LAYERS[id].dataset!.doi);
+      expect(provenance!.datasetId).toBe(LAYERS[id].wmsLayer);
     }
   });
 
@@ -408,6 +409,7 @@ describe("legend dataset provenance", () => {
     const ndvi = legendProvenance("ndvi");
     expect(ndvi?.note).toBe(LEGENDS.ndvi.interpretationNote);
     expect(ndvi?.label).toBe("MOD13A3 v061");
+    expect(ndvi?.datasetId).toBe("MODIS_Terra_L3_NDVI_Monthly");
   });
 
   it("transcribes the DOI rather than resolving or reformatting it", () => {
@@ -418,6 +420,8 @@ describe("legend dataset provenance", () => {
       if (!provenance) continue;
       expect(provenance.doi).toBe(LAYERS[id].dataset!.doi);
       expect(provenance.doi).not.toContain("https://");
+      expect(provenance.datasetId).toBe(LAYERS[id].wmsLayer);
+      expect(provenance.datasetId).not.toBe(LAYERS[id].sourcePlain);
     }
   });
 });

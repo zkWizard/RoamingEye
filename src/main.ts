@@ -120,7 +120,7 @@ import { createLiveWeatherOverlay } from "./live/weatherMenu";
 import { createLiveCyclonesOverlay } from "./live/cyclones/menu";
 import { createLiveFiresOverlay } from "./live/fires/menu";
 import { createTodayEarthOverlay } from "./live/today/menu";
-import { plainLayerName } from "./lib/plainLanguage";
+import { plainLayerName, plainSourceName } from "./lib/plainLanguage";
 import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
 import {
@@ -1131,7 +1131,7 @@ function updateProvenance(): void {
     return;
   }
   const layer = LAYERS[currentLayer];
-  provenanceEl.textContent = `${layer.wmsLayer} · ${provenanceMonths(
+  provenanceEl.textContent = `${plainSourceName(currentLayer)} · ${provenanceMonths(
     layer,
     months[currentIndex],
     pinnedComparisonMonth()

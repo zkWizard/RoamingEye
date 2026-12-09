@@ -191,7 +191,7 @@ test("Watch the Arctic ice plays that story", async ({ page }) => {
     { timeout: 15_000 }
   );
   await expect(page.locator(".layer-selector__current")).toHaveText(
-    "Snow & ice"
+    "Snow cover"
   );
   await expect(page.locator(".timeline__play")).toHaveClass(/is-playing/, {
     timeout: 15_000,

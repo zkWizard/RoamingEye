@@ -1,5 +1,5 @@
 import { geocode } from "../geocoding";
-import { plainLayerName } from "../plainLanguage";
+import { plainLayerName, plainLayerSubtitle } from "../plainLanguage";
 import { comparisonSearchProvider } from "../thenNowSearch";
 import { LAYER_ORDER, LAYERS, type LayerId } from "../timeline";
 import { STORIES } from "../stories";
@@ -110,7 +110,8 @@ function layerProvider(): SearchProvider {
           id,
           group: "Layers",
           title: plain,
-          subtitle: plain === layer.label ? layer.category : layer.label,
+          subtitle:
+            plain === layer.label ? plainLayerSubtitle(id) : layer.label,
           score,
           data: { type: "layer", layerId: id satisfies LayerId },
         });

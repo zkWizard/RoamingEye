@@ -143,7 +143,7 @@ for (const size of LANDSCAPE) {
 
     // The default is folded, and what folding keeps is the point of it: the
     // layer selector names what is on the globe, and the provenance line
-    // carries the product ID and the month.
+    // carries the plain source name and the month.
     await expect(page.locator("#hud-collapse")).toHaveAttribute(
       "aria-expanded",
       "false"
@@ -151,7 +151,7 @@ for (const size of LANDSCAPE) {
     await expect(page.locator(".layer-selector__trigger")).toBeVisible();
     const provenance = page.locator("#provenance");
     await expect(provenance).toBeVisible();
-    await expect(provenance).toContainText("MODIS_Terra_L3_NDVI_Monthly");
+    await expect(provenance).toContainText("NASA Terra satellite, monthly");
 
     // The fold is an offer, not a verdict: the control that undoes it is on
     // screen and unfolding restores the rows.

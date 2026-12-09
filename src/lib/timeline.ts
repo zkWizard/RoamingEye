@@ -69,8 +69,13 @@ export interface LayerConfig {
   id: LayerId;
   label: string;
   category: LayerCategory;
-  /** GIBS WMS layer identifier. */
+  /** GIBS WMS layer identifier. The dock does not print this. About this layer does. */
   wmsLayer: string;
+  /**
+   * Who made this picture, in words a visitor can read. The dock prints
+   * this under the year bar. Keep product codes out of it.
+   */
+  sourcePlain: string;
   /** The underlying cited dataset (see DatasetRef). */
   dataset?: DatasetRef;
   /** WMTS serving parameters for tiled streaming (RFC-001). Conservative
@@ -281,6 +286,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Vegetation (NDVI)",
     category: "Vegetation",
     wmsLayer: "MODIS_Terra_L3_NDVI_Monthly",
+    sourcePlain: "NASA Terra satellite, monthly",
     dataset: {
       shortName: "MOD13A3",
       version: "061",
@@ -309,6 +315,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Vegetation (EVI)",
     category: "Vegetation",
     wmsLayer: "MODIS_Terra_L3_EVI_Monthly",
+    sourcePlain: "NASA Terra satellite, monthly",
     dataset: {
       shortName: "MOD13A3",
       version: "061",
@@ -331,6 +338,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Land surface temp",
     category: "Temperature",
     wmsLayer: "MODIS_Terra_L3_Land_Surface_Temp_Monthly_Day",
+    sourcePlain: "NASA Terra satellite, monthly",
     dataset: {
       shortName: "MOD11C3",
       version: "061",
@@ -350,6 +358,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Air temperature (2 m)",
     category: "Temperature",
     wmsLayer: "MERRA2_2m_Air_Temperature_Monthly",
+    sourcePlain: "NASA weather model, monthly",
     dataset: {
       shortName: "M2TMNXSLV",
       version: "5.12.4",
@@ -370,6 +379,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Sea surface temp",
     category: "Temperature",
     wmsLayer: "MODIS_Aqua_L3_SST_Thermal_9km_Day_Monthly",
+    sourcePlain: "NASA Aqua satellite, monthly",
     dataset: {
       shortName: "MODIS_AQUA_L3_SST_THERMAL_MONTHLY_9KM_DAYTIME_V2019.0",
       version: "2019.0",
@@ -406,6 +416,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // (layer-identifier-actual IMERG_Precipitation_Rate_v7_NRT); older days
     // are the final run (v7_STD).
     wmsLayer: "IMERG_Precipitation_Rate",
+    sourcePlain: "NASA rain satellite, daily",
     dataset: {
       shortName: "GPM_3IMERGHH",
       version: "07",
@@ -427,6 +438,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Soil moisture",
     category: "Water",
     wmsLayer: "GLDAS_Underground_Soil_Moisture_Monthly",
+    sourcePlain: "NASA land model, monthly",
     dataset: {
       shortName: "GLDAS_NOAH025_M",
       version: "2.1",
@@ -450,6 +462,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Snow cover",
     category: "Cryosphere",
     wmsLayer: "MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct",
+    sourcePlain: "NASA Terra satellite, monthly",
     dataset: {
       shortName: "MOD10CM",
       version: "61",
@@ -470,6 +483,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Aerosols (AOD)",
     category: "Atmosphere",
     wmsLayer: "MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly",
+    sourcePlain: "NASA weather model, monthly",
     dataset: {
       shortName: "M2TMNXAER",
       version: "5.12.4",
@@ -496,6 +510,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     category: "Land",
     // Verified against GIBS WMTS capabilities: annual, 2001-01-01/2024-01-01/P1Y.
     wmsLayer: "MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual",
+    sourcePlain: "NASA Terra and Aqua satellites, yearly",
     dataset: {
       shortName: "MCD12Q1",
       version: "061",
@@ -515,6 +530,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Terrain (shaded relief)",
     category: "Terrain",
     wmsLayer: "ASTER_GDEM_Color_Shaded_Relief",
+    sourcePlain: "NASA elevation model",
     dataset: {
       shortName: "ASTGTM",
       version: "003",

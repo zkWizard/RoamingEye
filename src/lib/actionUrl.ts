@@ -66,8 +66,8 @@ const OVERLAYS: Readonly<Record<string, string>> = {
 
 /**
  * Names the command bar accepts that are not the layer id or the plain name.
- * `greenness` and `smokeanddustintheair` are the previous plain names, so an
- * old action link still opens the same layer.
+ * `greenness`, `smokeanddustintheair`, and `snowandice` are previous plain
+ * names, so an old action link still opens the same layer.
  */
 const LAYER_EXTRAS: Readonly<Record<string, LayerId>> = {
   vegetation: "ndvi",
@@ -80,6 +80,7 @@ const LAYER_EXTRAS: Readonly<Record<string, LayerId>> = {
   dust: "aerosol",
   smokeanddustintheair: "aerosol",
   landshape: "terrain",
+  snowandice: "snow",
 };
 
 const LOOKS: Readonly<Record<string, LookId>> = {

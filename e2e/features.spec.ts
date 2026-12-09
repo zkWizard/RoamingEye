@@ -189,9 +189,9 @@ test("land-cover layer steps by year with a class-swatch legend", async ({
   await expect(classes).toHaveCount(18);
   await expect(page.locator(".legend__classes")).toContainText("Cropland");
 
-  // Provenance names the layer and the year.
+  // Provenance names the source in plain words, and the year.
   await expect(page.locator("#provenance")).toContainText(
-    /MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual · \d{4}$/
+    /NASA Terra and Aqua satellites, yearly · \d{4}$/
   );
 
   // The legend cites the product on screen, with its categorical guardrail.
@@ -202,6 +202,9 @@ test("land-cover layer steps by year with a class-swatch legend", async ({
   // reintroduced the overwrite would fail here.
   const sourceNote = page.locator(".legend__source-note");
   await expect(sourceNote).toContainText("MCD12Q1 v061");
+  await expect(sourceNote).toContainText(
+    "Dataset id: MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual"
+  );
   await expect(sourceNote).toContainText("Colours name a class");
   await expect(sourceNote).toContainText("Barren still permits vegetation");
   await page.waitForTimeout(2000);
@@ -798,7 +801,7 @@ test("restores the last session; a URL hash still wins", async ({ page }) => {
   await page.reload({ waitUntil: "commit" });
   await awaitAppInteractive(page);
   await expect(page.locator(".layer-selector__current")).toHaveText(
-    "Snow & ice"
+    "Snow cover"
   );
 });
 

@@ -115,7 +115,7 @@ for (const size of TALL) {
     });
     expect(await reach(page, "#provenance")).toMatchObject({ reachable: true });
     await expect(page.locator("#provenance")).toContainText(
-      "MODIS_Terra_L3_NDVI_Monthly"
+      "NASA Terra satellite, monthly"
     );
 
     // The probe keeps its own header on screen while it yields.

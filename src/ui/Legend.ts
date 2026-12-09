@@ -343,7 +343,8 @@ export class Legend {
     this.sourceNote.append(
       "Source: NASA GIBS rendering ",
       source,
-      `. ${context.accessibleNotice} ${this.terrainCoverageNotice}`
+      `. ${context.accessibleNotice} ${this.terrainCoverageNotice}`,
+      ` Dataset id: ${LAYERS.terrain.wmsLayer}.`
     );
     this.appendSourcesLink();
   }
@@ -360,7 +361,8 @@ export class Legend {
     this.sourceNote.append(
       "Source: ",
       source,
-      provenance.note ? `. ${provenance.note}` : "."
+      provenance.note ? `. ${provenance.note}` : ".",
+      ` Dataset id: ${provenance.datasetId}.`
     );
     this.appendSourcesLink();
   }

@@ -531,6 +531,8 @@ export interface LegendProvenance {
   label: string;
   /** DOI, verbatim from the layer's `DatasetRef`; the caller resolves it. */
   doi: string;
+  /** GIBS layer id. About this layer is the only place the dock's old code appears. */
+  datasetId: string;
   /** The layer's colour guardrail, when it has one. */
   note?: string;
 }
@@ -542,6 +544,7 @@ export function legendProvenance(id: LayerId): LegendProvenance | null {
   return {
     label: `${dataset.shortName} v${dataset.version}`,
     doi: dataset.doi,
+    datasetId: LAYERS[id].wmsLayer,
     ...(note ? { note } : {}),
   };
 }

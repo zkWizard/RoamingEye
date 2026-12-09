@@ -798,7 +798,7 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
   },
   {
     id: "snow",
-    name: "Snow & ice",
+    name: "Snow cover",
     shows: "How much of the ground is under snow.",
     group: "science",
     provider: "NASA, via GIBS",
