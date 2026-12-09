@@ -368,12 +368,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **An earthquake answer hides the quakes it counted.** Ask "how many
-      earthquakes today". The card names the biggest group, but the dots
-      are small and faint, the globe stays green, and on a phone the sheet
-      covers the lower third. Shot:
-      `docs/phone-quake-sheet-preview/after-phone-390x844.jpg`.
-
 - [ ] **City blocks are tinted boxes with no roofs.** Search Tokyo and
       wait until the streets are in. The blocks take a colour from the
       photo, and they have no roofs. Paris shows the streets and only a
@@ -416,6 +410,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **An earthquake answer hides the quakes it counted.** (#1415) Ask "how many earthquakes today". The counted quakes are large glowing marks sized by magnitude. One from the last hour pulses, and the biggest wears a soft ring. A live answer (quakes, fires, storms, the station) shows the plain true-colour Earth until Close, which puts the previous picture back. On a phone the sheet folds to one line while the answer is open, and the time bar and the keys are one tap away. Shots: `docs/ask-live-markers-preview/`.
 
 - [x] **On a phone, an earthquake answer crushes the time bar.** (#1414) Ask "how many earthquakes today". The layer pill keeps Greenery, the month stays clear of the play button, and the quake key sits in two short rows under the time bar. The card names the group the camera shows, for example around Indonesia, instead of telling you to turn the globe. Shots: `docs/phone-quake-sheet-preview/`.
 
