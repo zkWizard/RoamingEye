@@ -319,14 +319,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-7-preview/desk-study.jpg`,
       `docs/loop-review-7-preview/phone-study.jpg`.
 
-- [ ] **A story opened while the station is followed stays on the
-      station.** Ask where the station is. The card says Following on its
-      own, and the sentence matches the place (China, on this pass). Then
-      open Stories. The card says Canada's smoke summer, and the globe
-      stays on the station, with the orbit line. The same story opened on
-      its own shows Canada. Shot:
-      `docs/loop-review-7-preview/desk-story.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -361,6 +353,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A story opened while the station is followed stays on the station.** (#1410) Asking where the station is, then opening Canada's smoke summer, now lets the station go. The follow card hides, the orbit line goes with it, and the story frames Canada. A tour, an Ask fly-to, or a city search does the same. Following the station while a story plays ends the story. Shots: `docs/story-station-preview/`.
 
 - [x] **A drawn close-up stays grey, and the dock still says Greenery.** (#1409) The clearest pass was already kept, and the picture stayed hazy because the satellite JPEG uses a flat stretch. A hazy pass now gets a contrast lift, and a colourful day, a dark forest, and bright sand stay as drawn. A stair or a black notch fades at the rim, and the Greenery map shows where there is no photo. While the close-up is open the dock says "Satellite photo" and the month, and the year slider and the greenness scale stay hidden on a phone and a laptop. Closing it restores Greenery. The chart stays open. Shots: `docs/study-edges-preview/`.
 
