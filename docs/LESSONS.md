@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. Follow writes the camera after the story flight each frame, so the story has to drop the follow before its path starts. A follow that is still loading needs a ticket or it lands on the story, and a path that arrives after the card closes draws the orbit again. The station card shares its class with fires and storms, so the check skips the cards that cannot follow.
 - 2026-12-09. HLS true colour is already surface reflectance. The grey look is the flat JPEG stretch, so a gated contrast lift is enough, and a colourful, dark, or sandy scene has to skip it or a clear day gets repainted. A feather measured as a share of the picture turns a diagonal pass into a veil, so only the rim fades. The month label had to live in the close-up chunk while the entry sat on the 50 kB cap.
 - 2026-12-09. A hue multiply leaves a pastel wall when the roof sample is grey. Mix the wall toward the lifted photo and keep the sun shade. OpenFreeMap zoom 14 is mostly tiny or hidden Paris footprints, and zoom 15 tiles are empty, so those blocks were not invented. Formatting the shader during a screenshot reloads the page and the search never lands.
 - 2026-12-09. A hash-only navigation does not reload the page, so a close-up drag stays on the previous globe and the box spans a hemisphere. Give the chip a date, then another 20 seconds, before judging the photo.
