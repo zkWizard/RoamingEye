@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. A laptop city search stayed one olive colour after the Esri tiles returned HTTP 200 because a 1024 overlay canvas on every tile in the wide view never finished, so the mesh kept the flat base colour. 512 paints. A 0.05 degree pad was still one stretched tile. The entry chunk is 49.8 kB gzip.
 - 2026-12-09. A cold later visit at 390x844 was folded the same as Stop. The open dock in the fifth-review shot was the target, not the boot state. Stop paints the 3D button before pitch is cleared on the next frame, so the flat globe has to clear that press itself. The entry chunk is 49.9 kB gzip.
 - 2026-12-09. One Sentinel-2 day is a slanted swath, so a drawn box stays mostly black until the other days of that month are painted together. The phone chart has to fold when that photo opens, and the month probe keeps the connection pool busy, so the photo can take a couple of minutes to settle.
 - 2026-12-09. Live HTML lagged main across three assets this pass, a new hash in the same tab did not move the camera, and a second city search kept Paris. Desktop Paris stayed flat after 102 satellite tiles returned HTTP 200, while a phone search for Tokyo was still that colour at 12 seconds and streets at 28. A desktop screenshot during that load can sit for about two minutes, so a 30 second timeout looks like a hang.
