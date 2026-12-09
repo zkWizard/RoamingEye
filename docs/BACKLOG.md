@@ -368,12 +368,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **On a phone, an earthquake answer crushes the time bar.** Ask "how
-      many earthquakes today". The card is readable and the globe stays a
-      map. The dock grows to hold the quake key, the layer pill shows
-      "G." instead of Greenery, and the month sits on the play button.
-      Shot: `docs/loop-review-8-preview/phone-ask.jpg`.
-
 - [ ] **City blocks are tinted boxes with no roofs.** Search Tokyo and
       wait until the streets are in. The blocks take a colour from the
       photo, and they have no roofs. Paris shows the streets and only a
@@ -416,6 +410,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **On a phone, an earthquake answer crushes the time bar.** (#1414) Ask "how many earthquakes today". The layer pill keeps Greenery, the month stays clear of the play button, and the quake key sits in two short rows under the time bar. The card names the group the camera shows, for example around Indonesia, instead of telling you to turn the globe. Shots: `docs/phone-quake-sheet-preview/`.
 
 - [x] **A drawn close-up still leaves the chart up.** (#1413) On a laptop the Greenery chart folds to a small chip during a close-up, and Near here does the same so it does not cover the photo. Closing the close-up opens the chart again. If the day is mostly cloud, the banner names the clearest recent day already fetched, in plain words. Shots: `docs/closeup-chart-preview/`.
 
