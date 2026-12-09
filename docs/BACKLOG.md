@@ -302,12 +302,22 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **A drawn close-up still wears the Greenery dock.** The photo can
+- [ ] **A drawn close-up stays grey, and the dock still says Greenery.** The
+      clearest pass is already kept. The picture is still hazy, with
+      cloud streaks, because the satellite JPEG is a flat stretch. A
+      stair or a black notch still cuts the edge. On a phone and a
+      laptop the dock says Greenery, and the year slider and the
+      greenness scale sit on the photo. Shots:
+      `docs/study-clear-preview/`,
+      `docs/loop-review-7-preview/desk-study.jpg`,
+      `docs/loop-review-7-preview/phone-study.jpg`.
+
+- [ ] **A drawn close-up still leaves the chart up.** The photo can
       show a river and the trees, and on a phone Near here is a small
-      chip (#1404). The dock still says Greenery, with the colour scale
-      and the year bar, on a laptop and on a phone. On a laptop the
-      Greenery chart stays open on the left. On a phone the chart is a
-      chip under the banner. Shots:
+      chip (#1404). On a laptop the Greenery chart stays open on the
+      left. On a phone the chart is a chip under the banner. The dock
+      name, the year slider, and the greenness scale are the grey
+      close-up item above. Shots:
       `docs/loop-review-7-preview/desk-study.jpg`,
       `docs/loop-review-7-preview/phone-study.jpg`.
 
