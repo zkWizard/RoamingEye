@@ -1403,7 +1403,7 @@ function placeWelcome(): void {
   stories.style.overflow = "auto";
 }
 
-function dismissIntro(): void {
+function dismissIntro(options?: { flattenPhone?: boolean }): void {
   stopStoryMotion();
   timeSlider?.pause();
   markStoriesWelcomed();
@@ -1427,7 +1427,8 @@ function dismissIntro(): void {
     tmp.remove();
   }
   intro.hidden = true;
-  requestAnimationFrame(() => fitMobileGlobeInChrome());
+  const flattenPhone = options?.flattenPhone === true;
+  requestAnimationFrame(() => fitMobileGlobeInChrome(flattenPhone));
   syncNearHere();
 }
 
@@ -1804,7 +1805,9 @@ function applyGaze(): void {
   window.__VIEW_PITCH__ = gazePitch;
   window.__VIEW_HDG__ = gazeHeading;
   if (poseIsTilted()) {
-    maybeCollapseHudForTilt();
+    // The frame loop calls this while a story is pitched. Folding here would
+    // shut the phone dock on the next paint, including a dock the reader just
+    // opened. A tilt gesture folds once, in commitTilt.
     ensureTiltHazeLoaded();
     syncTiltHaze?.(gazePitch);
   } else {
@@ -1961,12 +1964,20 @@ function applyPhoneGlobeShift(): void {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
-/** Frame the whole globe between the header and the bottom dock on phones. */
-function fitMobileGlobeInChrome(): void {
+/**
+ * Frame the whole globe between the header and the bottom dock on phones.
+ * `flattenSkip` drops the welcome story's leftover tilt first. A wide window
+ * never has this band, so that tilt stays on a desktop.
+ */
+function fitMobileGlobeInChrome(flattenSkip = false): void {
   syncRendererSize();
   const band = mobileGlobeChromeBand();
   if (!band) return;
   syncMobileViewOffset();
+  if (flattenSkip) {
+    gazePitch = 0;
+    gazeHeading = 0;
+  }
   // Phone boot frames the whole globe. A shared link or a pitched city
   // view is already aimed; pulling it back out would land on the ocean.
   if (poseIsTilted() || camera.position.length() < 2.2) return;
@@ -2538,6 +2549,7 @@ let tiltPointer: {
 let syncTiltHaze: ((pitch: number) => void) | null = null;
 let collapseHudPanel: ((collapsed: boolean) => void) | null = null;
 
+/** Fold the phone dock once, when a gesture pitches the view. Not every frame. */
 function maybeCollapseHudForTilt(): void {
   if (gazePitch < 5) return;
   if (!window.matchMedia("(max-width: 540px)").matches) return;
@@ -5498,7 +5510,9 @@ if (storiesEl) {
   let welcomeAutoplayed = false;
   introSkip?.addEventListener("click", () => {
     const skippedAutoplay = welcomeAutoplayed;
-    dismissIntro();
+    // The story rests near 16 degrees. On a phone that tilt folds the dock
+    // on every frame, so Stop lands the globe flat, the way a later visit does.
+    dismissIntro({ flattenPhone: true });
     // The tour has already stepped into older months. Stopping it means
     // "show me now": the newest published month.
     timeSlider?.seek(months.length - 1);
@@ -6018,7 +6032,7 @@ document.addEventListener("visibilitychange", () => {
 // --- Resize handling --------------------------------------------------------
 const onViewportChange = (): void => {
   if (window.matchMedia("(max-width: 540px)").matches) {
-    requestAnimationFrame(fitMobileGlobeInChrome);
+    requestAnimationFrame(() => fitMobileGlobeInChrome());
     return;
   }
   syncRendererSize();
