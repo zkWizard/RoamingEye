@@ -192,20 +192,20 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **3. On a phone, the More menu runs under the timeline.** At 390x844
+- [x] **3. On a phone, the More menu runs under the timeline.** (#1386) At 390x844
       with a coarse pointer each row is 44px, so Keyboard shortcuts and
       Dark theme sat on the bottom sheet, and an open station card covered
       the lower rows. The menu now stops above the sheet, sits in front of
       that card, and scrolls. Shots: `docs/menu-copy-preview/`.
 
-- [x] **4. Every picture card says "Clip".** The action now says Save video,
+- [x] **4. Every picture card says "Clip".** (#1386) The action now says Save video,
       and the row stays compact. Shots: `docs/menu-copy-preview/`.
 
-- [x] **5. The More menu still says "Look".** The row, the settings label,
+- [x] **5. The More menu still says "Look".** (#1386) The row, the settings label,
       and the picker title now say Picture style. Shots:
       `docs/menu-copy-preview/`.
 
-- [x] **The laptop picture row cut the third card off mid-word.** After
+- [x] **The laptop picture row cut the third card off mid-word.** (#1386) After
       #1379 the sideways strip was tiny, so the third card looked broken
       and more layers were easy to miss. Two cards now fit whole, the photo
       fades at the edge, and an arrow moves the row. The words stay
