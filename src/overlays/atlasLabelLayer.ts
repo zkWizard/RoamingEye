@@ -220,6 +220,7 @@ const CHROME = [
   ".tilt-dock",
   ".corner-stack",
   ".brand",
+  ".answer-card",
 ];
 
 /** Panels that would cover a name. Empty or hidden chrome is ignored. */

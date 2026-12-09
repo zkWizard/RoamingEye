@@ -147,6 +147,7 @@ import type { ClipContext, ClipSubject } from "./ui/ClipRecorder";
 import { LEGENDS, legendTicks } from "./lib/legend";
 import { ActionMenu } from "./ui/ActionMenu";
 import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
+import { answerNamesOn, setAnswerNames } from "./lib/answerNames";
 import {
   atlasBordersWanted,
   atlasPhotoView,
@@ -1346,15 +1347,18 @@ async function toggleOverlay(
 function syncAtlasBorders(): void {
   if (atlasStory) return;
   const want = atlasBordersWanted(atlasUser, atlasPhoto);
-  if (overlayState.has("borders") === want) return;
   const overlay = overlays.find((item) => item.id === "borders");
   if (!overlay) return;
-  if (want) overlayState.add("borders");
-  else overlayState.delete("borders");
-  toolbar?.setPressed("borders", want);
-  legend?.setOverlayKey("borders", want);
-  void toggleOverlay(overlay, want);
-  saveSession();
+  if (overlayState.has("borders") !== want) {
+    if (want) overlayState.add("borders");
+    else overlayState.delete("borders");
+    toolbar?.setPressed("borders", want);
+    legend?.setOverlayKey("borders", want);
+    void toggleOverlay(overlay, want);
+    saveSession();
+  }
+  // A quake answer keeps the names up after the photo turns the lines off.
+  if (answerNamesOn()) overlay.object.visible = true;
 }
 
 // Hoisted out of the `if` below so the session restore that follows can correct
@@ -1614,6 +1618,9 @@ function onOverlayToggle(
     // enables that admitted to waiting: announcing the instant, cached
     // ones would be chatter over a state `aria-pressed` already carried.
     if (saidWaiting) announcer.announce(`${overlay.label} shown`);
+    if (overlay.id === "borders" && answerNamesOn()) {
+      overlay.object.visible = true;
+    }
   });
 }
 
@@ -1963,7 +1970,7 @@ function syncMobileViewOffset(): void {
   camera.clearViewOffset();
   camera.aspect = width / Math.max(height, 1);
   camera.updateProjectionMatrix();
-  if (!band) {
+  if (!band || answerNamesOn()) {
     phoneGlobeShift = 0;
     controls.maxDistance = MAX_CAMERA_DISTANCE;
     return;
@@ -1986,11 +1993,15 @@ function liftPhoneGlobeClearOfOrbit(
   height: number
 ): void {
   if (!window.matchMedia("(max-width: 540px)").matches) return;
-  if (poseIsTilted() || camera.position.length() < 2.2) return;
+  if (poseIsTilted() || camera.position.length() < 2.2 || answerNamesOn()) {
+    return;
+  }
   const fov = camera.fov;
   const distance = camera.position.length();
   void import("./lib/phoneGlobePlace").then((m) => {
-    if (poseIsTilted() || camera.position.length() < 2.2) return;
+    if (poseIsTilted() || camera.position.length() < 2.2 || answerNamesOn()) {
+      return;
+    }
     phoneGlobeShift = phoneGlobeVerticalPan(
       height,
       m.phoneGlobePlaceAim(
@@ -2105,7 +2116,9 @@ function fitMobileGlobeInChrome(flattenSkip = false): void {
   }
   // Phone boot frames the whole globe. A shared link or a pitched city
   // view is already aimed; pulling it back out would land on the ocean.
-  if (poseIsTilted() || camera.position.length() < 2.2) return;
+  if (poseIsTilted() || camera.position.length() < 2.2 || answerNamesOn()) {
+    return;
+  }
   const { width, height } = viewCssSize();
   const marginPx = 16;
   const boxW = Math.max(32, width - marginPx * 2);
@@ -2810,6 +2823,26 @@ let plainEarthBorrowed = false;
 let answerSheetHeld = false;
 let answerSheetWasCollapsed = false;
 
+/**
+ * Country and sea names stay on the true-colour photo for a quake answer.
+ * The phone's whole-Earth pan is cleared too, so the framed marks stay in
+ * the gap the card and the pill leave open.
+ */
+function holdAnswerNames(on: boolean): void {
+  setAnswerNames(on);
+  const overlay = overlays.find((item) => item.id === "borders");
+  if (on) {
+    phoneGlobeShift = 0;
+    if (overlay) {
+      overlay.object.visible = true;
+      void overlay.ensureLoaded?.();
+    }
+    return;
+  }
+  if (overlay && !overlayState.has("borders")) overlay.object.visible = false;
+  syncMobileViewOffset();
+}
+
 function holdPlainEarth(): void {
   if (plainEarthBorrowed || overlayState.has("today-earth")) return;
   if (toolbar?.press("today-earth", true)) plainEarthBorrowed = true;
@@ -3149,6 +3182,7 @@ if (searchEl) {
                 });
               },
               focusQuakes: (events, focus) => {
+                holdAnswerNames(true);
                 earthquakesOverlay.showForAnswer(events);
                 void import("./ask/quakeFrame").then(
                   ({ poseForQuakeAnswer }) => {
@@ -3163,6 +3197,7 @@ if (searchEl) {
                 );
               },
               restoreQuakes: () => {
+                holdAnswerNames(false);
                 earthquakesOverlay.showForAnswer(null);
               },
               holdPlainEarth: () => holdPlainEarth(),

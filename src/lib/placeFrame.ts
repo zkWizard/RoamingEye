@@ -219,9 +219,8 @@ export function frameBox(
   // The box itself chooses the distance. A shared floor used to park every
   // wide place at the same continental height, so a state opened on the
   // whole continent.
-  const pad = 1.12;
-  const halfNorth = Math.max(0.35, Math.abs(north - south) / 2) * pad;
-  const halfEast = Math.max(0.35, (span / 2) * cos) * pad;
+  const halfNorth = Math.max(0.35, Math.abs(north - south) / 2) * FRAME_BOX_PAD;
+  const halfEast = Math.max(0.35, (span / 2) * cos) * FRAME_BOX_PAD;
   return frameExtents(
     { lat: midLat, lon: midLon },
     halfEast,
@@ -231,13 +230,22 @@ export function frameBox(
   );
 }
 
-function frameExtents(
-  mid: { lat: number; lon: number },
-  halfEast: number,
-  halfNorth: number,
-  view: PairFrameView,
-  minDistance = 0
-): PairFrame {
+/**
+ * Extra ground span `frameBox` adds so a coastline is not flush with a panel.
+ * A fit that ignores this pad flies closer than the box it just measured.
+ */
+export const FRAME_BOX_PAD = 1.12;
+
+/** Camera angles, in radians, of the open rectangle. y is up. */
+export interface OpenViewAngles {
+  halfV: number;
+  halfH: number;
+  ayCenter: number;
+  axCenter: number;
+}
+
+/** Half-angles and centre of the rectangle the chrome leaves open. */
+export function openViewAngles(view: PairFrameView): OpenViewAngles {
   const free = freeRectangle(view.occlude, view.padding);
   const betaV = (view.fovDeg * Math.PI) / 180 / 2;
   const betaH = Math.atan(Math.tan(betaV) * Math.max(0.35, view.aspect));
@@ -245,10 +253,27 @@ function frameExtents(
   const ayMin = betaV * (2 * free.bottom - 1);
   const axMin = betaH * (2 * free.left - 1);
   const axMax = betaH * (1 - 2 * free.right);
-  const halfV = Math.max(0.04, (ayMax - ayMin) / 2);
-  const halfH = Math.max(0.04, (axMax - axMin) / 2);
-  const ayCenter = (ayMax + ayMin) / 2;
-  const axCenter = (axMax + axMin) / 2;
+  return {
+    halfV: Math.max(0.04, (ayMax - ayMin) / 2),
+    halfH: Math.max(0.04, (axMax - axMin) / 2),
+    ayCenter: (ayMax + ayMin) / 2,
+    axCenter: (axMax + axMin) / 2,
+  };
+}
+
+/** Ground angle (radians from nadir) that lands on camera angle `beta`. */
+export function groundAngleFromCamera(beta: number, distance: number): number {
+  return groundAngle(beta, distance);
+}
+
+function frameExtents(
+  mid: { lat: number; lon: number },
+  halfEast: number,
+  halfNorth: number,
+  view: PairFrameView,
+  minDistance = 0
+): PairFrame {
+  const { halfV, halfH, ayCenter, axCenter } = openViewAngles(view);
 
   const distance = Math.min(
     MAX_CAMERA_DISTANCE,

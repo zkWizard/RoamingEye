@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Group } from "three";
+import { Group, ShaderMaterial } from "three";
 import { mountQuakeGlow, type GlowQuake } from "./quakeGlow";
 import { answerMarkerPx, answerRingPx } from "../ask/quakeMarkers";
 
@@ -45,6 +45,11 @@ describe("mountQuakeGlow", () => {
     expect(ringAt.getY(0)).toBeCloseTo(discAt.getY(1));
     expect(ringAt.getZ(0)).toBeCloseTo(discAt.getZ(1));
     expect(group.children).toHaveLength(2);
+    const disc = glow.points.material as ShaderMaterial;
+    const ring = glow.ring.material as ShaderMaterial;
+    expect(disc.depthTest).toBe(false);
+    expect(ring.depthTest).toBe(false);
+    expect(disc.fragmentShader).not.toContain("vec3(1.0)");
     glow.dispose();
     expect(group.children).toHaveLength(0);
   });
