@@ -210,4 +210,19 @@ describe("GlobeTextureManager story loads", () => {
     warn.mockRestore();
     textures.dispose();
   });
+
+  it("warms only two old months at once so close-up tiles can load", async () => {
+    const textures = manager();
+    const months = Array.from({ length: 8 }, (_, index) => ({
+      year: 2019,
+      month: index + 1,
+    }));
+    textures.prefetchPreviews(LAYERS.ndvi, months);
+    await flush();
+    // Six at once used every connection to NASA, so the draped Greenery
+    // tiles never started and the land stayed the star field.
+    const started = pending.filter((item) => widthOf(item.url) === "1024");
+    expect(started).toHaveLength(2);
+    textures.dispose();
+  });
 });

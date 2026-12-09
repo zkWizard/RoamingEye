@@ -48,13 +48,27 @@ interface ManagerOptions {
   previewCacheSize?: number;
   /** Delay before loading the sharp upgrade after the user stops, in ms. */
   debounceMs?: number;
-  /** How many preview images to prefetch concurrently. */
+  /**
+   * How many preview images to prefetch concurrently. The default leaves
+   * connections free for the close-up tiles. See {@link PREVIEW_FETCHES}.
+   */
   prefetchConcurrency?: number;
   onLoadingChange?: (loading: boolean) => void;
   onError?: (key: string) => void;
   /** "prime" is the small first image; "sharp" is the settled composite. */
   onDisplayed?: (quality: "prime" | "sharp") => void;
 }
+
+/**
+ * Month previews downloaded at once.
+ *
+ * A browser keeps about six connections to one host. NASA GIBS serves both
+ * these previews and the close-up science tiles. Six previews at once take
+ * every connection, so the tiles never start. The globe shell then steps
+ * aside for a drape that is not there, and the land is the star field.
+ * Two leaves the other connections for the tiles under the camera.
+ */
+const PREVIEW_FETCHES = 2;
 
 export class GlobeTextureManager {
   private readonly material: MeshStandardMaterial;
@@ -105,7 +119,7 @@ export class GlobeTextureManager {
     this.sharpCacheSize = options.sharpCacheSize ?? 8;
     this.previewCacheSize = options.previewCacheSize ?? 120;
     this.debounceMs = options.debounceMs ?? 150;
-    this.prefetchConcurrency = options.prefetchConcurrency ?? 6;
+    this.prefetchConcurrency = options.prefetchConcurrency ?? PREVIEW_FETCHES;
     this.onLoadingChange = options.onLoadingChange;
     this.onError = options.onError;
     this.onDisplayed = options.onDisplayed;
