@@ -510,7 +510,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **A drawn close-up is still a broken photo.** On a laptop the photo sat in the middle of the open screen and the true-colour ground around it was a blur. Cloud was a hard white rectangle. The photo now fills the open screen, on a laptop and on a phone, with a small margin, and the edge fades into a sharper base. Where the clearest day still has cloud, tile seams are blended, and a second clear day that was already loaded fills those pixels. The banner says so in plain words. Shots: `docs/closeup-fill-2-preview/`.
+- [x] **A drawn close-up is still a broken photo.** (#1418) On a laptop the photo sat in the middle of the open screen and the true-colour ground around it was a blur. Cloud was a hard white rectangle. The photo now fills the open screen, on a laptop and on a phone, with a small margin, and the edge fades into a sharper base. Where the clearest day still has cloud, tile seams are blended, and a second clear day that was already loaded fills those pixels. The banner says so in plain words. Shots: `docs/closeup-fill-2-preview/`.
 
 - [x] **City blocks are tinted boxes with no roofs.** (#1416) Buildings now come from Overture Maps, which has the Paris footprints OpenFreeMap left out. If that archive does not answer, the square falls back to OpenFreeMap. A low simple block grows a hip roof, and every roof is a darker shade of the photo. A footprint with no measured height stays on the photo, so a 12 m guess does not hide the towers. The palace gardens stay open. Shots: `docs/paris-buildings-preview/`.
 
