@@ -22,7 +22,8 @@ pass, after #1392, #1393, #1394, #1395, #1396, and #1397 had deployed, is in
 #1402, and #1403 had deployed, is in `docs/loop-review-6-preview/`. The
 seventh pass, after #1404 had deployed, is in `docs/loop-review-7-preview/`.
 The eighth pass, after #1406, #1408, and #1409 had deployed, is in
-`docs/loop-review-8-preview/`.
+`docs/loop-review-8-preview/`. The ninth pass, after #1410, #1411, #1413,
+#1414, #1415, and #1416 had deployed, is in `docs/loop-review-9-preview/`.
 
 ## Landed on main during this pass
 
@@ -366,7 +367,122 @@ pull request was #1299. Shots: `docs/loop-review-8-preview/`.
 
 Still wrong on this deploy: the open items below.
 
+## Live check, 9 December 2026 (ninth pass)
+
+The home globe, the station, the quake question, the dust layer, and Data
+sources on a laptop were checked on https://roamingeye.org at
+`index-BwANa98h.js` (main `0bd47858`, pages branch `Deploy 0bd4785`). That
+build includes #1410, #1411, #1413, #1414, and #1415. #1416 then deployed
+as `index-DjSzLRIz.js` (main `1db31552`, `Deploy 1db3155`). The cities, the
+close-up, and the phone pass below are that second asset. #1416 changes
+buildings and the credit line. The other open pull request was #1299.
+Shots: `docs/loop-review-9-preview/`.
+
+- The home globe at 1440x900 is green. The Americas read as a map, with
+  country names. The dock says Greenery, Nov 2026. A first visit shows the
+  welcome over a tilted Africa, with three plain examples, and Stop leaves
+  that tilt. Shots: `docs/loop-review-9-preview/desk-home.jpg`,
+  `docs/loop-review-9-preview/desk-welcome.jpg`.
+- On a phone the welcome sits over the globe, with the same three examples,
+  and the planet stays visible above the card. After Stop the Earth is
+  flat, in the middle, with the colour scale and "NASA Terra satellite,
+  monthly · Nov 2026". N, 3D, and Orbit here sit clear of the limb. Shots:
+  `docs/loop-review-9-preview/phone-welcome.jpg`,
+  `docs/loop-review-9-preview/phone-home.jpg`.
+- "how many earthquakes today" said "16 earthquakes of magnitude 4.5 or
+  larger in the last 24 hours. The biggest group is around Papua New
+  Guinea." and "USGS, updated just now." The picture changed to Today's
+  Earth, 8 Dec. The marks glow and the larger ones are bigger. On a laptop
+  one mark is sliced by the time bar. On a phone the same question said 15
+  earthquakes and "The biggest group is around Indonesia." The card is the
+  width of the screen. The dock is one pill, "Today's Earth", not a crushed
+  bar. No place name is on that phone globe, and one glowing mark is cut
+  off at the edge of the Earth. Shots:
+  `docs/loop-review-9-preview/desk-quake.jpg`,
+  `docs/loop-review-9-preview/phone-quake.jpg`.
+- "where is the ISS now" said the station was over the Pacific Ocean, and
+  the card said Following. The daily picture around the station is cut into
+  hard rectangles, and Alaska is sliced off the clouds. Opening Canada's
+  smoke summer then let the station go: the follow card was gone and the
+  view moved to Canada. A story opened on its own frames Canada on Smoke
+  and dust. On a phone the card is the strip, the names are on the map, and
+  the dock says Smoke and dust, Jun 2023. Shots:
+  `docs/loop-review-9-preview/desk-iss.jpg`,
+  `docs/loop-review-9-preview/desk-iss-story.jpg`,
+  `docs/loop-review-9-preview/phone-story.jpg`.
+- Data sources shows one short fact per satellite and More about this
+  satellite. The title is not covered. On a phone the NOAA-20 picture is
+  the satellite, once it has loaded. Shots:
+  `docs/loop-review-9-preview/desk-sources.jpg`,
+  `docs/loop-review-9-preview/phone-sources.jpg`.
+- Searching Tokyo, after the photo settles, shows the streets and the
+  palace gardens. The blocks have a flat shaded top. They still read as
+  boxes. The dock is the short pill, "Satellite photo", and "Esri, Maxar,
+  and others". Near here says nothing is nearby. Paris shows the streets,
+  the river, and the arrondissements, and almost no blocks. Shots:
+  `docs/loop-review-9-preview/desk-tokyo.jpg`,
+  `docs/loop-review-9-preview/desk-paris.jpg`.
+- Draw region on the Amazon, then See this area close up. The dock says
+  "Satellite photo, Nov 2026" and "NASA, Sentinel-2 and Landsat". The
+  Greenery chart is a chip, and on a tighter box Near here is a chip too.
+  A wide box stays a rectangle in the middle of a blurry picture, with
+  black squares and hard white blocks inside it. A smaller box comes
+  closer, and a white stripe still cuts the forest. The chip says which
+  day, and "Cloud or no photo for part of this area on this day". Shots:
+  `docs/loop-review-9-preview/desk-study.jpg`,
+  `docs/loop-review-9-preview/desk-study-tight.jpg`.
+- Smoke and dust for June 2020 is an orange wash from Africa toward the
+  Atlantic. A dark rectangle sits on the West African coast. The Canada
+  story makes the same layer readable because the country names are there.
+  Shot: `docs/loop-review-9-preview/desk-dust.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
+
+- [ ] **Today's picture tears into straight cuts.** Ask "where is the ISS
+      now" and wait until the card says Following. The daily photo is a
+      patchwork of hard rectangles, and the land is sliced off the clouds.
+      A quake question uses the same picture. From farther away the cuts
+      are softer, and they are obvious once the view comes closer. Shots:
+      `docs/loop-review-9-preview/desk-iss.jpg`,
+      `docs/loop-review-9-preview/desk-quake.jpg`.
+
+- [ ] **A drawn close-up is still a broken photo.** Draw a box on the
+      Amazon and choose See this area close up. The chart and Near here
+      fold to chips, and the dock says Satellite photo. A wide box stays a
+      rectangle in the middle, with a blur around it, black squares, and
+      hard white blocks. A smaller box comes closer, and a white stripe
+      still cuts the forest. Shots:
+      `docs/loop-review-9-preview/desk-study.jpg`,
+      `docs/loop-review-9-preview/desk-study-tight.jpg`.
+
+- [ ] **On a phone, a quake answer shows no place names, and some marks are
+      cut off.** Ask "how many earthquakes today". The card names the
+      group, and the dock is one pill. The globe is far enough out that no
+      place name is drawn. The marks look like glossy balls. One is sliced
+      at the edge of the Earth, and on a laptop one sits under the time
+      bar. Shot: `docs/loop-review-9-preview/phone-quake.jpg`.
+
+- [ ] **Paris is a flat photo, and Tokyo is still boxes.** Search Paris and
+      wait until the streets are in. The river and the neighbourhoods are
+      there, and almost no buildings. Search Tokyo and wait the same way.
+      The blocks have a flat shaded top, and they still read as boxes. Do
+      not invent a wall where the footprint data has none. Shots:
+      `docs/loop-review-9-preview/desk-paris.jpg`,
+      `docs/loop-review-9-preview/desk-tokyo.jpg`.
+
+- [ ] **Smoke and dust is a blurry stain with a hard block.** Open Smoke
+      and dust on June 2020, over the Atlantic. The plume is an orange
+      wash. A dark rectangle sits on the West African coast. The Canada
+      story is easier to read because the country names are on the map.
+      Shot: `docs/loop-review-9-preview/desk-dust.jpg`.
+
+- [ ] **A story opened after an earthquake question keeps the quake key.**
+      Ask about earthquakes, close the card, then open Canada's smoke
+      summer. The smoke picture is there, and the time bar still shows the
+      quake colours beside the haze key. Faint quake dots stay on the map.
+      Shot: `docs/loop-review-9-preview/desk-story.jpg`.
 
 ## Still open from the August queue
 
