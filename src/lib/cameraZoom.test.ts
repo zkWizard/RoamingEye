@@ -25,6 +25,7 @@ import {
   terrainHeightScale,
   wheelAltitudeFactor,
 } from "./cameraZoom";
+import { phoneGlobeClearAim, phoneGlobePixelRadius } from "./phoneGlobePlace";
 
 describe("ellipsoidRadiusUnits", () => {
   it("is the scaled equatorial radius at the equator and shorter at the poles", () => {
@@ -320,6 +321,61 @@ describe("storyStripBandBottom", () => {
   it("falls back to the dock when the strip has no box yet", () => {
     expect(storyStripBandBottom(520, 0, false, 0)).toBe(520);
     expect(storyStripBandBottom(520, 180, true, Number.NaN)).toBe(180);
+  });
+});
+
+describe("phoneGlobePixelRadius", () => {
+  it("is the inverse of the fit distance", () => {
+    const box = 358;
+    const distance = phoneGlobeFitDistance(45, 390, 844, box, box);
+    expect(phoneGlobePixelRadius(45, 844, distance) * 2).toBeCloseTo(box, 0);
+  });
+});
+
+describe("phoneGlobeClearAim", () => {
+  const north = { left: 7, top: 490, right: 51, bottom: 534 };
+  const threeD = { left: 7, top: 540, right: 51, bottom: 584 };
+  const orbit = { left: 7, top: 589, right: 98, bottom: 633 };
+
+  it("centers in the band when the corner buttons miss the limb", () => {
+    const aim = phoneGlobeClearAim(74, 642, 195, 181, [north, threeD, orbit]);
+    expect(aim).toBeCloseTo(358, 0);
+    const topGap = aim - 181 - 74;
+    const bottomGap = 642 - (aim + 181);
+    expect(topGap).toBeCloseTo(bottomGap, 0);
+    expect(bottomGap).toBeGreaterThan(80);
+  });
+
+  it("raises only enough when a button moves up into the limb", () => {
+    const raisedNorth = { ...north, top: 400, bottom: 444 };
+    const aim = phoneGlobeClearAim(74, 642, 195, 181, [
+      raisedNorth,
+      threeD,
+      orbit,
+    ]);
+    const reach = 181 + 12;
+    const dx = 195 - raisedNorth.right;
+    const expected = raisedNorth.top - Math.sqrt(reach * reach - dx * dx);
+    expect(aim).toBeCloseTo(expected, 4);
+    expect(aim).toBeLessThan(358);
+    expect(aim).toBeGreaterThan(74 + 181);
+  });
+
+  it("lifts again when the same button moves further up", () => {
+    const first = phoneGlobeClearAim(74, 642, 195, 181, [
+      { ...north, top: 430, bottom: 474 },
+    ]);
+    const second = phoneGlobeClearAim(74, 642, 195, 181, [
+      { ...north, top: 400, bottom: 444 },
+    ]);
+    expect(second).toBeLessThan(first);
+    expect(first).toBeLessThan(358);
+  });
+
+  it("treats a bar under the centre as a full clearance", () => {
+    const bar = { left: 0, top: 500, right: 390, bottom: 560 };
+    const aim = phoneGlobeClearAim(74, 642, 195, 181, [bar]);
+    expect(aim).toBeCloseTo(500 - (181 + 12), 4);
   });
 });
 
