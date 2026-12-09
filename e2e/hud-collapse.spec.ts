@@ -75,11 +75,9 @@ test("folding the panel keeps the layer, the product ID and the month", async ({
 
   const button = page.locator("#hud-collapse");
   await expect(button).toBeVisible();
-  // Narrow phone widths open on the compact bar with details folded away.
-  await expect(button).toHaveAttribute("aria-expanded", "false");
-  await expect(page.locator("#timeline")).toBeVisible();
-  await clickHudCollapse(page);
+  // An upright phone opens with the colour scale and the plain source name.
   await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#timeline")).toBeVisible();
 
   // The open phone dock is the layer row, the timeline, the colour scale,
   // and the plain source name. About still opens the longer note.
@@ -204,10 +202,9 @@ test.describe("on a phone in landscape", () => {
  * the legend rather than the globe — so the form factor with the worst ratio
  * was the only one that could not reach the control that fixes it.
  *
- * These tests are about REACHABILITY, not about a new default: the panel still
- * opens expanded at exactly the height it always did, and the first assertion
- * below says so. What changed is that the gesture a short window already had
- * now exists here too.
+ * These tests are about REACHABILITY. A return visit opens the colour scale,
+ * and the middle of the view stays on the globe. Folding still hides the
+ * scale, and widening past the phone width brings every row back.
  */
 test.describe("on a phone held upright", () => {
   test.use({ hasTouch: true, viewport: PORTRAIT_PHONE });
@@ -220,24 +217,20 @@ test.describe("on a phone held upright", () => {
 
     const button = page.locator("#hud-collapse");
     await expect(button).toBeVisible();
-    // The compact mobile bar opens with legend and freshness tucked away; the
-    // slim timeline row stays on screen.
-    await expect(button).toHaveAttribute("aria-expanded", "false");
+    // A return visit opens the colour scale. The timeline stays on screen,
+    // and the middle of the view stays on the globe.
+    await expect(button).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#timeline")).toBeVisible();
-    await expect(page.locator("#legend")).toBeHidden();
+    await expect(page.locator("#legend")).toBeVisible();
 
     const provenance = page.locator("#provenance");
 
-    // The centre of the view is already the globe with the compact default.
     await expect
       .poll(() => centreId(page), {
         message: "portrait should leave the aim on the globe by default",
       })
       .toBe("globe");
 
-    await clickHudCollapse(page);
-    await expect(page.locator("#legend")).toBeVisible();
-    await expect(page.locator("#timeline")).toBeVisible();
     await expect(page.locator("#layer-selector")).toBeVisible();
     await expect(page.locator(".legend__bar")).toBeVisible();
     const cited = (await provenance.textContent())?.trim() ?? "";
@@ -250,10 +243,12 @@ test.describe("on a phone held upright", () => {
     await page.locator("#hud-info").click();
     await expect(provenance).toBeVisible();
 
-    // And it is a fold, not a one-way door.
+    // Folding is still a round trip. The short bar hides the scale.
     await clickHudCollapse(page);
     await expect(page.locator("#legend")).toBeHidden();
     await expect(page.locator("#timeline")).toBeVisible();
+    await clickHudCollapse(page);
+    await expect(page.locator("#legend")).toBeVisible();
   });
 
   test("the control meets the 44px touch target here too", async ({ page }) => {
@@ -280,6 +275,7 @@ test.describe("on a phone held upright", () => {
     // rather than the height one: a reader who folds the panel on a phone and
     // then lands on a desktop-width viewport must not be left with rows hidden
     // and no visible control to bring them back.
+    await clickHudCollapse(page);
     await expect(page.locator("#legend")).toBeHidden();
 
     await page.setViewportSize(ROOMY);

@@ -124,22 +124,29 @@ for (const size of LAPTOPS) {
   });
 }
 
-test("a phone still opens with the dock folded", async ({ page }) => {
+test("a return visit on a phone opens with the colour scale", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await awaitAppInteractive(page);
 
   await expect(page.locator("#app")).toHaveClass(/mobile-compact-ui/);
-  await expect(page.locator("#controls")).toHaveClass(/is-collapsed/);
+  await expect(page.locator("#controls")).not.toHaveClass(/is-collapsed/);
   await expect(page.locator("#hud-collapse")).toBeVisible();
   await expect(page.locator("#hud-collapse")).toHaveAttribute(
     "aria-expanded",
-    "false"
+    "true"
   );
-  await expect(page.locator(".legend__bar")).toBeHidden();
+  await expect(page.locator(".legend__bar")).toBeVisible();
+  await expect(page.locator("#provenance")).toContainText(
+    "NASA Terra satellite, monthly"
+  );
   await expect(page.locator("#timeline")).toBeVisible();
 
-  const closed = await rects(page);
-  expect(closed.mid, "the folded dock covers the middle").toBe("globe");
-  expect(closed.dock!.top).toBeGreaterThan(844 / 2);
+  const open = await rects(page);
+  expect(open.mid, "the open dock covers the middle").toBe("globe");
+  expect(open.dock!.top).toBeGreaterThan(844 / 2);
+  const orbit = await page.locator(".tilt-dock__orbit").boundingBox();
+  expect(orbit!.y + orbit!.height).toBeLessThanOrEqual(open.dock!.top + 1);
 });

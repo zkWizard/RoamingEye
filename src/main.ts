@@ -153,6 +153,7 @@ import type { StoryCard, StoryCardHandlers } from "./ui/StoryCard";
 import { markStoriesWelcomed, storiesWelcomed } from "./lib/storiesWelcome";
 import type { Story } from "./lib/stories";
 import {
+  phoneDockShowsScale,
   shouldOfferWelcome,
   TIME_HINT_KEY,
   WELCOME_STORY_ID,
@@ -1458,8 +1459,21 @@ function dismissIntro(options?: { flattenPhone?: boolean }): void {
     tmp.focus();
     tmp.remove();
   }
-  intro.hidden = true;
   const flattenPhone = options?.flattenPhone === true;
+  // Stop on an upright phone opens the same dock a later visit gets: the
+  // colour scale and the plain source name. Do this before the card hides,
+  // so the slider hint sees the open dock and steps aside.
+  if (
+    flattenPhone &&
+    phoneDockShowsScale({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      welcome: false,
+    })
+  ) {
+    collapseHudPanel?.(false);
+  }
+  intro.hidden = true;
   requestAnimationFrame(() => fitMobileGlobeInChrome(flattenPhone));
   syncNearHere();
 }
@@ -2033,6 +2047,12 @@ function fitMobileGlobeInChrome(flattenSkip = false): void {
   if (flattenSkip) {
     gazePitch = 0;
     gazeHeading = 0;
+    // The welcome story paints the 3D button while it is tilted. Pitch is
+    // cleared on the next frame, after that paint, so the button would stay
+    // pressed on a flat globe.
+    document
+      .querySelector(".tilt-dock__3d")
+      ?.setAttribute("aria-pressed", "false");
   }
   // Phone boot frames the whole globe. A shared link or a pitched city
   // view is already aimed; pulling it back out would land on the ocean.
@@ -4751,8 +4771,21 @@ if (hudCollapseEl && controlsEl) {
   const shortViewport = window.matchMedia?.(SHORT_VIEWPORT);
   const CROWDED_WIDTH = "(max-width: 540px)";
   const crowdedWidth = window.matchMedia?.(CROWDED_WIDTH);
+  // Fold a phone while the welcome is up, and always on a short window.
+  // A later visit on an upright phone opens with the colour scale.
+  const welcomeComing = shouldOfferWelcome({
+    welcomed: storiesWelcomed(),
+    hasSessionLayer: storedSession.layer !== undefined,
+    hash: window.location.hash,
+    search: window.location.search,
+  });
   applyCollapsed(
-    (shortViewport?.matches ?? false) || (crowdedWidth?.matches ?? false)
+    !phoneDockShowsScale({
+      width: window.innerWidth,
+      height: window.innerHeight,
+      welcome: welcomeComing,
+    }) &&
+      ((shortViewport?.matches ?? false) || (crowdedWidth?.matches ?? false))
   );
   hudCollapseEl.addEventListener("click", () =>
     applyCollapsed(!controlsEl.classList.contains("is-collapsed"))

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { storyById } from "./stories";
 import {
+  phoneDockShowsScale,
   shouldOfferWelcome,
   WELCOME_STORY_ID,
   type WelcomeSignals,
@@ -40,6 +41,32 @@ describe("shouldOfferWelcome", () => {
       })
     ).toBe(false);
     expect(shouldOfferWelcome({ ...fresh, search: "?ref=friend" })).toBe(false);
+  });
+});
+
+describe("phoneDockShowsScale", () => {
+  it("opens an upright phone once the welcome is gone", () => {
+    expect(
+      phoneDockShowsScale({ width: 390, height: 844, welcome: false })
+    ).toBe(true);
+    expect(
+      phoneDockShowsScale({ width: 540, height: 461, welcome: false })
+    ).toBe(true);
+  });
+
+  it("keeps the short bar during the welcome and on a short window", () => {
+    expect(
+      phoneDockShowsScale({ width: 390, height: 844, welcome: true })
+    ).toBe(false);
+    expect(
+      phoneDockShowsScale({ width: 390, height: 460, welcome: false })
+    ).toBe(false);
+    expect(
+      phoneDockShowsScale({ width: 844, height: 390, welcome: false })
+    ).toBe(false);
+    expect(
+      phoneDockShowsScale({ width: 1440, height: 900, welcome: false })
+    ).toBe(false);
   });
 });
 

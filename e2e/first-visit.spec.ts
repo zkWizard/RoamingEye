@@ -360,17 +360,20 @@ test("a phone Stop lands flat, and the loading chip stays off the welcome card",
     )
     .toBeLessThan(8);
 
-  await page.locator("#hud-collapse").click();
+  // Stop lands on the open dock: the colour scale and the plain source
+  // name, the same bar a later visit opens with.
   await frames(page);
   await expect(page.locator("#controls")).not.toHaveClass(/is-collapsed/);
   await expect(page.locator("#legend")).toBeVisible();
   await expect(page.locator(".legend__bar")).toBeVisible();
   await expect(page.locator("#time-hint")).toBeHidden();
+  const source = page.locator("#provenance");
+  await expect(source).toBeVisible();
+  await expect(source).toContainText("NASA Terra satellite, monthly");
   await page.locator("#hud-info").click();
-  await expect(page.locator("#provenance")).toContainText(
-    "NASA Terra satellite, monthly"
-  );
+  await expect(source).toBeVisible();
   await page.locator("#hud-info").click();
+  await expect(source).toContainText("NASA Terra satellite, monthly");
 
   await page.locator(".tilt-dock__3d").click();
   await expect

@@ -83,8 +83,8 @@ test.describe("probe and panel on a phone held upright", () => {
     await page.goto("/");
     await awaitAppInteractive(page);
 
-    // The compact bar opens with details folded; the timeline row stays up.
-    await expect(page.locator("#controls")).toHaveClass(/is-collapsed/);
+    // A return visit opens the colour scale. The timeline row stays up.
+    await expect(page.locator("#controls")).not.toHaveClass(/is-collapsed/);
     await expect(page.locator("#timeline")).toBeVisible();
 
     await probeAPoint(page);
