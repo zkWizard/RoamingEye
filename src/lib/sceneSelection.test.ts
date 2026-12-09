@@ -1,11 +1,19 @@
 import { describe, it, expect } from "vitest";
 import {
   candidateDates,
+  compositeScene,
   coverageScore,
   formatSceneSelectionStatus,
+  frameFromMask,
   mapWithConcurrency,
+  maskFromPixels,
+  monthProbeOrder,
+  plainMosaicStatus,
   plainSceneStatus,
   SCENE_LAYERS,
+  sceneGapFraction,
+  selectMosaic,
+  type DayCoverage,
 } from "./sceneSelection";
 
 describe("candidateDates", () => {
@@ -129,6 +137,26 @@ describe("formatSceneSelectionStatus", () => {
     ).toBe("Landsat photo, 29 Feb 2024");
   });
 
+  it("names one day or a short run of passes", () => {
+    expect(
+      plainMosaicStatus([
+        { layer: SCENE_LAYERS[0], date: "2026-11-14", clear: 0.4 },
+      ])
+    ).toBe("Sentinel-2 photo, 14 Nov 2026");
+    expect(
+      plainMosaicStatus([
+        { layer: SCENE_LAYERS[0], date: "2026-11-14", clear: 0.4 },
+        { layer: SCENE_LAYERS[0], date: "2026-11-05", clear: 0.5 },
+      ])
+    ).toBe("Sentinel-2 photos, 5 to 14 Nov 2026");
+    expect(
+      plainMosaicStatus([
+        { layer: SCENE_LAYERS[0], date: "2026-11-05", clear: 0.4 },
+        { layer: SCENE_LAYERS[1], date: "2026-11-08", clear: 0.3 },
+      ])
+    ).toBe("Satellite photos, 5 to 8 Nov 2026");
+  });
+
   it("does not invent a percent for an invalid score", () => {
     expect(
       formatSceneSelectionStatus({
@@ -137,5 +165,165 @@ describe("formatSceneSelectionStatus", () => {
         score: Number.NaN,
       })
     ).toContain("usable thumbnail signal unavailable (screening only)");
+  });
+});
+
+function day(
+  mask: Uint8Array,
+  clear: number,
+  date = "2026-11-05"
+): DayCoverage {
+  let photo = 0;
+  for (let i = 0; i < mask.length; i++) if (mask[i]) photo++;
+  return {
+    layer: SCENE_LAYERS[0],
+    date,
+    mask,
+    cover: photo / mask.length,
+    clear,
+  };
+}
+
+describe("monthProbeOrder", () => {
+  it("asks the sampled days first, then the days between them", () => {
+    const order = monthProbeOrder({ year: 2026, month: 11 });
+    expect(order).toHaveLength(30);
+    expect(order.slice(0, 10)).toEqual(
+      candidateDates({ year: 2026, month: 11 })
+    );
+    expect(new Set(order).size).toBe(30);
+    expect(order).toContain("2026-11-01");
+    expect(order).toContain("2026-11-30");
+  });
+
+  it("skips a February 29 that is not a real day", () => {
+    expect(monthProbeOrder({ year: 2023, month: 2 })).not.toContain(
+      "2023-02-29"
+    );
+    expect(monthProbeOrder({ year: 2024, month: 2 })).toContain("2024-02-29");
+  });
+});
+
+describe("selectMosaic", () => {
+  it("keeps passes that fill different halves and stops when the box is full", () => {
+    const left = new Uint8Array(100);
+    const right = new Uint8Array(100);
+    for (let i = 0; i < 100; i++) {
+      if (i % 10 < 5) left[i] = 1;
+      else right[i] = 1;
+    }
+    const picked = selectMosaic([
+      day(left, 0.4, "2026-11-05"),
+      day(right, 0.4, "2026-11-08"),
+    ]);
+    expect(picked.map((pass) => pass.date)).toEqual([
+      "2026-11-05",
+      "2026-11-08",
+    ]);
+  });
+
+  it("prefers the clearer day when two passes cover the same swath", () => {
+    const swath = new Uint8Array(100).fill(1);
+    const picked = selectMosaic([
+      day(swath, 0.2, "2026-11-05"),
+      day(swath.slice(), 0.8, "2026-11-06"),
+    ]);
+    expect(picked).toHaveLength(1);
+    expect(picked[0].date).toBe("2026-11-06");
+  });
+
+  it("ignores a pass that adds only a sliver", () => {
+    const almost = new Uint8Array(100).fill(1);
+    almost[0] = 0;
+    const sliver = new Uint8Array(100);
+    sliver[0] = 1;
+    const picked = selectMosaic([
+      day(almost, 0.9, "2026-11-05"),
+      day(sliver, 0.9, "2026-11-06"),
+    ]);
+    expect(picked.map((pass) => pass.date)).toEqual(["2026-11-05"]);
+  });
+});
+
+describe("frameFromMask", () => {
+  const bounds = { south: -10, north: 10, west: -80, east: -60 };
+
+  it("crops an empty edge and reports no hole inside the crop", () => {
+    const mask = new Uint8Array(16);
+    for (let r = 0; r < 4; r++) {
+      mask[r * 4] = 1;
+      mask[r * 4 + 1] = 1;
+    }
+    const fit = frameFromMask(mask, 4, 4, bounds);
+    expect(fit.gap).toBe(false);
+    expect(fit.frame?.west).toBeCloseTo(-80);
+    expect(fit.frame?.east).toBeLessThan(-65);
+    expect(fit.frame?.north).toBeCloseTo(10);
+    expect(fit.frame?.south).toBeCloseTo(-10);
+  });
+
+  it("keeps a diagonal swath's box and names the empty corners as a gap", () => {
+    const mask = new Uint8Array(16);
+    mask[0] = 1;
+    mask[5] = 1;
+    mask[10] = 1;
+    mask[15] = 1;
+    const fit = frameFromMask(mask, 4, 4, bounds);
+    expect(fit.frame).toBeNull();
+    expect(fit.gap).toBe(true);
+  });
+});
+
+describe("compositeScene", () => {
+  const px = (rgb: [number, number, number], count: number) => {
+    const data = new Uint8ClampedArray(count * 4);
+    for (let i = 0; i < count; i++) {
+      data[i * 4] = rgb[0];
+      data[i * 4 + 1] = rgb[1];
+      data[i * 4 + 2] = rgb[2];
+      data[i * 4 + 3] = 255;
+    }
+    return data;
+  };
+
+  it("fills black from the next pass and leaves a true hole transparent", () => {
+    const first = new Uint8ClampedArray([
+      ...px([40, 80, 30], 1),
+      ...px([0, 0, 0], 1),
+    ]);
+    const second = new Uint8ClampedArray([
+      ...px([0, 0, 0], 1),
+      ...px([90, 90, 90], 1),
+    ]);
+    const out = compositeScene([
+      { pixels: first, clear: 0.5 },
+      { pixels: second, clear: 0.4 },
+    ]);
+    expect(Array.from(out.slice(0, 4))).toEqual([40, 80, 30, 255]);
+    expect(Array.from(out.slice(4, 8))).toEqual([90, 90, 90, 255]);
+    expect(sceneGapFraction(out)).toBe(0);
+  });
+
+  it("lets a clear pixel replace cloud, and keeps leftover black empty", () => {
+    const cloudy = px([250, 250, 250], 2);
+    const clear = new Uint8ClampedArray([
+      ...px([30, 60, 20], 1),
+      ...px([0, 0, 0], 1),
+    ]);
+    const out = compositeScene([
+      { pixels: cloudy, clear: 0.1 },
+      { pixels: clear, clear: 0.8 },
+    ]);
+    expect(Array.from(out.slice(0, 4))).toEqual([30, 60, 20, 255]);
+    expect(out[7]).toBe(255);
+    expect(sceneGapFraction(out)).toBe(0);
+  });
+
+  it("treats a near-black mask as empty and normal ground as a photo", () => {
+    const pixels = new Uint8ClampedArray([
+      ...px([0, 4, 8], 1),
+      ...px([15, 19, 36], 1),
+    ]);
+    expect(Array.from(maskFromPixels(pixels))).toEqual([0, 1]);
   });
 });

@@ -279,6 +279,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **The close-up of a drawn region is a black swath, and on a phone the chart covers it.** A Sentinel-2 day is a slanted strip, so most of a wide box was black, with a notch in the photo. The close-up now paints neighbouring days together, frames out empty edges, and says "Cloud or no photo for part of this area on this day" when a part still has no picture. On a phone the Greenery chart folds to a chip so the photo is what you see. Shots: `docs/study-photo-fill-preview/`.
+
 - [x] **On a phone, Orbit here touches the globe, the credits are cut off, the source name is hidden, and Near here covers a city photo.** (#1397) At 390x844 the whole-Earth view now sits clear of the button stack, the credits wrap onto two lines, and the open dock shows "NASA Terra satellite, monthly" under the colour scale. A city search starts as a small Near here chip and only lists what is within about 18 km. Desktop still shows the full card. Shots: `docs/phone-tidy-preview/`.
 
 - [x] **7. The high-resolution study region still has no way in.** (#1396)

@@ -500,17 +500,17 @@ scene.add(highlight.object);
 
 // High-resolution study regions are kept separate from place search. Search
 // results use their actual returned boundaries, rather than a generic image box.
+/** Set once the chart exists. A phone folds that chart while a close-up is up. */
+let onStudyPhoto: ((open: boolean) => void) | undefined;
+
 function exitStudyRegion(): void {
   studyRegion.hide();
   studyChip?.hide();
+  onStudyPhoto?.(false);
 }
 
-/** Drape a sharp photo on the box the visitor just drew, and frame it. */
-function openDrawnStudy(bounds: Bounds): void {
-  const ym = months[currentIndex];
-  if (!ym) return;
-  studyChip?.show("this area");
-  studyRegion.show(bounds, ym);
+/** Frame a box the way a drawn close-up does, including a tighter crop. */
+function frameStudyBounds(bounds: Bounds): void {
   const midLat = (bounds.south + bounds.north) / 2;
   const rawLon = (bounds.west + bounds.east) / 2;
   const midLon = ((((rawLon + 180) % 360) + 360) % 360) - 180;
@@ -522,6 +522,17 @@ function openDrawnStudy(bounds: Bounds): void {
     );
   });
 }
+
+/** Drape a sharp photo on the box the visitor just drew, and frame it. */
+function openDrawnStudy(bounds: Bounds): void {
+  const ym = months[currentIndex];
+  if (!ym) return;
+  studyChip?.setGap(false);
+  studyChip?.show("this area");
+  studyRegion.show(bounds, ym);
+  frameStudyBounds(bounds);
+  onStudyPhoto?.(true);
+}
 const studyChip = studyChipEl
   ? new StudyChip(studyChipEl, exitStudyRegion)
   : null;
@@ -529,6 +540,8 @@ const studyRegion = lazyStudyRegion(renderer.capabilities.getMaxAnisotropy(), {
   onLoadingChange: (loading) =>
     setStatus(loading ? "Loading a close-up photo…" : ""),
   onStatus: (text) => studyChip?.setDetail(text),
+  onFrame: (bounds) => frameStudyBounds(bounds),
+  onGap: (gap) => studyChip?.setGap(gap),
 });
 scene.add(studyRegion.object);
 
@@ -2816,8 +2829,7 @@ if (searchEl) {
               // LocationHighlight traces that geometry. A local hit has no
               // outline: the highlight is a pin, and the place panel stays shut
               // because it needs an area. Do not drape the old fixed study patch.
-              studyRegion.hide();
-              studyChip?.hide();
+              exitStudyRegion();
               runPlaceInsights(result);
               rememberNearPlace(
                 `place:${result.lat.toFixed(3)}:${result.lon.toFixed(3)}`,
@@ -2874,8 +2886,7 @@ if (searchEl) {
               });
             }
           );
-          studyRegion.hide();
-          studyChip?.hide();
+          exitStudyRegion();
           // No outline, so the place panel closes rather than sampling a point.
           rememberNearPlace(
             `hotspot:${hotspot.lat.toFixed(3)}:${hotspot.lon.toFixed(3)}`,
@@ -2986,8 +2997,7 @@ if (searchEl) {
                 dismissPlaceCompare();
                 closeProbe?.();
                 adoptSearchResult(result, true);
-                studyRegion.hide();
-                studyChip?.hide();
+                exitStudyRegion();
                 void import("./lib/placeFrame").then(({ flyToDistance }) => {
                   const aim = globePlaceAim(result.lat, result.boundingBox);
                   flyToView(aim.lat, result.lon, flyToDistance(aim.box));
@@ -3212,8 +3222,7 @@ function comparisonHost() {
       scene.add(object as Object3D);
     },
     hideStudy: () => {
-      studyRegion.hide();
-      studyChip?.hide();
+      exitStudyRegion();
     },
     pressOverlay: (id: string) => {
       toolbar?.press(id, true);
@@ -3343,6 +3352,10 @@ if (probeEl) {
         (message) => announcer.announce(message)
       );
       sampler = new samplerMod.ProbeSampler(PROBE_IMAGE);
+      onStudyPhoto = (open) => {
+        if (open) panel.foldForPhoto();
+        else panel.unfoldPhoto();
+      };
       probeToolsReady = true;
     })();
     return probeToolsPromise;
@@ -3531,8 +3544,7 @@ if (probeEl) {
     // `view_url` into names that statistic in its own header.
     probeShare = { kind: "point", lat, lon, mode };
     drawer.clear(); // a point probe replaces any drawn-region chart
-    studyRegion.hide();
-    studyChip?.hide();
+    exitStudyRegion();
     scheduleHashSync();
     const where =
       mode === "area"
@@ -3981,8 +3993,7 @@ if (probeEl) {
     if (place) drawer.clear(); // a place's chart replaces a drawn box's
     // A new chart replaces the previous close-up. The drawn box offers the
     // action again; a searched place does not drape a photo.
-    studyRegion.hide();
-    studyChip?.hide();
+    exitStudyRegion();
     scheduleHashSync();
     const regionProbeWasOpen = panel.isOpen;
     panel.open(
@@ -4461,8 +4472,7 @@ if (probeEl) {
         lon: result.lon,
         geometry: result.geometry,
       });
-      studyRegion.hide();
-      studyChip?.hide();
+      exitStudyRegion();
       runPlaceInsights(result);
     };
     restoreSharedPlace();

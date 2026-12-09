@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. One Sentinel-2 day is a slanted swath, so a drawn box stays mostly black until the other days of that month are painted together. The phone chart has to fold when that photo opens, and the month probe keeps the connection pool busy, so the photo can take a couple of minutes to settle.
 - 2026-12-09. Live HTML lagged main across three assets this pass, a new hash in the same tab did not move the camera, and a second city search kept Paris. Desktop Paris stayed flat after 102 satellite tiles returned HTTP 200, while a phone search for Tokyo was still that colour at 12 seconds and streets at 28. A desktop screenshot during that load can sit for about two minutes, so a 30 second timeout looks like a hang.
 - 2026-12-09. Centering the phone globe in the band puts the lower limb on Orbit here, and wrapping the credits then moves the buttons up, so the lift has to run again from the dock resize. The city chip is max-width 540 only: the short-screen fold would hide the landscape card. The entry chunk is 49.5 kB gzip after the lift.
 - 2026-12-09. The study patch was still the product. Search was the path that was retired, and Draw region only lacked a call to show. A box centered on the disc is mostly ocean, and a clear pass is often a swath, so the chip has to name the day. The phone chip has to sit under the search or it covers the wordmark.

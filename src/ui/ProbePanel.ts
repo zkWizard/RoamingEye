@@ -104,6 +104,7 @@ export class ProbePanel {
   private readonly downloadBtn: HTMLButtonElement;
   private readonly copyBtn: HTMLButtonElement;
   private readonly closeUpBtn: HTMLButtonElement;
+  private readonly photoChip: HTMLButtonElement;
   private closeUpHandler: (() => void) | null = null;
   private copyResetTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly modeButtons = new Map<PanelMode, HTMLButtonElement>();
@@ -235,6 +236,15 @@ export class ProbePanel {
       this.closeUpHandler?.();
     });
 
+    // On a phone the open chart covers the close-up. This chip is the way
+    // back to the chart once that photo is what the screen is for.
+    this.photoChip = document.createElement("button");
+    this.photoChip.type = "button";
+    this.photoChip.className = "probe__photo-chip";
+    this.photoChip.hidden = true;
+    this.photoChip.textContent = "Chart";
+    this.photoChip.addEventListener("click", () => this.unfoldPhoto());
+
     const footer = document.createElement("div");
     footer.className = "probe__footer";
 
@@ -266,7 +276,8 @@ export class ProbePanel {
       this.canvas,
       statusRow,
       this.detail,
-      footer
+      footer,
+      this.photoChip
     );
     this.reflectToggles();
   }
@@ -298,6 +309,28 @@ export class ProbePanel {
     this.closeUpBtn.hidden = action === null;
   }
 
+  /**
+   * Fold the chart to a small chip on a phone, so a close-up photo is not
+   * hidden behind it. A wide window keeps the chart: it sits beside the photo.
+   */
+  foldForPhoto(): void {
+    if (!this.isOpen) return;
+    const phone = document
+      .getElementById("app")
+      ?.classList.contains("mobile-compact-ui");
+    if (!phone) return;
+    const name = this.title.textContent?.trim() || "Chart";
+    this.photoChip.textContent = `${name} chart`;
+    this.photoChip.hidden = false;
+    this.root.classList.add("is-photo-chip");
+  }
+
+  /** Open the chart again after a close-up chip. */
+  unfoldPhoto(): void {
+    this.root.classList.remove("is-photo-chip");
+    this.photoChip.hidden = true;
+  }
+
   /** Open (or refocus) the panel for a new probe. */
   open(layerLabel: string, locationText: string): void {
     this.title.textContent = layerLabel;
@@ -309,6 +342,7 @@ export class ProbePanel {
     this.copyBtn.disabled = true;
     this.copyBtn.textContent = "Copy CSV";
     this.setCloseUp(null);
+    this.unfoldPhoto();
     this.setStatus("Sampling…", { busy: true });
     // Remember the opener once per opening, not per re-probe: switching mode
     // re-opens the panel for the same visit, and by then focus is on the mode
@@ -339,6 +373,7 @@ export class ProbePanel {
     const hadFocusInside = this.root.contains(document.activeElement);
     this.root.classList.remove("is-open");
     this.root.setAttribute("aria-hidden", "true");
+    this.unfoldPhoto();
     this.setBusy(false);
     if (restoreFocus && hadFocusInside) this.opener?.focus();
     this.opener = null;

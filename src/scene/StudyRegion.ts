@@ -17,15 +17,30 @@ import {
   type Bounds,
 } from "../lib/imagery";
 import { isAbortError } from "../lib/net";
-import { pickBestScene, plainSceneStatus } from "../lib/sceneSelection";
-import { loadAbortableBitmap, loadAbortableTexture } from "../lib/textures";
+import {
+  compositeScene,
+  mapWithConcurrency,
+  pickSceneFill,
+  plainMosaicStatus,
+  SCENE_HOLE_FRACTION,
+  sceneGapFraction,
+  type SceneFill,
+} from "../lib/sceneSelection";
+import { loadAbortableBitmap } from "../lib/textures";
 import { formatYm, type YearMonth } from "../lib/timeline";
 
 interface StudyCallbacks {
   onLoadingChange?: (loading: boolean) => void;
   /** Reports the resolved scene ("Sentinel-2 photo, 18 Aug 2024") or a no-data note. */
   onStatus?: (text: string) => void;
+  /** A tighter box when empty swath edges can leave the view. */
+  onFrame?: (bounds: Bounds) => void;
+  /** True when part of the framed photo is still empty. */
+  onGap?: (gap: boolean) => void;
 }
+
+/** Full photo size. A drawn box is many kilometres across, so this stays sharp on screen. */
+const CLOSEUP_TEXTURE = 1536;
 
 /**
  * A high-resolution true-color patch draped over a small region of the globe.
@@ -36,7 +51,10 @@ interface StudyCallbacks {
 export class StudyRegion {
   readonly object = new Group();
   private mesh: Mesh | undefined;
-  private bounds: Bounds | undefined;
+  /** The box the visitor drew. Probing always uses this, not a crop. */
+  private drawn: Bounds | undefined;
+  /** The box the mesh currently covers. */
+  private meshBounds: Bounds | undefined;
   private monthKey: string | undefined;
 
   private seq = 0;
@@ -56,15 +74,15 @@ export class StudyRegion {
 
   /** Show the patch for a region at a timeline month, rebuilding for new bounds. */
   show(bounds: Bounds, ym: YearMonth): void {
-    this.bounds = bounds;
-    this.buildMesh(bounds);
+    this.drawn = bounds;
+    this.ensureMesh(bounds);
     this.object.visible = true;
     void this.resolve(ym);
   }
 
   /** Switch the patch to a new month (debounced for scrubbing). */
   setMonth(ym: YearMonth): void {
-    if (!this.bounds) return;
+    if (!this.drawn) return;
     const key = monthKeyOf(ym);
     if (key === this.monthKey) return;
     clearTimeout(this.debounce);
@@ -78,120 +96,118 @@ export class StudyRegion {
   }
 
   private async resolve(ym: YearMonth): Promise<void> {
-    if (!this.bounds || !this.mesh) return;
+    const drawn = this.drawn;
+    if (!drawn || !this.mesh) return;
     this.monthKey = monthKeyOf(ym);
     const seq = ++this.seq;
 
     this.callbacks.onLoadingChange?.(true);
+    this.callbacks.onGap?.(false);
     this.callbacks.onStatus?.(`Looking for a clear photo of ${formatYm(ym)}…`);
 
     // No abort: a superseded resolve is cheap (tiny thumbnails) and is ignored
     // by the sequence guard, which avoids cascading-abort races while scrubbing.
-    let best;
+    let fill: SceneFill | null;
     try {
-      best = await pickBestScene(this.bounds, ym);
+      fill = await pickSceneFill(drawn, ym);
     } catch {
-      best = null;
+      fill = null;
     }
     if (seq !== this.seq) return;
 
-    if (!best) {
+    if (!fill) {
       this.callbacks.onLoadingChange?.(false);
+      this.callbacks.onGap?.(false);
       this.callbacks.onStatus?.(
         `No clear photo for ${formatYm(ym)}. Try another month.`
       );
       return;
     }
 
-    this.loadTexture(best.layer.wmsLayer, best.date, seq, () =>
-      this.callbacks.onStatus?.(plainSceneStatus(best))
-    );
+    const view = fill.frame ?? drawn;
+    const reframed = !this.meshBounds || !sameBounds(this.meshBounds, view);
+    this.ensureMesh(view);
+    if (reframed && fill.frame) this.callbacks.onFrame?.(view);
+    void this.loadMosaic(fill, view, seq);
   }
 
-  private loadTexture(
-    wmsLayer: string,
-    date: string,
-    seq: number,
-    onApplied: () => void
-  ): void {
-    if (!this.bounds) return;
-    // A GetMap BBOX cannot cross ±180°: a dateline-straddling study region
-    // (Fiji, the Aleutians) becomes two legal requests whose images are
-    // stitched side-by-side into one texture. The mesh is built on the
-    // continuous bounds, so its UVs line up with the composite unchanged.
-    const parts = splitBoundsAtAntimeridian(this.bounds);
-    const TOTAL = 4096;
-    // One texture download at a time: a newer month/scene supersedes any
-    // in-flight one: cancel it (the seq guard already ignores its result;
-    // aborting stops the bytes too). AbortError is a non-event by design.
+  /**
+   * Download the chosen passes and paint them into one photo. Later passes
+   * only fill ground the clearer ones missed. Leftover black becomes
+   * transparent, and a real hole is named on the chip.
+   */
+  private async loadMosaic(
+    fill: SceneFill,
+    view: Bounds,
+    seq: number
+  ): Promise<void> {
     this.texAbort?.abort();
     this.texAbort = new AbortController();
     const signal = this.texAbort.signal;
-    if (parts.length === 1) {
-      const url = gibsRegionUrl(wmsLayer, parts[0].bounds, date, {
-        width: TOTAL,
-        height: TOTAL,
+    try {
+      const pixels = await mapWithConcurrency(fill.passes, 2, (pass) =>
+        this.fetchPixels(pass.layer.wmsLayer, pass.date, view, signal)
+      );
+      if (seq !== this.seq || !this.mesh) return;
+      const composited = compositeScene(
+        pixels.map((layer, index) => ({
+          pixels: layer,
+          clear: fill.passes[index].clear,
+        }))
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = CLOSEUP_TEXTURE;
+      canvas.height = CLOSEUP_TEXTURE;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("2d context unavailable");
+      const image = ctx.createImageData(CLOSEUP_TEXTURE, CLOSEUP_TEXTURE);
+      image.data.set(composited);
+      ctx.putImageData(image, 0, 0);
+      const gap = sceneGapFraction(composited) > SCENE_HOLE_FRACTION;
+      this.applyTexture(new CanvasTexture(canvas), seq, () => {
+        this.callbacks.onStatus?.(plainMosaicStatus(fill.passes));
+        this.callbacks.onGap?.(gap);
       });
-      loadAbortableTexture(url, { signal, retries: 0 })
-        .then((texture) => this.applyTexture(texture, seq, onApplied))
-        .catch((err: unknown) => {
-          if (!isAbortError(err)) this.textureFailed(date, seq);
-        });
-      return;
+    } catch (err) {
+      if (!isAbortError(err))
+        this.textureFailed(fill.passes[0]?.date ?? "", seq);
     }
-    void this.loadStitched(
-      wmsLayer,
-      date,
-      parts,
-      TOTAL,
-      seq,
-      signal,
-      onApplied
-    );
   }
 
-  /** Fetch each piece's GetMap and concatenate them left→right on a canvas. */
-  private async loadStitched(
+  /** One pass, stitched when the box crosses the antimeridian. */
+  private async fetchPixels(
     wmsLayer: string,
     date: string,
-    parts: ReturnType<typeof splitBoundsAtAntimeridian>,
-    total: number,
-    seq: number,
-    signal: AbortSignal,
-    onApplied: () => void
-  ): Promise<void> {
-    // Pixel widths proportional to angular widths, exactly filling the canvas.
-    const widths = allocateBoundsPartWidths(parts, total);
-    try {
-      const bitmaps = await Promise.all(
-        parts.map((part, i) =>
-          loadAbortableBitmap(
-            gibsRegionUrl(wmsLayer, part.bounds, date, {
-              width: widths[i],
-              height: total,
-            }),
-            { signal, retries: 0 }
-          )
+    bounds: Bounds,
+    signal: AbortSignal
+  ): Promise<Uint8ClampedArray> {
+    const parts = splitBoundsAtAntimeridian(bounds);
+    const widths = allocateBoundsPartWidths(parts, CLOSEUP_TEXTURE);
+    const bitmaps = await Promise.all(
+      parts.map((part, index) =>
+        loadAbortableBitmap(
+          gibsRegionUrl(wmsLayer, part.bounds, date, {
+            width: widths[index],
+            height: CLOSEUP_TEXTURE,
+          }),
+          { signal, retries: 0 }
         )
-      );
-      if (seq !== this.seq || !this.mesh) {
-        for (const bitmap of bitmaps) bitmap.close();
-        return;
-      }
+      )
+    );
+    try {
       const canvas = document.createElement("canvas");
-      canvas.width = total;
-      canvas.height = total;
-      const ctx = canvas.getContext("2d");
+      canvas.width = CLOSEUP_TEXTURE;
+      canvas.height = CLOSEUP_TEXTURE;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("2d context unavailable");
       let x = 0;
       for (let i = 0; i < bitmaps.length; i++) {
-        ctx.drawImage(bitmaps[i], x, 0, widths[i], total);
-        bitmaps[i].close();
+        ctx.drawImage(bitmaps[i], x, 0, widths[i], CLOSEUP_TEXTURE);
         x += widths[i];
       }
-      this.applyTexture(new CanvasTexture(canvas), seq, onApplied);
-    } catch (err) {
-      if (!isAbortError(err)) this.textureFailed(date, seq);
+      return ctx.getImageData(0, 0, CLOSEUP_TEXTURE, CLOSEUP_TEXTURE).data;
+    } finally {
+      for (const bitmap of bitmaps) bitmap.close();
     }
   }
 
@@ -207,12 +223,16 @@ export class StudyRegion {
     }
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = this.maxAnisotropy;
+    texture.needsUpdate = true;
     const material = mesh.material as MeshBasicMaterial;
     material.map?.dispose();
     material.map = texture;
     material.color.set(0xffffff);
     material.opacity = 1;
     material.transparent = false;
+    // Cleared no-data stays see-through. Discard keeps the photo in the
+    // opaque pass, so it still covers the monthly layer where it has data.
+    material.alphaTest = 0.5;
     material.depthWrite = true;
     material.needsUpdate = true;
     this.callbacks.onLoadingChange?.(false);
@@ -225,6 +245,14 @@ export class StudyRegion {
       this.callbacks.onLoadingChange?.(false);
       this.callbacks.onStatus?.("The close-up photo did not load.");
     }
+  }
+
+  private ensureMesh(bounds: Bounds): void {
+    if (this.mesh && this.meshBounds && sameBounds(this.meshBounds, bounds)) {
+      return;
+    }
+    this.buildMesh(bounds);
+    this.meshBounds = { ...bounds };
   }
 
   private buildMesh(bounds: Bounds): void {
@@ -290,4 +318,13 @@ export class StudyRegion {
 
 function monthKeyOf(ym: YearMonth): string {
   return `${ym.year}-${ym.month}`;
+}
+
+function sameBounds(a: Bounds, b: Bounds): boolean {
+  return (
+    Math.abs(a.south - b.south) < 1e-4 &&
+    Math.abs(a.north - b.north) < 1e-4 &&
+    Math.abs(a.west - b.west) < 1e-4 &&
+    Math.abs(a.east - b.east) < 1e-4
+  );
 }
