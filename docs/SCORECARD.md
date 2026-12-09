@@ -31,6 +31,7 @@ It is not this table.
 | 2026-12-08 19:08 CT | 1.6s              | 234.7       | 49.3     | 5785       | 7/8     | 2        | 5                 | 5/10. Greenery is the home picture and the Amazon stays black after the tiles return. Paris is still a green blur. The station sentence and the phone menu held.                                                  |
 | 2026-12-08 22:04 CT | 1.7s              | 235.0       | 49.7     | 5796       | 8/8     | 1        | 9                 | 6/10. The home globe is green and crisp, and a phone search can show the streets. A laptop search for Paris stays a flat colour after the satellite tiles return.                                                 |
 | 2026-12-08 23:41 CT | 1.7s              | 235.4       | 50.0     | 5820       | 8/8     | 2        | 6                 | 6/10. The phone Earth sits in the middle and a city search shows the streets. Tokyo is still grey boxes, and a close-up is cloud with a jagged edge.                                                              |
+| 2026-12-09 01:08 CT | 1.7s              | 235.4       | 50.0     | 5828       | 8/8     | 1        | 2                 | 6/10. A city search shows the streets, and a drawn close-up can show a river. Tokyo is still grey boxes, the satellite dock repeats its name in an empty bar, and the close-up still says Greenery.               |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -126,3 +127,18 @@ search and the close-up were checked on `index-S5ThpW90.js` (main
 `6e256f7e`). Phone Stop was checked on `index-Lkgq0Cm4.js`. The phone Earth
 sits in the middle. Paris shows the streets. Tokyo is grey boxes. A close-up
 is cloud with a jagged edge.
+
+The 01:08 row: the 1.7s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G. The seven times were 1.7s to 1.8s
+(`index-DHER6l5N.js`, the same file https://roamingeye.org was serving for
+main `96d2180e`). The stop is the moment `#loader` gains `is-hidden`, before
+the 0.6 s fade. Smoke was the local Chromium `@smoke` set, 8 passed. The
+unit count is `npm test` on this tree, 5828 passed. Eager JS is 235.4 and
+the entry is 50.0. Merged since the 23:41 row is 2 (#1405 and #1404). The
+open pull request was #1299. This review was not open yet. The review is of
+that live build. A drawn close-up shows the river, and the stair-step edge
+is gone. Tokyo is still grey boxes. The satellite dock says its name twice.
+The close-up dock still says Greenery. #1406 merged while this review was
+waiting on checks, so it is not in the merged count. The live pass is still
+`index-DHER6l5N.js`.

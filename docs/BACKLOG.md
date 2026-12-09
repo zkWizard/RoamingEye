@@ -19,7 +19,8 @@ is in `docs/loop-review-3-preview/`. The fourth pass, after #1385, #1386, #1387,
 again after #1389 deployed, is in `docs/loop-review-4-preview/`. The fifth
 pass, after #1392, #1393, #1394, #1395, #1396, and #1397 had deployed, is in
 `docs/loop-review-5-preview/`. The sixth pass, after #1399, #1400, #1401,
-#1402, and #1403 had deployed, is in `docs/loop-review-6-preview/`.
+#1402, and #1403 had deployed, is in `docs/loop-review-6-preview/`. The
+seventh pass, after #1404 had deployed, is in `docs/loop-review-7-preview/`.
 
 ## Landed on main during this pass
 
@@ -263,24 +264,84 @@ close-up was judged from the live picture. Shots:
 
 Still wrong on this deploy: the open items below.
 
+## Live check, 9 December 2026 (seventh pass)
+
+Checked on https://roamingeye.org at `index-DHER6l5N.js` (main `96d2180e`).
+The pages branch said `Deploy 96d2180`. That build is #1404 on top of the
+sixth pass. The only other open pull request was #1299. Shots:
+`docs/loop-review-7-preview/`.
+
+- After Stop on a phone, the Earth sits in the middle, flat, with the
+  colour scale and "NASA Terra satellite, monthly" open. N, 3D, and
+  Orbit here sit clear of the limb, and 3D is not stuck on. Shot:
+  `docs/loop-review-7-preview/phone-home.jpg`.
+- The home globe at 1440x900 is green. Africa reads as a map. Stop leaves
+  the welcome tilt, which a wide window keeps.
+- "where is the ISS now" says "The space station is over China." The
+  marker sits on eastern China, and the card says Following.
+- Stories, opened on its own, plays Canada's smoke summer over Canada in
+  June 2023. The side rail is hidden. The same story after the station
+  question stays on China. That is an open item below.
+- Data sources shows one short fact per satellite and More about this
+  satellite. The station card does not cover the title.
+- Searching Tokyo or Paris shows the streets. Tokyo's buildings are plain
+  grey boxes. Paris shows the Royal Palace Garden and only a few blocks.
+  The dock is a wide bar that says Satellite photo twice, and the year
+  bar is gone. Near here says nothing is nearby.
+- Draw region on the green of the Amazon, then See this area close up.
+  The picture shows the river and the forest, from several November days.
+  The stair-step edge from the sixth pass is gone. On a laptop the photo
+  is a rectangle in a black field, the Greenery chart stays open, and the
+  dock still has the colour scale and the year bar. On a phone the photo
+  is a band with the bright green month above and below, the dock says
+  Greenery, the year bar stays, the chart is a chip, and Near here is a
+  small chip. Shots: `docs/loop-review-7-preview/desk-study.jpg`,
+  `docs/loop-review-7-preview/phone-study.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
 
 - [ ] **Searching a city shows grey blocks instead of buildings.** At
       1440x900, search Tokyo. The streets and the palace gardens appear,
-      the dock says Satellite photo, the year bar is gone, and Near here
-      says nothing is nearby. The buildings are plain grey boxes, thick
-      over the palace and the rivers. Paris shows the streets and the
-      Royal Palace Garden, with only a few blocks. Shots:
-      `docs/loop-review-6-preview/desk-tokyo.jpg`,
-      `docs/loop-review-6-preview/desk-paris.jpg`.
+      Near here says nothing is nearby, and the year bar is gone. The
+      buildings are plain grey boxes, thick over the palace and the
+      rivers. Paris shows the streets and the Royal Palace Garden, with
+      only a few blocks. The seventh pass still shows this. Shots:
+      `docs/loop-review-7-preview/desk-tokyo.jpg`,
+      `docs/loop-review-7-preview/desk-paris.jpg`.
 
-- [ ] **A drawn close-up still leaves the chart and the year bar up.**
-      The photo keeps the least cloudy pixels, and on a phone Near here
-      is a chip (#1404). On a laptop the Greenery chart stays open on
-      the left of that photo. On a phone the dock still says Greenery,
-      the year bar stays, and the chart chip sits under the banner.
-      Shots: `docs/loop-review-6-preview/desk-study.jpg`,
-      `docs/loop-review-6-preview/phone-study.jpg`.
+- [ ] **Under Satellite photo, the dock is a wide empty bar that says the
+      name twice.** Search Tokyo or Paris at 1440x900. The year bar steps
+      aside, which leaves one long bar. The layer button says Satellite
+      photo, and the line under it says Satellite photo again. The middle
+      of the bar is blank. Shot:
+      `docs/loop-review-7-preview/desk-tokyo.jpg`.
+
+- [ ] **A drawn close-up still wears the Greenery dock.** The photo can
+      show a river and the trees, and on a phone Near here is a small
+      chip (#1404). The dock still says Greenery, with the colour scale
+      and the year bar, on a laptop and on a phone. On a laptop the
+      Greenery chart stays open on the left. On a phone the chart is a
+      chip under the banner. Shots:
+      `docs/loop-review-7-preview/desk-study.jpg`,
+      `docs/loop-review-7-preview/phone-study.jpg`.
+
+- [ ] **A close-up photo does not cover the view.** Draw a box on the
+      green of the Amazon and choose See this area close up. On a laptop
+      the picture is a rectangle of forest, and the rest of the globe is
+      black. On a phone the picture is a band, and the bright green month
+      shows above it and below it. Shots:
+      `docs/loop-review-7-preview/desk-study.jpg`,
+      `docs/loop-review-7-preview/phone-study.jpg`.
+
+- [ ] **A story opened while the station is followed stays on the
+      station.** Ask where the station is. The card says Following on its
+      own, and the sentence matches the place (China, on this pass). Then
+      open Stories. The card says Canada's smoke summer, and the globe
+      stays on the station, with the orbit line. The same story opened on
+      its own shows Canada. Shot:
+      `docs/loop-review-7-preview/desk-story.jpg`.
 
 ## Still open from the August queue
 
