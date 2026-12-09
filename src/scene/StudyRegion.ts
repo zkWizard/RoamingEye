@@ -77,6 +77,7 @@ export class StudyRegion {
     this.drawn = bounds;
     this.ensureMesh(bounds);
     this.object.visible = true;
+    nameStudyDock(ym);
     void this.resolve(ym);
   }
 
@@ -85,6 +86,7 @@ export class StudyRegion {
     if (!this.drawn) return;
     const key = monthKeyOf(ym);
     if (key === this.monthKey) return;
+    nameStudyDock(ym);
     clearTimeout(this.debounce);
     this.debounce = setTimeout(() => void this.resolve(ym), 220);
   }
@@ -315,6 +317,18 @@ export class StudyRegion {
     material.dispose();
     this.mesh = undefined;
   }
+}
+
+/** The dock names the photo. Closing the close-up puts the layer name back. */
+function nameStudyDock(ym: YearMonth): void {
+  const label = `Satellite photo, ${formatYm(ym)}`;
+  const current = document.querySelector(".layer-selector__current");
+  if (!(current instanceof HTMLElement)) return;
+  current.textContent = label;
+  const trigger = current.closest("button");
+  if (!trigger) return;
+  trigger.title = label;
+  trigger.setAttribute("aria-label", `Data layer: ${label}`);
 }
 
 function monthKeyOf(ym: YearMonth): string {

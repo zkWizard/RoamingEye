@@ -649,10 +649,18 @@ function scrubScenePass(
       }
       const mean = n > 0 ? sum / n : lum[i];
       const value = lum[i];
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      const water = isSceneWater(r, g, b);
       const darkCut = value <= SCENE_CUT_MAX && mean <= SCENE_CUT_MAX + 4;
+      // A grey block whose neighbours are grey too is the black notch, not
+      // a road. A dark line with bright ground beside it is left for the seam pass.
+      const greyNotch =
+        touch && !water && sat <= 14 && value <= 56 && mean <= 60;
       const thinSeam = value <= 36 && mean - value >= 28;
-      const edgeFringe = touch && value < 30;
-      if (darkCut || thinSeam || edgeFringe) continue;
+      // The swath edge is a ramp from black to ground. Drop that ramp.
+      // Interior forest is not touching empty pixels, so it stays.
+      const edgeFringe = touch && !water && value < 72 && sat <= 20;
+      if (darkCut || greyNotch || thinSeam || edgeFringe) continue;
       out[o] = r;
       out[o + 1] = g;
       out[o + 2] = b;
@@ -807,6 +815,81 @@ function blendSeams(
   }
 }
 
+/**
+ * One more pass after the passes are painted together. A grey notch that
+ * survived the per-pass scrub, because a brighter day sat beside it, is
+ * still the black cut. Ground and water stay.
+ */
+function cleanOuterFringe(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  const count = width * height;
+  // A thick grey notch peels one pixel at a time, now that its inside is empty.
+  for (let pass = 0; pass < 6; pass++) {
+    const removed = cleanOuterFringeOnce(pixels, width, height, count);
+    if (removed === 0) return;
+  }
+}
+
+function cleanOuterFringeOnce(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  count: number
+): number {
+  const drop = new Uint8Array(count);
+  let removed = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const o = i * 4;
+      if (pixels[o + 3] === 0) continue;
+      const r = pixels[o];
+      const g = pixels[o + 1];
+      const b = pixels[o + 2];
+      if (isSceneWater(r, g, b)) continue;
+      const value = sceneLum(r, g, b);
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      let touch = false;
+      let sum = 0;
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) {
+          touch = true;
+          continue;
+        }
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) {
+            touch = true;
+            continue;
+          }
+          const jo = (yy * width + xx) * 4;
+          if (pixels[jo + 3] === 0) {
+            touch = true;
+            continue;
+          }
+          sum += sceneLum(pixels[jo], pixels[jo + 1], pixels[jo + 2]);
+          n++;
+        }
+      }
+      const mean = n > 0 ? sum / n : value;
+      const greyNotch = touch && sat <= 14 && value <= 56 && mean <= 60;
+      const edgeFringe = touch && value < 72 && sat <= 20;
+      if (greyNotch || edgeFringe) drop[i] = 1;
+    }
+  }
+  for (let i = 0; i < count; i++) {
+    if (!drop[i]) continue;
+    pixels[i * 4 + 3] = 0;
+    removed++;
+  }
+  return removed;
+}
+
 /** Soften a stair-step hole edge over three pixels. Interior stays opaque. */
 function featherHoleEdge(
   pixels: Uint8ClampedArray,
@@ -836,6 +919,254 @@ function featherHoleEdge(
       if (dist >= 4) continue;
       pixels[i * 4 + 3] = Math.round((255 * dist) / 3);
     }
+  }
+}
+
+/**
+ * Largest solid block of the photo. A stair that is only a notch on an
+ * otherwise straight edge loses to this rectangle, and the notch is left
+ * empty so the map shows through. A diagonal swath keeps too little of
+ * the photo, and the caller feathers that edge instead.
+ */
+function largestOpaqueRect(
+  mask: Uint8Array,
+  width: number,
+  height: number
+): { x: number; y: number; w: number; h: number; area: number } {
+  const heights = new Uint16Array(width);
+  const stack = new Int32Array(width + 1);
+  let bestA = 0;
+  let bestX = 0;
+  let bestY = 0;
+  let bestW = 0;
+  let bestH = 0;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      heights[x] = mask[row + x] ? heights[x] + 1 : 0;
+    }
+    let top = 0;
+    stack[top++] = -1;
+    for (let x = 0; x <= width; x++) {
+      const h = x === width ? 0 : heights[x];
+      while (top > 1 && heights[stack[top - 1]] >= h) {
+        const sh = heights[stack[--top]];
+        const sx = stack[top - 1] + 1;
+        const rw = x - sx;
+        const area = sh * rw;
+        if (area > bestA) {
+          bestA = area;
+          bestX = sx;
+          bestY = y - sh + 1;
+          bestW = rw;
+          bestH = sh;
+        }
+      }
+      stack[top++] = x;
+    }
+  }
+  return { x: bestX, y: bestY, w: bestW, h: bestH, area: bestA };
+}
+
+function boxBlur(
+  src: Float32Array,
+  width: number,
+  height: number,
+  radius: number
+): Float32Array {
+  const tmp = new Float32Array(src.length);
+  const out = new Float32Array(src.length);
+  const span = radius * 2 + 1;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let acc = 0;
+    for (let x = -radius; x <= radius; x++)
+      acc += src[row + Math.min(width - 1, Math.max(0, x))];
+    for (let x = 0; x < width; x++) {
+      tmp[row + x] = acc / span;
+      const leave = x - radius;
+      const enter = x + radius + 1;
+      acc -= src[row + Math.min(width - 1, Math.max(0, leave))];
+      acc += src[row + Math.min(width - 1, Math.max(0, enter))];
+    }
+  }
+  for (let x = 0; x < width; x++) {
+    let acc = 0;
+    for (let y = -radius; y <= radius; y++) {
+      acc += tmp[Math.min(height - 1, Math.max(0, y)) * width + x];
+    }
+    for (let y = 0; y < height; y++) {
+      out[y * width + x] = acc / span;
+      const leave = y - radius;
+      const enter = y + radius + 1;
+      acc -= tmp[Math.min(height - 1, Math.max(0, leave)) * width + x];
+      acc += tmp[Math.min(height - 1, Math.max(0, enter)) * width + x];
+    }
+  }
+  return out;
+}
+
+/**
+ * The swath edge is a stair. A nearly rectangular photo is clipped to the
+ * solid block, so the notch is empty and the map shows through. A diagonal
+ * swath is feathered instead, wide enough that the stair fades out.
+ */
+function softenSceneEdge(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  if (width < 48 || height < 48) {
+    featherHoleEdge(pixels, width, height);
+    return;
+  }
+  const count = width * height;
+  const mask = new Uint8Array(count);
+  let opaque = 0;
+  for (let i = 0; i < count; i++) {
+    if (pixels[i * 4 + 3] === 0) continue;
+    mask[i] = 1;
+    opaque++;
+  }
+  if (opaque === 0) return;
+  const rect = largestOpaqueRect(mask, width, height);
+  const clip =
+    rect.area >= opaque * 0.82 &&
+    rect.w > 8 &&
+    rect.h > 8 &&
+    rect.area >= count * 0.2;
+  if (clip) {
+    const x1 = rect.x + rect.w;
+    const y1 = rect.y + rect.h;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const inside = x >= rect.x && x < x1 && y >= rect.y && y < y1;
+        if (!inside) mask[y * width + x] = 0;
+      }
+    }
+  }
+  // The stair is a few pixels of jag. Fade that rim only. A blur
+  // measured as a share of the whole picture turns a diagonal pass
+  // into a veil, and the map shows through the ground.
+  const featherPx = clip ? 12 : 40;
+  const factor = Math.max(2, Math.min(8, Math.round(featherPx / 4)));
+  const lowW = Math.max(1, Math.floor(width / factor));
+  const lowH = Math.max(1, Math.floor(height / factor));
+  const low = new Float32Array(lowW * lowH);
+  const cell = factor * factor;
+  for (let y = 0; y < height; y++) {
+    const ly = Math.min(lowH - 1, Math.floor(y / factor));
+    for (let x = 0; x < width; x++) {
+      if (!mask[y * width + x]) continue;
+      const lx = Math.min(lowW - 1, Math.floor(x / factor));
+      low[ly * lowW + lx]++;
+    }
+  }
+  for (let i = 0; i < low.length; i++) low[i] /= cell;
+  const radius = Math.max(1, Math.round(featherPx / factor));
+  const blur = boxBlur(low, lowW, lowH, radius);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const o = i * 4;
+      if (!mask[i]) {
+        pixels[o + 3] = 0;
+        continue;
+      }
+      const fx = (x + 0.5) / factor - 0.5;
+      const fy = (y + 0.5) / factor - 0.5;
+      const x0 = Math.floor(fx);
+      const y0 = Math.floor(fy);
+      const tx = fx - x0;
+      const ty = fy - y0;
+      const sample = (xx: number, yy: number) => {
+        const cx = Math.min(lowW - 1, Math.max(0, xx));
+        const cy = Math.min(lowH - 1, Math.max(0, yy));
+        return blur[cy * lowW + cx];
+      };
+      let a =
+        sample(x0, y0) * (1 - tx) * (1 - ty) +
+        sample(x0 + 1, y0) * tx * (1 - ty) +
+        sample(x0, y0 + 1) * (1 - tx) * ty +
+        sample(x0 + 1, y0 + 1) * tx * ty;
+      // Solid ground stays solid. The fade is only the outer rim,
+      // where the neighbourhood is no longer mostly photo.
+      if (a >= 0.62) a = 1;
+      else a = Math.max(0, a / 0.62);
+      pixels[o + 3] = Math.round(a * 255);
+    }
+  }
+}
+
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const index = Math.min(
+    sorted.length - 1,
+    Math.max(0, Math.floor(p * (sorted.length - 1)))
+  );
+  return sorted[index];
+}
+
+/**
+ * HLS true colour is surface reflectance (the haze is not a missing
+ * atmospheric correction) drawn with a flat byte stretch, so clear ground
+ * sits grey. Lift that veil and spread the land a little. A day that is
+ * already colourful, already dark, or already a bright desert is left as
+ * NASA drew it. Clouds stay white. Empty pixels stay empty.
+ */
+export function stretchTrueColor(pixels: Uint8ClampedArray): void {
+  const count = Math.floor(pixels.length / 4);
+  if (count < 48) return;
+  const step = Math.max(1, Math.floor(count / 5000));
+  const mins: number[] = [];
+  const lums: number[] = [];
+  const sats: number[] = [];
+  for (let i = 0; i < count; i += step) {
+    const o = i * 4;
+    if (pixels[o + 3] < 200) continue;
+    const r = pixels[o];
+    const g = pixels[o + 1];
+    const b = pixels[o + 2];
+    if (isSceneWater(r, g, b)) continue;
+    const lum = sceneLum(r, g, b);
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    if (lum < 28) continue;
+    if (lum >= 208 && sat < 22) continue;
+    mins.push(Math.min(r, g, b));
+    lums.push(lum);
+    sats.push(sat);
+  }
+  if (mins.length < 32) return;
+  mins.sort((a, b) => a - b);
+  lums.sort((a, b) => a - b);
+  sats.sort((a, b) => a - b);
+  const lumMed = lums[Math.floor(lums.length / 2)];
+  const satMed = sats[Math.floor(sats.length / 2)];
+  // Already a colourful photo, or sand that is using the bright end.
+  // A hazy pass can still sit near 50, so the skip is above that and
+  // below a punchy clear day. Dark forest and bright sand stay as drawn.
+  if (satMed >= 58 || lumMed < 68 || lumMed > 165) return;
+  const veil = percentile(mins, 0.12) * 0.85;
+  if (veil < 10) return;
+  const hi = percentile(lums, 0.9);
+  const span = Math.max(24, hi - veil);
+  let gain = (210 - 16) / span;
+  if (gain < 1.08) return;
+  if (gain > 2) gain = 2;
+  const satBoost = satMed < 36 ? 1.4 : 1.3;
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    if (pixels[o + 3] === 0) continue;
+    let r = Math.max(0, pixels[o] - veil) * gain;
+    let g = Math.max(0, pixels[o + 1] - veil) * gain;
+    let b = Math.max(0, pixels[o + 2] - veil) * gain;
+    const lum = (r + g + b) / 3;
+    r = lum + (r - lum) * satBoost;
+    g = lum + (g - lum) * satBoost;
+    b = lum + (b - lum) * satBoost;
+    pixels[o] = Math.max(0, Math.min(255, Math.round(r)));
+    pixels[o + 1] = Math.max(0, Math.min(255, Math.round(g)));
+    pixels[o + 2] = Math.max(0, Math.min(255, Math.round(b)));
   }
 }
 
@@ -893,7 +1224,9 @@ export function compositeScene(
   if (!spatial) return out;
   fillThinHoles(out, winner, width, height);
   blendSeams(out, winner, width, height);
-  featherHoleEdge(out, width, height);
+  cleanOuterFringe(out, width, height);
+  softenSceneEdge(out, width, height);
+  stretchTrueColor(out);
   return out;
 }
 

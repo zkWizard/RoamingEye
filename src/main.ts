@@ -4801,14 +4801,14 @@ const renderFrame = (): void => {
   });
   const photoChanged = photo !== atlasPhoto;
   atlasPhoto = photo;
-  // The month has faded, so the dock names the photo and drops the green
-  // scale. Today's Earth and a live command keep the names they already set.
-  const satellite = photo && !photoBase && !compare.showing && !todayEarthOn;
+  const studyOpen = studyRegion.active;
+  const satellite =
+    studyOpen || (photo && !photoBase && !compare.showing && !todayEarthOn);
   if (satellite !== satelliteDock) {
     satelliteDock = satellite;
     if (satellite) timeSlider?.pause();
     legend?.setSatelliteView(satellite);
-    if (!photoBase && !todayEarthOn) {
+    if (!photoBase && !todayEarthOn && !studyOpen) {
       layerSelector?.setStandIn(satellite ? "Satellite photo" : null);
     }
     updateProvenance();

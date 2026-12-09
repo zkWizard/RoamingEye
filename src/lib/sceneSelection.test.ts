@@ -3,6 +3,7 @@ import {
   candidateDates,
   compositeScene,
   coverageScore,
+  stretchTrueColor,
   formatSceneSelectionStatus,
   frameFromMask,
   mapWithConcurrency,
@@ -432,5 +433,116 @@ describe("compositeScene", () => {
       ...px([15, 19, 36], 1),
     ]);
     expect(Array.from(maskFromPixels(pixels))).toEqual([0, 1]);
+  });
+
+  it("drops a grey notch and keeps the ground and the water", () => {
+    const width = 32;
+    const pixels = px([30, 110, 40], width * width);
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 46;
+        pixels[o + 1] = 46;
+        pixels[o + 2] = 46;
+      }
+    }
+    const water = (2 * width + 20) * 4;
+    pixels[water] = 20;
+    pixels[water + 1] = 40;
+    pixels[water + 2] = 80;
+    const out = compositeScene([{ pixels, clear: 0.8 }], width);
+    expect(out[3]).toBe(0);
+    const far = ((width - 1) * width + (width - 1)) * 4;
+    expect(out[far + 3]).toBe(255);
+    expect(out[far + 1]).toBeGreaterThan(out[far]);
+    expect(out[water + 3]).toBe(255);
+    expect(out[water + 2]).toBeGreaterThan(out[water]);
+  });
+
+  it("keeps a diagonal pass solid and leaves the empty corner clear", () => {
+    const width = 128;
+    const pixels = px([30, 110, 40], width * width);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        if (x + y >= width) continue;
+        const o = (y * width + x) * 4;
+        pixels[o] = 0;
+        pixels[o + 1] = 0;
+        pixels[o + 2] = 0;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.7 }], width);
+    expect(out[3]).toBe(0);
+    const ground = (100 * width + 100) * 4;
+    expect(out[ground + 3]).toBe(255);
+    expect(out[ground + 1]).toBeGreaterThan(out[ground]);
+  });
+
+  it("clips a corner notch out of an otherwise solid photo", () => {
+    const width = 64;
+    const pixels = px([30, 110, 40], width * width);
+    for (let y = 0; y < 10; y++) {
+      for (let x = 0; x < y; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 8;
+        pixels[o + 1] = 8;
+        pixels[o + 2] = 8;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    expect(out[3]).toBe(0);
+    const inside = (40 * width + 40) * 4;
+    expect(out[inside + 3]).toBe(255);
+    expect(out[inside + 1]).toBeGreaterThan(80);
+  });
+});
+
+describe("stretchTrueColor", () => {
+  const fill = (rgb: [number, number, number], count: number) => {
+    const data = new Uint8ClampedArray(count * 4);
+    for (let i = 0; i < count; i++) {
+      data[i * 4] = rgb[0];
+      data[i * 4 + 1] = rgb[1];
+      data[i * 4 + 2] = rgb[2];
+      data[i * 4 + 3] = 255;
+    }
+    return data;
+  };
+
+  it("spreads a flat grey-green haze and leaves a colourful photo alone", () => {
+    const hazy = fill([120, 132, 114], 64);
+    stretchTrueColor(hazy);
+    const satBefore = 132 - 114;
+    const satAfter = hazy[1] - Math.min(hazy[0], hazy[2]);
+    expect(satAfter).toBeGreaterThan(satBefore);
+    expect(hazy[1]).toBeGreaterThan(hazy[0]);
+    expect(hazy[3]).toBe(255);
+
+    const leafy = fill([30, 100, 36], 64);
+    const before = Array.from(leafy.slice(0, 4));
+    stretchTrueColor(leafy);
+    expect(Array.from(leafy.slice(0, 4))).toEqual(before);
+
+    const sand = fill([220, 196, 168], 64);
+    const sandBefore = Array.from(sand.slice(0, 4));
+    stretchTrueColor(sand);
+    expect(Array.from(sand.slice(0, 4))).toEqual(sandBefore);
+
+    // A hazy green pass sits near saturation 50 and still needs the lift.
+    const veiled = fill([90, 140, 90], 64);
+    stretchTrueColor(veiled);
+    expect(veiled[1] - Math.min(veiled[0], veiled[2])).toBeGreaterThan(50);
+
+    const punchy = fill([30, 160, 40], 64);
+    const punchyBefore = Array.from(punchy.slice(0, 4));
+    stretchTrueColor(punchy);
+    expect(Array.from(punchy.slice(0, 4))).toEqual(punchyBefore);
+  });
+
+  it("does not paint a hole", () => {
+    const pixels = fill([120, 132, 114], 64);
+    pixels[3] = 0;
+    stretchTrueColor(pixels);
+    expect(Array.from(pixels.slice(0, 4))).toEqual([120, 132, 114, 0]);
   });
 });
