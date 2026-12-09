@@ -227,6 +227,14 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **On a phone, the open timeline crowds the globe.** (#1395) At 390x844
+      the year hint and the N, 3D, and Orbit here buttons sat on the globe,
+      and the open dock took the lower third. The hint shows once this
+      visit, then goes away. The buttons are a slim stack at the left edge,
+      above the dock. The open dock is the layer row, the timeline, and the
+      colour scale, and the source line waits behind About. Desktop is
+      unchanged. Shots: `docs/phone-crowded-preview/`.
+
 - [x] **2. Searching a city fills the window with a green blur.** (#1394) A catalog
       city used to open about 200 km up (`alt=0.02697` on Greenery), so the
       window was a soft green field and the streets never arrived. The fourth
