@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. A tilted follow kept the old ground point and saved the shorter chord to the station as altitude, so the view zoomed into Africa while the sentence named the station. The entry chunk was already at the 50 kB gzip cap, so the hook only snaps the camera and the existing hash debounce writes the link.
 - 2026-12-08. CodeQL rejects `url.includes("gibs.earthdata.nasa.gov")` as a host check. Parse the URL and compare `hostname` to the real GIBS hosts.
 - 2026-12-08. The 0.8s and 2.7s phone cells were one load each. Seven cold 390x844 loads of the 2.7s asset (`index-U05uSSNn.js`) median 1.7s, and the tree before #1364 medians 1.6s, so that jump was not today's merges. The curtain watcher has to observe `document`: at init time `documentElement` is not a node yet, and the mark never lands.
 - 2026-12-08. The live script changed three times during the pass and ended on `index-Dg62OGAu.js`, so score the asset you just reloaded. A fresh station question left the camera at lat 15 lon 2 and only zoomed. The first phone frame of the dust tour was tiled for about a second, then smooth, so that flash is not a queue item.

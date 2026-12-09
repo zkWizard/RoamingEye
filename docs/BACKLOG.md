@@ -118,16 +118,6 @@ Still wrong on that deploy: the open items below.
 
 ## Open
 
-- [ ] **1. Asking where the station is does not show the station.** Repro: at
-      1440x900, skip the welcome and ask "where is the ISS now". Wait until
-      the card says Following. On `index-Dg62OGAu.js` the sentence said "The
-      space station is over the Atlantic Ocean" while the link stayed
-      `lat=15.00&lon=2.01` and the camera zoomed into Africa until Greenery
-      was a blur. No station icon was in view. On a phone the same sentence
-      sat over a blank dark ocean. Shots:
-      `docs/loop-review-3-preview/desk-iss.jpg`,
-      `docs/loop-review-3-preview/phone-iss.jpg`.
-
 - [ ] **2. Searching a city fills the window with a green blur.** Repro: at
       1440x900, skip the welcome and search Paris. The view drops to a soft
       green field (`alt=0.02697` on Greenery). The city and the river are
@@ -191,6 +181,12 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **1. Asking where the station is does not show the station.** (#1387)
+      From the tilted welcome view, "where is the ISS now" kept lat 15 lon 2
+      and zoomed into Africa until Greenery was a blur. The camera now frames
+      the station, and the sentence names the place under it. Shots:
+      `docs/iss-ocean-preview/`.
 
 - [x] **3. On a phone, the More menu runs under the timeline.** (#1386) At 390x844
       with a coarse pointer each row is 44px, so Keyboard shortcuts and
