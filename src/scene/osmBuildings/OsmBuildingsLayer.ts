@@ -1,5 +1,9 @@
 import { Group, Mesh, type ShaderMaterial } from "three";
-import { parseBuildingHeight, parseBuildingMinHeight } from "./buildingHeight";
+import {
+  buildingHiddenIn3d,
+  parseBuildingHeight,
+  parseBuildingMinHeight,
+} from "./buildingHeight";
 import {
   baseRawMetres,
   extrudeMetres,
@@ -328,6 +332,7 @@ export class OsmBuildingsLayer {
         const feature = layer.feature(i);
         if (feature.type !== 3) continue;
         const props = feature.properties as Record<string, unknown>;
+        if (buildingHiddenIn3d(props)) continue;
         const sortHeight = parseBuildingHeight(props);
         jobs.push({
           feature: feature as FootprintJob["feature"],
