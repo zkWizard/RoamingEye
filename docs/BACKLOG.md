@@ -227,7 +227,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **2. Searching a city fills the window with a green blur.** A catalog
+- [x] **2. Searching a city fills the window with a green blur.** (#1394) A catalog
       city used to open about 200 km up (`alt=0.02697` on Greenery), so the
       window was a soft green field and the streets never arrived. The fourth
       pass landed on that same altitude. The search now lands close enough
