@@ -225,15 +225,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **On a laptop, searching a city stays a flat colour.** At 1440x900,
-      search Paris. The view names the arrondissements and the Seine, and
-      Near here says Paris, but the picture is one olive field. Wait half
-      a minute. The satellite photo tiles have already returned and the
-      dock does not say "Loading imagery". The same search on a phone does
-      show the streets once the photo arrives. Shots:
-      `docs/loop-review-5-preview/desk-paris.jpg`,
-      `docs/loop-review-5-preview/phone-paris.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -268,6 +259,13 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **On a laptop, searching a city stays a flat colour.** (#1401) At
+      1440x900 a search for Paris or Tokyo now paints the satellite photo,
+      not one olive field, after the tiles return. The dock says Satellite
+      photo and hides the greenness scale. Buildings stand up where the
+      footprints exist. The whole-Earth Greenery view is unchanged. Shots:
+      `docs/city-sharp-preview/`.
 
 - [x] **After Stop on a phone, the colour scale and the source name stay folded.** (#1400) First visit and a later visit at 390x844 now both open the dock, so the colour scale and "NASA Terra satellite, monthly" are on screen. The welcome card and a short window stay on the short bar. The globe stays clear of N, 3D, and Orbit here. Shots: `docs/phone-stop-dock-preview/`.
 
