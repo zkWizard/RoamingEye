@@ -100,12 +100,28 @@ export function cityZoomAltitude(altitudeM: number): boolean {
 /**
  * Kilometres that still count as near when the photo shows a city.
  * About the ground a 45 degree camera can see, and never a neighbouring
- * city. The phone uses this. A wide window keeps {@link nearHereRadiusKm}.
+ * city. A phone and a laptop both use this at city height. Higher up,
+ * the wider search in {@link nearHereRadiusKm} stays.
  */
 export function cityNearRadiusKm(altitudeM: number): number {
   const altKm = Number.isFinite(altitudeM) ? Math.max(0, altitudeM) / 1000 : 0;
   const seen = altKm * Math.tan((22.5 * Math.PI) / 180);
   return Math.round(Math.min(18, Math.max(6, seen * 1.35)));
+}
+
+/**
+ * Kilometres to list. A city photo only keeps what is on that photo, on a
+ * phone or a laptop. From higher up the wider search stays, and the whole
+ * Earth lists nothing until something is tapped.
+ */
+export function nearHereListRadiusKm(
+  altitudeM: number,
+  tapped: boolean
+): number | null {
+  const wide = nearHereRadiusFor(altitudeM, tapped);
+  if (wide === null) return null;
+  if (cityZoomAltitude(altitudeM)) return cityNearRadiusKm(altitudeM);
+  return wide;
 }
 
 /** Straight-line distance in ordinary words. */

@@ -5,11 +5,10 @@ import { LAST_GOOD_FEEDS, loadJsonWithLastGood } from "../lib/lastGood";
 import { fetchJson, isAbortError } from "../lib/net";
 import {
   candidatesFromBundles,
-  cityNearRadiusKm,
   cityUnderView,
   cityZoomAltitude,
   listNearHere,
-  nearHereRadiusFor,
+  nearHereListRadiusKm,
   openMeteoPlaceUrl,
   parsePlaceWeather,
   shouldOfferNearHere,
@@ -203,11 +202,7 @@ async function refresh(host: NearHereHost): Promise<void> {
       id: pin?.id ?? named?.id,
       kind: pin ? undefined : named ? "city" : undefined,
     };
-    const wide = nearHereRadiusFor(altitudeM, tapped);
-    const radius =
-      compactPhone() && cityZoomAltitude(altitudeM)
-        ? cityNearRadiusKm(altitudeM)
-        : wide;
+    const radius = nearHereListRadiusKm(altitudeM, tapped);
     const items =
       radius === null ? [] : listNearHere(focus, radius, candidates);
     const rows: NearHereRow[] = items.map((item) => ({

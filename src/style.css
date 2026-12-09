@@ -1793,10 +1793,37 @@ a:focus-visible {
   display: none;
 }
 
-/* A close satellite photo has no greenness to read, so the colour bar goes. */
+/* A close satellite photo has no greenness to read, so the colour bar goes.
+   It also has no years, so the month ruler, the steppers, and the freshness
+   note step aside. Loading and failures stay. Greenery keeps its timeline:
+   this only matches while the legend says the photo is the picture. */
 .legend.is-satellite .legend__scale,
 .legend.is-satellite .legend__classes {
   display: none;
+}
+
+.controls:has(.legend.is-satellite) .timeline__track,
+.controls:has(.legend.is-satellite) .timeline__play,
+.controls:has(.legend.is-satellite) .timeline__steps,
+.controls:has(.legend.is-satellite) .timeline__readout,
+.controls:has(.legend.is-satellite) .timeline-status:not([data-transient]) {
+  display: none;
+}
+
+.overlay--bottom:has(.legend.is-satellite) .time-hint {
+  display: none;
+}
+
+.controls:has(.legend.is-satellite) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "keys keys keys"
+    "title title title"
+    "caption caption caption"
+    "classes classes classes"
+    "source source source"
+    "layer spacer fold"
+    "meta meta meta";
 }
 
 .legend__source-note {
@@ -7778,6 +7805,31 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
       "caption caption caption caption caption"
       "source source source source source"
       "meta meta meta meta meta";
+  }
+
+  /* The phone sheet's year row is its own track. A satellite photo has no
+     years, so that row leaves and the short bar does not keep its height. */
+  #app.mobile-compact-ui
+    .controls:has(.legend.is-satellite):not(.is-collapsed) {
+    grid-template-areas:
+      "layer play month spacer fold"
+      "meta meta meta meta meta";
+  }
+
+  #app.mobile-compact-ui
+    .controls:has(.legend.is-satellite).is-details-open:not(.is-collapsed) {
+    grid-template-areas:
+      "layer play month spacer fold"
+      "title title title title title"
+      "caption caption caption caption caption"
+      "source source source source source"
+      "meta meta meta meta meta";
+  }
+
+  #app.mobile-compact-ui .controls:has(.legend.is-satellite).is-collapsed {
+    grid-template-areas: "layer play month spacer fold";
+    min-height: 40px;
+    max-height: none;
   }
 
   #app.mobile-compact-ui

@@ -6045,6 +6045,7 @@ const renderFrame = (): void => {
   const satellite = photo && !photoBase && !compare.showing && !todayEarthOn;
   if (satellite !== satelliteDock) {
     satelliteDock = satellite;
+    if (satellite) timeSlider?.pause();
     legend?.setSatelliteView(satellite);
     if (!photoBase && !todayEarthOn) {
       layerSelector?.setStandIn(satellite ? "Satellite photo" : null);

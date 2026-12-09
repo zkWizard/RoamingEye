@@ -16,6 +16,19 @@ export function parseBuildingHeight(
   return 12;
 }
 
+/**
+ * OpenMapTiles sets this on an outline that must stay flat: a courtyard
+ * palace, or a footprint that would cover the building parts. Extruding it
+ * paints one dark roof over the garden.
+ */
+export function buildingHiddenIn3d(
+  props: Record<string, unknown> | null | undefined
+): boolean {
+  if (!props) return false;
+  const flag = props.hide_3d;
+  return flag === true || flag === 1 || flag === "true" || flag === "1";
+}
+
 export function parseBuildingMinHeight(
   props: Record<string, unknown> | null | undefined
 ): number {

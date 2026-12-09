@@ -6,6 +6,7 @@ import {
   listNearHere,
   cityNearRadiusKm,
   cityZoomAltitude,
+  nearHereListRadiusKm,
   nearHereRadiusFor,
   nearHereRadiusKm,
   openMeteoPlaceUrl,
@@ -82,6 +83,18 @@ describe("near here radius", () => {
     expect(cityNearRadiusKm(1_800)).toBe(6);
     expect(cityNearRadiusKm(40_000)).toBeLessThanOrEqual(18);
     expect(nearHereRadiusKm(26_000)).toBe(80);
+  });
+
+  it("uses the city limit on a laptop city photo and the wide limit from orbit", () => {
+    const city = nearHereListRadiusKm(26_000, false);
+    expect(city).toBe(cityNearRadiusKm(26_000));
+    expect(city).toBeLessThanOrEqual(18);
+    expect(nearHereListRadiusKm(26_000, true)).toBe(city);
+    expect(nearHereListRadiusKm(500_000, false)).toBe(
+      nearHereRadiusKm(500_000)
+    );
+    expect(nearHereListRadiusKm(8_000_000, false)).toBeNull();
+    expect(nearHereListRadiusKm(8_000_000, true)).toBe(400);
   });
 });
 

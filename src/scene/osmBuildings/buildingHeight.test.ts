@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildingHiddenIn3d,
   parseBuildingHeight,
   parseBuildingMinHeight,
   placeLabelName,
@@ -19,6 +20,20 @@ describe("parseBuildingHeight", () => {
   it("clamps extreme values", () => {
     expect(parseBuildingHeight({ render_height: 900 })).toBe(420);
     expect(parseBuildingHeight({ render_height: 0.5 })).toBe(2);
+  });
+});
+
+describe("buildingHiddenIn3d", () => {
+  it("leaves a courtyard outline flat", () => {
+    expect(buildingHiddenIn3d({ hide_3d: true, render_height: 11 })).toBe(true);
+    expect(buildingHiddenIn3d({ hide_3d: "true" })).toBe(true);
+    expect(buildingHiddenIn3d({ hide_3d: 1 })).toBe(true);
+  });
+
+  it("still extrudes an ordinary block", () => {
+    expect(buildingHiddenIn3d({ render_height: 40 })).toBe(false);
+    expect(buildingHiddenIn3d({ hide_3d: false })).toBe(false);
+    expect(buildingHiddenIn3d(null)).toBe(false);
   });
 });
 
