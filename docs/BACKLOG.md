@@ -281,6 +281,7 @@ Still wrong on this deploy: the open items below.
       the year bar stays, and the chart chip sits under the banner.
       Shots: `docs/loop-review-6-preview/desk-study.jpg`,
       `docs/loop-review-6-preview/phone-study.jpg`.
+
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
