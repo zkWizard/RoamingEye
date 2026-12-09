@@ -148,7 +148,8 @@ for (const view of views) {
         host === "tiles.overturemaps.org" || host === "stac.overturemaps.org";
       const openfreemap = host === "tiles.openfreemap.org";
       if (overture) hits.overture += 1;
-      if (openfreemap && requestPath(url).endsWith(".pbf")) hits.openfreemap += 1;
+      if (openfreemap && requestPath(url).endsWith(".pbf"))
+        hits.openfreemap += 1;
       if ((overture || openfreemap) && res.status() >= 400) {
         hits.failed += 1;
         console.log("TILE", res.status(), url.slice(0, 140));
