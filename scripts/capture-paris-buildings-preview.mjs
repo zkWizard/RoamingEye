@@ -7,6 +7,22 @@
 import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
+function requestHost(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return "";
+  }
+}
+
+function requestPath(url) {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return "";
+  }
+}
+
 const phase = process.env.FRAME_PHASE === "before" ? "before" : "after";
 const port = process.env.FRAME_PORT ?? "5173";
 const placeFilter = process.env.FRAME_PLACE ?? "all";
@@ -127,14 +143,13 @@ for (const view of views) {
     const hits = { overture: 0, openfreemap: 0, failed: 0 };
     page.on("response", (res) => {
       const url = res.url();
-      if (url.includes("overturemaps")) hits.overture += 1;
-      if (url.includes("openfreemap.org") && url.includes(".pbf")) {
-        hits.openfreemap += 1;
-      }
-      if (
-        (url.includes("overturemaps") || url.includes("openfreemap.org")) &&
-        res.status() >= 400
-      ) {
+      const host = requestHost(url);
+      const overture =
+        host === "tiles.overturemaps.org" || host === "stac.overturemaps.org";
+      const openfreemap = host === "tiles.openfreemap.org";
+      if (overture) hits.overture += 1;
+      if (openfreemap && requestPath(url).endsWith(".pbf")) hits.openfreemap += 1;
+      if ((overture || openfreemap) && res.status() >= 400) {
         hits.failed += 1;
         console.log("TILE", res.status(), url.slice(0, 140));
       }
