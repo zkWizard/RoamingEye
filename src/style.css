@@ -7771,6 +7771,14 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     bottom: calc(100% + 3.1rem);
   }
 
+  /* The welcome card sits on that same corner. Hold the chip, including a
+     failure line, until Stop. The sentence comes back with the dock. */
+  #app.mobile-compact-ui:has(#intro:not([hidden]))
+    .controls.is-collapsed
+    .controls__meta:has(.timeline-status[data-transient]) {
+    visibility: hidden;
+  }
+
   #app.mobile-compact-ui .controls.is-collapsed .timeline__steps {
     display: none;
   }

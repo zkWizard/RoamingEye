@@ -15,6 +15,7 @@ declare global {
   interface Window {
     __reLog?: string[];
     __reAnalytics?: (event: string) => void;
+    __VIEW_PITCH__?: number;
   }
 }
 
@@ -276,4 +277,119 @@ test("a short phone keeps Stop on screen and off the actions", async ({
     return at === more || more.contains(at);
   });
   expect(hit, "the welcome card covers the More button").toBe(true);
+});
+
+function frames(page: Page, count = 2): Promise<void> {
+  return page.evaluate(
+    (n) =>
+      new Promise<void>((resolve) => {
+        const step = (left: number) => {
+          if (left <= 0) resolve();
+          else requestAnimationFrame(() => step(left - 1));
+        };
+        step(n);
+      }),
+    count
+  );
+}
+
+test("a phone Stop lands flat, and the loading chip stays off the welcome card", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  await expect(page.locator("#intro")).toBeVisible();
+
+  await page.evaluate(() => {
+    const el = document.getElementById("timeline-status");
+    if (!el) return;
+    const lock = () => {
+      if (el.dataset.transient !== "1") el.dataset.transient = "1";
+      if (el.textContent !== "Loading imagery…") {
+        el.textContent = "Loading imagery…";
+      }
+    };
+    lock();
+    new MutationObserver(lock).observe(el, {
+      attributes: true,
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+
+  const chip = await page.evaluate(() => {
+    const introEl = document.getElementById("intro");
+    const intro = introEl?.getBoundingClientRect();
+    const status = document.getElementById("timeline-status");
+    const meta = status?.closest(".controls__meta");
+    if (!introEl || !intro || !meta) return { hidden: false, onCard: true };
+    const hit = document.elementFromPoint(intro.left + 18, intro.bottom - 12);
+    return {
+      hidden: getComputedStyle(meta).visibility === "hidden",
+      onCard: !!hit && (hit === status || !!hit.closest(".controls__meta")),
+    };
+  });
+  expect(chip.hidden).toBe(true);
+  expect(chip.onCard).toBe(false);
+
+  await expect
+    .poll(() => page.evaluate(() => window.__VIEW_PITCH__ ?? 0), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(5);
+
+  await page.locator("#intro-skip").click();
+  await expect(page.locator("#intro")).toBeHidden();
+  await expect
+    .poll(() => page.evaluate(() => window.__VIEW_PITCH__ ?? 0))
+    .toBeLessThan(1);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const lat = Number(
+          new URLSearchParams(location.hash.slice(1)).get("lat")
+        );
+        return Number.isFinite(lat) ? Math.abs(lat) : 90;
+      })
+    )
+    .toBeLessThan(8);
+
+  await page.locator("#hud-collapse").click();
+  await frames(page);
+  await expect(page.locator("#controls")).not.toHaveClass(/is-collapsed/);
+  await expect(page.locator("#legend")).toBeVisible();
+  await expect(page.locator("#provenance")).toContainText(
+    "NASA Terra satellite, monthly"
+  );
+
+  await page.locator(".tilt-dock__3d").click();
+  await expect
+    .poll(() => page.evaluate(() => window.__VIEW_PITCH__ ?? 0))
+    .toBeGreaterThan(5);
+  await expect(page.locator("#controls")).toHaveClass(/is-collapsed/);
+  await page.locator("#hud-collapse").click();
+  await frames(page);
+  await expect(page.locator("#controls")).not.toHaveClass(/is-collapsed/);
+  await expect(page.locator("#legend")).toBeVisible();
+});
+
+test("stopping the welcome on a desktop keeps the story tilt", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  await expect
+    .poll(() => page.evaluate(() => window.__VIEW_PITCH__ ?? 0), {
+      timeout: 15_000,
+    })
+    .toBeGreaterThan(5);
+  await page.locator("#intro-skip").click();
+  await expect(page.locator("#intro")).toBeHidden();
+  await frames(page);
+  expect(await page.evaluate(() => window.__VIEW_PITCH__ ?? 0)).toBeGreaterThan(
+    5
+  );
 });
