@@ -99,6 +99,14 @@ export class EarthquakesOverlay implements MapOverlay {
   private ringTexture: Texture | null = null;
   private depthNote: (depthKm: number) => string | null = () => null;
   private networkNote: (quake: Earthquake) => string | null = () => null;
+  /** Cinematic marks for the events an answer counted. Null on the month layer. */
+  private glow: {
+    tick(nowMs: number): void;
+    dispose(): void;
+    points: Points;
+    quakes: readonly Earthquake[];
+  } | null = null;
+  private glowToken = 0;
 
   constructor(
     private readonly url = USGS_FEED_URL,
@@ -121,6 +129,7 @@ export class EarthquakesOverlay implements MapOverlay {
       },
       this.object.visible
     );
+    this.glow?.tick(performance.now());
   }
 
   /** The source-aware snapshot retained after a successful fetch and parse. */
@@ -141,7 +150,43 @@ export class EarthquakesOverlay implements MapOverlay {
     wanted: readonly { time: number; lat: number; lon: number }[] | null
   ): void {
     this.answerWanted = wanted;
-    if (this.feedSnapshot) this.paint(this.shownEvents());
+    this.glowToken += 1;
+    this.clearGlow();
+    if (!this.feedSnapshot) return;
+    const events = this.shownEvents();
+    this.paint(events);
+    if (!wanted || events.length === 0) return;
+    const token = this.glowToken;
+    // The glow chunk stays off the first script. The small pins stand in
+    // until it arrives, then the counted events replace them.
+    void import("./quakeGlow").then(({ mountQuakeGlow }) => {
+      if (token !== this.glowToken) return;
+      this.clearMarkers();
+      const glow = mountQuakeGlow(this.object, events, this.radius, Date.now());
+      if (!glow) return;
+      this.glow = glow;
+      this.hoverSources[0] = {
+        points: glow.points,
+        describe: (pointIndex) => this.describeQuake(glow.quakes[pointIndex]),
+      };
+    });
+  }
+
+  private clearGlow(): void {
+    const glow = this.glow;
+    this.glow = null;
+    glow?.dispose();
+  }
+
+  /**
+   * One location-quality clause. A station gap covers the place and the
+   * depth, so it wins when a default depth would also apply.
+   */
+  private describeQuake(quake: Earthquake | undefined): string | undefined {
+    if (!quake) return undefined;
+    const note = this.networkNote(quake) ?? this.depthNote(quake.depthKm);
+    const observation = formatEarthquakeObservation(quake);
+    return note ? `${observation} · ${note}` : observation;
   }
 
   private shownEvents(): Earthquake[] {
@@ -192,22 +237,7 @@ export class EarthquakesOverlay implements MapOverlay {
         // Size is a CSS-pixel diameter, not a world radius. The shared hover
         // threshold stays in world units; using size/2 here would make every
         // quake a planet-sized hit target.
-        describe: (pointIndex) => {
-          const quake = inBucket[pointIndex];
-          if (!quake) return undefined;
-          // The marker's color already asserts a depth class. Where the feed's
-          // depth is one of the conventional operator defaults, say so rather
-          // than let the readout imply an independently resolved hypocenter.
-          //
-          // A station gap past the one threshold USGS publishes qualifies the
-          // whole location solution — the place and the depth together, and so
-          // the marker's own position — which is strictly more than the
-          // default-depth clause says. So it takes the slot when both apply,
-          // rather than trailing a second qualifier on one readout.
-          const note = this.networkNote(quake) ?? this.depthNote(quake.depthKm);
-          const observation = formatEarthquakeObservation(quake);
-          return note ? `${observation} · ${note}` : observation;
-        },
+        describe: (pointIndex) => this.describeQuake(inBucket[pointIndex]),
       };
     }
   }

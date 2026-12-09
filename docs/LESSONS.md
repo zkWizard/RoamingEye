@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. The counted quakes need their own glow, because the month pins stay small on purpose, and the pulse is one shader uniform. On a phone the folded dock still draws the year bar, so an open answer hides it. Today's Earth ignores a turn-off click while its photo is still loading, so Close has to clear that wait or the green layer never comes back.
+
 - 2026-12-09. The phone quake key had no row in the compact dock, so it sat in the layer column and the pill shrank to one letter. A full-width row under the time bar keeps Greenery, the month, and the play button apart. A worldwide day cannot show every quake at once, so the camera frames the group that fits and the card names that group.
 - 2026-12-09. A laptop close-up left the Greenery chart open, and the banner named a span of days even when a later day was already clear. On a phone that date was cut off the end of the line, so the day has to wrap.
 - 2026-12-09. A drawn close-up aimed at 24 degrees inside a 45 degree camera, so the photo stayed a small rectangle. The chart's month sample also paused the satellite tiles, and the margin stayed the month's colours until that pause was lifted.

@@ -1329,6 +1329,12 @@ async function toggleOverlay(
       return false;
     }
   }
+  // The visitor may have turned this off while it was loading. The
+  // earlier request must not paint it back on.
+  if (on && !overlay.ephemeral && !overlayState.has(overlay.id)) {
+    overlay.object.visible = false;
+    return false;
+  }
   overlay.object.visible = on;
   return true;
 }
@@ -2791,6 +2797,50 @@ function twoFingerFrame(): {
   };
 }
 
+/**
+ * A live answer borrows Today's Earth, then Close puts the previous picture
+ * back. The phone sheet folds to the layer pill while any answer is open.
+ * Same 540px the dock already treats as a phone.
+ */
+let plainEarthBorrowed = false;
+let answerSheetHeld = false;
+let answerSheetWasCollapsed = false;
+
+function holdPlainEarth(): void {
+  if (plainEarthBorrowed || overlayState.has("today-earth")) return;
+  if (toolbar?.press("today-earth", true)) plainEarthBorrowed = true;
+}
+
+function releasePlainEarth(): void {
+  if (!plainEarthBorrowed) return;
+  plainEarthBorrowed = false;
+  if (!overlayState.has("today-earth")) return;
+  // The photo button ignores a click while it is still loading. Clear
+  // that wait, or Close leaves Today's Earth on.
+  toolbar?.setPending("today-earth", false);
+  if (toolbar?.press("today-earth", false)) return;
+  const overlay = overlays.find((item) => item.id === "today-earth");
+  if (!overlay) return;
+  toolbar?.setPressed("today-earth", false);
+  onOverlayToggle(overlay, false);
+}
+
+function holdAnswerSheet(): void {
+  if (answerSheetHeld || !controlsEl) return;
+  if (!window.matchMedia("(max-width: 540px)").matches) return;
+  answerSheetHeld = true;
+  answerSheetWasCollapsed = controlsEl.classList.contains("is-collapsed");
+  controlsEl.classList.add("is-answer-open");
+  collapseHudPanel?.(true);
+}
+
+function releaseAnswerSheet(): void {
+  if (!answerSheetHeld) return;
+  answerSheetHeld = false;
+  controlsEl?.classList.remove("is-answer-open");
+  collapseHudPanel?.(answerSheetWasCollapsed);
+}
+
 // Assigned once the stories block builds the card. Search can ask for a story
 // before that block runs; the call itself is always later, after boot.
 let openStory: (storyId: string) => void = () => {};
@@ -3111,6 +3161,10 @@ if (searchEl) {
               restoreQuakes: () => {
                 earthquakesOverlay.showForAnswer(null);
               },
+              holdPlainEarth: () => holdPlainEarth(),
+              releasePlainEarth: () => releasePlainEarth(),
+              holdAnswerSheet: () => holdAnswerSheet(),
+              releaseAnswerSheet: () => releaseAnswerSheet(),
               months: () => months,
               openThenNow: (pick) => {
                 void import("./lib/openComparisons").then(({ openThenNow }) => {

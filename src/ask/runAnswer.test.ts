@@ -4,6 +4,8 @@ import type { PlanetQuestion } from "../lib/search/questions";
 import { showAnswerCard } from "../ui/AnswerCard";
 import {
   answerClosesChart,
+  answerFoldsPhoneSheet,
+  answerShowsPlainEarth,
   answerSubject,
   runPlanetAnswer,
   type PlanetAnswerHost,
@@ -38,6 +40,10 @@ function host(
     goTo: () => calls.push("goto"),
     focusQuakes: (events) => calls.push(`quakes:${events.length}`),
     restoreQuakes: () => calls.push("restore-quakes"),
+    holdPlainEarth: () => calls.push("plain-earth"),
+    releasePlainEarth: () => calls.push("release-earth"),
+    holdAnswerSheet: () => calls.push("answer-open"),
+    releaseAnswerSheet: () => calls.push("release-sheet"),
     months: () => [],
     openThenNow: () => calls.push("then-now"),
     ...patch,
@@ -89,6 +95,47 @@ describe("answerSubject", () => {
   });
 });
 
+describe("answerShowsPlainEarth", () => {
+  it("borrows the plain photo for live events only", () => {
+    expect(answerShowsPlainEarth({ kind: "quake-count", window: "day" })).toBe(
+      true
+    );
+    expect(
+      answerShowsPlainEarth({ kind: "quake-biggest", window: "week" })
+    ).toBe(true);
+    expect(
+      answerShowsPlainEarth({ kind: "fire-count", place: "australia" })
+    ).toBe(true);
+    expect(answerShowsPlainEarth({ kind: "rain", place: "london" })).toBe(true);
+    expect(answerShowsPlainEarth({ kind: "wind", place: "chicago" })).toBe(
+      true
+    );
+    expect(answerShowsPlainEarth({ kind: "iss" })).toBe(true);
+    expect(answerShowsPlainEarth({ kind: "sunset", place: "tokyo" })).toBe(
+      false
+    );
+    expect(
+      answerShowsPlainEarth({
+        kind: "greenness",
+        place: "amazon",
+        earlierYear: 2005,
+        laterYear: 2020,
+      })
+    ).toBe(false);
+    expect(answerShowsPlainEarth({ kind: "unknown" })).toBe(false);
+  });
+});
+
+describe("answerFoldsPhoneSheet", () => {
+  it("folds a phone and leaves a laptop open", () => {
+    expect(answerFoldsPhoneSheet(360)).toBe(true);
+    expect(answerFoldsPhoneSheet(390)).toBe(true);
+    expect(answerFoldsPhoneSheet(540)).toBe(true);
+    expect(answerFoldsPhoneSheet(541)).toBe(false);
+    expect(answerFoldsPhoneSheet(1440)).toBe(false);
+  });
+});
+
 describe("answerClosesChart", () => {
   const questions: PlanetQuestion[] = [
     { kind: "quake-count", window: "day" },
@@ -128,7 +175,7 @@ describe("answerClosesChart", () => {
 });
 
 describe("runPlanetAnswer", () => {
-  it("shows quakes on the current globe and closes another layer's chart", async () => {
+  it("shows quakes on the plain photo and closes another layer's chart", async () => {
     const calls: string[] = [];
     await runPlanetAnswer(
       { kind: "quake-count", window: "day" },
@@ -150,6 +197,9 @@ describe("runPlanetAnswer", () => {
     expect(calls.filter((call) => call !== "say")).toEqual([
       "close-chart",
       "overlay:quakes",
+      "plain-earth",
+      "answer-open",
+      "answer-open",
       "quakes:1",
     ]);
   });
@@ -285,6 +335,9 @@ describe("runPlanetAnswer", () => {
     expect(calls.filter((call) => call !== "say")).toEqual([
       "close-chart",
       "restore-quakes",
+      "plain-earth",
+      "answer-open",
+      "answer-open",
     ]);
   });
 
@@ -315,5 +368,29 @@ describe("runPlanetAnswer", () => {
       host(calls, "lst")
     );
     expect(calls[0]).toBe("close-chart");
+  });
+
+  it("puts the picture and the phone sheet back when the card closes", async () => {
+    const calls: string[] = [];
+    let dismiss: (() => void) | undefined;
+    vi.mocked(showAnswerCard).mockImplementation(
+      (_card, _onExample, onDismiss) => {
+        dismiss = onDismiss;
+      }
+    );
+    try {
+      await runPlanetAnswer(
+        { kind: "quake-count", window: "day" },
+        host(calls, "ndvi", {
+          quakes: async () => ({ events: [], generatedAt: NOW }),
+        })
+      );
+      dismiss?.();
+      expect(calls).toContain("restore-quakes");
+      expect(calls).toContain("release-earth");
+      expect(calls).toContain("release-sheet");
+    } finally {
+      vi.mocked(showAnswerCard).mockReset();
+    }
   });
 });

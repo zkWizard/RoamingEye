@@ -44,9 +44,10 @@ import {
  * Turn a parsed question into a short card and point the globe at the evidence.
  * Loaded here, not in the first paint, so the entry chunk stays the same size.
  *
- * An answer changes only what it is about. A quake question turns the quake
- * marks on and leaves the base picture as it is. A chart of some other layer
- * closes, because that chart is not the answer.
+ * An answer changes only what it is about. A live event (quakes, fires,
+ * storms, the station) borrows the plain true-colour Earth until Close.
+ * Greenness keeps its own layer. A chart of some other layer closes,
+ * because that chart is not the answer.
  */
 
 /** The globe changes that belong to one answer. */
@@ -78,6 +79,29 @@ export function answerSubject(question: PlanetQuestion): AnswerSubject {
     case "unknown":
       return { overlay: null, layer: null };
   }
+}
+
+/**
+ * Live events read on a plain photo. Rain and wind are the storm questions
+ * this app answers. Greenness, sunset, and an unknown question stay put.
+ */
+export function answerShowsPlainEarth(question: PlanetQuestion): boolean {
+  switch (question.kind) {
+    case "quake-count":
+    case "quake-biggest":
+    case "fire-count":
+    case "rain":
+    case "wind":
+    case "iss":
+      return true;
+    default:
+      return false;
+  }
+}
+
+/** The phone sheet folds at the same width the dock already calls a phone. */
+export function answerFoldsPhoneSheet(widthPx: number): boolean {
+  return widthPx <= 540;
 }
 
 /** True when an open chart of `openLayer` is not what this answer is about. */
@@ -117,6 +141,14 @@ export interface PlanetAnswerHost {
   ): void;
   /** Put the full month of quake marks back. */
   restoreQuakes(): void;
+  /** Show the plain true-colour Earth while this live answer is open. */
+  holdPlainEarth(): void;
+  /** Put the previous picture back, if this answer borrowed it. */
+  releasePlainEarth(): void;
+  /** Fold the phone sheet to one line while the card is up. */
+  holdAnswerSheet(): void;
+  /** Open the sheet again if this answer folded it. */
+  releaseAnswerSheet(): void;
   months(): readonly YearMonth[];
   openThenNow(pick: ThenNowPick): void;
 }
@@ -152,8 +184,13 @@ function say(
       const next = readPlanetQuestion(question);
       if (next) void runPlanetAnswer(next, host);
     },
-    () => host.restoreQuakes()
+    () => {
+      host.restoreQuakes();
+      host.releasePlainEarth();
+      host.releaseAnswerSheet();
+    }
   );
+  host.holdAnswerSheet();
   host.announce(source ? `${text} ${source}` : text);
 }
 
@@ -614,6 +651,8 @@ function focusAnswer(question: PlanetQuestion, host: PlanetAnswerHost): void {
   // A quake answer replaces the month with its own dots. Anything else
   // puts that month back, including while the previous card is still up.
   if (overlay !== "quakes") host.restoreQuakes();
+  if (answerShowsPlainEarth(question)) host.holdPlainEarth();
+  else host.releasePlainEarth();
 }
 
 /** Answer one question and show it on the card. */
