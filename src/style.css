@@ -2719,7 +2719,7 @@ a:focus-visible {
 .view-card__thumbbox[data-layer="aerosol"] {
   background-image:
     url("./ui/thumbs/aerosol.jpg"),
-    linear-gradient(135deg, #f5f2e9 0%, #e8c977 55%, #8f3a1f 100%);
+    linear-gradient(135deg, #f7f3ea 0%, #e2943e 45%, #7a3014 100%);
 }
 
 .view-card__thumbbox[data-layer="snow"] {

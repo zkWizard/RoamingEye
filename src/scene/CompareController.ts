@@ -69,10 +69,26 @@ export class CompareController {
           texture.dispose();
           return;
         }
-        texture.colorSpace = SRGBColorSpace;
-        texture.anisotropy = this.maxAnisotropy;
-        this.texture = texture;
-        this.onReadyChange?.(true);
+        const show = (): void => {
+          if (seq !== this.seq || !this._active) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = SRGBColorSpace;
+          texture.anisotropy = this.maxAnisotropy;
+          this.texture = texture;
+          this.onReadyChange?.(true);
+        };
+        if (layer.id !== "aerosol") {
+          show();
+          return;
+        }
+        void import("../lib/aerosolPaint")
+          .then(({ paintAerosolTexture }) => {
+            paintAerosolTexture(texture);
+            show();
+          })
+          .catch(() => show());
       },
       undefined,
       () => {

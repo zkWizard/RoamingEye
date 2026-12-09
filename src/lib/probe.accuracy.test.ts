@@ -94,7 +94,10 @@ const NOISY_TOLERANCE: Record<string, number> = {
   sst: 0.07,
   precip: 0.09,
   soil: 0.11,
-  aerosol: 0.08,
+  // The haze bar's dark end is the open top (0.9 and above), so neighbouring
+  // thick-haze colours sit close together. Plus or minus 8 per channel there
+  // moves the reading by about 0.09 of the scale. Measured worst 0.092.
+  aerosol: 0.12,
   terrain: 0.5,
 };
 

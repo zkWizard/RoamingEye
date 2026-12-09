@@ -188,6 +188,23 @@ function paintThumbnail(
         .catch(() => apply(thumbOnLoad(img.naturalWidth)));
       return;
     }
+    if (box.dataset.layer === "aerosol" && img.dataset.haze !== "1") {
+      img.dataset.haze = "1";
+      const src = img.currentSrc || img.src;
+      void fetch(src)
+        .then((response) => (response.ok ? response.blob() : null))
+        .then(async (blob) => {
+          if (!blob) return null;
+          const { paintAerosolBlob } = await import("../lib/aerosolPaint");
+          return URL.createObjectURL(await paintAerosolBlob(blob));
+        })
+        .then((next) => {
+          if (next) img.src = next;
+          else apply(thumbOnLoad(img.naturalWidth));
+        })
+        .catch(() => apply(thumbOnLoad(img.naturalWidth)));
+      return;
+    }
     apply(thumbOnLoad(img.naturalWidth));
   });
   img.addEventListener("error", () => {
