@@ -22,7 +22,7 @@ export const PLAIN_LAYER_NAMES: Record<LayerId, string> = {
   sst: "Ocean temperature",
   precip: "Rain",
   soil: "Ground moisture",
-  snow: "Snow & ice",
+  snow: "Snow cover",
   aerosol: "Smoke & dust",
   landcover: "Land cover",
   terrain: "Land shape",
@@ -56,6 +56,15 @@ export const PLAIN_LAYER_SUBTITLES: Record<LayerId, string> = {
 
 export function plainLayerSubtitle(id: LayerId): string {
   return PLAIN_LAYER_SUBTITLES[id];
+}
+
+/**
+ * The dock's source line. Each layer carries the words on `sourcePlain`,
+ * so a new layer does not need a switch here. The GIBS layer id stays in
+ * About this layer.
+ */
+export function plainSourceName(id: LayerId): string {
+  return LAYERS[id].sourcePlain;
 }
 
 /**

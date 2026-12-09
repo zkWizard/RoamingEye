@@ -124,7 +124,7 @@ for (const size of LANDSCAPE) {
     });
     expect(await reach(page, "#provenance")).toMatchObject({ reachable: true });
     await expect(page.locator("#provenance")).toContainText(
-      "MODIS_Terra_L3_NDVI_Monthly"
+      "NASA Terra satellite, monthly"
     );
 
     // The probe pays for that in height, not in reachability: its own header

@@ -12,6 +12,7 @@ import {
   plainCategoryName,
   plainLayerName,
   plainLayerSubtitle,
+  plainSourceName,
   PLAIN_CATEGORY_NAMES,
   PLAIN_LAYER_NAMES,
   PLAIN_LAYER_SUBTITLES,
@@ -30,7 +31,7 @@ describe("plain layer names", () => {
       sst: "Ocean temperature",
       precip: "Rain",
       soil: "Ground moisture",
-      snow: "Snow & ice",
+      snow: "Snow cover",
       aerosol: "Smoke & dust",
       landcover: "Land cover",
       terrain: "Land shape",
@@ -87,6 +88,40 @@ describe("plain section names", () => {
     ]);
     const land = layerSections().find((section) => section.title === "Land");
     expect(land?.ids).toEqual(["landcover", "terrain"]);
+  });
+
+  it("does not repeat a section heading as a layer name", () => {
+    const names = new Set(LAYER_ORDER.map((id) => plainLayerName(id)));
+    for (const section of layerSections()) {
+      expect(names.has(section.title), section.title).toBe(false);
+    }
+  });
+});
+
+describe("plain source names", () => {
+  it("names every layer from its own metadata, with no product code", () => {
+    expect(plainSourceName("ndvi")).toBe("NASA Terra satellite, monthly");
+    expect(plainSourceName("evi")).toBe("NASA Terra satellite, monthly");
+    expect(plainSourceName("lst")).toBe("NASA Terra satellite, monthly");
+    expect(plainSourceName("airtemp")).toBe("NASA weather model, monthly");
+    expect(plainSourceName("sst")).toBe("NASA Aqua satellite, monthly");
+    expect(plainSourceName("precip")).toBe("NASA rain satellite, daily");
+    expect(plainSourceName("soil")).toBe("NASA land model, monthly");
+    expect(plainSourceName("snow")).toBe("NASA Terra satellite, monthly");
+    expect(plainSourceName("aerosol")).toBe("NASA weather model, monthly");
+    expect(plainSourceName("landcover")).toBe(
+      "NASA Terra and Aqua satellites, yearly"
+    );
+    expect(plainSourceName("terrain")).toBe("NASA elevation model");
+    for (const id of LAYER_ORDER) {
+      const line = plainSourceName(id);
+      expect(line).toBe(LAYERS[id].sourcePlain);
+      expect(line).not.toContain("_");
+      expect(line).not.toContain(LAYERS[id].wmsLayer);
+      expect(line).not.toContain("\u2014");
+      expect(line.length).toBeGreaterThan(10);
+      expect(line.length).toBeLessThan(48);
+    }
   });
 });
 

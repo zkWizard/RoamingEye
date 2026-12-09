@@ -87,6 +87,10 @@ describe("action link grammar", () => {
       steps: [{ verb: "layer", action: { type: "layer", layerId: "snow" } }],
     },
     {
+      hash: "#do=layer:Snow%20cover",
+      steps: [{ verb: "layer", action: { type: "layer", layerId: "snow" } }],
+    },
+    {
       hash: "#do=layer:fires",
       steps: [
         { verb: "layer", action: { type: "overlay", overlayId: "fires" } },
