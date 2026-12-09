@@ -225,6 +225,12 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
+- [ ] **After Stop on a phone, the whole-Earth globe sits high, with a black
+      gap under it.** At 390x844 the globe should sit in the middle of the
+      space between the search bar and the dock, with the same gap above and
+      below, and the lower limb clear of Orbit here. The colour scale and
+      the source name stay open, on the first Stop and on a later visit.
+
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items

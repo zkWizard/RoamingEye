@@ -1940,30 +1940,39 @@ function syncMobileViewOffset(): void {
   }
   const aimY = (band.top + band.bottom) / 2;
   phoneGlobeShift = phoneGlobeVerticalPan(height, aimY);
-  liftPhoneGlobeClearOfOrbit(band, width, height, aimY);
+  liftPhoneGlobeClearOfOrbit(band, width, height);
 }
 
 /**
- * The whole-Earth phone view centers in the band, so the lower limb meets
- * Orbit here. Raise that view until the button stack has a gap. A city
+ * Center the whole-Earth phone globe in the chrome band, then raise it
+ * only as far as the limb needs to clear N, 3D, and Orbit here. A city
  * photo is already inside 2.2 radii and is left where the flight put it.
+ * The placement loads on the first phone fit. A dock or search resize
+ * calls this again, because wrapping the credits moves the buttons up.
  */
 function liftPhoneGlobeClearOfOrbit(
   band: { top: number; bottom: number },
   width: number,
-  height: number,
-  aimY: number
+  height: number
 ): void {
   if (!window.matchMedia("(max-width: 540px)").matches) return;
   if (poseIsTilted() || camera.position.length() < 2.2) return;
-  const tilt = document.querySelector(".tilt-dock");
-  if (!(tilt instanceof HTMLElement)) return;
-  if (getComputedStyle(tilt).display === "none") return;
-  const box = Math.min(width - 32, band.bottom - band.top - 32, width);
-  const radius = Math.max(16, box) / 2;
-  const raised = tilt.getBoundingClientRect().top - 28 - radius;
-  const next = Math.max(band.top + radius + 12, Math.min(aimY, raised));
-  phoneGlobeShift = phoneGlobeVerticalPan(height, next);
+  const fov = camera.fov;
+  const distance = camera.position.length();
+  void import("./lib/phoneGlobePlace").then((m) => {
+    if (poseIsTilted() || camera.position.length() < 2.2) return;
+    phoneGlobeShift = phoneGlobeVerticalPan(
+      height,
+      m.phoneGlobePlaceAim(
+        band.top,
+        band.bottom,
+        width / 2,
+        fov,
+        height,
+        distance
+      )
+    );
+  });
 }
 
 // The story card measures itself, then asks the globe to reframe.
@@ -4958,8 +4967,7 @@ const syncMobileDockHeight = (): void => {
   const band = mobileGlobeChromeBand();
   if (!band) return;
   const { width, height } = viewCssSize();
-  const aimY = (band.top + band.bottom) / 2;
-  liftPhoneGlobeClearOfOrbit(band, width, height, aimY);
+  liftPhoneGlobeClearOfOrbit(band, width, height);
 };
 
 const syncMobileCompact = (): void => {
@@ -4986,9 +4994,16 @@ calmPhoneHint();
   window as Window & { __FIT_MOBILE_GLOBE__?: () => void }
 ).__FIT_MOBILE_GLOBE__ = fitMobileGlobeInChrome;
 if (controlsEl) {
-  new ResizeObserver(() => syncMobileDockHeight()).observe(controlsEl, {
-    box: "border-box",
-  });
+  const dockResize = new ResizeObserver(() => syncMobileDockHeight());
+  dockResize.observe(controlsEl, { box: "border-box" });
+  // The credits sit beside the timeline, not inside it. Wrapping them
+  // grows the dock and moves N, 3D, and Orbit here up, without resizing
+  // the timeline itself. The search bar is filled in after the first
+  // frame, and that is the top of the band, so it has to ask again too.
+  const dockEl = document.querySelector(".overlay--bottom");
+  if (dockEl) dockResize.observe(dockEl, { box: "border-box" });
+  const searchEl = document.querySelector(".search");
+  if (searchEl) dockResize.observe(searchEl, { box: "border-box" });
 }
 window.addEventListener("resize", syncStatusNotices);
 if (appShellEl) {
