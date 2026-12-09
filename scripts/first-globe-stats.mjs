@@ -15,6 +15,25 @@ export const CPU_THROTTLE = 4;
 /** Odd, so the median is one of the samples. Kept inside 5 to 10. */
 export const RUNS_DEFAULT = 7;
 
+/** NASA GIBS hosts the first globe image can come from, including the fallback. */
+const GIBS_HOSTS = new Set([
+  "gibs.earthdata.nasa.gov",
+  "gibs-a.earthdata.nasa.gov",
+]);
+
+/**
+ * True when the request URL's host is NASA GIBS. A substring match is not
+ * enough: the name can sit in a query on some other host.
+ * @param {string} url
+ */
+export function isGibsRequest(url) {
+  try {
+    return GIBS_HOSTS.has(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Fast 4G as this repo already measured it (docs/speed-dec7-preview):
  * 165 ms latency, about 1.0 MB/s down, about 0.17 MB/s up.

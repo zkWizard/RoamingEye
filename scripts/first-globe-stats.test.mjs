@@ -4,6 +4,7 @@ import {
   PHONE_VIEW,
   RUNS_DEFAULT,
   formatCurtain,
+  isGibsRequest,
   median,
   networkConditions,
   parseCpuRate,
@@ -43,6 +44,26 @@ describe("phone first-globe stats", () => {
     expect(() => parseRunCount("4")).toThrow(/5 to 10/);
     expect(() => parseRunCount("11")).toThrow(/5 to 10/);
     expect(() => parseRunCount("7.5")).toThrow(/5 to 10/);
+  });
+
+  it("counts a GIBS host, and ignores the name when it is only in the URL", () => {
+    expect(
+      isGibsRequest(
+        "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?REQUEST=GetMap"
+      )
+    ).toBe(true);
+    expect(
+      isGibsRequest(
+        "https://gibs-a.earthdata.nasa.gov/wmts/epsg3857/best/layer.png"
+      )
+    ).toBe(true);
+    expect(
+      isGibsRequest("https://evil.example/?q=gibs.earthdata.nasa.gov")
+    ).toBe(false);
+    expect(
+      isGibsRequest("https://gibs.earthdata.nasa.gov.evil.example/wms.cgi")
+    ).toBe(false);
+    expect(isGibsRequest("not a url")).toBe(false);
   });
 
   it("matches the documented Fast 4G profile, and can turn it off", () => {
