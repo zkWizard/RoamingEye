@@ -89,12 +89,18 @@ export default defineConfig({
     port: 5173,
   },
   build: {
-    // The science chunk is for probe, compare, and legend notes. It must not
-    // be fetched with the first frame. Dynamic import still lists it as a
-    // dependency Vite would otherwise preload.
+    // Science notes, the chart panel, the hover readout, and the freshness
+    // probe are not part of the first picture. Dynamic import still lists
+    // them as dependencies Vite would otherwise preload.
     modulePreload: {
       resolveDependencies(_filename, deps) {
-        return deps.filter((dep) => !dep.includes("science-"));
+        return deps.filter(
+          (dep) =>
+            !dep.includes("science-") &&
+            !dep.includes("probeChart-") &&
+            !dep.includes("HoverInspector-") &&
+            !dep.includes("freshness-")
+        );
       },
     },
     // three.js alone minifies past vite's 500 kB default; 600 keeps the
