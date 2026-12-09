@@ -225,12 +225,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **After Stop on a phone, the whole-Earth globe sits high, with a black
-      gap under it.** At 390x844 the globe should sit in the middle of the
-      space between the search bar and the dock, with the same gap above and
-      below, and the lower limb clear of Orbit here. The colour scale and
-      the source name stay open, on the first Stop and on a later visit.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -265,6 +259,13 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **After Stop on a phone, the whole-Earth globe sits high, with a black
+      gap under it.** (#1403) At 390x844 the globe now sits in the middle of
+      the space between the search bar and the dock, with the same gap above
+      and below, and the lower limb clear of Orbit here. The colour scale and
+      the source name stay open, on the first Stop and on a later visit.
+      Shots: `docs/phone-globe-center-preview/`.
 
 - [x] **A city photo still has a dark patch, a year slider, and far-off fires.** (#1402) The dark shape over the Royal Palace Garden was the Louvre outline, which stays flat, so the garden photo shows. The year slider steps aside while the dock says Satellite photo. The Greenery timeline is unchanged. A laptop city search lists only what is within about 18 km, and says "Nothing else nearby right now." when nothing is that close. Shots: `docs/city-flaws-preview/`.
 
