@@ -30,6 +30,10 @@ export interface TrackerHost {
   overlays: () => readonly MapOverlay[];
   scene: { add(object: Group): void };
   onFollowChange?: (noradId: number | undefined) => void;
+  /** Follow just took the camera. The host ends a story that is still open. */
+  onFollowEngage?: () => void;
+  /** Follow stopped, or the card was closed. */
+  onFollowRelease?: () => void;
   /** Ask the selected layer for an orbit and a 90 minute ground track. */
   onPaths?: (noradId: number) => void;
 }
@@ -109,6 +113,7 @@ export class Tracker {
           });
         }
         this.host.onFollowChange?.(undefined);
+        this.host.onFollowRelease?.();
       },
       true
     );
@@ -129,6 +134,7 @@ export class Tracker {
     this.host.onFollowChange?.(noradId);
     this.host.onPaths?.(noradId);
     this.placeRing(selection.x, selection.y, selection.z);
+    this.host.onFollowEngage?.();
   }
 
   clear(): void {
@@ -143,13 +149,21 @@ export class Tracker {
     this.card.hide();
     this.host.controls.enabled = true;
     this.host.onFollowChange?.(undefined);
+    this.host.onFollowRelease?.();
   }
 
   setNote(note: string): void {
+    if (!this.selection) return;
     this.card.setNote(note);
   }
 
   setPaths(orbit: Float32Array | null, ground: Float32Array | null): void {
+    // A path can arrive after a story or a search has let the station go.
+    if (!this.selection) {
+      this.orbit.visible = false;
+      this.ground.visible = false;
+      return;
+    }
     writeLatLonAlt(this.orbit, orbit);
     writeLatLon(this.ground, ground);
   }
@@ -185,7 +199,11 @@ export class Tracker {
   private toggleFollow(): void {
     if (!this.selection) return;
     this.following = !this.following;
-    if (!this.following) this.host.controls.enabled = true;
+    if (this.following) this.host.onFollowEngage?.();
+    else {
+      this.host.controls.enabled = true;
+      this.host.onFollowRelease?.();
+    }
     this.card.show({
       title: this.selection.title,
       fields: this.selection.fields,

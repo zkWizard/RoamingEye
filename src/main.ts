@@ -113,6 +113,7 @@ import {
   type FlightEasing,
   type FlightGaze,
 } from "./scene/CameraFlyer";
+import { cameraHandoff } from "./scene/cameraHandoff";
 import { GlobeMomentum } from "./scene/GlobeMomentum";
 import { remapEquirectangularGlobeRows } from "./scene/equirectangularRows";
 import { LocationHighlight } from "./scene/LocationHighlight";
@@ -1439,6 +1440,7 @@ function placeWelcome(): void {
 }
 
 function dismissIntro(options?: { flattenPhone?: boolean }): void {
+  cameraHandoff.setStoryPlaying(false);
   stopStoryMotion();
   timeSlider?.pause();
   markStoriesWelcomed();
@@ -2333,17 +2335,26 @@ controls.addEventListener("end", () => syncNearHere());
 // Satellites stay out of the entry chunk. The chunk loads when a link asks
 // to track one, when search asks, or the first time the map menu is touched.
 let liveFrame: (() => void) | undefined;
+let releaseStationFollow = (): void => {};
+cameraHandoff.install({
+  releaseFollow: () => releaseStationFollow(),
+  endStory: () => {
+    if (storyCard?.activeId) storyCard.dismiss();
+    else stopStoryMotion();
+  },
+});
 let liveBoot:
   | Promise<{
       followNorad(noradId: number): Promise<{
         now(): { lat: number; lon: number; at: number } | null;
       } | null>;
+      releaseFollow(): void;
     }>
   | undefined;
 const ensureLiveSatellites = () =>
   (liveBoot ??= import("./live/satellites/boot").then(
-    ({ bootLiveSatellites }) =>
-      bootLiveSatellites(
+    ({ bootLiveSatellites }) => {
+      const api = bootLiveSatellites(
         scene,
         canvas,
         camera,
@@ -2358,7 +2369,10 @@ const ensureLiveSatellites = () =>
           liveFrame = hook;
         },
         adoptFollowGround
-      )
+      );
+      releaseStationFollow = () => api.releaseFollow();
+      return api;
+    }
   ));
 if (location.hash.includes("track=")) void ensureLiveSatellites();
 toolbarEl?.addEventListener(
@@ -2443,8 +2457,12 @@ function flyToView(
   duration?: number,
   gaze?: FlightGaze,
   onDone?: () => void,
-  easing?: FlightEasing
+  easing?: FlightEasing,
+  keepStationFollow = false
 ): void {
+  // A story's own shots pass keepStationFollow. The story already claimed
+  // the camera, and a later shot must not cancel a follow asked for mid-tour.
+  if (!keepStationFollow) cameraHandoff.claimFlight();
   const chainOrbit = orbitWhenFlightLands;
   orbitWhenFlightLands = false;
   restoreNadirCamera();
@@ -4164,6 +4182,8 @@ if (storiesEl) {
   };
   /** Fly a story's scene and play its months. Does not retire the welcome card. */
   const runStory = (story: Story): void => {
+    cameraHandoff.claimFlight();
+    cameraHandoff.setStoryPlaying(true);
     dropScene();
     tourClock = false;
     if (document.querySelector(".stories__card:not([hidden])")) {
@@ -4197,7 +4217,10 @@ if (storiesEl) {
         },
         phase: (phase) => {
           storyCard?.setPlayback(phase);
-          if (phase === "ended") setTourCinema(false);
+          if (phase === "ended") {
+            setTourCinema(false);
+            if (!storyCard?.activeId) cameraHandoff.setStoryPlaying(false);
+          }
           if (phase === "paused") timeSlider?.pause();
           if (phase === "playing" && tourClock) {
             timeSlider?.resumeHold(tourStop, TOUR_MONTH_HOLD_MS);
@@ -4272,7 +4295,8 @@ if (storiesEl) {
             cue.duration,
             { pitch: cue.tilt, heading: cue.heading },
             cue.onDone,
-            cue.easing
+            cue.easing,
+            true
           );
         },
       });
@@ -4301,6 +4325,7 @@ if (storiesEl) {
       runStory(story);
     },
     end: () => {
+      cameraHandoff.setStoryPlaying(false);
       setTourCinema(false);
       stopStoryMotion();
       for (const id of storyOverlays) toolbar?.press(id, false);

@@ -1,4 +1,5 @@
 import type { Object3D, PerspectiveCamera } from "three";
+import { cameraHandoff } from "../../scene/cameraHandoff";
 import { Tracker } from "../../scene/Tracker";
 import type { MapOverlay } from "../../overlays/types";
 import { satelliteCatalog } from "./catalog";
@@ -56,6 +57,8 @@ export function bootLiveSatellites(
   followNorad(noradId: number): Promise<{
     now(): { lat: number; lon: number; at: number } | null;
   } | null>;
+  /** Drop the station so a story, tour, or search can frame its own place. */
+  releaseFollow(): void;
 } {
   const host: SatelliteHost = {
     scene,
@@ -101,6 +104,12 @@ export function bootLiveSatellites(
       followed = noradId;
       writeTrackHash(noradId);
     },
+    onFollowEngage: () => {
+      cameraHandoff.followEngaged();
+    },
+    onFollowRelease: () => {
+      cameraHandoff.followReleased();
+    },
     onPaths: (noradId) => {
       void showPaths(byGroup, tracker, noradId);
     },
@@ -126,15 +135,22 @@ export function bootLiveSatellites(
   async function followNorad(noradId: number): Promise<{
     now(): { lat: number; lon: number; at: number } | null;
   } | null> {
+    const ticket = cameraHandoff.beginFollow();
     const found = await findNorad(byGroup, host, noradId);
-    if (!found) return null;
+    if (!found) {
+      cameraHandoff.cancelPending();
+      return null;
+    }
     let fix = found.overlay.fixAt(found.index);
     for (let attempt = 0; !fix && attempt < 8; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 150));
       fix = found.overlay.fixAt(found.index);
     }
     const selection = found.overlay.selectionAt(found.index);
-    if (!selection) return null;
+    if (!selection || !cameraHandoff.finishFollow(ticket)) {
+      cameraHandoff.cancelPending();
+      return null;
+    }
     tracker.followSelection(selection, noradId);
     void showPaths(byGroup, tracker, noradId);
     void showPass(found.overlay.groupId, found.index, tracker);
@@ -159,7 +175,10 @@ export function bootLiveSatellites(
   const linked = trackFromHash(location.hash);
   if (linked) void followNorad(linked);
 
-  return { followNorad };
+  return {
+    followNorad,
+    releaseFollow: () => tracker.clear(),
+  };
 }
 
 async function findNorad(
