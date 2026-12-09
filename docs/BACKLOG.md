@@ -456,12 +456,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-9-preview/desk-paris.jpg`,
       `docs/loop-review-9-preview/desk-tokyo.jpg`.
 
-- [ ] **A story opened after an earthquake question keeps the quake key.**
-      Ask about earthquakes, close the card, then open Canada's smoke
-      summer. The smoke picture is there, and the time bar still shows the
-      quake colours beside the haze key. Faint quake dots stay on the map.
-      Shot: `docs/loop-review-9-preview/desk-story.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -496,6 +490,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A story opened after an earthquake question keeps the quake key.** (#1422) Ask about earthquakes, close the card, then open Canada's smoke summer. The story now clears that key, the faint dots, and the true-colour photo the answer borrowed. Close leaves the haze key and no quake marks. Shots: `docs/story-clears-ask-preview/`.
 
 - [x] **On a phone, a quake answer shows no place names, and some marks are cut off.** (#1421) Ask "how many earthquakes today". Country and sea names stay readable on the true-colour Earth, for example Indonesia and Australia on a phone and the Pacific on a laptop. The counted marks are flat glowing discs in the band above the pill and below the card. The laptop still names the same group, for example around Papua New Guinea. Shots: `docs/phone-quake-labels-preview/`.
 
