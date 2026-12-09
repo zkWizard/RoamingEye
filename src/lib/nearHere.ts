@@ -7,6 +7,12 @@ import { greatCircleDistance } from "./geo";
  */
 
 export const NEAR_HERE_ZOOM_M = 2_000_000;
+/**
+ * A catalog city opens under about 40 km, where the window is a photo of
+ * streets. The wider search used from higher up would still be in force
+ * here, and a hot spot a city away would read as nearby.
+ */
+export const CITY_ZOOM_M = 45_000;
 const SAME_PLACE_KM = 8;
 const HOTSPOT_ON_FIRE_KM = 25;
 const MAX_ITEMS = 8;
@@ -83,6 +89,23 @@ export function nearHereRadiusFor(
   if (!shouldOfferNearHere({ welcome: false, altitudeM, tapped })) return null;
   if (nearHereZoomedIn(altitudeM)) return nearHereRadiusKm(altitudeM);
   return 400;
+}
+
+export function cityZoomAltitude(altitudeM: number): boolean {
+  return (
+    Number.isFinite(altitudeM) && altitudeM >= 0 && altitudeM <= CITY_ZOOM_M
+  );
+}
+
+/**
+ * Kilometres that still count as near when the photo shows a city.
+ * About the ground a 45 degree camera can see, and never a neighbouring
+ * city. The phone uses this. A wide window keeps {@link nearHereRadiusKm}.
+ */
+export function cityNearRadiusKm(altitudeM: number): number {
+  const altKm = Number.isFinite(altitudeM) ? Math.max(0, altitudeM) / 1000 : 0;
+  const seen = altKm * Math.tan((22.5 * Math.PI) / 180);
+  return Math.round(Math.min(18, Math.max(6, seen * 1.35)));
 }
 
 /** Straight-line distance in ordinary words. */

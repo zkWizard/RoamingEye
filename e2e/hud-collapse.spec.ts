@@ -81,18 +81,20 @@ test("folding the panel keeps the layer, the product ID and the month", async ({
   await clickHudCollapse(page);
   await expect(button).toHaveAttribute("aria-expanded", "true");
 
-  // The open phone dock is the layer row, the timeline, and the colour
-  // scale. The source line stays behind About, so the citation is not lost.
+  // The open phone dock is the layer row, the timeline, the colour scale,
+  // and the plain source name. About still opens the longer note.
   const provenance = page.locator("#provenance");
   await expect(page.locator(".legend__bar")).toBeVisible();
-  await expect(provenance).toBeHidden();
+  await expect(provenance).toBeVisible();
+  await expect(provenance).toContainText("NASA Terra satellite, monthly");
   const cited = (await provenance.textContent())?.trim() ?? "";
   expect(cited).not.toBe("");
   await page.locator("#hud-info").click();
   await expect(provenance).toBeVisible();
   await expect(provenance).toHaveText(cited);
   await page.locator("#hud-info").click();
-  await expect(provenance).toBeHidden();
+  await expect(provenance).toBeVisible();
+  await expect(provenance).toHaveText(cited);
 
   await clickHudCollapse(page);
 
@@ -109,7 +111,7 @@ test("folding the panel keeps the layer, the product ID and the month", async ({
   await expect(page.locator("#legend")).toBeVisible();
   await expect(page.locator("#timeline")).toBeVisible();
   await expect(page.locator(".legend__bar")).toBeVisible();
-  await expect(provenance).toBeHidden();
+  await expect(provenance).toBeVisible();
   await expect(provenance).toHaveText(cited);
 });
 
@@ -240,11 +242,13 @@ test.describe("on a phone held upright", () => {
     await expect(page.locator(".legend__bar")).toBeVisible();
     const cited = (await provenance.textContent())?.trim() ?? "";
     expect(cited).not.toBe("");
-    await expect(provenance).toBeHidden();
-    await page.locator("#hud-info").click();
     await expect(provenance).toBeVisible();
     await expect(provenance).toContainText(/NASA Terra satellite, monthly/);
     await page.locator("#hud-info").click();
+    await expect(provenance).toBeVisible();
+    await expect(provenance).toHaveText(cited);
+    await page.locator("#hud-info").click();
+    await expect(provenance).toBeVisible();
 
     // And it is a fold, not a one-way door.
     await clickHudCollapse(page);

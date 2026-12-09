@@ -4,6 +4,8 @@ import {
   cityUnderView,
   distanceWords,
   listNearHere,
+  cityNearRadiusKm,
+  cityZoomAltitude,
   nearHereRadiusFor,
   nearHereRadiusKm,
   openMeteoPlaceUrl,
@@ -70,6 +72,16 @@ describe("near here radius", () => {
     expect(nearHereRadiusFor(8_000_000, false)).toBeNull();
     expect(nearHereRadiusFor(8_000_000, true)).toBe(400);
     expect(nearHereRadiusFor(1_800, true)).toBe(80);
+  });
+
+  it("keeps a city photo inside the ground on screen", () => {
+    expect(cityZoomAltitude(26_000)).toBe(true);
+    expect(cityZoomAltitude(80_000)).toBe(false);
+    expect(cityNearRadiusKm(26_000)).toBeGreaterThanOrEqual(6);
+    expect(cityNearRadiusKm(26_000)).toBeLessThan(32);
+    expect(cityNearRadiusKm(1_800)).toBe(6);
+    expect(cityNearRadiusKm(40_000)).toBeLessThanOrEqual(18);
+    expect(nearHereRadiusKm(26_000)).toBe(80);
   });
 });
 
