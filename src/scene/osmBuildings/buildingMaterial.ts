@@ -22,6 +22,8 @@ export function createBuildingMaterial(): ShaderMaterial {
     uniforms: {
       uSunDir: { value: new Vector3().copy(buildingSunDirection()) },
       uHeightScale: { value: 1 },
+      // 1 until a tile clones the material and fades its own copy in.
+      uFade: { value: 1 },
     },
     side: FrontSide,
     polygonOffset: true,
@@ -30,8 +32,10 @@ export function createBuildingMaterial(): ShaderMaterial {
     vertexShader: /* glsl */ `
 attribute float aBase;
 attribute vec3 aColor;
+attribute vec3 aRoof;
 attribute vec3 aFacade;
 varying vec3 vColor;
+varying vec3 vRoof;
 varying vec3 vLocal;
 varying vec3 vFacade;
 varying float vExtrude;
@@ -42,6 +46,7 @@ void main() {
   vLocal = lifted;
   vExtrude = position.z;
   vColor = aColor;
+  vRoof = aRoof;
   vFacade = aFacade;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(lifted, 1.0);
 }
@@ -49,8 +54,10 @@ void main() {
     fragmentShader: /* glsl */ `
 precision highp float;
 uniform vec3 uSunDir;
+uniform float uFade;
 uniform mat4 modelViewMatrix;
 varying vec3 vColor;
+varying vec3 vRoof;
 varying vec3 vLocal;
 varying vec3 vFacade;
 varying float vExtrude;
@@ -74,16 +81,33 @@ void main() {
     sun = normalize(sun - up * elev + up * 0.34);
   }
   float ndl = dot(n, sun);
-  // Wrap so a wall facing away from the sun still has a tone, and the lit face
-  // stays clearly lighter. That is what makes a block read as solid.
-  float day = clamp(ndl * 0.75 + 0.22, 0.0, 1.0);
-  float shade = mix(0.32, 1.16, day);
+  // Soft wrap. A wall facing away from the sun still has a tone, and the
+  // lit face stays a little lighter, without a hard two-tone slab.
+  float day = clamp(ndl * 0.62 + 0.34, 0.0, 1.0);
+  float shade = mix(0.58, 1.08, day);
   vec3 grade = mix(vec3(0.90, 0.94, 1.04), vec3(1.08, 1.02, 0.92), day);
   float roof = smoothstep(0.70, 0.96, nrm.z);
-  // Darken the foot of the wall, then a little more in the last couple of metres.
-  float ao = mix(0.46, 1.0, smoothstep(0.0, 28.0, vExtrude));
-  ao *= mix(0.72, 1.0, smoothstep(0.0, 3.0, vExtrude));
+  // Gentle darkening at the foot, so the wall meets the street.
+  float ao = mix(0.70, 1.0, smoothstep(0.0, 22.0, vExtrude));
+  ao *= mix(0.86, 1.0, smoothstep(0.0, 2.4, vExtrude));
   vec3 color = vColor * shade * grade * ao;
+  // Sky light on the walls, plus a little side-to-side difference so two
+  // faces of the same block are not the same tone.
+  float sky = clamp(nrm.z * 0.5 + 0.5, 0.0, 1.0);
+  float hemi = mix(0.84, 1.0, sky);
+  float sideLen = max(length(nrm.xy), 1e-4);
+  float face = dot(nrm.xy / sideLen, vec2(0.42, 0.91)) * 0.5 + 0.5;
+  float ambient = mix(0.90, 1.05, clamp(face, 0.0, 1.0));
+  color *= mix(hemi * ambient, 1.0, roof * 0.65);
+  // The picture under the footprint is a byte colour, darker than the
+  // wall paint. Lift it, then keep the sun: a shaded face stays shaded.
+  // At night that daytime picture would glow, so it stays off.
+  float hasSample = step(0.04, dot(vRoof, vec3(1.0)));
+  vec3 photo = clamp(vRoof * vec3(1.45, 1.40, 1.28) + vec3(0.06), 0.0, 1.0);
+  float srcLuma = max(dot(vColor, vec3(0.30, 0.50, 0.20)), 0.2);
+  float sunLit = clamp(dot(color, vec3(0.30, 0.50, 0.20)) / srcLuma, 0.55, 1.25);
+  float take = hasSample * (1.0 - night);
+  color = mix(color, photo * sunLit, 0.78 * take);
   // Night walls drop so the lit windows can carry the city. Faces still separate.
   color *= mix(1.0, 0.40, night);
   color *= mix(vec3(1.0), vec3(0.80, 0.86, 0.98), night);
@@ -136,15 +160,20 @@ void main() {
     color += bulb * lit * night * glowPane * mix(0.25, 1.0, crisp);
   }
 
-  vec3 roofCol = min(color * vec3(1.18, 1.17, 1.14) + vec3(0.05), vec3(0.98));
-  roofCol = mix(roofCol, vec3(dot(roofCol, vec3(0.333))), 0.15);
+  // The roof is the picture itself, a little darker than the wall. With
+  // no sample it is just a darker wall.
+  vec3 plainRoof = color * vec3(0.82, 0.80, 0.76);
+  vec3 photoRoof = photo * sunLit * 0.88;
+  vec3 roofCol = mix(plainRoof, photoRoof, take);
   color = mix(color, roofCol, roof);
+  float eaves = smoothstep(1.4, 0.15, vFacade.x - vExtrude) * (1.0 - roof);
+  color *= mix(1.0, 0.80, eaves);
 
   float crease = smoothstep(0.06, 0.4, length(fwidth(normalize(n))));
-  color *= mix(1.0, 0.48, clamp(crease, 0.0, 1.0));
+  color *= mix(1.0, 0.62, clamp(crease, 0.0, 1.0));
   float graze = smoothstep(0.16, 0.0, abs(n.z));
-  color *= mix(1.0, 0.74, graze);
-  gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
+  color *= mix(1.0, 0.82, graze);
+  gl_FragColor = vec4(max(color, vec3(0.0)), uFade);
 }
 `,
   });

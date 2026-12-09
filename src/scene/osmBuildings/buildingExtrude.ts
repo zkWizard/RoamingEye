@@ -32,6 +32,8 @@ export interface FootprintPart {
   kind: number;
   /** 0..1. Shifts window columns. Floors stay locked to the ground. */
   seedUnit: number;
+  /** Satellite tint for the roof. Null keeps the plain shade. */
+  roof?: Rgb | null;
 }
 
 function enu(
@@ -84,17 +86,28 @@ export function buildTileGeometry(
   const positions: number[] = [];
   const bases: number[] = [];
   const colors: number[] = [];
+  const roofs: number[] = [];
   const facades: number[] = [];
   const indices: number[] = [];
+  const roofCounts: number[] = [];
 
   for (const part of parts) {
-    if (!(part.extrudeM > 0.5)) continue;
+    if (!(part.extrudeM > 0.5)) {
+      roofCounts.push(0);
+      continue;
+    }
     const open = uniqueOpen(part.ring);
-    if (open.length < 3) continue;
+    if (open.length < 3) {
+      roofCounts.push(0);
+      continue;
+    }
     const plan = ensureCounterClockwise(
       open.map((p) => enu(p.lat, p.lon, tileLat, tileLon))
     );
-    if (plan.length < 3) continue;
+    if (plan.length < 3) {
+      roofCounts.push(0);
+      continue;
+    }
     const base = indices.length === 0 ? 0 : positions.length / 3;
     const n = plan.length;
     const h = part.extrudeM;
@@ -102,6 +115,7 @@ export function buildTileGeometry(
       positions.push(east, north, z);
       bases.push(part.baseRawM);
       colors.push(part.color.r, part.color.g, part.color.b);
+      roofs.push(part.roof?.r ?? 0, part.roof?.g ?? 0, part.roof?.b ?? 0);
       facades.push(h, part.seedUnit, part.kind);
     };
     for (const p of plan) pushVert(p.east, p.north, 0);
@@ -120,6 +134,7 @@ export function buildTileGeometry(
     for (let i = 1; i < n - 1; i++) {
       indices.push(base, base + i + 1, base + i);
     }
+    roofCounts.push(n * 2);
   }
 
   if (positions.length === 0) return null;
@@ -127,11 +142,38 @@ export function buildTileGeometry(
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("aBase", new Float32BufferAttribute(bases, 1));
   geometry.setAttribute("aColor", new Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("aRoof", new Float32BufferAttribute(roofs, 3));
   geometry.setAttribute("aFacade", new Float32BufferAttribute(facades, 3));
   geometry.setIndex(new Uint32BufferAttribute(indices, 1));
+  geometry.userData.roofCounts = roofCounts;
   geometry.computeBoundingSphere();
   if (geometry.boundingSphere) geometry.boundingSphere.radius += 500;
   return geometry;
+}
+
+/**
+ * Paint roof samples onto a mesh that was built before the picture arrived.
+ * Counts line up with the parts passed to {@link buildTileGeometry}.
+ */
+export function writeRoofAttribute(
+  geometry: BufferGeometry,
+  parts: readonly { roof?: Rgb | null }[]
+): void {
+  const attr = geometry.getAttribute("aRoof");
+  const counts = geometry.userData.roofCounts as number[] | undefined;
+  if (!attr || !counts || !("setXYZ" in attr)) return;
+  let vertex = 0;
+  for (let i = 0; i < counts.length; i++) {
+    const n = counts[i];
+    const roof = parts[i]?.roof;
+    if (roof && n > 0) {
+      for (let v = 0; v < n; v++) {
+        attr.setXYZ(vertex + v, roof.r, roof.g, roof.b);
+      }
+    }
+    vertex += n;
+  }
+  attr.needsUpdate = true;
 }
 
 /** Place a tile mesh on the ellipsoid. Vertices are metres in the ENU frame. */
