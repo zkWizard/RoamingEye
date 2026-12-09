@@ -241,7 +241,7 @@ export class GlobeTextureManager {
           }
         )
           .then((texture) => {
-            void this.paintRain(layer, texture).then(() => {
+            void this.paintField(layer, texture).then(() => {
               if (seq !== this.prefetchSeq) {
                 texture.dispose();
                 return;
@@ -297,7 +297,7 @@ export class GlobeTextureManager {
       priority: "high",
     })
       .then((texture) => {
-        void this.paintRain(layer, texture).then(() => {
+        void this.paintField(layer, texture).then(() => {
           if (signal.aborted || key !== this.currentKey) {
             texture.dispose();
             return;
@@ -375,7 +375,7 @@ export class GlobeTextureManager {
       }
     )
       .then((texture) => {
-        void this.paintRain(layer, texture).then(() => {
+        void this.paintField(layer, texture).then(() => {
           // Drop if a newer selection or sharp request superseded this one.
           if (seq !== this.sharpSeq || key !== this.currentKey) {
             texture.dispose();
@@ -441,7 +441,7 @@ export class GlobeTextureManager {
       { signal }
     )
       .then((texture) => {
-        void this.paintRain(layer, texture).then(() => {
+        void this.paintField(layer, texture).then(() => {
           if (signal.aborted || key !== this.currentKey) {
             texture.dispose();
             return;
@@ -465,16 +465,30 @@ export class GlobeTextureManager {
       });
   }
 
-  /** Rain tiles arrive green. Repaint them before they are cached or shown. */
-  private paintRain(layer: LayerConfig, texture: Texture): Promise<void> {
-    if (layer.id !== "precip") return Promise.resolve();
-    return import("../lib/rainRecolor")
-      .then(({ recolorRainTexture }) => {
-        recolorRainTexture(texture);
-      })
-      .catch(() => {
-        // The NASA colours still draw. A tint failure is not a missing month.
-      });
+  /**
+   * Rain and smoke are repainted before they are cached or shown.
+   * Rain was green. Smoke was a pale wash with a hard dark block.
+   */
+  private paintField(layer: LayerConfig, texture: Texture): Promise<void> {
+    if (layer.id === "precip") {
+      return import("../lib/rainRecolor")
+        .then(({ recolorRainTexture }) => {
+          recolorRainTexture(texture);
+        })
+        .catch(() => {
+          // The NASA colours still draw. A tint failure is not a missing month.
+        });
+    }
+    if (layer.id === "aerosol") {
+      return import("../lib/aerosolPaint")
+        .then(({ paintAerosolTexture }) => {
+          paintAerosolTexture(texture);
+        })
+        .catch(() => {
+          // The NASA colours still draw. A tint failure is not a missing month.
+        });
+    }
+    return Promise.resolve();
   }
 
   private apply(texture: Texture, key: string): void {

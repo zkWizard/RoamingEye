@@ -3,6 +3,7 @@ import { validateInversion, MEASURED_INVERSION } from "./validation";
 import { parseColormapEntries } from "./colormap";
 import { buildColormapLut } from "./probe";
 import { LEGENDS, type GradientLegendSpec } from "./legend";
+import { inversionStops } from "./rainInversion";
 
 describe("parseColormapEntries", () => {
   const xml = `<ColorMaps>
@@ -70,11 +71,12 @@ describe("parseColormapEntries", () => {
 
 describe("validateInversion", () => {
   it("recovers near-zero error when the truth colours ARE our gradient", () => {
-    // Feed our own LUT's colours back with matching values: inversion is
+    // Feed the probe ramp's colours back with matching values: inversion is
     // near-exact, so RMSE collapses to the quantization floor. (This proves
-    // the harness measures the inversion, not noise.)
+    // the harness measures the inversion, not noise.) The globe paints a
+    // steeper ramp, and the probe does not invert that one.
     const spec = LEGENDS.aerosol as GradientLegendSpec;
-    const lut = buildColormapLut(spec.stops);
+    const lut = buildColormapLut(inversionStops("aerosol", spec.stops));
     const entries = lut.map((rgb, i) => ({
       rgb,
       value: (i / (lut.length - 1)) * 0.9, // aerosol scale 0..0.9, factor 1

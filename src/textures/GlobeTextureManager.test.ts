@@ -2,6 +2,11 @@ import { MeshStandardMaterial, Texture } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LAYERS, type YearMonth } from "../lib/timeline";
 import { GlobeTextureManager } from "./GlobeTextureManager";
+import "../lib/aerosolPaint";
+
+// The haze paint loads on demand. Evaluating it here means that import is
+// already done when a texture resolves, so the sharp request still lands
+// in the same turn the tests flush.
 
 /**
  * A story scrubs months that are not in the preview cache, and it aborts the

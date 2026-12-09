@@ -170,7 +170,11 @@ export class TiledImageryOverlay implements MapOverlay {
     // screen-space-error subdivision (see lib/tiles.ts). Coarse layers stop
     // at the source grid. A finer GIBS tile only repeats those cells, and
     // draping it paints a hard block on top of the smoother field.
+    // Smoke and dust is painted on the globe image, which is already finer
+    // than a level-0 tile. Draping that tile is the blurry stain.
     const cap = sourceTileLevel(this.layer.wmts);
+    const floor =
+      this.layer.id === "aerosol" ? MIN_LEVEL : Math.min(MIN_LEVEL, cap);
     const wanted = selectLodTiles(
       {
         lat: subpoint.lat,
@@ -180,7 +184,7 @@ export class TiledImageryOverlay implements MapOverlay {
         aspect: camera.aspect,
         viewportHeightPx,
       },
-      Math.min(MIN_LEVEL, cap),
+      floor,
       cap
     );
     if (wanted.length === 0) {

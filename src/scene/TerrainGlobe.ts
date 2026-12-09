@@ -618,7 +618,7 @@ export class TerrainGlobe {
    */
   private prioritizeImagery(
     overlay: XYZTilesOverlay,
-    recolorRain = false
+    paint: false | "rain" | "aerosol" = false
   ): XYZTilesOverlay {
     const queued = overlay as unknown as {
       fetchOptions: RequestInit;
@@ -649,7 +649,7 @@ export class TerrainGlobe {
         { priority },
         async () => {
           const response = await fetchTileWithFallback(url, request);
-          if (!recolorRain || !response.ok) return response;
+          if (!paint || !response.ok) return response;
           const type = response.headers.get("content-type") ?? "";
           if (
             type.includes("html") ||
@@ -660,8 +660,21 @@ export class TerrainGlobe {
           }
           const blob = await response.blob();
           try {
-            const { recolorRainBlob } = await import("../lib/rainRecolor");
-            const painted = await recolorRainBlob(blob);
+            const painted =
+              paint === "aerosol"
+                ? await import("../lib/aerosolPaint").then(
+                    ({ mercatorDegreesPerPixel, paintAerosolBlob }) => {
+                      const zoom = /\/(\d+)\/\d+\/\d+\.png(?:\?|$)/.exec(url);
+                      const z = zoom ? Number(zoom[1]) : 0;
+                      return paintAerosolBlob(
+                        blob,
+                        mercatorDegreesPerPixel(z, 256)
+                      );
+                    }
+                  )
+                : await import("../lib/rainRecolor").then(
+                    ({ recolorRainBlob }) => recolorRainBlob(blob)
+                  );
             const headers = new Headers(response.headers);
             headers.set("content-type", "image/png");
             return new Response(painted, {
@@ -764,6 +777,10 @@ export class TerrainGlobe {
         opacity: 0,
       }),
       job.key.startsWith("precip:")
+        ? "rain"
+        : job.key.startsWith("aerosol:")
+          ? "aerosol"
+          : false
     ) as InitializableOverlay;
     this.pinOverlayResolution(next, resolution);
     this.imageOverlays.addOverlay(next);

@@ -305,11 +305,15 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     minLabel: "clear air",
     maxLabel: "thick haze",
     reading: "Paler is clearer air. Darker is thicker haze.",
+    // The colours painted on the globe (lib/aerosolPaint.ts). The darkest
+    // stop is every column at 0.9 or above. The probe keeps NASA's ramp.
     stops: [
-      { color: "#f5f2e9", at: 0 }, // clean atmosphere
-      { color: "#e8c977", at: 0.35 },
-      { color: "#d88a3f", at: 0.7 },
-      { color: "#8f3a1f", at: 1 }, // dust storms / smoke plumes
+      { color: "#f7f3ea", at: 0 },
+      { color: "#f3d696", at: 0.22 },
+      { color: "#e2943e", at: 0.4 },
+      { color: "#c65c22", at: 0.58 },
+      { color: "#9a3c18", at: 0.78 },
+      { color: "#7a3014", at: 1 },
     ],
   },
   landcover: {

@@ -24,10 +24,27 @@ export const RAIN_GIBS_STOPS: LegendStop[] = [
   { color: "#5e0000", at: 1 },
 ];
 
-/** Stops the probe inverts. Rain keeps the NASA ramp. Every other layer uses its bar. */
+/**
+ * The haze colours the probe was measured against.
+ *
+ * The globe and the legend bar use a steeper ramp so a plume is not a pale
+ * wash, and so the open top (0.9 and above) is not a darker brown than the
+ * bar. The probe still samples NASA's tiles, so it inverts this ramp, the
+ * one published in MEASURED_INVERSION, not the colours on screen.
+ */
+export const AEROSOL_PROBE_STOPS: LegendStop[] = [
+  { color: "#f5f2e9", at: 0 },
+  { color: "#e8c977", at: 0.35 },
+  { color: "#d88a3f", at: 0.7 },
+  { color: "#8f3a1f", at: 1 },
+];
+
+/** Stops the probe inverts. Rain and haze keep their measured ramps. */
 export function inversionStops(
   id: string,
   display: readonly LegendStop[]
 ): LegendStop[] {
-  return id === "precip" ? RAIN_GIBS_STOPS : [...display];
+  if (id === "precip") return RAIN_GIBS_STOPS;
+  if (id === "aerosol") return AEROSOL_PROBE_STOPS;
+  return [...display];
 }
