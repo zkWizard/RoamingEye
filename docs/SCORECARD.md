@@ -30,6 +30,7 @@ It is not this table.
 | 2026-12-08 17:50 CT | 2.1s              | 235.2       | 49.9     | 5770       | pass    | 1        | 6                 | 6/10. The wide globe, the dust tour, and a quake question now look like a map. Asking where the station is zooms into Africa and says the Atlantic, and searching Paris is a green blur.                          |
 | 2026-12-08 19:08 CT | 1.6s              | 234.7       | 49.3     | 5785       | 7/8     | 2        | 5                 | 5/10. Greenery is the home picture and the Amazon stays black after the tiles return. Paris is still a green blur. The station sentence and the phone menu held.                                                  |
 | 2026-12-08 22:04 CT | 1.7s              | 235.0       | 49.7     | 5796       | 8/8     | 1        | 9                 | 6/10. The home globe is green and crisp, and a phone search can show the streets. A laptop search for Paris stays a flat colour after the satellite tiles return.                                                 |
+| 2026-12-08 23:41 CT | 1.7s              | 235.4       | 50.0     | 5820       | 8/8     | 2        | 6                 | 6/10. The phone Earth sits in the middle and a city search shows the streets. Tokyo is still grey boxes, and a close-up is cloud with a jagged edge.                                                              |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -111,3 +112,17 @@ The open pull request was #1299. This review was not open yet. The review
 is of that live build. Greenery is green at night and up close. A phone
 search can show the streets. A laptop search for Paris stays a flat colour
 after the satellite tiles return.
+
+The 23:41 row: the 1.7s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G. The seven times were 1.7s to 1.8s
+(`index-Lkgq0Cm4.js`, the same file https://roamingeye.org was serving for
+main `552446c9`). The stop is the moment `#loader` gains `is-hidden`, before
+the 0.6 s fade. Smoke was the local Chromium `@smoke` set, 8 passed. The
+unit count is `npm test` on this tree, 5820 passed. Eager JS is 235.4 and
+the entry is 50.0. Merged since the 22:04 row is 6 (#1398 through #1403).
+Open pull requests were #1299 and #1404. This review was not open yet. City
+search and the close-up were checked on `index-S5ThpW90.js` (main
+`6e256f7e`). Phone Stop was checked on `index-Lkgq0Cm4.js`. The phone Earth
+sits in the middle. Paris shows the streets. Tokyo is grey boxes. A close-up
+is cloud with a jagged edge.
