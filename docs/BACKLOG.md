@@ -225,13 +225,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **A city photo still has a dark patch, a year slider, and far-off fires.**
-      Paris shows a dark shape over the Royal Palace Garden, the dock still
-      has the year slider under Satellite photo, and a laptop Near here card
-      lists fires about 33 km from Tokyo. A phone city search already keeps
-      only what is within about 18 km. The whole-Earth Greenery view stays
-      as it is. Shots: `docs/city-sharp-preview/`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -266,6 +259,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A city photo still has a dark patch, a year slider, and far-off fires.** (#1402) The dark shape over the Royal Palace Garden was the Louvre outline, which stays flat, so the garden photo shows. The year slider steps aside while the dock says Satellite photo. The Greenery timeline is unchanged. A laptop city search lists only what is within about 18 km, and says "Nothing else nearby right now." when nothing is that close. Shots: `docs/city-flaws-preview/`.
 
 - [x] **On a laptop, searching a city stays a flat colour.** (#1401) At
       1440x900 a search for Paris or Tokyo now paints the satellite photo,
