@@ -368,14 +368,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **City blocks are tinted boxes with no roofs.** Search Tokyo and
-      wait until the streets are in. The blocks take a colour from the
-      photo, and they have no roofs. Paris shows the streets and only a
-      scatter of blocks. Those street walls are not in the footprint
-      data, so do not invent them. Shots:
-      `docs/loop-review-8-preview/desk-tokyo.jpg`,
-      `docs/loop-review-8-preview/desk-paris.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -410,6 +402,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **City blocks are tinted boxes with no roofs.** (#1416) Buildings now come from Overture Maps, which has the Paris footprints OpenFreeMap left out. If that archive does not answer, the square falls back to OpenFreeMap. A low simple block grows a hip roof, and every roof is a darker shade of the photo. A footprint with no measured height stays on the photo, so a 12 m guess does not hide the towers. The palace gardens stay open. Shots: `docs/paris-buildings-preview/`.
 
 - [x] **An earthquake answer hides the quakes it counted.** (#1415) Ask "how many earthquakes today". The counted quakes are large glowing marks sized by magnitude. One from the last hour pulses, and the biggest wears a soft ring. A live answer (quakes, fires, storms, the station) shows the plain true-colour Earth until Close, which puts the previous picture back. On a phone the sheet folds to one line while the answer is open, and the time bar and the keys are one tap away. Shots: `docs/ask-live-markers-preview/`.
 
