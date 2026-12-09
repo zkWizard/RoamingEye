@@ -51,4 +51,26 @@ test("the More menu stays clear of the timeline on a phone", async ({
   });
   expect(placed.clear).toBeGreaterThanOrEqual(4);
   expect(placed.hit).toBe("theme");
+
+  await page.evaluate(() => {
+    const card = document.createElement("div");
+    card.className = "answer-card";
+    card.textContent = "The space station is over the Atlantic Ocean";
+    card.style.minHeight = "70vh";
+    document.body.appendChild(card);
+  });
+  await page
+    .locator("#sources-link")
+    .evaluate((el) => el.scrollIntoView({ block: "nearest" }));
+  const covered = await page.evaluate(() => {
+    const row = document
+      .querySelector("#sources-link")!
+      .getBoundingClientRect();
+    const at = document.elementFromPoint(
+      row.left + row.width / 2,
+      row.top + row.height / 2
+    );
+    return at?.closest("#sources-link") ? "menu" : "other";
+  });
+  expect(covered).toBe("menu");
 });
