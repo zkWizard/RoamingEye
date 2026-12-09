@@ -310,15 +310,11 @@ export class ProbePanel {
   }
 
   /**
-   * Fold the chart to a small chip on a phone, so a close-up photo is not
-   * hidden behind it. A wide window keeps the chart: it sits beside the photo.
+   * Fold the chart to a small chip, so a close-up photo is not hidden
+   * behind it. A tap on the chip opens the chart again.
    */
   foldForPhoto(): void {
     if (!this.isOpen) return;
-    const phone = document
-      .getElementById("app")
-      ?.classList.contains("mobile-compact-ui");
-    if (!phone) return;
     const name = this.title.textContent?.trim() || "Chart";
     this.photoChip.textContent = `${name} chart`;
     this.photoChip.hidden = false;

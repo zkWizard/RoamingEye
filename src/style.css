@@ -3218,6 +3218,46 @@ a:focus-visible {
   display: none;
 }
 
+/* A close-up keeps Near here as a small chip beside the compass, so the
+   card does not sit on the photo. A phone rule below places its own chip. */
+.near-here.is-chip {
+  top: auto;
+  right: auto;
+  left: calc(clamp(0.75rem, 2vw, 1.25rem) + 13.5rem);
+  bottom: calc(var(--tilt-dock-bottom, 7.5rem) + 0.15rem);
+  width: max-content;
+  max-width: 12rem;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.near-here.is-chip > :not(.near-here__chip) {
+  display: none;
+}
+
+.near-here.is-chip .near-here__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--panel-bg-strong);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.2;
+  box-shadow: var(--surface-shadow);
+  cursor: pointer;
+}
+
 .near-here__close {
   border: 0;
   /* The card corner is 14px. The same radius on Close turns the keyboard
@@ -3850,10 +3890,18 @@ a:focus-visible {
 }
 
 /* On a phone the wordmark and the search fill the top. The chip sits in
-   the gap under that row, above the chart. */
+   the gap under that row, above the chart. The day wraps so the date is
+   not cut off the end of the line. */
 #app.mobile-compact-ui .study-chip {
   top: calc(clamp(0.75rem, 2vw, 1.25rem) + 4.55rem);
   z-index: 6;
+  white-space: normal;
+}
+
+#app.mobile-compact-ui .study-chip__text {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* --- Comparison mode: the swipe divider (its button is in the actions pill) --- */
@@ -4108,6 +4156,49 @@ a:focus-visible {
 
 .probe__photo-chip {
   display: none;
+}
+
+/* A close-up folds the chart to a chip under the wordmark. The phone
+   rule below moves that chip to the upper right. */
+.probe.is-open.is-photo-chip {
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem);
+  left: clamp(0.75rem, 2vw, 1.25rem);
+  right: auto;
+  bottom: auto;
+  transform: none;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 2rem));
+  max-height: none;
+  padding: 0;
+  gap: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  z-index: 7;
+}
+
+.probe.is-photo-chip > :not(.probe__photo-chip) {
+  display: none;
+}
+
+.probe.is-photo-chip .probe__photo-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--panel-bg-strong);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  line-height: 1.2;
+  box-shadow: var(--surface-shadow);
+  cursor: pointer;
 }
 
 .probe__photo-chip[hidden] {
@@ -8304,7 +8395,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   /* A city search starts as a chip, so the photo stays on screen. The
-     full list opens from the chip. A wide window never gets this class. */
+     full list opens from the chip. A close-up uses the same chip. */
   body:has(#app.mobile-compact-ui) .near-here.is-chip {
     left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
     right: auto;
@@ -8363,8 +8454,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   /* A close-up is the picture. The chart folds to a chip above the dock
      so it no longer covers that photo. Tap the chip to open the chart. */
   #app.mobile-compact-ui .probe.is-open.is-photo-chip {
-    /* Under the close-up chip, on the photo, clear of Near here. */
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 10.4rem);
+    /* Under the close-up chip, on the photo, clear of Near here.
+       The banner can use two lines once the date wraps. */
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 12.2rem);
     bottom: auto;
     left: auto;
     right: max(0.55rem, env(safe-area-inset-right, 0px));

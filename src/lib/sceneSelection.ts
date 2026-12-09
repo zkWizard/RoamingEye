@@ -248,6 +248,11 @@ export const SCENE_MIN_NEW = 0.005;
 /** How many full photos to drape. Past this the rest is a gap note. */
 export const SCENE_MAX_PASSES = 8;
 /**
+ * A day is mostly cloud when less than half of its photo is clear ground.
+ * The banner then prefers a clearer day that was already fetched.
+ */
+export const SCENE_MOSTLY_CLOUD = 0.5;
+/**
  * Share of the framed view that can still be empty before the close-up
  * says so. Smaller than this, the hole is a speck, not a missing swath.
  */
@@ -452,6 +457,56 @@ function selectClearMosaic(
     }
   }
   return picked;
+}
+
+/** Share of a day's photo that is clear ground. Cloud over the whole box is 0. */
+export function dayOpenness(day: DayCoverage): number {
+  if (!(day.cover > 0)) return 0;
+  return day.clear / day.cover;
+}
+
+/**
+ * The day the banner names, from days already fetched. Among days that are
+ * at least half clear, the most recent one. When every day is mostly cloud,
+ * the clearest, and a later day wins a tie.
+ */
+export function preferClearDay(
+  days: readonly DayCoverage[]
+): DayCoverage | null {
+  const usable = days.filter((day) => day.cover >= MIN_USABLE_SCORE);
+  if (usable.length === 0) return null;
+  const clearEnough = usable.filter(
+    (day) => dayOpenness(day) >= SCENE_MOSTLY_CLOUD
+  );
+  if (clearEnough.length > 0) {
+    return clearEnough.reduce((best, day) =>
+      day.date > best.date ? day : best
+    );
+  }
+  return usable.reduce((best, day) => {
+    const gap = dayOpenness(day) - dayOpenness(best);
+    if (gap > 1e-6) return day;
+    if (gap < -1e-6) return best;
+    return day.date > best.date ? day : best;
+  });
+}
+
+/**
+ * Put the named day first so the banner and the top of the mosaic agree.
+ * Other passes stay, so a swath that day missed can still fill. The list
+ * never grows past the drape limit.
+ */
+export function leadWithClearDay(
+  days: readonly DayCoverage[],
+  picked: readonly DayCoverage[],
+  maxPasses = SCENE_MAX_PASSES
+): DayCoverage[] {
+  const lead = preferClearDay(days);
+  if (!lead) return picked.slice(0, maxPasses);
+  const rest = picked.filter(
+    (day) => !(day.date === lead.date && day.layer.id === lead.layer.id)
+  );
+  return [lead, ...rest].slice(0, maxPasses);
 }
 
 /**
@@ -1266,41 +1321,14 @@ export function sceneGapFraction(pixels: Uint8ClampedArray): number {
   return holes / total;
 }
 
-function plainDay(
-  date: string
-): { day: number; month: string; year: string } | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  if (!match) return null;
-  const month = PLAIN_MONTHS[Number(match[2]) - 1];
-  if (!month) return null;
-  return { day: Number(match[3]), month, year: match[1] };
-}
-
-/** Chip line for one pass or a short run of them. */
+/** Chip line for the day the close-up shows. Later passes only fill holes. */
 export function plainMosaicStatus(passes: readonly ScenePass[]): string {
   if (passes.length === 0) return "No clear photo for this month";
-  if (passes.length === 1) {
-    return plainSceneStatus({
-      layer: passes[0].layer,
-      date: passes[0].date,
-      score: 1,
-    });
-  }
-  const ids = new Set(passes.map((pass) => pass.layer.id));
-  const satellite =
-    ids.size > 1
-      ? "Satellite"
-      : passes[0].layer.id === "hls-l30"
-        ? "Landsat"
-        : "Sentinel-2";
-  const dates = passes.map((pass) => pass.date).sort();
-  const first = plainDay(dates[0]);
-  const last = plainDay(dates[dates.length - 1]);
-  if (!first || !last) return `${satellite} photos`;
-  if (first.month === last.month && first.year === last.year) {
-    return `${satellite} photos, ${first.day} to ${last.day} ${first.month} ${first.year}`;
-  }
-  return `${satellite} photos, ${first.day} ${first.month} ${first.year} to ${last.day} ${last.month} ${last.year}`;
+  return plainSceneStatus({
+    layer: passes[0].layer,
+    date: passes[0].date,
+    score: 1,
+  });
 }
 
 async function probeDay(
@@ -1470,7 +1498,7 @@ export async function pickSceneFill(
     );
     days = days.concat(landsat.days);
   }
-  const picked = selectMosaic(days);
+  const picked = leadWithClearDay(days, selectMosaic(days));
   if (picked.length === 0) return null;
   const width = Math.round(Math.sqrt(picked[0].mask.length));
   const mask = new Uint8Array(picked[0].mask.length);
