@@ -636,6 +636,8 @@ let todayEarthHeard = false;
 let photoBase = false;
 /** Close zoom where the month has faded and the photo is what is on screen. */
 let satelliteDock = false;
+/** A drawn close-up is open, so the dock names that photo, not a city. */
+let studyDock = false;
 /** True when this command turned Today's Earth on, so leaving it can turn it off. */
 let photoBroughtToday = false;
 // The stories card (StoryCard.ts), built near the end of this module. Declared
@@ -1150,8 +1152,11 @@ function updateProvenance(): void {
   if (!provenanceEl) return;
   if (satelliteDock) {
     // The pill already says Satellite photo. This line names the picture.
-    // Esri publishes no single day for the whole Earth, so there is no date.
-    provenanceEl.textContent = "Esri, Maxar, and others";
+    // A drawn close-up is a NASA photo, not the city picture. Esri
+    // publishes no single day for the whole Earth, so a city has no date.
+    provenanceEl.textContent = studyRegion.active
+      ? "NASA, Sentinel-2 and Landsat"
+      : "Esri, Maxar, and others";
     return;
   }
   if (todayEarthOn) {
@@ -4804,8 +4809,9 @@ const renderFrame = (): void => {
   const studyOpen = studyRegion.active;
   const satellite =
     studyOpen || (photo && !photoBase && !compare.showing && !todayEarthOn);
-  if (satellite !== satelliteDock) {
+  if (satellite !== satelliteDock || studyOpen !== studyDock) {
     satelliteDock = satellite;
+    studyDock = studyOpen;
     if (satellite) timeSlider?.pause();
     legend?.setSatelliteView(satellite);
     if (!photoBase && !todayEarthOn && !studyOpen) {
