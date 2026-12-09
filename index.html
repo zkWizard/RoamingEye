@@ -430,7 +430,8 @@
           </div>
           <!-- Phone layout before the bundle arrives. Without this, the first
                paint is the wide dock and the script then folds it, which is
-               the layout jump on a slow phone. -->
+               the layout jump on a slow phone. A return visit on an upright
+               phone keeps the colour scale, matching phoneDockShowsScale. -->
           <script>
             (function () {
               var phone = window.matchMedia("(max-width: 540px)").matches;
@@ -440,7 +441,34 @@
                   .getElementById("app")
                   .classList.add("mobile-compact-ui");
               }
-              if (phone || short) {
+              var skipWelcome = false;
+              try {
+                if (
+                  localStorage.getItem("roamingeye:stories-welcome") === "done"
+                ) {
+                  skipWelcome = true;
+                }
+                var hash = location.hash.replace(/^#/, "").trim();
+                var query = location.search.replace(/^\?/, "").trim();
+                if (hash || query) skipWelcome = true;
+                if (!skipWelcome) {
+                  var raw = localStorage.getItem("roamingeye:session");
+                  if (raw) {
+                    var parsed = JSON.parse(raw);
+                    if (
+                      parsed &&
+                      typeof parsed.layer === "string" &&
+                      parsed.layer
+                    ) {
+                      skipWelcome = true;
+                    }
+                  }
+                }
+              } catch {
+                /* private mode, or a session that will not parse */
+              }
+              var showScale = phone && !short && skipWelcome;
+              if ((phone || short) && !showScale) {
                 document
                   .getElementById("controls")
                   .classList.add("is-collapsed");

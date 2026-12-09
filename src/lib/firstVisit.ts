@@ -35,3 +35,17 @@ export function shouldOfferWelcome(signals: WelcomeSignals): boolean {
   if (carried(signals.search, "\\?")) return false;
   return true;
 }
+
+/**
+ * An upright phone shows the colour scale and the plain source name once
+ * the welcome is out of the way. A short window stays folded, because the
+ * open dock would leave the screen. The welcome itself keeps the short bar
+ * so the card can sit above it.
+ */
+export function phoneDockShowsScale(input: {
+  width: number;
+  height: number;
+  welcome: boolean;
+}): boolean {
+  return input.width <= 540 && input.height > 460 && !input.welcome;
+}
