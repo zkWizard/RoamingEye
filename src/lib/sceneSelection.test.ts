@@ -12,6 +12,9 @@ import {
   plainSceneStatus,
   SCENE_LAYERS,
   sceneGapFraction,
+  sceneNeedsLandsat,
+  sceneProbeFilled,
+  sceneUnclearFraction,
   selectMosaic,
   type DayCoverage,
 } from "./sceneSelection";
@@ -184,6 +187,47 @@ function day(
   };
 }
 
+describe("scene probe stop", () => {
+  it("keeps asking while the photographed ground is still cloudy", () => {
+    expect(
+      sceneProbeFilled({
+        finished: 10,
+        gridSize: 10,
+        photo: 80,
+        clear: 20,
+        total: 100,
+      })
+    ).toBe(false);
+  });
+
+  it("stops after the sample once the land that was seen is clear", () => {
+    expect(
+      sceneProbeFilled({
+        finished: 10,
+        gridSize: 10,
+        photo: 70,
+        clear: 65,
+        total: 100,
+      })
+    ).toBe(true);
+    expect(
+      sceneProbeFilled({
+        finished: 3,
+        gridSize: 10,
+        photo: 70,
+        clear: 65,
+        total: 100,
+      })
+    ).toBe(false);
+  });
+
+  it("asks Landsat for a hole or for cloud, and skips it when Sentinel is clear", () => {
+    expect(sceneNeedsLandsat(0.4, 0.95)).toBe(true);
+    expect(sceneNeedsLandsat(0.99, 0.4)).toBe(true);
+    expect(sceneNeedsLandsat(0.99, 0.95)).toBe(false);
+  });
+});
+
 describe("monthProbeOrder", () => {
   it("asks the sampled days first, then the days between them", () => {
     const order = monthProbeOrder({ year: 2026, month: 11 });
@@ -230,6 +274,22 @@ describe("selectMosaic", () => {
     ]);
     expect(picked).toHaveLength(1);
     expect(picked[0].date).toBe("2026-11-06");
+  });
+
+  it("prefers the clearer pixels when the days carry a shade grid", () => {
+    const cloudy = new Uint8Array(100).fill(220);
+    const ground = new Uint8Array(100);
+    for (let i = 0; i < 100; i++) ground[i] = i < 60 ? 70 : 0;
+    const hazy = day(new Uint8Array(100).fill(1), 0.9, "2026-11-08");
+    hazy.shade = cloudy;
+    const clearDay = day(
+      ground.map((value) => (value > 0 ? 1 : 0)),
+      0.4
+    );
+    clearDay.shade = ground;
+    const picked = selectMosaic([hazy, clearDay]);
+    expect(picked[0]?.date).toBe("2026-11-05");
+    expect(picked.map((pass) => pass.date)).toContain("2026-11-08");
   });
 
   it("ignores a pass that adds only a sliver", () => {
@@ -317,6 +377,53 @@ describe("compositeScene", () => {
     expect(Array.from(out.slice(0, 4))).toEqual([30, 60, 20, 255]);
     expect(out[7]).toBe(255);
     expect(sceneGapFraction(out)).toBe(0);
+  });
+
+  it("lets darker ground replace haze even when the hazy day scores higher", () => {
+    const haze = px([210, 214, 208], 1);
+    const ground = px([40, 80, 36], 1);
+    const out = compositeScene([
+      { pixels: haze, clear: 0.95 },
+      { pixels: ground, clear: 0.1 },
+    ]);
+    expect(Array.from(out.slice(0, 4))).toEqual([40, 80, 36, 255]);
+  });
+
+  it("drops a black cut and borrows across a one pixel seam", () => {
+    const width = 8;
+    const ground = px([40, 90, 50], width * width);
+    const cut = new Uint8ClampedArray(ground);
+    for (let y = 0; y < width; y++) {
+      const o = (y * width + 3) * 4;
+      cut[o] = 18;
+      cut[o + 1] = 18;
+      cut[o + 2] = 18;
+      cut[o + 3] = 255;
+    }
+    const out = compositeScene([{ pixels: cut, clear: 0.8 }], width);
+    const seam = 3 * 4;
+    expect(out[seam + 3]).toBe(255);
+    expect(out[seam]).toBeGreaterThan(30);
+    expect(out[seam + 1]).toBeGreaterThan(60);
+  });
+
+  it("leaves a wide black cut empty and names flat cloud as unclear", () => {
+    const width = 8;
+    const pixels = new Uint8ClampedArray(width * width * 4);
+    for (let i = 0; i < width * width; i++) {
+      const x = i % width;
+      const o = i * 4;
+      const rgb = x < 4 ? [16, 16, 16] : [40, 90, 50];
+      pixels[o] = rgb[0];
+      pixels[o + 1] = rgb[1];
+      pixels[o + 2] = rgb[2];
+      pixels[o + 3] = 255;
+    }
+    const out = compositeScene([{ pixels, clear: 0.5 }], width);
+    expect(out[3]).toBe(0);
+    expect(out[(width * width - 1) * 4 + 3]).toBe(255);
+    const cloudy = px([248, 248, 248], 4);
+    expect(sceneUnclearFraction(cloudy)).toBe(1);
   });
 
   it("treats a near-black mask as empty and normal ground as a photo", () => {

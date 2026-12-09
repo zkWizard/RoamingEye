@@ -23,7 +23,7 @@ import {
   pickSceneFill,
   plainMosaicStatus,
   SCENE_HOLE_FRACTION,
-  sceneGapFraction,
+  sceneUnclearFraction,
   type SceneFill,
 } from "../lib/sceneSelection";
 import { loadAbortableBitmap } from "../lib/textures";
@@ -132,9 +132,9 @@ export class StudyRegion {
   }
 
   /**
-   * Download the chosen passes and paint them into one photo. Later passes
-   * only fill ground the clearer ones missed. Leftover black becomes
-   * transparent, and a real hole is named on the chip.
+   * Download the chosen passes and keep the least cloudy pixel at each
+   * spot. A black cut is left transparent, and a real hole is named on
+   * the chip.
    */
   private async loadMosaic(
     fill: SceneFill,
@@ -153,7 +153,8 @@ export class StudyRegion {
         pixels.map((layer, index) => ({
           pixels: layer,
           clear: fill.passes[index].clear,
-        }))
+        })),
+        CLOSEUP_TEXTURE
       );
       const canvas = document.createElement("canvas");
       canvas.width = CLOSEUP_TEXTURE;
@@ -163,7 +164,7 @@ export class StudyRegion {
       const image = ctx.createImageData(CLOSEUP_TEXTURE, CLOSEUP_TEXTURE);
       image.data.set(composited);
       ctx.putImageData(image, 0, 0);
-      const gap = sceneGapFraction(composited) > SCENE_HOLE_FRACTION;
+      const gap = sceneUnclearFraction(composited) > SCENE_HOLE_FRACTION;
       this.applyTexture(new CanvasTexture(canvas), seq, () => {
         this.callbacks.onStatus?.(plainMosaicStatus(fill.passes));
         this.callbacks.onGap?.(gap);
@@ -229,10 +230,10 @@ export class StudyRegion {
     material.map = texture;
     material.color.set(0xffffff);
     material.opacity = 1;
-    material.transparent = false;
-    // Cleared no-data stays see-through. Discard keeps the photo in the
-    // opaque pass, so it still covers the monthly layer where it has data.
-    material.alphaTest = 0.5;
+    // A soft edge blends into the map. The interior is opaque, so the
+    // photo still covers the monthly layer where it has a picture.
+    material.transparent = true;
+    material.alphaTest = 0.04;
     material.depthWrite = true;
     material.needsUpdate = true;
     this.callbacks.onLoadingChange?.(false);
