@@ -195,22 +195,6 @@ Still wrong on this deploy: the open items below. #1389 then deployed as
       `docs/loop-review-3-preview/desk-paris.jpg`,
       `docs/loop-review-4-preview/desk-paris.jpg`.
 
-- [ ] **11. On a phone, the welcome leaves the globe tilted and the dock
-      will not stay open.** Repro: at 390x844, first visit, tap Stop. The
-      view rests near a 16 degree tilt. Tap the arrow on the right of the
-      timeline. The dock opens, and the next frame shuts it, because a tilt
-      of 5 degrees or more folds the dock on every frame. The colour scale
-      and "NASA Terra satellite, monthly" stay hidden. A later visit with
-      the welcome already closed sits flat, and the dock stays open on that
-      source line. Shots: `docs/loop-review-4-preview/phone-dock.jpg`,
-      `docs/loop-review-4-preview/phone-source.jpg`.
-
-- [ ] **12. On a phone, "Loading imagery..." sits on the welcome card.**
-      Repro: at 390x844, first visit, while the welcome is up and tiles are
-      still loading. The status chip covers the bottom left corner of the
-      card. The story buttons stay readable. Shot:
-      `docs/loop-review-4-preview/phone-welcome.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -251,6 +235,18 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **11. On a phone, the welcome leaves the globe tilted and the dock
+      will not stay open.** (#1392) Stop now lands the phone on the same flat
+      globe a later visit gets. The colour scale and "NASA Terra satellite,
+      monthly" stay open. A tilt from the 3D button still folds the dock
+      once, and opening it again keeps it open. Shots:
+      `docs/phone-welcome-preview/`.
+
+- [x] **12. On a phone, "Loading imagery..." sits on the welcome card.**
+      (#1392) The chip stays hidden while the welcome is up, and comes back
+      with the dock after Stop. The story buttons stay clear. Shots:
+      `docs/phone-welcome-preview/`.
 
 - [x] **9. A short laptop window can still open the bottom panel over the
       middle of the view.** (#1390) The dock is one short row, so at 1280x720,
