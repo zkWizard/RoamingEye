@@ -260,10 +260,25 @@ const SCENE_CROP_EDGE = 0.92;
  * same tiles stays above it. Bright cloud is a real pixel, not a hole.
  */
 const SCENE_NODATA_MAX = 12;
-const SCENE_CLOUD_MIN = 245;
+/**
+ * A pixel this dark, sitting in a dark neighbourhood, is the black cut
+ * along a swath, not ground. Open water is kept by colour, not by brightness.
+ */
+const SCENE_CUT_MAX = 34;
+/**
+ * Bright haze and cloud. A darker photo of the same ground replaces these.
+ * A pixel that is still this bright, and flat, counts as no clear picture.
+ */
+const SCENE_HAZE_MIN = 186;
+/**
+ * Stop probing once this share of the photographed pixels is ground, and
+ * the sampled days of the month have been asked. Ocean stays empty, so the
+ * stop is the land that was actually seen, not the whole box.
+ */
+const SCENE_CLEAR_WITHIN = 0.88;
 /**
  * Landsat sees the ground on different days. Ask it when Sentinel still
- * leaves a hole a visitor would notice.
+ * leaves a hole a visitor would notice, or when the hole is cloud.
  */
 const SCENE_LANDSAT_BELOW = SCENE_FILL_TARGET;
 
@@ -272,6 +287,11 @@ export interface DayCoverage {
   date: string;
   /** 1 where the thumbnail has a photo, including cloud. */
   mask: Uint8Array;
+  /**
+   * Luminance of a usable pixel, 1 to 255. 0 is empty or the black cut.
+   * Lower is a clearer look at the same ground.
+   */
+  shade?: Uint8Array;
   /** Share of the thumbnail that is a photo. */
   cover: number;
   /** Share that is a photo and not bright cloud. Higher is a clearer day. */
@@ -312,6 +332,55 @@ function isSceneNoData(r: number, g: number, b: number): boolean {
   );
 }
 
+function sceneLum(r: number, g: number, b: number): number {
+  return (r + g + b) / 3;
+}
+
+/** Dark blue water is a photo. The black cut is grey or green-black. */
+function isSceneWater(r: number, g: number, b: number): boolean {
+  return b > r + 8 && b + 6 >= g && sceneLum(r, g, b) < 80;
+}
+
+/**
+ * Higher is a clearer pixel. Cloud sits near zero so any ground replaces
+ * it. Empty and the black cut score zero.
+ */
+function sceneClarity(lum: number): number {
+  if (lum <= SCENE_CUT_MAX) return 0;
+  if (lum >= SCENE_HAZE_MIN) return (255 - lum) / 1000;
+  return 1 + (SCENE_HAZE_MIN - lum) / SCENE_HAZE_MIN;
+}
+
+export interface SceneProbeStats {
+  finished: number;
+  gridSize: number;
+  photo: number;
+  clear: number;
+  total: number;
+}
+
+/**
+ * Enough of the photographed ground is clear, and either the box is full
+ * or the month's sample days have been asked. A later day can still be in
+ * flight. This only decides whether to ask for more.
+ */
+export function sceneProbeFilled(stats: SceneProbeStats): boolean {
+  if (stats.total <= 0 || stats.photo <= 0) return false;
+  if (stats.clear / stats.photo < SCENE_CLEAR_WITHIN) return false;
+  if (stats.photo / stats.total >= SCENE_FILL_TARGET) return true;
+  return stats.finished >= stats.gridSize;
+}
+
+/** Landsat is worth a look when Sentinel left a hole or left cloud. */
+export function sceneNeedsLandsat(
+  union: number,
+  clearWithinPhoto: number
+): boolean {
+  if (union < SCENE_LANDSAT_BELOW) return true;
+  if (clearWithinPhoto < SCENE_CLEAR_WITHIN) return true;
+  return false;
+}
+
 /** 1 where a thumbnail pixel is imaged ground or cloud, not the black mask. */
 export function maskFromPixels(pixels: Uint8ClampedArray): Uint8Array {
   const count = Math.floor(pixels.length / 4);
@@ -324,6 +393,68 @@ export function maskFromPixels(pixels: Uint8ClampedArray): Uint8Array {
 }
 
 /**
+ * Greedy cover on luminance. Each pick is the day that most improves the
+ * clearest pixel so far, so a cloudy twin of the same swath loses. A pass
+ * that only adds a sliver is skipped. Days without a shade grid use the
+ * older cover, which the unit tests still exercise.
+ */
+function selectClearMosaic(
+  days: readonly DayCoverage[],
+  maxPasses: number
+): DayCoverage[] {
+  const total = days[0]?.mask.length ?? 0;
+  if (total === 0) return [];
+  const pool = days.filter(
+    (day) =>
+      day.shade !== undefined &&
+      day.shade.length === total &&
+      day.mask.length === total &&
+      day.cover >= MIN_USABLE_SCORE
+  );
+  const best = new Float32Array(total);
+  const picked: DayCoverage[] = [];
+  while (picked.length < maxPasses) {
+    let choice: DayCoverage | null = null;
+    let choiceGain = 0;
+    let choiceAdded = 0;
+    for (const day of pool) {
+      if (picked.includes(day)) continue;
+      const shade = day.shade;
+      if (!shade) continue;
+      let gain = 0;
+      let added = 0;
+      for (let i = 0; i < total; i++) {
+        const next = sceneClarity(shade[i]);
+        if (next > best[i]) gain += next - best[i];
+        if (shade[i] > SCENE_CUT_MAX && best[i] === 0) added++;
+      }
+      const better =
+        choice === null ||
+        gain > choiceGain + 1e-4 ||
+        (Math.abs(gain - choiceGain) <= 1e-4 &&
+          (added > choiceAdded ||
+            (added === choiceAdded && day.clear > choice.clear)));
+      if (better) {
+        choice = day;
+        choiceGain = gain;
+        choiceAdded = added;
+      }
+    }
+    const gainShare = total > 0 ? choiceGain / total : 0;
+    const addedShare = total > 0 ? choiceAdded / total : 0;
+    if (!choice || (gainShare < 0.012 && addedShare < SCENE_MIN_NEW)) break;
+    picked.push(choice);
+    const shade = choice.shade;
+    if (!shade) break;
+    for (let i = 0; i < total; i++) {
+      const next = sceneClarity(shade[i]);
+      if (next > best[i]) best[i] = next;
+    }
+  }
+  return picked;
+}
+
+/**
  * Greedy cover: each pick is the day that fills the most still-empty ground.
  * A clearer day wins a tie, so a cloudy twin of the same swath loses.
  */
@@ -331,6 +462,9 @@ export function selectMosaic(
   days: readonly DayCoverage[],
   maxPasses = SCENE_MAX_PASSES
 ): DayCoverage[] {
+  if (days.some((day) => day.shade && day.shade.length > 0)) {
+    return selectClearMosaic(days, maxPasses);
+  }
   if (days.length === 0) return [];
   const total = days[0].mask.length;
   if (total === 0) return [];
@@ -448,31 +582,77 @@ export interface SceneLayerPixels {
 }
 
 /**
- * Paint the passes together. A clear pixel beats cloud, and a clearer day
- * beats a twin of the same swath. Anything still black stays transparent
- * so the map shows through instead of a black notch.
+ * Drop the black cut and the dark tile seam. A thin line that is much
+ * darker than the ground around it is the seam. A dark block is the cut.
+ * Open water stays. The copy is empty wherever the pixel was dropped.
  */
-export function compositeScene(
-  layers: readonly SceneLayerPixels[]
+function scrubScenePass(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
 ): Uint8ClampedArray {
-  const pixelCount =
-    layers.length > 0 ? Math.floor(layers[0].pixels.length / 4) : 0;
-  const out = new Uint8ClampedArray(pixelCount * 4);
-  const rank = new Float32Array(pixelCount);
-  for (const layer of layers) {
-    const bonus = Math.min(1, Math.max(0, layer.clear)) * 0.01;
-    const pixels = layer.pixels;
-    for (let i = 0; i < pixelCount; i++) {
+  const count = width * height;
+  const out = new Uint8ClampedArray(pixels.length);
+  const nodata = new Uint8Array(count);
+  const lum = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    const r = pixels[o];
+    const g = pixels[o + 1];
+    const b = pixels[o + 2];
+    if (isSceneNoData(r, g, b)) {
+      nodata[i] = 1;
+      continue;
+    }
+    lum[i] = sceneLum(r, g, b);
+  }
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      const i = row + x;
+      if (nodata[i]) continue;
       const o = i * 4;
       const r = pixels[o];
       const g = pixels[o + 1];
       const b = pixels[o + 2];
-      if (isSceneNoData(r, g, b)) continue;
-      const lum = (r + g + b) / 3;
-      // Cloud still counts as a photo. A clear pixel outranks it.
-      const quality = (lum >= SCENE_CLOUD_MIN ? 0.001 : 1) + bonus;
-      if (quality <= rank[i]) continue;
-      rank[i] = quality;
+      if (isSceneWater(r, g, b)) {
+        out[o] = r;
+        out[o + 1] = g;
+        out[o + 2] = b;
+        out[o + 3] = 255;
+        continue;
+      }
+      let sum = 0;
+      let n = 0;
+      let touch = false;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) {
+          touch = true;
+          continue;
+        }
+        const yrow = yy * width;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) {
+            touch = true;
+            continue;
+          }
+          const j = yrow + xx;
+          if (nodata[j]) {
+            touch = true;
+            continue;
+          }
+          sum += lum[j];
+          n++;
+        }
+      }
+      const mean = n > 0 ? sum / n : lum[i];
+      const value = lum[i];
+      const darkCut = value <= SCENE_CUT_MAX && mean <= SCENE_CUT_MAX + 4;
+      const thinSeam = value <= 36 && mean - value >= 28;
+      const edgeFringe = touch && value < 30;
+      if (darkCut || thinSeam || edgeFringe) continue;
       out[o] = r;
       out[o + 1] = g;
       out[o + 2] = b;
@@ -480,6 +660,266 @@ export function compositeScene(
     }
   }
   return out;
+}
+
+/** Close a one or two pixel seam by borrowing the real neighbours. */
+function fillThinHoles(
+  pixels: Uint8ClampedArray,
+  winner: Uint16Array,
+  width: number,
+  height: number
+): void {
+  const next = new Uint8ClampedArray(pixels);
+  const nextWinner = new Uint16Array(winner);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const o = i * 4;
+      if (pixels[o + 3] !== 0) continue;
+      let n = 0;
+      let rs = 0;
+      let gs = 0;
+      let bs = 0;
+      let donor = 65535;
+      for (let dy = -2; dy <= 2; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          const j = yy * width + xx;
+          const jo = j * 4;
+          if (pixels[jo + 3] === 0) continue;
+          n++;
+          rs += pixels[jo];
+          gs += pixels[jo + 1];
+          bs += pixels[jo + 2];
+          if (donor === 65535) donor = winner[j];
+        }
+      }
+      if (n < 8) continue;
+      next[o] = Math.round(rs / n);
+      next[o + 1] = Math.round(gs / n);
+      next[o + 2] = Math.round(bs / n);
+      next[o + 3] = 255;
+      nextWinner[i] = donor;
+    }
+  }
+  pixels.set(next);
+  winner.set(nextWinner);
+}
+
+/**
+ * Blend only along a seam or a hole, three pixels deep. The middle of a
+ * pass stays sharp. Empty pixels are left out of the average.
+ */
+function blendSeams(
+  pixels: Uint8ClampedArray,
+  winner: Uint16Array,
+  width: number,
+  height: number
+): void {
+  const edge = new Uint8Array(width * height);
+  const tally = new Uint8Array(16);
+  const seen: number[] = [];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (pixels[i * 4 + 3] === 0) continue;
+      const id = winner[i];
+      let hole = false;
+      seen.length = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          const j = yy * width + xx;
+          if (pixels[j * 4 + 3] === 0) {
+            hole = true;
+            continue;
+          }
+          const next = winner[j];
+          if (next === id || next >= tally.length) continue;
+          if (tally[next] === 0) seen.push(next);
+          tally[next]++;
+        }
+      }
+      let side = false;
+      for (const pass of seen) {
+        if (tally[pass] >= 3) side = true;
+        tally[pass] = 0;
+      }
+      if (hole || side) edge[i] = 1;
+    }
+  }
+  const band = new Uint8Array(edge);
+  for (let step = 0; step < 3; step++) {
+    const grown = new Uint8Array(band);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x;
+        if (!band[i]) continue;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= height) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= width) continue;
+            grown[yy * width + xx] = 1;
+          }
+        }
+      }
+    }
+    band.set(grown);
+  }
+  const src = new Uint8ClampedArray(pixels);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const o = i * 4;
+      if (!band[i] || src[o + 3] === 0) continue;
+      let n = 0;
+      let rs = 0;
+      let gs = 0;
+      let bs = 0;
+      for (let dy = -3; dy <= 3; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -3; dx <= 3; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          const jo = (yy * width + xx) * 4;
+          if (src[jo + 3] === 0) continue;
+          n++;
+          rs += src[jo];
+          gs += src[jo + 1];
+          bs += src[jo + 2];
+        }
+      }
+      if (n === 0) continue;
+      pixels[o] = Math.round(rs / n);
+      pixels[o + 1] = Math.round(gs / n);
+      pixels[o + 2] = Math.round(bs / n);
+    }
+  }
+}
+
+/** Soften a stair-step hole edge over three pixels. Interior stays opaque. */
+function featherHoleEdge(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  const srcAlpha = new Uint8Array(width * height);
+  for (let i = 0; i < srcAlpha.length; i++) {
+    srcAlpha[i] = pixels[i * 4 + 3] === 0 ? 0 : 1;
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (srcAlpha[i] === 0) continue;
+      let dist = 4;
+      for (let dy = -3; dy <= 3; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -3; dx <= 3; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          if (srcAlpha[yy * width + xx] !== 0) continue;
+          const step = Math.max(Math.abs(dx), Math.abs(dy));
+          if (step < dist) dist = step;
+        }
+      }
+      if (dist >= 4) continue;
+      pixels[i * 4 + 3] = Math.round((255 * dist) / 3);
+    }
+  }
+}
+
+/**
+ * Paint the passes together. The least cloudy real pixel wins. A black
+ * cut and a dark tile seam are dropped, thin gaps are borrowed from the
+ * ground beside them, and the remaining edge fades so the stair softens.
+ * Anything still empty stays transparent. Pass `width` for that cleanup.
+ * Without it, each pixel is only ranked, which is what the small tests use.
+ */
+export function compositeScene(
+  layers: readonly SceneLayerPixels[],
+  width = 0
+): Uint8ClampedArray {
+  const pixelCount =
+    layers.length > 0 ? Math.floor(layers[0].pixels.length / 4) : 0;
+  const height = width > 0 ? Math.floor(pixelCount / width) : 0;
+  const spatial = width > 1 && height > 1 && width * height === pixelCount;
+  const prepared = spatial
+    ? layers.map((layer) => ({
+        ...layer,
+        pixels: scrubScenePass(layer.pixels, width, height),
+      }))
+    : layers;
+  const out = new Uint8ClampedArray(pixelCount * 4);
+  const rank = new Float32Array(pixelCount);
+  const winner = new Uint16Array(pixelCount);
+  winner.fill(65535);
+  for (let pass = 0; pass < prepared.length; pass++) {
+    const bonus = Math.min(1, Math.max(0, prepared[pass].clear)) * 0.002;
+    const pixels = prepared[pass].pixels;
+    for (let i = 0; i < pixelCount; i++) {
+      const o = i * 4;
+      const r = pixels[o];
+      const g = pixels[o + 1];
+      const b = pixels[o + 2];
+      if (spatial) {
+        if (pixels[o + 3] === 0) continue;
+      } else if (isSceneNoData(r, g, b)) continue;
+      const quality = sceneClarity(sceneLum(r, g, b)) + bonus;
+      // A few levels of brightness is noise. Replacing on that flickers
+      // the winner and the seam blend would soften the whole photo.
+      const haveGround = rank[i] >= 1;
+      const ground = quality >= 1;
+      if (haveGround && ground && quality < rank[i] + 0.08) continue;
+      if (quality <= rank[i]) continue;
+      rank[i] = quality;
+      winner[i] = pass;
+      out[o] = r;
+      out[o + 1] = g;
+      out[o + 2] = b;
+      out[o + 3] = 255;
+    }
+  }
+  if (!spatial) return out;
+  fillThinHoles(out, winner, width, height);
+  blendSeams(out, winner, width, height);
+  featherHoleEdge(out, width, height);
+  return out;
+}
+
+/**
+ * Share of the image that is still a hole or flat bright cloud. A soft
+ * edge pixel counts with the hole. Ground, including a bright shore, does
+ * not.
+ */
+export function sceneUnclearFraction(pixels: Uint8ClampedArray): number {
+  const total = Math.floor(pixels.length / 4);
+  if (total === 0) return 1;
+  let bad = 0;
+  for (let i = 0; i < total; i++) {
+    const o = i * 4;
+    if (pixels[o + 3] < 128) {
+      bad++;
+      continue;
+    }
+    const r = pixels[o];
+    const g = pixels[o + 1];
+    const b = pixels[o + 2];
+    const lum = sceneLum(r, g, b);
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    if (lum >= 242 || (lum >= 210 && sat <= 18)) bad++;
+  }
+  return bad / total;
 }
 
 /** Share of a composited image that is still empty. */
@@ -565,21 +1005,31 @@ async function probeDay(
       x += widths[i];
     }
     const pixels = ctx.getImageData(0, 0, SCENE_THUMB, SCENE_THUMB).data;
-    const mask = maskFromPixels(pixels);
+    const shade = new Uint8Array(SCENE_THUMB * SCENE_THUMB);
+    const mask = new Uint8Array(shade.length);
     let photo = 0;
     let clear = 0;
-    for (let i = 0; i < mask.length; i++) {
-      if (mask[i] === 0) continue;
-      photo++;
+    for (let i = 0; i < shade.length; i++) {
       const o = i * 4;
-      const lum = (pixels[o] + pixels[o + 1] + pixels[o + 2]) / 3;
-      if (lum < SCENE_CLOUD_MIN) clear++;
+      const r = pixels[o];
+      const g = pixels[o + 1];
+      const b = pixels[o + 2];
+      if (isSceneNoData(r, g, b)) continue;
+      const lum = sceneLum(r, g, b);
+      // The black cut is not a photo. Dark water is.
+      if (lum <= SCENE_CUT_MAX && !isSceneWater(r, g, b)) continue;
+      const value = Math.max(1, Math.min(255, Math.round(lum)));
+      shade[i] = value;
+      mask[i] = 1;
+      photo++;
+      if (value < SCENE_HAZE_MIN) clear++;
     }
-    const total = mask.length || 1;
+    const total = shade.length || 1;
     return {
       layer,
       date,
       mask,
+      shade,
       cover: photo / total,
       clear: clear / total,
     };
@@ -593,33 +1043,55 @@ async function probeLayer(
   bounds: Bounds,
   dates: readonly string[],
   signal: AbortSignal | undefined,
-  target: number
-): Promise<{ days: DayCoverage[]; union: number }> {
+  gridSize: number
+): Promise<{ days: DayCoverage[]; union: number; clearWithinPhoto: number }> {
   const days: DayCoverage[] = [];
   let next = 0;
-  const state: { mask: Uint8Array | null } = { mask: null };
+  let finished = 0;
+  const cells = SCENE_THUMB * SCENE_THUMB;
+  const best = new Uint16Array(cells);
   let filled = false;
+
+  function tally(): { photo: number; clear: number } {
+    let photo = 0;
+    let clear = 0;
+    for (let i = 0; i < cells; i++) {
+      const value = best[i];
+      if (value <= SCENE_CUT_MAX) continue;
+      photo++;
+      if (value < SCENE_HAZE_MIN) clear++;
+    }
+    return { photo, clear };
+  }
 
   async function worker(): Promise<void> {
     while (!filled && !signal?.aborted) {
       const index = next++;
       if (index >= dates.length) return;
       const day = await probeDay(layer, bounds, dates[index], signal);
-      if (!day) continue;
-      days.push(day);
-      const current = state.mask;
-      if (!current || current.length !== day.mask.length) {
-        state.mask = day.mask.slice();
-      } else {
-        for (let i = 0; i < current.length; i++) {
-          if (day.mask[i]) current[i] = 1;
+      finished++;
+      if (day?.shade && day.shade.length === cells) {
+        days.push(day);
+        const shade = day.shade;
+        for (let i = 0; i < cells; i++) {
+          const value = shade[i];
+          if (value === 0) continue;
+          const prev = best[i];
+          if (prev === 0 || value < prev) best[i] = value;
         }
       }
-      const mask = state.mask;
-      if (!mask || mask.length === 0) continue;
-      let covered = 0;
-      for (let i = 0; i < mask.length; i++) if (mask[i]) covered++;
-      if (covered / mask.length >= target) filled = true;
+      const stats = tally();
+      if (
+        sceneProbeFilled({
+          finished,
+          gridSize,
+          photo: stats.photo,
+          clear: stats.clear,
+          total: cells,
+        })
+      ) {
+        filled = true;
+      }
     }
   }
 
@@ -627,11 +1099,10 @@ async function probeLayer(
   if (dates.length > 0) {
     await Promise.all(Array.from({ length: workers }, () => worker()));
   }
-  const mask = state.mask;
-  if (!mask || mask.length === 0) return { days, union: 0 };
-  let covered = 0;
-  for (let i = 0; i < mask.length; i++) if (mask[i]) covered++;
-  return { days, union: covered / mask.length };
+  const stats = tally();
+  const union = cells > 0 ? stats.photo / cells : 0;
+  const clearWithinPhoto = stats.photo > 0 ? stats.clear / stats.photo : 0;
+  return { days, union, clearWithinPhoto };
 }
 
 /**
@@ -644,21 +1115,25 @@ export async function pickSceneFill(
   signal?: AbortSignal
 ): Promise<SceneFill | null> {
   const order = monthProbeOrder(ym);
+  const grid = candidateDates(ym).length;
   const sentinel = await probeLayer(
     SCENE_LAYERS[0],
     bounds,
     order,
     signal,
-    SCENE_FILL_TARGET
+    grid
   );
   let days = sentinel.days;
-  if (sentinel.union < SCENE_LANDSAT_BELOW && !signal?.aborted) {
+  if (
+    sceneNeedsLandsat(sentinel.union, sentinel.clearWithinPhoto) &&
+    !signal?.aborted
+  ) {
     const landsat = await probeLayer(
       SCENE_LAYERS[1],
       bounds,
-      order,
+      order.slice(0, grid),
       signal,
-      SCENE_FILL_TARGET
+      grid
     );
     days = days.concat(landsat.days);
   }
