@@ -234,16 +234,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-5-preview/desk-paris.jpg`,
       `docs/loop-review-5-preview/phone-paris.jpg`.
 
-- [ ] **After Stop on a phone, the colour scale and the source name stay
-      folded.** First visit, 390x844, tap Stop. The globe is flat and
-      green, and Orbit here stays clear of it. The dock is the layer, the
-      date, the years, and the wrapped credits. "NASA Terra satellite,
-      monthly" and the colour scale are not on screen. A later visit that
-      skips the welcome opens with that line under the scale. Keep the
-      globe clear of the button stack. Shots:
-      `docs/loop-review-5-preview/phone-stop.jpg`,
-      `docs/loop-review-5-preview/phone-dock.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -278,6 +268,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **After Stop on a phone, the colour scale and the source name stay folded.** (#1400) First visit and a later visit at 390x844 now both open the dock, so the colour scale and "NASA Terra satellite, monthly" are on screen. The welcome card and a short window stay on the short bar. The globe stays clear of N, 3D, and Orbit here. Shots: `docs/phone-stop-dock-preview/`.
 
 - [x] **The close-up of a drawn region is a black swath, and on a phone the chart covers it.** (#1399) A Sentinel-2 day is a slanted strip, so most of a wide box was black, with a notch in the photo. The close-up now paints neighbouring days together, frames out empty edges, and says "Cloud or no photo for part of this area on this day" when a part still has no picture. On a phone the Greenery chart folds to a chip so the photo is what you see. Shots: `docs/study-photo-fill-preview/`.
 
