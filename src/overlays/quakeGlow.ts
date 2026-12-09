@@ -22,8 +22,10 @@ import {
  * shader uniform, written once a frame, so a fresh quake breathes without a
  * per-marker object.
  *
- * The disc keeps a white core, the depth colour, and a dark rim. The core
- * reads on a dark sea. The rim reads on bright land and cloud.
+ * Each mark is a flat disc of the depth colour with a soft glow. A white
+ * core and a dark rim read as a glossy ball, and the globe then slices
+ * that ball at the limb. The disc draws in front of the surface, and a
+ * mark on the far side is left off.
  */
 
 export interface GlowQuake {
@@ -51,13 +53,17 @@ const VERTEX = /* glsl */ `
   varying vec3 vColor;
   varying float vPulseOn;
   varying float vWave;
+  varying float vFacing;
   void main() {
     vColor = aColor;
     vPulseOn = aPulse;
     vWave = 0.5 + 0.5 * sin(uTime * 1.7);
-    float scale = mix(1.0, 0.88 + 0.24 * vWave, aPulse);
+    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+    vec3 normal = normalize(mat3(modelViewMatrix) * position);
+    vFacing = dot(normal, normalize(-viewPosition.xyz));
+    float scale = mix(1.0, 0.92 + 0.16 * vWave, aPulse);
     gl_PointSize = aSize * uPixelRatio * scale;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * viewPosition;
   }
 `;
 
@@ -65,33 +71,31 @@ const DISC_FRAGMENT = /* glsl */ `
   varying vec3 vColor;
   varying float vPulseOn;
   varying float vWave;
+  varying float vFacing;
   void main() {
+    if (vFacing < 0.05) discard;
     vec2 p = gl_PointCoord - vec2(0.5);
     float d = length(p) * 2.0;
     if (d > 1.0) discard;
-    float core = smoothstep(0.28, 0.02, d);
-    float body = smoothstep(0.62, 0.16, d);
-    float rim = smoothstep(0.48, 0.66, d) * smoothstep(0.9, 0.68, d);
-    float halo = smoothstep(1.0, 0.62, d);
-    vec3 rgb = mix(vColor, vec3(1.0), core);
-    rgb = mix(rgb, vec3(0.02, 0.025, 0.04), rim);
-    float alpha = max(body, rim * 0.92);
-    alpha = max(alpha, halo * 0.34);
-    alpha *= mix(1.0, 0.72 + 0.28 * vWave, vPulseOn);
-    if (alpha < 0.03) discard;
+    float disc = smoothstep(0.78, 0.5, d);
+    float glow = smoothstep(1.0, 0.4, d);
+    vec3 rgb = vColor * mix(0.9, 1.15, disc);
+    float alpha = max(disc * 0.96, glow * 0.4);
+    alpha *= mix(1.0, 0.78 + 0.22 * vWave, vPulseOn);
+    if (alpha < 0.04) discard;
     gl_FragColor = vec4(rgb, alpha);
     #include <colorspace_fragment>
   }
 `;
 
 const RING_FRAGMENT = /* glsl */ `
+  varying float vFacing;
   void main() {
+    if (vFacing < 0.05) discard;
     float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
-    float band = smoothstep(0.68, 0.8, d) * smoothstep(1.0, 0.86, d);
-    if (band < 0.03) discard;
-    float lip = smoothstep(0.84, 0.98, d);
-    vec3 rgb = mix(vec3(1.0), vec3(0.02, 0.03, 0.05), lip);
-    gl_FragColor = vec4(rgb, band * 0.85);
+    float band = smoothstep(0.7, 0.84, d) * smoothstep(1.0, 0.9, d);
+    if (band < 0.04) discard;
+    gl_FragColor = vec4(0.96, 0.97, 0.98, band * 0.72);
     #include <colorspace_fragment>
   }
 `;
@@ -106,6 +110,9 @@ function makeMaterial(fragment: string, ratio: number): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    // The surface is at the same depth as the point, so a depth test
+    // slices the disc where the globe curves toward the camera.
+    depthTest: false,
     toneMapped: false,
     uniforms: {
       uTime: { value: 0 },

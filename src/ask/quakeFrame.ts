@@ -1,6 +1,14 @@
+import {
+  countryLabelOpacity,
+  oceanLabelOpacity,
+  READABLE_LABEL_OPACITY,
+} from "../lib/atlasBorders";
 import { MAX_CAMERA_DISTANCE } from "../lib/cameraZoom";
 import {
+  FRAME_BOX_PAD,
   frameBox,
+  groundAngleFromCamera,
+  openViewAngles,
   type FrameOcclusion,
   type PairFrame,
 } from "../lib/placeFrame";
@@ -8,6 +16,7 @@ import { measureFrameOcclusion } from "../lib/shotFrame";
 import { DRAPE_EXIT_DISTANCE } from "../lib/terrainView";
 import { degreesPerPixel, sourceTileLevel } from "../lib/tiles";
 import { LAYERS, type LayerId } from "../lib/timeline";
+import { ANSWER_MARKER_MAX_PX } from "./quakeMarkers";
 
 /** Degrees per pixel of the 2048-px orbital picture. See TiledImageryOverlay. */
 export const BASE_GLOBE_DEG_PER_PIXEL = 0.176;
@@ -156,43 +165,60 @@ export function quakeFacing(
 }
 
 /**
- * Distance used to ask how wide a group still fits in the open part of
- * the window. Farther than the sharp floor, so a spread can fly out,
- * and closer than a speck of a globe.
+ * Closest an answer sits while a sea name is still fully on.
+ * Nearer than this, ocean names fade and a wide day fills the limb.
  */
-const FIT_DISTANCE = 3.5;
+export const LABEL_FRAME_NEAR = 3.22;
 
 /**
- * Largest half-angle, in degrees, that still fits in the open rectangle
- * at {@link FIT_DISTANCE}. A phone band is much narrower than a laptop.
+ * Farthest an answer sits while a country name is still fully on.
+ * Farther than this, the letters fade and the marks crowd the limb.
+ */
+export const LABEL_FRAME_FAR = 3.72;
+
+/** Room around a glowing disc, in CSS pixels, so the rim clears the chrome. */
+const MARKER_CLEAR_PX = ANSWER_MARKER_MAX_PX / 2 + 8;
+
+/**
+ * Largest half-angle, in degrees, that keeps a counted mark inside the
+ * open rectangle and inside the globe. A phone band is much narrower
+ * than a laptop, and the disc itself needs room above the pill.
  */
 export function answerFitHalfDeg(view: QuakeFrameView): number {
-  const pad = Math.min(0.12, Math.max(0, view.padding));
-  const vFree = Math.max(
-    0.16,
-    1 -
-      clamp(view.occlude.top, 0, 0.85) -
-      clamp(view.occlude.bottom, 0, 0.85) -
-      pad * 2
+  const sharp = sharpImageryDistance(
+    view.coarseDegPerPixel,
+    view.heightPx,
+    view.fovDeg
   );
-  const hFree = Math.max(
-    0.16,
-    1 -
-      clamp(view.occlude.left, 0, 0.85) -
-      clamp(view.occlude.right, 0, 0.85) -
-      pad * 2
+  const distance = Math.min(
+    MAX_CAMERA_DISTANCE,
+    Math.max(sharp, LABEL_FRAME_FAR)
   );
-  const betaV = (view.fovDeg * Math.PI) / 180 / 2;
-  const betaH = Math.atan(Math.tan(betaV) * Math.max(0.35, view.aspect));
-  const ground = (beta: number): number => {
-    const angle = Math.max(0.02, beta);
-    const s = FIT_DISTANCE * Math.sin(angle);
-    if (s >= 1) return Math.acos(1 / FIT_DISTANCE);
-    return Math.asin(Math.min(1, s)) - angle;
-  };
-  const lat = (ground(betaV * vFree) * 180) / Math.PI;
-  const lon = (ground(betaH * hFree) * 180) / Math.PI;
-  return Math.min(FACING_CAP_DEG, Math.max(8, Math.min(lat, lon)));
+  const angles = openViewAngles(view);
+  const beta = (view.fovDeg * Math.PI) / 180 / 2;
+  const height = Math.max(1, view.heightPx);
+  const margin = Math.atan((MARKER_CLEAR_PX / (height / 2)) * Math.tan(beta));
+  const limb = Math.asin(Math.min(0.98, 1 / Math.max(1.05, distance)));
+  const edge = Math.max(0.05, limb - margin);
+  // The flight aims the group into the free rectangle, so that rectangle
+  // is the room. Counting the screen-center shift as lost limb room as
+  // well made a side panel shrink a laptop group to a speck.
+  const halfV = Math.min(edge, Math.max(0.05, angles.halfV - margin));
+  const halfH = Math.min(edge, Math.max(0.05, angles.halfH - margin));
+  const ground = Math.min(
+    groundAngleFromCamera(halfV, distance),
+    groundAngleFromCamera(halfH, distance)
+  );
+  const halfDeg = ((ground / FRAME_BOX_PAD) * 180) / Math.PI;
+  return Math.min(FACING_CAP_DEG, Math.max(8, halfDeg));
+}
+
+/** True when a country or sea name is strong enough to read at this distance. */
+export function namesReadableAt(distance: number): boolean {
+  return (
+    Math.max(countryLabelOpacity(distance), oceanLabelOpacity(distance)) >=
+    READABLE_LABEL_OPACITY
+  );
 }
 
 /** The group the answer puts on screen for this window. */
@@ -232,7 +258,11 @@ export function frameQuakeAnswer(
     answerFitHalfDeg(view),
     Math.max(8, facing.radiusDeg + 4)
   );
-  return frameBox(boxAround(facing.lat, facing.lon, half), frame, sharp);
+  const near = Math.max(sharp, LABEL_FRAME_NEAR);
+  const far = Math.max(sharp, LABEL_FRAME_FAR);
+  const pose = frameBox(boxAround(facing.lat, facing.lon, half), frame, near);
+  if (pose.distance > far) return { ...pose, distance: far };
+  return pose;
 }
 
 /** A plain phrase for the group on screen: "around Japan", "in the Pacific". */

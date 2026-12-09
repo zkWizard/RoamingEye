@@ -1,4 +1,5 @@
 import { Group, Object3D, PerspectiveCamera } from "three";
+import { answerNamesOn } from "../lib/answerNames";
 import {
   countryLabelOpacity,
   countryLineOpacity,
@@ -93,6 +94,10 @@ export class BordersOverlay implements MapOverlay {
     if (!this.object.visible) return;
     const distance = camera.position.length();
     const countries = countryLineOpacity(distance);
+    const lines = this.borderLinesOn();
+    if (this.countryMesh) this.countryMesh.visible = lines;
+    if (this.states) this.states.visible = lines;
+    if (this.detailMesh) this.detailMesh.visible = lines;
     const states = stateMeshOpacity(distance);
     if (this.countryMesh && this.halo) {
       this.halo.setHaloOpacity(this.countryMesh, countries);
@@ -118,11 +123,27 @@ export class BordersOverlay implements MapOverlay {
       if (this.us) this.us(camera);
       else this.loadUs(camera);
     }
+    // Names on the true-colour photo are not dimmed by the coastline fade.
+    // The lines are off, so that fade would hide a name that is still in range.
+    const scale = lines ? countries : 1;
     this.labels?.update(
       camera,
       viewportHeightPx,
-      countryLabelOpacity(distance) * countries,
-      oceanLabelOpacity(distance) * countries
+      countryLabelOpacity(distance) * scale,
+      oceanLabelOpacity(distance) * scale
+    );
+  }
+
+  /**
+   * Coastlines stay off on the true-colour photo unless the reader turned
+   * them on. A quake answer still asks for the names.
+   */
+  private borderLinesOn(): boolean {
+    if (!answerNamesOn()) return true;
+    const button = document.querySelector('[data-overlay="borders"]');
+    return (
+      button instanceof HTMLElement &&
+      button.getAttribute("aria-pressed") === "true"
     );
   }
 

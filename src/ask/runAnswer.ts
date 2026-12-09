@@ -327,7 +327,24 @@ async function answerQuakes(
   } else {
     say(host, quakeBiggestSentence(big, question.window), source);
   }
-  host.focusQuakes(windowed, focus);
+  // Marks outside the framed group land on the limb and get cut off.
+  // The sentence still counts every quake. The globe shows the group.
+  const marked = quakesOnScreen(windowed, facing);
+  host.focusQuakes(marked.length > 0 ? marked : windowed, focus);
+}
+
+function quakesOnScreen(
+  windowed: readonly QuakeFact[],
+  facing: { members: readonly { lat: number; lon: number }[] } | null
+): QuakeFact[] {
+  if (!facing) return [...windowed];
+  return windowed.filter((event) =>
+    facing.members.some(
+      (member) =>
+        Math.abs(member.lat - event.lat) < 1e-4 &&
+        Math.abs(member.lon - event.lon) < 1e-4
+    )
+  );
 }
 
 function namedCluster(

@@ -448,13 +448,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-9-preview/desk-iss.jpg`,
       `docs/loop-review-9-preview/desk-quake.jpg`.
 
-- [ ] **On a phone, a quake answer shows no place names, and some marks are
-      cut off.** Ask "how many earthquakes today". The card names the
-      group, and the dock is one pill. The globe is far enough out that no
-      place name is drawn. The marks look like glossy balls. One is sliced
-      at the edge of the Earth, and on a laptop one sits under the time
-      bar. Shot: `docs/loop-review-9-preview/phone-quake.jpg`.
-
 - [ ] **Paris is a flat photo, and Tokyo is still boxes.** Search Paris and
       wait until the streets are in. The river and the neighbourhoods are
       there, and almost no buildings. Search Tokyo and wait the same way.
@@ -503,6 +496,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **On a phone, a quake answer shows no place names, and some marks are cut off.** Ask "how many earthquakes today". Country and sea names stay readable on the true-colour Earth, for example Indonesia and Australia on a phone and the Pacific on a laptop. The counted marks are flat glowing discs in the band above the pill and below the card. The laptop still names the same group, for example around Papua New Guinea. Shots: `docs/phone-quake-labels-preview/`.
 
 - [x] **Smoke and dust is a blurry stain with a hard block.** (#1419) Open Smoke and dust on June 2020, over the Atlantic. The plume was an orange wash, and a dark rectangle sat on the West African coast. The globe now shows the plumes with soft edges, and the colour bar matches. The darkest colour is every column at 0.9 or above. Shots: `docs/smoke-crisp-preview/`.
 

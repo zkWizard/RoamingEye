@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. Country names live in the borders overlay, so Today's Earth hides them even when the camera is still in the name band. Counting the side-panel shift as lost room on the limb also made the laptop drop Papua New Guinea for a speck of ocean. The phone pan has to stay off for the whole answer, or the marks slide under the pill after the flight.
 - 2026-12-09. Smoke and dust from orbit is the full-globe picture, and a level-0 tile on top of it is the blurry stain. The hard block is the open bin at 0.9, one dark brown, so the thick core needs a shoulder while the bar keeps that colour for 0.9 and above. The probe still inverts NASA's measured ramp. Pull request 1419.
 - 2026-12-09. The close-up box has to be measured in the JPEG: a unit test at 0.88 of the free rect still left about 116 px of blur beside the panel, and the phone's whole-Earth pan stayed on and pushed the photo under the search. A full-rectangle feather does nothing when the blur clamps at the image border, so the rim fade is its own pass.
 - 2026-12-09. A query string skips the welcome, so a phone first visit has to load the bare site. A silent wait stalls the city photo, and ticking the page every few seconds lets the streets arrive. A screenshot while that photo is still streaming can sit for 90 seconds. The live script moved from `index-BwANa98h.js` to `index-DjSzLRIz.js` when the roofs deploy landed.

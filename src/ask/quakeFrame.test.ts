@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DRAPE_EXIT_DISTANCE } from "../lib/terrainView";
+import { countryLabelOpacity, oceanLabelOpacity } from "../lib/atlasBorders";
 import {
   answerFitHalfDeg,
   BASE_GLOBE_DEG_PER_PIXEL,
   clusterPhrase,
   coarseDegreesForLayer,
   frameQuakeAnswer,
+  LABEL_FRAME_FAR,
+  LABEL_FRAME_NEAR,
+  namesReadableAt,
   quakeAnswerCluster,
   quakeArc,
   quakeFacing,
@@ -73,12 +77,20 @@ describe("frameQuakeAnswer", () => {
     expect(frameQuakeAnswer([], OPEN)).toBeNull();
   });
 
-  it("holds a single quake at the sharp floor instead of diving in", () => {
+  it("holds a single quake where a country or sea name still reads", () => {
     const floor = sharpImageryDistance(OPEN.coarseDegPerPixel, OPEN.heightPx);
     const pose = frameQuakeAnswer([{ lat: 2, lon: 128 }], OPEN);
     expect(pose).not.toBeNull();
     expect(pose!.distance).toBeGreaterThanOrEqual(floor - 1e-6);
-    expect(pose!.distance).toBeLessThan(floor + 0.35);
+    expect(pose!.distance).toBeGreaterThanOrEqual(LABEL_FRAME_NEAR - 1e-6);
+    expect(pose!.distance).toBeLessThanOrEqual(LABEL_FRAME_FAR + 0.05);
+    expect(namesReadableAt(pose!.distance)).toBe(true);
+    expect(
+      Math.max(
+        countryLabelOpacity(pose!.distance),
+        oceanLabelOpacity(pose!.distance)
+      )
+    ).toBeGreaterThanOrEqual(0.6);
   });
 
   it("frames a spread of quakes at least as far as one quake", () => {
@@ -132,19 +144,31 @@ describe("frameQuakeAnswer", () => {
 
   it("frames a phone on the densest group that fits the open band", () => {
     expect(answerFitHalfDeg(PHONE)).toBeGreaterThan(8);
-    expect(answerFitHalfDeg(PHONE)).toBeLessThan(answerFitHalfDeg(OPEN));
+    expect(answerFitHalfDeg(PHONE)).toBeLessThan(24);
+    expect(answerFitHalfDeg(OPEN)).toBeGreaterThan(answerFitHalfDeg(PHONE));
+    expect(answerFitHalfDeg(OPEN)).toBeLessThan(48);
     const phone = quakeAnswerCluster(WORLD, PHONE);
     const desk = quakeAnswerCluster(WORLD, OPEN);
     expect(phone).not.toBeNull();
     expect(desk).not.toBeNull();
-    expect(phone!.members.length).toBeLessThanOrEqual(desk!.members.length);
     expect(phone!.radiusDeg).toBeLessThanOrEqual(answerFitHalfDeg(PHONE) + 1);
+    expect(desk!.radiusDeg).toBeLessThanOrEqual(answerFitHalfDeg(OPEN) + 1);
     expect(phone!.lon).toBeGreaterThan(100);
     const pose = frameQuakeAnswer(WORLD, PHONE);
     const floor = sharpImageryDistance(PHONE.coarseDegPerPixel, PHONE.heightPx);
     expect(pose!.distance).toBeGreaterThanOrEqual(floor - 1e-6);
+    expect(pose!.distance).toBeLessThanOrEqual(LABEL_FRAME_FAR + 0.05);
+    expect(namesReadableAt(pose!.distance)).toBe(true);
     expect(pose!.lon).toBeGreaterThan(90);
     expect(Math.abs(pose!.lat)).toBeLessThan(40);
+  });
+
+  it("keeps a laptop group inside the same name band", () => {
+    const pose = frameQuakeAnswer(WORLD, OPEN);
+    expect(pose!.distance).toBeGreaterThanOrEqual(LABEL_FRAME_NEAR - 1e-6);
+    expect(pose!.distance).toBeLessThanOrEqual(LABEL_FRAME_FAR + 0.05);
+    expect(namesReadableAt(pose!.distance)).toBe(true);
+    expect(countryLabelOpacity(pose!.distance)).toBeGreaterThanOrEqual(0.6);
   });
 });
 
