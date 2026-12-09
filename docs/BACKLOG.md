@@ -124,11 +124,6 @@ Still wrong on that deploy: the open items below.
       faint labels. There are no streets. Shot:
       `docs/loop-review-3-preview/desk-paris.jpg`.
 
-- [ ] **6. The timeline prints the dataset id.** Repro: first load at
-      1440x900. Under the year bar the dock reads
-      `MODIS_Terra_L3_NDVI_Monthly`. Shot:
-      `docs/loop-review-3-preview/desk-home.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -181,6 +176,13 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **6. The timeline prints the dataset id.** (#1388) Under the year bar
+      the dock said `MODIS_Terra_L3_NDVI_Monthly`. It now says a plain source
+      name from the layer, such as "NASA Terra satellite, monthly", and the
+      raw id stays in About this layer. The Snow & ice heading no longer
+      repeats the only row under it. That row is Snow cover. Shots:
+      `docs/dock-copy-preview/`.
 
 - [x] **1. Asking where the station is does not show the station.** (#1387)
       From the tilted welcome view, "where is the ISS now" kept lat 15 lon 2
