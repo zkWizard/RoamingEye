@@ -10,12 +10,7 @@ import { createBuildingMaterial } from "./buildingMaterial";
 import { buildingSunDirection } from "./buildingSun";
 import { facadeKind, facadeSeedUnit, facadeWallRgb } from "./buildingFacade";
 import { parseOsmColour } from "./buildingTint";
-import { cityNightFactor, streetLightAmount } from "./cityNight";
-import {
-  createNightGround,
-  nightGroundRadius,
-  placeNightGround,
-} from "./cityGround";
+import { createNightGround } from "./cityGround";
 import {
   buildStreetGeometry,
   createStreetMaterial,
@@ -119,7 +114,7 @@ export class OsmBuildingsLayer {
     const show = this.shouldShow(view.obliqueMpp, view.pitchDeg);
     this.visible = show;
     this.root.visible = show;
-    this.syncNight(view);
+    this.syncNight();
     if (!show) return;
 
     const heightScale = this.terrainHeightScale();
@@ -167,44 +162,17 @@ export class OsmBuildingsLayer {
     this.parent.remove(this.root);
   }
 
-  /** Darken the ground photo, and fade the street lamps with the same sun. */
-  private syncNight(view: {
-    lat: number;
-    lon: number;
-    obliqueMpp: number;
-    pitchDeg: number;
-    viewportHeightPx: number;
-  }): void {
-    const sun = buildingSunDirection();
-    const night = cityNightFactor(
-      view.lat,
-      view.lon,
-      sun.x,
-      sun.y,
-      sun.z,
-      view.obliqueMpp,
-      view.pitchDeg
-    );
-    const lamps = streetLightAmount(night);
-    this.streetsMaterial.uniforms.uNight.value = lamps;
-    const draw = lamps > 0.02;
+  /**
+   * Keep the satellite photo the colour of the source. A night disc and the
+   * street-lamp ribbons paint that photo near black or gold, so both stay off.
+   * The buildings themselves still stand up.
+   */
+  private syncNight(): void {
+    this.streetsMaterial.uniforms.uNight.value = 0;
     for (const entry of this.tiles.values()) {
-      if (entry.streets) entry.streets.visible = draw;
+      if (entry.streets) entry.streets.visible = false;
     }
-    const dark = night > 0.02;
-    this.nightGround.visible = dark;
-    if (!dark) return;
-    const sampled = this.sampleElevation(view.lat, view.lon);
-    this.nightGroundMaterial.uniforms.uBase.value = sampled ?? 0;
-    this.nightGroundMaterial.uniforms.uHeightScale.value =
-      this.terrainHeightScale();
-    this.nightGroundMaterial.uniforms.uNight.value = night;
-    placeNightGround(
-      this.nightGround,
-      view.lat,
-      view.lon,
-      nightGroundRadius(view.obliqueMpp, view.viewportHeightPx)
-    );
+    this.nightGround.visible = false;
   }
 
   private dropTile(key: string): void {

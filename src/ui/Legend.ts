@@ -195,6 +195,14 @@ export class Legend {
   }
 
   /**
+   * The view is the satellite photo, so the greenness scale does not apply.
+   * Live marks keep their own note. This only hides the colour bar.
+   */
+  setSatelliteView(on: boolean): void {
+    this.root.classList.toggle("is-satellite", on);
+  }
+
+  /**
    * About text. On a wide screen it leaves the dock, which would otherwise
    * grow up over the globe. On a phone it stays in the dock.
    */

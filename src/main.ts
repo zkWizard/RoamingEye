@@ -165,6 +165,7 @@ import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
 import {
   atlasBordersWanted,
   atlasPhotoView,
+  photoCoversView,
   type AtlasChoice,
 } from "./lib/atlasBorders";
 import { rotateSpeedForDistance, stepGlobeView } from "./lib/navigation";
@@ -647,6 +648,8 @@ let todayEarthDay = "";
 let todayEarthHeard = false;
 /** A live command is showing the satellite photo instead of a science colour. */
 let photoBase = false;
+/** Close zoom where the month has faded and the photo is what is on screen. */
+let satelliteDock = false;
 /** True when this command turned Today's Earth on, so leaving it can turn it off. */
 let photoBroughtToday = false;
 // The stories card (StoryCard.ts), built near the end of this module. Declared
@@ -1157,6 +1160,10 @@ afterFirstLoad.push(() => {
 // --- Provenance & export ------------------------------------------------------
 function updateProvenance(): void {
   if (!provenanceEl) return;
+  if (satelliteDock) {
+    provenanceEl.textContent = "Satellite photo";
+    return;
+  }
   if (todayEarthOn) {
     provenanceEl.textContent = todayEarthDay
       ? `NASA GIBS true colour · ${todayEarthDay}`
@@ -2823,9 +2830,10 @@ if (searchEl) {
               const showPlace = (
                 lat: number,
                 lon: number,
-                distance: number
+                distance: number,
+                gaze?: { pitch: number; heading: number }
               ): void => {
-                flyToView(lat, lon, distance);
+                flyToView(lat, lon, distance, undefined, gaze);
                 highlight.show({
                   lat: aim.lat,
                   lon: result.lon,
@@ -2838,10 +2846,20 @@ if (searchEl) {
                   showPlace(pose.lat, pose.lon, pose.distance);
                 });
               } else {
+                const distance = flyToDistance(
+                  aim.box,
+                  longitudesInGeometry(result.geometry)
+                );
+                // A city-scale landing pitches so building footprints read.
+                // A country frame stays overhead.
+                const altitudeM = metresAboveEllipsoid(distance, aim.lat);
                 showPlace(
                   aim.lat,
                   result.lon,
-                  flyToDistance(aim.box, longitudesInGeometry(result.geometry))
+                  distance,
+                  altitudeM <= 45_000
+                    ? { pitch: PITCH_3D_DEG, heading: 0 }
+                    : undefined
                 );
               }
               // A search result can be a postcode, city, state, or country.
@@ -6023,6 +6041,20 @@ const renderFrame = (): void => {
   });
   const photoChanged = photo !== atlasPhoto;
   atlasPhoto = photo;
+  // The month has faded, so the dock names the photo and drops the green
+  // scale. Today's Earth and a live command keep the names they already set.
+  const satellite =
+    !photoBase &&
+    !compare.showing &&
+    !todayEarthOn &&
+    photoCoversView(cover, satelliteDock);
+  if (satellite !== satelliteDock) {
+    satelliteDock = satellite;
+    legend?.setSatelliteView(satellite);
+    if (satellite) layerSelector?.setStandIn("Satellite photo");
+    else if (!photoBase && !todayEarthOn) layerSelector?.setStandIn(null);
+    updateProvenance();
+  }
   if (atlasStory) atlasWasInStory = true;
   else if (atlasWasInStory || photoChanged) {
     atlasWasInStory = false;

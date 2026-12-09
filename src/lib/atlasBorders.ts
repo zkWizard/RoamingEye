@@ -29,6 +29,19 @@ export function atlasBordersWanted(
  * and the same photo shows through. The two thresholds keep a camera on the
  * boundary from toggling the lines every frame.
  */
+/**
+ * True when the data colour has faded and the satellite photo is the picture.
+ *
+ * Today's Earth is a separate flag. This one is only the close zoom, so a
+ * whole-Earth Greenery view (cover 1) stays a data layer. The two gates keep
+ * a camera on the boundary from toggling every frame.
+ */
+export function photoCoversView(dataCover: number, wasPhoto: boolean): boolean {
+  if (!Number.isFinite(dataCover)) return wasPhoto;
+  const gate = wasPhoto ? 0.5 : 0.2;
+  return dataCover < gate;
+}
+
 export function atlasPhotoView(input: {
   todayEarth: boolean;
   /** 1 while the data colour covers the view, 0 when the photo does. */
@@ -36,9 +49,7 @@ export function atlasPhotoView(input: {
   wasPhoto: boolean;
 }): boolean {
   if (input.todayEarth) return true;
-  if (!Number.isFinite(input.dataCover)) return input.wasPhoto;
-  const gate = input.wasPhoto ? 0.5 : 0.2;
-  return input.dataCover < gate;
+  return photoCoversView(input.dataCover, input.wasPhoto);
 }
 
 /** Country coasts and borders. Full once a continent is in frame. */

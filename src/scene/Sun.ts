@@ -29,6 +29,8 @@ import { setBuildingSun } from "./osmBuildings/buildingSun";
 /** A terrain globe that can restamp lighting onto tiles as they load. */
 export interface TerrainLightTarget {
   setRealLightPatch(patch: (material: Material) => void): void;
+  /** 1 while a data colour covers the view, 0 when the photo does. */
+  readonly dataCover?: number;
 }
 
 export interface SunHooks {
@@ -100,6 +102,11 @@ export function attachSun(hooks: SunHooks): SunHandle {
     const scienceLight = hooks.getScienceLight();
     uniforms.uRealLight.value = realLight ? 1 : 0;
     uniforms.uScienceLight.value = scienceLight ? 1 : 0;
+    // The month has faded, so the satellite photo is the picture. Night
+    // shade would turn that daytime mosaic grey. A covered view, including
+    // the whole-Earth month, keeps the shade it already had.
+    const cover = hooks.getTerrain()?.dataCover;
+    uniforms.uPhotoFlat.value = cover != null && cover < 0.2 ? 1 : 0;
 
     const clock = hooks.getClock();
     const instants = illuminationInstants(clock);

@@ -19,6 +19,7 @@ import {
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
   storyStripBandBottom,
+  photoOverlayResolution,
   scienceOverlayResolution,
   terrainErrorTarget,
   terrainHeightScale,
@@ -178,6 +179,16 @@ describe("terrain error target", () => {
     expect(terrainErrorTarget(40, 55)).toBeLessThanOrEqual(1.15);
     expect(terrainErrorTarget(40, 0)).toBeGreaterThan(1.15);
     expect(terrainErrorTarget(4, 55)).toBe(1);
+  });
+});
+
+describe("satellite photo resolution", () => {
+  it("stays one slippy tile from orbit and asks for street tiles up close", () => {
+    expect(photoOverlayResolution(8_000)).toBe(256);
+    expect(photoOverlayResolution(80)).toBe(256);
+    expect(photoOverlayResolution(40)).toBe(512);
+    expect(photoOverlayResolution(4)).toBe(512);
+    expect(photoOverlayResolution(0)).toBe(256);
   });
 });
 
