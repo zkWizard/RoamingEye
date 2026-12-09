@@ -413,6 +413,30 @@ test("drawing a region opens its monthly-mean chart", async ({ page }) => {
   );
 });
 
+test("a drawn region offers a close-up and shows the chip", async ({
+  page,
+}) => {
+  await page.locator(".draw-button").click();
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("no viewport");
+  const cx = viewport.width / 2;
+  const cy = viewport.height / 2;
+  await page.mouse.move(cx - 60, cy - 60);
+  await page.mouse.down();
+  await page.mouse.move(cx + 60, cy + 60, { steps: 8 });
+  await page.mouse.up();
+
+  const closeUp = page.getByRole("button", { name: "See this area close up" });
+  await expect(closeUp).toBeVisible();
+  const chip = page.locator("#study-chip");
+  await expect(chip).not.toHaveClass(/is-visible/);
+  await closeUp.click();
+  await expect(chip).toHaveClass(/is-visible/);
+  await expect(chip).toContainText("this area");
+  await chip.locator(".study-chip__close").click();
+  await expect(chip).not.toHaveClass(/is-visible/);
+});
+
 test("hovering a city dot shows its name", async ({ page }) => {
   const citiesLoaded = page.waitForResponse("**/data/cities.json");
   await page.locator('.toolbar__item[title="Cities"]').click();

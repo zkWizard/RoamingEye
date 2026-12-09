@@ -502,13 +502,32 @@ scene.add(highlight.object);
 // results use their actual returned boundaries, rather than a generic image box.
 function exitStudyRegion(): void {
   studyRegion.hide();
+  studyChip?.hide();
+}
+
+/** Drape a sharp photo on the box the visitor just drew, and frame it. */
+function openDrawnStudy(bounds: Bounds): void {
+  const ym = months[currentIndex];
+  if (!ym) return;
+  studyChip?.show("this area");
+  studyRegion.show(bounds, ym);
+  const midLat = (bounds.south + bounds.north) / 2;
+  const rawLon = (bounds.west + bounds.east) / 2;
+  const midLon = ((((rawLon + 180) % 360) + 360) % 360) - 180;
+  void import("./lib/placeFrame").then(({ flyToDistance }) => {
+    flyToView(
+      globeLatitude(midLat),
+      midLon,
+      flyToDistance([bounds.south, bounds.north, bounds.west, bounds.east])
+    );
+  });
 }
 const studyChip = studyChipEl
   ? new StudyChip(studyChipEl, exitStudyRegion)
   : null;
 const studyRegion = lazyStudyRegion(renderer.capabilities.getMaxAnisotropy(), {
   onLoadingChange: (loading) =>
-    setStatus(loading ? "Loading high-res imagery…" : ""),
+    setStatus(loading ? "Loading a close-up photo…" : ""),
   onStatus: (text) => studyChip?.setDetail(text),
 });
 scene.add(studyRegion.object);
@@ -3488,6 +3507,8 @@ if (probeEl) {
     // `view_url` into names that statistic in its own header.
     probeShare = { kind: "point", lat, lon, mode };
     drawer.clear(); // a point probe replaces any drawn-region chart
+    studyRegion.hide();
+    studyChip?.hide();
     scheduleHashSync();
     const where =
       mode === "area"
@@ -3934,6 +3955,10 @@ if (probeEl) {
     if (!place) clearSharedSearch();
     probeShare = place ? undefined : { kind: "region", bounds };
     if (place) drawer.clear(); // a place's chart replaces a drawn box's
+    // A new chart replaces the previous close-up. The drawn box offers the
+    // action again; a searched place does not drape a photo.
+    studyRegion.hide();
+    studyChip?.hide();
     scheduleHashSync();
     const regionProbeWasOpen = panel.isOpen;
     panel.open(
@@ -3950,6 +3975,7 @@ if (probeEl) {
     );
     if (!regionProbeWasOpen) foldHudForOverlay?.();
     panel.setModeToggleVisible(false);
+    if (!place) panel.setCloseUp(() => openDrawnStudy(bounds));
     if (layer.static) {
       panel.setStatus(
         "This layer has no time dimension: pick a monthly layer to chart a series."

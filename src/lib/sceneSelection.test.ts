@@ -4,6 +4,7 @@ import {
   coverageScore,
   formatSceneSelectionStatus,
   mapWithConcurrency,
+  plainSceneStatus,
   SCENE_LAYERS,
 } from "./sceneSelection";
 
@@ -109,6 +110,23 @@ describe("formatSceneSelectionStatus", () => {
     ).toBe(
       "Sentinel-2 · HLS S30 · 30 m · 2024-08-05 · 28% usable thumbnail signal (screening only)"
     );
+  });
+
+  it("names the satellite and the day for the close-up chip", () => {
+    expect(
+      plainSceneStatus({
+        layer: SCENE_LAYERS[0],
+        date: "2024-08-05",
+        score: 0.276,
+      })
+    ).toBe("Sentinel-2 photo, 5 Aug 2024");
+    expect(
+      plainSceneStatus({
+        layer: SCENE_LAYERS[1],
+        date: "2024-02-29",
+        score: Number.NaN,
+      })
+    ).toBe("Landsat photo, 29 Feb 2024");
   });
 
   it("does not invent a percent for an invalid score", () => {

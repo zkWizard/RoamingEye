@@ -103,6 +103,8 @@ export class ProbePanel {
   private readonly detail: HTMLElement;
   private readonly downloadBtn: HTMLButtonElement;
   private readonly copyBtn: HTMLButtonElement;
+  private readonly closeUpBtn: HTMLButtonElement;
+  private closeUpHandler: (() => void) | null = null;
   private copyResetTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly modeButtons = new Map<PanelMode, HTMLButtonElement>();
   private modeSegment!: HTMLElement;
@@ -222,6 +224,17 @@ export class ProbePanel {
     this.detail.className = "probe__status-detail";
     this.detail.hidden = true;
 
+    // Drawn regions only. A point or a searched place leaves it hidden, so
+    // those charts keep the height they had before this action existed.
+    this.closeUpBtn = document.createElement("button");
+    this.closeUpBtn.type = "button";
+    this.closeUpBtn.className = "probe__closeup";
+    this.closeUpBtn.textContent = "See this area close up";
+    this.closeUpBtn.hidden = true;
+    this.closeUpBtn.addEventListener("click", () => {
+      this.closeUpHandler?.();
+    });
+
     const footer = document.createElement("div");
     footer.className = "probe__footer";
 
@@ -248,6 +261,7 @@ export class ProbePanel {
 
     this.root.append(
       header,
+      this.closeUpBtn,
       options,
       this.canvas,
       statusRow,
@@ -274,6 +288,16 @@ export class ProbePanel {
     this.modeSegment.hidden = !visible;
   }
 
+  /**
+   * Show "See this area close up" for a drawn box, or hide it.
+   * A null action is a point probe or a searched place: those do not drape
+   * a close-up photo.
+   */
+  setCloseUp(action: (() => void) | null): void {
+    this.closeUpHandler = action;
+    this.closeUpBtn.hidden = action === null;
+  }
+
   /** Open (or refocus) the panel for a new probe. */
   open(layerLabel: string, locationText: string): void {
     this.title.textContent = layerLabel;
@@ -284,6 +308,7 @@ export class ProbePanel {
     this.downloadBtn.disabled = true;
     this.copyBtn.disabled = true;
     this.copyBtn.textContent = "Copy CSV";
+    this.setCloseUp(null);
     this.setStatus("Sampling…", { busy: true });
     // Remember the opener once per opening, not per re-probe: switching mode
     // re-opens the panel for the same visit, and by then focus is on the mode
