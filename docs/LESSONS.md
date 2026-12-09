@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. A catalog city is a point, and the 0.4 degree pad flew to about 200 km, where the monthly picture is a smear and the photo's tile budget is already satisfied. A 0.05 degree pad lands near 25 km so the month fades and the satellite photo can show the streets. A headless wait that never ticks the page stalls that parse, so an early shot is still the smear.
 - 2026-12-09. The phone fit bails while the welcome tilt is still on, so Stop has to zero pitch before that fit or the close Africa view stays. A hidden loading chip still has a box on the card, so the check is the hit, not the rectangle. The dock fold on every frame was `applyGaze`, which runs for a story pitch as well as a gesture.
 - 2026-12-09. The dark land in the #1389 dock shot was the settled Greenery picture: eight seconds after the curtain the NDVI tiles were HTTP 200 and a close Amazon view was still black, while a GIBS map of that month is bright green. The dark panels in that shot are the dark theme. A light-theme load is black land too. The HTML cache held `index-BDFAFWIk.js` until `index-BwOFQaxa.js` (Deploy 65c13c1) replaced it.
 - 2026-12-09. Items 9 and 10 still described a 300px panel. The short dock already clears the middle at the laptop sizes, and the colour ramp is on the right of that dock, so a left chart cannot cover it. What 1280x720 still did was pin the chart over the wordmark. Measure the ramp's box against the chart, not the old comment.

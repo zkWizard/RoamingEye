@@ -58,6 +58,16 @@ export function longitudeArc(
   return { west: start, east: end, center, span };
 }
 
+/**
+ * Half-width, in degrees, of the box a catalog city opens on.
+ *
+ * The shared 0.4° pad framed about 90 km of countryside, so a search for
+ * Paris stopped where the monthly picture is a soft smear and the streets
+ * are gone. This box is about 11 km across. The flight then lands where the
+ * satellite photo still shows the city.
+ */
+export const CITY_FRAME_PAD_DEG = 0.05;
+
 /** A small box around a point, wrapped when the pad crosses the date line. */
 export function pointBox(
   lat: number,

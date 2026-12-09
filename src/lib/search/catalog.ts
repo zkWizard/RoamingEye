@@ -3,6 +3,7 @@ import { matchScore } from "./rank";
 import {
   longitudeArc,
   placeFixFromGeometry,
+  CITY_FRAME_PAD_DEG,
   pointBox,
   type PlaceFix,
 } from "./outline";
@@ -164,7 +165,7 @@ function indexCities(json: unknown): IndexedPlace[] {
     subtitle: city.country ?? "City",
     lat: city.lat,
     lon: city.lon,
-    boundingBox: pointBox(city.lat, city.lon),
+    boundingBox: pointBox(city.lat, city.lon, CITY_FRAME_PAD_DEG),
     boost: Math.min(30, Math.log10((city.pop ?? 0) + 10)),
   }));
 }

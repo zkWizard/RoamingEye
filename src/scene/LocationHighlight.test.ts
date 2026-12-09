@@ -66,8 +66,8 @@ describe("LocationHighlight", () => {
     const highlight = new LocationHighlight();
     highlight.show({ lat: 48.86, lon: 2.35, geometry: null });
     const marker = (highlight.object.children[0] as Group).children[0] as Mesh;
-    // A Paris search frames about 0.027 above radius 1. The old floor drew
-    // that as an ~87 px disc on an 844 px phone.
+    // 1.027 is a low city frame, about 0.027 above radius 1. The old floor
+    // drew that as an ~87 px disc on an 844 px phone.
     const views = [
       { distance: 3.2, height: 900 },
       { distance: 1.027, height: 844 },

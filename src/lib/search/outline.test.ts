@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { longitudeArc, placeFixFromGeometry, pointBox } from "./outline";
+import { metresAboveEllipsoid, nadirMetresPerPixel } from "../cameraZoom";
+import { flyToDistance } from "../placeFrame";
+import {
+  CITY_FRAME_PAD_DEG,
+  longitudeArc,
+  placeFixFromGeometry,
+  pointBox,
+} from "./outline";
 
 describe("longitudeArc", () => {
   it("frames a date-line cluster on the short arc", () => {
@@ -33,6 +40,21 @@ describe("pointBox", () => {
     expect(west).toBeCloseTo(179.4);
     expect(east).toBeCloseTo(-179.8);
     expect(west).toBeGreaterThan(east);
+  });
+
+  it("frames a catalog city where streets still read", () => {
+    // Paris in the city catalog is a point. The old 0.4° pad flew to about
+    // 200 km, where the monthly picture is a green smear.
+    const paris = pointBox(48.8581, 2.353, CITY_FRAME_PAD_DEG);
+    const distance = flyToDistance(paris);
+    const metres = metresAboveEllipsoid(distance, 48.8581);
+    const mpp = nadirMetresPerPixel(metres, 900, 45);
+    expect(metres / 1000).toBeGreaterThan(10);
+    expect(metres / 1000).toBeLessThan(40);
+    expect(mpp).toBeLessThan(40);
+    expect(mpp).toBeGreaterThan(8);
+    const countryside = pointBox(48.8581, 2.353, 0.4);
+    expect(flyToDistance(countryside)).toBeGreaterThan(distance);
   });
 });
 

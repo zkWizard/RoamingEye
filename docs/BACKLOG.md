@@ -186,15 +186,6 @@ Still wrong on this deploy: the open items below. #1389 then deployed as
       `docs/loop-review-4-preview/desk-greenery.jpg`,
       `docs/loop-review-4-preview/desk-amazon.jpg`.
 
-- [ ] **2. Searching a city fills the window with a green blur.** Repro: at
-      1440x900, skip the welcome and search Paris. The view drops to a soft
-      green field (`alt=0.02697` on Greenery). The city and the river are
-      faint labels. There are no streets. The fourth pass at
-      `index-BDFAFWIk.js` landed on the same altitude, with the Seine in
-      faint type on a green field. Shots:
-      `docs/loop-review-3-preview/desk-paris.jpg`,
-      `docs/loop-review-4-preview/desk-paris.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -235,6 +226,13 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **2. Searching a city fills the window with a green blur.** A catalog
+      city used to open about 200 km up (`alt=0.02697` on Greenery), so the
+      window was a soft green field and the streets never arrived. The fourth
+      pass landed on that same altitude. The search now lands close enough
+      for the satellite photo to show the city, and the month fades there
+      because it cannot resolve a street. Shots: `docs/city-search-preview/`.
 
 - [x] **11. On a phone, the welcome leaves the globe tilted and the dock
       will not stay open.** (#1392) Stop now lands the phone on the same flat
