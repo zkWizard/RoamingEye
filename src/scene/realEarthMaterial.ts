@@ -22,6 +22,8 @@ export interface RealEarthUniforms {
   uSunImagery: { value: Vector3 };
   uSunScience: { value: Vector3 };
   uRealLight: { value: number };
+  /** 1 when the satellite photo is the picture, so night shade stays off it. */
+  uPhotoFlat: { value: number };
   uScienceLight: { value: number };
   uNightEmissive: { value: number };
   uHasNight: { value: number };
@@ -39,6 +41,7 @@ export function createRealEarthUniforms(): RealEarthUniforms {
     uSunImagery: { value: new Vector3(1, 0, 0) },
     uSunScience: { value: new Vector3(1, 0, 0) },
     uRealLight: { value: 1 },
+    uPhotoFlat: { value: 0 },
     uScienceLight: { value: 0 },
     uNightEmissive: { value: 0 },
     uHasNight: { value: 0 },
@@ -64,6 +67,7 @@ function declare(
   shader.uniforms.uSunImagery = uniforms.uSunImagery;
   shader.uniforms.uSunScience = uniforms.uSunScience;
   shader.uniforms.uRealLight = uniforms.uRealLight;
+  shader.uniforms.uPhotoFlat = uniforms.uPhotoFlat;
   shader.uniforms.uScienceLight = uniforms.uScienceLight;
   shader.uniforms.uNightEmissive = uniforms.uNightEmissive;
   shader.uniforms.uHasNight = uniforms.uHasNight;
@@ -72,6 +76,7 @@ function declare(
 uniform vec3 uSunImagery;
 uniform vec3 uSunScience;
 uniform float uRealLight;
+uniform float uPhotoFlat;
 uniform float uScienceLight;
 uniform float uNightEmissive;
 uniform float uHasNight;
@@ -128,11 +133,18 @@ diffuseColor = tint + diffuseColor * (1.0 - tint.a);
 `;
 
 const TERRAIN_LIGHT = /* glsl */ `
-if (uRealLight > 0.5) {
-  vec3 imagery = mix(reBase, reImageryStraight, clamp(reImageryCover, 0.0, 1.0));
-  if (reImageryCover <= 0.0 && reScienceCover <= 0.0) {
-    imagery = diffuseColor.rgb;
+vec3 imagery = mix(reBase, reImageryStraight, clamp(reImageryCover, 0.0, 1.0));
+if (reImageryCover <= 0.0 && reScienceCover <= 0.0) {
+  imagery = diffuseColor.rgb;
+}
+if (uPhotoFlat > 0.5) {
+  vec3 outc = imagery;
+  if (reScienceCover > 0.001) {
+    vec3 sci = reScienceStraight / max(reScienceCover, 0.001);
+    outc = sci * reScienceCover + imagery * (1.0 - reScienceCover);
   }
+  outgoingLight = outc;
+} else if (uRealLight > 0.5) {
   vec3 lit = reShade(imagery, uSunImagery, 1.0, uNightEmissive, RE_NIGHT_FLOOR, 0.0, vec3(0.0), normal, vViewPosition);
   vec3 outc = lit;
   if (reScienceCover > 0.001) {

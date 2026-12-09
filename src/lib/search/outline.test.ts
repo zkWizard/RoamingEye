@@ -44,15 +44,16 @@ describe("pointBox", () => {
 
   it("frames a catalog city where streets still read", () => {
     // Paris in the city catalog is a point. The old 0.4° pad flew to about
-    // 200 km, where the monthly picture is a green smear.
+    // 200 km, where the monthly picture is a green smear. 0.05° was still
+    // near 25 km, one coarse tile across the window.
     const paris = pointBox(48.8581, 2.353, CITY_FRAME_PAD_DEG);
     const distance = flyToDistance(paris);
     const metres = metresAboveEllipsoid(distance, 48.8581);
     const mpp = nadirMetresPerPixel(metres, 900, 45);
-    expect(metres / 1000).toBeGreaterThan(10);
-    expect(metres / 1000).toBeLessThan(40);
-    expect(mpp).toBeLessThan(40);
-    expect(mpp).toBeGreaterThan(8);
+    expect(metres / 1000).toBeGreaterThan(3);
+    expect(metres / 1000).toBeLessThan(12);
+    expect(mpp).toBeLessThan(10);
+    expect(mpp).toBeGreaterThan(2);
     const countryside = pointBox(48.8581, 2.353, 0.4);
     expect(flyToDistance(countryside)).toBeGreaterThan(distance);
   });

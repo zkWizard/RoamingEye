@@ -18,6 +18,7 @@ import {
   minimumCameraDistance,
   obliqueMetresPerPixel,
   TERRAIN_SURFACE_SCALE,
+  photoOverlayResolution,
   scienceOverlayResolution,
   terrainErrorTarget,
   terrainHeightScale,
@@ -133,6 +134,9 @@ export class TerrainGlobe {
   private readonly tiles: TilesRenderer;
   private readonly terrain: TerrariumMeshPlugin;
   private readonly imageOverlays: ImageOverlayPlugin;
+  private readonly baseImagery: XYZTilesOverlay;
+  /** Last satellite composite size actually applied. 0 until the overlay inits. */
+  private photoResolution = 0;
   private readonly bufferSize = new Vector2();
   private desired: ScienceRequest | null = null;
   private science: XYZTilesOverlay | null = null;
@@ -174,16 +178,16 @@ export class TerrainGlobe {
   ) {
     this.maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
     const tiles = new TilesRenderer();
+    const baseImagery = this.prioritizeImagery(
+      new XYZTilesOverlay({ url: BASE_IMAGERY_URL, levels: IMAGERY_LEVELS })
+    );
+    this.baseImagery = baseImagery;
     const imageOverlays = new ImageOverlayPlugin({
       renderer,
       // Leaf terrain tiles stop at z15. Splitting them is what lets the Esri
       // overlay keep going to z19 once the camera is close enough to need it.
       enableTileSplitting: true,
-      overlays: [
-        this.prioritizeImagery(
-          new XYZTilesOverlay({ url: BASE_IMAGERY_URL, levels: IMAGERY_LEVELS })
-        ),
-      ],
+      overlays: [baseImagery],
     });
     const terrain = new TerrariumMeshPlugin({
       url: TERRARIUM_URL,
@@ -368,6 +372,18 @@ export class TerrainGlobe {
     // Recomputed every frame: an orbital target never requests z19, and a
     // street-level target from orbit would refine the whole disc.
     this.tiles.errorTarget = terrainErrorTarget(obliqueMpp, pitchDeg);
+    // A 256 canvas is one slippy tile. On a city view that tile is stretched
+    // over the streets, so the photo goes soft. Orbit stays at 256.
+    this.applyPhotoResolution(photoOverlayResolution(obliqueMpp));
+    // A wide city view composites many tiles. The shared queue of 10 leaves
+    // the ones on screen unfinished, so the mesh stays the flat base colour
+    // after the image bytes have already arrived.
+    const compositing = this.imageOverlays as ImageOverlayPlugin & {
+      processQueue?: { maxJobs: number };
+    };
+    if (compositing.processQueue) {
+      compositing.processQueue.maxJobs = obliqueMpp < 80 ? 24 : 10;
+    }
 
     // Ask the predicate as if the drape were ready: that is the camera band,
     // including its hysteresis, and the cue to start (or keep) loading.
@@ -734,6 +750,26 @@ export class TerrainGlobe {
     this.scienceResolution = resolution;
     this.scienceReady = true;
     if (previous && previous !== next) this.deleteQuietly(previous);
+  }
+
+  /**
+   * Size the Esri composite. The plugin copies its own resolution onto the
+   * overlay once init finishes, so both have to move together. Until the
+   * region source exists, the plugin field is what that copy will read.
+   */
+  private applyPhotoResolution(resolution: number): void {
+    const plugin = this.imageOverlays as ImageOverlayPlugin & {
+      resolution: number;
+    };
+    plugin.resolution = resolution;
+    const target = this.baseImagery as XYZTilesOverlay & {
+      regionImageSource?: { resolution: number } | null;
+      setResolution?: (resolution: number) => void;
+    };
+    if (resolution === this.photoResolution) return;
+    if (!target.regionImageSource || !target.setResolution) return;
+    target.setResolution(resolution);
+    this.photoResolution = resolution;
   }
 
   /**

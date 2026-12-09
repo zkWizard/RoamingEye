@@ -247,6 +247,22 @@ export function scienceOverlayResolution(
   return Math.min(maxResolution, pow);
 }
 
+/**
+ * Pixels across the satellite photo drawn on one terrain tile.
+ *
+ * The overlay composites into a canvas this many pixels on a side, and it
+ * picks the Esri zoom from that size. 256 is one slippy tile. On a city
+ * view that canvas is a coarse mosaic stretched over the streets, so the
+ * photo goes soft. 512 asks for one zoom level more, which a laptop view
+ * can finish and paint. A 1024 canvas on every tile in a wide view keeps
+ * downloading after the bytes arrive and the ground stays the flat colour.
+ * Orbit stays at 256.
+ */
+export function photoOverlayResolution(metresPerPixel: number): number {
+  if (!(metresPerPixel > 0) || metresPerPixel >= 80) return 256;
+  return 512;
+}
+
 /** True-scale relief on the unit globe. */
 export const TERRAIN_HEIGHT_SCALE = 1;
 /** Vertical exaggeration while the view is pitched for readable relief. */

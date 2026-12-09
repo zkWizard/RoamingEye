@@ -62,11 +62,13 @@ export function longitudeArc(
  * Half-width, in degrees, of the box a catalog city opens on.
  *
  * The shared 0.4° pad framed about 90 km of countryside, so a search for
- * Paris stopped where the monthly picture is a soft smear and the streets
- * are gone. This box is about 11 km across. The flight then lands where the
- * satellite photo still shows the city.
+ * Paris stopped where the monthly picture is a soft smear. A 0.05° pad
+ * still landed near 25 km, and one Esri tile was stretched across the
+ * window, so the streets averaged out to grey. This box is about 2 km
+ * across, the same size as a neighbourhood frame, so the sharper photo
+ * and the building footprints can both be read.
  */
-export const CITY_FRAME_PAD_DEG = 0.05;
+export const CITY_FRAME_PAD_DEG = 0.01;
 
 /** A small box around a point, wrapped when the pad crosses the date line. */
 export function pointBox(

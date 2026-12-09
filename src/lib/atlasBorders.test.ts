@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   atlasBordersWanted,
   atlasPhotoView,
+  photoCoversView,
   countryLabelOpacity,
   countryLineOpacity,
   oceanLabelOpacity,
@@ -32,6 +33,11 @@ describe("atlas border policy", () => {
     expect(
       atlasPhotoView({ todayEarth: false, dataCover: 1, wasPhoto: false })
     ).toBe(false);
+  });
+
+  it("keeps a whole-Earth month as data, not a satellite photo", () => {
+    expect(photoCoversView(1, false)).toBe(false);
+    expect(photoCoversView(0, false)).toBe(true);
   });
 
   it("does not flicker when the fade sits between the two gates", () => {

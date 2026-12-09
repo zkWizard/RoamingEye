@@ -1793,6 +1793,12 @@ a:focus-visible {
   display: none;
 }
 
+/* A close satellite photo has no greenness to read, so the colour bar goes. */
+.legend.is-satellite .legend__scale,
+.legend.is-satellite .legend__classes {
+  display: none;
+}
+
 .legend__source-note {
   font-size: 0.68rem;
   line-height: 1.35;
