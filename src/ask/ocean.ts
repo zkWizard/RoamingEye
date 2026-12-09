@@ -10,12 +10,21 @@ function wrapLon(lon: number): number {
 }
 
 export function oceanAt(lat: number, lon: number): string {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return "Pacific Ocean";
   if (lat >= 66.5) return "Arctic Ocean";
   if (lat <= -60) return "Southern Ocean";
   const east = wrapLon(lon);
-  if (lat > 0 && lat < 50 && east >= -100 && east < -70)
-    return "Atlantic Ocean";
+  // Atlantic basin. A wedge from longitude -100 used to call the Pacific
+  // off Mexico, Central America, and Colombia the Atlantic.
   if (east >= -70 && east < 20) return "Atlantic Ocean";
+  if (lat >= 23 && lat < 50 && east >= -81 && east < -70)
+    return "Atlantic Ocean";
+  if (lat >= 18 && lat <= 31 && east >= -98 && east < -81)
+    return "Atlantic Ocean";
+  if (lat >= 9 && lat < 23 && east >= -88.5 && east < -60)
+    return "Atlantic Ocean";
+  // Hudson Bay opens into the Atlantic, not the Pacific.
+  if (lat >= 51 && east >= -96 && east < -70) return "Atlantic Ocean";
   if (lat < 30 && east >= 20 && east < 100) return "Indian Ocean";
   if (lat < 0 && east >= 100 && east < 120) return "Indian Ocean";
   return "Pacific Ocean";
@@ -39,6 +48,26 @@ const NARROW_SEAS: readonly SeaBox[] = [
   { name: "Red Sea", south: 12.4, north: 30.0, west: 32.2, east: 43.6 },
   { name: "Persian Gulf", south: 23.9, north: 30.4, west: 47.7, east: 56.5 },
   { name: "Gulf of Aden", south: 10.6, north: 15.2, west: 43.4, east: 51.9 },
+  { name: "Andaman Sea", south: 5.0, north: 16.0, west: 92.0, east: 98.6 },
+  { name: "Bay of Bengal", south: 6.0, north: 22.0, west: 80.0, east: 94.5 },
+  { name: "Malacca Strait", south: 1.0, north: 6.0, west: 97.5, east: 104.2 },
+  {
+    name: "Gulf of Thailand",
+    south: 6.2,
+    north: 13.5,
+    west: 99.4,
+    east: 103.2,
+  },
+  { name: "Java Sea", south: -7.6, north: -2.6, west: 105.5, east: 116.0 },
+  {
+    name: "Mozambique Channel",
+    south: -25.5,
+    north: -11.5,
+    west: 33.0,
+    east: 44.0,
+  },
+  { name: "Hudson Bay", south: 51.5, north: 64.2, west: -95.0, east: -78.0 },
+  { name: "Bass Strait", south: -41.0, north: -38.6, west: 144.6, east: 149.8 },
   { name: "Black Sea", south: 40.9, north: 47.3, west: 27.4, east: 41.8 },
   { name: "English Channel", south: 48.8, north: 51.3, west: -5.7, east: 1.7 },
   { name: "North Sea", south: 51.0, north: 61.5, west: -4.3, east: 9.3 },
@@ -59,6 +88,7 @@ const NARROW_SEAS: readonly SeaBox[] = [
     east: -109.0,
   },
   { name: "Yellow Sea", south: 33.0, north: 40.6, west: 118.6, east: 126.6 },
+  { name: "Taiwan Strait", south: 22.6, north: 25.5, west: 117.6, east: 120.6 },
   {
     name: "East China Sea",
     south: 23.5,

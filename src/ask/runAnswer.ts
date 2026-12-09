@@ -15,7 +15,7 @@ import {
   type QuakeFact,
 } from "./facts";
 import { sunsetLocal, sunsetSentence } from "./sunset";
-import { issPlaceAnswer } from "./place";
+import { issFollowUpdate } from "./place";
 import {
   countInGeometry,
   countWhere,
@@ -118,6 +118,13 @@ export interface PlanetAnswerHost {
 
 let generation = 0;
 let inflight: AbortController | undefined;
+let issWatch: ReturnType<typeof setInterval> | undefined;
+
+function stopIssWatch(): void {
+  if (issWatch === undefined) return;
+  clearInterval(issWatch);
+  issWatch = undefined;
+}
 
 function titlePlace(place: string): string {
   return place.replace(
@@ -291,17 +298,31 @@ async function answerIss(
   }
   const index = await indexPromise;
   if (!still()) return;
-  // Read after the index load. The marker keeps moving, so the name has
-  // to use the position it is showing now, not the one from follow time.
   const fix = tracked.now();
   if (!fix) {
     say(host, "I couldn't find the space station just now.", "CelesTrak");
     return;
   }
-  const answer = issPlaceAnswer(fix, host.now(), (lat, lon) =>
-    index ? index.lookup(lat, lon) : null
-  );
-  say(host, answer.text, answer.source);
+  // The marker keeps moving. Name the place under it now, then again
+  // whenever that place changes, so the card cannot keep an earlier ocean.
+  const lookup = (lat: number, lon: number): string | null =>
+    index ? index.lookup(lat, lon) : null;
+  let spoken: string | null = null;
+  const publish = (): void => {
+    if (!still()) {
+      stopIssWatch();
+      return;
+    }
+    const live = tracked.now();
+    if (!live) return;
+    const update = issFollowUpdate(spoken, live, host.now(), lookup);
+    if (!update) return;
+    spoken = update.place;
+    say(host, update.text, update.source);
+  };
+  publish();
+  stopIssWatch();
+  issWatch = setInterval(publish, 1000);
 }
 
 async function answerFires(
@@ -572,6 +593,7 @@ export async function runPlanetAnswer(
   question: PlanetQuestion,
   host: PlanetAnswerHost
 ): Promise<void> {
+  stopIssWatch();
   inflight?.abort();
   const controller = new AbortController();
   inflight = controller;

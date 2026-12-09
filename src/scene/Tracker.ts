@@ -15,6 +15,13 @@ import { EntityCard } from "../ui/EntityCard";
 
 const TRAIL_LIMIT = 90;
 
+/**
+ * Geocentric distance while a station is followed. A chord between the
+ * old view and the station is shorter than this and must not become
+ * the altitude.
+ */
+export const FOLLOW_DISTANCE = 2.5;
+
 export interface TrackerHost {
   canvas: HTMLCanvasElement;
   camera: PerspectiveCamera;
@@ -155,7 +162,7 @@ export class Tracker {
     this.placeRing(fix.x, fix.y, fix.z);
     this.pushTrail(fix.x, fix.y, fix.z);
     if (!this.following) return;
-    const dest = latLngToVector3(fix.lat, fix.lon, 2.5);
+    const dest = latLngToVector3(fix.lat, fix.lon, FOLLOW_DISTANCE);
     if (this.host.instant) this.host.camera.position.copy(dest);
     else this.host.camera.position.lerp(dest, 0.15);
     this.host.camera.lookAt(0, 0, 0);
@@ -164,6 +171,15 @@ export class Tracker {
 
   get selectedNorad(): number | undefined {
     return this.followNorad;
+  }
+
+  /** Ground point the camera should frame, or null when follow is off. */
+  followedGround(): { lat: number; lon: number; distance: number } | null {
+    if (!this.following || !this.selection) return null;
+    const live = this.liveFix(this.selection.id);
+    const fix = live ?? this.selection;
+    if (!Number.isFinite(fix.lat) || !Number.isFinite(fix.lon)) return null;
+    return { lat: fix.lat, lon: fix.lon, distance: FOLLOW_DISTANCE };
   }
 
   private toggleFollow(): void {

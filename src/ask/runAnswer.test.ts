@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { LayerId } from "../lib/timeline";
 import type { PlanetQuestion } from "../lib/search/questions";
+import { showAnswerCard } from "../ui/AnswerCard";
 import {
   answerClosesChart,
   answerSubject,
@@ -10,6 +11,12 @@ import {
 
 vi.mock("../ui/AnswerCard", () => ({
   showAnswerCard: vi.fn(),
+}));
+
+vi.mock("../lib/countryIndex", () => ({
+  loadCountryIndex: async () => ({
+    lookup: () => null,
+  }),
 }));
 
 const NOW = Date.UTC(2026, 11, 8, 18);
@@ -179,6 +186,38 @@ describe("runPlanetAnswer", () => {
       })
     );
     expect(seen).toEqual([NOW]);
+  });
+
+  it("renames the station when the followed position changes place", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    const texts: string[] = [];
+    vi.mocked(showAnswerCard).mockImplementation((card) => {
+      texts.push(card.text);
+    });
+    let fix = { lat: -2.08, lon: -90.02, at: NOW };
+    try {
+      await runPlanetAnswer(
+        { kind: "iss" },
+        host([], "ndvi", {
+          followIss: async () => ({
+            now: () => fix,
+          }),
+        })
+      );
+      expect(texts.at(-1)).toBe("The space station is over the Pacific Ocean.");
+      const spoken = texts.length;
+      fix = { lat: -2.3, lon: -90.5, at: NOW + 20_000 };
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(texts.length).toBe(spoken);
+      expect(texts.at(-1)).toBe("The space station is over the Pacific Ocean.");
+      fix = { lat: -20, lon: 80, at: NOW + 60_000 };
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(texts.at(-1)).toBe("The space station is over the Indian Ocean.");
+    } finally {
+      await runPlanetAnswer({ kind: "unknown" }, host([], "ndvi"));
+      vi.mocked(showAnswerCard).mockReset();
+      vi.useRealTimers();
+    }
   });
 
   it("closes a chart for the station and does not turn a feed on", async () => {

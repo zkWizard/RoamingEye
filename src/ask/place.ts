@@ -43,6 +43,23 @@ export function issPlaceAnswer(
   };
 }
 
+/**
+ * The next card for a station that is still being followed.
+ * Null when this fix is the place already on the card, so a move
+ * inside one ocean does not rewrite the sentence.
+ */
+export function issFollowUpdate(
+  spoken: string | null,
+  fix: StationFix,
+  now: number,
+  countryAt: (lat: number, lon: number) => string | null
+): { text: string; source: string; place: string } | null {
+  const place = placeOver(fix.lat, fix.lon, countryAt);
+  if (place === spoken) return null;
+  const answer = issPlaceAnswer(fix, now, countryAt);
+  return { text: answer.text, source: answer.source, place };
+}
+
 function nearestCountry(
   lat: number,
   lon: number,

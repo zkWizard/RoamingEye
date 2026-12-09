@@ -263,8 +263,11 @@ function withArticle(where: string): string {
     where.endsWith("Gulf") ||
     where.endsWith("Channel") ||
     where.endsWith("Bay") ||
+    where.endsWith("Strait") ||
     where.startsWith("Sea ") ||
-    where.startsWith("Gulf ")
+    where.startsWith("Gulf ") ||
+    where.startsWith("Bay ") ||
+    where.startsWith("Strait ")
   ) {
     return `the ${where}`;
   }

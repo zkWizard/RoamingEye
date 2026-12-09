@@ -2190,6 +2190,21 @@ function scheduleHashSync(): void {
   }, 400);
 }
 
+/** Aim at the station. A tilted frame would keep the old point and zoom in. */
+function adoptFollowGround(
+  ground: { lat: number; lon: number; distance: number } | null
+): void {
+  if (!ground) return;
+  zoomTarget = null;
+  nadirLat = ground.lat;
+  nadirLon = ground.lon;
+  nadirDistance = ground.distance;
+  camera.position.copy(
+    latLngToVector3(ground.lat, ground.lon, ground.distance)
+  );
+  camera.lookAt(0, 0, 0);
+}
+
 /** The shareable deep link for the current view: the reproduction URL that
  * goes on the clipboard and into every CSV export's provenance header. */
 function currentShareUrl(): string {
@@ -2243,7 +2258,8 @@ const ensureLiveSatellites = () =>
         reduceMotion,
         (hook) => {
           liveFrame = hook;
-        }
+        },
+        adoptFollowGround
       )
   ));
 if (location.hash.includes("track=")) void ensureLiveSatellites();
