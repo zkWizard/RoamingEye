@@ -1,11 +1,19 @@
-import { FrontSide, ShaderMaterial, Vector3 } from "three";
+import { FrontSide, ShaderMaterial, Vector2, Vector3 } from "three";
 import { facadeGlslConstants } from "./buildingFacade";
 import { buildingSunDirection } from "./buildingSun";
+import {
+  BLOCK_SUN_HI,
+  BLOCK_SUN_LO,
+  NIGHT_UNSAMPLED,
+  lowCapGlsl,
+  roofLiftGlsl,
+} from "./buildingTone";
 
 /**
- * One material for every footprint. Face shading, window grids, a darker
- * roof, and night lights come from the fragment shader, so a tile is still
- * a single draw and nothing is downloaded.
+ * One material for every footprint. Face shading, window grids, a roof
+ * taken from the satellite picture, and night lights come from the
+ * fragment shader, so a tile is still a single draw and nothing is
+ * downloaded.
  *
  * `uHeightScale` matches the terrain displacement. Ground height is stored
  * unscaled on the vertex (`aBase`) and applied here, so a zoom that changes
@@ -24,6 +32,11 @@ export function createBuildingMaterial(): ShaderMaterial {
       uHeightScale: { value: 1 },
       // 1 until a tile clones the material and fades its own copy in.
       uFade: { value: 1 },
+      // View aim in this tile's east/north metres. A large edge keeps the
+      // first frame solid until the layer sets the real fade.
+      uAim: { value: new Vector2() },
+      uEdge0: { value: 1e6 },
+      uEdge1: { value: 1e6 },
     },
     side: FrontSide,
     polygonOffset: true,
@@ -34,12 +47,16 @@ attribute float aBase;
 attribute vec3 aColor;
 attribute vec3 aRoof;
 attribute vec3 aFacade;
+attribute vec2 aAxis;
 varying vec3 vColor;
 varying vec3 vRoof;
 varying vec3 vLocal;
 varying vec3 vFacade;
+varying vec2 vAxis;
+varying vec3 vSunLocal;
 varying float vExtrude;
 uniform float uHeightScale;
+uniform vec3 uSunDir;
 void main() {
   // 0.4 m keeps the base off the terrain without a tilt parallax you can see.
   vec3 lifted = vec3(position.x, position.y, position.z + aBase * uHeightScale + 0.4);
@@ -48,6 +65,11 @@ void main() {
   vColor = aColor;
   vRoof = aRoof;
   vFacade = aFacade;
+  vAxis = aAxis;
+  // Sun in the tile's east-north-up frame. A pure rotation, so the
+  // transpose is the inverse. Face derivatives fall apart when a block
+  // is only a pixel or two, and this direction does not.
+  vSunLocal = normalize(transpose(mat3(modelMatrix)) * uSunDir);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(lifted, 1.0);
 }
 `,
@@ -55,11 +77,16 @@ void main() {
 precision highp float;
 uniform vec3 uSunDir;
 uniform float uFade;
+uniform vec2 uAim;
+uniform float uEdge0;
+uniform float uEdge1;
 uniform mat4 modelViewMatrix;
 varying vec3 vColor;
 varying vec3 vRoof;
 varying vec3 vLocal;
 varying vec3 vFacade;
+varying vec2 vAxis;
+varying vec3 vSunLocal;
 varying float vExtrude;
 ${facadeGlslConstants()}
 float hash12(vec2 p) {
@@ -86,7 +113,8 @@ void main() {
   float day = clamp(ndl * 0.62 + 0.34, 0.0, 1.0);
   float shade = mix(0.58, 1.08, day);
   vec3 grade = mix(vec3(0.90, 0.94, 1.04), vec3(1.08, 1.02, 0.92), day);
-  float roof = smoothstep(0.55, 0.92, nrm.z);
+  // Hip slopes count as roofs, so a low block is not a wall of windows.
+  float roof = smoothstep(0.45, 0.82, nrm.z);
   // Gentle darkening at the foot, so the wall meets the street.
   float ao = mix(0.70, 1.0, smoothstep(0.0, 22.0, vExtrude));
   ao *= mix(0.86, 1.0, smoothstep(0.0, 2.4, vExtrude));
@@ -101,16 +129,17 @@ void main() {
   color *= mix(hemi * ambient, 1.0, roof * 0.65);
   // The picture under the footprint is a byte colour, darker than the
   // wall paint. Lift it, then keep the sun: a shaded face stays shaded.
-  // At night that daytime picture would glow, so it stays off.
+  // The ground photo stays daytime, so the sample stays on after dark.
+  // Crushing it is what painted Paris as a near-black carpet at night.
   float hasSample = step(0.04, dot(vRoof, vec3(1.0)));
   vec3 photo = clamp(vRoof * vec3(1.45, 1.40, 1.28) + vec3(0.06), 0.0, 1.0);
   float srcLuma = max(dot(vColor, vec3(0.30, 0.50, 0.20)), 0.2);
   float sunLit = clamp(dot(color, vec3(0.30, 0.50, 0.20)) / srcLuma, 0.55, 1.25);
-  float take = hasSample * (1.0 - night);
+  float take = hasSample;
   color = mix(color, photo * sunLit, 0.78 * take);
-  // Night walls drop so the lit windows can carry the city. Faces still separate.
-  color *= mix(1.0, 0.40, night);
-  color *= mix(vec3(1.0), vec3(0.80, 0.86, 0.98), night);
+  float nightOnly = night * (1.0 - take);
+  color *= mix(1.0, ${NIGHT_UNSAMPLED.toFixed(2)}, nightOnly);
+  color *= mix(vec3(1.0), vec3(0.80, 0.86, 0.98), nightOnly);
 
   float kind = clamp(vFacade.z, 0.0, 2.0);
   float bay = mix(BAY_BRICK, BAY_CONCRETE, step(0.5, kind));
@@ -140,9 +169,9 @@ void main() {
 
   vec3 pane = mix(vec3(0.14, 0.15, 0.16), vec3(0.11, 0.17, 0.26), kindT);
   float refl = smoothstep(0.40, 0.92, f.y);
-  pane += vec3(0.08, 0.11, 0.14) * refl * (1.0 - night);
+  pane += vec3(0.08, 0.11, 0.14) * refl * (1.0 - nightOnly);
   pane *= mix(0.50, 1.12, day);
-  pane *= mix(1.0, 0.45, night);
+  pane *= mix(1.0, 0.45, nightOnly);
   color = mix(color, pane, opening);
 
   // Daytime fragments skip the light hash. The branch is the same across a tile.
@@ -157,23 +186,51 @@ void main() {
     float cool = step(0.78, hash12(id + 4.2));
     vec3 bulb = mix(vec3(1.70, 0.78, 0.24), vec3(1.20, 1.08, 0.82), cool);
     float glowPane = winX * winY * belowTop * (1.0 - roof);
-    color += bulb * lit * night * glowPane * mix(0.25, 1.0, crisp);
+    color += bulb * lit * nightOnly * glowPane * mix(0.25, 1.0, crisp);
   }
 
-  // The roof is the same picture, darker and a little warmer, so the top
-  // reads as a roof. A pitched cap has a sloping normal and takes this too.
-  vec3 plainRoof = color * vec3(0.74, 0.68, 0.60);
-  vec3 photoRoof = photo * sunLit * vec3(0.78, 0.72, 0.64);
-  vec3 roofCol = mix(plainRoof, photoRoof, take);
+  // The cap is the wall colour, a touch lighter and bluer. A flat roof
+  // keeps one sun (Tokyo's towers). A hip varies by which way it faces,
+  // so neighbouring blocks do not merge into one carpet. The midpoint
+  // stays near the picture; only the spread changes.
+  float slope = 1.0 - smoothstep(0.68, 0.94, nrm.z);
+  float facing = clamp((ndl - 0.2) * 1.8, 0.0, 1.0);
+  float roofSpan = mix(0.58, 1.42, facing);
+  float roofSun = mix(1.0, roofSpan, slope);
+  vec3 roofCol = color * vec3(${roofLiftGlsl()}) * roofSun;
   color = mix(color, roofCol, roof);
   float eaves = smoothstep(1.4, 0.15, vFacade.x - vExtrude) * (1.0 - roof);
   color *= mix(1.0, 0.80, eaves);
 
   float crease = smoothstep(0.06, 0.4, length(fwidth(normalize(n))));
-  color *= mix(1.0, 0.62, clamp(crease, 0.0, 1.0));
+  color *= mix(1.0, 0.78, clamp(crease, 0.0, 1.0));
   float graze = smoothstep(0.16, 0.0, abs(n.z));
   color *= mix(1.0, 0.82, graze);
-  gl_FragColor = vec4(max(color, vec3(0.0)), uFade);
+  // A whole low block shares one sun, from its long wall. Face normals
+  // already separate a tall Tokyo tower, and at a city zoom those normals
+  // sit inside one pixel, so a short row would otherwise be one picture.
+  // The middle of the range is about 1: the row stays as bright as the
+  // photo, and the neighbours pull apart. The cap of a low block is a
+  // touch cooler, a zinc roof rather than a darker brown.
+  vec2 axis = vAxis;
+  float axisLen = length(axis);
+  axis = axisLen > 0.2 ? axis / axisLen : vec2(1.0, 0.0);
+  vec2 sunH = vSunLocal.xy;
+  float sunLen = length(sunH);
+  sunH = sunLen > 0.05 ? sunH / sunLen : vec2(0.0, 1.0);
+  float streetAlong = abs(dot(axis, sunH));
+  float blockSun = mix(${BLOCK_SUN_LO.toFixed(2)}, ${BLOCK_SUN_HI.toFixed(2)}, streetAlong);
+  float wobble = (vFacade.y - 0.5) * 0.22;
+  float factor = clamp(blockSun + wobble, 0.52, 1.48);
+  float low = 1.0 - smoothstep(26.0, 48.0, vFacade.x);
+  color *= mix(1.0, factor, low);
+  float cap = smoothstep(0.72, 0.96, vExtrude / max(vFacade.x, 0.5));
+  color *= mix(vec3(1.0), vec3(${lowCapGlsl()}), cap * low);
+  float dist = distance(vLocal.xy, uAim);
+  float edge = 1.0 - smoothstep(uEdge0, uEdge1, dist);
+  float alpha = uFade * edge;
+  if (alpha < 0.02) discard;
+  gl_FragColor = vec4(max(color, vec3(0.0)), alpha);
 }
 `,
   });
