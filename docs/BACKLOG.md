@@ -317,6 +317,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **The first script was full, so every new feature had to squeeze.** (#1406) The entry chunk was 50.0 kB gzip against a 50 kB cap. Charts, Draw region, the hover readout, and the freshness probe now load after the first globe, and the first page does not preload them. The entry is 43.8 kB gzip. The home picture is the same. A cold phone load still hides the curtain at 1.8s. Shots: `docs/entry-trim-preview/`.
+
 - [x] **The close-up of a drawn region is white cloud, with a stair-step edge and a black cut.** (#1404) Neighbouring passes already filled the box, and the picture kept the cloudy pixels, a stair-step edge, and a black cut. The close-up now keeps the least cloudy real pixel from the month, including Landsat where it helps, blends the seams, and smooths a thin stair-step. A part with no clear picture still says "Cloud or no photo for part of this area on this day". On a phone, Near here stays a small chip. The desktop card is unchanged. Shots: `docs/study-clear-preview/`.
 
 - [x] **After Stop on a phone, the whole-Earth globe sits high, with a black
