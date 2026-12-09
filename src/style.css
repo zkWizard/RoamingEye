@@ -3752,6 +3752,41 @@ a:focus-visible {
   height: 14px;
 }
 
+.study-chip.has-gap {
+  flex-wrap: wrap;
+  align-items: center;
+  border-radius: 1rem;
+  max-width: min(28rem, calc(100vw - 1.5rem));
+}
+
+.study-chip.has-gap .study-chip__text {
+  flex: 1 1 0;
+  min-width: 0;
+  order: 0;
+}
+
+.study-chip.has-gap .study-chip__close {
+  order: 1;
+}
+
+.study-chip.has-gap .study-chip__note {
+  order: 2;
+}
+
+.study-chip__note {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: 0 0.35rem 0.15rem 1.15rem;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  white-space: normal;
+  color: var(--muted);
+}
+
+.study-chip__note[hidden] {
+  display: none;
+}
+
 @media (max-width: 540px) {
   .study-chip {
     font-size: 0.72rem;
@@ -4012,6 +4047,14 @@ a:focus-visible {
 }
 
 .probe__closeup[hidden] {
+  display: none;
+}
+
+.probe__photo-chip {
+  display: none;
+}
+
+.probe__photo-chip[hidden] {
   display: none;
 }
 
@@ -8234,6 +8277,50 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     overflow-y: auto;
     overscroll-behavior: contain;
     z-index: 3;
+  }
+
+  /* A close-up is the picture. The chart folds to a chip above the dock
+     so it no longer covers that photo. Tap the chip to open the chart. */
+  #app.mobile-compact-ui .probe.is-open.is-photo-chip {
+    /* Under the close-up chip, on the photo, clear of Near here. */
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 10.4rem);
+    bottom: auto;
+    left: auto;
+    right: max(0.55rem, env(safe-area-inset-right, 0px));
+    transform: none;
+    width: max-content;
+    max-width: calc(100vw - 1.5rem);
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    gap: 0;
+    z-index: 7;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  #app.mobile-compact-ui .probe.is-photo-chip > :not(.probe__photo-chip) {
+    display: none;
+  }
+
+  #app.mobile-compact-ui .probe.is-photo-chip .probe__photo-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    background: var(--panel-bg-strong);
+    color: var(--fg);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 650;
+    line-height: 1.2;
+    box-shadow: var(--surface-shadow);
+    cursor: pointer;
   }
 
   /* While a city, quake, or volcano card is open the map sheet and the

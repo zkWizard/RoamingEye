@@ -8,6 +8,7 @@ import { ICONS } from "./icons";
 export class StudyChip {
   private readonly nameEl: HTMLElement;
   private readonly detailEl: HTMLElement;
+  private readonly noteEl: HTMLElement;
 
   constructor(
     private readonly container: HTMLElement,
@@ -20,12 +21,14 @@ export class StudyChip {
       `<span class="study-chip__text">Close-up of ` +
       `<strong class="study-chip__name"></strong> · ` +
       `<span class="study-chip__detail"></span></span>` +
+      `<span class="study-chip__note" hidden>Cloud or no photo for part of this area on this day</span>` +
       `<button class="study-chip__close" type="button" aria-label="Close the close-up">${ICONS.close}</button>`;
 
     this.nameEl = container.querySelector(".study-chip__name") as HTMLElement;
     this.detailEl = container.querySelector(
       ".study-chip__detail"
     ) as HTMLElement;
+    this.noteEl = container.querySelector(".study-chip__note") as HTMLElement;
     const close = container.querySelector(
       ".study-chip__close"
     ) as HTMLButtonElement;
@@ -47,7 +50,14 @@ export class StudyChip {
     this.detailEl.textContent = text;
   }
 
+  /** A short line when the framed photo still has a hole. */
+  setGap(gap: boolean): void {
+    this.noteEl.hidden = !gap;
+    this.container.classList.toggle("has-gap", gap);
+  }
+
   hide(): void {
     this.container.classList.remove("is-visible");
+    this.setGap(false);
   }
 }
