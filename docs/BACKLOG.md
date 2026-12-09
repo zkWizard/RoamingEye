@@ -374,15 +374,6 @@ Still wrong on this deploy: the open items below.
       "G." instead of Greenery, and the month sits on the play button.
       Shot: `docs/loop-review-8-preview/phone-ask.jpg`.
 
-- [ ] **A close-up photo does not cover the view.** Draw a box on the
-      green of the Amazon and choose See this area close up. The dock now
-      says "Satellite photo, Nov 2026" (#1409). On a laptop the picture is
-      a square of forest and cloud, and the monthly map shows around it.
-      On a phone the picture is a band, and the bright green month shows
-      above it and below it. The chip says part of the area has no photo.
-      Shots: `docs/loop-review-8-preview/desk-study.jpg`,
-      `docs/loop-review-8-preview/phone-study.jpg`.
-
 - [ ] **A drawn close-up still leaves the chart up.** On a laptop the
       Greenery chart stays open beside the photo. Near here was not on
       screen at 1440x900, so it did not cover the chart. On a phone the
@@ -431,6 +422,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A close-up photo does not cover the view.** (#1411) Draw a box on the Amazon and choose See this area close up. The photo now fills the open screen, on a laptop and on a phone, with a small margin. Around it the globe shows the ordinary satellite picture, not a black field and not the Greenery colours. Shots: `docs/closeup-fill-preview/`.
 
 - [x] **A story opened while the station is followed stays on the station.** (#1410) Asking where the station is, then opening Canada's smoke summer, now lets the station go. The follow card hides, the orbit line goes with it, and the story frames Canada. A tour, an Ask fly-to, or a city search does the same. Following the station while a story plays ends the story. Shots: `docs/story-station-preview/`.
 
