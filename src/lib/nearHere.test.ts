@@ -6,6 +6,7 @@ import {
   listNearHere,
   cityNearRadiusKm,
   cityZoomAltitude,
+  nearHereAsChip,
   nearHereListRadiusKm,
   nearHereRadiusFor,
   nearHereRadiusKm,
@@ -95,6 +96,37 @@ describe("near here radius", () => {
     );
     expect(nearHereListRadiusKm(8_000_000, false)).toBeNull();
     expect(nearHereListRadiusKm(8_000_000, true)).toBe(400);
+  });
+
+  it("keeps Near here a chip on a phone close-up and a card on a wide window", () => {
+    expect(
+      nearHereAsChip({
+        compactPhone: true,
+        altitudeM: 400_000,
+        studyCloseUp: true,
+      })
+    ).toBe(true);
+    expect(
+      nearHereAsChip({
+        compactPhone: true,
+        altitudeM: 20_000,
+        studyCloseUp: false,
+      })
+    ).toBe(true);
+    expect(
+      nearHereAsChip({
+        compactPhone: true,
+        altitudeM: 400_000,
+        studyCloseUp: false,
+      })
+    ).toBe(false);
+    expect(
+      nearHereAsChip({
+        compactPhone: false,
+        altitudeM: 20_000,
+        studyCloseUp: true,
+      })
+    ).toBe(false);
   });
 });
 
