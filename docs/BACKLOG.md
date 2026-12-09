@@ -16,7 +16,9 @@ https://roamingeye.org are in `docs/loop-queue-preview/`. The second pass,
 after those merges had deployed, is in `docs/loop-review-2-preview/`. The
 third pass, after #1377, #1378, #1379, #1381, #1382, and #1383 had deployed,
 is in `docs/loop-review-3-preview/`. The fourth pass, after #1385, #1386, #1387, and #1388 had deployed, and
-again after #1389 deployed, is in `docs/loop-review-4-preview/`.
+again after #1389 deployed, is in `docs/loop-review-4-preview/`. The fifth
+pass, after #1392, #1393, #1394, #1395, #1396, and #1397 had deployed, is in
+`docs/loop-review-5-preview/`.
 
 ## Landed on main during this pass
 
@@ -171,7 +173,76 @@ Still wrong on this deploy: the open items below. #1389 then deployed as
   land too. Shots: `docs/loop-review-4-preview/desk-greenery.jpg`,
   `docs/loop-review-4-preview/desk-amazon.jpg`.
 
+## Live check, 9 December 2026 (fifth pass)
+
+Checked on https://roamingeye.org at `index-BOdhfqM5.js` (main `08d5b982`).
+The pages branch said `Deploy 08d5b98`. That build includes #1392, #1393,
+#1394, #1395, #1396, and #1397. Shots: `docs/loop-review-5-preview/`.
+
+- The home globe at 1440x900 is green on the night side. The Americas read
+  as a map, not a black field. A close view of the Amazon (lat -3.40, lon
+  -62.00, alt 0.35) is green, with the blocky 1 km grid this layer has up
+  close. Shots: `docs/loop-review-5-preview/desk-home.jpg`,
+  `docs/loop-review-5-preview/desk-amazon.jpg`.
+- On a phone, the welcome card does not carry "Loading imagery". The story
+  behind it is still the tilted April 2024 view. Stop leaves a flat globe
+  (pitch 0), the same whole-Earth framing a later visit opens on. Shots:
+  `docs/loop-review-5-preview/phone-welcome.jpg`,
+  `docs/loop-review-5-preview/phone-stop.jpg`.
+- Orbit here sits in the black gap under that phone globe, clear of the
+  limb, on the first Stop and on a later visit. The credits wrap onto two
+  full lines. They are not cut short. The info icon sits at the end of that
+  line and does not cover the words. Shots:
+  `docs/loop-review-5-preview/phone-stop.jpg`,
+  `docs/loop-review-5-preview/phone-dock.jpg`.
+- A later visit opens the phone dock with the colour scale and "NASA Terra
+  satellite, monthly" under it. After Stop the dock is the short bar: the
+  layer, the date, the years, and the credits. The source line is not on
+  screen until the bar is opened. Shot:
+  `docs/loop-review-5-preview/phone-dock.jpg`.
+- Searching Paris on a phone shows the streets, the river, and a small
+  "Near here, Paris" chip beside Orbit here (about 132 by 44 pixels). The
+  chip does not cover the photo. Tokyo was still a flat colour at 12
+  seconds and a street photo at 28, with the same small chip. Shots:
+  `docs/loop-review-5-preview/phone-paris.jpg`,
+  `docs/loop-review-5-preview/phone-tokyo.jpg`,
+  `docs/loop-review-5-preview/phone-tokyo-early.jpg`.
+- Searching Paris on a laptop zooms to the street names (the 10th
+  arrondissement, the Seine) and stays one olive colour. A second load
+  waited 30 seconds. 102 satellite photo tiles (server.arcgisonline.com)
+  had already come back HTTP 200, and the dock said November was in, not
+  "Loading imagery". The picture was still flat. Tokyo at the same laptop
+  size was the same flat colour with neighbourhood names. The desktop Near
+  here card stays the full card, at the left, which is what #1397 left in
+  place. Shots: `docs/loop-review-5-preview/desk-paris.jpg`,
+  `docs/loop-review-5-preview/desk-tokyo.jpg`.
+- Draw region on the green part of South America offers "See this area
+  close up". The chip appears and, at 12 seconds, was still looking for a
+  clear photo. The dock said "Loading a close-up photo". Shot:
+  `docs/loop-review-5-preview/desk-study.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
+
+- [ ] **On a laptop, searching a city stays a flat colour.** At 1440x900,
+      search Paris. The view names the arrondissements and the Seine, and
+      Near here says Paris, but the picture is one olive field. Wait half
+      a minute. The satellite photo tiles have already returned and the
+      dock does not say "Loading imagery". The same search on a phone does
+      show the streets once the photo arrives. Shots:
+      `docs/loop-review-5-preview/desk-paris.jpg`,
+      `docs/loop-review-5-preview/phone-paris.jpg`.
+
+- [ ] **After Stop on a phone, the colour scale and the source name stay
+      folded.** First visit, 390x844, tap Stop. The globe is flat and
+      green, and Orbit here stays clear of it. The dock is the layer, the
+      date, the years, and the wrapped credits. "NASA Terra satellite,
+      monthly" and the colour scale are not on screen. A later visit that
+      skips the welcome opens with that line under the scale. Keep the
+      globe clear of the button stack. Shots:
+      `docs/loop-review-5-preview/phone-stop.jpg`,
+      `docs/loop-review-5-preview/phone-dock.jpg`.
 
 ## Still open from the August queue
 
