@@ -28,7 +28,7 @@ It is not this table.
 | 2026-12-08 16:38 CT | 2.7s              | 234.3       | 49.2     | 5752       | pass    | 2        | 5                 | 6/10. The Sahara tour now fills the screen and the phone answer is readable. Asking about quakes still tears the globe into a photo, and the station answer said the Indian Ocean while the view was the Pacific. |
 | 2026-12-08 17:49 CT | 1.7s              | 235.2       | 49.9     | 5776       | not run | 2        | 6                 | 7/10. One cold load is not a regression. Seven phone loads put the curtain at 1.7s, the same band as before today's merges.                                                                                       |
 | 2026-12-08 17:50 CT | 2.1s              | 235.2       | 49.9     | 5770       | pass    | 1        | 6                 | 6/10. The wide globe, the dust tour, and a quake question now look like a map. Asking where the station is zooms into Africa and says the Atlantic, and searching Paris is a green blur.                          |
-| 2026-12-08 19:08 CT | 1.6s              | 234.7       | 49.3     | 5785       | 7/8     | 2        | 5                 | 7/10. The station stays on screen and the sentence named the ocean under the marker. Searching Paris is still a green blur, and after the welcome a phone tilt snaps the dock shut.                               |
+| 2026-12-08 19:08 CT | 1.6s              | 234.7       | 49.3     | 5785       | 7/8     | 2        | 5                 | 5/10. Greenery is the home picture and the Amazon stays black after the tiles return. Paris is still a green blur. The station sentence and the phone menu held.                                                  |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -93,4 +93,7 @@ Atmosphere glow. The same commit's required E2E smoke on GitHub passed
 so this cell is not a new queue item. The unit count is `npm test` on this
 tree, 5785 passed. Eager JS is 234.7 and the entry is 49.3. Merged since the
 17:50 row is 5 (#1384 through #1388). Open pull requests were #1299 and
-#1389. The review is of the live site at `index-BDFAFWIk.js`.
+#1389. The review was revised after `index-BwOFQaxa.js` (main `65c13c1`)
+replaced that cached page. Greenery on the new asset stays black once the
+tiles have returned. The phone time, smoke, and sizes are still the earlier
+tree.
