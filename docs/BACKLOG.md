@@ -302,22 +302,12 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **A drawn close-up stays grey, and the dock still says Greenery.** The
-      clearest pass is already kept. The picture is still hazy, with
-      cloud streaks, because the satellite JPEG is a flat stretch. A
-      stair or a black notch still cuts the edge. On a phone and a
-      laptop the dock says Greenery, and the year slider and the
-      greenness scale sit on the photo. Shots:
-      `docs/study-clear-preview/`,
-      `docs/loop-review-7-preview/desk-study.jpg`,
-      `docs/loop-review-7-preview/phone-study.jpg`.
-
 - [ ] **A drawn close-up still leaves the chart up.** The photo can
       show a river and the trees, and on a phone Near here is a small
       chip (#1404). On a laptop the Greenery chart stays open on the
       left. On a phone the chart is a chip under the banner. The dock
-      name, the year slider, and the greenness scale are the grey
-      close-up item above. Shots:
+      name, the year slider, and the greenness scale are done in #1409.
+      Shots:
       `docs/loop-review-7-preview/desk-study.jpg`,
       `docs/loop-review-7-preview/phone-study.jpg`.
 
@@ -371,6 +361,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A drawn close-up stays grey, and the dock still says Greenery.** (#1409) The clearest pass was already kept, and the picture stayed hazy because the satellite JPEG uses a flat stretch. A hazy pass now gets a contrast lift, and a colourful day, a dark forest, and bright sand stay as drawn. A stair or a black notch fades at the rim, and the Greenery map shows where there is no photo. While the close-up is open the dock says "Satellite photo" and the month, and the year slider and the greenness scale stay hidden on a phone and a laptop. Closing it restores Greenery. The chart stays open. Shots: `docs/study-edges-preview/`.
 
 - [x] **Searching a city shows grey blocks instead of buildings.** (#1408) At 1440x900, Tokyo's blocks take a colour from the satellite photo under each footprint, with a soft sun shade, and a new block fades in. Paris still shows only a scatter: the zoom-14 tiles are mostly tiny footprints or courtyard outlines marked hidden in 3D, and zoom 15 is empty, so those street walls were not invented. Shots: `docs/city-buildings-preview/`.
 
