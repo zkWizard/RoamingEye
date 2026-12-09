@@ -27,6 +27,9 @@ export function lazyStudyRegion(
   let impl: StudyRegion | undefined;
   let pending: Promise<StudyRegion> | undefined;
   let shown = false;
+  // A hide (or a newer show) that lands while the chunk is still loading
+  // has to win. Otherwise the late show drapes a photo the visitor already left.
+  let ticket = 0;
 
   function load(): Promise<StudyRegion> {
     pending ??= import("./StudyRegion").then(({ StudyRegion: Region }) => {
@@ -45,14 +48,19 @@ export function lazyStudyRegion(
       return shown && (impl?.active ?? object.visible);
     },
     show(bounds, ym) {
+      const mine = ++ticket;
       shown = true;
       object.visible = true;
-      void load().then((region) => region.show(bounds, ym));
+      void load().then((region) => {
+        if (mine !== ticket) return;
+        region.show(bounds, ym);
+      });
     },
     setMonth(ym) {
       impl?.setMonth(ym);
     },
     hide() {
+      ticket++;
       shown = false;
       object.visible = false;
       impl?.hide();

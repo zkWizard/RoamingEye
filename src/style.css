@@ -3688,9 +3688,11 @@ a:focus-visible {
   display: none;
   align-items: center;
   gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
   padding: 0.4rem 0.5rem 0.4rem 0.8rem;
   font-size: 0.82rem;
   color: var(--fg);
+  white-space: nowrap;
   background: var(--panel-bg);
   border: 1px solid var(--warn-border);
   border-radius: 999px;
@@ -3711,16 +3713,23 @@ a:focus-visible {
   flex: none;
 }
 
+.study-chip__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .study-chip__name {
   color: var(--warn);
 }
 
 .study-chip__close {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   color: var(--muted);
   background: transparent;
@@ -3742,13 +3751,14 @@ a:focus-visible {
 @media (max-width: 540px) {
   .study-chip {
     font-size: 0.72rem;
-    max-width: 90vw;
   }
-  .study-chip__text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+}
+
+/* On a phone the wordmark and the search fill the top. The chip sits in
+   the gap under that row, above the chart. */
+#app.mobile-compact-ui .study-chip {
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 4.55rem);
+  z-index: 6;
 }
 
 /* --- Comparison mode: the swipe divider (its button is in the actions pill) --- */
@@ -3978,6 +3988,33 @@ a:focus-visible {
 .probe__download:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.probe__closeup {
+  width: 100%;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.45rem 0.8rem;
+  color: var(--fg);
+  background: var(--accent-soft);
+  border: 1px solid var(--control-border-hover);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.probe__closeup:hover {
+  border-color: var(--accent);
+}
+
+.probe__closeup[hidden] {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .probe__closeup {
+    min-height: 44px;
+  }
 }
 .probe__caveat {
   margin: 0;

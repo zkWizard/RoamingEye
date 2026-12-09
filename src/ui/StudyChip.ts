@@ -14,12 +14,13 @@ export class StudyChip {
     onClose: () => void
   ) {
     container.classList.add("study-chip");
+    container.setAttribute("role", "status");
     container.innerHTML =
       `<span class="study-chip__dot" aria-hidden="true"></span>` +
-      `<span class="study-chip__text">Studying ` +
+      `<span class="study-chip__text">Close-up of ` +
       `<strong class="study-chip__name"></strong> · ` +
       `<span class="study-chip__detail"></span></span>` +
-      `<button class="study-chip__close" type="button" aria-label="Exit study region">${ICONS.close}</button>`;
+      `<button class="study-chip__close" type="button" aria-label="Close the close-up">${ICONS.close}</button>`;
 
     this.nameEl = container.querySelector(".study-chip__name") as HTMLElement;
     this.detailEl = container.querySelector(
@@ -36,9 +37,9 @@ export class StudyChip {
   }
 
   show(name: string): void {
-    this.nameEl.textContent = name;
-    this.detailEl.textContent = "high-res · scrub the timeline";
     this.container.classList.add("is-visible");
+    this.nameEl.textContent = name;
+    this.detailEl.textContent = "looking for a clear photo";
   }
 
   /** Update the trailing detail (e.g. resolved instrument + date). */

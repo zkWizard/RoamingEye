@@ -180,12 +180,6 @@ above: a first visit does not trip them. The long writeups that used to live
 here are folded into one line plus how they were checked. Not re-measured
 in the second live pass.
 
-- [ ] **7. The high-resolution study region still has no way in.**
-      `studyRegion.show` and `studyChip.show` have no call sites.
-      `rg` on 2026-12-08 found none. Draw region still charts a box in the
-      probe. It does not show the study chip. Same defect as the August
-      filing.
-
 - [ ] **8. Land-cover freshness is still a yearly hand check.** The pin in
       `src/lib/timeline.ts` is January 2024. GIBS DescribeDomains for
       `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` on 2026-12-08 returned
@@ -213,6 +207,11 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **7. The high-resolution study region still has no way in.** (#1396)
+      Draw region now offers "See this area close up" on the chart. That
+      drapes a sharp photo of the box and shows the chip. Search still does
+      not open one. Shots: `docs/study-region-preview/`.
 
 - [x] **13. Greenery stays a black map.** (#1393) The home layer keeps the
       NASA colours, so the Americas stay green after dusk. Up close the

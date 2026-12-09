@@ -125,6 +125,35 @@ export function formatSceneSelectionStatus(scene: BestScene): string {
   return `${scene.layer.label} · ${scene.date} · ${score} (screening only)`;
 }
 
+const PLAIN_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/**
+ * The line on the close-up chip. Names the satellite and the day, without
+ * the thumbnail score. That score is a screening aid, not something a
+ * visitor should read as cloud cover.
+ */
+export function plainSceneStatus(scene: BestScene): string {
+  const satellite = scene.layer.id === "hls-l30" ? "Landsat" : "Sentinel-2";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(scene.date);
+  const month = match ? PLAIN_MONTHS[Number(match[2]) - 1] : undefined;
+  const when =
+    match && month ? `${Number(match[3])} ${month} ${match[1]}` : scene.date;
+  return `${satellite} photo, ${when}`;
+}
+
 /**
  * Score a whole (possibly antimeridian-crossing) box: each legal piece is
  * probed with its own thumbnail and the scores combine weighted by the

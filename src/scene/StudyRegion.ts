@@ -17,16 +17,13 @@ import {
   type Bounds,
 } from "../lib/imagery";
 import { isAbortError } from "../lib/net";
-import {
-  formatSceneSelectionStatus,
-  pickBestScene,
-} from "../lib/sceneSelection";
+import { pickBestScene, plainSceneStatus } from "../lib/sceneSelection";
 import { loadAbortableBitmap, loadAbortableTexture } from "../lib/textures";
 import { formatYm, type YearMonth } from "../lib/timeline";
 
 interface StudyCallbacks {
   onLoadingChange?: (loading: boolean) => void;
-  /** Reports the resolved scene ("Sentinel-2 · 2024-08-18") or a no-data note. */
+  /** Reports the resolved scene ("Sentinel-2 photo, 18 Aug 2024") or a no-data note. */
   onStatus?: (text: string) => void;
 }
 
@@ -86,7 +83,7 @@ export class StudyRegion {
     const seq = ++this.seq;
 
     this.callbacks.onLoadingChange?.(true);
-    this.callbacks.onStatus?.(`Finding clearest pass for ${formatYm(ym)}…`);
+    this.callbacks.onStatus?.(`Looking for a clear photo of ${formatYm(ym)}…`);
 
     // No abort: a superseded resolve is cheap (tiny thumbnails) and is ignored
     // by the sequence guard, which avoids cascading-abort races while scrubbing.
@@ -101,13 +98,13 @@ export class StudyRegion {
     if (!best) {
       this.callbacks.onLoadingChange?.(false);
       this.callbacks.onStatus?.(
-        `No clear pass for ${formatYm(ym)}: try another month`
+        `No clear photo for ${formatYm(ym)}. Try another month.`
       );
       return;
     }
 
     this.loadTexture(best.layer.wmsLayer, best.date, seq, () =>
-      this.callbacks.onStatus?.(formatSceneSelectionStatus(best))
+      this.callbacks.onStatus?.(plainSceneStatus(best))
     );
   }
 
@@ -214,6 +211,9 @@ export class StudyRegion {
     material.map?.dispose();
     material.map = texture;
     material.color.set(0xffffff);
+    material.opacity = 1;
+    material.transparent = false;
+    material.depthWrite = true;
     material.needsUpdate = true;
     this.callbacks.onLoadingChange?.(false);
     onApplied();
@@ -223,7 +223,7 @@ export class StudyRegion {
     console.warn(`RoamingEye: high-res imagery failed for ${date}`);
     if (seq === this.seq) {
       this.callbacks.onLoadingChange?.(false);
-      this.callbacks.onStatus?.("High-res imagery failed to load");
+      this.callbacks.onStatus?.("The close-up photo did not load.");
     }
   }
 
@@ -264,9 +264,14 @@ export class StudyRegion {
     geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
 
+    // Invisible until the photo arrives. A dark stand-in reads as a hole
+    // in the map while the clear pass is still being chosen.
     const material = new MeshBasicMaterial({
-      color: 0x222222, // placeholder until imagery loads
-      side: DoubleSide, // robust against patch winding orientation
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: DoubleSide,
     });
     this.mesh = new Mesh(geometry, material);
     this.object.add(this.mesh);
