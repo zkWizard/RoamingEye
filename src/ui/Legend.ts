@@ -415,11 +415,23 @@ function buildKeyRow(
 
   const title = document.createElement("span");
   title.className = "legend__key-title";
-  title.textContent = channel.title;
-  if (population) {
-    title.title = population;
-    title.setAttribute("aria-label", `${channel.title}: ${population}`);
+  if (channel.shortTitle) {
+    const full = document.createElement("span");
+    full.className = "legend__key-title-long";
+    full.textContent = channel.title;
+    const brief = document.createElement("span");
+    brief.className = "legend__key-title-short";
+    brief.textContent = channel.shortTitle;
+    title.append(full, brief);
+  } else {
+    title.textContent = channel.title;
   }
+  const accessible = population
+    ? `${channel.title}: ${population}`
+    : channel.title;
+  if (population) title.title = population;
+  if (population || channel.shortTitle)
+    title.setAttribute("aria-label", accessible);
   key.append(title);
 
   for (const entry of channel.entries) {

@@ -57,7 +57,8 @@ function magnitudeWords(value: number): string {
 export function quakeCountSentence(
   count: number,
   window: FactWindow,
-  onThisSide?: number
+  shown?: number,
+  where?: string | null
 ): string {
   const when = windowWords(window);
   if (count === 0) {
@@ -65,10 +66,11 @@ export function quakeCountSentence(
   }
   const noun = count === 1 ? "earthquake" : "earthquakes";
   const lead = `${count} ${noun} of magnitude 4.5 or larger ${when}.`;
-  // A worldwide day does not fit in one view. The dots are still exactly
-  // this count; the rest are around the globe, not a different set.
-  if (onThisSide == null || onThisSide >= count || onThisSide < 1) return lead;
-  return `${lead} Turn the globe to see all of them.`;
+  // The dots are this count. When they wrap the Earth, the camera shows
+  // the group that fits and the sentence names that group.
+  if (shown == null || shown >= count || shown < 1 || !where) return lead;
+  if (shown * 2 >= count) return `${lead} Most of them are ${where}.`;
+  return `${lead} The biggest group is ${where}.`;
 }
 
 export function quakeBiggestSentence(

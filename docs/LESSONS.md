@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. The phone quake key had no row in the compact dock, so it sat in the layer column and the pill shrank to one letter. A full-width row under the time bar keeps Greenery, the month, and the play button apart. A worldwide day cannot show every quake at once, so the camera frames the group that fits and the card names that group.
 - 2026-12-09. A laptop close-up left the Greenery chart open, and the banner named a span of days even when a later day was already clear. On a phone that date was cut off the end of the line, so the day has to wrap.
 - 2026-12-09. A drawn close-up aimed at 24 degrees inside a 45 degree camera, so the photo stayed a small rectangle. The chart's month sample also paused the satellite tiles, and the margin stayed the month's colours until that pause was lifted.
 - 2026-12-09. A city frame at 45 seconds was still one colour after the Esri tiles were HTTP 200, and the streets were in the next shot. A phone welcome at 2 seconds was a blank light page; the globe was there a second later. Near here did not cover the laptop close-up chart. #1410 deployed mid-pass, and the story after the station then framed Canada.

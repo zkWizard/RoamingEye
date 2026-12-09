@@ -188,6 +188,65 @@ describe("runPlanetAnswer", () => {
     expect(seen).toEqual([NOW]);
   });
 
+  it("names the group on screen instead of telling you to turn the globe", async () => {
+    const texts: string[] = [];
+    vi.mocked(showAnswerCard).mockImplementation((card) => {
+      texts.push(card.text);
+    });
+    try {
+      await runPlanetAnswer(
+        { kind: "quake-count", window: "day" },
+        host([], "ndvi", {
+          quakes: async () => ({
+            generatedAt: NOW,
+            events: [
+              {
+                lat: -6,
+                lon: 120,
+                magnitude: 5.2,
+                time: NOW,
+                place: "10 km S of Padang, Indonesia",
+              },
+              {
+                lat: -5,
+                lon: 122,
+                magnitude: 4.8,
+                time: NOW,
+                place: "20 km N of Palu, Indonesia",
+              },
+              {
+                lat: -7,
+                lon: 118,
+                magnitude: 5,
+                time: NOW,
+                place: "30 km E of Jakarta, Indonesia",
+              },
+              {
+                lat: 38,
+                lon: -122,
+                magnitude: 4.9,
+                time: NOW,
+                place: "5 km N of Napa, CA",
+              },
+              {
+                lat: -33,
+                lon: -72,
+                magnitude: 5.4,
+                time: NOW,
+                place: "40 km W of Valparaiso, Chile",
+              },
+            ],
+          }),
+        })
+      );
+      const text = texts.at(-1) ?? "";
+      expect(text).not.toContain("Turn the globe");
+      expect(text).toContain("Most of them are around Indonesia.");
+    } finally {
+      vi.mocked(showAnswerCard).mockReset();
+    }
+  });
+
   it("renames the station when the followed position changes place", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const texts: string[] = [];

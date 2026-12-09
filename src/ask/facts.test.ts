@@ -54,11 +54,20 @@ describe("earthquake windows", () => {
     expect(quakeCountSentence(0, "week")).toBe(
       "No earthquakes of magnitude 4.5 or larger in the last 7 days."
     );
-    expect(quakeCountSentence(12, "day", 9)).toBe(
-      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours. Turn the globe to see all of them."
+    expect(quakeCountSentence(12, "day", 9, "in the Pacific")).toBe(
+      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours. Most of them are in the Pacific."
     );
-    expect(quakeCountSentence(12, "day", 12)).toBe(
+    expect(quakeCountSentence(12, "day", 4, "around Japan")).toBe(
+      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours. The biggest group is around Japan."
+    );
+    expect(quakeCountSentence(12, "day", 12, "in the Pacific")).toBe(
       "12 earthquakes of magnitude 4.5 or larger in the last 24 hours."
+    );
+    expect(quakeCountSentence(12, "day", 9)).toBe(
+      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours."
+    );
+    expect(quakeCountSentence(12, "day", 9, "in the Pacific")).not.toContain(
+      "Turn the globe"
     );
   });
 
