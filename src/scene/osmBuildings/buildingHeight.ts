@@ -11,9 +11,26 @@ export function parseBuildingHeight(
   if (render != null) return clampHeight(render);
   const height = toPosNumber(props.height);
   if (height != null) return clampHeight(height);
-  const levels = toPosNumber(props["building:levels"]);
+  const levels =
+    toPosNumber(props.num_floors) ?? toPosNumber(props["building:levels"]);
   if (levels != null) return clampHeight(levels * 3.2);
   return 12;
+}
+
+/**
+ * True when the feature named a height or a floor count.
+ * The 12 m fallback is not a measurement.
+ */
+export function buildingHeightKnown(
+  props: Record<string, unknown> | null | undefined
+): boolean {
+  if (!props) return false;
+  return (
+    toPosNumber(props.render_height) != null ||
+    toPosNumber(props.height) != null ||
+    toPosNumber(props.num_floors) != null ||
+    toPosNumber(props["building:levels"]) != null
+  );
 }
 
 /**

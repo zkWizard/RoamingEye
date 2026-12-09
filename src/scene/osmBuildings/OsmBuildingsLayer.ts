@@ -1,10 +1,5 @@
 import { Group, Mesh, ShaderMaterial } from "three";
 import {
-  buildingHiddenIn3d,
-  parseBuildingHeight,
-  parseBuildingMinHeight,
-} from "./buildingHeight";
-import {
   baseRawMetres,
   extrudeMetres,
   rawGroundMetres,
@@ -29,41 +24,18 @@ import { createNightGround } from "./cityGround";
 import {
   buildStreetGeometry,
   createStreetMaterial,
-  roadGlow,
-  type RoadGlow,
   type StreetLine,
 } from "./streetLights";
+import { tileCenterLatLon, tileIndex, tileKey } from "./tileCoords";
+import { openBuildingArchive } from "./overtureSource";
 import {
-  mvtToLatLon,
-  tileCenterLatLon,
-  tileIndex,
-  tileKey,
-} from "./tileCoords";
+  readBuildingsTile,
+  type ParsedTile,
+  type RoadLine,
+} from "./readBuildingsTile";
+import type { PmArchive } from "./pmtiles";
 const BUILDING_ZOOM = 14;
 const MAX_TILES = 9;
-/** One merged mesh per tile, so the cap can cover a whole Manhattan block. */
-const MAX_BUILDINGS = 1800;
-/** Road vertices kept per tile. Brighter classes win if a tile is over this. */
-const MAX_ROAD_POINTS = 4000;
-
-type Prepared = {
-  ring: { lat: number; lon: number }[];
-  top: number;
-  minH: number;
-  seed: number;
-  colour: unknown;
-  roof?: { r: number; g: number; b: number } | null;
-};
-
-type RoadLine = {
-  points: { lat: number; lon: number }[];
-  glow: RoadGlow;
-};
-
-type ParsedTile = {
-  parts: Prepared[];
-  roads: RoadLine[];
-};
 
 type TileRecord = {
   mesh: Mesh | null;
@@ -83,24 +55,14 @@ function yieldFrame(): Promise<void> {
   });
 }
 
-type FootprintJob = {
-  feature: {
-    loadGeometry: () => { x: number; y: number }[][];
-    properties: unknown;
-  };
-  props: Record<string, unknown>;
-  sortHeight: number;
-};
-
 /**
- * Extruded OSM building footprints (OpenFreeMap vector tiles) at city zoom.
- * Loaded lazily from TerrainGlobe; fetches only the tiles under the view aim.
- * Each tile is one building mesh. The shader shades it from the real sun
- * and draws the windows, so the blocks stay one draw. A roof takes a
- * subtle tint from the satellite picture under the footprint, and the
- * mesh fades in when it first appears. At night one disc darkens the
- * ground photo, and a second mesh per tile lays street-light glow on
- * the roads from the same tile.
+ * Extruded building footprints at city zoom. Overture's buildings archive
+ * is the source (free, no key, read with range requests). OpenFreeMap is
+ * the fallback when that archive does not answer, and it still supplies
+ * the road lines. Loaded lazily from TerrainGlobe. Each tile is one mesh.
+ * The shader shades it from the real sun and draws the windows. A low
+ * block grows a simple hip roof. The roof takes its colour from the
+ * satellite picture, and the mesh fades in when it first appears.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
@@ -110,6 +72,8 @@ export class OsmBuildingsLayer {
   private readonly inflight = new Set<string>();
   /** One roof sample at a time, so a city landing does not read nine images. */
   private shadeChain: Promise<void> = Promise.resolve();
+  /** Null after the archive has already failed, so a city does not retry it. */
+  private archivePromise: Promise<PmArchive | null> | null = null;
   private readonly material = createBuildingMaterial();
   private readonly streetsMaterial = createStreetMaterial();
   private readonly nightGround: Mesh;
@@ -230,22 +194,26 @@ export class OsmBuildingsLayer {
     this.tiles.delete(key);
   }
 
+  private buildingsArchive(): Promise<PmArchive | null> {
+    if (!this.archivePromise) {
+      this.archivePromise = openBuildingArchive().catch(() => null);
+    }
+    return this.archivePromise;
+  }
+
   private async loadTile(key: string): Promise<void> {
     const [z, x, y] = key.split("/").map(Number);
     this.inflight.add(key);
     try {
-      const url = `https://tiles.openfreemap.org/planet/latest/${z}/${x}/${y}.pbf`;
       const shadePromise = this.loadShade(z, x, y);
-      const res = await fetch(url, { cache: "force-cache" });
-      if (!res.ok) return;
-      const buffer = await res.arrayBuffer();
-      if (buffer.byteLength === 0) return;
+      const loaded = await this.fetchFootprints(z, x, y);
+      if (!loaded) return;
       if (!this.visible) return;
       // One tile's parse and mesh per turn, so nine arrivals do not hitch.
       await yieldFrame();
       if (!this.visible) return;
-      const parsed = await this.parseTile(buffer, x, y, z);
-      if (!this.visible) return;
+      const parsed = await this.readOrFallback(loaded, x, y, z);
+      if (!parsed || !this.visible) return;
       const shade = await Promise.race([
         shadePromise,
         yieldFrame().then(() => null),
@@ -292,11 +260,14 @@ export class OsmBuildingsLayer {
       if (!(extrude > 0.5)) continue;
       parts.push({
         ring: part.ring,
+        holes: part.holes,
         extrudeM: extrude,
         baseRawM: baseRawMetres(raw, part.minH),
         color: facadeWallRgb(part.top, part.seed, parseOsmColour(part.colour)),
         kind: facadeKind(part.top, part.seed),
         seedUnit: facadeSeedUnit(part.seed),
+        roofShape: part.roofShape,
+        roofHeight: part.roofHeight,
         roof: part.roof ?? null,
       });
     }
@@ -451,103 +422,75 @@ export class OsmBuildingsLayer {
     return mesh;
   }
 
-  private async parseTile(
-    buffer: ArrayBuffer,
-    tileX: number,
-    tileY: number,
-    zoom: number
-  ): Promise<ParsedTile> {
-    const [{ VectorTile }, { default: Pbf }] = await Promise.all([
-      import("@mapbox/vector-tile"),
-      import("pbf"),
-    ]);
-    const tile = new VectorTile(new Pbf(new Uint8Array(buffer)));
-    const parts: Prepared[] = [];
-    const roads = this.parseRoads(tile, tileX, tileY, zoom);
-    const layer = tile.layers.building;
-    const jobs: FootprintJob[] = [];
-    if (layer) {
-      const extent = layer.extent || 4096;
-      for (let i = 0; i < layer.length; i++) {
-        const feature = layer.feature(i);
-        if (feature.type !== 3) continue;
-        const props = feature.properties as Record<string, unknown>;
-        if (buildingHiddenIn3d(props)) continue;
-        const sortHeight = parseBuildingHeight(props);
-        jobs.push({
-          feature: feature as FootprintJob["feature"],
-          props,
-          sortHeight,
-        });
-      }
-      jobs.sort((a, b) => b.sortHeight - a.sortHeight);
-      let count = 0;
-      for (const job of jobs) {
-        if (count >= MAX_BUILDINGS) break;
-        const ring = job.feature.loadGeometry()[0];
-        if (!ring || ring.length < 3) continue;
-        const latLng = ring.map((pt) =>
-          mvtToLatLon(pt.x, pt.y, tileX, tileY, zoom, extent)
-        );
-        let seed = 0;
-        for (const p of latLng) seed += p.lat * 1000 + p.lon;
-        parts.push({
-          ring: latLng,
-          top: job.sortHeight,
-          minH: parseBuildingMinHeight(job.props),
-          seed,
-          colour: job.props.colour,
-        });
-        count++;
+  /**
+   * Overture first. A missing tile, or an archive that will not open,
+   * falls back to the OpenFreeMap vector tile for that square only.
+   * A tile that arrived but holds no buildings stays empty, so the two
+   * sources are never drawn on top of each other.
+   */
+  private async fetchFootprints(
+    z: number,
+    x: number,
+    y: number
+  ): Promise<{
+    bytes: ArrayBuffer;
+    source: "overture" | "openfreemap";
+  } | null> {
+    const archive = await this.buildingsArchive();
+    if (archive) {
+      try {
+        const tile = await archive.getTile(z, x, y);
+        if (tile) {
+          const copy = new Uint8Array(tile.byteLength);
+          copy.set(tile);
+          return { bytes: copy.buffer, source: "overture" };
+        }
+      } catch {
+        /* the public archive hiccuped; the fallback tile still draws */
       }
     }
-    return { parts, roads };
+    const bytes = await this.fetchOpenFreeMap(z, x, y);
+    if (!bytes) return null;
+    return { bytes, source: "openfreemap" };
   }
 
-  private parseRoads(
-    tile: {
-      layers: {
-        transportation?: {
-          length: number;
-          extent: number;
-          feature: (index: number) => {
-            type: number;
-            properties: unknown;
-            loadGeometry: () => { x: number; y: number }[][];
-          };
-        };
-      };
-    },
-    tileX: number,
-    tileY: number,
-    zoom: number
-  ): RoadLine[] {
-    const layer = tile.layers.transportation;
-    if (!layer) return [];
-    const extent = layer.extent || 4096;
-    const collected: RoadLine[] = [];
-    for (let i = 0; i < layer.length; i++) {
-      const feature = layer.feature(i);
-      if (feature.type !== 2) continue;
-      const props = feature.properties as Record<string, unknown>;
-      const glow = roadGlow(props.class, props.brunnel);
-      if (!glow) continue;
-      for (const line of feature.loadGeometry()) {
-        if (!line || line.length < 2) continue;
-        const points = line.map((pt) =>
-          mvtToLatLon(pt.x, pt.y, tileX, tileY, zoom, extent)
-        );
-        collected.push({ points, glow });
-      }
+  /** A bad Overture tile is read again from OpenFreeMap. */
+  private async readOrFallback(
+    loaded: { bytes: ArrayBuffer; source: "overture" | "openfreemap" },
+    x: number,
+    y: number,
+    z: number
+  ): Promise<ParsedTile | null> {
+    try {
+      return await readBuildingsTile(
+        loaded.bytes,
+        x,
+        y,
+        z,
+        loaded.source,
+        yieldFrame
+      );
+    } catch {
+      if (loaded.source !== "overture") return null;
     }
-    collected.sort((a, b) => b.glow.gain - a.glow.gain);
-    const roads: RoadLine[] = [];
-    let budget = 0;
-    for (const road of collected) {
-      if (budget + road.points.length > MAX_ROAD_POINTS) continue;
-      roads.push(road);
-      budget += road.points.length;
+    const bytes = await this.fetchOpenFreeMap(z, x, y);
+    if (!bytes) return null;
+    return readBuildingsTile(bytes, x, y, z, "openfreemap", yieldFrame);
+  }
+
+  private async fetchOpenFreeMap(
+    z: number,
+    x: number,
+    y: number
+  ): Promise<ArrayBuffer | null> {
+    try {
+      const response = await fetch(
+        `https://tiles.openfreemap.org/planet/latest/${z}/${x}/${y}.pbf`
+      );
+      if (!response.ok) return null;
+      return await response.arrayBuffer();
+    } catch {
+      return null;
     }
-    return roads;
   }
 }

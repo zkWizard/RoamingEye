@@ -170,22 +170,35 @@ administrative boundary polygon**, which is highlighted on the globe.
 > for light use. A production deployment should self-host Nominatim or use a
 > commercial geocoding provider, and must display OpenStreetMap attribution.
 
-## 3D buildings: OpenStreetMap via OpenFreeMap
+## 3D buildings: Overture Maps, with OpenFreeMap as the fallback
 
-Close tilted views extrude building footprints from
+Close tilted views extrude building footprints from the
+[Overture Maps](https://overturemaps.org/) buildings theme, a public PMTiles
+file (`https://tiles.overturemaps.org/{release}/buildings.pmtiles`). The
+current release name comes from the catalogue at
+`https://stac.overturemaps.org/catalog.json`. The file is keyless and
+CORS-open, and the browser reads only the tiles it needs. The theme is mostly
+OpenStreetMap footprints, plus Microsoft, Esri Community Maps, Google Open
+Buildings, and a few regional sets. Heights come from `height` or
+`num_floors`. A low simple block grows a hip roof. Taller blocks keep a flat
+top with a darker roof shade, still tinted from the satellite photo.
+
+If that archive does not answer, the same square falls back to
 [OpenFreeMap](https://openfreemap.org/) vector tiles
-(`https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf`, keyless,
-CORS-open). The schema is OpenMapTiles: the `building` layer carries the
-footprint plus `render_height` and `render_min_height`. The same tile's
-`transportation` layer supplies road centerlines. When the sun is down in
-that close view, the satellite photo under the buildings is darkened and
-tinted, and those roads carry a street-light glow. NASA Black Marble is the
-globe's night-lights image, but one pixel of it covers tens of kilometres, so
-it is not stretched over a single street. The data is OpenStreetMap
-(**ODbL**). The tiles are © OpenFreeMap. The attribution footer credits both.
-No API key is used. Window grids, the brick, concrete, and glass
-wall tones, and the warm windows after sunset are drawn in the shader from the
-footprint. No facade image is downloaded.
+(`https://tiles.openfreemap.org/planet/latest/{z}/{x}/{y}.pbf`). Those tiles
+also supply road centerlines. Street lights stay off, so the photo under the
+buildings keeps its colour. NASA Black Marble is the globe's night-lights
+image, but one pixel of it covers tens of kilometres, so it is not stretched
+over a single street.
+
+The buildings theme is **ODbL** for OpenStreetMap and Microsoft footprints.
+Esri Community Maps, Google Open Buildings, and some regional sets are
+**CC BY 4.0**. The footer credits OpenStreetMap, Overture Maps, and
+OpenFreeMap. The full list is on the
+[Overture attribution page](https://docs.overturemaps.org/attribution/).
+No API key is used. Window grids, the brick, concrete, and glass wall tones,
+and the warm windows after sunset are drawn in the shader from the footprint.
+No facade image is downloaded.
 
 The same tiles supply the city-zoom labels: neighbourhoods, major roads,
 parks, rivers, lakes, and bays. Those names are OpenStreetMap data in the
