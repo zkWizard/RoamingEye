@@ -4046,6 +4046,25 @@ a:focus-visible {
   }
 }
 
+/* A wide laptop that is only a little short does not need the chart pinned to
+   the top. The dock is one short row, so a chart under the wordmark still
+   clears the colour ramp and the timeline, and the middle of the view stays
+   on the globe. The rule above covers the name: measured at 1280x720 the
+   chart's top sat on the wordmark. Narrower windows keep that rule, because
+   there a chart let down from the top still lands on the dock. 5.5rem is the
+   wordmark's own height plus a gap. 13rem is the dock, the credits and a
+   margin, so a chart that grows to the cap still stops above the ramp. */
+@media (min-width: 1200px) and (max-height: 720px) {
+  .probe {
+    top: 5.5rem;
+    max-height: calc(100vh - 5.5rem - 13rem);
+  }
+
+  .probe__chart {
+    height: 150px;
+  }
+}
+
 /* A TALL window wider than a phone is the last place the probe still lands on a
    control, and there the collision is horizontal rather than vertical. Above
    720px of height the probe keeps the centred position the two rules above
@@ -4053,9 +4072,10 @@ a:focus-visible {
    two arms enter and leave together": so the panel cannot fold, and folding it
    anyway would strand the reader with no way back.
 
-   Mostly what the probe covers there is the colour ramp, which is a question
-   about a reader's default that docs/BACKLOG.md is holding open. The part that
-   is not a question is the layer selector. Measured on main with a probe open
+   Mostly what the probe used to cover there was the colour ramp. That ramp now
+   sits on the right of the short dock, and a chart on the left does not meet
+   it. The part that is not a question is the layer selector. Measured on main
+   with a probe open
    at 900px of height, a tap aimed at `.layer-selector__trigger` returned
    CANVAS.probe__chart at 560, 600 and 640px of width, P.probe__status at 660,
    700 and 760, and DIV#probe-panel at 820: seven widths at which the reader
@@ -4087,9 +4107,10 @@ a:focus-visible {
    Bounded at 880px on purpose. It is the smallest round width clear of every
    measured failure, and past it the trigger is reachable on main already. The
    probe's column still crosses the trigger's left edge out to about 1010px, but
-   a control whose centre is tappable is not the defect this closes, and
-   widening the rule to chase it would answer the legend question BACKLOG.md is
-   holding: which is the maintainer's call, not this rule's.
+   a control whose centre is tappable is not the defect this closes. The colour
+   ramp this comment used to leave open now sits on the right of the short dock,
+   so a chart on the left does not meet it at laptop widths. layout-fit.spec.ts
+   pins that at the sizes a laptop actually uses.
 
    Held below the width arm above for the same reason that one is: a phone has
    an answer it needs and this must not undo it. */

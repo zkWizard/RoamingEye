@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-09. Items 9 and 10 still described a 300px panel. The short dock already clears the middle at the laptop sizes, and the colour ramp is on the right of that dock, so a left chart cannot cover it. What 1280x720 still did was pin the chart over the wordmark. Measure the ramp's box against the chart, not the old comment.
 - 2026-12-09. The phone More menu's first three rows kept the pill's tighter gap, so the labels sat a step left even though the icon boxes matched. A blurred menu on the lifted shell is what washed a light page to the pale background; a solid sheet and a thin dark veil leave the globe. The source line was still the old dataset-id mono, and the phone dock hides it until the bar is opened.
 - 2026-12-09. The phone dock hides the source line until it is opened, so a 390x844 shot of the raw id has to expand the bar first. The Snow & ice heading was the same words as its only row, so the row is Snow cover and the old action name stays as an alias. The plain source line lives on the layer (`sourcePlain`), or the dock grows a switch.
 - 2026-12-09. A tilted follow kept the old ground point and saved the shorter chord to the station as altitude, so the view zoomed into Africa while the sentence named the station. The entry chunk was already at the 50 kB gzip cap, so the hook only snaps the camera and the existing hash debounce writes the link.
