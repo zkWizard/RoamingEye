@@ -131,15 +131,17 @@ export interface QuakeFacing {
  */
 export function quakeFacing(
   points: readonly { lat: number; lon: number }[],
-  focus?: { lat: number; lon: number } | null
+  focus?: { lat: number; lon: number } | null,
+  cap = FACING_CAP_DEG
 ): QuakeFacing | null {
   const usable = points.filter(
     (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon)
   );
   if (usable.length === 0) return null;
+  const limit = Math.min(FACING_CAP_DEG, Math.max(8, cap));
   let best: QuakeFacing | null = null;
   for (const seed of usable) {
-    const gathered = gatherFacing(usable, seed, focus ?? null, FACING_CAP_DEG);
+    const gathered = gatherFacing(usable, seed, focus ?? null, limit);
     if (!gathered) continue;
     if (
       !best ||
@@ -154,15 +156,66 @@ export function quakeFacing(
 }
 
 /**
+ * Distance used to ask how wide a group still fits in the open part of
+ * the window. Farther than the sharp floor, so a spread can fly out,
+ * and closer than a speck of a globe.
+ */
+const FIT_DISTANCE = 3.5;
+
+/**
+ * Largest half-angle, in degrees, that still fits in the open rectangle
+ * at {@link FIT_DISTANCE}. A phone band is much narrower than a laptop.
+ */
+export function answerFitHalfDeg(view: QuakeFrameView): number {
+  const pad = Math.min(0.12, Math.max(0, view.padding));
+  const vFree = Math.max(
+    0.16,
+    1 -
+      clamp(view.occlude.top, 0, 0.85) -
+      clamp(view.occlude.bottom, 0, 0.85) -
+      pad * 2
+  );
+  const hFree = Math.max(
+    0.16,
+    1 -
+      clamp(view.occlude.left, 0, 0.85) -
+      clamp(view.occlude.right, 0, 0.85) -
+      pad * 2
+  );
+  const betaV = (view.fovDeg * Math.PI) / 180 / 2;
+  const betaH = Math.atan(Math.tan(betaV) * Math.max(0.35, view.aspect));
+  const ground = (beta: number): number => {
+    const angle = Math.max(0.02, beta);
+    const s = FIT_DISTANCE * Math.sin(angle);
+    if (s >= 1) return Math.acos(1 / FIT_DISTANCE);
+    return Math.asin(Math.min(1, s)) - angle;
+  };
+  const lat = (ground(betaV * vFree) * 180) / Math.PI;
+  const lon = (ground(betaH * hFree) * 180) / Math.PI;
+  return Math.min(FACING_CAP_DEG, Math.max(8, Math.min(lat, lon)));
+}
+
+/** The group the answer puts on screen for this window. */
+export function quakeAnswerCluster(
+  points: readonly { lat: number; lon: number }[],
+  view: QuakeFrameView,
+  focus?: { lat: number; lon: number } | null
+): QuakeFacing | null {
+  return quakeFacing(points, focus, answerFitHalfDeg(view));
+}
+
+/**
  * Aim and distance that hold the facing quakes in the open part of the
  * window, and never close enough to smear the monthly base.
+ * A wide day flies out until that group fits. A day that wraps the
+ * Earth keeps the densest group that the open band can hold.
  */
 export function frameQuakeAnswer(
   points: readonly { lat: number; lon: number }[],
   view: QuakeFrameView,
   focus?: { lat: number; lon: number } | null
 ): PairFrame | null {
-  const facing = quakeFacing(points, focus);
+  const facing = quakeAnswerCluster(points, view, focus);
   if (!facing) return null;
   const sharp = sharpImageryDistance(
     view.coarseDegPerPixel,
@@ -175,18 +228,32 @@ export function frameQuakeAnswer(
     occlude: view.occlude,
     padding: view.padding,
   };
-  // The cap already picked quakes that fit in one glance at the sharp
-  // distance. A tight box keeps the camera from backing out to a tiny
-  // globe. frameBox still slides that glance out from under the panels.
-  return frameBox(boxAround(facing.lat, facing.lon, 12), frame, sharp);
+  const half = Math.min(
+    answerFitHalfDeg(view),
+    Math.max(8, facing.radiusDeg + 4)
+  );
+  return frameBox(boxAround(facing.lat, facing.lon, half), frame, sharp);
 }
 
-/** Frame the quakes into the gap the panels and the answer card leave open. */
-export function poseForQuakeAnswer(
-  points: readonly { lat: number; lon: number }[],
-  layerId: LayerId,
-  focus?: { lat: number; lon: number } | null
-): PairFrame | null {
+/** A plain phrase for the group on screen: "around Japan", "in the Pacific". */
+export function clusterPhrase(
+  points: readonly { lat: number; lon: number; place?: string | null }[]
+): string {
+  const named = majorityRegion(points);
+  if (named) return `around ${named}`;
+  const usable = points.filter(
+    (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon)
+  );
+  if (usable.length === 0) return "on this side of the globe";
+  const aim = meanLatLon(usable);
+  return coarsePhrase(aim.lat, aim.lon);
+}
+
+/** The open window an answer should frame, or null outside a browser. */
+export function measureQuakeView(layerId: LayerId): QuakeFrameView | null {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return null;
+  }
   const width = Math.max(1, window.innerWidth);
   const height = Math.max(1, window.innerHeight);
   const occlude = measureFrameOcclusion(width, height);
@@ -197,22 +264,32 @@ export function poseForQuakeAnswer(
       occlude.top = Math.max(occlude.top, rect.bottom / height);
     }
   }
+  // The card is painted with the sentence, sometimes a moment after this
+  // measure. On a phone it covers the top of the globe either way.
+  if (width <= 540) occlude.top = Math.max(occlude.top, 0.26);
   if (occlude.right > 0.05) occlude.right = Math.min(0.7, occlude.right + 0.04);
   if (occlude.bottom > 0.05) {
     occlude.bottom = Math.min(0.7, occlude.bottom + 0.03);
   }
-  return frameQuakeAnswer(
-    points,
-    {
-      fovDeg: FOV_DEG,
-      aspect: width / height,
-      occlude,
-      padding: 0.04,
-      heightPx: height,
-      coarseDegPerPixel: coarseDegreesForLayer(layerId),
-    },
-    focus
-  );
+  return {
+    fovDeg: FOV_DEG,
+    aspect: width / height,
+    occlude,
+    padding: 0.04,
+    heightPx: height,
+    coarseDegPerPixel: coarseDegreesForLayer(layerId),
+  };
+}
+
+/** Frame the quakes into the gap the panels and the answer card leave open. */
+export function poseForQuakeAnswer(
+  points: readonly { lat: number; lon: number }[],
+  layerId: LayerId,
+  focus?: { lat: number; lon: number } | null
+): PairFrame | null {
+  const view = measureQuakeView(layerId);
+  if (!view) return null;
+  return frameQuakeAnswer(points, view, focus);
 }
 
 function gatherFacing(
@@ -319,6 +396,81 @@ function boxAround(
     wrapDegrees(lon - half),
     wrapDegrees(lon + half),
   ];
+}
+
+function majorityRegion(
+  points: readonly { place?: string | null }[]
+): string | null {
+  const counts = new Map<string, { label: string; count: number }>();
+  for (const point of points) {
+    const region = regionFromPlace(point.place);
+    if (!region) continue;
+    const key = region.toLowerCase();
+    const existing = counts.get(key);
+    if (existing) existing.count += 1;
+    else counts.set(key, { label: region, count: 1 });
+  }
+  let best: { label: string; count: number } | null = null;
+  let second = 0;
+  for (const entry of counts.values()) {
+    if (!best || entry.count > best.count) {
+      second = best?.count ?? 0;
+      best = entry;
+    } else if (entry.count > second) {
+      second = entry.count;
+    }
+  }
+  if (!best || best.count < 2 || best.count <= second) return null;
+  return best.label;
+}
+
+/** The part of a USGS place line that names a region, when it has one. */
+function regionFromPlace(place: string | null | undefined): string | null {
+  if (!place) return null;
+  const trimmed = place.trim().replace(/\s+/g, " ");
+  if (!trimmed) return null;
+  const comma = trimmed.lastIndexOf(",");
+  let region = comma >= 0 ? trimmed.slice(comma + 1).trim() : "";
+  if (!region) {
+    if (/\bkm\b/i.test(trimmed)) return null;
+    const of = trimmed.match(/\bof\s+(?:the\s+)?([A-Za-z][^,]+)$/);
+    if (of) region = of[1].trim();
+  }
+  region = region.replace(/\s+region$/i, "").trim();
+  if (region.length < 3) return null;
+  if (/^(near|off|offshore)$/i.test(region)) return null;
+  return region;
+}
+
+function coarsePhrase(lat: number, lon: number): string {
+  const east = wrapDegrees(lon);
+  if (lat >= 54 && lat <= 72 && east >= -170 && east <= -130) {
+    return "around Alaska";
+  }
+  if (lat >= 30 && lat <= 46 && east >= 128 && east <= 148) {
+    return "around Japan";
+  }
+  if (lat >= 5 && lat <= 21 && east >= 117 && east <= 128) {
+    return "around the Philippines";
+  }
+  if (lat >= -11 && lat <= 6 && east >= 95 && east <= 135) {
+    return "around Indonesia";
+  }
+  if (lat >= -12 && lat <= 0 && east >= 140 && east <= 156) {
+    return "around Papua New Guinea";
+  }
+  if (lat >= -46 && lat <= -17 && east >= -76 && east <= -67) {
+    return "around Chile";
+  }
+  if (lat >= 32 && lat <= 42 && east >= -125 && east <= -114) {
+    return "around California";
+  }
+  if (lat >= 66) return "in the Arctic";
+  if (lat <= -60) return "in the Southern Ocean";
+  if (east >= -70 && east < 20) return "in the Atlantic";
+  if (lat < 32 && east >= 20 && east < 100) return "in the Indian Ocean";
+  if (east >= 100 || east <= -100) return "in the Pacific";
+  return "on this side of the globe";
 }
 
 function wrapDegrees(lon: number): number {

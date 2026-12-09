@@ -404,6 +404,11 @@ export interface OverlayKeyEntry {
 export interface OverlayKeyChannel {
   /** What this channel encodes, in plain words. */
   title: string;
+  /**
+   * A shorter title for a narrow sheet. The full title stays in the
+   * accessible name. Omit it when the full title already fits.
+   */
+  shortTitle?: string;
   entries: OverlayKeyEntry[];
 }
 
@@ -471,6 +476,7 @@ export const OVERLAY_KEYS: Record<"quakes" | "volcanoes", OverlayKeySpec> = {
     // not the USGS magnitude classes, and carry no hazard or shaking meaning.
     secondary: {
       title: "Marker size: reported magnitude",
+      shortTitle: "Quake size",
       entries: magnitudeSizeEntries(),
     },
     population: SEISMICITY_OVERLAY_POPULATION,

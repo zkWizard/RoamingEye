@@ -33,7 +33,12 @@ import {
 import type { LayerId, YearMonth } from "../lib/timeline";
 import type { ThenNowPick } from "../lib/openComparisons";
 import { showAnswerCard } from "../ui/AnswerCard";
-import { quakeFacing } from "./quakeFrame";
+import {
+  clusterPhrase,
+  measureQuakeView,
+  quakeAnswerCluster,
+  quakeFacing,
+} from "./quakeFrame";
 
 /**
  * Turn a parsed question into a short card and point the globe at the evidence.
@@ -266,17 +271,40 @@ async function answerQuakes(
   const source = `${sourceAge("USGS", host.now(), feed.generatedAt)}. Magnitude 4.5 and up.`;
   const big = biggestQuake(windowed);
   const focus = question.kind === "quake-biggest" ? big : null;
-  host.focusQuakes(windowed, focus);
-  const onThisSide = quakeFacing(windowed, focus)?.members.length ?? 0;
+  const view = measureQuakeView(host.layer());
+  const facing = view
+    ? quakeAnswerCluster(windowed, view, focus)
+    : quakeFacing(windowed, focus);
+  const shown = facing?.members.length ?? 0;
+  const where = facing
+    ? clusterPhrase(namedCluster(facing.members, windowed))
+    : null;
+  // The card covers the top of a phone. Show it before the flight so the
+  // camera measures the same band the sentence just described.
   if (question.kind === "quake-count") {
     say(
       host,
-      quakeCountSentence(windowed.length, question.window, onThisSide),
+      quakeCountSentence(windowed.length, question.window, shown, where),
       source
     );
-    return;
+  } else {
+    say(host, quakeBiggestSentence(big, question.window), source);
   }
-  say(host, quakeBiggestSentence(big, question.window), source);
+  host.focusQuakes(windowed, focus);
+}
+
+function namedCluster(
+  members: readonly { lat: number; lon: number }[],
+  events: readonly QuakeFact[]
+): { lat: number; lon: number; place: string | null }[] {
+  return members.map((member) => {
+    const hit = events.find(
+      (event) =>
+        Math.abs(event.lat - member.lat) < 1e-4 &&
+        Math.abs(event.lon - member.lon) < 1e-4
+    );
+    return { lat: member.lat, lon: member.lon, place: hit?.place ?? null };
+  });
 }
 
 async function answerIss(
