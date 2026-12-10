@@ -579,6 +579,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **The named earthquake group has no marks, and the phone says the Pacific.** (#1435) Ask "how many earthquakes today". The discs are back on the clouds at the place the card names, for example Papua New Guinea, on a laptop and on a phone. The phone card uses that same place, not a tighter group and not the Pacific. The glare fill from the day before stays. Shots: `docs/quake-marks-restore-preview/`.
+
 - [x] **Paris is a flat photo, and Tokyo's towers are pale ghosts.** (#1434) Search Paris and wait for the streets. The blocks from the footprint data now stand with solid walls and roofs, tall enough to read as a city. The palace gardens stay open. Search Tokyo the same way. The towers are solid and shaded, not pale see-through boxes. A footprint with no measured height stays flat when it is a shed or a garden. Shots: `docs/city-buildings-preview/`.
 
 - [x] **Today's picture is cut by pale vertical stripes, and one side is brighter.** (#1433) Ask "how many earthquakes today" or "where is the ISS now". Pale glare on the water is filled from the day before when that day was open ocean. Bright cloud and coloured land stay. Grey high-latitude land is darkened so the top of the phone is not a flat wash. The dock says the day and that glare comes from the day before. The hard tile cuts stay gone, because each pixel is matched on its own. Shots: `docs/today-stripes-preview/`.
