@@ -34,6 +34,11 @@ export interface Story {
    * which continent the plume is over.
    */
   overlays?: string[];
+  /**
+   * Smoke stories lift thinner plumes. Dust, and every story that omits
+   * this, stays on the plain Smoke and dust ramp.
+   */
+  haze?: "smoke";
 }
 
 export const STORIES: readonly Story[] = [
@@ -47,6 +52,7 @@ export const STORIES: readonly Story[] = [
     to: { year: 2023, month: 9 },
     camera: { lat: 55, lon: -95, alt: 1.85 },
     overlays: ["borders"],
+    haze: "smoke",
   },
   {
     id: "amazon-burning-season-2020",
@@ -58,6 +64,7 @@ export const STORIES: readonly Story[] = [
     to: { year: 2020, month: 12 },
     camera: { lat: -10, lon: -60, alt: 1.85 },
     overlays: ["borders"],
+    haze: "smoke",
   },
   {
     id: "saharan-dust-2020",
@@ -80,6 +87,7 @@ export const STORIES: readonly Story[] = [
     to: { year: 2020, month: 4 },
     camera: { lat: -30, lon: 150, alt: 1.85 },
     overlays: ["borders"],
+    haze: "smoke",
   },
   {
     id: "sahel-monsoon-2024",

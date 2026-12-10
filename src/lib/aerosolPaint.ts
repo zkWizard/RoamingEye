@@ -9,10 +9,13 @@ import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
  * shape stuck on the globe. The bar is still linear from 0 to 0.9, pale
  * yellow to deep brown. The picture uses that same ramp.
  *
- * Opacity eases in with concentration. Near-zero air is fully transparent,
- * so a quiet continent is not tinted. A light haze stays faint. Thick smoke
- * climbs to a dense dark brown, and it keeps getting denser up to 0.9, so a
- * smoke summer is not one sticker.
+ * Two opacity curves share that ramp. Dust, including the plain Smoke and
+ * dust layer, eases in from 0.18 so a quiet continent stays clear and a thick
+ * Saharan core is the dark end. A wildfire story uses the smoke curve: monthly
+ * smoke over Canada sits near 0.4, far below that dust core, so the dust curve
+ * leaves only a speck. The smoke curve stays clear through a quiet background
+ * and is already easy to see by 0.42, then keeps climbing to 0.9. The colours
+ * do not move, so the bar still names the same optical thickness.
  * A feather in ground distance softens the edge. The thick core, which is one
  * flat value, gets a wider shoulder so that edge fades instead of drawing a
  * rectangle. Values are not invented above 0.9: that whole range stays the
@@ -38,6 +41,36 @@ export const HAZE_CAP_AOD = 0.9;
  * thick end is where the curve gets dense. It is still climbing through 0.9.
  */
 const HAZE_GAMMA = 1.55;
+
+/**
+ * Smoke stories only. Quiet air under this stays clear, so the United States
+ * plains in June 2023 (near 0.22) are not a tan wash. The plume body sits
+ * just above it.
+ */
+export const SMOKE_CLEAR_AOD = 0.3;
+/** By here a monthly smoke plume should already read. Dust cores are higher. */
+const SMOKE_KNEE_AOD = 0.46;
+/** Share of full opacity at the knee. The curve still climbs after it. */
+const SMOKE_KNEE_ALPHA = 0.74;
+/** Below 1, so the smoke body gets opaque before the knee. */
+const SMOKE_KNEE_GAMMA = 0.55;
+/** Still climbing from the knee to the open top. */
+const SMOKE_CLIMB_GAMMA = 0.8;
+
+/** Which opacity curve a paint uses. Colours stay on the same ramp either way. */
+export type AerosolPaintScale = "dust" | "smoke";
+
+let displayScale: AerosolPaintScale = "dust";
+
+/** The curve tiles and the picture card use when a caller does not pass one. */
+export function aerosolDisplayScale(): AerosolPaintScale {
+  return displayScale;
+}
+
+/** Wildfire stories set this before the month is painted. Dust is the default. */
+export function setAerosolDisplayScale(scale: AerosolPaintScale): void {
+  displayScale = scale;
+}
 
 /** Stair-step blur, in degrees. About one source cell. Used to find the core. */
 const FINE_DEGREES = 0.45;
@@ -243,6 +276,32 @@ export function aerosolHazeAlpha(byte: number): number {
 }
 
 /**
+ * Opacity for a wildfire story, 0 to 255. Air at or under 0.30 is clear.
+ * A monthly smoke body (about 0.42) is already easy to see. Thicker smoke
+ * is denser, up to the same open top as the dust curve.
+ */
+export function aerosolSmokeAlpha(byte: number): number {
+  const clamped = Math.min(255, Math.max(0, byte));
+  const aod = (clamped / 255) * HAZE_CAP_AOD;
+  if (aod <= SMOKE_CLEAR_AOD) return 0;
+  if (aod >= HAZE_CAP_AOD) return 255;
+  if (aod <= SMOKE_KNEE_AOD) {
+    const t = (aod - SMOKE_CLEAR_AOD) / (SMOKE_KNEE_AOD - SMOKE_CLEAR_AOD);
+    return Math.round(255 * SMOKE_KNEE_ALPHA * Math.pow(t, SMOKE_KNEE_GAMMA));
+  }
+  const t = (aod - SMOKE_KNEE_AOD) / (HAZE_CAP_AOD - SMOKE_KNEE_AOD);
+  return Math.round(
+    255 *
+      (SMOKE_KNEE_ALPHA +
+        (1 - SMOKE_KNEE_ALPHA) * Math.pow(t, SMOKE_CLIMB_GAMMA))
+  );
+}
+
+function hazeAlpha(byte: number, scale: AerosolPaintScale): number {
+  return scale === "smoke" ? aerosolSmokeAlpha(byte) : aerosolHazeAlpha(byte);
+}
+
+/**
  * Repaint haze pixels in place. Anything off the NASA ramp is left alone.
  * Clear air is transparent unless `opaque` is set (the picture card, which
  * has no photo behind it). `degreesPerPixel` is the ground size of one pixel.
@@ -253,7 +312,8 @@ export function paintAerosolRgba(
   width: number,
   height: number,
   degreesPerPixel = 360 / Math.max(1, width),
-  opaque = false
+  opaque = false,
+  scale: AerosolPaintScale = "dust"
 ): void {
   if (width < 1 || height < 1) return;
   const count = width * height;
@@ -304,7 +364,7 @@ export function paintAerosolRgba(
     rgba[i] = color.r;
     rgba[i + 1] = color.g;
     rgba[i + 2] = color.b;
-    rgba[i + 3] = opaque ? 255 : aerosolHazeAlpha(mixed);
+    rgba[i + 3] = opaque ? 255 : hazeAlpha(mixed, scale);
   }
 }
 
@@ -333,7 +393,8 @@ function paintableImage(
 /** Replace a globe or tile texture. No-op without a canvas. */
 export function paintAerosolTexture(
   texture: Paintable,
-  degreesPerPixel?: number
+  degreesPerPixel?: number,
+  scale: AerosolPaintScale = aerosolDisplayScale()
 ): void {
   const image = paintableImage(texture.image);
   if (!image || typeof OffscreenCanvas === "undefined") return;
@@ -346,7 +407,9 @@ export function paintAerosolTexture(
     snap.data,
     image.width,
     image.height,
-    degreesPerPixel ?? 360 / image.width
+    degreesPerPixel ?? 360 / image.width,
+    false,
+    scale
   );
   ctx.putImageData(snap, 0, 0);
   texture.image = canvas.transferToImageBitmap();
@@ -368,7 +431,8 @@ export function mercatorDegreesPerPixel(zoom: number, width: number): number {
 export async function paintAerosolBlob(
   blob: Blob,
   degreesPerPixel?: number,
-  opaque = false
+  opaque = false,
+  scale: AerosolPaintScale = aerosolDisplayScale()
 ): Promise<Blob> {
   if (typeof createImageBitmap !== "function") return blob;
   if (typeof OffscreenCanvas === "undefined") return blob;
@@ -387,7 +451,8 @@ export async function paintAerosolBlob(
     canvas.width,
     canvas.height,
     degreesPerPixel ?? 360 / canvas.width,
-    opaque
+    opaque,
+    scale
   );
   ctx.putImageData(snap, 0, 0);
   return canvas.convertToBlob({ type: "image/png" });

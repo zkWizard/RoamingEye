@@ -60,6 +60,14 @@ export interface ClassLegendSpec {
 
 export type LegendSpec = GradientLegendSpec | ClassLegendSpec;
 
+/**
+ * Wildfire stories use a steeper opacity curve so thinner smoke shows.
+ * The colours are the same ramp, so yellow is still a light haze and brown
+ * is still the thick end. The numbers on the bar do not change.
+ */
+export const AEROSOL_SMOKE_STORY_READING =
+  "Clear air shows the land and ocean. This story shows thinner smoke too. Yellow is a light haze. Brown is thicker smoke.";
+
 export const LEGENDS: Record<LayerId, LegendSpec> = {
   ndvi: {
     measures: "Vegetation greenness (NDVI)",

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { aerosolHazeAlpha, paintAerosolRgba } from "./aerosolPaint";
-import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
+import {
+  aerosolHazeAlpha,
+  aerosolSmokeAlpha,
+  paintAerosolRgba,
+} from "./aerosolPaint";
+import {
+  AEROSOL_SMOKE_STORY_READING,
+  LEGENDS,
+  type GradientLegendSpec,
+  type LegendStop,
+} from "./legend";
 import { AEROSOL_PROBE_STOPS, inversionStops } from "./rainInversion";
 
 const stops = (LEGENDS.aerosol as GradientLegendSpec).stops;
@@ -161,6 +170,45 @@ describe("smoke and dust paint", () => {
     expect(gaps[3]).toBeGreaterThan(gaps[2]);
   });
 
+  it("lifts a monthly smoke body and leaves quiet air clear", () => {
+    // Byte 71 is about 0.25, a quiet continent. The smoke story must not tint it.
+    expect(aerosolSmokeAlpha(71)).toBe(0);
+    // Byte 85 is 0.30, the smoke floor.
+    expect(aerosolSmokeAlpha(85)).toBe(0);
+    // Byte 119 is about 0.42, the body of the June 2023 plume.
+    const body = aerosolSmokeAlpha(119);
+    expect(body).toBeGreaterThan(140);
+    expect(body).toBeGreaterThan(aerosolHazeAlpha(119) + 80);
+    const thicker = aerosolSmokeAlpha(170);
+    expect(thicker).toBeGreaterThan(body);
+    expect(thicker).toBeLessThan(255);
+    expect(aerosolSmokeAlpha(255)).toBe(255);
+    const climb = [90, 110, 130, 160, 200, 255].map((byte) =>
+      aerosolSmokeAlpha(byte)
+    );
+    for (let i = 1; i < climb.length; i++) {
+      expect(climb[i]).toBeGreaterThan(climb[i - 1]);
+    }
+  });
+
+  it("paints thinner smoke for a story and keeps the dust curve for the plain layer", () => {
+    const quiet = fill(4, 2, () => [254, 190, 74]);
+    paintAerosolRgba(quiet, 4, 2, 90, false, "smoke");
+    expect(quiet[3]).toBe(0);
+
+    const body = fill(4, 2, () => [251, 148, 38]);
+    const dust = fill(4, 2, () => [251, 148, 38]);
+    paintAerosolRgba(body, 4, 2, 90, false, "smoke");
+    paintAerosolRgba(dust, 4, 2, 90, false, "dust");
+    expect(body[3]).toBeGreaterThan(140);
+    expect(dust[3]).toBeLessThan(80);
+    expect(body[3]).toBeGreaterThan(dust[3]);
+    const at = 119 / 255;
+    const tone = barColor(at);
+    expect(rgb(body, 0)).toEqual([tone.r, tone.g, tone.b]);
+    expect(rgb(dust, 0)).toEqual([tone.r, tone.g, tone.b]);
+  });
+
   it("leaves a pixel that is not haze alone", () => {
     const rgba = new Uint8ClampedArray([255, 0, 255, 255, 10, 20, 30, 0]);
     paintAerosolRgba(rgba, 2, 1);
@@ -175,5 +223,15 @@ describe("haze key", () => {
     expect(AEROSOL_PROBE_STOPS[0].color).toBe("#f5f2e9");
     expect(display[0].color).not.toBe(AEROSOL_PROBE_STOPS[0].color);
     expect(display[display.length - 1].color).toBe("#641208");
+  });
+
+  it("tells a smoke story that thinner smoke shows, on the same colours", () => {
+    expect(AEROSOL_SMOKE_STORY_READING).toContain("thinner smoke");
+    expect(AEROSOL_SMOKE_STORY_READING).toContain("Yellow is a light haze");
+    expect(AEROSOL_SMOKE_STORY_READING).toContain("Brown is thicker smoke");
+    expect(AEROSOL_SMOKE_STORY_READING).not.toContain("\u2014");
+    const plain = (LEGENDS.aerosol as GradientLegendSpec).reading ?? "";
+    expect(plain).toContain("thick smoke or dust");
+    expect(plain).not.toBe(AEROSOL_SMOKE_STORY_READING);
   });
 });
