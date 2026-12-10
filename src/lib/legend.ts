@@ -316,7 +316,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
       { color: "#e39a42", at: 0.48 },
       { color: "#b85a22", at: 0.64 },
       { color: "#6b2c12", at: 0.8 },
-      { color: "#3a140c", at: 1 },
+      { color: "#641208", at: 1 },
     ],
   },
   landcover: {

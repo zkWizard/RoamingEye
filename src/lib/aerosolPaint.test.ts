@@ -93,8 +93,9 @@ describe("smoke and dust paint", () => {
     paintAerosolRgba(heavy, 4, 2);
     const dark = barColor(1);
     expect(rgb(heavy, 0)).toEqual([dark.r, dark.g, dark.b]);
-    expect(dark.r).toBeLessThan(80);
-    expect(dark.g).toBeLessThan(40);
+    expect(dark.g).toBeLessThan(30);
+    expect(dark.r).toBeGreaterThan(80);
+    expect(dark.b).toBeLessThan(20);
     expect(light[1]).toBeGreaterThan(heavy[1]);
   });
 
@@ -173,6 +174,6 @@ describe("haze key", () => {
     expect(inversionStops("aerosol", display)).toEqual(AEROSOL_PROBE_STOPS);
     expect(AEROSOL_PROBE_STOPS[0].color).toBe("#f5f2e9");
     expect(display[0].color).not.toBe(AEROSOL_PROBE_STOPS[0].color);
-    expect(display[display.length - 1].color).toBe("#3a140c");
+    expect(display[display.length - 1].color).toBe("#641208");
   });
 });
