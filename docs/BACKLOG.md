@@ -483,6 +483,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Canada's smoke summer is a cream ball, and the smoke is hard to see.** June 2023 and the Smoke and dust view now leave clear air transparent, so land and ocean show through. Yellow is a light haze and brown is thick smoke or dust. The key still runs from 0 to 0.9. Shots: `docs/smoke-story-visible-preview/`.
+
 - [x] **Today's picture tears into straight cuts.** (#1424) A missing satellite pass is black in the daily photo, so the blue globe showed through as a hard straight edge. That black is now filled from the previous day when that day has a picture there. Small black specks are painted over, and a hole that is still empty fades into the base map. A brightness step between two real passes is left alone, because shifting it cut a new line through the clouds. Shots: `docs/today-seams-preview/`.
 
 - [x] **A laptop quake answer names a place and looks at the open ocean.** (#1423) Ask "how many earthquakes today". The camera frames the group the card names, in the open area left of the side panel, with the place name readable and the discs apart. A phone group that was already framed stays there. Shots: `docs/quake-frame-preview/`.
