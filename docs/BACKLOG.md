@@ -602,6 +602,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **A drawn close-up still has a soft edge, a seam, and a hazy photo.** (#1432) The photo now fills the laptop and the phone, a tilted seam is blended into the ground beside it, a flat hazy pass is a little crisper, and the white scrap in the phone corner is gone. Shots: `docs/closeup-seamless-preview/`.
+
 - [x] **The earthquake group the card names is one faint mark.** (#1431) Ask "how many earthquakes today". The marks now sit on the clouds with a dark outline, sized by magnitude, and the place the card names is labeled. On a phone the card and the picture name that place, for example around Papua New Guinea, instead of the Pacific. Shots: `docs/quake-group-preview/`.
 
 - [x] **Canada's smoke summer is a speck over Quebec.** (#1430) June 2023 now shows the plumes over Quebec and Alberta, and the drift toward New York, with soft edges. Quiet land stays the photo. The story sentence says this view shows thinner smoke too, and the bar still runs from 0 to 0.9. The plain Smoke and dust view of June 2020 keeps the Atlantic plume. Shots: `docs/canada-smoke-preview/`.
