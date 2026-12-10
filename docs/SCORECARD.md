@@ -34,6 +34,7 @@ It is not this table.
 | 2026-12-09 01:08 CT | 1.7s              | 235.4       | 50.0     | 5828       | 8/8     | 1        | 2                 | 6/10. A city search shows the streets, and a drawn close-up can show a river. Tokyo is still grey boxes, the satellite dock repeats its name in an empty bar, and the close-up still says Greenery.                     |
 | 2026-12-09 14:35 CT | 1.7s              | 228.4       | 43.8     | 5839       | 8/8     | 2        | 5                 | 6/10. The home globe is clear, a city search shows the streets, and the close-up dock names the photo. A drawn close-up is still a square in the monthly map, and on a phone an earthquake answer crushes the time bar. |
 | 2026-12-09 16:52 CT | 1.8s              | 229.3       | 44.5     | 5887       | 8/8     | 1        | 6                 | 6/10. The home globe is clear, a phone question is readable, and a story frames the place. Today's picture still tears into tiles, and a close-up is cut by white and black rectangles.                                 |
+| 2026-12-09 20:01 CT | 1.7s              | 229.8       | 44.9     | 5924       | 8/8     | 1        | 12                | 6/10. The home globe is clear, a question is readable, and Canada's smoke sits on the land as haze. Today's picture is still cut by pale sun-glint stripes, and a close-up still ends in a flat green edge.             |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -175,3 +176,22 @@ layer, and Data sources on a laptop are of `index-BwANa98h.js` (main
 The cities, the close-up, and the phone pass are that asset. A phone quake
 answer is a readable card on a small pill. Today's picture still tears into
 tiles, and a close-up is cut by white and black rectangles.
+
+The 20:01 row: the 1.7s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G. The seven times were 1.7s to 1.8s
+(`index-Beuak5d_.js`, the same file https://roamingeye.org was serving for
+main `a19852b7`). The stop is the moment `#loader` gains `is-hidden`, before
+the 0.6 s fade. Smoke was the local Chromium `@smoke` set, 8 passed. The
+unit count is `npm test` on this tree, 5924 passed. Eager JS is 229.8 and
+the entry is 44.9. Merged since the 16:52 row is 12 (#1417, #1418, #1419,
+#1420, #1421, #1422, #1423, #1424, #1425, #1426, #1427, and #1428). The open
+pull request was #1299. This review was not open yet. The home globe, the
+welcome, the quake question, the station, Data sources, and the phone cities
+are of `index-BouSzqCp.js` (main `3731e280`). The laptop close-up is
+`index-DixgP-hK.js` (main `1cf0bf1f`). Canada's smoke, June 2020 dust, the
+laptop cities, the phone story, and the phone close-up are
+`index-Beuak5d_.js`. #1428 merged after those shots, so they do not include
+its contrast change. The hard tile cuts and the white close-up blocks are
+gone. Today's picture is still striped, and a laptop close-up still ends in
+a flat green edge.
