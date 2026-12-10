@@ -8,6 +8,7 @@ type StudyCallbacks = {
   onStatus?: (text: string) => void;
   onFrame?: (bounds: Bounds) => void;
   onGap?: (note: string | null) => void;
+  onPhoto?: () => void;
 };
 
 /**

@@ -483,6 +483,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **A laptop close-up is still white rectangles and swath bands.** On a laptop the drawn photo showed big white cloud blocks, straight swath edges, and the blue box line. The close-up now keeps the least cloudy pixel from the clear days of the month, feathers a straight swath, and hides that line once the photo is up. If some cloud is left, the banner still says so. The phone photo stays a clean picture. Shots: `docs/closeup-cloudfree-preview/`.
+
 - [x] **Canada's smoke summer is a cream ball, and the smoke is hard to see.** (#1425) June 2023 and the Smoke and dust view now leave clear air transparent, so land and ocean show through. Yellow is a light haze and brown is thick smoke or dust. The key still runs from 0 to 0.9. Shots: `docs/smoke-story-visible-preview/`.
 
 - [x] **Today's picture tears into straight cuts.** (#1424) A missing satellite pass is black in the daily photo, so the blue globe showed through as a hard straight edge. That black is now filled from the previous day when that day has a picture there. Small black specks are painted over, and a hole that is still empty fades into the base map. A brightness step between two real passes is left alone, because shifting it cut a new line through the clouds. Shots: `docs/today-seams-preview/`.

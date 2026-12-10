@@ -239,8 +239,10 @@ export async function pickBestScene(
  * One clear day therefore leaves the rest of the box black. The close-up
  * asks the other days of the month (and Landsat when Sentinel still leaves
  * a hole) and keeps the passes that add ground the earlier ones missed.
+ * The thumbnail is fine enough that a cloud rectangle is not averaged
+ * into the forest around it.
  */
-export const SCENE_THUMB = 96;
+export const SCENE_THUMB = 256;
 /** Stop once the passes together cover this share of the box. */
 export const SCENE_FILL_TARGET = 0.985;
 /** A pass has to add at least this much new ground to be worth a download. */
@@ -332,10 +334,11 @@ export function monthProbeOrder(ym: YearMonth): string[] {
     all.push(`${ym.year}-${mm}-${String(day).padStart(2, "0")}`);
   }
   const grid = new Set(candidateDates(ym));
-  return [
-    ...all.filter((date) => grid.has(date)),
-    ...all.filter((date) => !grid.has(date)),
-  ];
+  // The days between the sample, newest first. A clear pass late in the
+  // month is the one that usually covers a cloud the sample left behind.
+  const between = all.filter((date) => !grid.has(date));
+  between.reverse();
+  return [...all.filter((date) => grid.has(date)), ...between];
 }
 
 function isSceneNoData(r: number, g: number, b: number): boolean {
@@ -381,6 +384,26 @@ export function sceneProbeFilled(stats: SceneProbeStats): boolean {
   if (stats.clear / stats.photo < SCENE_CLEAR_WITHIN) return false;
   if (stats.photo / stats.total >= SCENE_FILL_TARGET) return true;
   return stats.finished >= stats.gridSize;
+}
+
+/**
+ * Share of the photographed ground that can still be cloud before we
+ * stop asking for another day. A thumbnail can look nearly clear while
+ * the full photo is still white, and the day that clears those pixels
+ * can sit early in the month, after the recent days. Keep asking while
+ * any cloud is left in the thumbnail.
+ */
+export const SCENE_CLOUD_REMAIN = 0;
+
+/**
+ * The sample is done and the thumbnail has no cloud left. A box that
+ * still has a bright pixel keeps asking, so an earlier clear day can
+ * replace it.
+ */
+export function sceneCloudSettled(stats: SceneProbeStats): boolean {
+  if (!sceneProbeFilled(stats)) return false;
+  if (stats.photo <= 0) return false;
+  return stats.clear / stats.photo >= 1 - SCENE_CLOUD_REMAIN;
 }
 
 /** Landsat is worth a look when Sentinel left a hole or left cloud. */
@@ -781,6 +804,11 @@ export function cropOpaqueScene(
 export interface SceneLayerPixels {
   pixels: Uint8ClampedArray;
   clear: number;
+  /**
+   * 1 where this scene's cloud mask says the pixel is cloud.
+   * Omitted when the scene has no mask. Colour is the fallback.
+   */
+  cloud?: Uint8Array;
 }
 
 /**
@@ -1545,9 +1573,218 @@ export function stretchTrueColor(pixels: Uint8ClampedArray): void {
 }
 
 /**
- * Paint the passes together. The least cloudy real pixel wins. A black
- * cut and a dark tile seam are dropped, thin gaps are borrowed from the
- * ground beside them, and the remaining edge fades so the stair softens.
+ * Cloud mask for one scene. Bright flat pixels are cloud, and so is the
+ * grey middle of a bright tile. Null when the picture is too small to
+ * judge, or when nothing in it is cloud. Callers that already have a mask
+ * pass it on the layer instead.
+ */
+export function sceneCloudMask(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): Uint8Array | null {
+  const count = width * height;
+  if (width < 8 || height < 8 || pixels.length < count * 4) return null;
+  const bright = new Uint8Array(count);
+  let brightCount = 0;
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    if (pixels[o + 3] === 0) continue;
+    const r = pixels[o];
+    const g = pixels[o + 1];
+    const b = pixels[o + 2];
+    const lum = sceneLum(r, g, b);
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+    if (lum >= 190 && sat <= 32) {
+      bright[i] = 1;
+      brightCount++;
+    }
+  }
+  if (brightCount < 8) return null;
+  const mask = new Uint8Array(count);
+  let any = false;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      const i = row + x;
+      const o = i * 4;
+      if (pixels[o + 3] === 0) continue;
+      let seen = 0;
+      let hits = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        const yrow = yy * width;
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          seen++;
+          if (bright[yrow + xx]) hits++;
+        }
+      }
+      const r = pixels[o];
+      const g = pixels[o + 1];
+      const b = pixels[o + 2];
+      const lum = sceneLum(r, g, b);
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      const inTile = seen > 0 && hits / seen >= 0.6 && lum >= 150 && sat <= 36;
+      if (bright[i] || inTile) {
+        mask[i] = 1;
+        any = true;
+      }
+    }
+  }
+  return any ? mask : null;
+}
+
+function clampByte(value: number): number {
+  return Math.max(0, Math.min(255, Math.round(value)));
+}
+
+/**
+ * A straight jump that runs down the picture is a swath or a tile edge.
+ * Shift the two sides toward each other across a short band so the line
+ * fades. The middle of each pass stays as sharp as it was.
+ */
+function featherSwathBands(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  if (width < 96 || height < 96) return;
+  const count = width * height;
+  const lum = new Float32Array(count);
+  const solid = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    if (pixels[o + 3] < 128) continue;
+    lum[i] = sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]);
+    solid[i] = 1;
+  }
+  const jump = 16;
+  const radius = 16;
+  featherAxis(pixels, solid, lum, width, height, true, jump, radius);
+  featherAxis(pixels, solid, lum, width, height, false, jump, radius);
+}
+
+function featherAxis(
+  pixels: Uint8ClampedArray,
+  solid: Uint8Array,
+  lum: Float32Array,
+  width: number,
+  height: number,
+  vertical: boolean,
+  jump: number,
+  radius: number
+): void {
+  const along = vertical ? height : width;
+  const across = vertical ? width : height;
+  // A swath steps one way along most of its length. Texture jumps both
+  // ways, so a scattered count would soften a clear photo.
+  const minRun = Math.max(24, Math.floor(along * 0.4));
+  const seams: number[] = [];
+  for (let edge = 1; edge < across; edge++) {
+    let up = 0;
+    let down = 0;
+    for (let t = 0; t < along; t++) {
+      const i = vertical ? t * width + edge : edge * width + t;
+      const j = vertical ? i - 1 : i - width;
+      if (!solid[i] || !solid[j]) continue;
+      const delta = lum[i] - lum[j];
+      if (delta >= jump) up++;
+      else if (-delta >= jump) down++;
+    }
+    if (Math.max(up, down) >= minRun) seams.push(edge);
+  }
+  let last = -radius * 2;
+  for (const edge of seams) {
+    if (edge - last < radius) continue;
+    if (balanceSeam(pixels, solid, width, height, vertical, edge, radius)) {
+      last = edge;
+    }
+  }
+}
+
+function balanceSeam(
+  pixels: Uint8ClampedArray,
+  solid: Uint8Array,
+  width: number,
+  height: number,
+  vertical: boolean,
+  edge: number,
+  radius: number
+): boolean {
+  const along = vertical ? height : width;
+  let lr = 0;
+  let lg = 0;
+  let lb = 0;
+  let ln = 0;
+  let rr = 0;
+  let rg = 0;
+  let rb = 0;
+  let rn = 0;
+  const step = Math.max(1, Math.floor(along / 400));
+  for (let t = 0; t < along; t += step) {
+    for (let d = 1; d <= radius; d++) {
+      const leftAt = edge - d;
+      const rightAt = edge + d - 1;
+      const li = vertical ? t * width + leftAt : leftAt * width + t;
+      const ri = vertical ? t * width + rightAt : rightAt * width + t;
+      if (leftAt >= 0 && solid[li]) {
+        const o = li * 4;
+        lr += pixels[o];
+        lg += pixels[o + 1];
+        lb += pixels[o + 2];
+        ln++;
+      }
+      if (rightAt < (vertical ? width : height) && solid[ri]) {
+        const o = ri * 4;
+        rr += pixels[o];
+        rg += pixels[o + 1];
+        rb += pixels[o + 2];
+        rn++;
+      }
+    }
+  }
+  if (ln < 12 || rn < 12) return false;
+  const dr = rr / rn - lr / ln;
+  const dg = rg / rn - lg / ln;
+  const db = rb / rn - lb / ln;
+  if (Math.abs(dr) + Math.abs(dg) + Math.abs(db) < 18) return false;
+  for (let t = 0; t < along; t++) {
+    for (let d = 0; d < radius; d++) {
+      const weight = ((radius - d) / radius) * 0.5;
+      const leftAt = edge - 1 - d;
+      const rightAt = edge + d;
+      if (leftAt >= 0) {
+        const i = vertical ? t * width + leftAt : leftAt * width + t;
+        if (solid[i]) {
+          const o = i * 4;
+          pixels[o] = clampByte(pixels[o] + dr * weight);
+          pixels[o + 1] = clampByte(pixels[o + 1] + dg * weight);
+          pixels[o + 2] = clampByte(pixels[o + 2] + db * weight);
+        }
+      }
+      const limit = vertical ? width : height;
+      if (rightAt < limit) {
+        const i = vertical ? t * width + rightAt : rightAt * width + t;
+        if (solid[i]) {
+          const o = i * 4;
+          pixels[o] = clampByte(pixels[o] - dr * weight);
+          pixels[o + 1] = clampByte(pixels[o + 1] - dg * weight);
+          pixels[o + 2] = clampByte(pixels[o + 2] - db * weight);
+        }
+      }
+    }
+  }
+  return true;
+}
+
+/**
+ * Paint the passes together. The least cloudy real pixel wins. A cloud
+ * mask, when the scene has one, outranks a bright colour. A black cut and
+ * a dark tile seam are dropped, thin gaps are borrowed from the ground
+ * beside them, and a straight swath fades so the days read as one photo.
  * Anything still empty stays transparent. Pass `width` for that cleanup.
  * Without it, each pixel is only ranked, which is what the small tests use.
  * `report` counts cloud pixels a later pass replaced with ground.
@@ -1562,11 +1799,15 @@ export function compositeScene(
   const height = width > 0 ? Math.floor(pixelCount / width) : 0;
   const spatial = width > 1 && height > 1 && width * height === pixelCount;
   const prepared = spatial
-    ? layers.map((layer) => ({
-        ...layer,
-        pixels: scrubScenePass(layer.pixels, width, height),
-      }))
-    : layers;
+    ? layers.map((layer) => {
+        const pixels = scrubScenePass(layer.pixels, width, height);
+        return {
+          ...layer,
+          pixels,
+          derived: sceneCloudMask(pixels, width, height),
+        };
+      })
+    : layers.map((layer) => ({ ...layer, derived: null as Uint8Array | null }));
   const out = new Uint8ClampedArray(pixelCount * 4);
   const rank = new Float32Array(pixelCount);
   const winner = new Uint16Array(pixelCount);
@@ -1575,6 +1816,8 @@ export function compositeScene(
   for (let pass = 0; pass < prepared.length; pass++) {
     const bonus = Math.min(1, Math.max(0, prepared[pass].clear)) * 0.002;
     const pixels = prepared[pass].pixels;
+    const given = prepared[pass].cloud;
+    const derived = prepared[pass].derived;
     for (let i = 0; i < pixelCount; i++) {
       const o = i * 4;
       const r = pixels[o];
@@ -1583,7 +1826,14 @@ export function compositeScene(
       if (spatial) {
         if (pixels[o + 3] === 0) continue;
       } else if (isSceneNoData(r, g, b)) continue;
-      const quality = sceneClarity(sceneLum(r, g, b)) + bonus;
+      const masked =
+        (given !== undefined && i < given.length && given[i] === 1) ||
+        (derived !== null && derived[i] === 1);
+      const lum = sceneLum(r, g, b);
+      const quality =
+        (masked
+          ? sceneClarity(Math.max(lum, SCENE_HAZE_MIN))
+          : sceneClarity(lum)) + bonus;
       // A few levels of brightness is noise. Replacing on that flickers
       // the winner and the seam blend would soften the whole photo.
       const haveGround = rank[i] >= 1;
@@ -1620,6 +1870,7 @@ export function compositeScene(
   softenSceneEdge(out, width, height);
   featherOuterRim(out, width, height);
   stretchTrueColor(out);
+  featherSwathBands(out, width, height);
   return out;
 }
 
@@ -1806,7 +2057,7 @@ async function probeLayer(
       }
       const stats = tally();
       if (
-        sceneProbeFilled({
+        sceneCloudSettled({
           finished,
           gridSize,
           photo: stats.photo,
