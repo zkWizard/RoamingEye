@@ -7,6 +7,7 @@ import {
   labelInsideDisk,
   longestRingCentroid,
   pickAtlasLabels,
+  shiftLabelOffMarks,
 } from "./atlasLabels";
 
 describe("atlas place names", () => {
@@ -102,6 +103,27 @@ describe("atlas place names", () => {
       oceanOpacity: 0,
     });
     expect(on).toEqual([false]);
+  });
+
+  it("lifts a label off the mark it covers", () => {
+    const next = shiftLabelOffMarks({ x: 400, y: 360 }, { w: 70, h: 12 }, [
+      { x: 400, y: 360, radius: 36 },
+    ]);
+    expect(next.y).toBeLessThan(360 - 36);
+    expect(Math.abs(next.x - 400)).toBeLessThan(1);
+    const again = shiftLabelOffMarks(next, { w: 70, h: 12 }, [
+      { x: 400, y: 360, radius: 36 },
+    ]);
+    expect(again).toEqual(next);
+  });
+
+  it("leaves a label that already clears its mark", () => {
+    const start = { x: 80, y: 90 };
+    expect(
+      shiftLabelOffMarks(start, { w: 20, h: 8 }, [
+        { x: 400, y: 400, radius: 20 },
+      ])
+    ).toEqual(start);
   });
 
   it("drops a name too faint to read and keeps a clear one", () => {

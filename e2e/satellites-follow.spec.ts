@@ -56,12 +56,16 @@ test("searching ISS follows the station", async ({ page }) => {
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.locator(".entity-card")).toBeVisible();
-  await expect(page.locator(".entity-card__title")).toHaveText("ISS (ZARYA)");
+  await expect(page.locator(".entity-card__title")).toHaveText(
+    "International Space Station"
+  );
   await expect(page.locator(".entity-card")).toHaveAttribute(
     "data-following",
     "true"
   );
-  await expect(page.locator(".entity-card")).toContainText("25544");
+  await expect(page.locator(".entity-card__speech")).toContainText("km up");
+  await expect(page.locator(".entity-card__speech")).toContainText("km/h");
+  await expect(page.locator(".entity-card__fields")).toBeHidden();
   await expect
     .poll(() => page.evaluate(() => location.hash))
     .toContain("track=25544");
@@ -82,8 +86,10 @@ test("a phone follow card stays slim until details open", async ({ page }) => {
   await expect(card).toHaveAttribute("data-compact", "true");
   await expect(card).toHaveAttribute("data-details", "closed");
   const summary = card.locator(".entity-card__summary");
+  await expect(card.locator(".entity-card__title")).toHaveText("ISS");
   await expect(summary).toBeVisible();
-  await expect(summary).toContainText("km");
+  await expect(summary).toContainText("km up");
+  await expect(summary).toContainText("km/h");
   await expect(summary).toContainText("Details");
   await expect(card.locator(".entity-card__fields")).toBeHidden();
   await expect(card.locator(".entity-card__follow")).toHaveText("Following");
@@ -103,9 +109,12 @@ test("a track deep link restores follow", async ({ page }) => {
   page.on("pageerror", (err) => errors.push(err.message));
   await page.goto("/#track=25544");
   await awaitAppInteractive(page);
-  await expect(page.locator(".entity-card__title")).toHaveText("ISS (ZARYA)", {
-    timeout: 20_000,
-  });
+  await expect(page.locator(".entity-card__title")).toHaveText(
+    "International Space Station",
+    {
+      timeout: 20_000,
+    }
+  );
   await expect(page.locator(".entity-card")).toHaveAttribute(
     "data-following",
     "true"

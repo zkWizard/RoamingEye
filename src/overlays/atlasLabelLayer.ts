@@ -10,11 +10,13 @@ import {
 } from "three";
 import { READABLE_LABEL_OPACITY } from "../lib/atlasBorders";
 import { geodeticLatLngToVector3 } from "../lib/geo";
+import { labelMarks } from "../lib/labelMarks";
 import {
   globeDiskPx,
   labelClearsFrame,
   labelInsideDisk,
   pickAtlasLabels,
+  shiftLabelOffMarks,
   type AtlasPlace,
   type LabelCandidate,
   type ScreenRect,
@@ -45,6 +47,8 @@ export class AtlasLabelLayer {
   private readonly projected = new Vector3();
   private readonly origin = new Vector3();
   private readonly look = new Vector3();
+  private readonly right = new Vector3();
+  private readonly up = new Vector3();
   private paintedFont = "";
 
   constructor(places: readonly AtlasPlace[]) {
@@ -120,6 +124,10 @@ export class AtlasLabelLayer {
       countryOpacity,
       oceanOpacity,
     });
+    const marks = this.screenMarks(camera, width, height);
+    const axes = camera.matrixWorld.elements;
+    this.right.set(axes[0] ?? 1, axes[1] ?? 0, axes[2] ?? 0).normalize();
+    this.up.set(axes[4] ?? 0, axes[5] ?? 1, axes[6] ?? 0).normalize();
     for (let i = 0; i < this.painted.length; i++) {
       const entry = this.painted[i];
       if (!entry) continue;
@@ -133,7 +141,42 @@ export class AtlasLabelLayer {
       const px = entry.place.kind === "ocean" ? 15 : 18;
       const spriteH = px * worldPerPx;
       entry.sprite.scale.set(spriteH * entry.aspect, spriteH, 1);
+      const candidate = this.scratch[i];
+      const half = {
+        w: (px * entry.aspect * entry.inkX) / 2,
+        h: (px * entry.inkY) / 2,
+      };
+      const shifted =
+        candidate && marks.length > 0
+          ? shiftLabelOffMarks({ x: candidate.x, y: candidate.y }, half, marks)
+          : null;
+      const dx = shifted ? shifted.x - (candidate?.x ?? 0) : 0;
+      const dy = shifted ? shifted.y - (candidate?.y ?? 0) : 0;
+      entry.sprite.position
+        .copy(entry.position)
+        .addScaledVector(this.right, dx * worldPerPx)
+        .addScaledVector(this.up, -dy * worldPerPx);
     }
+  }
+
+  /** Quake marks in screen pixels, so a country name can step off them. */
+  private screenMarks(
+    camera: PerspectiveCamera,
+    width: number,
+    height: number
+  ): { x: number; y: number; radius: number }[] {
+    const out: { x: number; y: number; radius: number }[] = [];
+    for (const mark of labelMarks()) {
+      const at = geodeticLatLngToVector3(mark.lat, mark.lon, GLOBE_RADIUS);
+      this.projected.copy(at).project(camera);
+      if (this.projected.z < -1 || this.projected.z > 1) continue;
+      out.push({
+        x: (this.projected.x * 0.5 + 0.5) * width,
+        y: (-this.projected.y * 0.5 + 0.5) * height,
+        radius: mark.radiusPx,
+      });
+    }
+    return out;
   }
 
   private add(place: AtlasPlace): void {

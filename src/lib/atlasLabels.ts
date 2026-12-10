@@ -106,6 +106,76 @@ export interface ScreenRect {
   bottom: number;
 }
 
+export interface ScreenMark {
+  x: number;
+  y: number;
+  radius: number;
+}
+
+function labelHitsMark(
+  center: { x: number; y: number },
+  half: { w: number; h: number },
+  mark: ScreenMark,
+  gap: number
+): boolean {
+  const nearestX = Math.min(
+    Math.max(mark.x, center.x - half.w),
+    center.x + half.w
+  );
+  const nearestY = Math.min(
+    Math.max(mark.y, center.y - half.h),
+    center.y + half.h
+  );
+  const dx = nearestX - mark.x;
+  const dy = nearestY - mark.y;
+  const limit = mark.radius + gap;
+  return dx * dx + dy * dy < limit * limit;
+}
+
+/**
+ * Move a label so its box clears nearby marks.
+ * A name sitting on a mark steps away, preferring up, then the
+ * sides. A label that is already clear stays put.
+ */
+export function shiftLabelOffMarks(
+  center: { x: number; y: number },
+  half: { w: number; h: number },
+  marks: readonly ScreenMark[],
+  gap = 10
+): { x: number; y: number } {
+  if (!marks.some((mark) => labelHitsMark(center, half, mark, gap))) {
+    return { x: center.x, y: center.y };
+  }
+  const directions = [
+    { x: 0, y: -1 },
+    { x: 1, y: -0.4 },
+    { x: -1, y: -0.4 },
+    { x: 1, y: 0 },
+    { x: -1, y: 0 },
+    { x: 0, y: 1 },
+  ];
+  let best: { x: number; y: number; cost: number } | null = null;
+  for (const dir of directions) {
+    const len = Math.hypot(dir.x, dir.y) || 1;
+    const ux = dir.x / len;
+    const uy = dir.y / len;
+    let need = 0;
+    for (const mark of marks) {
+      if (!labelHitsMark(center, half, mark, gap)) continue;
+      const reach =
+        mark.radius + gap + Math.abs(ux) * half.w + Math.abs(uy) * half.h + 2;
+      const along = (center.x - mark.x) * ux + (center.y - mark.y) * uy;
+      need = Math.max(need, reach - along);
+    }
+    const next = { x: center.x + ux * need, y: center.y + uy * need };
+    if (marks.some((mark) => labelHitsMark(next, half, mark, gap))) continue;
+    const cost = need + (uy > 0 ? 48 : 0);
+    if (!best || cost < best.cost) best = { x: next.x, y: next.y, cost };
+  }
+  if (!best) return { x: center.x, y: center.y - (half.h + gap + 36) };
+  return { x: best.x, y: best.y };
+}
+
 /**
  * On-screen disk of the globe while the camera looks at its centre.
  * A degree near the limb is only a few pixels, so the geocentric angle

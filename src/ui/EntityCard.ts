@@ -10,6 +10,14 @@ export interface EntityCardModel {
    * button off. Omitted means the button stays, which is the satellite card.
    */
   followable?: boolean;
+  /**
+   * Plain heading and sentence for the station. The catalog rows stay
+   * behind Details on a phone, and off the laptop card.
+   */
+  plainTitle?: string;
+  plainTitleShort?: string;
+  speech?: string;
+  speechShort?: string;
 }
 
 /** The phone dock. Same query as the card's bottom placement in CSS. */
@@ -59,6 +67,12 @@ export class EntityCard {
   private readonly phoneQuery: MediaQueryList | null;
   private fields: { label: string; value: string }[] = [];
   private detailsOpen = false;
+  private modelTitle = "";
+  private plainTitle = "";
+  private plainTitleShort = "";
+  private speechFull = "";
+  private speechShort = "";
+  private readonly speechEl: HTMLElement;
 
   constructor(parent: HTMLElement = document.body) {
     const root = document.createElement("aside");
@@ -93,6 +107,10 @@ export class EntityCard {
       this.applyChrome();
     });
 
+    this.speechEl = document.createElement("p");
+    this.speechEl.className = "entity-card__speech";
+    this.speechEl.hidden = true;
+
     this.fieldsEl = document.createElement("dl");
     this.fieldsEl.className = "entity-card__fields";
     this.fieldsEl.id = `entity-fields-${++cardSeq}`;
@@ -109,6 +127,7 @@ export class EntityCard {
     root.append(
       head,
       this.summaryBtn,
+      this.speechEl,
       this.fieldsEl,
       this.noteEl,
       this.followBtn
@@ -135,19 +154,29 @@ export class EntityCard {
   }
 
   private applyChrome(): void {
-    const line = followFactLine(this.fields);
+    const line = this.speechShort || followFactLine(this.fields);
     const compact =
       (this.phoneQuery?.matches ?? false) &&
       this.allowsFollow() &&
       line.length > 0;
     if (compact) this.root.dataset.compact = "true";
     else delete this.root.dataset.compact;
+    const speaking = this.speechFull.length > 0;
+    if (speaking) this.root.dataset.speech = "true";
+    else delete this.root.dataset.speech;
+    if (this.plainTitle) {
+      this.titleEl.textContent =
+        compact && this.plainTitleShort
+          ? this.plainTitleShort
+          : this.plainTitle;
+    }
     const open = compact && this.detailsOpen;
     this.root.dataset.details = open ? "open" : "closed";
     this.summaryText.textContent = line;
     this.summaryCue.textContent = open ? "Hide" : "Details";
     this.summaryBtn.hidden = !compact;
     this.summaryBtn.setAttribute("aria-expanded", String(open));
+    this.speechEl.hidden = !speaking || compact;
     this.fieldsEl.hidden = compact && !this.detailsOpen;
     const note = this.noteEl.textContent ?? "";
     this.noteEl.hidden = note === "" || (compact && !this.detailsOpen);
@@ -155,9 +184,15 @@ export class EntityCard {
 
   show(model: EntityCardModel): void {
     const opening = this.root.hidden;
-    if (opening || this.titleEl.textContent !== model.title) {
+    if (opening || this.modelTitle !== model.title) {
       this.detailsOpen = false;
     }
+    this.modelTitle = model.title;
+    this.plainTitle = model.plainTitle ?? "";
+    this.plainTitleShort = model.plainTitleShort ?? "";
+    this.speechFull = model.speech ?? "";
+    this.speechShort = model.speechShort ?? "";
+    this.speechEl.textContent = this.speechFull;
     this.root.hidden = false;
     this.root.dataset.following = String(model.following);
     this.titleEl.textContent = model.title;
@@ -192,5 +227,10 @@ export class EntityCard {
     this.detailsOpen = false;
     delete this.root.dataset.following;
     delete this.root.dataset.compact;
+    delete this.root.dataset.speech;
+    this.modelTitle = "";
+    this.plainTitle = "";
+    this.speechFull = "";
+    this.speechShort = "";
   }
 }

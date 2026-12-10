@@ -2000,13 +2000,23 @@ function liftPhoneGlobeClearOfOrbit(
   height: number
 ): void {
   if (!window.matchMedia("(max-width: 540px)").matches) return;
-  if (poseIsTilted() || camera.position.length() < 2.2 || answerNamesOn()) {
+  if (
+    poseIsTilted() ||
+    camera.position.length() < 2.2 ||
+    answerNamesOn() ||
+    location.hash.includes("track=")
+  ) {
     return;
   }
   const fov = camera.fov;
   const distance = camera.position.length();
   void import("./lib/phoneGlobePlace").then((m) => {
-    if (poseIsTilted() || camera.position.length() < 2.2 || answerNamesOn()) {
+    if (
+      poseIsTilted() ||
+      camera.position.length() < 2.2 ||
+      answerNamesOn() ||
+      location.hash.includes("track=")
+    ) {
       return;
     }
     phoneGlobeShift = phoneGlobeVerticalPan(
@@ -2084,7 +2094,10 @@ function applyPhoneGlobeShift(): void {
   // A drawn close-up is already framed into the open screen. The pan that
   // seats the whole Earth between the header and the dock pushes that photo
   // under the search and leaves the base showing above the dock.
-  const seated = studyRegion.active ? 0 : phoneGlobeShift;
+  // A followed station is a close view. The whole-Earth seat hides it
+  // behind the answer card on a phone.
+  const tracking = location.hash.includes("track=");
+  const seated = studyRegion.active || tracking ? 0 : phoneGlobeShift;
   const y = (shotFraming ? 0 : seated) + shotPanY;
   const x = shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
