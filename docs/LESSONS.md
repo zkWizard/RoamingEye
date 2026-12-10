@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-10. June 2023 already held optical thickness 0.6 to 0.9 over Canada. The cream ball was opaque paint on clear air, so the photo never showed and the smoke sat in the pale part of a dust scale. A desktop shot before the sharp picture settles looks paler than the plume.
 - 2026-12-10. The hard blue wedge is a missing pass, not a crack between tiles. Filling it from the previous day removes it. A brightness shift and a wide blur both painted a new line, because the line finder locked onto cloud edges and the real cut changes sign along its length. The station moves during the wait, so the quake view is the pair that stays put. Pull request 1424.
 - 2026-12-10. The laptop card named Papua New Guinea while the camera sat on the open Pacific, because the aim was every quake that fit. Framing that named place, and zooming only until the discs clear, kept the taller phone on the view it already had. Two marks a few degrees apart still touch at the closest distance where the country name stays fully on.
 - 2026-12-09. Closing an earthquake answer puts the whole month of faint dots back and leaves the quake key on. A story has to turn that overlay off itself, or Canada's smoke summer keeps the quake colours. The true-colour photo is only released when the answer still holds it. On a phone the key sits under the haze bar, so the shot has to show that row. Pull request 1422.

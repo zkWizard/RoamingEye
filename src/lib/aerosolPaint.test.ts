@@ -64,6 +64,22 @@ describe("smoke and dust paint", () => {
     const top = barColor(1);
     expect(rgb(thick, 0)).toEqual([top.r, top.g, top.b]);
     expect(rgb(thick, 3)).toEqual([top.r, top.g, top.b]);
+    expect(clear[3]).toBe(0);
+    expect(thick[3]).toBe(255);
+  });
+
+  it("lets a light haze tint the photo and keeps a thick column solid", () => {
+    // NASA colour for about 0.30 optical thickness.
+    const haze = fill(4, 2, () => [254, 178, 63]);
+    paintAerosolRgba(haze, 4, 2);
+    expect(haze[3]).toBeGreaterThan(40);
+    expect(haze[3]).toBeLessThan(200);
+  });
+
+  it("keeps the picture card opaque, because it has no photo behind it", () => {
+    const clear = fill(2, 1, () => [255, 247, 188]);
+    paintAerosolRgba(clear, 2, 1, 180, true);
+    expect(clear[3]).toBe(255);
   });
 
   it("turns the hard cap into a short slope and leaves the far side alone", () => {
@@ -96,6 +112,6 @@ describe("haze key", () => {
     expect(inversionStops("aerosol", display)).toEqual(AEROSOL_PROBE_STOPS);
     expect(AEROSOL_PROBE_STOPS[0].color).toBe("#f5f2e9");
     expect(display[0].color).not.toBe(AEROSOL_PROBE_STOPS[0].color);
-    expect(display[display.length - 1].color).toBe("#7a3014");
+    expect(display[display.length - 1].color).toBe("#5c2410");
   });
 });

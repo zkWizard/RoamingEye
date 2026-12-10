@@ -304,16 +304,19 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     measures: "Aerosol optical thickness (550 nm)",
     minLabel: "clear air",
     maxLabel: "thick haze",
-    reading: "Paler is clearer air. Darker is thicker haze.",
-    // The colours painted on the globe (lib/aerosolPaint.ts). The darkest
-    // stop is every column at 0.9 or above. The probe keeps NASA's ramp.
+    reading:
+      "Clear air shows the land and ocean. Yellow is a light haze. Brown is thick smoke or dust.",
+    // The colours painted on the globe (lib/aerosolPaint.ts). The bar is
+    // still linear from 0 to 0.9. Clear air is not drawn: the photo shows
+    // through. The darkest stop is every column at 0.9 or above. The probe
+    // keeps NASA's ramp.
     stops: [
-      { color: "#f7f3ea", at: 0 },
-      { color: "#f3d696", at: 0.22 },
-      { color: "#e2943e", at: 0.4 },
-      { color: "#c65c22", at: 0.58 },
-      { color: "#9a3c18", at: 0.78 },
-      { color: "#7a3014", at: 1 },
+      { color: "#f6e7b0", at: 0 },
+      { color: "#e8a04a", at: 0.16 },
+      { color: "#c65c22", at: 0.3 },
+      { color: "#9a3c18", at: 0.5 },
+      { color: "#7a3014", at: 0.75 },
+      { color: "#5c2410", at: 1 },
     ],
   },
   landcover: {

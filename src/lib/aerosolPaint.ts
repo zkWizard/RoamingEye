@@ -1,12 +1,16 @@
 import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
 
 /**
- * Paint Smoke and dust so a plume reads, and the colour bar stays true.
+ * Paint Smoke and dust so a plume reads over the Earth, and the bar stays true.
  *
  * NASA draws this field in a long pale yellow, then jumps to one dark brown
- * for every column at 0.9 or above. On the globe that is an orange wash with
- * a hard block over the thick core. The bar below the timeline is a smooth
- * scale from clear air to thick haze, so the picture has to use that scale.
+ * for every column at 0.9 or above. Painted opaque, that is a cream ball: the
+ * land and ocean never show, and Canada's 2023 smoke sits in the pale part of
+ * a scale built for thicker dust. The bar is still linear from 0 to 0.9. The
+ * colours spend the brown on the range a smoke summer actually reaches.
+ *
+ * Clear air is left transparent, so the satellite photo shows through. A
+ * light haze is a yellow tint. Thick smoke or dust covers the ground.
  *
  * The native grid is about half a degree. A light blur rounds the stair
  * steps. The thick core, which is one flat value, gets a wider shoulder so
@@ -19,6 +23,19 @@ import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
 
 /** How far a JPEG preview may drift and still count as a NASA haze colour. */
 export const AEROSOL_MATCH_DISTANCE = 36;
+
+/**
+ * Below this optical thickness the pixel is clear air and the photo shows.
+ * Clean ocean sits near 0.07. A light continental haze is still under this.
+ */
+const CLEAR_AOD = 0.12;
+/**
+ * At this optical thickness the haze covers the ground. Canada's June 2023
+ * smoke sits above it, so the plume is solid brown over the photo.
+ */
+const SOLID_AOD = 0.42;
+/** NASA's open top. Byte 255 is this value and everything thicker. */
+const AEROSOL_CAP = 0.9;
 
 /** Stair-step blur, in degrees. About one source cell. */
 const FINE_DEGREES = 0.45;
@@ -208,15 +225,29 @@ function pixelRadius(degrees: number, degreesPerPixel: number): number {
 }
 
 /**
- * Repaint haze pixels in place. Anything off the NASA ramp is left alone,
- * and alpha is kept. `degreesPerPixel` is the ground size of one pixel.
+ * How opaque the haze is. Clear air is 0 so the photo shows. The rise is
+ * slow at first, then covers the ground once the column is thick.
+ */
+function hazeAlpha(byte: number): number {
+  const aod = (byte / 255) * AEROSOL_CAP;
+  if (aod <= CLEAR_AOD) return 0;
+  if (aod >= SOLID_AOD) return 255;
+  const t = (aod - CLEAR_AOD) / (SOLID_AOD - CLEAR_AOD);
+  return Math.round(255 * t * t);
+}
+
+/**
+ * Repaint haze pixels in place. Anything off the NASA ramp is left alone.
+ * Clear air is transparent unless `opaque` is set (the picture card, which
+ * has no photo behind it). `degreesPerPixel` is the ground size of one pixel.
  * A full-longitude plate carree can omit it.
  */
 export function paintAerosolRgba(
   rgba: Uint8ClampedArray,
   width: number,
   height: number,
-  degreesPerPixel = 360 / Math.max(1, width)
+  degreesPerPixel = 360 / Math.max(1, width),
+  opaque = false
 ): void {
   if (width < 1 || height < 1) return;
   const count = width * height;
@@ -260,6 +291,7 @@ export function paintAerosolRgba(
     rgba[i] = color.r;
     rgba[i + 1] = color.g;
     rgba[i + 2] = color.b;
+    rgba[i + 3] = opaque ? 255 : hazeAlpha(mixed);
   }
 }
 
@@ -322,7 +354,8 @@ export function mercatorDegreesPerPixel(zoom: number, width: number): number {
 /** Repaint a fetched tile or the picture card. The original blob is returned if the canvas is missing. */
 export async function paintAerosolBlob(
   blob: Blob,
-  degreesPerPixel?: number
+  degreesPerPixel?: number,
+  opaque = false
 ): Promise<Blob> {
   if (typeof createImageBitmap !== "function") return blob;
   if (typeof OffscreenCanvas === "undefined") return blob;
@@ -340,7 +373,8 @@ export async function paintAerosolBlob(
     snap.data,
     canvas.width,
     canvas.height,
-    degreesPerPixel ?? 360 / canvas.width
+    degreesPerPixel ?? 360 / canvas.width,
+    opaque
   );
   ctx.putImageData(snap, 0, 0);
   return canvas.convertToBlob({ type: "image/png" });

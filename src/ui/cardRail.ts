@@ -196,7 +196,9 @@ function paintThumbnail(
         .then(async (blob) => {
           if (!blob) return null;
           const { paintAerosolBlob } = await import("../lib/aerosolPaint");
-          return URL.createObjectURL(await paintAerosolBlob(blob));
+          return URL.createObjectURL(
+            await paintAerosolBlob(blob, undefined, true)
+          );
         })
         .then((next) => {
           if (next) img.src = next;
