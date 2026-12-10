@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAGNITUDE_SIZE_BUCKETS } from "../lib/earthquakes";
+import { EarthquakesOverlay } from "./EarthquakesOverlay";
 import type { Earthquake, EarthquakeSourceRecord } from "../lib/earthquakes";
 import { reportedDepthBasisNote } from "../lib/seismicFixedDepth";
 import { networkGeometryNote } from "../lib/seismicNetworkGeometry";
@@ -9,6 +10,28 @@ import { networkGeometryNote } from "../lib/seismicNetworkGeometry";
  * tight band. The old world-unit sizes (0.02 to 0.055) became discs hundreds
  * of pixels across once a search flew close to the ground.
  */
+describe("earthquake overlay order", () => {
+  it("paints after the true-colour photo so clouds cannot cover the marks", () => {
+    const el = () => ({
+      className: "",
+      hidden: false,
+      id: "",
+      style: {},
+      dataset: {},
+      setAttribute() {},
+      append() {},
+    });
+    vi.stubGlobal("document", {
+      body: el(),
+      createElement: () => el(),
+      getElementById: () => null,
+    });
+    const overlay = new EarthquakesOverlay();
+    expect(overlay.object.renderOrder).toBeGreaterThanOrEqual(2);
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("magnitude marker screen size", () => {
   it("draws a larger marker for a larger magnitude", () => {
     const sizes = MAGNITUDE_SIZE_BUCKETS.map((b) => b.size);

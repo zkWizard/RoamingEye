@@ -284,11 +284,7 @@ export function frameQuakeAnswer(
   view: QuakeFrameView,
   focus?: { lat: number; lon: number } | null
 ): PairFrame | null {
-  const facing = quakeAnswerCluster(points, view, focus);
-  if (!facing) return null;
-  // The cluster keeps the original events, including place and magnitude.
-  const members = facing.members as NamedPoint[];
-  const subject = focus ? members : membersNamedByPhrase(members);
+  const subject = selectAnswerQuakes(points, view, focus);
   if (subject.length === 0) return null;
   const aim = meanLatLon(subject);
   const radiusDeg = subject.reduce(
@@ -387,11 +383,91 @@ function groundArcPx(
   return (beta / betaV) * (Math.max(1, heightPx) / 2);
 }
 
+/**
+ * The quakes the card and the camera should share.
+ *
+ * A cluster that already has one place name keeps that name. A cluster
+ * with no shared place, the one that used to read "in the Pacific",
+ * gives way to the largest named group that still fits the window.
+ */
+export function selectAnswerQuakes<T extends NamedPoint>(
+  points: readonly T[],
+  view: QuakeFrameView | null,
+  focus?: { lat: number; lon: number } | null
+): T[] {
+  if (points.length === 0) return [];
+  const facing = view
+    ? quakeAnswerCluster(points, view, focus)
+    : quakeFacing(points, focus);
+  const members = facing ? (facing.members as T[]) : [];
+  if (focus || members.length === 0) return members;
+  const region = majorityRegion(members) ?? soleRegion(members);
+  if (region) {
+    const named = members.filter(
+      (point) =>
+        regionFromPlace(point.place)?.toLowerCase() === region.toLowerCase()
+    );
+    return named.length > 0 ? named : members;
+  }
+  const cap = view ? answerFitHalfDeg(view) : FACING_CAP_DEG;
+  const fitted = bestNamedGroup(points, cap);
+  return fitted && fitted.length > 0 ? fitted : members;
+}
+
+/**
+ * Largest set that shares a place name and still fits inside `maxRadiusDeg`.
+ * A tie keeps the tighter set, then the larger magnitude.
+ */
+export function bestNamedGroup<T extends NamedPoint>(
+  points: readonly T[],
+  maxRadiusDeg: number
+): T[] | null {
+  const groups = new Map<string, T[]>();
+  for (const point of points) {
+    const region = regionFromPlace(point.place);
+    if (!region) continue;
+    const key = region.toLowerCase();
+    const list = groups.get(key);
+    if (list) list.push(point);
+    else groups.set(key, [point]);
+  }
+  const cap = Math.min(FACING_CAP_DEG, Math.max(8, maxRadiusDeg));
+  let best: T[] | null = null;
+  let bestRadius = Infinity;
+  for (const list of groups.values()) {
+    const facing = quakeFacing(list, null, cap);
+    if (!facing || facing.members.length === 0) continue;
+    const fitted = facing.members as T[];
+    const radius = facing.radiusDeg;
+    const closer = radius < bestRadius - 1e-3;
+    const sameRadius = Math.abs(radius - bestRadius) <= 1e-3;
+    if (
+      !best ||
+      fitted.length > best.length ||
+      (fitted.length === best.length && closer) ||
+      (fitted.length === best.length &&
+        sameRadius &&
+        peakMagnitude(fitted) > peakMagnitude(best))
+    ) {
+      best = fitted;
+      bestRadius = radius;
+    }
+  }
+  return best;
+}
+
+/** The place name the sentence is using, or null when the group has none. */
+export function clusterPlaceName(
+  points: readonly { place?: string | null }[]
+): string | null {
+  return majorityRegion(points) ?? soleRegion(points);
+}
+
 /** A plain phrase for the group on screen: "around Japan", "in the Pacific". */
 export function clusterPhrase(
   points: readonly { lat: number; lon: number; place?: string | null }[]
 ): string {
-  const named = majorityRegion(points);
+  const named = clusterPlaceName(points);
   if (named) return `around ${named}`;
   const usable = points.filter(
     (point) => Number.isFinite(point.lat) && Number.isFinite(point.lon)
@@ -574,6 +650,32 @@ function majorityRegion(
   }
   if (!best || best.count < 2 || best.count <= second) return null;
   return best.label;
+}
+
+/** The only region in the set, even when it is a single quake. */
+function soleRegion(
+  points: readonly { place?: string | null }[]
+): string | null {
+  let label: string | null = null;
+  for (const point of points) {
+    const region = regionFromPlace(point.place);
+    if (!region) continue;
+    if (!label) {
+      label = region;
+      continue;
+    }
+    if (label.toLowerCase() !== region.toLowerCase()) return null;
+  }
+  return label;
+}
+
+function peakMagnitude(points: readonly NamedPoint[]): number {
+  let best = Number.NEGATIVE_INFINITY;
+  for (const point of points) {
+    const magnitude = point.magnitude;
+    if (typeof magnitude === "number" && magnitude > best) best = magnitude;
+  }
+  return best;
 }
 
 /** The part of a USGS place line that names a region, when it has one. */
