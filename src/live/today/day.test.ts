@@ -11,6 +11,7 @@ import {
   resolveLatestCompleteDay,
   satelliteViewLabel,
   timelineDayLabel,
+  previousUtcDay,
   todayProbeAddress,
   todayTileIsImage,
   todayTileUrl,
@@ -35,6 +36,12 @@ describe("utc day for Today's Earth", () => {
     const early = Date.parse("2026-12-02T03:00:00Z");
     expect(utcDay(0, early)).toBe("2026-12-02");
     expect(utcDay(-1, early)).toBe("2026-12-01");
+  });
+
+  it("steps back one UTC day for the gap fill", () => {
+    expect(previousUtcDay("2026-12-08")).toBe("2026-12-07");
+    expect(previousUtcDay("2026-01-01")).toBe("2025-12-31");
+    expect(previousUtcDay("not-a-day")).toBe("not-a-day");
   });
 
   it("lists yesterday first and stops after four days", () => {
