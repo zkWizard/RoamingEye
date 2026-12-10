@@ -491,6 +491,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **A laptop quake answer names a place and looks at the open ocean.** (#1423) Ask "how many earthquakes today". The camera frames the group the card names, in the open area left of the side panel, with the place name readable and the discs apart. A phone group that was already framed stays there. Shots: `docs/quake-frame-preview/`.
+
 - [x] **A story opened after an earthquake question keeps the quake key.** (#1422) Ask about earthquakes, close the card, then open Canada's smoke summer. The story now clears that key, the faint dots, and the true-colour photo the answer borrowed. Close leaves the haze key and no quake marks. Shots: `docs/story-clears-ask-preview/`.
 
 - [x] **On a phone, a quake answer shows no place names, and some marks are cut off.** (#1421) Ask "how many earthquakes today". Country and sea names stay readable on the true-colour Earth, for example Indonesia and Australia on a phone and the Pacific on a laptop. The counted marks are flat glowing discs in the band above the pill and below the card. The laptop still names the same group, for example around Papua New Guinea. Shots: `docs/phone-quake-labels-preview/`.
