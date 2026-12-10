@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-10. The laptop card named Papua New Guinea while the camera sat on the open Pacific, because the aim was every quake that fit. Framing that named place, and zooming only until the discs clear, kept the taller phone on the view it already had. Two marks a few degrees apart still touch at the closest distance where the country name stays fully on.
 - 2026-12-09. Closing an earthquake answer puts the whole month of faint dots back and leaves the quake key on. A story has to turn that overlay off itself, or Canada's smoke summer keeps the quake colours. The true-colour photo is only released when the answer still holds it. On a phone the key sits under the haze bar, so the shot has to show that row. Pull request 1422.
 - 2026-12-09. Paris after dark skipped the photo sample and crushed the walls, so the blocks were a near-black carpet while Tokyo at dawn already matched the picture. A low block needs one sun for the whole footprint, because a face normal at city zoom is one pixel. The 3 by 3 square fades before its flat side. Pull request 1420.
 - 2026-12-09. Country names live in the borders overlay, so Today's Earth hides them even when the camera is still in the name band. Counting the side-panel shift as lost room on the limb also made the laptop drop Papua New Guinea for a speck of ocean. The phone pan has to stay off for the whole answer, or the marks slide under the pill after the flight.
