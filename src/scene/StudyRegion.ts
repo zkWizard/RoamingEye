@@ -40,6 +40,8 @@ interface StudyCallbacks {
   onFrame?: (bounds: Bounds) => void;
   /** A line under the day, or null when the photo has no cloud note. */
   onGap?: (note: string | null) => void;
+  /** The photo is on the globe, so the drawn outline can step aside. */
+  onPhoto?: () => void;
 }
 
 /** Full photo size. A drawn box is many kilometres across, so this stays sharp on screen. */
@@ -277,6 +279,7 @@ export class StudyRegion {
     material.needsUpdate = true;
     this.callbacks.onLoadingChange?.(false);
     onApplied();
+    this.callbacks.onPhoto?.();
   }
 
   private textureFailed(date: string, seq: number): void {

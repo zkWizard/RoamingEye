@@ -19,6 +19,7 @@ import {
   SCENE_LAYERS,
   sceneGapFraction,
   sceneNeedsLandsat,
+  sceneCloudSettled,
   sceneProbeFilled,
   sceneUnclearFraction,
   selectMosaic,
@@ -233,6 +234,54 @@ describe("scene probe stop", () => {
     expect(sceneNeedsLandsat(0.99, 0.4)).toBe(true);
     expect(sceneNeedsLandsat(0.99, 0.95)).toBe(false);
   });
+
+  it("keeps asking after the sample while cloud rectangles remain", () => {
+    expect(
+      sceneCloudSettled({
+        finished: 10,
+        gridSize: 10,
+        photo: 100,
+        clear: 91,
+        total: 100,
+      })
+    ).toBe(false);
+    expect(
+      sceneCloudSettled({
+        finished: 10,
+        gridSize: 10,
+        photo: 100,
+        clear: 98,
+        total: 100,
+      })
+    ).toBe(false);
+    expect(
+      sceneCloudSettled({
+        finished: 10,
+        gridSize: 10,
+        photo: 100,
+        clear: 99,
+        total: 100,
+      })
+    ).toBe(false);
+    expect(
+      sceneCloudSettled({
+        finished: 10,
+        gridSize: 10,
+        photo: 100,
+        clear: 100,
+        total: 100,
+      })
+    ).toBe(true);
+    expect(
+      sceneCloudSettled({
+        finished: 3,
+        gridSize: 10,
+        photo: 50,
+        clear: 49,
+        total: 100,
+      })
+    ).toBe(false);
+  });
 });
 
 describe("monthProbeOrder", () => {
@@ -245,6 +294,9 @@ describe("monthProbeOrder", () => {
     expect(new Set(order).size).toBe(30);
     expect(order).toContain("2026-11-01");
     expect(order).toContain("2026-11-30");
+    const tail = order.slice(10);
+    expect(tail[0]).toBe("2026-11-30");
+    expect(tail.indexOf("2026-11-30")).toBeLessThan(tail.indexOf("2026-11-01"));
   });
 
   it("skips a February 29 that is not a real day", () => {
@@ -631,6 +683,45 @@ describe("compositeScene", () => {
     const tree = (10 * width + 20) * 4;
     expect(kept[tree]).toBe(40);
     expect(kept[tree + 1]).toBe(120);
+  });
+
+  it("lets a cloud mask drop a dark pixel that colour would have kept", () => {
+    const shadow = px([40, 42, 38], 1);
+    const ground = px([70, 120, 60], 1);
+    const plain = compositeScene([
+      { pixels: shadow, clear: 0.2 },
+      { pixels: ground, clear: 0.8 },
+    ]);
+    expect(plain[1]).toBe(42);
+    const masked = compositeScene([
+      { pixels: shadow, clear: 0.2, cloud: new Uint8Array([1]) },
+      { pixels: ground, clear: 0.8 },
+    ]);
+    expect(Array.from(masked.slice(0, 4))).toEqual([70, 120, 60, 255]);
+  });
+
+  it("feathers a straight swath so the two sides meet", () => {
+    const width = 128;
+    const pixels = px([40, 90, 40], width * width);
+    for (let y = 0; y < width; y++) {
+      for (let x = 64; x < width; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 90;
+        pixels[o + 1] = 150;
+        pixels[o + 2] = 70;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    const y = 40;
+    const far = (y * width + 8) * 4;
+    const seamL = (y * width + 63) * 4;
+    const seamR = (y * width + 64) * 4;
+    const rawJump = 150 - 90;
+    const seamJump = Math.abs(out[seamL + 1] - out[seamR + 1]);
+    expect(seamJump).toBeLessThan(rawJump / 2);
+    expect(out[far + 1]).toBeGreaterThan(80);
+    expect(out[far + 1]).toBeLessThan(105);
+    expect(out[far + 3]).toBe(255);
   });
 
   it("says when another day filled the cloud", () => {

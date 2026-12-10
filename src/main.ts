@@ -506,6 +506,7 @@ function exitStudyRegion(): void {
   syncStudyBase();
   terrainGlobe?.setSampling(terrainSampling);
   onStudyPhoto?.(false);
+  regionDrawer?.setOutlineHidden(false);
 }
 
 /** Frame a box so the drawn close-up fills the open screen. */
@@ -555,6 +556,7 @@ const studyRegion = lazyStudyRegion(renderer.capabilities.getMaxAnisotropy(), {
   onStatus: (text) => studyChip?.setDetail(text),
   onFrame: (bounds) => frameStudyBounds(bounds),
   onGap: (note) => studyChip?.setNote(note),
+  onPhoto: () => regionDrawer?.setOutlineHidden(true),
 });
 scene.add(studyRegion.object);
 

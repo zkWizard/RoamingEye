@@ -43,6 +43,8 @@ export class RegionDrawer {
   private armed = false;
   private anchor: LatLng | undefined;
   private outline: LineLoop | undefined;
+  /** Hidden once the close-up photo is up, so the box line is not on the picture. */
+  private outlineHidden = false;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -126,6 +128,16 @@ export class RegionDrawer {
     this.showOutline(bounds);
   }
 
+  /**
+   * Hide the box line while the close-up photo is up, or show it again
+   * when that photo closes. The box itself stays, so the chart still
+   * knows its corners.
+   */
+  setOutlineHidden(hidden: boolean): void {
+    this.outlineHidden = hidden;
+    if (this.outline) this.outline.visible = !hidden;
+  }
+
   /** Remove the drawn outline (the region's chart was dismissed). */
   clear(): void {
     if (!this.outline) return;
@@ -206,6 +218,7 @@ export class RegionDrawer {
       new LineBasicMaterial({ color: 0x4ea1ff })
     );
     this.outline.userData.bounds = bounds;
+    this.outline.visible = !this.outlineHidden;
     this.object.add(this.outline);
   }
 }
