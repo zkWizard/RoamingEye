@@ -24,6 +24,8 @@ seventh pass, after #1404 had deployed, is in `docs/loop-review-7-preview/`.
 The eighth pass, after #1406, #1408, and #1409 had deployed, is in
 `docs/loop-review-8-preview/`. The ninth pass, after #1410, #1411, #1413,
 #1414, #1415, and #1416 had deployed, is in `docs/loop-review-9-preview/`.
+The tenth pass, after #1418, #1419, #1420, #1421, #1422, #1423, #1424,
+#1425, #1426, and #1427 had deployed, is in `docs/loop-review-10-preview/`.
 
 ## Landed on main during this pass
 
@@ -438,15 +440,140 @@ Shots: `docs/loop-review-9-preview/`.
 
 Still wrong on this deploy: the open items below.
 
+## Live check, 10 December 2026 (tenth pass)
+
+Checked on https://roamingeye.org. The home globe, the welcome, the
+earthquake question, the station, Data sources, and the phone cities were
+on `index-BouSzqCp.js` (main `3731e280`, pages branch `Deploy 3731e28`).
+That build includes #1424. The laptop close-up was on `index-DixgP-hK.js`
+(main `1cf0bf1f`, `Deploy 1cf0bf1`), which adds #1425 and #1426. Canada's
+smoke, June 2020 dust, the laptop cities, the phone story, and the phone
+close-up were on `index-Beuak5d_.js` (main `a19852b7`, `Deploy a19852b`),
+which adds #1427. #1428 merged after these shots (main `bf33ae8d`), so the
+smoke pictures are the haze before that contrast change. #1425, #1426, and
+#1427 do not change Today's picture, the station card, or city blocks, so
+the earlier shots of those still match. The open pull request was #1299.
+Shots: `docs/loop-review-10-preview/`.
+
+- A first visit at 1440x900 shows the welcome over a tilted Africa, with
+  three plain examples. Stop leaves that tilt on the November greenery
+  map. The dock says Greenery, Nov 2026. On a phone the same welcome sits
+  over the globe, and Stop leaves a flat Earth in the middle, with the
+  colour scale and "NASA Terra satellite, monthly · Nov 2026". N, 3D, and
+  Orbit here sit clear of the limb. Shots:
+  `docs/loop-review-10-preview/desk-welcome.jpg`,
+  `docs/loop-review-10-preview/desk-home.jpg`,
+  `docs/loop-review-10-preview/phone-welcome.jpg`,
+  `docs/loop-review-10-preview/phone-home.jpg`.
+- "how many earthquakes today" said "17 earthquakes of magnitude 4.5 or
+  larger in the last 24 hours. The biggest group is around Papua New
+  Guinea." and "USGS, updated just now. Magnitude 4.5 and up." The laptop
+  frames that country, with Indonesia and Australia named. The marks
+  disappear into the clouds. The same question on a phone said "The
+  biggest group is in the Pacific." The card is the width of the screen.
+  The dock is one pill, Today's Earth. The picture shows one thin blue
+  mark and no place name. Shots:
+  `docs/loop-review-10-preview/desk-quake.jpg`,
+  `docs/loop-review-10-preview/phone-quake.jpg`.
+- "where is the ISS now" matched the water under the station both times:
+  the Indian Ocean on a laptop, Mongolia on a phone. The card said
+  Following. The laptop card leads with NORAD 25544. A thin white line
+  crosses that photo. The phone card says the height and speed in one
+  line. Both daily pictures are striped, and one side is brighter. Shots:
+  `docs/loop-review-10-preview/desk-iss.jpg`,
+  `docs/loop-review-10-preview/phone-iss.jpg`,
+  `docs/loop-review-10-preview/desk-today-wide.jpg`.
+- Data sources shows one short fact per satellite and More about this
+  satellite. The title is not covered. On a phone the NOAA-20 picture is
+  the satellite. Shots:
+  `docs/loop-review-10-preview/desk-sources.jpg`,
+  `docs/loop-review-10-preview/phone-sources.jpg`.
+- Canada's smoke summer, June 2023, shows the land and the ocean. The
+  plume is a soft brown haze over Canada, not a cream disc and not a flat
+  red block. The year numbers sit clear of the sentence "Clear air shows
+  the land and ocean. Yellow is a light haze. Brown is thick smoke or
+  dust." On a phone the card is the strip, and Canada, the United States,
+  and Greenland are named. June 2020 dust is a smooth plume from Africa
+  across the Atlantic, with the coast showing through, and no dark
+  rectangle. Shots:
+  `docs/loop-review-10-preview/desk-canada-june.jpg`,
+  `docs/loop-review-10-preview/phone-story.jpg`,
+  `docs/loop-review-10-preview/desk-dust.jpg`.
+- Search Paris and wait until the streets are in. The river and the
+  neighbourhoods are there, and almost no buildings. There is no round
+  fade patch. Search Tokyo and wait the same way. The towers are pale and
+  see-through, and they still read as boxes. The palace gardens stay
+  open. Do not invent a wall where the footprint data has none. Shots:
+  `docs/loop-review-10-preview/desk-paris.jpg`,
+  `docs/loop-review-10-preview/desk-tokyo.jpg`,
+  `docs/loop-review-10-preview/phone-paris.jpg`,
+  `docs/loop-review-10-preview/phone-tokyo.jpg`.
+- Draw a region over the Amazon and choose See this area close up. The
+  big white blocks and the blue box line are gone. On a laptop a flat
+  green strip stays down the left, and the photo ends in a hard line
+  above the dock. A faint straight tone step remains in the picture. On
+  a phone the photo fills the screen. White cloud is still in it, and
+  the same faint step runs down the forest. The note says some cloud is
+  still in the picture. Shots:
+  `docs/loop-review-10-preview/desk-study.jpg`,
+  `docs/loop-review-10-preview/phone-study.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
 
-- [ ] **Paris is a flat photo, and Tokyo is still boxes.** Search Paris and
-      wait until the streets are in. The river and the neighbourhoods are
-      there, and almost no buildings. Search Tokyo and wait the same way.
-      The blocks have a flat shaded top, and they still read as boxes. Do
-      not invent a wall where the footprint data has none. Shots:
-      `docs/loop-review-9-preview/desk-paris.jpg`,
-      `docs/loop-review-9-preview/desk-tokyo.jpg`.
+- [ ] **Today's picture is cut by pale vertical stripes, and one side is
+      brighter.** Ask "how many earthquakes today" or "where is the ISS
+      now". Long pale streaks run down the Pacific, across Australia, and
+      through the Indian Ocean. The hard tile cuts from the ninth pass are
+      gone. Over Mongolia the top of the phone is washed out. On a laptop
+      the Indian Ocean side is brighter than the other half. Shots:
+      `docs/loop-review-10-preview/desk-today-wide.jpg`,
+      `docs/loop-review-10-preview/desk-quake.jpg`,
+      `docs/loop-review-10-preview/phone-quake.jpg`,
+      `docs/loop-review-10-preview/phone-iss.jpg`,
+      `docs/loop-review-10-preview/desk-iss.jpg`.
+
+- [ ] **A laptop close-up still ends in a flat green strip.** Draw a region
+      over the Amazon and choose See this area close up. The big white
+      blocks and the blue box line are gone. A flat green band stays down
+      the left, and the photo ends in a hard line above the dock, so the
+      sharp picture does not fill the view. A faint straight tone step
+      remains in the photo. On a phone the photo fills the screen, white
+      cloud is still in it, and the same faint step runs down the forest.
+      The note says some cloud is still in the picture. Shots:
+      `docs/loop-review-10-preview/desk-study.jpg`,
+      `docs/loop-review-10-preview/phone-study.jpg`.
+
+- [ ] **The earthquake group the card names is one faint mark.** Ask "how
+      many earthquakes today". The laptop card said the biggest group is
+      around Papua New Guinea, and the marks disappear into the clouds.
+      The phone card said the biggest group is in the Pacific. The picture
+      shows one thin blue mark and no place name. Shots:
+      `docs/loop-review-10-preview/desk-quake.jpg`,
+      `docs/loop-review-10-preview/phone-quake.jpg`.
+
+- [ ] **Paris is a flat photo, and Tokyo's towers are pale ghosts.** Search
+      Paris and wait until the streets are in. The river and the
+      neighbourhoods are there, and almost no buildings. Search Tokyo and
+      wait the same way. The towers are pale and see-through, and they
+      still read as boxes. The palace gardens stay open. Do not invent a
+      wall where the footprint data has none. Shots:
+      `docs/loop-review-10-preview/desk-paris.jpg`,
+      `docs/loop-review-10-preview/desk-tokyo.jpg`,
+      `docs/loop-review-10-preview/phone-paris.jpg`,
+      `docs/loop-review-10-preview/phone-tokyo.jpg`.
+
+- [ ] **The laptop station card says NORAD 25544.** Ask "where is the ISS
+      now". The card leads with that catalog number, then altitude, speed,
+      and "Space stations". The phone card already says the height and
+      speed in one plain line. Shot:
+      `docs/loop-review-10-preview/desk-iss.jpg`.
+
+- [ ] **The station's path looks like a scratch on the photo.** The same
+      question on a laptop. A thin white line cuts across the Indian Ocean,
+      and nothing on the picture says it is the station's path. Shot:
+      `docs/loop-review-10-preview/desk-iss.jpg`.
 
 ## Still open from the August queue
 
