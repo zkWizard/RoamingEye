@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   buildingHiddenIn3d,
+  impliedBlockHeight,
   parseBuildingHeight,
+  presentHeight,
   parseBuildingMinHeight,
   placeLabelName,
+  standingMetres,
+  unmeasuredClassStands,
 } from "./buildingHeight";
 
 describe("parseBuildingHeight", () => {
@@ -40,6 +44,54 @@ describe("buildingHiddenIn3d", () => {
 describe("parseBuildingMinHeight", () => {
   it("reads render_min_height when present", () => {
     expect(parseBuildingMinHeight({ render_min_height: 4 })).toBe(4);
+  });
+});
+
+describe("impliedBlockHeight", () => {
+  it("gives a street block a Haussmann height and leaves a garden flat", () => {
+    const row = impliedBlockHeight(400, 2);
+    expect(row).not.toBeNull();
+    expect(row!).toBeGreaterThan(15);
+    expect(row!).toBeLessThan(22);
+    const house = impliedBlockHeight(100, 1);
+    expect(house!).toBeGreaterThan(8);
+    expect(house!).toBeLessThan(15);
+    expect(impliedBlockHeight(40, 1)).toBeNull();
+    expect(impliedBlockHeight(20000, 1)).toBeNull();
+    expect(impliedBlockHeight(Number.NaN, 1)).toBeNull();
+  });
+
+  it("shifts neighbours without turning a row into a skyline", () => {
+    const heights = [0, 1, 2, 3, 4, 5].map((seed) =>
+      impliedBlockHeight(420, seed)
+    );
+    const unique = new Set(heights);
+    expect(unique.size).toBeGreaterThan(1);
+    for (const height of heights) {
+      expect(height!).toBeGreaterThan(15);
+      expect(height!).toBeLessThan(22);
+    }
+  });
+
+  it("gives a short row enough wall and leaves a tower alone", () => {
+    const row = presentHeight(20);
+    expect(row).toBeGreaterThan(32);
+    expect(row).toBeLessThan(46);
+    expect(presentHeight(160)).toBe(160);
+    expect(presentHeight(0)).toBe(0);
+    expect(presentHeight(100)).toBe(100);
+  });
+
+  it("keeps a measured tower and skips an unmeasured roof class", () => {
+    expect(standingMetres(160, true, 5000, 1)).toBe(160);
+    const row = standingMetres(19, true, 400, 1);
+    expect(row).toBeGreaterThan(30);
+    expect(row).toBeLessThan(48);
+    expect(standingMetres(12, false, 400, 1)).toBeGreaterThan(28);
+    expect(standingMetres(12, false, 20, 1)).toBe(0);
+    expect(unmeasuredClassStands("roof")).toBe(false);
+    expect(unmeasuredClassStands("apartments")).toBe(true);
+    expect(unmeasuredClassStands(null)).toBe(true);
   });
 });
 

@@ -30,9 +30,13 @@ export function loadedHalfMetres(
   return (radius + 0.5) * tileSpanMetres(latDeg, zoom);
 }
 
-/** Share of that half-width that stays solid, then the share that is gone. */
-export const EDGE_SOLID = 0.7;
-export const EDGE_GONE = 0.94;
+/**
+ * Share of that half-width that stays solid, then the share that is gone.
+ * The dissolve starts early enough that the loaded square does not end
+ * in a straight wall of blocks.
+ */
+export const EDGE_SOLID = 0.55;
+export const EDGE_GONE = 0.88;
 
 export function buildingEdgeRange(
   latDeg: number,
@@ -41,6 +45,18 @@ export function buildingEdgeRange(
 ): { start: number; end: number; half: number } {
   const half = loadedHalfMetres(latDeg, zoom, radiusTiles);
   return { start: half * EDGE_SOLID, end: half * EDGE_GONE, half };
+}
+
+/**
+ * True when this pixel of a block is drawn. The core is always drawn.
+ * The fringe and the fade-in drop pixels instead of blending, so the
+ * photo never shows through a wall.
+ */
+export function fragmentSolid(alpha: number, hash: number): boolean {
+  if (!Number.isFinite(alpha) || alpha <= 0) return false;
+  if (alpha >= 0.995) return true;
+  const h = Number.isFinite(hash) ? Math.min(1, Math.max(0, hash)) : 1;
+  return h <= alpha;
 }
 
 /** 1 beside the place you are looking at, 0 before the straight tile edge. */

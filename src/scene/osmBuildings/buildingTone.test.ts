@@ -5,9 +5,12 @@ import {
   buildingNightDim,
   lowCapFromWall,
   lowCapGlsl,
+  photoTint,
   roofFromWall,
   roofLiftGlsl,
+  shadedWall,
   toneLuma,
+  wallShadeGlsl,
 } from "./buildingTone";
 
 describe("building tone", () => {
@@ -36,8 +39,8 @@ describe("building tone", () => {
     const mid = blockShade(0.5, 0.5);
     expect(mid).toBeGreaterThan(0.95);
     expect(mid).toBeLessThan(1.05);
-    expect(blockShade(0, 0.5)).toBeLessThan(0.7);
-    expect(blockShade(1, 0.5)).toBeGreaterThan(1.3);
+    expect(blockShade(0, 0.5)).toBeLessThan(0.9);
+    expect(blockShade(1, 0.5)).toBeGreaterThan(1.1);
     let sum = 0;
     let darkest = 1;
     for (let a = 0; a <= 10; a++) {
@@ -50,7 +53,22 @@ describe("building tone", () => {
     const mean = sum / 121;
     expect(mean).toBeGreaterThan(0.9);
     expect(mean).toBeLessThan(1.1);
-    expect(darkest).toBeGreaterThan(0.45);
+    expect(darkest).toBeGreaterThan(0.7);
+  });
+
+  it("keeps a shaded wall darker than a lit one, and clear of white and black", () => {
+    const facade = { r: 0.67, g: 0.48, b: 0.42 };
+    const sample = { r: 0.55, g: 0.54, b: 0.5 };
+    const lit = shadedWall(facade, sample, 1);
+    const shade = shadedWall(facade, sample, 0);
+    expect(toneLuma(lit)).toBeGreaterThan(toneLuma(shade) + 0.12);
+    expect(toneLuma(lit)).toBeLessThan(0.92);
+    expect(toneLuma(shade)).toBeGreaterThan(0.22);
+    const lifted = photoTint(sample);
+    expect(lifted.r).toBeLessThan(0.8);
+    expect(wallShadeGlsl()).toContain("PHOTO_TAKE = 0.42");
+    expect(wallShadeGlsl()).toContain("FACE_LO = 0.48");
+    expect(wallShadeGlsl()).toContain("SUN_KEEP_LO = 0.42");
   });
 
   it("does not dim a sampled block after dark", () => {
