@@ -16,7 +16,7 @@ import { measureFrameOcclusion } from "../lib/shotFrame";
 import { DRAPE_EXIT_DISTANCE } from "../lib/terrainView";
 import { degreesPerPixel, sourceTileLevel } from "../lib/tiles";
 import { LAYERS, type LayerId } from "../lib/timeline";
-import { ANSWER_MARKER_MAX_PX } from "./quakeMarkers";
+import { ANSWER_MARKER_MAX_PX, answerMarkerPx } from "./quakeMarkers";
 
 /** Degrees per pixel of the 2048-px orbital picture. See TiledImageryOverlay. */
 export const BASE_GLOBE_DEG_PER_PIXEL = 0.176;
@@ -231,18 +231,70 @@ export function quakeAnswerCluster(
 }
 
 /**
- * Aim and distance that hold the facing quakes in the open part of the
- * window, and never close enough to smear the monthly base.
- * A wide day flies out until that group fits. A day that wraps the
- * Earth keeps the densest group that the open band can hold.
+ * Closest a named group sits while a country name is still fully on.
+ * Nearer than this, the letters fade. A tight pair may come in this
+ * far so the discs pull apart. A group that is already apart stays out
+ * at {@link LABEL_FRAME_NEAR}, which is the phone view.
+ */
+const NAME_FULL_DISTANCE = 2.3;
+
+/** Extra pixels between two discs before they read as one mark. */
+const MARK_GAP_PX = 8;
+
+interface NamedPoint {
+  lat: number;
+  lon: number;
+  place?: string | null;
+  magnitude?: number;
+}
+
+/**
+ * The quakes the sentence is talking about.
+ *
+ * A shared place name wins, and those quakes are the group. When no
+ * place leads, the whole set is the group and the coarse phrase
+ * describes its middle.
+ */
+export function membersNamedByPhrase<T extends { place?: string | null }>(
+  points: readonly T[]
+): T[] {
+  const region = majorityRegion(points);
+  if (!region) return [...points];
+  const key = region.toLowerCase();
+  const named = points.filter(
+    (point) => regionFromPlace(point.place)?.toLowerCase() === key
+  );
+  return named.length > 0 ? named : [...points];
+}
+
+/**
+ * Aim and distance that hold the group the answer names in the open
+ * part of the window.
+ *
+ * The card says "around Papua New Guinea" from the place names. The
+ * camera used to aim at the middle of every quake that fit, so that
+ * group sat on the left limb and the open Pacific filled the free area.
+ * The named quakes now sit in that free area. A pair that would overlap
+ * moves in until the discs separate, and no closer than a country name
+ * stays fully on. A group that is already apart stays at the wide
+ * phone distance.
  */
 export function frameQuakeAnswer(
-  points: readonly { lat: number; lon: number }[],
+  points: readonly NamedPoint[],
   view: QuakeFrameView,
   focus?: { lat: number; lon: number } | null
 ): PairFrame | null {
   const facing = quakeAnswerCluster(points, view, focus);
   if (!facing) return null;
+  // The cluster keeps the original events, including place and magnitude.
+  const members = facing.members as NamedPoint[];
+  const subject = focus ? members : membersNamedByPhrase(members);
+  if (subject.length === 0) return null;
+  const aim = meanLatLon(subject);
+  const radiusDeg = subject.reduce(
+    (max, point) => Math.max(max, centralAngleDeg(aim, point)),
+    0
+  );
   const sharp = sharpImageryDistance(
     view.coarseDegPerPixel,
     view.heightPx,
@@ -254,15 +306,85 @@ export function frameQuakeAnswer(
     occlude: view.occlude,
     padding: view.padding,
   };
-  const half = Math.min(
-    answerFitHalfDeg(view),
-    Math.max(8, facing.radiusDeg + 4)
-  );
-  const near = Math.max(sharp, LABEL_FRAME_NEAR);
+  const half = Math.min(answerFitHalfDeg(view), Math.max(2, radiusDeg + 3));
   const far = Math.max(sharp, LABEL_FRAME_FAR);
-  const pose = frameBox(boxAround(facing.lat, facing.lon, half), frame, near);
-  if (pose.distance > far) return { ...pose, distance: far };
-  return pose;
+  const wideNear = Math.max(sharp, LABEL_FRAME_NEAR);
+  const box = boxAround(aim.lat, aim.lon, half);
+  const wide = frameBox(box, frame, wideNear, far);
+  const closeNear = Math.max(DRAPE_EXIT_DISTANCE, NAME_FULL_DISTANCE);
+  const picked = distanceForMarks(subject, view, closeNear, wide.distance);
+  if (picked >= wide.distance - 1e-3) return wide;
+  return frameBox(box, frame, picked, picked);
+}
+
+/**
+ * Farthest distance in the name band where the discs still have a gap.
+ * A pair that is one pixel short of clear at the wide view used to jump
+ * all the way in, which pulled a short phone off the view a taller
+ * phone kept.
+ */
+function distanceForMarks(
+  points: readonly NamedPoint[],
+  view: QuakeFrameView,
+  close: number,
+  wide: number
+): number {
+  if (wide <= close + 1e-3) return wide;
+  if (points.length < 2 || marksSeparated(points, wide, view)) return wide;
+  if (!marksSeparated(points, close, view)) return close;
+  let lo = close;
+  let hi = wide;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    if (marksSeparated(points, mid, view)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** True when every pair of discs has a gap at this distance. */
+function marksSeparated(
+  points: readonly NamedPoint[],
+  distance: number,
+  view: QuakeFrameView
+): boolean {
+  if (points.length < 2) return true;
+  for (let i = 0; i < points.length; i++) {
+    const left = points[i];
+    if (!left) continue;
+    for (let j = i + 1; j < points.length; j++) {
+      const right = points[j];
+      if (!right) continue;
+      const gap = groundArcPx(
+        centralAngleDeg(left, right),
+        distance,
+        view.heightPx,
+        view.fovDeg
+      );
+      const want =
+        (answerMarkerPx(left.magnitude ?? 4.5) +
+          answerMarkerPx(right.magnitude ?? 4.5)) /
+          2 +
+        MARK_GAP_PX;
+      if (gap + 0.5 < want) return false;
+    }
+  }
+  return true;
+}
+
+/** Screen pixels between two ground points at this camera distance. */
+function groundArcPx(
+  arcDeg: number,
+  distance: number,
+  heightPx: number,
+  fovDeg: number
+): number {
+  const arc = (Math.max(0, arcDeg) * Math.PI) / 180;
+  const d = Math.max(1.05, distance);
+  const beta = Math.atan2(Math.sin(arc), d - Math.cos(arc));
+  const betaV = (fovDeg * Math.PI) / 180 / 2;
+  if (!(betaV > 0)) return 0;
+  return (beta / betaV) * (Math.max(1, heightPx) / 2);
 }
 
 /** A plain phrase for the group on screen: "around Japan", "in the Pacific". */

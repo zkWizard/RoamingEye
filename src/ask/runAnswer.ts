@@ -36,6 +36,7 @@ import { showAnswerCard } from "../ui/AnswerCard";
 import {
   clusterPhrase,
   measureQuakeView,
+  membersNamedByPhrase,
   quakeAnswerCluster,
   quakeFacing,
 } from "./quakeFrame";
@@ -321,10 +322,17 @@ async function answerQuakes(
   const facing = view
     ? quakeAnswerCluster(windowed, view, focus)
     : quakeFacing(windowed, focus);
-  const shown = facing?.members.length ?? 0;
-  const where = facing
-    ? clusterPhrase(namedCluster(facing.members, windowed))
-    : null;
+  const clustered = facing ? namedCluster(facing.members, windowed) : null;
+  // The biggest-quake card names that one event. A count names the
+  // shared place, and the globe should show those quakes, not the
+  // wider set whose middle can sit in open water.
+  const named = !clustered
+    ? null
+    : focus
+      ? clustered
+      : membersNamedByPhrase(clustered);
+  const shown = named?.length ?? 0;
+  const where = named ? clusterPhrase(named) : null;
   // The card covers the top of a phone. Show it before the flight so the
   // camera measures the same band the sentence just described.
   if (question.kind === "quake-count") {
@@ -338,7 +346,7 @@ async function answerQuakes(
   }
   // Marks outside the framed group land on the limb and get cut off.
   // The sentence still counts every quake. The globe shows the group.
-  const marked = quakesOnScreen(windowed, facing);
+  const marked = quakesOnScreen(windowed, named ? { members: named } : null);
   host.focusQuakes(marked.length > 0 ? marked : windowed, focus);
 }
 
