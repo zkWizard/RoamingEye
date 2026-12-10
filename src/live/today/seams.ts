@@ -5,8 +5,9 @@ import { isTrueColorNoData } from "./gaps";
  * is missing, the JPEG is black and the cloud-free base map shows through
  * as a hard straight cut. This module fills that black from the previous
  * day, paints over small black specks, and fades whatever is still empty
- * so the join is a soft edge. Pass-to-pass brightness is left alone: shifting
- * it carved a new line through clouds that already met.
+ * so the join is a soft edge. Sun glint and a brighter pass are handled
+ * in glint.ts. A hard brightness shift here carved a new line through
+ * clouds that already met.
  */
 
 /** Pixels of empty ground before a gap is worth a second day's tile. */

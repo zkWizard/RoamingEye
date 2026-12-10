@@ -48,12 +48,8 @@ import {
   type ResolvedDay,
 } from "./day";
 import { onGlobePixelSize } from "./gaps";
-import {
-  countOnGlobeHoles,
-  fillTrueColorFromPrior,
-  prepareTrueColorTile,
-  PRIOR_FILL_MIN_HOLES,
-} from "./seams";
+import { calmTrueColor, GLARE_MIN_PIXELS } from "./glint";
+import { fillTrueColorFromPrior, prepareTrueColorTile } from "./seams";
 import { TODAY_GAP_LABEL, type TodayProduct } from "./sources";
 
 /** Just above the monthly HD tiles (1.0008), just under the graticule (1.001). */
@@ -79,7 +75,8 @@ interface QueuedTile {
  * pixels inside a tile are a gap (polar night, or a pass the satellite
  * missed). The previous day fills those when it has a picture, and what
  * is still empty fades into the base map instead of ending in a hard
- * cut. A coarser tile of the same day stands in while a finer one loads.
+ * cut. Pale glare on open water is mixed back toward that same day.
+ * A coarser tile of the same day stands in while a finer one loads.
  */
 export class TodayEarthDrape {
   readonly object = new Group();
@@ -103,9 +100,12 @@ export class TodayEarthDrape {
   private abort = new AbortController();
   private readonly delay = new DataDelayNotice();
   private gapsNoted = false;
+  /** Short date of the day glare was filled from, or empty. */
+  private glareFrom = "";
   private labelText = "";
   /** Sentinel so the first publish, even with an empty day, still notifies. */
   private publishedDay = "\0";
+  private publishedGlare = "\0";
 
   constructor(private readonly maxAnisotropy: number) {
     this.object.name = "today-earth";
@@ -209,6 +209,7 @@ export class TodayEarthDrape {
     this.iso = found.iso;
     this.lockedTo = utcDay(0);
     this.gapsNoted = false;
+    this.glareFrom = "";
     this.publish(satelliteViewLabel(found.iso), timelineDayLabel(found.iso));
 
     const probe = todayProbeAddress();
@@ -227,6 +228,7 @@ export class TodayEarthDrape {
       }
       this.hold(key, loaded.texture);
       if (loaded.gaps > 0) this.markGaps();
+      if (loaded.filled >= GLARE_MIN_PIXELS) this.markGlare();
     } catch (err: unknown) {
       if (isAbortError(err)) return;
       // The day was published. This fetch can still fail. update() retries,
@@ -240,10 +242,15 @@ export class TodayEarthDrape {
     this.labelText = text;
     this.renderLabel();
     setLiveDetail(OVERLAY_ID, text);
-    if (day === this.publishedDay) return;
+    if (day === this.publishedDay && this.glareFrom === this.publishedGlare) {
+      return;
+    }
     this.publishedDay = day;
+    this.publishedGlare = this.glareFrom;
     document.dispatchEvent(
-      new CustomEvent("roamingeye-today-earth", { detail: { day } })
+      new CustomEvent("roamingeye-today-earth", {
+        detail: { day, glareFrom: this.glareFrom },
+      })
     );
   }
 
@@ -252,6 +259,14 @@ export class TodayEarthDrape {
     if (this.gapsNoted) return;
     this.gapsNoted = true;
     this.renderLabel();
+  }
+
+  /** Say which day filled the glare, once a tile actually copied it. */
+  private markGlare(): void {
+    if (this.glareFrom || !this.iso) return;
+    this.glareFrom = timelineDayLabel(previousUtcDay(this.iso));
+    this.renderLabel();
+    this.publish(this.labelText, timelineDayLabel(this.iso));
   }
 
   private renderLabel(): void {
@@ -265,8 +280,9 @@ export class TodayEarthDrape {
       this.label.replaceChildren(day, note);
     }
     if (day.textContent !== this.labelText) day.textContent = this.labelText;
-    note.textContent = this.gapsNoted ? TODAY_GAP_LABEL : "";
-    note.toggleAttribute("hidden", !this.gapsNoted);
+    const noteText = todayLabelNote(this.gapsNoted, this.glareFrom);
+    note.textContent = noteText;
+    note.toggleAttribute("hidden", noteText === "");
   }
 
   private clearDay(): void {
@@ -282,7 +298,9 @@ export class TodayEarthDrape {
     this.wantedKeys.clear();
     this.lastSignature = "";
     this.gapsNoted = false;
+    this.glareFrom = "";
     this.publishedDay = "\0";
+    this.publishedGlare = "\0";
   }
 
   private dropTextures(): void {
@@ -352,6 +370,7 @@ export class TodayEarthDrape {
           this.retries.recordSuccess(job.key);
           this.hold(job.key, loaded.texture);
           if (loaded.gaps > 0) this.markGaps();
+          if (loaded.filled >= GLARE_MIN_PIXELS) this.markGlare();
           if (this.wantedKeys.has(job.key)) {
             this.show(job.tile, job.key, loaded.texture, null);
           }
@@ -482,18 +501,19 @@ export class TodayEarthDrape {
   }
 
   /**
-   * Fetch one JPEG, fill its gaps from the previous day when that day has
-   * a picture there, then fade whatever is still empty. `gaps` counts
-   * on-globe pixels that stayed empty.
+   * Fetch one JPEG and the same tile from the day before. Gaps and pale
+   * glare are filled from that day, then whatever is still empty fades.
+   * `gaps` counts on-globe pixels that stayed empty. `filled` counts
+   * glare pixels copied from the previous day.
    */
   private async loadPunched(
     url: string,
     tile: TileAddress
-  ): Promise<{ texture: Texture; gaps: number }> {
+  ): Promise<{ texture: Texture; gaps: number; filled: number }> {
     const bitmap = await loadTodayBitmap(url, this.abort.signal);
     let prior: ImageBitmap | null = null;
     try {
-      prior = await this.loadPriorBitmap(bitmap, tile);
+      prior = await this.loadPriorBitmap(tile);
       return textureFromPunchedBitmap(bitmap, prior, tile, this.maxAnisotropy);
     } finally {
       bitmap.close();
@@ -501,14 +521,11 @@ export class TodayEarthDrape {
     }
   }
 
-  /** The day before, only when this tile still has empty ground. */
+  /** The day before, so glare on the water can be filled even with no gaps. */
   private async loadPriorBitmap(
-    bitmap: ImageBitmap,
     tile: TileAddress
   ): Promise<ImageBitmap | null> {
     if (!this.product || !this.iso) return null;
-    const holes = countBitmapHoles(bitmap, tile);
-    if (holes < PRIOR_FILL_MIN_HOLES) return null;
     const priorUrl = todayTileUrl(this.product, previousUtcDay(this.iso), tile);
     try {
       return await loadTodayBitmap(priorUrl, this.abort.signal);
@@ -520,16 +537,16 @@ export class TodayEarthDrape {
 }
 
 /**
- * Copy a north-up JPEG into a canvas, fill gaps from the previous day,
- * and fade the edges. flipY on the canvas texture matches the tile UVs
- * (v = 0 at the south).
+ * Copy a north-up JPEG into a canvas, fill gaps and pale glare from the
+ * previous day, and fade the edges. flipY on the canvas texture matches
+ * the tile UVs (v = 0 at the south).
  */
 function textureFromPunchedBitmap(
   bitmap: ImageBitmap,
   prior: ImageBitmap | null,
   tile: TileAddress,
   anisotropy: number
-): { texture: Texture; gaps: number } {
+): { texture: Texture; gaps: number; filled: number } {
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
@@ -538,6 +555,7 @@ function textureFromPunchedBitmap(
   ctx.drawImage(bitmap, 0, 0);
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const globe = onGlobePixelSize(tile, canvas.width, canvas.height);
+  let priorData: Uint8ClampedArray | null = null;
   if (prior && prior.width === bitmap.width && prior.height === bitmap.height) {
     const priorCanvas = document.createElement("canvas");
     priorCanvas.width = prior.width;
@@ -545,21 +563,29 @@ function textureFromPunchedBitmap(
     const priorCtx = priorCanvas.getContext("2d", { willReadFrequently: true });
     if (priorCtx) {
       priorCtx.drawImage(prior, 0, 0);
-      const priorImage = priorCtx.getImageData(
+      priorData = priorCtx.getImageData(
         0,
         0,
         priorCanvas.width,
         priorCanvas.height
-      );
+      ).data;
       fillTrueColorFromPrior(
         image.data,
-        priorImage.data,
+        priorData,
         canvas.width,
         globe.cols,
         globe.rows
       );
     }
   }
+  const calm = calmTrueColor(
+    image.data,
+    priorData,
+    canvas.width,
+    canvas.height,
+    globe.cols,
+    globe.rows
+  );
   const gaps = prepareTrueColorTile(
     image.data,
     canvas.width,
@@ -572,20 +598,16 @@ function textureFromPunchedBitmap(
   texture.anisotropy = anisotropy;
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
-  return { texture, gaps };
+  return { texture, gaps, filled: calm.filled };
 }
 
-/** How much empty ground a JPEG has, before paying for the previous day. */
-function countBitmapHoles(bitmap: ImageBitmap, tile: TileAddress): number {
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) return 0;
-  ctx.drawImage(bitmap, 0, 0);
-  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const globe = onGlobePixelSize(tile, canvas.width, canvas.height);
-  return countOnGlobeHoles(image.data, canvas.width, globe.cols, globe.rows);
+function todayLabelNote(gaps: boolean, glareFrom: string): string {
+  if (gaps && glareFrom) {
+    return `${TODAY_GAP_LABEL}. Bright glare filled from ${glareFrom}.`;
+  }
+  if (glareFrom) return `Bright glare filled from ${glareFrom}.`;
+  if (gaps) return TODAY_GAP_LABEL;
+  return "";
 }
 
 async function loadTodayBitmap(
