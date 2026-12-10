@@ -307,15 +307,16 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     reading:
       "Clear air shows the land and ocean. Yellow is a light haze. Brown is thick smoke or dust.",
     // The colours painted on the globe (lib/aerosolPaint.ts). The bar is
-    // still linear from 0 to 0.9. Pale yellow is a light haze. Deep brown
-    // is every column at 0.9 or above. The probe keeps NASA's ramp.
+    // still linear from 0 to 0.9. Pale yellow is a light haze. The thick
+    // end is a dense brown for every column at 0.9 or above. The probe
+    // keeps NASA's ramp.
     stops: [
       { color: "#f6e7b0", at: 0 },
       { color: "#f0d48a", at: 0.28 },
       { color: "#e39a42", at: 0.48 },
-      { color: "#c46224", at: 0.66 },
-      { color: "#8d3d16", at: 0.84 },
-      { color: "#5c2410", at: 1 },
+      { color: "#b85a22", at: 0.64 },
+      { color: "#6b2c12", at: 0.8 },
+      { color: "#3a140c", at: 1 },
     ],
   },
   landcover: {
