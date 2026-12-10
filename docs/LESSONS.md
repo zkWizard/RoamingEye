@@ -2,7 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-10. A 96px HLS thumbnail turns popcorn cloud into grey, so a close-up can stop while the full photo is still white. The every-third-day sample also skips the clear days between it (Amazon 16 Nov and 6 Nov, Congo 3 Nov). Measure the laptop JPEG, not the chip text.
+- 2026-12-10. A 96px HLS thumbnail turns popcorn cloud into grey, so a close-up can stop while the full photo is still white. The every-third-day sample also skips the clear days between it (Amazon 16 Nov and 6 Nov, Congo 3 Nov). Measure the laptop JPEG, not the chip text. Pull request 1426.
 - 2026-12-10. June 2023 already held optical thickness 0.6 to 0.9 over Canada. The cream ball was opaque paint on clear air, so the photo never showed and the smoke sat in the pale part of a dust scale. A desktop shot before the sharp picture settles looks paler than the plume. Pull request 1425.
 - 2026-12-10. The hard blue wedge is a missing pass, not a crack between tiles. Filling it from the previous day removes it. A brightness shift and a wide blur both painted a new line, because the line finder locked onto cloud edges and the real cut changes sign along its length. The station moves during the wait, so the quake view is the pair that stays put. Pull request 1424.
 - 2026-12-10. The laptop card named Papua New Guinea while the camera sat on the open Pacific, because the aim was every quake that fit. Framing that named place, and zooming only until the discs clear, kept the taller phone on the view it already had. Two marks a few degrees apart still touch at the closest distance where the country name stays fully on.
