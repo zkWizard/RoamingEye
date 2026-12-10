@@ -207,6 +207,68 @@ describe("frameStudy", () => {
     expect(Math.min(height / freeH, width / freeW)).toBeGreaterThan(0.9);
   });
 
+  it("covers the open screen once the sphere's shortfall is counted", () => {
+    const desk: FrameOcclusion = {
+      top: 0.08,
+      right: 0.24,
+      bottom: 0.18,
+      left: 0.02,
+    };
+    const box = [-4.0, -2.8, -62.8, -61.2] as const;
+    const pose = frameStudy(box, {
+      fovDeg: 45,
+      aspect: 1440 / 900,
+      occlude: desk,
+      padding: 0.012,
+    });
+    const safe = safeNdc(desk, 0.012);
+    const corners = [
+      { lat: box[0], lon: box[2] },
+      { lat: box[0], lon: box[3] },
+      { lat: box[1], lon: box[2] },
+      { lat: box[1], lon: box[3] },
+    ].map((place) => project(place, pose, 45, 1440 / 900));
+    const width =
+      Math.max(...corners.map((corner) => corner.x)) -
+      Math.min(...corners.map((corner) => corner.x));
+    const height =
+      Math.max(...corners.map((corner) => corner.y)) -
+      Math.min(...corners.map((corner) => corner.y));
+    const freeW = safe.maxX - safe.minX;
+    const freeH = safe.maxY - safe.minY;
+    // The short side has to pass the chrome. 1.08 of the tangent still
+    // left about 50 px of the blurry base beside the panel.
+    expect(Math.min(width / freeW, height / freeH)).toBeGreaterThan(1.15);
+    const phone: FrameOcclusion = {
+      top: 0.18,
+      right: 0.02,
+      bottom: 0.22,
+      left: 0.02,
+    };
+    const phoneBox = [-3.7, -3.1, -62.7, -61.3] as const;
+    const phonePose = frameStudy(phoneBox, {
+      fovDeg: 45,
+      aspect: 390 / 844,
+      occlude: phone,
+      padding: 0.012,
+    });
+    const phoneSafe = safeNdc(phone, 0.012);
+    const north = project(
+      { lat: phoneBox[1], lon: -62 },
+      phonePose,
+      45,
+      390 / 844
+    );
+    const south = project(
+      { lat: phoneBox[0], lon: -62 },
+      phonePose,
+      45,
+      390 / 844
+    );
+    const span = Math.abs(north.y - south.y);
+    expect(span).toBeGreaterThan((phoneSafe.maxY - phoneSafe.minY) * 1.15);
+  });
+
   it("fills a phone instead of leaving a wide band", () => {
     const box = [-3.8, -3.1, -64.5, -59.5] as const;
     const pose = frameStudy(box, {
