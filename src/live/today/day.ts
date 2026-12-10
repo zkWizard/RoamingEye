@@ -28,6 +28,13 @@ const MONTHS = [
   "Dec",
 ] as const;
 
+/** The UTC calendar day before `iso`, or `iso` when it is not a date. */
+export function previousUtcDay(iso: string): string {
+  const parsed = Date.parse(`${iso}T00:00:00.000Z`);
+  if (Number.isNaN(parsed)) return iso;
+  return utcDay(-1, parsed);
+}
+
 /** UTC calendar day, YYYY-MM-DD, shifted by whole days from `now`. */
 export function utcDay(offsetDays: number, now = Date.now()): string {
   const date = new Date(now + offsetDays * 86_400_000);
