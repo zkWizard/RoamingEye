@@ -6,6 +6,14 @@
 import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
+function isEsriTile(url) {
+  try {
+    return new URL(url).hostname === "server.arcgisonline.com";
+  } catch {
+    return false;
+  }
+}
+
 const phase = process.env.FRAME_PHASE === "before" ? "before" : "after";
 const port = process.env.FRAME_PORT ?? "5173";
 const viewFilter = process.env.FRAME_VIEW ?? "all";
@@ -95,8 +103,7 @@ async function juneStory(page) {
   // The base photo streams in after the haze. A shot during that wait is one colour.
   await page
     .waitForResponse(
-      (response) =>
-        response.url().includes("arcgisonline.com") && response.ok(),
+      (response) => isEsriTile(response.url()) && response.ok(),
       { timeout: 20000 }
     )
     .catch(() => {});
@@ -114,8 +121,7 @@ async function smokeView(page) {
   });
   await page
     .waitForResponse(
-      (response) =>
-        response.url().includes("arcgisonline.com") && response.ok(),
+      (response) => isEsriTile(response.url()) && response.ok(),
       { timeout: 20000 }
     )
     .catch(() => {});
