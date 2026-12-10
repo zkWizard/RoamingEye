@@ -348,12 +348,15 @@ function freeRectangle(
 
 /**
  * How full the short side of a drawn close-up should be, in the
- * tangent angles. 1 is the cover distance. The sphere then draws that
- * angle a little small on the pixels, which left about 80 px of base
- * on the left of a 1440 px laptop. Past 1, the camera moves closer
- * than the cover distance so the short side meets the chrome.
+ * tangent angles. 1 is the cover distance. The sphere draws that
+ * angle smaller than the tangent, and a 40 px rim fade sits inside
+ * the same box. A tangent fill of 1.08 still left the short side at
+ * about 1.03 of the open rectangle: a band of the blurry base on the
+ * left of a laptop, and again beside the side panel. 1.30 is the
+ * tangent target that puts that short side past the chrome, so the
+ * fade lands off the visible picture.
  */
-const STUDY_SHORT_FILL = 1.08;
+const STUDY_SHORT_FILL = 1.3;
 
 /**
  * Camera pose that fills the open screen with a drawn close-up.

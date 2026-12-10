@@ -700,6 +700,67 @@ describe("compositeScene", () => {
     expect(Array.from(masked.slice(0, 4))).toEqual([70, 120, 60, 255]);
   });
 
+  it("pulls a tilted swath together and leaves the far corner", () => {
+    const width = 160;
+    const pixels = px([36, 78, 34], width * width);
+    for (let y = 0; y < width; y++) {
+      const cut = 30 + y * 0.35;
+      for (let x = Math.ceil(cut); x < width; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 58;
+        pixels[o + 1] = 112;
+        pixels[o + 2] = 48;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    const y = 80;
+    const cut = 30 + y * 0.35;
+    const left = (y * width + Math.floor(cut - 2)) * 4;
+    const right = (y * width + Math.ceil(cut + 2)) * 4;
+    const raw = 112 - 78;
+    expect(Math.abs(out[right + 1] - out[left + 1])).toBeLessThan(raw / 2);
+    const corner = (4 * width + 4) * 4;
+    expect(out[corner + 1]).toBeGreaterThan(60);
+    expect(out[corner + 1]).toBeLessThan(120);
+    expect(out[corner + 1]).toBeGreaterThan(out[corner]);
+  });
+
+  it("paints a pale corner scrap with the forest beside it", () => {
+    const width = 96;
+    const pixels = px([40, 110, 42], width * width);
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 14; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 206;
+        pixels[o + 1] = 224;
+        pixels[o + 2] = 196;
+      }
+      const fringe = (y * width + 14) * 4;
+      pixels[fringe] = 186;
+      pixels[fringe + 1] = 176;
+      pixels[fringe + 2] = 140;
+    }
+    for (let y = 40; y < 52; y++) {
+      for (let x = 40; x < 52; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 248;
+        pixels[o + 1] = 248;
+        pixels[o + 2] = 248;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.8 }], width);
+    const scrap = (6 * width + 6) * 4;
+    expect(out[scrap + 1]).toBeGreaterThan(out[scrap]);
+    expect(out[scrap + 1]).toBeGreaterThan(80);
+    expect(out[scrap]).toBeLessThan(160);
+    const tan = (8 * width + 14) * 4;
+    expect(out[tan + 1]).toBeGreaterThan(out[tan]);
+    expect(out[tan]).toBeLessThan(160);
+    const bank = (46 * width + 46) * 4;
+    expect(out[bank]).toBeGreaterThan(220);
+    expect(out[bank + 1]).toBeGreaterThan(220);
+  });
+
   it("feathers a straight swath so the two sides meet", () => {
     const width = 128;
     const pixels = px([40, 90, 40], width * width);
@@ -778,6 +839,39 @@ describe("stretchTrueColor", () => {
     const punchyBefore = Array.from(punchy.slice(0, 4));
     stretchTrueColor(punchy);
     expect(Array.from(punchy.slice(0, 4))).toEqual(punchyBefore);
+  });
+
+  it("opens a narrow hazy band and keeps a cloud and a bright river", () => {
+    const count = 80;
+    const pixels = new Uint8ClampedArray(count * 4);
+    for (let i = 0; i < count; i++) {
+      const lum = 68 + (i / (count - 1)) * 36;
+      const o = i * 4;
+      pixels[o] = Math.round(lum - 6);
+      pixels[o + 1] = Math.round(lum + 8);
+      pixels[o + 2] = Math.round(lum - 10);
+      pixels[o + 3] = 255;
+    }
+    const cloud = 2 * 4;
+    pixels[cloud] = 236;
+    pixels[cloud + 1] = 238;
+    pixels[cloud + 2] = 234;
+    const river = 70 * 4;
+    pixels[river] = 198;
+    pixels[river + 1] = 186;
+    pixels[river + 2] = 160;
+    const before = [pixels[0], pixels[1], pixels[2]];
+    stretchTrueColor(pixels);
+    const spanBefore = 36;
+    const dark = pixels[8 * 4 + 1];
+    const light = pixels[60 * 4 + 1];
+    expect(light - dark).toBeGreaterThan(spanBefore);
+    expect(pixels[1]).toBeGreaterThan(before[1] - 5);
+    expect(pixels[cloud]).toBe(236);
+    expect(pixels[cloud + 1]).toBe(238);
+    expect(pixels[river]).toBeLessThan(242);
+    expect(pixels[river + 1]).toBeLessThan(242);
+    expect(pixels[river + 2]).toBeLessThan(242);
   });
 
   it("does not paint a hole", () => {

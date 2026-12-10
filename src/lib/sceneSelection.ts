@@ -1476,7 +1476,8 @@ function softenSceneEdge(
  * Fade the photo into the base along the image border only.
  * The blur above clamps at that border, so a full rectangle stays a hard
  * frame. A fade measured across the whole picture would veil the ground,
- * so this rim stays a few dozen pixels even on the full close-up.
+ * so this rim stays under twenty pixels. The camera frames the photo
+ * past the chrome, and a longer fade was the soft border.
  */
 function featherOuterRim(
   pixels: Uint8ClampedArray,
@@ -1485,7 +1486,7 @@ function featherOuterRim(
 ): void {
   const short = Math.min(width, height);
   if (short < 96) return;
-  const rim = Math.min(40, Math.max(8, Math.round(short * 0.03)));
+  const rim = Math.min(18, Math.max(8, Math.round(short * 0.018)));
   const lastX = width - 1;
   const lastY = height - 1;
   for (let y = 0; y < height; y++) {
@@ -1510,11 +1511,12 @@ function percentile(sorted: number[], p: number): number {
 }
 
 /**
- * HLS true colour is surface reflectance (the haze is not a missing
- * atmospheric correction) drawn with a flat byte stretch, so clear ground
- * sits grey. Lift that veil and spread the land a little. A day that is
- * already colourful, already dark, or already a bright desert is left as
- * NASA drew it. Clouds stay white. Empty pixels stay empty.
+ * HLS true colour is surface reflectance drawn with a flat byte stretch,
+ * so a clear forest sits in a narrow grey-green band. Spread that band
+ * and lift the colour a little. A day that is already wide, already a
+ * deep green, or already bright sand is left as NASA drew it. Clouds
+ * stay white, and a bright river is held back so it does not clip.
+ * Empty pixels stay empty.
  */
 export function stretchTrueColor(pixels: Uint8ClampedArray): void {
   const count = Math.floor(pixels.length / 4);
@@ -1533,43 +1535,98 @@ export function stretchTrueColor(pixels: Uint8ClampedArray): void {
     const lum = sceneLum(r, g, b);
     const sat = Math.max(r, g, b) - Math.min(r, g, b);
     if (lum < 28) continue;
-    if (lum >= 208 && sat < 22) continue;
+    if (isPaleCloud(r, g, b) || (lum >= 208 && sat <= 22)) continue;
     mins.push(Math.min(r, g, b));
     lums.push(lum);
     sats.push(sat);
   }
-  if (mins.length < 32) return;
-  mins.sort((a, b) => a - b);
+  if (lums.length < 32) return;
   lums.sort((a, b) => a - b);
   sats.sort((a, b) => a - b);
+  mins.sort((a, b) => a - b);
   const lumMed = lums[Math.floor(lums.length / 2)];
   const satMed = sats[Math.floor(sats.length / 2)];
-  // Already a colourful photo, or sand that is using the bright end.
-  // A hazy pass can still sit near 50, so the skip is above that and
-  // below a punchy clear day. Dark forest and bright sand stay as drawn.
-  if (satMed >= 58 || lumMed < 68 || lumMed > 165) return;
-  const veil = percentile(mins, 0.12) * 0.85;
-  if (veil < 10) return;
-  const hi = percentile(lums, 0.9);
-  const span = Math.max(24, hi - veil);
-  let gain = (210 - 16) / span;
-  if (gain < 1.08) return;
-  if (gain > 2) gain = 2;
-  const satBoost = satMed < 36 ? 1.4 : 1.3;
+  // The middle half, so a few bright rivers do not hide a flat forest.
+  const span = percentile(lums, 0.75) - percentile(lums, 0.25);
+  // A punchy canopy, a dark leafy pixel, and bright sand already read
+  // as a photograph. A hazy pass is the narrow band in the middle.
+  if (satMed >= 78) return;
+  // Below 50 the picture is a dark forest and a lift crushes the reds.
+  // A hazy Amazon sits just above that, around 60, and still needs it.
+  if (lumMed > 175 || lumMed < 50) return;
+  if (lumMed < 72 && satMed >= 60 && percentile(mins, 0.2) < 48) return;
+  if (span >= 32 && satMed >= 42) return;
+  const gain = hazeContrastGain(span);
+  const satBoost = satMed < 40 ? 1.38 : satMed < 64 ? 1.3 : 1.14;
+  const pivot = lumMed;
   for (let i = 0; i < count; i++) {
     const o = i * 4;
     if (pixels[o + 3] === 0) continue;
-    let r = Math.max(0, pixels[o] - veil) * gain;
-    let g = Math.max(0, pixels[o + 1] - veil) * gain;
-    let b = Math.max(0, pixels[o + 2] - veil) * gain;
+    const r0 = pixels[o];
+    const g0 = pixels[o + 1];
+    const b0 = pixels[o + 2];
+    const sat0 = Math.max(r0, g0, b0) - Math.min(r0, g0, b0);
+    if (
+      isPaleCloud(r0, g0, b0) ||
+      (sceneLum(r0, g0, b0) >= 205 && sat0 <= 24)
+    ) {
+      continue;
+    }
+    let r = expandAround(r0, pivot, gain);
+    let g = expandAround(g0, pivot, gain);
+    let b = expandAround(b0, pivot, gain);
+    const peak = Math.max(r, g, b);
+    if (peak > 236 && peak > pivot) {
+      const scale = (236 - pivot) / (peak - pivot);
+      r = pivot + (r - pivot) * scale;
+      g = pivot + (g - pivot) * scale;
+      b = pivot + (b - pivot) * scale;
+    }
     const lum = (r + g + b) / 3;
-    r = lum + (r - lum) * satBoost;
-    g = lum + (g - lum) * satBoost;
-    b = lum + (b - lum) * satBoost;
-    pixels[o] = Math.max(0, Math.min(255, Math.round(r)));
-    pixels[o + 1] = Math.max(0, Math.min(255, Math.round(g)));
-    pixels[o + 2] = Math.max(0, Math.min(255, Math.round(b)));
+    const boost = lum > 188 ? Math.min(satBoost, 1.06) : satBoost;
+    r = lum + (r - lum) * boost;
+    g = lum + (g - lum) * boost;
+    b = lum + (b - lum) * boost;
+    // A pixel that is already dark only gets brighter. Pushing it down
+    // turns a forest into a black cut.
+    if (sceneLum(r0, g0, b0) < 72) {
+      r = Math.max(r, r0);
+      g = Math.max(g, g0);
+      b = Math.max(b, b0);
+    }
+    pixels[o] = clampByte(r);
+    pixels[o + 1] = clampByte(g);
+    pixels[o + 2] = clampByte(b);
   }
+}
+
+/** How hard to spread a flat pass. A uniform haze only needs a small gain. */
+function hazeContrastGain(span: number): number {
+  if (span <= 8) return 1.36;
+  const target = Math.min(72, span + 28);
+  return Math.min(1.62, Math.max(1.22, target / Math.max(span, 1)));
+}
+
+/** Spread a channel away from the middle, and ease off past the knee. */
+function expandAround(value: number, pivot: number, gain: number): number {
+  const delta = value - pivot;
+  const knee = 40;
+  const mag = Math.abs(delta);
+  const sign = delta < 0 ? -1 : 1;
+  if (mag <= knee) return pivot + delta * gain;
+  return pivot + sign * (knee * gain + (mag - knee) * 0.9);
+}
+
+/**
+ * Bright flat haze. A white tile and the pale green scrap a swath
+ * leaves in a corner both match. Tan sand stays out: its channels
+ * are further apart.
+ */
+function isPaleCloud(r: number, g: number, b: number): boolean {
+  const lum = sceneLum(r, g, b);
+  const sat = Math.max(r, g, b) - Math.min(r, g, b);
+  const mn = Math.min(r, g, b);
+  return lum >= 180 && sat <= 42 && mn >= 178;
 }
 
 /**
@@ -1780,6 +1837,404 @@ function balanceSeam(
   return true;
 }
 
+interface StraightSeam {
+  vertical: boolean;
+  /** Rise of the line along the long axis. dx/dy, or dy/dx when horizontal. */
+  slope: number;
+  /** Line position at the middle of the long axis. */
+  offset: number;
+  /** Right side minus left side, three channels per bin. */
+  delta: Float32Array;
+  score: number;
+}
+
+/**
+ * A swath edge is often a few degrees off the pixel axes, so a column
+ * scan never sees a long run. Find one straight brightness step that
+ * keeps its sign for most of the picture, and pull the two sides
+ * together across a short band. Each channel meets on its own, and the
+ * shift fades to nothing a short distance from the line, so a river
+ * that crosses it is not cut by a new edge.
+ */
+function balanceTiltedSeams(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  if (width < 96 || height < 96) return;
+  const count = width * height;
+  const lum = new Float32Array(count);
+  const solid = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    if (pixels[o + 3] < 128) continue;
+    lum[i] = sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]);
+    solid[i] = 1;
+  }
+  const upright = findStraightSeam(pixels, lum, solid, width, height, true);
+  const across = findStraightSeam(pixels, lum, solid, width, height, false);
+  const seam =
+    upright && across
+      ? upright.score >= across.score
+        ? upright
+        : across
+      : (upright ?? across);
+  if (!seam) return;
+  // Blend each pixel toward the two sides of the line, not by a single
+  // delta. A global shift dug a dark line when the line sat a few pixels
+  // off the real step.
+  const radius = 48;
+  const reach = 18;
+  const src = new Uint8ClampedArray(pixels);
+  const along = seam.vertical ? height : width;
+  const span = seam.vertical ? width : height;
+  const norm = Math.hypot(1, seam.slope);
+  for (let t = 0; t < along; t++) {
+    const lineAt = seam.offset + (t - (along - 1) / 2) * seam.slope;
+    const leftAt = lineAt - reach;
+    const rightAt = lineAt + reach;
+    if (leftAt < 1 || rightAt >= span - 1) continue;
+    const left = seam.vertical
+      ? t * width + Math.round(leftAt)
+      : Math.round(leftAt) * width + t;
+    const right = seam.vertical
+      ? t * width + Math.round(rightAt)
+      : Math.round(rightAt) * width + t;
+    if (!solid[left] || !solid[right]) continue;
+    const lo = left * 4;
+    const ro = right * 4;
+    if (
+      isPaleCloud(src[lo], src[lo + 1], src[lo + 2]) ||
+      isPaleCloud(src[ro], src[ro + 1], src[ro + 2])
+    ) {
+      continue;
+    }
+    const midR = (src[lo] + src[ro]) / 2;
+    const midG = (src[lo + 1] + src[ro + 1]) / 2;
+    const midB = (src[lo + 2] + src[ro + 2]) / 2;
+    const from = Math.max(0, Math.floor(lineAt - radius - 1));
+    const to = Math.min(span - 1, Math.ceil(lineAt + radius + 1));
+    for (let u = from; u <= to; u++) {
+      const dist = (u - lineAt) / norm;
+      const ad = Math.abs(dist);
+      if (ad >= radius) continue;
+      const x = seam.vertical ? u : t;
+      const y = seam.vertical ? t : u;
+      const i = y * width + x;
+      if (!solid[i]) continue;
+      const o = i * 4;
+      if (isPaleCloud(src[o], src[o + 1], src[o + 2])) continue;
+      const weight = (1 - ad / radius) * 0.8;
+      pixels[o] = clampByte(src[o] + (midR - src[o]) * weight);
+      pixels[o + 1] = clampByte(src[o + 1] + (midG - src[o + 1]) * weight);
+      pixels[o + 2] = clampByte(src[o + 2] + (midB - src[o + 2]) * weight);
+    }
+  }
+}
+
+function findStraightSeam(
+  pixels: Uint8ClampedArray,
+  lum: Float32Array,
+  solid: Uint8Array,
+  width: number,
+  height: number,
+  vertical: boolean
+): StraightSeam | null {
+  const along = vertical ? height : width;
+  const across = vertical ? width : height;
+  const step = Math.max(1, Math.floor(along / 140));
+  const gap = 16;
+  let bestScore = 0;
+  let best: StraightSeam | null = null;
+  for (let deg = -24; deg <= 24; deg += 1) {
+    const slope = Math.tan((deg * Math.PI) / 180);
+    const margin = Math.max(12, Math.floor(across * 0.08));
+    const stride = Math.max(2, Math.floor(across / 160));
+    for (let offset = margin; offset <= across - margin; offset += stride) {
+      const samples: number[] = [];
+      for (let t = 0; t < along; t += step) {
+        const lineAt = offset + (t - (along - 1) / 2) * slope;
+        const leftAt = lineAt - gap;
+        const rightAt = lineAt + gap;
+        if (leftAt < 1 || rightAt >= across - 1) continue;
+        const li = vertical
+          ? t * width + Math.round(leftAt)
+          : Math.round(leftAt) * width + t;
+        const ri = vertical
+          ? t * width + Math.round(rightAt)
+          : Math.round(rightAt) * width + t;
+        if (!solid[li] || !solid[ri]) continue;
+        samples.push(lum[ri] - lum[li]);
+      }
+      const need = Math.floor((along / step) * 0.62);
+      if (samples.length < need) continue;
+      let sum = 0;
+      for (const sample of samples) sum += sample;
+      const mean = sum / samples.length;
+      if (Math.abs(mean) < 7 || Math.abs(mean) > 70) continue;
+      let agree = 0;
+      for (const sample of samples) {
+        if (sample * mean > 3) agree++;
+      }
+      const agreement = agree / samples.length;
+      if (agreement < 0.64) continue;
+      const score = Math.abs(mean) * agreement;
+      // A straight cut and a line a few degrees off can score the same.
+      // Keep the one closer to the pixel axes unless the other is clearly
+      // stronger, so a vertical swath is not pulled onto a slant.
+      const nearer =
+        best !== null && Math.abs(slope) < Math.abs(best.slope) - 0.02;
+      const closeEnough = score >= bestScore * 0.98;
+      const clearlyBetter = score > bestScore * 1.02;
+      if (best !== null && !clearlyBetter && !(closeEnough && nearer)) {
+        continue;
+      }
+      bestScore = score;
+      best = {
+        vertical,
+        slope,
+        offset,
+        delta: seamDeltas(
+          pixels,
+          solid,
+          width,
+          height,
+          vertical,
+          slope,
+          offset
+        ),
+        score,
+      };
+    }
+  }
+  return best;
+}
+
+function seamDeltas(
+  pixels: Uint8ClampedArray,
+  solid: Uint8Array,
+  width: number,
+  height: number,
+  vertical: boolean,
+  slope: number,
+  offset: number
+): Float32Array {
+  const along = vertical ? height : width;
+  const across = vertical ? width : height;
+  const bins = Math.max(4, Math.floor(along / 64));
+  const binSize = along / bins;
+  const sum = new Float32Array(bins * 3);
+  const n = new Uint16Array(bins);
+  for (let t = 0; t < along; t += 2) {
+    const lineAt = offset + (t - (along - 1) / 2) * slope;
+    const leftAt = lineAt - 16;
+    const rightAt = lineAt + 16;
+    if (leftAt < 1 || rightAt >= across - 1) continue;
+    const li = vertical
+      ? t * width + Math.round(leftAt)
+      : Math.round(leftAt) * width + t;
+    const ri = vertical
+      ? t * width + Math.round(rightAt)
+      : Math.round(rightAt) * width + t;
+    if (!solid[li] || !solid[ri]) continue;
+    const bin = Math.min(bins - 1, Math.floor(t / binSize));
+    const lo = li * 4;
+    const ro = ri * 4;
+    sum[bin * 3] += pixels[ro] - pixels[lo];
+    sum[bin * 3 + 1] += pixels[ro + 1] - pixels[lo + 1];
+    sum[bin * 3 + 2] += pixels[ro + 2] - pixels[lo + 2];
+    n[bin]++;
+  }
+  const raw = new Float32Array(bins * 3);
+  const fallback = [0, 0, 0];
+  let seen = 0;
+  for (let i = 0; i < bins; i++) {
+    if (n[i] < 4) continue;
+    raw[i * 3] = sum[i * 3] / n[i];
+    raw[i * 3 + 1] = sum[i * 3 + 1] / n[i];
+    raw[i * 3 + 2] = sum[i * 3 + 2] / n[i];
+    fallback[0] += raw[i * 3];
+    fallback[1] += raw[i * 3 + 1];
+    fallback[2] += raw[i * 3 + 2];
+    seen++;
+  }
+  if (seen > 0) {
+    fallback[0] /= seen;
+    fallback[1] /= seen;
+    fallback[2] /= seen;
+  }
+  for (let i = 0; i < bins; i++) {
+    if (n[i] >= 4) continue;
+    raw[i * 3] = fallback[0];
+    raw[i * 3 + 1] = fallback[1];
+    raw[i * 3 + 2] = fallback[2];
+  }
+  const smooth = new Float32Array(bins * 3);
+  for (let i = 0; i < bins; i++) {
+    const prev = Math.max(0, i - 1);
+    const next = Math.min(bins - 1, i + 1);
+    for (let c = 0; c < 3; c++) {
+      smooth[i * 3 + c] =
+        (raw[prev * 3 + c] + raw[i * 3 + c] * 2 + raw[next * 3 + c]) / 4;
+    }
+  }
+  return smooth;
+}
+
+/**
+ * A pale scrap left in a corner when no other day photographed that
+ * spot. A cloud bank that fills more of the picture stays, and so does
+ * a bright patch that does not touch the edge.
+ */
+function fillEdgeCloudScraps(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  if (width < 48 || height < 48) return;
+  const count = width * height;
+  const cloud = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    // The rim fade has already lowered the border. A pale colour there
+    // is still the scrap, so a low alpha does not hide it.
+    if (pixels[o + 3] === 0) continue;
+    if (isPaleCloud(pixels[o], pixels[o + 1], pixels[o + 2])) cloud[i] = 1;
+  }
+  const seen = new Uint8Array(count);
+  const stack: number[] = [];
+  const component: number[] = [];
+  const limit = Math.floor(count * 0.05);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const start = y * width + x;
+      if (!cloud[start] || seen[start]) continue;
+      const onEdge = x < 4 || y < 4 || x >= width - 4 || y >= height - 4;
+      if (!onEdge) continue;
+      stack.length = 0;
+      component.length = 0;
+      stack.push(start);
+      seen[start] = 1;
+      while (stack.length > 0) {
+        const i = stack.pop() as number;
+        component.push(i);
+        const cx = i % width;
+        const cy = (i - cx) / width;
+        const near = [i - 1, i + 1, i - width, i + width];
+        for (const j of near) {
+          if (j < 0 || j >= count || seen[j] || !cloud[j]) continue;
+          const jx = j % width;
+          const jy = (j - jx) / width;
+          if (Math.abs(jx - cx) + Math.abs(jy - cy) !== 1) continue;
+          seen[j] = 1;
+          stack.push(j);
+        }
+      }
+      if (component.length === 0 || component.length > limit) continue;
+      const grown = growPaleFringe(pixels, component, width, height);
+      paintScrapFromGround(pixels, cloud, grown, width, height);
+    }
+  }
+}
+
+/**
+ * The white core of a corner scrap has a tan rim a few pixels wide.
+ * Grow into that rim only, so the paint covers the scrap and not the
+ * forest beside it.
+ */
+function growPaleFringe(
+  pixels: Uint8ClampedArray,
+  component: number[],
+  width: number,
+  height: number
+): number[] {
+  const count = width * height;
+  const member = new Uint8Array(count);
+  const dist = new Uint8Array(count);
+  const grown = component.slice();
+  const queue = component.slice();
+  for (const i of component) member[i] = 1;
+  const reach = 12;
+  let head = 0;
+  while (head < queue.length) {
+    const i = queue[head++];
+    if (dist[i] >= reach) continue;
+    const cx = i % width;
+    const cy = (i - cx) / width;
+    const near = [i - 1, i + 1, i - width, i + width];
+    for (const j of near) {
+      if (j < 0 || j >= count || member[j]) continue;
+      const jx = j % width;
+      const jy = (j - jx) / width;
+      if (Math.abs(jx - cx) + Math.abs(jy - cy) !== 1) continue;
+      const o = j * 4;
+      if (pixels[o + 3] === 0) continue;
+      if (!isPaleFringe(pixels[o], pixels[o + 1], pixels[o + 2])) continue;
+      member[j] = 1;
+      dist[j] = dist[i] + 1;
+      grown.push(j);
+      queue.push(j);
+    }
+  }
+  return grown;
+}
+
+/** Tan pixels hugging a white scrap. Green forest and bright sand stay out. */
+function isPaleFringe(r: number, g: number, b: number): boolean {
+  const lum = sceneLum(r, g, b);
+  const sat = Math.max(r, g, b) - Math.min(r, g, b);
+  // Sand is redder than the tan rim of a cloud scrap.
+  return lum >= 150 && sat <= 60 && Math.min(r, g, b) >= 120 && r - g < 22;
+}
+
+function paintScrapFromGround(
+  pixels: Uint8ClampedArray,
+  cloud: Uint8Array,
+  component: number[],
+  width: number,
+  height: number
+): void {
+  const count = width * height;
+  const member = new Uint8Array(count);
+  for (const i of component) member[i] = 1;
+  let rs = 0;
+  let gs = 0;
+  let bs = 0;
+  let n = 0;
+  for (const i of component) {
+    const x = i % width;
+    const y = (i - x) / width;
+    for (let dy = -18; dy <= 18; dy++) {
+      const yy = y + dy;
+      if (yy < 0 || yy >= height) continue;
+      for (let dx = -18; dx <= 18; dx++) {
+        const xx = x + dx;
+        if (xx < 0 || xx >= width) continue;
+        const j = yy * width + xx;
+        if (member[j] || cloud[j]) continue;
+        const o = j * 4;
+        if (pixels[o + 3] < 128) continue;
+        rs += pixels[o];
+        gs += pixels[o + 1];
+        bs += pixels[o + 2];
+        n++;
+      }
+    }
+  }
+  if (n < 8) return;
+  const r = Math.round(rs / n);
+  const g = Math.round(gs / n);
+  const b = Math.round(bs / n);
+  for (const i of component) {
+    const o = i * 4;
+    pixels[o] = r;
+    pixels[o + 1] = g;
+    pixels[o + 2] = b;
+    pixels[o + 3] = 255;
+    cloud[i] = 0;
+  }
+}
+
 /**
  * Paint the passes together. The least cloudy real pixel wins. A cloud
  * mask, when the scene has one, outranks a bright colour. A black cut and
@@ -1870,7 +2325,13 @@ export function compositeScene(
   softenSceneEdge(out, width, height);
   featherOuterRim(out, width, height);
   stretchTrueColor(out);
+  // Before the axis feather, so a wide step is pulled together and the
+  // feather only has to soften what is left.
+  balanceTiltedSeams(out, width, height);
   featherSwathBands(out, width, height);
+  // After the rim fade, so a corner scrap stays opaque and the base
+  // cloud does not show through the fade.
+  fillEdgeCloudScraps(out, width, height);
   return out;
 }
 
