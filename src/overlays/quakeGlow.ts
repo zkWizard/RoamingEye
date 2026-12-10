@@ -22,10 +22,11 @@ import {
  * shader uniform, written once a frame, so a fresh quake breathes without a
  * per-marker object.
  *
- * Each mark is a flat disc of the depth colour with a soft glow. A white
- * core and a dark rim read as a glossy ball, and the globe then slices
- * that ball at the limb. The disc draws in front of the surface, and a
- * mark on the far side is left off.
+ * Each mark is a flat disc of the depth colour, with a dark outline and
+ * a soft dark halo so it still reads on white cloud. A light core would
+ * look like a glossy ball, and the globe then slices that ball at the
+ * limb. The disc draws in front of the surface, and a mark on the far
+ * side is left off.
  */
 
 export interface GlowQuake {
@@ -77,11 +78,15 @@ const DISC_FRAGMENT = /* glsl */ `
     vec2 p = gl_PointCoord - vec2(0.5);
     float d = length(p) * 2.0;
     if (d > 1.0) discard;
-    float disc = smoothstep(0.78, 0.5, d);
-    float glow = smoothstep(1.0, 0.4, d);
-    vec3 rgb = vColor * mix(0.9, 1.15, disc);
-    float alpha = max(disc * 0.96, glow * 0.4);
-    alpha *= mix(1.0, 0.78 + 0.22 * vWave, vPulseOn);
+    // Solid depth colour, then a dark outline and a soft dark halo.
+    // The halo is what separates the mark from white cloud.
+    float core = 1.0 - smoothstep(0.48, 0.60, d);
+    float outline = smoothstep(0.42, 0.56, d) * (1.0 - smoothstep(0.72, 0.84, d));
+    float halo = smoothstep(0.68, 0.80, d) * (1.0 - smoothstep(0.88, 1.0, d));
+    vec3 ink = vec3(0.04, 0.05, 0.08);
+    vec3 rgb = mix(ink, vColor, core);
+    float alpha = max(core, max(outline * 0.98, halo * 0.8));
+    alpha *= mix(1.0, 0.82 + 0.18 * vWave, vPulseOn);
     if (alpha < 0.04) discard;
     gl_FragColor = vec4(rgb, alpha);
     #include <colorspace_fragment>
@@ -93,9 +98,9 @@ const RING_FRAGMENT = /* glsl */ `
   void main() {
     if (vFacing < 0.05) discard;
     float d = length(gl_PointCoord - vec2(0.5)) * 2.0;
-    float band = smoothstep(0.7, 0.84, d) * smoothstep(1.0, 0.9, d);
+    float band = smoothstep(0.58, 0.74, d) * smoothstep(1.0, 0.84, d);
     if (band < 0.04) discard;
-    gl_FragColor = vec4(0.96, 0.97, 0.98, band * 0.72);
+    gl_FragColor = vec4(0.04, 0.05, 0.08, band * 0.92);
     #include <colorspace_fragment>
   }
 `;

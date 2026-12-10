@@ -7,12 +7,14 @@ import {
   BASE_GLOBE_DEG_PER_PIXEL,
   clusterPhrase,
   coarseDegreesForLayer,
+  bestNamedGroup,
   frameQuakeAnswer,
   LABEL_FRAME_FAR,
   LABEL_FRAME_NEAR,
   membersNamedByPhrase,
   namesReadableAt,
   quakeAnswerCluster,
+  selectAnswerQuakes,
   quakeArc,
   quakeFacing,
   sharpImageryDistance,
@@ -320,5 +322,94 @@ describe("clusterPhrase", () => {
         { lat: 2, lon: 168 },
       ])
     ).toBe("in the Pacific");
+    expect(
+      clusterPhrase([
+        {
+          lat: -6,
+          lon: 150,
+          place: "30 km S of Kimbe, Papua New Guinea",
+        },
+      ])
+    ).toBe("around Papua New Guinea");
+  });
+});
+
+const PACIFIC_DAY = [
+  {
+    lat: -5.83,
+    lon: 150.09,
+    magnitude: 5.1,
+    place: "30 km S of Kimbe, Papua New Guinea",
+  },
+  {
+    lat: -6.93,
+    lon: 146.9,
+    magnitude: 5.1,
+    place: "25 km SSW of Lae, Papua New Guinea",
+  },
+  {
+    lat: -16.74,
+    lon: 167.06,
+    magnitude: 4.6,
+    place: "80 km SSW of Lakatoro, Vanuatu",
+  },
+  {
+    lat: -22.37,
+    lon: 171.08,
+    magnitude: 4.5,
+    place: "southeast of the Loyalty Islands",
+  },
+  {
+    lat: -25.33,
+    lon: 179.93,
+    magnitude: 4.5,
+    place: "south of the Fiji Islands",
+  },
+  {
+    lat: -30.2,
+    lon: -177.49,
+    magnitude: 5,
+    place: "Kermadec Islands, New Zealand",
+  },
+  {
+    lat: -8.59,
+    lon: 111.5,
+    magnitude: 5,
+    place: "61 km SSW of Trenggalek, Indonesia",
+  },
+  {
+    lat: -6.07,
+    lon: 131.43,
+    magnitude: 4.6,
+    place: "154 km WSW of Tual, Indonesia",
+  },
+  {
+    lat: -6.38,
+    lon: 104.52,
+    magnitude: 4.5,
+    place: "133 km SW of Bandar Lampung, Indonesia",
+  },
+];
+
+describe("selectAnswerQuakes", () => {
+  it("names a place instead of the Pacific when the tight cluster has none", () => {
+    const tight = bestNamedGroup(PACIFIC_DAY, 8);
+    expect(tight).not.toBeNull();
+    expect(clusterPhrase(tight!)).toBe("around Papua New Guinea");
+    const wide = bestNamedGroup(PACIFIC_DAY, 30);
+    expect(clusterPhrase(wide!)).toBe("around Indonesia");
+    const phone = selectAnswerQuakes(PACIFIC_DAY, PHONE);
+    const phrase = clusterPhrase(phone);
+    expect(phrase.startsWith("around ")).toBe(true);
+    expect(phrase).not.toContain("Pacific");
+    const pose = frameQuakeAnswer(PACIFIC_DAY, PHONE);
+    expect(pose).not.toBeNull();
+    const aim = freeCenter(pose!, PHONE);
+    const lons = phone.map((point) => point.lon);
+    const west = Math.min(...lons);
+    const east = Math.max(...lons);
+    expect(aim.lon).toBeGreaterThan(west - 8);
+    expect(aim.lon).toBeLessThan(east + 8);
+    expect(namesReadableAt(pose!.distance)).toBe(true);
   });
 });

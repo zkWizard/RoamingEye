@@ -113,6 +113,10 @@ export class EarthquakesOverlay implements MapOverlay {
     private readonly radius = GLOBE_RADIUS * 1.006
   ) {
     this.object.visible = false;
+    // Today's Earth is its own group, drawn after every group still at
+    // the default order, so the photo was covering these marks. Paint
+    // the quakes after that photo. Place names stay above them.
+    this.object.renderOrder = 2;
   }
 
   private readonly loadOnce = once(() => this.load());

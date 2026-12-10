@@ -50,6 +50,9 @@ describe("mountQuakeGlow", () => {
     expect(disc.depthTest).toBe(false);
     expect(ring.depthTest).toBe(false);
     expect(disc.fragmentShader).not.toContain("vec3(1.0)");
+    expect(disc.fragmentShader).toContain("vec3(0.04, 0.05, 0.08)");
+    expect(ring.fragmentShader).toContain("0.04, 0.05, 0.08");
+    expect(ring.fragmentShader).not.toContain("0.96, 0.97, 0.98");
     glow.dispose();
     expect(group.children).toHaveLength(0);
   });
