@@ -610,6 +610,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Canada's smoke summer is a speck over Quebec.** (#1430) June 2023 now shows the plumes over Quebec and Alberta, and the drift toward New York, with soft edges. Quiet land stays the photo. The story sentence says this view shows thinner smoke too, and the bar still runs from 0 to 0.9. The plain Smoke and dust view of June 2020 keeps the Atlantic plume. Shots: `docs/canada-smoke-preview/`.
+
 - [x] **Smoke is a light tan wash, and the thick plumes barely show.** (#1428) June 2023 now leaves near-zero air clear, so the United States and the quiet parts of Canada show the land. The plumes over Quebec and northern Alberta are a darker brown, and the edges stay soft. A June 2020 Smoke and dust view keeps the Atlantic plume and does not tint the whole continent. The year slider, the colour bar, and the sentence stay on their own rows. Shots: `docs/smoke-contrast-preview/`.
 
 - [x] **Smoke looks like an orange shape, and the laptop key covers the years.** (#1427) Canada's smoke summer and the Smoke and dust view now fade with the haze. Thin smoke is a pale yellow you can see through, and thick smoke is a deep brown. The edge is soft. On a laptop the year slider, the colour bar, and the sentence each have their own row. The phone bar is unchanged. Shots: `docs/smoke-haze-preview/`.
