@@ -522,18 +522,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **Today's picture is cut by pale vertical stripes, and one side is
-      brighter.** Ask "how many earthquakes today" or "where is the ISS
-      now". Long pale streaks run down the Pacific, across Australia, and
-      through the Indian Ocean. The hard tile cuts from the ninth pass are
-      gone. Over Mongolia the top of the phone is washed out. On a laptop
-      the Indian Ocean side is brighter than the other half. Shots:
-      `docs/loop-review-10-preview/desk-today-wide.jpg`,
-      `docs/loop-review-10-preview/desk-quake.jpg`,
-      `docs/loop-review-10-preview/phone-quake.jpg`,
-      `docs/loop-review-10-preview/phone-iss.jpg`,
-      `docs/loop-review-10-preview/desk-iss.jpg`.
-
 - [ ] **A laptop close-up still ends in a flat green strip.** Draw a region
       over the Amazon and choose See this area close up. The big white
       blocks and the blue box line are gone. A flat green band stays down
@@ -601,6 +589,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Today's picture is cut by pale vertical stripes, and one side is brighter.** (#1433) Ask "how many earthquakes today" or "where is the ISS now". Pale glare on the water is filled from the day before when that day was open ocean. Bright cloud and coloured land stay. Grey high-latitude land is darkened so the top of the phone is not a flat wash. The dock says the day and that glare comes from the day before. The hard tile cuts stay gone, because each pixel is matched on its own. Shots: `docs/today-stripes-preview/`.
 
 - [x] **A drawn close-up still has a soft edge, a seam, and a hazy photo.** (#1432) The photo now fills the laptop and the phone, a tilted seam is blended into the ground beside it, a flat hazy pass is a little crisper, and the white scrap in the phone corner is gone. Shots: `docs/closeup-seamless-preview/`.
 
