@@ -6,6 +6,7 @@
 // FRAME_SCENE=quake or iss limits one question.
 import { chromium } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
+import { waitForNamedQuakeMarks } from "./wait-for-quake-marks.mjs";
 
 const phase = process.env.FRAME_PHASE === "before" ? "before" : "after";
 const port = process.env.FRAME_PORT ?? "5173";
@@ -141,6 +142,10 @@ for (const view of views) {
       await settleIss(page);
     }
     const tiles = await waitForPhoto(page);
+    // The #1433 quake frames were saved once the photo had tiles, which
+    // can be before the glow is on the globe and before a phone has
+    // flown to the named group. Wait for the discs.
+    const marks = scene === "quake" ? await waitForNamedQuakeMarks(page) : 0;
     const file = `${outDir}/${phase}-${scene}-${view.name}.jpg`;
     await page.screenshot({ path: file, type: "jpeg", quality: 76 });
     const state = await page.evaluate(() => {
@@ -157,7 +162,7 @@ for (const view of views) {
         pill: (pill?.textContent ?? "").replace(/\s+/g, " ").trim(),
       };
     });
-    console.log(file, tiles, JSON.stringify(state));
+    console.log(file, tiles, marks, JSON.stringify(state));
     await page.close();
   }
 }

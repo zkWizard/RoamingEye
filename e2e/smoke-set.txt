@@ -15,3 +15,4 @@ e2e/features.spec.ts › toolbar exposes overlay toggles and flips their state
 e2e/satellites.spec.ts › turning on Starlink draws the constellation
 e2e/features.spec.ts › timeline stepper buttons move one month and disable at the ends
 e2e/features.spec.ts › phone sheet advertises the toggles hidden past its edge
+e2e/quake-marks.spec.ts › the named quake group stays visible on a laptop and a phone

@@ -400,7 +400,8 @@ describe("selectAnswerQuakes", () => {
     expect(clusterPhrase(wide!)).toBe("around Indonesia");
     const phone = selectAnswerQuakes(PACIFIC_DAY, PHONE);
     const phrase = clusterPhrase(phone);
-    expect(phrase.startsWith("around ")).toBe(true);
+    expect(phrase).toBe(clusterPhrase(selectAnswerQuakes(PACIFIC_DAY, OPEN)));
+    expect(phrase).toBe("around Papua New Guinea");
     expect(phrase).not.toContain("Pacific");
     const pose = frameQuakeAnswer(PACIFIC_DAY, PHONE);
     expect(pose).not.toBeNull();
@@ -411,5 +412,83 @@ describe("selectAnswerQuakes", () => {
     expect(aim.lon).toBeGreaterThan(west - 8);
     expect(aim.lon).toBeLessThan(east + 8);
     expect(namesReadableAt(pose!.distance)).toBe(true);
+  });
+
+  it("names the laptop's place on a phone when a tighter group is somewhere else", () => {
+    const split = [
+      {
+        lat: -6,
+        lon: 148,
+        magnitude: 5.2,
+        place: "30 km S of Kimbe, Papua New Guinea",
+      },
+      {
+        lat: -6.8,
+        lon: 147,
+        magnitude: 5.1,
+        place: "25 km SSW of Lae, Papua New Guinea",
+      },
+      {
+        lat: -8,
+        lon: 160,
+        magnitude: 4.6,
+        place: "80 km SSW of Lakatoro, Vanuatu",
+      },
+      {
+        lat: -14,
+        lon: 168,
+        magnitude: 4.5,
+        place: "southeast of the Loyalty Islands",
+      },
+      {
+        lat: -20,
+        lon: 175,
+        magnitude: 4.5,
+        place: "south of the Fiji Islands",
+      },
+      {
+        lat: -28,
+        lon: -178,
+        magnitude: 4.8,
+        place: "Kermadec Islands, New Zealand",
+      },
+      {
+        lat: 36.2,
+        lon: 140.9,
+        magnitude: 4.7,
+        place: "12 km N of Sendai, Japan",
+      },
+      {
+        lat: 36.4,
+        lon: 141.1,
+        magnitude: 4.8,
+        place: "18 km E of Sendai, Japan",
+      },
+      {
+        lat: 36,
+        lon: 140.7,
+        magnitude: 5,
+        place: "9 km W of Sendai, Japan",
+      },
+      {
+        lat: 36.5,
+        lon: 141.3,
+        magnitude: 4.6,
+        place: "22 km NE of Sendai, Japan",
+      },
+    ];
+    const laptop = clusterPhrase(selectAnswerQuakes(split, OPEN));
+    expect(laptop).toBe("around Papua New Guinea");
+    expect(clusterPhrase(quakeAnswerCluster(split, PHONE)!.members)).toBe(
+      "around Japan"
+    );
+    const phone = selectAnswerQuakes(split, PHONE);
+    expect(clusterPhrase(phone)).toBe(laptop);
+    const pose = frameQuakeAnswer(split, PHONE);
+    expect(pose).not.toBeNull();
+    expect(namesReadableAt(pose!.distance)).toBe(true);
+    const aim = freeCenter(pose!, PHONE);
+    expect(aim.lon).toBeGreaterThan(140);
+    expect(aim.lon).toBeLessThan(165);
   });
 });
