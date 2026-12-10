@@ -661,6 +661,7 @@ let timeSlider: TimeSlider | undefined;
 /** Today's Earth is on, so the month slider names that day instead. */
 let todayEarthOn = false;
 let todayEarthDay = "";
+let todayEarthGlareFrom = "";
 let todayEarthHeard = false;
 /** A live command is showing the satellite photo instead of a science colour. */
 let photoBase = false;
@@ -1191,7 +1192,9 @@ function updateProvenance(): void {
   }
   if (todayEarthOn) {
     provenanceEl.textContent = todayEarthDay
-      ? `NASA GIBS true colour · ${todayEarthDay}`
+      ? todayEarthGlareFrom
+        ? `NASA GIBS true colour · ${todayEarthDay} and ${todayEarthGlareFrom}`
+        : `NASA GIBS true colour · ${todayEarthDay}`
       : "NASA GIBS true colour";
     return;
   }
@@ -1670,9 +1673,11 @@ if (toolbarEl) {
   toolbar.setActiveLayer(currentLayer);
 }
 document.addEventListener("roamingeye-today-earth", (event) => {
-  const detail = (event as CustomEvent<{ day?: string }>).detail;
+  const detail = (event as CustomEvent<{ day?: string; glareFrom?: string }>)
+    .detail;
   todayEarthHeard = true;
   todayEarthDay = detail?.day ?? "";
+  todayEarthGlareFrom = detail?.glareFrom ?? "";
   if (todayEarthOn) syncTodayTimeline();
 });
 
@@ -5148,9 +5153,14 @@ function setStatus(text: string): void {
     const next =
       todayEarthHeard && !todayEarthDay
         ? "No recent photo. The usual map is showing."
-        : "One recent day of satellite colour.";
+        : todayEarthGlareFrom && todayEarthDay
+          ? `${todayEarthDay} colour, glare from ${todayEarthGlareFrom}.`
+          : "One recent day of satellite colour.";
+    const title = todayEarthGlareFrom
+      ? "Bright glare on the water is filled from the day before."
+      : "";
     if (statusEl.textContent !== next) statusEl.textContent = next;
-    if (statusEl.title !== "") statusEl.title = "";
+    if (statusEl.title !== title) statusEl.title = title;
     delete statusEl.dataset.currency;
     delete statusEl.dataset.transient;
     return;
