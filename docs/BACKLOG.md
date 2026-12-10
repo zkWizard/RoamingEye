@@ -568,9 +568,9 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **The laptop station card says NORAD 25544.** Ask "where is the ISS now". The laptop card now leads with International Space Station, then the height, the speed, and the water, for example "440 km up, moving at 27,500 km/h, over the Atlantic Ocean". The catalog number stays behind Details. The phone line is the height and the speed. Shots: `docs/iss-path-preview/`.
+- [x] **The laptop station card says NORAD 25544.** (#1436) Ask "where is the ISS now". The laptop card now leads with International Space Station, then the height, the speed, and the water, for example "440 km up, moving at 27,500 km/h, over the Atlantic Ocean". The catalog number stays behind Details. The phone line is the height and the speed. Shots: `docs/iss-path-preview/`.
 
-- [x] **The station's path looks like a scratch on the photo.** The same question. The path is a soft blue glow that fades behind the station, with an arrow ahead, a small station icon, and the words "ISS path, next 90 min". A quake's country name steps off its red mark. Shots: `docs/iss-path-preview/`.
+- [x] **The station's path looks like a scratch on the photo.** (#1436) The same question. The path is a soft blue glow that fades behind the station, with an arrow ahead, a small station icon, and the words "ISS path, next 90 min". A quake's country name steps off its red mark. Shots: `docs/iss-path-preview/`.
 
 - [x] **The named earthquake group has no marks, and the phone says the Pacific.** (#1435) Ask "how many earthquakes today". The discs are back on the clouds at the place the card names, for example Papua New Guinea, on a laptop and on a phone. The phone card uses that same place, not a tighter group and not the Pacific. The glare fill from the day before stays. Shots: `docs/quake-marks-restore-preview/`.
 
