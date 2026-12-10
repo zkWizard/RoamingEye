@@ -68,16 +68,15 @@ describe("smoke and dust paint", () => {
     expect(thick[3]).toBe(255);
   });
 
-  it("lets a light haze tint the photo and keeps a thick column denser", () => {
+  it("keeps a light haze faint and a thick column much denser", () => {
     // NASA colour for about 0.30 optical thickness.
     const haze = fill(4, 2, () => [254, 178, 63]);
     paintAerosolRgba(haze, 4, 2);
-    expect(haze[3]).toBeGreaterThan(40);
-    expect(haze[3]).toBeLessThan(160);
+    expect(haze[3]).toBeLessThan(40);
 
     const thick = fill(4, 2, () => [102, 37, 6]);
     paintAerosolRgba(thick, 4, 2);
-    expect(thick[3]).toBeGreaterThan(haze[3]);
+    expect(thick[3]).toBeGreaterThan(haze[3] + 180);
     expect(thick[3]).toBe(255);
   });
 
@@ -94,7 +93,8 @@ describe("smoke and dust paint", () => {
     paintAerosolRgba(heavy, 4, 2);
     const dark = barColor(1);
     expect(rgb(heavy, 0)).toEqual([dark.r, dark.g, dark.b]);
-    expect(dark.g).toBeLessThan(80);
+    expect(dark.r).toBeLessThan(80);
+    expect(dark.g).toBeLessThan(40);
     expect(light[1]).toBeGreaterThan(heavy[1]);
   });
 
@@ -129,27 +129,35 @@ describe("smoke and dust paint", () => {
     expect(solid - first).toBeGreaterThanOrEqual(3);
   });
 
-  it("raises opacity with concentration and keeps thin haze see-through", () => {
+  it("eases opacity in, so near-zero air is clear and the thick end is dense", () => {
     expect(aerosolHazeAlpha(0)).toBe(0);
-    // Byte 34 is optical thickness 0.12, the clear-air floor.
-    expect(aerosolHazeAlpha(34)).toBe(0);
-    const thin = aerosolHazeAlpha(71);
+    // Byte 51 is optical thickness 0.18, the clear-air floor.
+    expect(aerosolHazeAlpha(51)).toBe(0);
+    // A light haze (about 0.25 and 0.30) stays faint. The old ease-out
+    // curve painted these as a tan wash.
+    expect(aerosolHazeAlpha(71)).toBeLessThan(20);
+    const low = aerosolHazeAlpha(85);
     const mid = aerosolHazeAlpha(142);
     const thick = aerosolHazeAlpha(198);
     const cap = aerosolHazeAlpha(255);
-    expect(thin).toBeGreaterThan(40);
-    expect(thin).toBeLessThan(128);
-    expect(mid).toBeGreaterThan(thin);
-    expect(thick).toBeGreaterThan(mid);
-    expect(thick).toBeLessThan(255);
-    expect(thick).toBeGreaterThan(190);
+    expect(low).toBeLessThan(40);
+    expect(mid).toBeGreaterThan(low);
+    expect(mid).toBeLessThan(120);
+    expect(thick).toBeGreaterThan(mid + 40);
+    expect(thick).toBeLessThan(220);
     expect(cap).toBe(255);
-    const climb = [40, 70, 110, 150, 190, 230, 255].map((byte) =>
+    // Optical thickness 0.42 must not already be a solid sticker.
+    const early = aerosolHazeAlpha(119);
+    expect(early).toBeGreaterThan(0);
+    expect(early).toBeLessThan(80);
+    // Equal steps in optical thickness grow toward the thick end.
+    const steps = [51, 102, 153, 204, 255].map((byte) =>
       aerosolHazeAlpha(byte)
     );
-    for (let i = 1; i < climb.length; i++) {
-      expect(climb[i]).toBeGreaterThan(climb[i - 1]);
-    }
+    const gaps = steps.slice(1).map((value, i) => value - steps[i]);
+    expect(gaps[1]).toBeGreaterThan(gaps[0]);
+    expect(gaps[2]).toBeGreaterThan(gaps[1]);
+    expect(gaps[3]).toBeGreaterThan(gaps[2]);
   });
 
   it("leaves a pixel that is not haze alone", () => {
@@ -165,6 +173,6 @@ describe("haze key", () => {
     expect(inversionStops("aerosol", display)).toEqual(AEROSOL_PROBE_STOPS);
     expect(AEROSOL_PROBE_STOPS[0].color).toBe("#f5f2e9");
     expect(display[0].color).not.toBe(AEROSOL_PROBE_STOPS[0].color);
-    expect(display[display.length - 1].color).toBe("#5c2410");
+    expect(display[display.length - 1].color).toBe("#3a140c");
   });
 });

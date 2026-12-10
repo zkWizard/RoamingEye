@@ -2764,7 +2764,7 @@ a:focus-visible {
 .view-card__thumbbox[data-layer="aerosol"] {
   background-image:
     url("./ui/thumbs/aerosol.jpg"),
-    linear-gradient(135deg, #f6e7b0 0%, #e39a42 48%, #5c2410 100%);
+    linear-gradient(135deg, #f6e7b0 0%, #e39a42 48%, #3a140c 100%);
 }
 
 .view-card__thumbbox[data-layer="snow"] {

@@ -9,9 +9,10 @@ import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
  * shape stuck on the globe. The bar is still linear from 0 to 0.9, pale
  * yellow to deep brown. The picture uses that same ramp.
  *
- * Opacity rises with concentration. Clear air is transparent, so the photo
- * shows. A light haze is a see-through yellow. Thick smoke is dense brown,
- * and it keeps getting denser up to 0.9, so a smoke summer is not one sticker.
+ * Opacity eases in with concentration. Near-zero air is fully transparent,
+ * so a quiet continent is not tinted. A light haze stays faint. Thick smoke
+ * climbs to a dense dark brown, and it keeps getting denser up to 0.9, so a
+ * smoke summer is not one sticker.
  * A feather in ground distance softens the edge. The thick core, which is one
  * flat value, gets a wider shoulder so that edge fades instead of drawing a
  * rectangle. Values are not invented above 0.9: that whole range stays the
@@ -26,16 +27,17 @@ export const AEROSOL_MATCH_DISTANCE = 36;
 
 /**
  * Below this optical thickness the pixel is clear air and the photo shows.
- * Clean ocean sits near 0.07. A light continental background is still under this.
+ * Clean ocean sits near 0.07. A quiet continent stays under this, so the
+ * low end of a smoke month does not paint a wash across the land.
  */
-export const HAZE_CLEAR_AOD = 0.12;
+export const HAZE_CLEAR_AOD = 0.18;
 /** NASA's open top. Byte 255 is this value and everything thicker. */
 export const HAZE_CAP_AOD = 0.9;
 /**
- * Below 1, so a light haze stays mostly see-through while a thick column
- * is denser. The curve is still climbing through a smoke summer (0.6 to 0.9).
+ * Above 1, so opacity eases in: just above the floor stays faint, and the
+ * thick end is where the curve gets dense. It is still climbing through 0.9.
  */
-const HAZE_GAMMA = 0.62;
+const HAZE_GAMMA = 1.55;
 
 /** Stair-step blur, in degrees. About one source cell. Used to find the core. */
 const FINE_DEGREES = 0.45;
@@ -227,9 +229,9 @@ function pixelRadius(degrees: number, degreesPerPixel: number): number {
 }
 
 /**
- * How opaque the haze is, 0 to 255. Clear air is 0 so the photo shows.
- * Thin smoke stays mostly see-through. Thick smoke is dense, and a thicker
- * column is still denser, up to the open top.
+ * How opaque the haze is, 0 to 255. Clear air, including a quiet continent,
+ * is 0 so the photo shows. The curve eases in: a light haze stays faint, and
+ * a thick column is dense. A thicker column is still denser, up to the open top.
  */
 export function aerosolHazeAlpha(byte: number): number {
   const clamped = Math.min(255, Math.max(0, byte));
