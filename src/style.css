@@ -3053,7 +3053,19 @@ a:focus-visible {
 
 .entity-card__fields[hidden],
 .entity-card__note[hidden],
-.entity-card__summary[hidden] {
+.entity-card__summary[hidden],
+.entity-card__speech[hidden] {
+  display: none;
+}
+
+.entity-card__speech {
+  margin: 0.55rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.entity-card[data-speech="true"]:not([data-compact="true"])
+  .entity-card__fields {
   display: none;
 }
 
@@ -3207,7 +3219,8 @@ a:focus-visible {
   }
 
   .entity-card[data-compact="true"] .entity-card__fields,
-  .entity-card[data-compact="true"] .entity-card__note {
+  .entity-card[data-compact="true"] .entity-card__note,
+  .entity-card[data-compact="true"] .entity-card__speech {
     grid-column: 1 / -1;
   }
 

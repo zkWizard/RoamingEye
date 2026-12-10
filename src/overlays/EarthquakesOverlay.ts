@@ -20,7 +20,13 @@ import {
 import { pickMarkers } from "./markerPick";
 import { DataDelayNotice } from "../ui/DataDelayNotice";
 import { ICONS } from "../ui/icons";
+import {
+  answerMarkerPx,
+  answerRingPx,
+  biggestQuakeIndex,
+} from "../ask/quakeMarkers";
 import { earthquakeCard } from "../lib/earthquakeCard";
+import { setLabelMarks } from "../lib/labelMarks";
 import { geodeticLatLngToVector3 } from "../lib/geo";
 import { loadEarthquakeFeed, usgsFdsnMonthUrl } from "../lib/earthquakes";
 import { fetchJson } from "../lib/net";
@@ -156,10 +162,25 @@ export class EarthquakesOverlay implements MapOverlay {
     this.answerWanted = wanted;
     this.glowToken += 1;
     this.clearGlow();
+    if (!wanted) setLabelMarks([]);
     if (!this.feedSnapshot) return;
     const events = this.shownEvents();
     this.paint(events);
-    if (!wanted || events.length === 0) return;
+    if (!wanted || events.length === 0) {
+      setLabelMarks([]);
+      return;
+    }
+    const biggest = biggestQuakeIndex(events.map((event) => event.magnitude));
+    setLabelMarks(
+      events.map((event, index) => ({
+        lat: event.lat,
+        lon: event.lon,
+        radiusPx:
+          (index === biggest
+            ? answerRingPx(event.magnitude)
+            : answerMarkerPx(event.magnitude)) * 0.5,
+      }))
+    );
     const token = this.glowToken;
     // The glow chunk stays off the first script. The small pins stand in
     // until it arrives, then the counted events replace them.

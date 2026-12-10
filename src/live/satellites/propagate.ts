@@ -21,6 +21,7 @@ import { json2satrec } from "../../../node_modules/satellite.js/dist/io.js";
 import type { OMMJsonObject } from "../../../node_modules/satellite.js/dist/common-types.js";
 import type { SatRec } from "../../../node_modules/satellite.js/dist/propagation/SatRec.js";
 import type { GpRecord } from "./elements";
+import { PATH_BEHIND_MIN, groundSampleCount } from "./orbitPath";
 
 export interface SatState {
   lat: number;
@@ -103,7 +104,11 @@ export function propagateRecord(
 export interface TrackPaths {
   /** One revolution at display altitude: lat, lon, altKm. */
   orbit: Float32Array;
-  /** The next 90 minutes on the ground: lat, lon. */
+  /**
+   * Ground track, one sample a minute: lat, lon.
+   * The first samples are behind the station and the rest run
+   * 90 minutes ahead. Sample PATH_BEHIND_MIN is now.
+   */
   ground: Float32Array;
 }
 
@@ -132,10 +137,11 @@ export function trackPaths(
     orbit[offset + 1] = state.lon;
     orbit[offset + 2] = state.altKm;
   }
-  const groundSteps = 90;
+  const groundSteps = groundSampleCount();
   const ground = new Float32Array(groundSteps * 2);
   for (let step = 0; step < groundSteps; step += 1) {
-    const when = timeMs + step * 60_000;
+    const minutes = step - PATH_BEHIND_MIN;
+    const when = timeMs + minutes * 60_000;
     const state = propagateSatrec(
       satrec,
       new Date(when),

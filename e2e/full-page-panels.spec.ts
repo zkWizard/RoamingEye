@@ -55,7 +55,9 @@ async function followIss(page: Page): Promise<void> {
   await page
     .getByRole("option", { name: "ISS Follow the space station" })
     .click();
-  await expect(page.locator(".entity-card__title")).toHaveText("ISS (ZARYA)");
+  await expect(page.locator(".entity-card__title")).toHaveText(
+    "International Space Station"
+  );
   await expect(page.locator(".entity-card__follow")).toHaveText("Following");
 }
 
