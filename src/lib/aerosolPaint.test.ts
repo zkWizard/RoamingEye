@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paintAerosolRgba } from "./aerosolPaint";
+import { aerosolHazeAlpha, paintAerosolRgba } from "./aerosolPaint";
 import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
 import { AEROSOL_PROBE_STOPS, inversionStops } from "./rainInversion";
 
@@ -68,12 +68,34 @@ describe("smoke and dust paint", () => {
     expect(thick[3]).toBe(255);
   });
 
-  it("lets a light haze tint the photo and keeps a thick column solid", () => {
+  it("lets a light haze tint the photo and keeps a thick column denser", () => {
     // NASA colour for about 0.30 optical thickness.
     const haze = fill(4, 2, () => [254, 178, 63]);
     paintAerosolRgba(haze, 4, 2);
     expect(haze[3]).toBeGreaterThan(40);
-    expect(haze[3]).toBeLessThan(200);
+    expect(haze[3]).toBeLessThan(160);
+
+    const thick = fill(4, 2, () => [102, 37, 6]);
+    paintAerosolRgba(thick, 4, 2);
+    expect(thick[3]).toBeGreaterThan(haze[3]);
+    expect(thick[3]).toBe(255);
+  });
+
+  it("paints a light haze pale yellow and a thick column deep brown", () => {
+    // NASA colour for about 0.25 optical thickness (byte 71).
+    const light = fill(4, 2, () => [254, 190, 74]);
+    paintAerosolRgba(light, 4, 2);
+    const at = 71 / 255;
+    const pale = barColor(at);
+    expect(rgb(light, 0)).toEqual([pale.r, pale.g, pale.b]);
+    expect(pale.g).toBeGreaterThan(160);
+
+    const heavy = fill(4, 2, () => [102, 37, 6]);
+    paintAerosolRgba(heavy, 4, 2);
+    const dark = barColor(1);
+    expect(rgb(heavy, 0)).toEqual([dark.r, dark.g, dark.b]);
+    expect(dark.g).toBeLessThan(80);
+    expect(light[1]).toBeGreaterThan(heavy[1]);
   });
 
   it("keeps the picture card opaque, because it has no photo behind it", () => {
@@ -82,7 +104,7 @@ describe("smoke and dust paint", () => {
     expect(clear[3]).toBe(255);
   });
 
-  it("turns the hard cap into a short slope and leaves the far side alone", () => {
+  it("feathers a hard step and leaves the far side alone", () => {
     const width = 360;
     const rgba = fill(width, 4, (x) =>
       x < 180 ? [255, 247, 188] : [102, 37, 6]
@@ -97,6 +119,37 @@ describe("smoke and dust paint", () => {
     expect(before).toBeLessThan(clear.r);
     expect(before).toBeGreaterThan(edge);
     expect(edge).toBeGreaterThan(dark.r);
+
+    const alphas = Array.from({ length: width }, (_, x) => rgba[x * 4 + 3]);
+    expect(alphas[0]).toBe(0);
+    expect(alphas[width - 1]).toBe(255);
+    const first = alphas.findIndex((alpha) => alpha > 24);
+    const solid = alphas.findIndex((alpha) => alpha > 230);
+    expect(first).toBeGreaterThan(0);
+    expect(solid - first).toBeGreaterThanOrEqual(3);
+  });
+
+  it("raises opacity with concentration and keeps thin haze see-through", () => {
+    expect(aerosolHazeAlpha(0)).toBe(0);
+    // Byte 34 is optical thickness 0.12, the clear-air floor.
+    expect(aerosolHazeAlpha(34)).toBe(0);
+    const thin = aerosolHazeAlpha(71);
+    const mid = aerosolHazeAlpha(142);
+    const thick = aerosolHazeAlpha(198);
+    const cap = aerosolHazeAlpha(255);
+    expect(thin).toBeGreaterThan(40);
+    expect(thin).toBeLessThan(128);
+    expect(mid).toBeGreaterThan(thin);
+    expect(thick).toBeGreaterThan(mid);
+    expect(thick).toBeLessThan(255);
+    expect(thick).toBeGreaterThan(190);
+    expect(cap).toBe(255);
+    const climb = [40, 70, 110, 150, 190, 230, 255].map((byte) =>
+      aerosolHazeAlpha(byte)
+    );
+    for (let i = 1; i < climb.length; i++) {
+      expect(climb[i]).toBeGreaterThan(climb[i - 1]);
+    }
   });
 
   it("leaves a pixel that is not haze alone", () => {
