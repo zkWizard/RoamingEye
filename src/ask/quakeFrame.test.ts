@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DRAPE_EXIT_DISTANCE } from "../lib/terrainView";
 import { countryLabelOpacity, oceanLabelOpacity } from "../lib/atlasBorders";
+import { groundAngleFromCamera, openViewAngles } from "../lib/placeFrame";
+import { DRAPE_EXIT_DISTANCE } from "../lib/terrainView";
 import {
   answerFitHalfDeg,
   BASE_GLOBE_DEG_PER_PIXEL,
@@ -9,6 +10,7 @@ import {
   frameQuakeAnswer,
   LABEL_FRAME_FAR,
   LABEL_FRAME_NEAR,
+  membersNamedByPhrase,
   namesReadableAt,
   quakeAnswerCluster,
   quakeArc,
@@ -170,7 +172,132 @@ describe("frameQuakeAnswer", () => {
     expect(namesReadableAt(pose!.distance)).toBe(true);
     expect(countryLabelOpacity(pose!.distance)).toBeGreaterThanOrEqual(0.6);
   });
+
+  it("frames the named region in the free area, not the spread around it", () => {
+    const png = [
+      {
+        lat: -5.88,
+        lon: 150.08,
+        magnitude: 5.1,
+        place: "37 km S of Kimbe, Papua New Guinea",
+      },
+      {
+        lat: -6.93,
+        lon: 146.9,
+        magnitude: 5.1,
+        place: "25 km SSW of Lae, Papua New Guinea",
+      },
+    ];
+    const spread = [
+      ...png,
+      {
+        lat: -16.74,
+        lon: 167.06,
+        magnitude: 4.6,
+        place: "80 km SSW of Lakatoro, Vanuatu",
+      },
+      {
+        lat: -22.37,
+        lon: 171.08,
+        magnitude: 4.5,
+        place: "southeast of the Loyalty Islands",
+      },
+      {
+        lat: -25.33,
+        lon: 179.93,
+        magnitude: 4.5,
+        place: "south of the Fiji Islands",
+      },
+      {
+        lat: 0.2,
+        lon: 165.4,
+        magnitude: 4.7,
+        place: "south of the Solomon Islands",
+      },
+    ];
+    const named = membersNamedByPhrase(spread);
+    expect(named).toHaveLength(2);
+    expect(clusterPhrase(named)).toBe("around Papua New Guinea");
+    const wide = frameQuakeAnswer(spread, OPEN);
+    const aim = freeCenter(wide!, OPEN);
+    expect(aim.lon).toBeGreaterThan(145);
+    expect(aim.lon).toBeLessThan(156);
+    expect(aim.lat).toBeGreaterThan(-10);
+    expect(aim.lat).toBeLessThan(-3);
+    expect(wide!.distance).toBeLessThan(LABEL_FRAME_NEAR);
+    expect(wide!.distance).toBeGreaterThanOrEqual(2.3 - 1e-6);
+    expect(namesReadableAt(wide!.distance)).toBe(true);
+    expect(countryLabelOpacity(wide!.distance)).toBeGreaterThanOrEqual(1);
+    // The panel shifts the nadir east, so the group sits in the free area.
+    expect(wide!.lon).toBeGreaterThan(aim.lon);
+    expect(wide!.lon).toBeLessThan(175);
+  });
+
+  it("zooms a short phone only until the discs clear", () => {
+    const pair = [
+      { lat: -6, lon: 170, magnitude: 4.5, place: "south of the Fiji Islands" },
+      {
+        lat: -6,
+        lon: 174.6,
+        magnitude: 4.5,
+        place: "south of the Fiji Islands",
+      },
+    ];
+    const short: QuakeFrameView = {
+      ...PHONE,
+      aspect: 360 / 780,
+      heightPx: 780,
+    };
+    const pose = frameQuakeAnswer(pair, short);
+    expect(pose!.distance).toBeGreaterThan(2.6);
+    expect(pose!.distance).toBeLessThan(LABEL_FRAME_NEAR - 0.05);
+    expect(countryLabelOpacity(pose!.distance)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("keeps a separated phone group at the wide name distance", () => {
+    const indonesia = [
+      {
+        lat: -8.6,
+        lon: 112,
+        magnitude: 5,
+        place: "61 km SSW of Trenggalek, Indonesia",
+      },
+      {
+        lat: -6.4,
+        lon: 105,
+        magnitude: 4.6,
+        place: "133 km SW of Bandar Lampung, Indonesia",
+      },
+      {
+        lat: -6.1,
+        lon: 128,
+        magnitude: 4.8,
+        place: "154 km WSW of Tual, Indonesia",
+      },
+    ];
+    const pose = frameQuakeAnswer(indonesia, PHONE);
+    expect(pose!.distance).toBeGreaterThanOrEqual(LABEL_FRAME_NEAR - 1e-6);
+    expect(pose!.distance).toBeLessThanOrEqual(LABEL_FRAME_FAR + 0.05);
+    expect(namesReadableAt(pose!.distance)).toBe(true);
+    const aim = freeCenter(pose!, PHONE);
+    expect(aim.lon).toBeGreaterThan(100);
+    expect(aim.lon).toBeLessThan(140);
+  });
 });
+
+function freeCenter(
+  pose: { lat: number; lon: number; distance: number },
+  view: QuakeFrameView
+): { lat: number; lon: number } {
+  const { ayCenter, axCenter } = openViewAngles(view);
+  const lat =
+    pose.lat + (groundAngleFromCamera(ayCenter, pose.distance) * 180) / Math.PI;
+  const scale = Math.max(0.25, Math.cos((pose.lat * Math.PI) / 180));
+  const lon =
+    pose.lon +
+    (groundAngleFromCamera(axCenter, pose.distance) * 180) / Math.PI / scale;
+  return { lat, lon: ((((lon + 180) % 360) + 360) % 360) - 180 };
+}
 
 describe("clusterPhrase", () => {
   it("names a shared region, then a coarse place", () => {

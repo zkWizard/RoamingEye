@@ -15,6 +15,8 @@ describe("atlas place names", () => {
     expect(countryDisplayName("United States of America")).toBe(
       "United States"
     );
+    expect(countryDisplayName("Papua New Guinea")).toBe("Papua New Guinea");
+    expect(countryDisplayName("Japan")).toBe("Japan");
     expect(countryDisplayName("Fiji")).toBeNull();
     expect(countryDisplayName(12)).toBeNull();
   });

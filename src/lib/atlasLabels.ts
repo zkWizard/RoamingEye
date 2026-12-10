@@ -17,8 +17,9 @@ export interface AtlasPlace {
 }
 
 /**
- * Natural Earth `NAME` to the words on the globe. Only large countries, so
- * a hemisphere never becomes a pile of labels.
+ * Natural Earth `NAME` to the words on the globe. Large countries, plus
+ * the places an earthquake answer names, so that group can show its name.
+ * The picker still keeps only a few of the most face-on labels.
  */
 const COUNTRY_LABELS: Record<string, string> = {
   Canada: "Canada",
@@ -37,6 +38,10 @@ const COUNTRY_LABELS: Record<string, string> = {
   "Saudi Arabia": "Saudi Arabia",
   Indonesia: "Indonesia",
   Egypt: "Egypt",
+  Japan: "Japan",
+  Philippines: "Philippines",
+  Chile: "Chile",
+  "Papua New Guinea": "Papua New Guinea",
 };
 
 /** The five oceans, placed by hand on open water. */

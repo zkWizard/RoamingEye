@@ -207,7 +207,8 @@ export function framePair(
 export function frameBox(
   box: readonly [number, number, number, number],
   view: PairFrameView,
-  minDistance = 0
+  minDistance = 0,
+  maxDistance = MAX_CAMERA_DISTANCE
 ): PairFrame {
   const [south, north, west, east] = box;
   const midLat = (south + north) / 2;
@@ -226,7 +227,8 @@ export function frameBox(
     halfEast,
     halfNorth,
     view,
-    minDistance
+    minDistance,
+    maxDistance
   );
 }
 
@@ -271,12 +273,15 @@ function frameExtents(
   halfEast: number,
   halfNorth: number,
   view: PairFrameView,
-  minDistance = 0
+  minDistance = 0,
+  maxDistance = MAX_CAMERA_DISTANCE
 ): PairFrame {
   const { halfV, halfH, ayCenter, axCenter } = openViewAngles(view);
 
+  // Cap and shift at the same distance. Clamping afterwards kept the
+  // far shift, which slid the place toward the limb.
   const distance = Math.min(
-    MAX_CAMERA_DISTANCE,
+    maxDistance,
     Math.max(
       ellipsoidRadiusUnits(mid.lat) + MIN_FLY_UNITS,
       distanceFor((halfNorth * Math.PI) / 180, halfV),
