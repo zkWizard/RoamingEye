@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  fillBuildingBudget,
   footprintAreaM2,
   footprintFromProps,
   parentCovered,
   shellsAndHoles,
   spreadByHeight,
+  withoutCoveringDuplicates,
+  type Shell,
 } from "./footprintSelect";
 
 describe("footprintFromProps", () => {
@@ -97,5 +100,65 @@ describe("spreadByHeight", () => {
       2
     );
     expect(kept.map((item) => item.height)).toEqual([100, 10]);
+  });
+});
+
+function square(lon: number, lat: number, size: number): Shell {
+  return {
+    outer: [
+      { lon, lat },
+      { lon, lat: lat + size },
+      { lon: lon + size, lat: lat + size },
+      { lon: lon + size, lat },
+    ],
+    holes: [],
+  };
+}
+
+describe("withoutCoveringDuplicates", () => {
+  it("drops an unmeasured footprint that covers a measured tower", () => {
+    const tower = square(0, 0, 0.0004);
+    const carpet = square(-0.0002, -0.0002, 0.0012);
+    const neighbour = square(0.003, 0, 0.0004);
+    const kept = withoutCoveringDuplicates([
+      { id: "tower", shell: tower, known: true },
+      { id: "carpet", shell: carpet, known: false },
+      { id: "neighbour", shell: neighbour, known: false },
+    ]);
+    expect(kept.map((item) => item.id)).toEqual(["tower", "neighbour"]);
+  });
+
+  it("drops an unmeasured copy sitting inside a measured footprint", () => {
+    const block = square(0, 0, 0.001);
+    const copy = square(0.0002, 0.0002, 0.0003);
+    const kept = withoutCoveringDuplicates([
+      { id: "block", shell: block, known: true },
+      { id: "copy", shell: copy, known: false },
+    ]);
+    expect(kept.map((item) => item.id)).toEqual(["block"]);
+  });
+});
+
+describe("fillBuildingBudget", () => {
+  it("keeps measured towers before implied blocks", () => {
+    const known = [
+      { cell: 0, height: 140, id: "tower" },
+      { cell: 1, height: 20, id: "row" },
+    ];
+    const implied = [
+      { cell: 0, height: 18, id: "guess-a" },
+      { cell: 1, height: 18, id: "guess-b" },
+      { cell: 0, height: 16, id: "guess-c" },
+    ];
+    const kept = fillBuildingBudget(
+      known,
+      implied,
+      3,
+      2,
+      (item) => item.cell,
+      (item) => item.height,
+      2
+    );
+    expect(kept.map((item) => item.id)).toEqual(["tower", "row", "guess-a"]);
   });
 });

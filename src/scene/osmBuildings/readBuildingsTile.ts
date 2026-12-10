@@ -8,15 +8,21 @@
  * flat, so the parts are the blocks and the outline is not a second roof.
  */
 
-import { buildingHiddenIn3d } from "./buildingHeight";
 import {
+  buildingHiddenIn3d,
+  standingMetres,
+  unmeasuredClassStands,
+} from "./buildingHeight";
+import {
+  fillBuildingBudget,
   footprintAreaM2,
   footprintFromProps,
   parentCovered,
   shellsAndHoles,
-  spreadByHeight,
   tileCell,
+  withoutCoveringDuplicates,
   type LatLon,
+  type Shell,
 } from "./footprintSelect";
 import { mvtToLatLon } from "./tileCoords";
 import { roadGlow, type RoadGlow } from "./streetLights";
@@ -45,6 +51,11 @@ export interface ParsedTile {
 
 /** Kept per tile. Past this, the taller block in each patch of the tile wins. */
 export const MAX_BUILDINGS = 2400;
+/**
+ * Unmeasured blocks added on top of the measured ones. The cap stays well
+ * under the mesh budget so a residential tile does not fill every slot.
+ */
+export const IMPLIED_LIMIT = 800;
 const GRID = 8;
 /** Sheds and fragments below this are not worth a block. */
 const MIN_AREA_M2 = 16;
@@ -122,16 +133,14 @@ async function readParts(
       if (parent) partParents.add(parent);
     }
   }
-  const parts: PreparedFootprint[] = [];
+  const known: BudgetFootprint[] = [];
+  const implied: BudgetFootprint[] = [];
   seen = 0;
   for (const item of collected) {
     seen += 1;
     if (seen % 500 === 0) await breathe();
     const info = footprintFromProps(item.props);
     if (info.skip) continue;
-    // A missing Overture height is not 12 m. Drawing that stand-in hides
-    // the measured towers under a carpet of flat roofs.
-    if (source === "overture" && !info.known) continue;
     if (
       source === "overture" &&
       !item.part &&
@@ -139,6 +148,7 @@ async function readParts(
     ) {
       continue;
     }
+    if (!info.known && !unmeasuredClassStands(item.props.class)) continue;
     const layerName = item.part ? "building_part" : "building";
     const layer = tile.layers[layerName];
     const extent = layer?.extent || 4096;
@@ -149,32 +159,50 @@ async function readParts(
       )
     );
     for (const shell of shellsAndHoles(rings)) {
-      if (footprintAreaM2(shell) < MIN_AREA_M2) continue;
+      const area = footprintAreaM2(shell);
+      if (area < MIN_AREA_M2) continue;
       let seed = 0;
       for (const point of shell.outer) seed += point.lat * 1000 + point.lon;
-      parts.push({
+      const top = standingMetres(info.height, info.known, area, seed);
+      if (!(top > 0.5)) continue;
+      const prepared: BudgetFootprint = {
+        shell,
+        known: info.known,
         ring: shell.outer,
         holes: shell.holes,
-        top: info.height,
+        top,
         minH: info.minH,
         seed,
         colour: info.colour,
         roofShape: info.roofShape,
         roofHeight: info.roofHeight,
-      });
+      };
+      if (info.known) known.push(prepared);
+      else implied.push(prepared);
     }
   }
-  return spreadByHeight(
-    parts,
+  const open = withoutCoveringDuplicates([...known, ...implied]);
+  const keptKnown = open.filter((part) => part.known);
+  const keptImplied = open.filter((part) => !part.known);
+  const cellOf = (part: BudgetFootprint) => {
+    const anchor = part.ring[0];
+    if (!anchor) return 0;
+    return tileCell(anchor.lat, anchor.lon, tileX, tileY, zoom, GRID);
+  };
+  return fillBuildingBudget(
+    keptKnown,
+    keptImplied,
     MAX_BUILDINGS,
-    (part) => {
-      const anchor = part.ring[0];
-      if (!anchor) return 0;
-      return tileCell(anchor.lat, anchor.lon, tileX, tileY, zoom, GRID);
-    },
+    IMPLIED_LIMIT,
+    cellOf,
     (part) => part.top,
     GRID * GRID
   );
+}
+
+interface BudgetFootprint extends PreparedFootprint {
+  shell: Shell;
+  known: boolean;
 }
 
 function readRoads(

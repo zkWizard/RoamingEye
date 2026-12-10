@@ -157,7 +157,7 @@ export class OsmBuildingsLayer {
     }
     for (const key of this.pending.keys()) this.materialize(key);
     this.tickFades();
-    this.syncTileFade(view.lat, view.lon, cx, cy);
+    this.syncTileFade(view.lat, view.lon);
     // TilesGroup only recomputes child matrices when the terrain transform
     // itself changes, so a footprint added afterwards would sit at the origin.
     this.root.updateMatrixWorld(true);
@@ -325,8 +325,10 @@ export class OsmBuildingsLayer {
     material.uniforms.uEdge1 = this.material.uniforms.uEdge1;
     material.uniforms.uFade = { value: 0 };
     material.uniforms.uAim = { value: new Vector2() };
-    material.transparent = true;
-    material.depthWrite = false;
+    // Solid pixels only. A transparent neighbour tile is what left the
+    // towers pale and see-through after the fade finished.
+    material.transparent = false;
+    material.depthWrite = true;
     return material;
   }
 
@@ -400,11 +402,10 @@ export class OsmBuildingsLayer {
   }
 
   /**
-   * The centre tile stays solid. The ring fades out in the shader, so it
-   * stays transparent after the intro. Depth is written once the intro
-   * is done, and the blocks still stack.
+   * The fade is a pixel dissolve in the shader, on every tile. Neighbour
+   * tiles stay opaque, or the towers past the centre tile read as ghosts.
    */
-  private syncTileFade(lat: number, lon: number, cx: number, cy: number): void {
+  private syncTileFade(lat: number, lon: number): void {
     const deg = Math.PI / 180;
     for (const entry of this.tiles.values()) {
       if (!entry.mesh) continue;
@@ -420,17 +421,9 @@ export class OsmBuildingsLayer {
           Math.cos(entry.origin.lat * deg);
         aim.set(east, north);
       }
-      if (!entry.fade) continue;
-      const intro = entry.fade.value < 1;
-      const centre = entry.tx === cx && entry.ty === cy;
-      const transparent = intro || !centre;
-      if (material.transparent !== transparent) {
-        material.transparent = transparent;
-        material.needsUpdate = true;
-      }
-      const write = !intro;
-      if (material.depthWrite !== write) {
-        material.depthWrite = write;
+      if (material.transparent || !material.depthWrite) {
+        material.transparent = false;
+        material.depthWrite = true;
         material.needsUpdate = true;
       }
     }

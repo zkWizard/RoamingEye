@@ -99,6 +99,8 @@ async function searchPlace(page, place) {
     const p95 = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
     const max = sorted[sorted.length - 1] ?? 0;
     const over50 = gaps.filter((gap) => gap > 50).length;
+    const tail = [...gaps.slice(-40)].sort((a, b) => a - b);
+    const settled = tail[Math.floor(tail.length * 0.95)] ?? 0;
     return {
       pill:
         document.querySelector(".layer-selector__current")?.textContent ?? "",
@@ -107,6 +109,7 @@ async function searchPlace(page, place) {
       near: document.querySelector(".near-here")?.innerText ?? "",
       frames: gaps.length,
       p95: Math.round(p95),
+      settled: Math.round(settled),
       max: Math.round(max),
       over50,
     };

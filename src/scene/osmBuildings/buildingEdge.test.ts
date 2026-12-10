@@ -4,6 +4,7 @@ import {
   EDGE_SOLID,
   buildingEdgeAlpha,
   buildingEdgeRange,
+  fragmentSolid,
   loadedHalfMetres,
   tileSpanMetres,
 } from "./buildingEdge";
@@ -32,6 +33,15 @@ describe("building edge fade", () => {
     expect(centreCorner).toBeLessThan(half * EDGE_SOLID);
     expect(EDGE_GONE).toBeLessThan(1);
     expect(EDGE_SOLID).toBeGreaterThan(0.5);
+  });
+
+  it("draws the core solid and dissolves only the fringe", () => {
+    expect(fragmentSolid(1, 0.1)).toBe(true);
+    expect(fragmentSolid(0.995, 0.01)).toBe(true);
+    expect(fragmentSolid(0, 0)).toBe(false);
+    expect(fragmentSolid(0.4, 0.2)).toBe(true);
+    expect(fragmentSolid(0.4, 0.9)).toBe(false);
+    expect(fragmentSolid(Number.NaN, 0.2)).toBe(false);
   });
 
   it("gives a lower latitude a wider square", () => {

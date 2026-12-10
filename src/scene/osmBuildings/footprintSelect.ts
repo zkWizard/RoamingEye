@@ -183,6 +183,158 @@ export function tileCell(
   return gy * grid + gx;
 }
 
+export interface LonLatBox {
+  minLat: number;
+  maxLat: number;
+  minLon: number;
+  maxLon: number;
+}
+
+export function shellBox(shell: Shell): LonLatBox {
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  for (const point of shell.outer) {
+    if (point.lat < minLat) minLat = point.lat;
+    if (point.lat > maxLat) maxLat = point.lat;
+    if (point.lon < minLon) minLon = point.lon;
+    if (point.lon > maxLon) maxLon = point.lon;
+  }
+  return { minLat, maxLat, minLon, maxLon };
+}
+
+function boxesOverlap(a: LonLatBox, b: LonLatBox): boolean {
+  return (
+    a.minLat <= b.maxLat &&
+    a.maxLat >= b.minLat &&
+    a.minLon <= b.maxLon &&
+    a.maxLon >= b.minLon
+  );
+}
+
+export function ringProbe(ring: readonly LatLon[]): LatLon {
+  let lat = 0;
+  let lon = 0;
+  if (ring.length === 0) return { lat: 0, lon: 0 };
+  for (const point of ring) {
+    lat += point.lat;
+    lon += point.lon;
+  }
+  return { lat: lat / ring.length, lon: lon / ring.length };
+}
+
+/** True when the point is inside the outer ring and outside every hole. */
+export function shellContains(shell: Shell, point: LatLon): boolean {
+  if (!pointInLonLat(point, shell.outer)) return false;
+  for (const hole of shell.holes) {
+    if (pointInLonLat(point, hole)) return false;
+  }
+  return true;
+}
+
+const COVER_CELL = 0.003;
+
+function coverKeys(box: LonLatBox): string[] {
+  const x0 = Math.floor(box.minLon / COVER_CELL);
+  const x1 = Math.floor(box.maxLon / COVER_CELL);
+  const y0 = Math.floor(box.minLat / COVER_CELL);
+  const y1 = Math.floor(box.maxLat / COVER_CELL);
+  const keys: string[] = [];
+  const span = (x1 - x0 + 1) * (y1 - y0 + 1);
+  if (span > 64) return keys;
+  for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) keys.push(`${x}:${y}`);
+  }
+  return keys;
+}
+
+/**
+ * Drop an unmeasured footprint that sits on a measured building, or that
+ * covers one. The measured walls stay. A big unmeasured outline used to
+ * paint a carpet over the towers.
+ */
+export function withoutCoveringDuplicates<
+  T extends { shell: Shell; known: boolean },
+>(items: readonly T[]): T[] {
+  const known: { item: T; box: LonLatBox; probe: LatLon }[] = [];
+  const grid = new Map<string, number[]>();
+  for (const item of items) {
+    if (!item.known) continue;
+    const box = shellBox(item.shell);
+    const at = known.length;
+    known.push({ item, box, probe: ringProbe(item.shell.outer) });
+    for (const key of coverKeys(box)) {
+      const list = grid.get(key);
+      if (list) list.push(at);
+      else grid.set(key, [at]);
+    }
+  }
+  const out: T[] = [];
+  for (const item of items) {
+    if (item.known) {
+      out.push(item);
+      continue;
+    }
+    const box = shellBox(item.shell);
+    const probe = ringProbe(item.shell.outer);
+    const seen = new Set<number>();
+    let drop = false;
+    for (const key of coverKeys(box)) {
+      const list = grid.get(key);
+      if (!list) continue;
+      for (const at of list) {
+        if (seen.has(at)) continue;
+        seen.add(at);
+        const host = known[at];
+        if (!boxesOverlap(box, host.box)) continue;
+        if (shellContains(host.item.shell, probe)) {
+          drop = true;
+          break;
+        }
+        if (shellContains(item.shell, host.probe)) {
+          drop = true;
+          break;
+        }
+      }
+      if (drop) break;
+    }
+    if (!drop) out.push(item);
+  }
+  return out;
+}
+
+/**
+ * Measured buildings fill the mesh first. Implied blocks only use the
+ * room that is left, and only up to `impliedLimit`, so a city of towers
+ * is not buried under every unmeasured shed that slipped the area test.
+ */
+export function fillBuildingBudget<T>(
+  known: readonly T[],
+  implied: readonly T[],
+  limit: number,
+  impliedLimit: number,
+  cellOf: (item: T) => number,
+  heightOf: (item: T) => number,
+  bins: number
+): T[] {
+  const cap = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+  const extra = Number.isFinite(impliedLimit)
+    ? Math.max(0, Math.floor(impliedLimit))
+    : 0;
+  const keptKnown = spreadByHeight(known, cap, cellOf, heightOf, bins);
+  const room = cap - keptKnown.length;
+  if (room <= 0) return keptKnown;
+  const keptImplied = spreadByHeight(
+    implied,
+    Math.min(room, extra),
+    cellOf,
+    heightOf,
+    bins
+  );
+  return keptKnown.concat(keptImplied);
+}
+
 export function spreadByHeight<T>(
   items: readonly T[],
   limit: number,

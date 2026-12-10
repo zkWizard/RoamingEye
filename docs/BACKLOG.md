@@ -533,17 +533,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-10-preview/desk-study.jpg`,
       `docs/loop-review-10-preview/phone-study.jpg`.
 
-- [ ] **Paris is a flat photo, and Tokyo's towers are pale ghosts.** Search
-      Paris and wait until the streets are in. The river and the
-      neighbourhoods are there, and almost no buildings. Search Tokyo and
-      wait the same way. The towers are pale and see-through, and they
-      still read as boxes. The palace gardens stay open. Do not invent a
-      wall where the footprint data has none. Shots:
-      `docs/loop-review-10-preview/desk-paris.jpg`,
-      `docs/loop-review-10-preview/desk-tokyo.jpg`,
-      `docs/loop-review-10-preview/phone-paris.jpg`,
-      `docs/loop-review-10-preview/phone-tokyo.jpg`.
-
 - [ ] **The laptop station card says NORAD 25544.** Ask "where is the ISS
       now". The card leads with that catalog number, then altitude, speed,
       and "Space stations". The phone card already says the height and
@@ -589,6 +578,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Paris is a flat photo, and Tokyo's towers are pale ghosts.** Search Paris and wait for the streets. The blocks from the footprint data now stand with solid walls and roofs, tall enough to read as a city. The palace gardens stay open. Search Tokyo the same way. The towers are solid and shaded, not pale see-through boxes. A footprint with no measured height stays flat when it is a shed or a garden. Shots: `docs/city-buildings-preview/`.
 
 - [x] **Today's picture is cut by pale vertical stripes, and one side is brighter.** (#1433) Ask "how many earthquakes today" or "where is the ISS now". Pale glare on the water is filled from the day before when that day was open ocean. Bright cloud and coloured land stay. Grey high-latitude land is darkened so the top of the phone is not a flat wash. The dock says the day and that glare comes from the day before. The hard tile cuts stay gone, because each pixel is matched on its own. Shots: `docs/today-stripes-preview/`.
 

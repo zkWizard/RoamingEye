@@ -7,6 +7,7 @@ import {
   NIGHT_UNSAMPLED,
   lowCapGlsl,
   roofLiftGlsl,
+  wallShadeGlsl,
 } from "./buildingTone";
 
 /**
@@ -89,6 +90,7 @@ varying vec2 vAxis;
 varying vec3 vSunLocal;
 varying float vExtrude;
 ${facadeGlslConstants()}
+${wallShadeGlsl()}
 float hash12(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -111,7 +113,7 @@ void main() {
   // Soft wrap. A wall facing away from the sun still has a tone, and the
   // lit face stays a little lighter, without a hard two-tone slab.
   float day = clamp(ndl * 0.62 + 0.34, 0.0, 1.0);
-  float shade = mix(0.58, 1.08, day);
+  float shade = mix(FACE_LO, FACE_HI, day);
   vec3 grade = mix(vec3(0.90, 0.94, 1.04), vec3(1.08, 1.02, 0.92), day);
   // Hip slopes count as roofs, so a low block is not a wall of windows.
   float roof = smoothstep(0.45, 0.82, nrm.z);
@@ -132,11 +134,11 @@ void main() {
   // The ground photo stays daytime, so the sample stays on after dark.
   // Crushing it is what painted Paris as a near-black carpet at night.
   float hasSample = step(0.04, dot(vRoof, vec3(1.0)));
-  vec3 photo = clamp(vRoof * vec3(1.45, 1.40, 1.28) + vec3(0.06), 0.0, 1.0);
-  float srcLuma = max(dot(vColor, vec3(0.30, 0.50, 0.20)), 0.2);
-  float sunLit = clamp(dot(color, vec3(0.30, 0.50, 0.20)) / srcLuma, 0.55, 1.25);
+  vec3 photo = clamp(vRoof * PHOTO_LIFT + vec3(PHOTO_ADD), 0.0, 1.0);
+  float srcLuma = max(dot(vColor, SHADE_LUMA), 0.2);
+  float sunLit = clamp(dot(color, SHADE_LUMA) / srcLuma, SUN_KEEP_LO, SUN_KEEP_HI);
   float take = hasSample;
-  color = mix(color, photo * sunLit, 0.78 * take);
+  color = mix(color, photo * sunLit, PHOTO_TAKE * take);
   float nightOnly = night * (1.0 - take);
   color *= mix(1.0, ${NIGHT_UNSAMPLED.toFixed(2)}, nightOnly);
   color *= mix(vec3(1.0), vec3(0.80, 0.86, 0.98), nightOnly);
@@ -155,38 +157,41 @@ void main() {
   float along = dot(vLocal.xy, tangent.xy) / tLen + vFacade.y * bay;
   vec2 uv = vec2(along / bay, vExtrude / FLOOR_H);
   vec2 fwReal = fwidth(uv);
-  vec2 fw = max(min(fwReal, vec2(0.12)), vec2(0.001));
-  vec2 f = fract(uv);
-  vec2 id = floor(uv);
-  float winX = smoothstep(insetX - fw.x, insetX + fw.x, f.x);
-  winX *= smoothstep(1.0 - insetX + fw.x, 1.0 - insetX - fw.x, f.x);
-  float winY = smoothstep(insetLo - fw.y, insetLo + fw.y, f.y);
-  winY *= smoothstep(1.0 - insetHi + fw.y, 1.0 - insetHi - fw.y, f.y);
   // Hide the grid once a cell is only a couple of pixels, so a far zoom does not shimmer.
+  // The city frame is in that band, so the window work stays off and the phone holds its pace.
   float crisp = 1.0 - smoothstep(0.18, 0.55, max(fwReal.x, fwReal.y));
-  float belowTop = smoothstep(0.35, 1.15, vFacade.x - vExtrude);
-  float opening = winX * winY * belowTop * (1.0 - roof) * crisp;
+  if (crisp > 0.02) {
+    vec2 fw = max(min(fwReal, vec2(0.12)), vec2(0.001));
+    vec2 f = fract(uv);
+    vec2 id = floor(uv);
+    float winX = smoothstep(insetX - fw.x, insetX + fw.x, f.x);
+    winX *= smoothstep(1.0 - insetX + fw.x, 1.0 - insetX - fw.x, f.x);
+    float winY = smoothstep(insetLo - fw.y, insetLo + fw.y, f.y);
+    winY *= smoothstep(1.0 - insetHi + fw.y, 1.0 - insetHi - fw.y, f.y);
+    float belowTop = smoothstep(0.35, 1.15, vFacade.x - vExtrude);
+    float opening = winX * winY * belowTop * (1.0 - roof) * crisp;
 
-  vec3 pane = mix(vec3(0.14, 0.15, 0.16), vec3(0.11, 0.17, 0.26), kindT);
-  float refl = smoothstep(0.40, 0.92, f.y);
-  pane += vec3(0.08, 0.11, 0.14) * refl * (1.0 - nightOnly);
-  pane *= mix(0.50, 1.12, day);
-  pane *= mix(1.0, 0.45, nightOnly);
-  color = mix(color, pane, opening);
+    vec3 pane = mix(vec3(0.14, 0.15, 0.16), vec3(0.11, 0.17, 0.26), kindT);
+    float refl = smoothstep(0.40, 0.92, f.y);
+    pane += vec3(0.08, 0.11, 0.14) * refl * (1.0 - nightOnly);
+    pane *= mix(0.50, 1.12, day);
+    pane *= mix(1.0, 0.45, nightOnly);
+    color = mix(color, pane, opening);
 
-  // Daytime fragments skip the light hash. The branch is the same across a tile.
-  if (night > 0.001) {
-    float litChance = mix(LIT_BRICK, LIT_CONCRETE, step(0.5, kind));
-    litChance = mix(litChance, LIT_GLASS, step(1.5, kind));
-    // A few floors stay dark, and a few buildings are mostly asleep.
-    float floorGate = hash12(vec2(vFacade.y * 9.0, id.y));
-    litChance *= mix(0.22, 1.0, smoothstep(0.12, 0.40, floorGate));
-    litChance *= mix(1.0, 0.28, step(0.86, vFacade.y));
-    float lit = step(1.0 - litChance, hash12(id + vFacade.y * 13.1));
-    float cool = step(0.78, hash12(id + 4.2));
-    vec3 bulb = mix(vec3(1.70, 0.78, 0.24), vec3(1.20, 1.08, 0.82), cool);
-    float glowPane = winX * winY * belowTop * (1.0 - roof);
-    color += bulb * lit * nightOnly * glowPane * mix(0.25, 1.0, crisp);
+    // Daytime fragments skip the light hash. The branch is the same across a tile.
+    if (night > 0.001) {
+      float litChance = mix(LIT_BRICK, LIT_CONCRETE, step(0.5, kind));
+      litChance = mix(litChance, LIT_GLASS, step(1.5, kind));
+      // A few floors stay dark, and a few buildings are mostly asleep.
+      float floorGate = hash12(vec2(vFacade.y * 9.0, id.y));
+      litChance *= mix(0.22, 1.0, smoothstep(0.12, 0.40, floorGate));
+      litChance *= mix(1.0, 0.28, step(0.86, vFacade.y));
+      float lit = step(1.0 - litChance, hash12(id + vFacade.y * 13.1));
+      float cool = step(0.78, hash12(id + 4.2));
+      vec3 bulb = mix(vec3(1.70, 0.78, 0.24), vec3(1.20, 1.08, 0.82), cool);
+      float glowPane = winX * winY * belowTop * (1.0 - roof);
+      color += bulb * lit * nightOnly * glowPane * mix(0.25, 1.0, crisp);
+    }
   }
 
   // The cap is the wall colour, a touch lighter and bluer. A flat roof
@@ -220,8 +225,8 @@ void main() {
   sunH = sunLen > 0.05 ? sunH / sunLen : vec2(0.0, 1.0);
   float streetAlong = abs(dot(axis, sunH));
   float blockSun = mix(${BLOCK_SUN_LO.toFixed(2)}, ${BLOCK_SUN_HI.toFixed(2)}, streetAlong);
-  float wobble = (vFacade.y - 0.5) * 0.22;
-  float factor = clamp(blockSun + wobble, 0.52, 1.48);
+  float wobble = (vFacade.y - 0.5) * BLOCK_WOBBLE;
+  float factor = clamp(blockSun + wobble, BLOCK_MIN, BLOCK_MAX);
   float low = 1.0 - smoothstep(26.0, 48.0, vFacade.x);
   color *= mix(1.0, factor, low);
   float cap = smoothstep(0.72, 0.96, vExtrude / max(vFacade.x, 0.5));
@@ -229,8 +234,13 @@ void main() {
   float dist = distance(vLocal.xy, uAim);
   float edge = 1.0 - smoothstep(uEdge0, uEdge1, dist);
   float alpha = uFade * edge;
-  if (alpha < 0.02) discard;
-  gl_FragColor = vec4(max(color, vec3(0.0)), alpha);
+  // Drop pixels instead of blending. A see-through wall is what made the
+  // towers look like ghosts, and a blended disc washed a round patch.
+  if (alpha < 0.995) {
+    float hatch = fract(sin(dot(gl_FragCoord.xy, vec2(127.1, 311.7))) * 43758.5453);
+    if (hatch > alpha) discard;
+  }
+  gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
 }
 `,
   });
