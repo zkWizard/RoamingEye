@@ -223,6 +223,8 @@ export class Legend {
   setLayer(id: LayerId): void {
     const spec = LEGENDS[id];
     this.activeLayer = id;
+    // The haze sentence is too long to sit beside the year slider.
+    this.root.classList.toggle("is-stacked-key", id === "aerosol");
     // The layer picker's swatch. Published on the root because the picker is a
     // sibling of the legend, not a descendant of it.
     document.documentElement.style.setProperty(

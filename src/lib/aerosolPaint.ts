@@ -1,21 +1,21 @@
 import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
 
 /**
- * Paint Smoke and dust so a plume reads over the Earth, and the bar stays true.
+ * Paint Smoke and dust so a plume reads as haze over the Earth, and the bar
+ * stays true.
  *
  * NASA draws this field in a long pale yellow, then jumps to one dark brown
- * for every column at 0.9 or above. Painted opaque, that is a cream ball: the
- * land and ocean never show, and Canada's 2023 smoke sits in the pale part of
- * a scale built for thicker dust. The bar is still linear from 0 to 0.9. The
- * colours spend the brown on the range a smoke summer actually reaches.
+ * for every column at 0.9 or above. A flat opacity turns that into an orange
+ * shape stuck on the globe. The bar is still linear from 0 to 0.9, pale
+ * yellow to deep brown. The picture uses that same ramp.
  *
- * Clear air is left transparent, so the satellite photo shows through. A
- * light haze is a yellow tint. Thick smoke or dust covers the ground.
- *
- * The native grid is about half a degree. A light blur rounds the stair
- * steps. The thick core, which is one flat value, gets a wider shoulder so
- * its edge fades instead of drawing a rectangle. Values are not invented
- * above 0.9: that whole range stays the darkest colour on the bar.
+ * Opacity rises with concentration. Clear air is transparent, so the photo
+ * shows. A light haze is a see-through yellow. Thick smoke is dense brown,
+ * and it keeps getting denser up to 0.9, so a smoke summer is not one sticker.
+ * A feather in ground distance softens the edge. The thick core, which is one
+ * flat value, gets a wider shoulder so that edge fades instead of drawing a
+ * rectangle. Values are not invented above 0.9: that whole range stays the
+ * darkest colour on the bar.
  *
  * The image is a full-longitude plate carree unless `degreesPerPixel` says
  * otherwise (a Web Mercator tile). The probe still inverts NASA's colours.
@@ -26,24 +26,26 @@ export const AEROSOL_MATCH_DISTANCE = 36;
 
 /**
  * Below this optical thickness the pixel is clear air and the photo shows.
- * Clean ocean sits near 0.07. A light continental haze is still under this.
+ * Clean ocean sits near 0.07. A light continental background is still under this.
  */
-const CLEAR_AOD = 0.12;
-/**
- * At this optical thickness the haze covers the ground. Canada's June 2023
- * smoke sits above it, so the plume is solid brown over the photo.
- */
-const SOLID_AOD = 0.42;
+export const HAZE_CLEAR_AOD = 0.12;
 /** NASA's open top. Byte 255 is this value and everything thicker. */
-const AEROSOL_CAP = 0.9;
+export const HAZE_CAP_AOD = 0.9;
+/**
+ * Below 1, so a light haze stays mostly see-through while a thick column
+ * is denser. The curve is still climbing through a smoke summer (0.6 to 0.9).
+ */
+const HAZE_GAMMA = 0.62;
 
-/** Stair-step blur, in degrees. About one source cell. */
+/** Stair-step blur, in degrees. About one source cell. Used to find the core. */
 const FINE_DEGREES = 0.45;
+/** Feather on every edge, in degrees. Soft haze, not a hard shape. */
+const FEATHER_DEGREES = 1.8;
 /** Shoulder on the thick core, in degrees. */
-const WIDE_DEGREES = 2;
+const WIDE_DEGREES = 2.6;
 /** Above this decoded byte, the pixel is the thick core and uses the shoulder. */
 const CORE = 160;
-/** Blend from the fine field into the shoulder between this and CORE. */
+/** Blend from the feather into the shoulder between this and CORE. */
 const SHOULDER = 120;
 
 interface Rgb {
@@ -225,15 +227,17 @@ function pixelRadius(degrees: number, degreesPerPixel: number): number {
 }
 
 /**
- * How opaque the haze is. Clear air is 0 so the photo shows. The rise is
- * slow at first, then covers the ground once the column is thick.
+ * How opaque the haze is, 0 to 255. Clear air is 0 so the photo shows.
+ * Thin smoke stays mostly see-through. Thick smoke is dense, and a thicker
+ * column is still denser, up to the open top.
  */
-function hazeAlpha(byte: number): number {
-  const aod = (byte / 255) * AEROSOL_CAP;
-  if (aod <= CLEAR_AOD) return 0;
-  if (aod >= SOLID_AOD) return 255;
-  const t = (aod - CLEAR_AOD) / (SOLID_AOD - CLEAR_AOD);
-  return Math.round(255 * t * t);
+export function aerosolHazeAlpha(byte: number): number {
+  const clamped = Math.min(255, Math.max(0, byte));
+  const aod = (clamped / 255) * HAZE_CAP_AOD;
+  if (aod <= HAZE_CLEAR_AOD) return 0;
+  const span = HAZE_CAP_AOD - HAZE_CLEAR_AOD;
+  const t = Math.min(1, (aod - HAZE_CLEAR_AOD) / span);
+  return Math.round(255 * Math.pow(t, HAZE_GAMMA));
 }
 
 /**
@@ -268,6 +272,13 @@ export function paintAerosolRgba(
     height,
     pixelRadius(FINE_DEGREES, degreesPerPixel)
   );
+  const feather = boxBlur(
+    field,
+    valid,
+    width,
+    height,
+    pixelRadius(FEATHER_DEGREES, degreesPerPixel)
+  );
   const wide = boxBlur(
     field,
     valid,
@@ -280,18 +291,18 @@ export function paintAerosolRgba(
   for (let p = 0; p < count; p++) {
     if (!valid[p]) continue;
     const local = fine[p];
-    let mixed = local;
+    let mixed = feather[p];
     if (local >= CORE) mixed = wide[p];
     else if (local >= SHOULDER) {
       const k = (local - SHOULDER) / (CORE - SHOULDER);
-      mixed = Math.round(local * (1 - k) + wide[p] * k);
+      mixed = Math.round(feather[p] * (1 - k) + wide[p] * k);
     }
     const color = colors[Math.min(last, mixed)];
     const i = p * 4;
     rgba[i] = color.r;
     rgba[i + 1] = color.g;
     rgba[i + 2] = color.b;
-    rgba[i + 3] = opaque ? 255 : hazeAlpha(mixed);
+    rgba[i + 3] = opaque ? 255 : aerosolHazeAlpha(mixed);
   }
 }
 

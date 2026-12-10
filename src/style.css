@@ -1128,6 +1128,51 @@ a:focus-visible {
   }
 }
 
+/* Smoke and dust: the sentence, the colour bar, and the year slider each
+   need a row. In one row the sentence takes the slider's width, and a year
+   number sits on the words. */
+@media (min-width: 900px) {
+  .controls:has(.legend.is-stacked-key) {
+    grid-template-areas:
+      "keys keys keys keys keys keys keys keys"
+      "title title title title title title title title"
+      "caption caption caption caption caption caption caption caption"
+      "classes classes classes classes classes classes classes classes"
+      "source source source source source source source source"
+      "layer prev month next play track track fold"
+      "scale scale scale scale scale scale scale scale"
+      "meta meta meta meta meta meta meta meta";
+  }
+
+  .controls:has(.legend.is-stacked-key) .legend__scale {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0.45rem 0 0.05rem;
+    justify-self: stretch;
+  }
+
+  .controls:has(.legend.is-stacked-key) .legend__bar-wrap {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .controls:has(.legend.is-stacked-key) .legend__bar,
+  .controls:has(.legend.is-stacked-key) .legend__values {
+    width: min(18rem, 100%);
+  }
+
+  .controls:has(.legend.is-stacked-key) .legend__reading {
+    max-width: 100%;
+    margin-top: 0.28rem;
+  }
+
+  .controls:has(.legend.is-stacked-key) .timeline__track {
+    min-width: 9rem;
+  }
+}
+
 @media (min-width: 900px) {
   .legend__about.is-docked-aside {
     display: flex;
@@ -2719,7 +2764,7 @@ a:focus-visible {
 .view-card__thumbbox[data-layer="aerosol"] {
   background-image:
     url("./ui/thumbs/aerosol.jpg"),
-    linear-gradient(135deg, #f6e7b0 0%, #c65c22 45%, #5c2410 100%);
+    linear-gradient(135deg, #f6e7b0 0%, #e39a42 48%, #5c2410 100%);
 }
 
 .view-card__thumbbox[data-layer="snow"] {
