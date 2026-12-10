@@ -2,6 +2,7 @@ import { doiResolverUrl } from "../lib/doiLink";
 import { layerMethodNote } from "../lib/plainLanguage";
 import { LAYERS, type LayerId } from "../lib/timeline";
 import {
+  AEROSOL_SMOKE_STORY_READING,
   LEGENDS,
   gradientCss,
   swatchCss,
@@ -33,6 +34,8 @@ export class Legend {
   private readonly maxLabel: HTMLSpanElement;
   private values!: HTMLDivElement;
   private readonly reading: HTMLParagraphElement;
+  /** A wildfire story is open, so the haze sentence names the thinner smoke. */
+  private smokeStory = false;
   private readonly valueTicks: Partial<
     Record<"min" | "mid" | "max", HTMLSpanElement>
   > = {};
@@ -219,6 +222,16 @@ export class Legend {
       this.root.appendChild(this.about);
   }
 
+  /**
+   * A wildfire story lifts thinner smoke. The bar stays the same ramp.
+   * Calling this before the layer switch keeps the sentence when the
+   * layer is applied.
+   */
+  setSmokeStory(on: boolean): void {
+    this.smokeStory = on;
+    if (this.activeLayer === "aerosol") this.setLayer("aerosol");
+  }
+
   /** Point the legend at a different data layer. */
   setLayer(id: LayerId): void {
     const spec = LEGENDS[id];
@@ -236,7 +249,12 @@ export class Legend {
     this.more.open = false;
     this.more.hidden = true;
     this.moreBody.textContent = "";
-    const reading = spec.kind === "classes" ? "" : (spec.reading ?? "");
+    const reading =
+      id === "aerosol" && this.smokeStory
+        ? AEROSOL_SMOKE_STORY_READING
+        : spec.kind === "classes"
+          ? ""
+          : (spec.reading ?? "");
     this.reading.textContent = reading;
     this.reading.hidden = reading.length === 0;
     // Every layer that names a source product cites it here, not only the ones
@@ -317,7 +335,7 @@ export class Legend {
     const scaleLabel = ticks
       ? `Color scale from ${spec.minLabel} (${ticks.min}) to ${spec.maxLabel} (${ticks.max})`
       : `Color scale from ${spec.minLabel} to ${spec.maxLabel}`;
-    const spoken = spec.reading ? `${scaleLabel}. ${spec.reading}` : scaleLabel;
+    const spoken = reading ? `${scaleLabel}. ${reading}` : scaleLabel;
     this.bar.setAttribute(
       "aria-label",
       barCaveat ? `${spoken}: ${barCaveat}` : spoken

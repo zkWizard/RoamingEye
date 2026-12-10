@@ -99,6 +99,11 @@ export class GlobeTextureManager {
   private sharpTimer: ReturnType<typeof setTimeout> | undefined;
   /** A time-lapse is playing: previews only (see holdRefinement). */
   private refinementHeld = false;
+  /**
+   * Wildfire stories paint thinner smoke. The plain layer stays on dust.
+   * The scale is part of the cache key, so a dust month is not reused as smoke.
+   */
+  private aerosolScale: "dust" | "smoke" = "dust";
   private lastShown:
     { layer: LayerConfig; ym: YearMonth; key: string } | undefined;
   private sharpAbort: AbortController | undefined;
@@ -126,12 +131,20 @@ export class GlobeTextureManager {
   }
 
   /**
+   * Which haze curve the next aerosol month uses. Call this before show,
+   * while the paint module is set to the same curve.
+   */
+  setAerosolScale(scale: "dust" | "smoke"): void {
+    this.aerosolScale = scale;
+  }
+
+  /**
    * Show the given layer + month. Applies the best already-loaded texture
    * immediately (so scrubbing is live), then upgrades to full resolution once
    * the user settles.
    */
   show(layer: LayerConfig, ym: YearMonth): void {
-    const key = keyFor(layer, ym);
+    const key = this.keyFor(layer, ym);
     if (key === this.currentKey) return;
     this.currentKey = key;
     this.lastShown = { layer, ym, key };
@@ -218,7 +231,7 @@ export class GlobeTextureManager {
     // it must enter the queue once, not once per month.
     const queued = new Set<string>();
     const pending = months.filter((ym) => {
-      const key = keyFor(layer, ym);
+      const key = this.keyFor(layer, ym);
       if (this.previewCache.has(key) || queued.has(key)) return false;
       queued.add(key);
       return true;
@@ -230,7 +243,7 @@ export class GlobeTextureManager {
       if (seq !== this.prefetchSeq) return;
       while (active < this.prefetchConcurrency && next < pending.length) {
         const ym = pending[next++];
-        const key = keyFor(layer, ym);
+        const key = this.keyFor(layer, ym);
         active++;
         loadAbortableTexture(
           gibsWmsUrl(layer, ym, { ...this.preview, ...GLOBE_IMAGE }),
@@ -241,7 +254,7 @@ export class GlobeTextureManager {
           }
         )
           .then((texture) => {
-            void this.paintField(layer, texture).then(() => {
+            void this.paintField(layer, texture, key).then(() => {
               if (seq !== this.prefetchSeq) {
                 texture.dispose();
                 return;
@@ -297,7 +310,7 @@ export class GlobeTextureManager {
       priority: "high",
     })
       .then((texture) => {
-        void this.paintField(layer, texture).then(() => {
+        void this.paintField(layer, texture, key).then(() => {
           if (signal.aborted || key !== this.currentKey) {
             texture.dispose();
             return;
@@ -375,7 +388,7 @@ export class GlobeTextureManager {
       }
     )
       .then((texture) => {
-        void this.paintField(layer, texture).then(() => {
+        void this.paintField(layer, texture, key).then(() => {
           // Drop if a newer selection or sharp request superseded this one.
           if (seq !== this.sharpSeq || key !== this.currentKey) {
             texture.dispose();
@@ -441,7 +454,7 @@ export class GlobeTextureManager {
       { signal }
     )
       .then((texture) => {
-        void this.paintField(layer, texture).then(() => {
+        void this.paintField(layer, texture, key).then(() => {
           if (signal.aborted || key !== this.currentKey) {
             texture.dispose();
             return;
@@ -469,7 +482,11 @@ export class GlobeTextureManager {
    * Rain and smoke are repainted before they are cached or shown.
    * Rain was green. Smoke was a pale wash with a hard dark block.
    */
-  private paintField(layer: LayerConfig, texture: Texture): Promise<void> {
+  private paintField(
+    layer: LayerConfig,
+    texture: Texture,
+    key: string
+  ): Promise<void> {
     if (layer.id === "precip") {
       return import("../lib/rainRecolor")
         .then(({ recolorRainTexture }) => {
@@ -480,9 +497,10 @@ export class GlobeTextureManager {
         });
     }
     if (layer.id === "aerosol") {
+      const scale = key.endsWith(":smoke") ? "smoke" : "dust";
       return import("../lib/aerosolPaint")
         .then(({ paintAerosolTexture }) => {
-          paintAerosolTexture(texture);
+          paintAerosolTexture(texture, undefined, scale);
         })
         .catch(() => {
           // The NASA colours still draw. A tint failure is not a missing month.
@@ -561,12 +579,16 @@ export class GlobeTextureManager {
       }
     }
   }
-}
 
-function keyFor(layer: LayerConfig, ym: YearMonth): string {
-  // Static (time-less) layers map every month to one cache entry, so scrubbing
-  // never refetches them and prefetch fetches them exactly once.
-  return layer.static
-    ? `${layer.id}:static`
-    : `${layer.id}:${ym.year}-${ym.month}`;
+  private keyFor(layer: LayerConfig, ym: YearMonth): string {
+    // Static (time-less) layers map every month to one cache entry, so scrubbing
+    // never refetches them and prefetch fetches them exactly once.
+    // Aerosol keeps the haze curve in the key. A smoke story and the plain
+    // dust layer can share a month without reusing each other's paint.
+    const base = layer.static
+      ? `${layer.id}:static`
+      : `${layer.id}:${ym.year}-${ym.month}`;
+    if (layer.id !== "aerosol") return base;
+    return `${base}:${this.aerosolScale}`;
+  }
 }

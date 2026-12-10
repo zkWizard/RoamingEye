@@ -63,6 +63,15 @@ describe("STORIES", () => {
   }
 });
 
+describe("story haze", () => {
+  it("lifts thinner smoke on the wildfire stories and leaves the dust story alone", () => {
+    expect(storyById("canada-smoke-2023")?.haze).toBe("smoke");
+    expect(storyById("amazon-burning-season-2020")?.haze).toBe("smoke");
+    expect(storyById("black-summer-2019")?.haze).toBe("smoke");
+    expect(storyById("saharan-dust-2020")?.haze).toBeUndefined();
+  });
+});
+
 describe("storyById", () => {
   it("finds a story and rejects anything else", () => {
     expect(storyById(STORIES[0].id)).toBe(STORIES[0]);

@@ -4346,108 +4346,121 @@ if (storiesEl) {
     clearSharedSearch();
     timeSlider?.pause();
     endFlight();
-    void import("./scene/playScene").then(({ playScene }) => {
-      if (token !== sceneToken) return;
-      scenePlayback = playScene(story, {
-        reduceMotion,
-        caption: (text) => {
-          shotCaption = text;
-          storyCard?.setCaption(text);
-        },
-        shot: (index, count) => {
-          tourStarted = true;
-          storyCard?.setTourShot(index, count);
-        },
-        done: () => {
-          if (!reduceMotion) timeSlider?.pause();
-          finishTour();
-        },
-        phase: (phase) => {
-          storyCard?.setPlayback(phase);
-          if (phase === "ended") {
-            setTourCinema(false);
-            if (!storyCard?.activeId) cameraHandoff.setStoryPlaying(false);
-          }
-          if (phase === "paused") timeSlider?.pause();
-          if (phase === "playing" && tourClock) {
-            timeSlider?.resumeHold(tourStop, TOUR_MONTH_HOLD_MS);
-          }
-        },
-        restore: restoreSceneLook,
-        applyBeat: (playing, beat, index) => {
-          if (currentLayer !== beat.layers.base) {
-            switchLayer(beat.layers.base, { fromStory: true });
-          } else if (index === 0) {
-            closeProbe?.();
-            compareControls?.exit();
-          }
-          for (const id of beat.layers.overlays ?? []) {
-            if (toolbar?.press(id, true)) storyOverlays.push(id);
-          }
-          if (beat.look !== currentLook) {
-            if (lookBeforeScene === undefined) lookBeforeScene = currentLook;
-            installLooks();
-            const next = beat.look;
-            void looksReady?.then(() => applyLook?.(next));
-          }
-          const month = nearestMonthIndex(months, beat.time);
-          if (index === 0) {
-            const from = nearestMonthIndex(months, playing.from);
-            const to = nearestMonthIndex(months, playing.to);
-            tourStop = to;
-            tourClock = !reduceMotion;
-            // A moving tour keeps the play button on, and moves the month
-            // itself when a shot arrives. Seeking later would pause it, and
-            // a saved video ends on a pause.
-            timeSlider?.playRange(
-              from,
-              to,
-              reduceMotion ? undefined : TOUR_MONTH_HOLD_MS
-            );
-          }
-          if (!reduceMotion) timeSlider?.showMonth(month);
-          scheduleHashSync();
-        },
-        playPath: (cue, onTime) => {
-          restoreNadirCamera();
-          flyer.flyPath(
-            cue.frames.map((frame) => ({
-              lat: frame.lat,
-              lon: frame.lon,
-              alt: EARTH_RADIUS + frame.alt,
-              pitch: frame.pitch,
-              heading: frame.heading,
-            })),
-            cue.duration,
-            {
-              knots: cue.knots,
-              clock: "ease-in-out",
-              onProgress: onTime,
-              onDone: cue.onDone,
+    // Set the haze curve before the first month paints. A wildfire story
+    // lifts thinner smoke. Dust, including the plain layer, stays as it is.
+    void import("./lib/aerosolPaint")
+      .then(({ setAerosolDisplayScale }) => {
+        if (token !== sceneToken) return;
+        const smoke = story.haze === "smoke";
+        setAerosolDisplayScale(smoke ? "smoke" : "dust");
+        textures.setAerosolScale(smoke ? "smoke" : "dust");
+        legend?.setSmokeStory(smoke);
+        if (currentLayer === "aerosol") refreshGlobe();
+        return import("./scene/playScene");
+      })
+      .then((mod) => {
+        if (!mod || token !== sceneToken) return;
+        const { playScene } = mod;
+        scenePlayback = playScene(story, {
+          reduceMotion,
+          caption: (text) => {
+            shotCaption = text;
+            storyCard?.setCaption(text);
+          },
+          shot: (index, count) => {
+            tourStarted = true;
+            storyCard?.setTourShot(index, count);
+          },
+          done: () => {
+            if (!reduceMotion) timeSlider?.pause();
+            finishTour();
+          },
+          phase: (phase) => {
+            storyCard?.setPlayback(phase);
+            if (phase === "ended") {
+              setTourCinema(false);
+              if (!storyCard?.activeId) cameraHandoff.setStoryPlaying(false);
             }
-          );
-          if (!flyer.isFlying) landSpline();
-        },
-        holdPath: (held) => flyer.holdPath(held),
-        seekPath: (seconds) => {
-          flyer.seekPath(seconds);
-          if (!flyer.isFlying) landSpline();
-        },
-        fly: (cue) => {
-          // A scene cue is already a camera angle, same as a share-link camera.
-          flyToView(
-            cue.lat,
-            cue.lon,
-            EARTH_RADIUS + cue.alt,
-            cue.duration,
-            { pitch: cue.tilt, heading: cue.heading },
-            cue.onDone,
-            cue.easing,
-            true
-          );
-        },
+            if (phase === "paused") timeSlider?.pause();
+            if (phase === "playing" && tourClock) {
+              timeSlider?.resumeHold(tourStop, TOUR_MONTH_HOLD_MS);
+            }
+          },
+          restore: restoreSceneLook,
+          applyBeat: (playing, beat, index) => {
+            if (currentLayer !== beat.layers.base) {
+              switchLayer(beat.layers.base, { fromStory: true });
+            } else if (index === 0) {
+              closeProbe?.();
+              compareControls?.exit();
+            }
+            for (const id of beat.layers.overlays ?? []) {
+              if (toolbar?.press(id, true)) storyOverlays.push(id);
+            }
+            if (beat.look !== currentLook) {
+              if (lookBeforeScene === undefined) lookBeforeScene = currentLook;
+              installLooks();
+              const next = beat.look;
+              void looksReady?.then(() => applyLook?.(next));
+            }
+            const month = nearestMonthIndex(months, beat.time);
+            if (index === 0) {
+              const from = nearestMonthIndex(months, playing.from);
+              const to = nearestMonthIndex(months, playing.to);
+              tourStop = to;
+              tourClock = !reduceMotion;
+              // A moving tour keeps the play button on, and moves the month
+              // itself when a shot arrives. Seeking later would pause it, and
+              // a saved video ends on a pause.
+              timeSlider?.playRange(
+                from,
+                to,
+                reduceMotion ? undefined : TOUR_MONTH_HOLD_MS
+              );
+            }
+            if (!reduceMotion) timeSlider?.showMonth(month);
+            scheduleHashSync();
+          },
+          playPath: (cue, onTime) => {
+            restoreNadirCamera();
+            flyer.flyPath(
+              cue.frames.map((frame) => ({
+                lat: frame.lat,
+                lon: frame.lon,
+                alt: EARTH_RADIUS + frame.alt,
+                pitch: frame.pitch,
+                heading: frame.heading,
+              })),
+              cue.duration,
+              {
+                knots: cue.knots,
+                clock: "ease-in-out",
+                onProgress: onTime,
+                onDone: cue.onDone,
+              }
+            );
+            if (!flyer.isFlying) landSpline();
+          },
+          holdPath: (held) => flyer.holdPath(held),
+          seekPath: (seconds) => {
+            flyer.seekPath(seconds);
+            if (!flyer.isFlying) landSpline();
+          },
+          fly: (cue) => {
+            // A scene cue is already a camera angle, same as a share-link camera.
+            flyToView(
+              cue.lat,
+              cue.lon,
+              EARTH_RADIUS + cue.alt,
+              cue.duration,
+              { pitch: cue.tilt, heading: cue.heading },
+              cue.onDone,
+              cue.easing,
+              true
+            );
+          },
+        });
       });
-    });
   };
   const handlers: StoryCardHandlers = {
     save: (story, replay) =>
@@ -4475,6 +4488,12 @@ if (storiesEl) {
       cameraHandoff.setStoryPlaying(false);
       setTourCinema(false);
       stopStoryMotion();
+      void import("./lib/aerosolPaint").then(({ setAerosolDisplayScale }) => {
+        setAerosolDisplayScale("dust");
+        textures.setAerosolScale("dust");
+        legend?.setSmokeStory(false);
+        if (currentLayer === "aerosol") refreshGlobe();
+      });
       for (const id of storyOverlays) toolbar?.press(id, false);
       storyOverlays = [];
       syncAtlasBorders();
