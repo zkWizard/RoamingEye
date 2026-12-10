@@ -383,14 +383,31 @@ function groundArcPx(
   return (beta / betaV) * (Math.max(1, heightPx) / 2);
 }
 
+/** A phone, same cutoff the dock uses. A laptop is wider than this. */
+function isNarrowAnswerView(view: QuakeFrameView): boolean {
+  return view.aspect * view.heightPx <= 540;
+}
+
 /**
- * The quakes the card and the camera should share.
- *
- * A cluster that already has one place name keeps that name. A cluster
- * with no shared place, the one that used to read "in the Pacific",
- * gives way to the largest named group that still fits the window.
+ * The open window a 1440x900 laptop leaves around the globe. The phone
+ * names this place, so the card does not switch to a tighter group.
  */
-export function selectAnswerQuakes<T extends NamedPoint>(
+function laptopFrameView(view: QuakeFrameView): QuakeFrameView {
+  return {
+    fovDeg: view.fovDeg,
+    aspect: 1440 / 900,
+    occlude: { top: 0.12, right: 0.28, bottom: 0.18, left: 0.02 },
+    padding: view.padding,
+    heightPx: 900,
+    coarseDegPerPixel: view.coarseDegPerPixel,
+  };
+}
+
+/**
+ * The quakes one window would put on screen, before the phone is asked
+ * to follow the laptop.
+ */
+function gatherAnswerQuakes<T extends NamedPoint>(
   points: readonly T[],
   view: QuakeFrameView | null,
   focus?: { lat: number; lon: number } | null
@@ -412,6 +429,29 @@ export function selectAnswerQuakes<T extends NamedPoint>(
   const cap = view ? answerFitHalfDeg(view) : FACING_CAP_DEG;
   const fitted = bestNamedGroup(points, cap);
   return fitted && fitted.length > 0 ? fitted : members;
+}
+
+/**
+ * The quakes the card and the camera should share.
+ *
+ * A cluster that already has one place name keeps that name. A cluster
+ * with no shared place, the one that used to read "in the Pacific",
+ * gives way to the largest named group that still fits the window.
+ * A phone then uses the laptop's place, so a tight group somewhere
+ * else cannot rename the card.
+ */
+export function selectAnswerQuakes<T extends NamedPoint>(
+  points: readonly T[],
+  view: QuakeFrameView | null,
+  focus?: { lat: number; lon: number } | null
+): T[] {
+  const picked = gatherAnswerQuakes(points, view, focus);
+  if (focus || !view || !isNarrowAnswerView(view)) return picked;
+  const wide = gatherAnswerQuakes(points, laptopFrameView(view), null);
+  const wideName = clusterPlaceName(wide);
+  if (!wideName) return picked;
+  if (clusterPlaceName(picked) === wideName) return picked;
+  return wide;
 }
 
 /**
