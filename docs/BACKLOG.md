@@ -26,6 +26,8 @@ The eighth pass, after #1406, #1408, and #1409 had deployed, is in
 #1414, #1415, and #1416 had deployed, is in `docs/loop-review-9-preview/`.
 The tenth pass, after #1418, #1419, #1420, #1421, #1422, #1423, #1424,
 #1425, #1426, and #1427 had deployed, is in `docs/loop-review-10-preview/`.
+The eleventh pass, after #1430, #1431, #1432, #1433, #1434, #1435, and
+#1436 had deployed, is in `docs/loop-review-11-preview/`.
 
 ## Landed on main during this pass
 
@@ -520,18 +522,132 @@ Shots: `docs/loop-review-10-preview/`.
 
 Still wrong on this deploy: the open items below.
 
+## Live check, 11 December 2026 (eleventh pass)
+
+Checked on https://roamingeye.org at `index-BwUmFsM5.js` (main `95bcf1cb`,
+pages branch `Deploy 95bcf1c`). That build includes #1430, #1431, #1432,
+#1433, #1434, #1435, and #1436. The open pull request was #1299. Shots:
+`docs/loop-review-11-preview/`.
+
+- A first visit at 1440x900 shows the welcome over a tilted Africa, with
+  three plain examples. Stop leaves that tilt on the November greenery map.
+  The dock says Greenery, Nov 2026. On a phone the same welcome sits over
+  the globe, and Stop leaves a flat Earth in the middle, with the colour
+  scale and "NASA Terra satellite, monthly · Nov 2026". N, 3D, and Orbit
+  here sit clear of the limb. Shots:
+  `docs/loop-review-11-preview/desk-welcome.jpg`,
+  `docs/loop-review-11-preview/desk-home.jpg`,
+  `docs/loop-review-11-preview/phone-welcome.jpg`,
+  `docs/loop-review-11-preview/phone-home.jpg`.
+- "how many earthquakes today" said "12 earthquakes of magnitude 4.5 or
+  larger in the last 24 hours. The biggest group is around Japan." and
+  "USGS, updated just now. Magnitude 4.5 and up." The laptop and the phone
+  both name Japan, and the discs sit on the clouds with a dark outline. The
+  phone card is the width of the screen. A hint, "Slide this bar to move
+  through the years", floats over the picture while the dock is the day
+  Dec 10 and the quake key, not a year bar. Shots:
+  `docs/loop-review-11-preview/desk-quake.jpg`,
+  `docs/loop-review-11-preview/phone-quake.jpg`.
+- Zooming that answer out, the wide Pacific does not show the pale vertical
+  glare bands from the tenth pass. The ocean reads dark blue and the clouds
+  are white. The dock says "Dec 10 colour, glare from Dec 9." Shot:
+  `docs/loop-review-11-preview/desk-today-wide.jpg`.
+- "where is the ISS now" matched the water both times: "The space station
+  is over the Atlantic Ocean." The laptop card leads with International
+  Space Station, then "420 km up, moving at 27,600 km/h, over the Atlantic
+  Ocean." The phone line is the height and the speed. The path is a thick
+  pale-blue band across the picture. On a laptop it runs under the side
+  panel. On a phone the station card sits in the same row as 3D and Orbit
+  here. Shots: `docs/loop-review-11-preview/desk-iss.jpg`,
+  `docs/loop-review-11-preview/phone-iss.jpg`.
+- Data sources shows one short fact per satellite and More about this
+  satellite. The title is not covered. On a phone the NOAA-20 picture is
+  the satellite. Shots: `docs/loop-review-11-preview/desk-sources.jpg`,
+  `docs/loop-review-11-preview/phone-sources.jpg`.
+- Canada's smoke summer, June 2023, shows brown plumes over Canada. The
+  United States stays the land and the ocean stays blue. The sentence says
+  this story shows thinner smoke too. June 2020 Smoke and dust keeps a
+  plume from Africa across the Atlantic, with the coast showing through,
+  and no dark rectangle. Shots:
+  `docs/loop-review-11-preview/desk-story.jpg`,
+  `docs/loop-review-11-preview/phone-story.jpg`,
+  `docs/loop-review-11-preview/desk-dust.jpg`,
+  `docs/loop-review-11-preview/phone-dust.jpg`.
+- Search Paris and wait for the blocks. They stand, then stop at a hard
+  circle. Outside that circle the ground is a flat colour and the fringe
+  is speckled. Up close the walls are speckled blocks on the satellite
+  photo. The dock says Satellite photo. The view is tilted and the 3D
+  button is dark. Search Tokyo the same way. The middle towers are solid
+  and the palace gardens stay open. The outer edge fades into scattered
+  pale bits on that flat colour, and the 3D button is dark there too.
+  Tapping the dark button on a tilted Paris lays the picture flat. Shots:
+  `docs/loop-review-11-preview/desk-paris.jpg`,
+  `docs/loop-review-11-preview/phone-paris.jpg`,
+  `docs/loop-review-11-preview/phone-paris-close.jpg`,
+  `docs/loop-review-11-preview/desk-tokyo.jpg`,
+  `docs/loop-review-11-preview/phone-tokyo.jpg`.
+- Draw a region over the Amazon and choose See this area close up. The
+  left green strip and the hard line above the dock are gone. The photo
+  fills the laptop and the phone. On a laptop a straight pale band still
+  runs down the right of the forest, and the edge beside the panel is
+  darker. The note says cloud was filled from 23 Nov 2026. On a phone the
+  same kind of box is a continuous picture, and the note says some cloud
+  is still in the picture. Shots:
+  `docs/loop-review-11-preview/desk-study.jpg`,
+  `docs/loop-review-11-preview/phone-study.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
 
-- [ ] **A laptop close-up still ends in a flat green strip.** Draw a region
-      over the Amazon and choose See this area close up. The big white
-      blocks and the blue box line are gone. A flat green band stays down
-      the left, and the photo ends in a hard line above the dock, so the
-      sharp picture does not fill the view. A faint straight tone step
-      remains in the photo. On a phone the photo fills the screen, white
-      cloud is still in it, and the same faint step runs down the forest.
-      The note says some cloud is still in the picture. Shots:
-      `docs/loop-review-10-preview/desk-study.jpg`,
-      `docs/loop-review-10-preview/phone-study.jpg`.
+- [ ] **The station path is a thick band, and it runs under the side panel.**
+      Ask "where is the ISS now". The card is in plain words and the water
+      matches. The path is a heavy pale-blue ribbon across the whole
+      picture, labeled "ISS path, next 90 min". On a laptop the ribbon
+      disappears behind the side panel. On a phone the station card sits in
+      the same row as 3D and Orbit here. Shots:
+      `docs/loop-review-11-preview/desk-iss.jpg`,
+      `docs/loop-review-11-preview/phone-iss.jpg`.
+
+- [ ] **Paris buildings stop at a hard circle and look speckled up close.**
+      Search Paris and wait until the blocks are in. They stand, then stop
+      on a round edge. Outside that edge the ground is a flat colour and
+      the fringe is speckled, even though the dock says Satellite photo.
+      Up close the walls are speckled blocks on the photo. Shots:
+      `docs/loop-review-11-preview/desk-paris.jpg`,
+      `docs/loop-review-11-preview/phone-paris.jpg`,
+      `docs/loop-review-11-preview/phone-paris-close.jpg`.
+
+- [ ] **Tokyo's outer edge fades into scattered pale bits.** Search Tokyo
+      and wait the same way. The towers in the middle are solid, and the
+      palace gardens stay open. The outer blocks thin out into scattered
+      pale scraps on a flat colour. Shots:
+      `docs/loop-review-11-preview/desk-tokyo.jpg`,
+      `docs/loop-review-11-preview/phone-tokyo.jpg`.
+
+- [ ] **A laptop close-up still has a straight pale band.** Draw a region
+      over the Amazon and choose See this area close up. The left green
+      strip and the hard line above the dock are gone, and the photo fills
+      the screen. On a laptop a straight pale band runs down the right of
+      the forest, and the edge beside the panel is darker. On a phone that
+      band is not there. The note says cloud was filled from another day.
+      Shots: `docs/loop-review-11-preview/desk-study.jpg`,
+      `docs/loop-review-11-preview/phone-study.jpg`.
+
+- [ ] **The first earthquake question tells you to slide through the years.**
+      Ask "how many earthquakes today". The discs and the place name are
+      on the picture. A hint says "Slide this bar to move through the
+      years" while the dock is one day, Dec 10, and the quake key. There
+      is no year bar. Shot:
+      `docs/loop-review-11-preview/desk-quake.jpg`.
+
+- [ ] **The 3D button stays dark while the city is tilted, and a tap
+      flattens it.** Search Paris or Tokyo. The picture is oblique and the
+      3D button is dark. Tapping it lays the picture flat. On a laptop
+      Paris search the tilt was 55 degrees with the button off, and the
+      tap set the tilt to 0. Shots:
+      `docs/loop-review-11-preview/phone-paris.jpg`,
+      `docs/loop-review-11-preview/phone-tokyo.jpg`.
 
 ## Still open from the August queue
 
@@ -569,6 +685,8 @@ in the second live pass.
 <!-- The shipping PR moves its item here, with the PR number. -->
 
 - [x] **Paris buildings stop in a hard circle, and Tokyo's rim is pale scraps.** (#1438) Search Paris and wait for the streets. The blocks now continue into the surrounding neighbourhoods and thin out as whole buildings, so there is no round cutoff and the walls are not speckled. Search Tokyo the same way. The towers at the edge stay solid instead of breaking into pale fragments. The 3D button stays blue while that view is tilted. Shots: `docs/city-polish-preview/`.
+
+- [x] **A laptop close-up still ends in a flat green strip.** (#1432) Draw a region over the Amazon and choose See this area close up. The left green strip and the hard line above the dock are gone, and the photo fills the laptop and the phone. A straight pale band on the right of a laptop forest is still open. Shots: `docs/loop-review-11-preview/desk-study.jpg`, `docs/loop-review-11-preview/phone-study.jpg`.
 
 - [x] **The laptop station card says NORAD 25544.** (#1436) Ask "where is the ISS now". The laptop card now leads with International Space Station, then the height, the speed, and the water, for example "440 km up, moving at 27,500 km/h, over the Atlantic Ocean". The catalog number stays behind Details. The phone line is the height and the speed. Shots: `docs/iss-path-preview/`.
 

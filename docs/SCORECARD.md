@@ -35,6 +35,7 @@ It is not this table.
 | 2026-12-09 14:35 CT | 1.7s              | 228.4       | 43.8     | 5839       | 8/8     | 2        | 5                 | 6/10. The home globe is clear, a city search shows the streets, and the close-up dock names the photo. A drawn close-up is still a square in the monthly map, and on a phone an earthquake answer crushes the time bar. |
 | 2026-12-09 16:52 CT | 1.8s              | 229.3       | 44.5     | 5887       | 8/8     | 1        | 6                 | 6/10. The home globe is clear, a phone question is readable, and a story frames the place. Today's picture still tears into tiles, and a close-up is cut by white and black rectangles.                                 |
 | 2026-12-09 20:01 CT | 1.7s              | 229.8       | 44.9     | 5924       | 8/8     | 1        | 12                | 6/10. The home globe is clear, a question is readable, and Canada's smoke sits on the land as haze. Today's picture is still cut by pale sun-glint stripes, and a close-up still ends in a flat green edge.             |
+| 2026-12-11 12:04 CT | 1.8s              | 230.7       | 45.4     | 5964       | 9/9     | 1        | 8                 | 7/10. The home globe, a question, and Canada's smoke now read clearly, and the sun-glint stripes are gone. A city is still a circle of blocks on a flat colour, and the station path is a thick band.                   |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -195,3 +196,18 @@ laptop cities, the phone story, and the phone close-up are
 its contrast change. The hard tile cuts and the white close-up blocks are
 gone. Today's picture is still striped, and a laptop close-up still ends in
 a flat green edge.
+
+The 12:04 row: the 1.8s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G. The seven times were 1.8s (`index-BwUmFsM5.js`, the
+same file https://roamingeye.org was serving for main `95bcf1cb`). The stop
+is the moment `#loader` gains `is-hidden`, before the 0.6 s fade. Smoke was
+the local Chromium `@smoke` set, 9 passed. The unit count is `npm test` on
+this tree, 5964 passed. Eager JS is 230.7 and the entry is 45.4. Merged
+since the 20:01 row is 8 (#1429, #1430, #1431, #1432, #1433, #1434, #1435,
+and #1436). The open pull request was #1299. This review was not open yet.
+The home globe, the welcome, the quake question, the station, Canada's
+smoke, June 2020 dust, Data sources, the cities, and the close-up are of
+`index-BwUmFsM5.js`. The sun-glint stripes and the left green close-up
+strip are gone. A city is still a circle of blocks on a flat colour, and
+the station path is a thick band.
