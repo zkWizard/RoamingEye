@@ -134,6 +134,12 @@ describe("playScene spline", () => {
     expect(run.seeks).toEqual([path.knots[1]]);
     expect(run.beats).toEqual([0, 1]);
     expect(run.finished()).toBe(0);
+
+    expect(run.playback.back()).toBe(true);
+    expect(run.seeks).toEqual([path.knots[1], path.knots[0]]);
+    expect(run.beats).toEqual([0, 1, 0]);
+    expect(run.playback.back()).toBe(false);
+    expect(run.seeks).toEqual([path.knots[1], path.knots[0]]);
   });
 
   it("finishes once when the path lands, and skip on the last shot ends it", () => {

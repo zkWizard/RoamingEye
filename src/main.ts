@@ -4314,6 +4314,7 @@ if (storiesEl) {
         pause(): void;
         resume(): void;
         skip(): boolean;
+        back(): boolean;
         interrupt(): void;
         readonly paused: boolean;
         readonly ended: boolean;
@@ -4426,6 +4427,7 @@ if (storiesEl) {
           shot: (index, count) => {
             tourStarted = true;
             storyCard?.setTourShot(index, count);
+            storyCard?.setStop(index, count);
           },
           done: () => {
             if (!reduceMotion) timeSlider?.pause();
@@ -4535,6 +4537,9 @@ if (storiesEl) {
     },
     skip: () => {
       scenePlayback?.skip();
+    },
+    back: () => {
+      scenePlayback?.back();
     },
     play: (story) => {
       dismissIntro();

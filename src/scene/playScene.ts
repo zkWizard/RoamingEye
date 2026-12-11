@@ -9,9 +9,9 @@ import {
 /**
  * Plays a story as one eased spline. CameraFlyer flies the path. The host
  * applies each shot's layer, look, and month when the camera arrives, and
- * the story card shows that shot's caption. Pause holds the path. Skip jumps
- * to the next arrival. Reduced motion lands once, on the story's place, with
- * no flight.
+ * the story card shows that shot's caption. Pause holds the path. Next jumps
+ * to the following stop, and Back returns to the previous one. Reduced
+ * motion lands once, on the story's place, with no flight.
  *
  * A host with no spline player still gets one straight flight per shot, so
  * an older hook keeps working.
@@ -66,6 +66,8 @@ export interface ScenePlayback {
   resume(): void;
   /** Jump to the next shot. False when this was already the last one. */
   skip(): boolean;
+  /** Jump to the previous shot. False when this is already the first one. */
+  back(): boolean;
   /** The reader took the camera. The tour ends without putting the look back. */
   interrupt(): void;
   readonly paused: boolean;
@@ -93,6 +95,7 @@ export function playScene(
   };
   const controls = (
     skip: () => boolean,
+    back: () => boolean,
     hold: (held: boolean) => void
   ): ScenePlayback => ({
     stop,
@@ -112,6 +115,10 @@ export function playScene(
       if (stopped || ended) return false;
       return skip();
     },
+    back: () => {
+      if (stopped || ended) return false;
+      return back();
+    },
     interrupt: () => {
       if (stopped || ended) return;
       ended = true;
@@ -130,6 +137,7 @@ export function playScene(
   if (frames.length === 0 || host.reduceMotion || !host.playPath) {
     playStraight(story, frames, host, finish, () => stopped);
     return controls(
+      () => false,
       () => false,
       () => undefined
     );
@@ -168,6 +176,12 @@ export function playScene(
         return false;
       }
       host.seekPath(path.knots[next]);
+      return true;
+    },
+    () => {
+      const prev = index - 1;
+      if (!host.seekPath || prev < 0) return false;
+      host.seekPath(path.knots[prev]);
       return true;
     },
     (held) => host.holdPath?.(held)
