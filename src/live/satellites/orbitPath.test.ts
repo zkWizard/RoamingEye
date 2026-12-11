@@ -7,6 +7,7 @@ import {
   groundSampleCount,
   pathFade,
   pathRuns,
+  pathTaper,
   pointAhead,
   surfaceRibbon,
   type PathPoint,
@@ -33,8 +34,24 @@ describe("station path fade", () => {
     expect(pathFade(-PATH_BEHIND_MIN)).toBe(0);
     expect(pathFade(-PATH_BEHIND_MIN / 2)).toBeCloseTo(0.25);
     expect(pathFade(0)).toBe(1);
-    expect(pathFade(PATH_AHEAD_MIN)).toBeCloseTo(0.72);
+    expect(pathFade(PATH_AHEAD_MIN)).toBeCloseTo(0.58);
     expect(pathFade(10)).toBeGreaterThan(pathFade(-20));
+    expect(pathFade(PATH_AHEAD_MIN / 2)).toBeGreaterThan(
+      pathFade(PATH_AHEAD_MIN)
+    );
+  });
+
+  it("tapers to a point behind the station and ahead of it", () => {
+    expect(pathTaper(0)).toBe(1);
+    expect(pathTaper(-PATH_BEHIND_MIN)).toBe(0);
+    expect(pathTaper(PATH_AHEAD_MIN)).toBe(0);
+    expect(pathTaper(-PATH_BEHIND_MIN / 2)).toBeCloseTo(0.25);
+    expect(pathTaper(12)).toBeGreaterThan(0.3);
+    expect(pathTaper(12)).toBeLessThan(0.55);
+    expect(pathTaper(12)).toBeGreaterThan(pathTaper(36));
+    expect(pathTaper(36)).toBeGreaterThan(pathTaper(PATH_AHEAD_MIN));
+    expect(pathTaper(70)).toBeGreaterThan(0);
+    expect(pathTaper(70)).toBeLessThan(0.15);
   });
 
   it("names the next 90 minutes and counts one sample per minute", () => {
@@ -93,5 +110,25 @@ describe("station path fade", () => {
     expect(ribbon.fades[2]).toBe(1);
     expect(ribbon.sides[0]).toBe(-1);
     expect(ribbon.sides[1]).toBe(1);
+  });
+
+  it("narrows the band where the trail tapers to a point", () => {
+    const points = samples(groundSampleCount()).map((point) => ({
+      ...point,
+      taper: pathTaper(point.minutes),
+    }));
+    const ribbon = surfaceRibbon(points, 0.02);
+    expect(ribbon).not.toBeNull();
+    if (!ribbon) return;
+    const span = (index: number) =>
+      Math.hypot(
+        ribbon.positions[index * 6]! - ribbon.positions[index * 6 + 3]!,
+        ribbon.positions[index * 6 + 1]! - ribbon.positions[index * 6 + 4]!,
+        ribbon.positions[index * 6 + 2]! - ribbon.positions[index * 6 + 5]!
+      );
+    expect(span(0)).toBeLessThan(0.004);
+    expect(span(points.length - 1)).toBeLessThan(0.004);
+    expect(span(PATH_BEHIND_MIN)).toBeGreaterThan(0.03);
+    expect(span(PATH_BEHIND_MIN)).toBeGreaterThan(span(PATH_BEHIND_MIN + 45));
   });
 });

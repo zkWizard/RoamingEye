@@ -8497,6 +8497,23 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     right: max(0.6rem, env(safe-area-inset-right, 0px));
   }
 
+  /* The station card shares the Orbit pill's row, so the two sit a few
+     pixels apart and the card's top meets 3D. Lift the column clear of
+     the card. A taller details list needs the same gap. */
+  body:has(#app.mobile-compact-ui):has(
+      .entity-card[data-compact="true"]:not([hidden])
+    )
+    .tilt-dock {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 9rem);
+  }
+
+  body:has(#app.mobile-compact-ui):has(
+      .entity-card[data-compact="true"][data-details="open"]:not([hidden])
+    )
+    .tilt-dock {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 15.4rem);
+  }
+
   body:has(#app.mobile-compact-ui) .near-here__distance {
     text-wrap: balance;
   }

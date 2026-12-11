@@ -27,7 +27,30 @@ export function pathFade(minutesFromNow: number): number {
     return along * along;
   }
   const ahead = Math.min(1, minutesFromNow / PATH_AHEAD_MIN);
-  return 1 - ahead * 0.28;
+  return 1 - ahead * ahead * 0.42;
+}
+
+/**
+ * Width along the path, 1 beside the station and 0 at each end.
+ * The forward arc narrows the whole way, so the line is already fine
+ * where it slips under the side panel, then ends in a point.
+ */
+export function pathTaper(minutesFromNow: number): number {
+  if (!Number.isFinite(minutesFromNow)) return 0;
+  if (minutesFromNow <= -PATH_BEHIND_MIN || minutesFromNow >= PATH_AHEAD_MIN) {
+    return 0;
+  }
+  if (minutesFromNow < 0) {
+    const along = (minutesFromNow + PATH_BEHIND_MIN) / PATH_BEHIND_MIN;
+    return along * along;
+  }
+  const ahead = minutesFromNow / PATH_AHEAD_MIN;
+  const tip = Math.cos((ahead * Math.PI) / 2);
+  // A followed view only shows the first stretch of the 90 minutes, so
+  // the line has to narrow there. A thin remainder runs out to the tip.
+  const u = Math.min(1, minutesFromNow / 18);
+  const fast = Math.cos((u * Math.PI) / 2);
+  return 0.16 * tip + 0.84 * fast * fast;
 }
 
 export interface PathPoint {
@@ -36,6 +59,8 @@ export interface PathPoint {
   z: number;
   fade: number;
   minutes: number;
+  /** 1 is the full slim width. 0 draws that sample as a point. */
+  taper?: number;
 }
 
 /** One continuous run. A date-line jump starts a new run. */
@@ -101,9 +126,11 @@ export function surfaceRibbon(
     let sy = uz * tx - ux * tz;
     let sz = ux * ty - uy * tx;
     const sLen = Math.hypot(sx, sy, sz) || 1;
-    sx = (sx / sLen) * halfWidth;
-    sy = (sy / sLen) * halfWidth;
-    sz = (sz / sLen) * halfWidth;
+    const span = point.taper ?? 1;
+    const width = halfWidth * (span > 0 ? span : 0);
+    sx = (sx / sLen) * width;
+    sy = (sy / sLen) * width;
+    sz = (sz / sLen) * width;
     const left = Math.hypot(point.x + sx, point.y + sy, point.z + sz) || 1;
     const right = Math.hypot(point.x - sx, point.y - sy, point.z - sz) || 1;
     const base = index * 6;
