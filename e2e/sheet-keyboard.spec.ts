@@ -172,3 +172,50 @@ test("the selected place card takes focus and Escape closes it", async ({
   });
   expect(home, "focus left the page").toBe(true);
 });
+
+test("opening the station card does not ring Close until Tab", async ({
+  page,
+}) => {
+  await page.route("https://celestrak.org/**", async (route) => {
+    const group = new URL(route.request().url()).searchParams.get("GROUP");
+    const body =
+      group === "stations"
+        ? [ISS]
+        : [{ ...ISS, NORAD_CAT_ID: 99999, OBJECT_NAME: "OTHER" }];
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+
+  const input = page.locator(".search__input");
+  await input.click();
+  await input.pressSequentially("where is the ISS now", { delay: 20 });
+  await expect(
+    page.getByRole("option", { name: /Where is the ISS now/i })
+  ).toBeVisible();
+  await input.press("Enter");
+
+  const close = page.locator(".entity-card:visible .entity-card__close");
+  await expect(close).toBeVisible({ timeout: 20_000 });
+  await expect(close).toBeFocused();
+  const opened = await close.evaluate((el) => ({
+    focusVisible: el.matches(":focus-visible"),
+    outline: getComputedStyle(el).outlineStyle,
+  }));
+  expect(opened.focusVisible).toBe(false);
+  expect(opened.outline).toBe("none");
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(close).toBeFocused();
+  const tabbed = await close.evaluate((el) => ({
+    focusVisible: el.matches(":focus-visible"),
+    outline: getComputedStyle(el).outlineStyle,
+    width: parseFloat(getComputedStyle(el).outlineWidth),
+  }));
+  expect(tabbed.focusVisible).toBe(true);
+  expect(tabbed.outline).not.toBe("none");
+  expect(tabbed.width).toBeGreaterThanOrEqual(2);
+});

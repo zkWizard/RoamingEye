@@ -1855,7 +1855,12 @@ a:focus-visible {
   display: none;
 }
 
-.overlay--bottom:has(.legend.is-satellite) .time-hint {
+/* A satellite day and Today's Earth have no year bar. An Ask answer on a
+   phone folds that bar away too. The sentence about sliding through the
+   years stays off until a multi-year slider is on screen again. */
+.overlay--bottom:has(.legend.is-satellite) .time-hint,
+.overlay--bottom:has(.controls.is-today-earth) .time-hint,
+.overlay--bottom:has(#controls.is-answer-open) .time-hint {
   display: none;
 }
 

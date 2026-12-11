@@ -1,6 +1,17 @@
 const FOCUSABLE =
   "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
+/** The first control a visitor can actually see. A hidden chip is not it. */
+function firstVisible(root: HTMLElement): HTMLElement | null {
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (el.getClientRects().length === 0) continue;
+    const style = getComputedStyle(el);
+    if (style.visibility === "hidden") continue;
+    return el;
+  }
+  return null;
+}
+
 /**
  * The last control that actually held focus. A click on a row that cannot
  * take focus (a search match) blurs the field onto the page body before the
@@ -38,10 +49,12 @@ if (typeof document !== "undefined") {
  * Keyboard ownership for a panel that is not a modal.
  *
  * The first time it opens, focus moves to its first control and the element
- * that had focus is remembered as the trigger. Escape, and the panel's own
- * close control, hand focus back. A later refresh of an already open panel
- * does not grab the keyboard again. A close that happens while focus is
- * already somewhere else (a click on the globe) leaves that click alone.
+ * that had focus is remembered as the trigger. That move does not paint the
+ * keyboard ring: a question or a click would otherwise box the Close button
+ * in blue. Tab still draws the ring. Escape, and the panel's own close
+ * control, hand focus back. A later refresh of an already open panel does
+ * not grab the keyboard again. A close that happens while focus is already
+ * somewhere else (a click on the globe) leaves that click alone.
  *
  * A panel that opened on its own (a shared link, before any click or key)
  * can pass `takeFocus: false`. Focus stays on the page. Escape still closes
@@ -83,9 +96,10 @@ export class PanelFocus {
       this.armPageEscape();
       return;
     }
-    this.root
-      .querySelector<HTMLElement>(FOCUSABLE)
-      ?.focus({ preventScroll: true });
+    firstVisible(this.root)?.focus({
+      preventScroll: true,
+      focusVisible: false,
+    });
   }
 
   /**
