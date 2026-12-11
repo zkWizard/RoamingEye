@@ -653,7 +653,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **Today's Earth ocean is still a flat grey, with faint sun-glint streaks.** The home globe and "how many earthquakes today", on a laptop and on a phone. Pale streaks on the water are filled, and deep water reads as a dark blue. Clouds stay white, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/ocean-glare-preview/`.
+- [x] **Today's Earth ocean is still a flat grey, with faint sun-glint streaks.** (#1441) The home globe and "how many earthquakes today", on a laptop and on a phone. Pale streaks on the water are filled, and deep water reads as a dark blue. Clouds stay white, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/ocean-glare-preview/`.
 
 - [x] **A laptop close-up still has a straight pale band.** (#1440) The sharp photo now fills the laptop edge to edge. The pale band down the right of the forest and the darker edge beside the panel are gone. The phone picture stays one continuous photo. Some cloud can still be in the picture. Shots: `docs/closeup-polish-preview/`.
 
