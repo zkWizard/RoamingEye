@@ -27,7 +27,10 @@ The eighth pass, after #1406, #1408, and #1409 had deployed, is in
 The tenth pass, after #1418, #1419, #1420, #1421, #1422, #1423, #1424,
 #1425, #1426, and #1427 had deployed, is in `docs/loop-review-10-preview/`.
 The eleventh pass, after #1430, #1431, #1432, #1433, #1434, #1435, and
-#1436 had deployed, is in `docs/loop-review-11-preview/`.
+#1436 had deployed, is in `docs/loop-review-11-preview/`. The twelfth
+pass, after #1437, #1438, #1440, #1441, #1442, #1443, and #1444 had
+deployed, and again after #1445, #1446, and #1447, is in
+`docs/loop-review-12-preview/`.
 
 ## Landed on main during this pass
 
@@ -598,6 +601,121 @@ and are not on this asset. The open pull request was #1299. Shots:
   `docs/loop-review-11-preview/phone-study.jpg`.
 
 Nothing from this live pass is still open.
+
+## Live check, 11 December 2026 (twelfth pass)
+
+Checked on https://roamingeye.org. The welcome, the home globe, the poles,
+the quake question, the station, Paris, and Tokyo on a laptop are
+`index-Bs-6CjTK.js` (main `ecf3d5d6`, pages branch `Deploy ecf3d5d`). That
+build includes #1444, #1445, and #1446. The drawn close-up, Compare, Data
+sources, and every phone frame are `index-Vw1Vzlt1.js` (main `8f213ffe`,
+pages branch `Deploy 8f213ff`), which adds #1447. #1448 deployed as
+`index-BRjx6wCW.js` after the last frame, so these shots still show the old
+colour-bar decimals. That wording is already on main and is not reopened
+here. #1449, which makes story stops easy to step through, landed after
+these frames. This pass did not reshoot the stories. Shots:
+`docs/loop-review-12-preview/`.
+
+- A first visit at 1440x900 shows the welcome over a tilted Africa in April
+  2024, with three plain examples. Stop leaves November 2026 greenery, still
+  tilted, and the year sentence is on screen because the year bar is.
+  Today's Earth is a dark blue ocean, white clouds, and the land in colour.
+  The dock says "Dec 10 colour, glare from Dec 9." The Greenery card is not
+  outlined while that photo is showing. The 3D button stays blue while the
+  view is tilted. On a phone the same welcome sits over Algeria in April 2024. Today's Earth on a phone is a full globe, Africa in the middle,
+  Dec 10, with N, 3D, and Orbit here clear of the limb. Shots:
+  `docs/loop-review-12-preview/desk-welcome.jpg`,
+  `docs/loop-review-12-preview/desk-landing.jpg`,
+  `docs/loop-review-12-preview/desk-home.jpg`,
+  `docs/loop-review-12-preview/phone-welcome.jpg`,
+  `docs/loop-review-12-preview/phone-landing.jpg`,
+  `docs/loop-review-12-preview/phone-home.jpg`.
+- "how many earthquakes today" said "12 earthquakes of magnitude 4.5 or
+  larger in the last 24 hours. The biggest group is around Japan." and
+  "USGS, updated just now. Magnitude 4.5 and up." The discs sit on the
+  clouds over Japan, on a laptop and on a phone. The year sentence stays
+  off that one-day dock. The phone card is the width of the screen, and
+  N, 3D, and Orbit here sit above the dock. Shots:
+  `docs/loop-review-12-preview/desk-quake.jpg`,
+  `docs/loop-review-12-preview/phone-quake.jpg`.
+- "where is the ISS now" matched the water: "The space station is over the
+  Pacific Ocean." The laptop card leads with International Space Station,
+  then "420 km up, moving at 27,600 km/h, over the Pacific Ocean." The path
+  is a thin blue line, labeled "ISS path, next 90 min." On a phone the
+  station card sits under N, 3D, and Orbit here, with a gap. The top of
+  that phone Earth is the dark polar night. Shots:
+  `docs/loop-review-12-preview/desk-iss.jpg`,
+  `docs/loop-review-12-preview/phone-iss.jpg`.
+- Look north on Today's Earth. The winter pole is a large empty navy disc,
+  and the clouds stop in a torn ring. Look south the same way. Antarctica
+  reads as a photo of ice. Shots:
+  `docs/loop-review-12-preview/desk-north.jpg`,
+  `docs/loop-review-12-preview/desk-south.jpg`.
+- Search Paris and zoom in. The streets are a real photo and the 3D button
+  is blue. Up close the walls are plain grey blocks. Faint floor lines show
+  on a face, and the walls do not take the colour of the photo. Search Tokyo
+  the same way. The palace gardens stay open, the blocks thin into the
+  photo, and the 3D button is blue. On a phone both cities keep the 3D
+  button lit, and Near here stays a small chip. Shots:
+  `docs/loop-review-12-preview/desk-paris.jpg`,
+  `docs/loop-review-12-preview/phone-paris.jpg`,
+  `docs/loop-review-12-preview/desk-tokyo.jpg`,
+  `docs/loop-review-12-preview/phone-tokyo.jpg`.
+- Draw a region over the Amazon and choose See this area close up. The
+  laptop and the phone show a continuous forest and a river. The note says
+  a Sentinel-2 photo from 30 Nov 2026, with cloud filled from an earlier
+  day in November, and that some cloud is still in the picture. The
+  Greenery chart is a chip. Shots:
+  `docs/loop-review-12-preview/desk-study.jpg`,
+  `docs/loop-review-12-preview/phone-study.jpg`.
+- Compare opens with Then and Now both reading Greenery, Nov 2026, so the
+  split does not show a change. The line starts under the search and stops
+  above the timeline. A phone has a Done button. Shots:
+  `docs/loop-review-12-preview/desk-compare.jpg`,
+  `docs/loop-review-12-preview/phone-compare.jpg`.
+- Data sources leads with a short fact and More about this satellite. The
+  title is not covered. On a phone the first card is NOAA-20, and the
+  picture is the satellite. Shots:
+  `docs/loop-review-12-preview/desk-sources.jpg`,
+  `docs/loop-review-12-preview/phone-sources.jpg`.
+
+Still wrong on this deploy: the open items below.
+
+## Open
+
+- [ ] **The winter north of Today's Earth is an empty dark circle.** Look
+      north on Today's Earth. The clouds stop in a torn ring and the pole
+      is a blank navy disc. The south ice cap looks like a photo. On a
+      phone, asking where the station is when it is far north fills the
+      top of the screen with that dark circle. Painting the hole a darker
+      blue only moves the cut. Shots:
+      `docs/loop-review-12-preview/desk-north.jpg`,
+      `docs/loop-review-12-preview/desk-south.jpg`,
+      `docs/loop-review-12-preview/phone-iss.jpg`.
+
+- [ ] **Up close, Paris walls are still plain grey blocks.** Search Paris
+      and zoom in. Faint floor lines are there, and the walls are one grey,
+      so they read as models sitting on a real photo. Search Tokyo from a
+      little further out. The streets and the palace gardens look like a
+      photo, the 3D button stays blue, and the blocks thin out. Shots:
+      `docs/loop-review-12-preview/desk-paris.jpg`,
+      `docs/loop-review-12-preview/phone-paris.jpg`,
+      `docs/loop-review-12-preview/desk-tokyo.jpg`,
+      `docs/loop-review-12-preview/phone-tokyo.jpg`.
+
+- [ ] **Then and now opens on the same month on both sides.** Press Compare.
+      Both badges say Greenery, Nov 2026, so the split does not show a
+      change until the bar moves. The line and the Then and Now labels are
+      readable, and a phone has Done. Shots:
+      `docs/loop-review-12-preview/desk-compare.jpg`,
+      `docs/loop-review-12-preview/phone-compare.jpg`.
+
+- [ ] **A zoomed laptop view covers the RoamingEye name with the coordinates.**
+      Search Paris or Tokyo, or open a drawn close-up. The coordinate line
+      sits on the wordmark. Shots:
+      `docs/loop-review-12-preview/desk-paris.jpg`,
+      `docs/loop-review-12-preview/desk-tokyo.jpg`,
+      `docs/loop-review-12-preview/desk-study.jpg`.
 
 ## Still open from the August queue
 
