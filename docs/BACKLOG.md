@@ -611,7 +611,6 @@ Still wrong on this deploy: the open items below.
       `docs/city-polish-preview/after-paris-phone-390x844.jpg`,
       `docs/city-polish-preview/after-tokyo-desktop-1440x900.jpg`.
 
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
