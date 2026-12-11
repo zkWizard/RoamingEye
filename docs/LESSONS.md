@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-11. Unitless colour ticks at 9.6px grey (0.000, 0.450, 0.900) do not read on the dark dock, so the bar has to say Clear, Hazy, and Thick. A phone rain date sized to the full sentence made the colour bar wider than the dock, and the heavy end sat off the screen.
 - 2026-12-11. The compare line was a 2px stroke from the top of the window through the timeline, and the left badge said "pinned". On a phone that badge covered the wordmark, and Compare lives in More, so closing it had no button on screen. The fit has to be measured: the side panel starts 26px under the menus, so stopping the line at the panel leaves no room for the handle. The handle belongs in the open stretch under the panel, and the line keeps running underneath it. Pull request 1447.
 - 2026-12-11. Today's Earth keeps the colour layer underneath, so the Greenery card stayed blue until the highlight asked whether a photo was covering it. A picture card is about 140px wide, so the old subtitles clipped, and Then & now, Share, and Save video only share one line when the desktop row is 0.66rem. Pull request 1445.
 - 2026-12-11. The winter teal is the base map showing through black polar night, and painting that hole navy only moves the cut. The bright line is the next tile, which never sees the hole, so the dusk has to follow latitude (about 8 degrees) or the tile edge stays a straight step. A centre column that drops from white to night is the answer card, not the photo. Pull request 1446.

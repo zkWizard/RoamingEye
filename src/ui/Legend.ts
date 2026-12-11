@@ -299,26 +299,34 @@ export class Legend {
     this.minLabel.textContent = spec.minLabel;
     this.maxLabel.textContent = spec.maxLabel;
 
-    // Physical-value ticks (nothing rather than fake numbers for
-    // uncalibrated layers); the bar's accessible name carries them too.
+    // Plain words, or a unit a visitor already knows. Nothing rather than
+    // fake numbers for uncalibrated layers. The bar's accessible name
+    // carries the same words, plus the scientific scale when the bar hides it.
     const ticks = legendTicks(id);
     this.values.hidden = ticks === null;
-    this.valueTicks.min!.textContent = ticks?.min ?? "";
-    this.valueTicks.mid!.textContent = ticks?.mid ?? "";
-    this.valueTicks.max!.textContent = ticks?.max ?? "";
+    this.values.classList.toggle(
+      "legend__values--words",
+      ticks !== null && !/\d/.test(ticks.min)
+    );
+    for (const key of ["min", "mid", "max"] as const) {
+      const tick = this.valueTicks[key]!;
+      tick.textContent = ticks?.[key] ?? "";
+      const detail = ticks?.detail?.[key];
+      if (detail && detail !== ticks[key]) tick.title = detail;
+      else tick.removeAttribute("title");
+      tick.removeAttribute("aria-label");
+    }
 
     // The vegetation indices are read off our gradient, not GIBS's ramp, and
     // that ramp is non-linear: so the interior tick is an approximation while
-    // the end labels are exact. Say so on the number itself rather than growing
+    // the end labels are exact. Say so on the word itself rather than growing
     // the legend, which sits over the globe.
     const caveat = ticks === null ? null : vegetationRampTickCaveat(id);
     const mid = this.valueTicks.mid!;
     if (caveat) {
-      mid.title = caveat;
-      mid.setAttribute("aria-label", `${ticks!.mid}: ${caveat}`);
-    } else {
-      mid.removeAttribute("title");
-      mid.removeAttribute("aria-label");
+      const detail = ticks?.detail?.mid;
+      mid.title = detail ? `${detail}. ${caveat}` : caveat;
+      mid.setAttribute("aria-label", `${ticks!.mid}. ${caveat}`);
     }
     // Terrain's end labels ("lowlands" to "high peaks") assert an ordering the
     // rendering does not keep: a colour shaded-relief pixel carries slope and
@@ -333,9 +341,14 @@ export class Legend {
       this.bar.removeAttribute("title");
     }
     const scaleLabel = ticks
-      ? `Color scale from ${spec.minLabel} (${ticks.min}) to ${spec.maxLabel} (${ticks.max})`
+      ? `Color scale from ${ticks.min} to ${ticks.max}`
       : `Color scale from ${spec.minLabel} to ${spec.maxLabel}`;
-    const spoken = reading ? `${scaleLabel}. ${reading}` : scaleLabel;
+    const precise = ticks?.detail
+      ? ` The scientific scale runs from ${ticks.detail.min} to ${ticks.detail.max}.`
+      : "";
+    const spoken = reading
+      ? `${scaleLabel}.${precise} ${reading}`
+      : `${scaleLabel}.${precise}`;
     this.bar.setAttribute(
       "aria-label",
       barCaveat ? `${spoken}: ${barCaveat}` : spoken

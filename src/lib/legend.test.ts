@@ -284,18 +284,79 @@ describe("overlayKeyFor", () => {
 
 describe("legendTicks", () => {
   it("prints min/mid/max in the layer's units for calibrated gradients", () => {
-    // Digits follow the probe's quantization step, so a tick and a probed
-    // value can never quote the same colour at two different precisions.
+    // Unitless indexes say what the colour means. The probe string stays
+    // on detail, at the same precision a probed value uses.
     expect(legendTicks("ndvi")).toEqual({
+      min: "Barren",
+      mid: "Some plants",
+      max: "Lush green",
+      detail: { min: "0.000", mid: "0.500", max: "1.000" },
+    });
+    expect(legendTicks("aerosol")).toEqual({
+      min: "Clear",
+      mid: "Hazy",
+      max: "Thick",
+      detail: { min: "0.000", mid: "0.450", max: "0.900" },
+    });
+    expect(legendTicks("evi")).toMatchObject({
+      min: "Sparse",
+      mid: "Some plants",
+      max: "Dense",
+    });
+    expect(legendTicks("evi")?.detail).toEqual({
       min: "0.000",
       mid: "0.500",
       max: "1.000",
     });
     expect(legendTicks("snow")).toEqual({
-      min: "0.0 %",
-      mid: "50.0 %",
-      max: "100.0 %",
+      min: "0%",
+      mid: "50%",
+      max: "100%",
     });
+    expect(legendTicks("lst")).toEqual({
+      min: "-73 °C",
+      mid: "2 °C",
+      max: "77 °C",
+      detail: { min: "200.0 K", mid: "275.0 K", max: "350.0 K" },
+    });
+    expect(legendTicks("airtemp")).toEqual({
+      min: "-53 °C",
+      mid: "-8 °C",
+      max: "37 °C",
+      detail: { min: "220.0 K", mid: "265.0 K", max: "310.0 K" },
+    });
+    expect(legendTicks("sst")).toEqual({
+      min: "0 °C",
+      mid: "16 °C",
+      max: "32 °C",
+    });
+    expect(legendTicks("precip")).toEqual({
+      min: "0.1 mm/h",
+      mid: "2.3 mm/h",
+      max: "53 mm/h",
+    });
+    expect(legendTicks("soil")).toEqual({
+      min: "Dry",
+      mid: "Damp",
+      max: "Soaked",
+      detail: { min: "0.0 kg/m²", mid: "25.0 kg/m²", max: "50.0 kg/m²" },
+    });
+  });
+
+  it("keeps visitor ticks free of a bare scientific decimal", () => {
+    for (const id of ["ndvi", "evi", "aerosol", "soil"] as const) {
+      const ticks = legendTicks(id);
+      expect(ticks, id).not.toBeNull();
+      for (const label of [ticks!.min, ticks!.mid, ticks!.max]) {
+        expect(label, id).not.toMatch(/^\d/);
+        expect(label, id).not.toMatch(/\u2014/);
+      }
+    }
+    for (const id of ["lst", "airtemp", "sst"] as const) {
+      const ticks = legendTicks(id);
+      expect(ticks!.min, id).toContain("°C");
+      expect(ticks!.max, id).not.toMatch(/K/);
+    }
   });
 
   it("shows nothing rather than fake numbers for uncalibrated layers", () => {
