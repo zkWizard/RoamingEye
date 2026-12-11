@@ -58,9 +58,18 @@ varying vec3 vSunLocal;
 varying float vExtrude;
 uniform float uHeightScale;
 uniform vec3 uSunDir;
+uniform float uFade;
+uniform vec2 uAim;
+uniform float uEdge0;
+uniform float uEdge1;
 void main() {
+  // Outer rows settle a little. A full tower on the rim reads as a wall.
+  float dist = distance(position.xy, uAim);
+  float edge = 1.0 - smoothstep(uEdge0, uEdge1, dist);
+  float alpha = clamp(uFade * edge, 0.0, 1.0);
+  float settle = mix(0.82, 1.0, alpha);
   // 0.4 m keeps the base off the terrain without a tilt parallax you can see.
-  vec3 lifted = vec3(position.x, position.y, position.z + aBase * uHeightScale + 0.4);
+  vec3 lifted = vec3(position.x, position.y, position.z * settle + aBase * uHeightScale + 0.4);
   vLocal = lifted;
   vExtrude = position.z;
   vColor = aColor;
@@ -95,6 +104,13 @@ float hash12(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 void main() {
+  float dist = distance(vLocal.xy, uAim);
+  float edge = 1.0 - smoothstep(uEdge0, uEdge1, dist);
+  float alpha = uFade * edge;
+  // One decision for the whole footprint. A screen-pixel hatch drew a
+  // hard circle and left pale scraps where a tower used to be.
+  if (alpha < 0.995 && (alpha <= 0.02 || vFacade.y > alpha)) discard;
+
   // Face normal in metres, then into view space. Derivatives of a world
   // position flicker: the globe matrix leaves too little precision.
   vec3 nLocal = cross(dFdx(vLocal), dFdy(vLocal));
@@ -113,10 +129,29 @@ void main() {
   // Soft wrap. A wall facing away from the sun still has a tone, and the
   // lit face stays a little lighter, without a hard two-tone slab.
   float day = clamp(ndl * 0.62 + 0.34, 0.0, 1.0);
-  float shade = mix(FACE_LO, FACE_HI, day);
+  // At a city zoom one pixel covers several metres, so a face normal is
+  // noise. The block then takes one sun from its long wall.
+  float metresPerPx = length(fwidth(vLocal.xy));
+  float overview = smoothstep(2.2, 5.5, metresPerPx);
+  vec2 axis = vAxis;
+  float axisLen = length(axis);
+  axis = axisLen > 0.2 ? axis / axisLen : vec2(1.0, 0.0);
+  vec2 sunH = vSunLocal.xy;
+  float sunLen = length(sunH);
+  sunH = sunLen > 0.05 ? sunH / sunLen : vec2(0.0, 1.0);
+  float streetAlong = abs(dot(axis, sunH));
+  float blockSun = mix(${BLOCK_SUN_LO.toFixed(2)}, ${BLOCK_SUN_HI.toFixed(2)}, streetAlong);
+  float wobble = (vFacade.y - 0.5) * BLOCK_WOBBLE;
+  float factor = clamp(blockSun + wobble, BLOCK_MIN, BLOCK_MAX);
+  float faceShade = mix(FACE_LO, FACE_HI, day);
+  float shade = mix(faceShade, factor, overview);
   vec3 grade = mix(vec3(0.90, 0.94, 1.04), vec3(1.08, 1.02, 0.92), day);
-  // Hip slopes count as roofs, so a low block is not a wall of windows.
-  float roof = smoothstep(0.45, 0.82, nrm.z);
+  grade = mix(grade, vec3(1.0), overview);
+  // Hip slopes count as roofs up close. From the city frame the normal
+  // flickers, so the cap is the top of the wall instead.
+  float roofFace = smoothstep(0.45, 0.82, nrm.z);
+  float roofGeom = smoothstep(0.62, 0.90, vExtrude / max(vFacade.x, 1.0));
+  float roof = mix(roofFace, roofGeom, overview);
   // Gentle darkening at the foot, so the wall meets the street.
   float ao = mix(0.70, 1.0, smoothstep(0.0, 22.0, vExtrude));
   ao *= mix(0.86, 1.0, smoothstep(0.0, 2.4, vExtrude));
@@ -128,7 +163,7 @@ void main() {
   float sideLen = max(length(nrm.xy), 1e-4);
   float face = dot(nrm.xy / sideLen, vec2(0.42, 0.91)) * 0.5 + 0.5;
   float ambient = mix(0.90, 1.05, clamp(face, 0.0, 1.0));
-  color *= mix(hemi * ambient, 1.0, roof * 0.65);
+  color *= mix(hemi * ambient, 1.0, max(roof * 0.65, overview));
   // The picture under the footprint is a byte colour, darker than the
   // wall paint. Lift it, then keep the sun: a shaded face stays shaded.
   // The ground photo stays daytime, so the sample stays on after dark.
@@ -157,9 +192,10 @@ void main() {
   float along = dot(vLocal.xy, tangent.xy) / tLen + vFacade.y * bay;
   vec2 uv = vec2(along / bay, vExtrude / FLOOR_H);
   vec2 fwReal = fwidth(uv);
-  // Hide the grid once a cell is only a couple of pixels, so a far zoom does not shimmer.
-  // The city frame is in that band, so the window work stays off and the phone holds its pace.
-  float crisp = 1.0 - smoothstep(0.18, 0.55, max(fwReal.x, fwReal.y));
+  // Windows only once a floor is several pixels. A half-drawn grid is the
+  // speckle, and the city frame stays a solid wall.
+  float crisp = 1.0 - smoothstep(0.08, 0.16, max(fwReal.x, fwReal.y));
+  crisp *= 1.0 - overview;
   if (crisp > 0.02) {
     vec2 fw = max(min(fwReal, vec2(0.12)), vec2(0.001));
     vec2 f = fract(uv);
@@ -201,45 +237,23 @@ void main() {
   float slope = 1.0 - smoothstep(0.68, 0.94, nrm.z);
   float facing = clamp((ndl - 0.2) * 1.8, 0.0, 1.0);
   float roofSpan = mix(0.58, 1.42, facing);
-  float roofSun = mix(1.0, roofSpan, slope);
+  float roofSun = mix(1.0, roofSpan, slope * (1.0 - overview));
   vec3 roofCol = color * vec3(${roofLiftGlsl()}) * roofSun;
   color = mix(color, roofCol, roof);
   float eaves = smoothstep(1.4, 0.15, vFacade.x - vExtrude) * (1.0 - roof);
   color *= mix(1.0, 0.80, eaves);
 
   float crease = smoothstep(0.06, 0.4, length(fwidth(normalize(n))));
-  color *= mix(1.0, 0.78, clamp(crease, 0.0, 1.0));
+  color *= mix(1.0, mix(0.78, 1.0, overview), clamp(crease, 0.0, 1.0));
   float graze = smoothstep(0.16, 0.0, abs(n.z));
-  color *= mix(1.0, 0.82, graze);
-  // A whole low block shares one sun, from its long wall. Face normals
-  // already separate a tall Tokyo tower, and at a city zoom those normals
-  // sit inside one pixel, so a short row would otherwise be one picture.
-  // The middle of the range is about 1: the row stays as bright as the
-  // photo, and the neighbours pull apart. The cap of a low block is a
-  // touch cooler, a zinc roof rather than a darker brown.
-  vec2 axis = vAxis;
-  float axisLen = length(axis);
-  axis = axisLen > 0.2 ? axis / axisLen : vec2(1.0, 0.0);
-  vec2 sunH = vSunLocal.xy;
-  float sunLen = length(sunH);
-  sunH = sunLen > 0.05 ? sunH / sunLen : vec2(0.0, 1.0);
-  float streetAlong = abs(dot(axis, sunH));
-  float blockSun = mix(${BLOCK_SUN_LO.toFixed(2)}, ${BLOCK_SUN_HI.toFixed(2)}, streetAlong);
-  float wobble = (vFacade.y - 0.5) * BLOCK_WOBBLE;
-  float factor = clamp(blockSun + wobble, BLOCK_MIN, BLOCK_MAX);
+  color *= mix(1.0, mix(0.82, 1.0, overview), graze);
+  // Up close, a short row still shares one extra sun so neighbours separate.
+  // The city frame already used that sun as its shade, so it is not applied twice.
+  // The cap of a low block is a touch cooler, a zinc roof rather than a darker brown.
   float low = 1.0 - smoothstep(26.0, 48.0, vFacade.x);
-  color *= mix(1.0, factor, low);
+  color *= mix(1.0, factor, low * (1.0 - overview));
   float cap = smoothstep(0.72, 0.96, vExtrude / max(vFacade.x, 0.5));
   color *= mix(vec3(1.0), vec3(${lowCapGlsl()}), cap * low);
-  float dist = distance(vLocal.xy, uAim);
-  float edge = 1.0 - smoothstep(uEdge0, uEdge1, dist);
-  float alpha = uFade * edge;
-  // Drop pixels instead of blending. A see-through wall is what made the
-  // towers look like ghosts, and a blended disc washed a round patch.
-  if (alpha < 0.995) {
-    float hatch = fract(sin(dot(gl_FragCoord.xy, vec2(127.1, 311.7))) * 43758.5453);
-    if (hatch > alpha) discard;
-  }
   gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
 }
 `,

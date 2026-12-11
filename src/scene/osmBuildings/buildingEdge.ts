@@ -1,7 +1,8 @@
 /**
- * Buildings fade before the edge of the loaded square, so a city view
- * does not end in a straight cut. The square is the 3 by 3 block of
- * zoom-14 tiles around the place you are looking at.
+ * Buildings thin out before the edge of the loaded square, one whole
+ * footprint at a time. A pixel hatch drew a hard circle and left pale
+ * scraps at the rim. The square is the block of zoom-14 tiles around
+ * the place you are looking at (two tiles each way).
  */
 
 const EARTH_M = 6_371_000;
@@ -32,11 +33,10 @@ export function loadedHalfMetres(
 
 /**
  * Share of that half-width that stays solid, then the share that is gone.
- * The dissolve starts early enough that the loaded square does not end
- * in a straight wall of blocks.
+ * The slope is long on purpose. A short band reads as a circle.
  */
-export const EDGE_SOLID = 0.55;
-export const EDGE_GONE = 0.88;
+export const EDGE_SOLID = 0.5;
+export const EDGE_GONE = 0.97;
 
 export function buildingEdgeRange(
   latDeg: number,
@@ -48,15 +48,15 @@ export function buildingEdgeRange(
 }
 
 /**
- * True when this pixel of a block is drawn. The core is always drawn.
- * The fringe and the fade-in drop pixels instead of blending, so the
- * photo never shows through a wall.
+ * True when this whole footprint is drawn. `seed` is stable for one
+ * block (0..1), so the rim loses buildings, not pixels. A see-through
+ * wall is what made the towers look like ghosts.
  */
-export function fragmentSolid(alpha: number, hash: number): boolean {
-  if (!Number.isFinite(alpha) || alpha <= 0) return false;
+export function footprintKept(alpha: number, seed: number): boolean {
+  if (!Number.isFinite(alpha) || alpha <= 0.02) return false;
   if (alpha >= 0.995) return true;
-  const h = Number.isFinite(hash) ? Math.min(1, Math.max(0, hash)) : 1;
-  return h <= alpha;
+  const s = Number.isFinite(seed) ? Math.min(1, Math.max(0, seed)) : 1;
+  return s <= alpha;
 }
 
 /** 1 beside the place you are looking at, 0 before the straight tile edge. */

@@ -36,7 +36,9 @@ import {
 } from "./readBuildingsTile";
 import type { PmArchive } from "./pmtiles";
 const BUILDING_ZOOM = 14;
-const MAX_TILES = 9;
+/** Two tiles each way: a 5 by 5 block, so the city does not stop in a tight disc. */
+const TILE_RADIUS = 2;
+const MAX_TILES = (TILE_RADIUS * 2 + 1) ** 2;
 
 type TileRecord = {
   mesh: Mesh | null;
@@ -59,6 +61,16 @@ function yieldFrame(): Promise<void> {
   });
 }
 
+/** Squared tile steps from the view, so the middle of the city loads first. */
+function tileRing(key: string, cx: number, cy: number): number {
+  const parts = key.split("/");
+  const x = Number(parts[1]);
+  const y = Number(parts[2]);
+  const dx = (Number.isFinite(x) ? x : 0) - cx;
+  const dy = (Number.isFinite(y) ? y : 0) - cy;
+  return dx * dx + dy * dy;
+}
+
 /**
  * Extruded building footprints at city zoom. Overture's buildings archive
  * is the source (free, no key, read with range requests). OpenFreeMap is
@@ -67,8 +79,8 @@ function yieldFrame(): Promise<void> {
  * The shader shades it from the real sun and draws the windows. A low
  * block grows a simple hip roof. Walls and roofs take their colour from
  * the satellite picture, and the mesh fades in when it first appears.
- * Blocks also fade out before the edge of the loaded square, so the city
- * does not end in a straight cut.
+ * Blocks thin out before the edge of the loaded square, one whole
+ * footprint at a time, so the city does not end in a circle of specks.
  */
 export class OsmBuildingsLayer {
   readonly root: Group;
@@ -127,14 +139,14 @@ export class OsmBuildingsLayer {
     this.material.uniforms.uHeightScale.value = heightScale;
     this.streetsMaterial.uniforms.uHeightScale.value = heightScale;
     this.material.uniforms.uSunDir.value.copy(buildingSunDirection());
-    const edge = buildingEdgeRange(view.lat, BUILDING_ZOOM, 1);
+    const edge = buildingEdgeRange(view.lat, BUILDING_ZOOM, TILE_RADIUS);
     this.material.uniforms.uEdge0.value = edge.start;
     this.material.uniforms.uEdge1.value = edge.end;
 
     const [cx, cy] = tileIndex(view.lat, view.lon, BUILDING_ZOOM);
     const wanted = new Set<string>();
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -TILE_RADIUS; dx <= TILE_RADIUS; dx++) {
+      for (let dy = -TILE_RADIUS; dy <= TILE_RADIUS; dy++) {
         wanted.add(tileKey(BUILDING_ZOOM, cx + dx, cy + dy));
       }
     }
@@ -144,7 +156,10 @@ export class OsmBuildingsLayer {
     for (const key of this.pending.keys()) {
       if (!wanted.has(key)) this.pending.delete(key);
     }
-    for (const key of wanted) {
+    const ranked = [...wanted].sort(
+      (a, b) => tileRing(a, cx, cy) - tileRing(b, cx, cy)
+    );
+    for (const key of ranked) {
       if (
         this.tiles.has(key) ||
         this.inflight.has(key) ||
@@ -402,7 +417,7 @@ export class OsmBuildingsLayer {
   }
 
   /**
-   * The fade is a pixel dissolve in the shader, on every tile. Neighbour
+   * The rim test is per footprint in the shader, on every tile. Neighbour
    * tiles stay opaque, or the towers past the centre tile read as ghosts.
    */
   private syncTileFade(lat: number, lon: number): void {

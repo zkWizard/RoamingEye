@@ -42,24 +42,28 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
     "Slowly circle this place. Drag, scroll, or tap the globe to stop.";
   orbit.setAttribute("aria-pressed", "false");
 
-  let watching = false;
+  // A search flight pitches the city without a press on this button.
+  // The face has to follow that pitch, or 3D stays dark over the buildings.
+  let shownOn = false;
+  let shownHeading = Number.NaN;
+  let shownOrbit = false;
   const paint = (): void => {
     const heading = hooks.getHeading();
-    const needle = compass.querySelector<HTMLElement>(".tilt-dock__needle");
-    if (needle) needle.style.transform = `rotate(${-heading}deg)`;
+    if (!(Math.abs(heading - shownHeading) <= 0.05)) {
+      shownHeading = heading;
+      const needle = compass.querySelector<HTMLElement>(".tilt-dock__needle");
+      if (needle) needle.style.transform = `rotate(${-heading}deg)`;
+    }
     const on = hooks.getPitch() >= 5;
-    tilt.setAttribute("aria-pressed", on ? "true" : "false");
+    if (on !== shownOn) {
+      shownOn = on;
+      tilt.setAttribute("aria-pressed", on ? "true" : "false");
+    }
     const circling = hooks.isOrbiting();
-    orbit.setAttribute("aria-pressed", circling ? "true" : "false");
-    orbit.textContent = circling ? "Stop orbit" : "Orbit here";
-    if (circling && !watching) {
-      watching = true;
-      const watch = (): void => {
-        paint();
-        if (hooks.isOrbiting()) requestAnimationFrame(watch);
-        else watching = false;
-      };
-      requestAnimationFrame(watch);
+    if (circling !== shownOrbit) {
+      shownOrbit = circling;
+      orbit.setAttribute("aria-pressed", circling ? "true" : "false");
+      orbit.textContent = circling ? "Stop orbit" : "Orbit here";
     }
   };
 
@@ -90,6 +94,11 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
   window.addEventListener("pointerup", paint);
   // A command starts the circle without a press on this button.
   window.addEventListener("roamingeye-orbit", paint);
+  const follow = (): void => {
+    paint();
+    requestAnimationFrame(follow);
+  };
+  requestAnimationFrame(follow);
 }
 
 /**
