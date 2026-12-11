@@ -27,11 +27,24 @@ export const LIT_WINDOW_CHANCE = [0.11, 0.18, 0.28] as const;
 /** 0 brick, 1 concrete, 2 glass. The shader reads the same numbers. */
 export type FacadeKind = 0 | 1 | 2;
 
+/**
+ * Stone, concrete, glass. Stone stays a quiet limestone so a Paris row
+ * matches the satellite photo instead of turning pink.
+ */
 const WALLS: readonly FacadeRgb[] = [
-  { r: 0.67, g: 0.48, b: 0.42 },
-  { r: 0.68, g: 0.67, b: 0.64 },
-  { r: 0.48, g: 0.55, b: 0.63 },
+  { r: 0.6, g: 0.58, b: 0.55 },
+  { r: 0.66, g: 0.66, b: 0.64 },
+  { r: 0.5, g: 0.56, b: 0.62 },
 ];
+
+/**
+ * Screen pixels a storey must cover before that detail is drawn.
+ * Below the line, a grid aliases into speckle, so the city frame keeps
+ * a parapet and the sun instead.
+ */
+export const CORNICE_MIN_PX = 3.5;
+export const WINDOW_ROW_MIN_PX = 6.5;
+export const PANE_MIN_PX = 10.5;
 
 function clampRange(n: number): number {
   return Math.min(0.86, Math.max(0.32, n));
@@ -80,9 +93,10 @@ export function facadeWallRgb(
   const base = WALLS[facadeKind(heightM, seed)];
   const wobble =
     facadeHashUnit((Number.isFinite(seed) ? seed : 0) + 11.2) - 0.5;
-  let r = base.r + wobble * 0.05;
-  let g = base.g + wobble * 0.025;
-  let b = base.b - wobble * 0.02;
+  // Luminance only, so neighbours differ in brightness and keep the stone hue.
+  let r = base.r + wobble * 0.04;
+  let g = base.g + wobble * 0.04;
+  let b = base.b + wobble * 0.03;
   if (osm) {
     r = r * 0.78 + osm.r * 0.22;
     g = g * 0.78 + osm.g * 0.22;
@@ -101,5 +115,8 @@ const float BAY_GLASS = ${BAY_METRES[2].toFixed(2)};
 const float LIT_BRICK = ${LIT_WINDOW_CHANCE[0].toFixed(2)};
 const float LIT_CONCRETE = ${LIT_WINDOW_CHANCE[1].toFixed(2)};
 const float LIT_GLASS = ${LIT_WINDOW_CHANCE[2].toFixed(2)};
+const float CORNICE_PX = ${CORNICE_MIN_PX.toFixed(2)};
+const float ROW_PX = ${WINDOW_ROW_MIN_PX.toFixed(2)};
+const float PANE_PX = ${PANE_MIN_PX.toFixed(2)};
 `;
 }

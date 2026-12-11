@@ -66,7 +66,8 @@ describe("building tone", () => {
     expect(toneLuma(shade)).toBeGreaterThan(0.22);
     const lifted = photoTint(sample);
     expect(lifted.r).toBeLessThan(0.8);
-    expect(wallShadeGlsl()).toContain("PHOTO_TAKE = 0.42");
+    expect(wallShadeGlsl()).toContain("PHOTO_TAKE = 0.64");
+    expect(wallShadeGlsl()).toContain("OVERVIEW_LO = 8.00");
     expect(wallShadeGlsl()).toContain("FACE_LO = 0.48");
     expect(wallShadeGlsl()).toContain("SUN_KEEP_LO = 0.42");
   });

@@ -7,6 +7,7 @@ import {
 import {
   buildTileGeometry,
   placeOnEllipsoid,
+  tileClipMetres,
   writeRoofAttribute,
   type FootprintPart,
 } from "./buildingExtrude";
@@ -296,7 +297,12 @@ export class OsmBuildingsLayer {
         roof: part.roof ?? null,
       });
     }
-    const geometry = buildTileGeometry(parts, center.lat, center.lon);
+    const geometry = buildTileGeometry(
+      parts,
+      center.lat,
+      center.lon,
+      tileClipMetres(x, y, z)
+    );
     const streets = this.buildStreets(parsed.roads, center, scale, ground);
     if (!geometry && !streets) {
       this.pending.delete(key);
@@ -306,6 +312,11 @@ export class OsmBuildingsLayer {
     let fade: { value: number } | null = null;
     if (geometry) {
       const material = this.materialForMesh();
+      // Neighbouring tiles share a thin strip. One of them wins the depth
+      // test so the overlap does not flicker.
+      const parity = (x + y) & 1;
+      material.polygonOffsetFactor = -2 - parity;
+      material.polygonOffsetUnits = -2 - parity * 4;
       fade = material.uniforms.uFade;
       mesh = new Mesh(geometry, material);
       mesh.frustumCulled = true;

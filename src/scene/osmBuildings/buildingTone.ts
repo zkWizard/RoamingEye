@@ -40,13 +40,25 @@ export const BLOCK_MIN = 0.74;
 export const BLOCK_MAX = 1.26;
 
 /**
- * Share of the wall taken from the satellite sample. The rest stays the
- * facade colour under the sun, so a block is not a pale copy of the photo.
+ * Share of the wall taken from the satellite sample. The photo leads, so
+ * a limestone row stays with the picture. The rest is the facade under
+ * the sun, which keeps a lit face and a shaded face apart.
  */
-export const PHOTO_TAKE = 0.42;
+export const PHOTO_TAKE = 0.64;
 
-/** Lift for a byte sample. Mild, so a grey roof does not blow out to white. */
-export const PHOTO_LIFT = { r: 1.12, g: 1.08, b: 1.02, add: 0.04 } as const;
+/**
+ * Lift for a byte sample. Blue leads a little, so a grey roof does not
+ * turn warm, and the add stays small so it does not blow out to white.
+ */
+export const PHOTO_LIFT = { r: 1.04, g: 1.05, b: 1.08, add: 0.03 } as const;
+
+/**
+ * Ground metres per pixel where face normals give way to one sun for the
+ * whole block. The city frame is finer than this, so each wall keeps its
+ * own light. Farther out, a face is a pixel and the normal is noise.
+ */
+export const OVERVIEW_MPP_LO = 8;
+export const OVERVIEW_MPP_HI = 18;
 
 /** Soft face shade. The dark end is a shaded wall, not a black carpet. */
 export const FACE_SHADE_LO = 0.48;
@@ -169,6 +181,8 @@ export function wallShadeGlsl(): string {
     `const float BLOCK_MIN = ${BLOCK_MIN.toFixed(2)};`,
     `const float BLOCK_MAX = ${BLOCK_MAX.toFixed(2)};`,
     `const vec3 SHADE_LUMA = vec3(${SHADE_LUMA.r.toFixed(2)}, ${SHADE_LUMA.g.toFixed(2)}, ${SHADE_LUMA.b.toFixed(2)});`,
+    `const float OVERVIEW_LO = ${OVERVIEW_MPP_LO.toFixed(2)};`,
+    `const float OVERVIEW_HI = ${OVERVIEW_MPP_HI.toFixed(2)};`,
   ].join("\n");
 }
 

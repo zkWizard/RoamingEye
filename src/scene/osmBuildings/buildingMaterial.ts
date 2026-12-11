@@ -129,10 +129,10 @@ void main() {
   // Soft wrap. A wall facing away from the sun still has a tone, and the
   // lit face stays a little lighter, without a hard two-tone slab.
   float day = clamp(ndl * 0.62 + 0.34, 0.0, 1.0);
-  // At a city zoom one pixel covers several metres, so a face normal is
-  // noise. The block then takes one sun from its long wall.
+  // Far from the city a face is a pixel or two, so the normal is noise.
+  // The block then takes one sun from its long wall.
   float metresPerPx = length(fwidth(vLocal.xy));
-  float overview = smoothstep(2.2, 5.5, metresPerPx);
+  float overview = smoothstep(OVERVIEW_LO, OVERVIEW_HI, metresPerPx);
   vec2 axis = vAxis;
   float axisLen = length(axis);
   axis = axisLen > 0.2 ? axis / axisLen : vec2(1.0, 0.0);
@@ -145,7 +145,8 @@ void main() {
   float factor = clamp(blockSun + wobble, BLOCK_MIN, BLOCK_MAX);
   float faceShade = mix(FACE_LO, FACE_HI, day);
   float shade = mix(faceShade, factor, overview);
-  vec3 grade = mix(vec3(0.90, 0.94, 1.04), vec3(1.08, 1.02, 0.92), day);
+  // Cool sky on the shade side, warm sun on the lit side.
+  vec3 grade = mix(vec3(0.84, 0.91, 1.07), vec3(1.08, 1.02, 0.90), day);
   grade = mix(grade, vec3(1.0), overview);
   // Hip slopes count as roofs up close. From the city frame the normal
   // flickers, so the cap is the top of the wall instead.
@@ -177,6 +178,9 @@ void main() {
   float nightOnly = night * (1.0 - take);
   color *= mix(1.0, ${NIGHT_UNSAMPLED.toFixed(2)}, nightOnly);
   color *= mix(vec3(1.0), vec3(0.80, 0.86, 0.98), nightOnly);
+  // A little sky fill on the shaded wall, so the dark face is open air
+  // rather than a flat grey side of a box.
+  color += vec3(0.035, 0.05, 0.075) * clamp(1.0 - day, 0.0, 1.0) * (1.0 - roof) * (1.0 - overview);
 
   float kind = clamp(vFacade.z, 0.0, 2.0);
   float bay = mix(BAY_BRICK, BAY_CONCRETE, step(0.5, kind));
@@ -186,15 +190,34 @@ void main() {
   float insetLo = mix(0.24, 0.10, kindT);
   float insetHi = mix(0.22, 0.08, kindT);
 
+  // Storey lines. A floor that is only a pixel or two stays a plain wall,
+  // because a half-drawn grid is the speckle.
+  float wallPx = max(fwidth(vExtrude), 1e-3);
+  float floorPx = FLOOR_H / wallPx;
+  float story = vExtrude / FLOOR_H;
+  float sfw = max(fwidth(story), 1e-4);
+  float sf = fract(story);
+  float wallFace = (1.0 - roof) * (1.0 - smoothstep(0.2, 0.85, overview));
+  float corniceW = clamp(1.45 / max(floorPx, 1.0), 0.035, 0.18);
+  float cornice = 1.0 - smoothstep(corniceW, corniceW + sfw, min(sf, 1.0 - sf));
+  cornice *= smoothstep(CORNICE_PX, CORNICE_PX + 1.2, floorPx) * wallFace;
+  color *= mix(1.0, 0.74, cornice);
+  float rowIn = smoothstep(0.32, 0.42, sf) * (1.0 - smoothstep(0.56, 0.68, sf));
+  float rowAmt = smoothstep(ROW_PX, ROW_PX + 1.6, floorPx);
+  rowAmt *= 1.0 - smoothstep(PANE_PX, PANE_PX + 2.0, floorPx);
+  rowAmt *= wallFace;
+  color = mix(color, color * vec3(0.64, 0.72, 0.82), rowIn * rowAmt);
+
   // Along-wall metres. The tangent is horizontal, so a roof (normal up) drops out.
   vec3 tangent = cross(vec3(0.0, 0.0, 1.0), nrm);
   float tLen = max(length(tangent), 1e-4);
   float along = dot(vLocal.xy, tangent.xy) / tLen + vFacade.y * bay;
   vec2 uv = vec2(along / bay, vExtrude / FLOOR_H);
   vec2 fwReal = fwidth(uv);
-  // Windows only once a floor is several pixels. A half-drawn grid is the
-  // speckle, and the city frame stays a solid wall.
-  float crisp = 1.0 - smoothstep(0.08, 0.16, max(fwReal.x, fwReal.y));
+  float bayPx = bay / max(metresPerPx, 1e-3);
+  // Individual panes only once a floor and a bay are both several pixels.
+  float crisp = smoothstep(PANE_PX, PANE_PX + 2.0, floorPx);
+  crisp *= smoothstep(4.5, 7.0, bayPx);
   crisp *= 1.0 - overview;
   if (crisp > 0.02) {
     vec2 fw = max(min(fwReal, vec2(0.12)), vec2(0.001));
@@ -240,18 +263,26 @@ void main() {
   float roofSun = mix(1.0, roofSpan, slope * (1.0 - overview));
   vec3 roofCol = color * vec3(${roofLiftGlsl()}) * roofSun;
   color = mix(color, roofCol, roof);
-  float eaves = smoothstep(1.4, 0.15, vFacade.x - vExtrude) * (1.0 - roof);
-  color *= mix(1.0, 0.80, eaves);
+  // Parapet: a shadow under the coping, then a light stone lip. Measured
+  // in pixels so a short block still has a crisp roof edge.
+  float topPx = (vFacade.x - vExtrude) / wallPx;
+  float lip = (1.0 - smoothstep(0.15, 1.4, topPx)) * (1.0 - roof);
+  float capShadow =
+    smoothstep(0.9, 1.6, topPx) * (1.0 - smoothstep(2.0, 3.0, topPx));
+  capShadow *= (1.0 - roof);
+  color *= mix(1.0, 0.68, capShadow);
+  color += vec3(0.05, 0.055, 0.075) * lip;
 
   float crease = smoothstep(0.06, 0.4, length(fwidth(normalize(n))));
   color *= mix(1.0, mix(0.78, 1.0, overview), clamp(crease, 0.0, 1.0));
   float graze = smoothstep(0.16, 0.0, abs(n.z));
   color *= mix(1.0, mix(0.82, 1.0, overview), graze);
   // Up close, a short row still shares one extra sun so neighbours separate.
-  // The city frame already used that sun as its shade, so it is not applied twice.
+  // The city frame already has a face shade, so the extra sun stays off there.
   // The cap of a low block is a touch cooler, a zinc roof rather than a darker brown.
   float low = 1.0 - smoothstep(26.0, 48.0, vFacade.x);
-  color *= mix(1.0, factor, low * (1.0 - overview));
+  float close = smoothstep(ROW_PX, ROW_PX + 2.0, floorPx);
+  color *= mix(1.0, factor, low * close);
   float cap = smoothstep(0.72, 0.96, vExtrude / max(vFacade.x, 0.5));
   color *= mix(vec3(1.0), vec3(${lowCapGlsl()}), cap * low);
   gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);

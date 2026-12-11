@@ -15,11 +15,28 @@ import {
   triangulatePolygon,
 } from "./buildingRoof";
 import type { Rgb } from "./buildingTint";
+import { mvtToLatLon, tileCenterLatLon } from "./tileCoords";
 
 const DEG2RAD = Math.PI / 180;
 const EARTH_M = 6_371_000;
 /** Curved facades past this are stepped. A city tile stays one modest mesh. */
 const MAX_RING = 40;
+/**
+ * A vertex this close to the tile edge is the cut, not a real corner.
+ * East and south edges step into the next tile by this much so the two
+ * halves cover the crack. West and north stay put, so the strip is drawn
+ * once.
+ */
+export const TILE_CLIP_EPS_M = 1;
+export const TILE_CLIP_OVERLAP_M = 1.6;
+
+/** Tile edges in the mesh's east-north metres. The origin is the tile centre. */
+export interface TileClip {
+  minE: number;
+  maxE: number;
+  minN: number;
+  maxN: number;
+}
 
 const _matrix = new Matrix4();
 const _quat = new Quaternion();
@@ -111,6 +128,151 @@ function longestAxis(plan: readonly { east: number; north: number }[]): {
   return { x, y };
 }
 
+interface ClipSide {
+  west: boolean;
+  east: boolean;
+  south: boolean;
+  north: boolean;
+}
+
+function clipSide(point: PlanPoint, clip: TileClip): ClipSide {
+  return {
+    west: Math.abs(point.east - clip.minE) <= TILE_CLIP_EPS_M,
+    east: Math.abs(point.east - clip.maxE) <= TILE_CLIP_EPS_M,
+    south: Math.abs(point.north - clip.minN) <= TILE_CLIP_EPS_M,
+    north: Math.abs(point.north - clip.maxN) <= TILE_CLIP_EPS_M,
+  };
+}
+
+/** True when this edge is the straight cut between two vector tiles. */
+export function isTileClipEdge(
+  a: PlanPoint,
+  b: PlanPoint,
+  clip: TileClip
+): boolean {
+  const sa = clipSide(a, clip);
+  const sb = clipSide(b, clip);
+  return (
+    (sa.west && sb.west) ||
+    (sa.east && sb.east) ||
+    (sa.south && sb.south) ||
+    (sa.north && sb.north)
+  );
+}
+
+/**
+ * East and south cuts grow into the neighbour. That tile does not grow
+ * back, so the shared strip has one roof.
+ */
+export function nudgeClipPoint(point: PlanPoint, clip: TileClip): PlanPoint {
+  const side = clipSide(point, clip);
+  return {
+    east: point.east + (side.east ? TILE_CLIP_OVERLAP_M : 0),
+    north: point.north - (side.south ? TILE_CLIP_OVERLAP_M : 0),
+  };
+}
+
+function hitVertical(a: PlanPoint, b: PlanPoint, east: number): PlanPoint {
+  const span = b.east - a.east;
+  const t = span === 0 ? 0 : (east - a.east) / span;
+  return { east, north: a.north + (b.north - a.north) * t };
+}
+
+function hitHorizontal(a: PlanPoint, b: PlanPoint, north: number): PlanPoint {
+  const span = b.north - a.north;
+  const t = span === 0 ? 0 : (north - a.north) / span;
+  return { east: a.east + (b.east - a.east) * t, north };
+}
+
+function clipHalf(
+  ring: readonly PlanPoint[],
+  inside: (point: PlanPoint) => boolean,
+  hit: (a: PlanPoint, b: PlanPoint) => PlanPoint
+): PlanPoint[] {
+  const out: PlanPoint[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const current = ring[i];
+    const next = ring[(i + 1) % ring.length];
+    const inCurrent = inside(current);
+    const inNext = inside(next);
+    if (inCurrent && inNext) out.push(next);
+    else if (inCurrent && !inNext) out.push(hit(current, next));
+    else if (!inCurrent && inNext) {
+      out.push(hit(current, next));
+      out.push(next);
+    }
+  }
+  return out;
+}
+
+function dedupeRing(ring: readonly PlanPoint[]): PlanPoint[] {
+  const out: PlanPoint[] = [];
+  for (const point of ring) {
+    const prev = out[out.length - 1];
+    if (
+      prev &&
+      Math.hypot(prev.east - point.east, prev.north - point.north) < 0.05
+    ) {
+      continue;
+    }
+    out.push(point);
+  }
+  const first = out[0];
+  const last = out[out.length - 1];
+  if (
+    first &&
+    last &&
+    out.length > 1 &&
+    Math.hypot(first.east - last.east, first.north - last.north) < 0.05
+  ) {
+    out.pop();
+  }
+  return out;
+}
+
+/**
+ * Cut a footprint back to the tile. Vector tiles keep a buffer past the
+ * edge, and the straight cut through that buffer is the dark seam.
+ */
+function clipRingToTile(
+  ring: readonly PlanPoint[],
+  clip: TileClip
+): PlanPoint[] {
+  let current = ring.slice();
+  current = clipHalf(
+    current,
+    (point) => point.east >= clip.minE - 1e-6,
+    (a, b) => hitVertical(a, b, clip.minE)
+  );
+  current = clipHalf(
+    current,
+    (point) => point.east <= clip.maxE + 1e-6,
+    (a, b) => hitVertical(a, b, clip.maxE)
+  );
+  current = clipHalf(
+    current,
+    (point) => point.north >= clip.minN - 1e-6,
+    (a, b) => hitHorizontal(a, b, clip.minN)
+  );
+  current = clipHalf(
+    current,
+    (point) => point.north <= clip.maxN + 1e-6,
+    (a, b) => hitHorizontal(a, b, clip.maxN)
+  );
+  return dedupeRing(current);
+}
+
+function wallSkips(
+  ring: readonly PlanPoint[],
+  clip: TileClip | null
+): boolean[] {
+  return ring.map((point, index) => {
+    if (!clip) return false;
+    const next = ring[(index + 1) % ring.length];
+    return isTileClipEdge(point, next, clip);
+  });
+}
+
 function appendFootprint(
   part: FootprintPart,
   tileLat: number,
@@ -122,7 +284,8 @@ function appendFootprint(
   facades: number[],
   axes: number[],
   indices: number[],
-  roofCounts: number[]
+  roofCounts: number[],
+  clip: TileClip | null
 ): void {
   if (!(part.extrudeM > 0.5)) {
     roofCounts.push(0);
@@ -133,19 +296,36 @@ function appendFootprint(
     roofCounts.push(0);
     return;
   }
-  const plan = ensureCounterClockwise(
+  let plan = ensureCounterClockwise(
     open.map((p) => enu(p.lat, p.lon, tileLat, tileLon))
   );
-  const holePlans = (part.holes ?? [])
+  let holePlans = (part.holes ?? [])
     .map((ring) => uniqueOpen(ring))
     .filter((ring) => ring.length >= 3)
     .map((ring) =>
       ensureClockwise(ring.map((p) => enu(p.lat, p.lon, tileLat, tileLon)))
     )
     .filter((ring) => ring.length >= 3);
+  if (clip) {
+    plan = clipRingToTile(plan, clip);
+    holePlans = holePlans
+      .map((ring) => clipRingToTile(ring, clip))
+      .filter((ring) => ring.length >= 3);
+  }
   if (plan.length < 3) {
     roofCounts.push(0);
     return;
+  }
+  const planSkip = wallSkips(plan, clip);
+  const holeSkip = holePlans.map((ring) => wallSkips(ring, clip));
+  if (clip) {
+    for (let i = 0; i < plan.length; i++)
+      plan[i] = nudgeClipPoint(plan[i], clip);
+    for (const ring of holePlans) {
+      for (let i = 0; i < ring.length; i++) {
+        ring[i] = nudgeClipPoint(ring[i], clip);
+      }
+    }
   }
   const axis = longestAxis(plan);
   const roof = chooseRoof({
@@ -185,10 +365,14 @@ function appendFootprint(
       );
     }
   }
+  const skipRings = roof.rise > 0 ? [planSkip] : [planSkip, ...holeSkip];
   let start = 0;
-  for (const ring of rings) {
+  for (let ringIndex = 0; ringIndex < rings.length; ringIndex++) {
+    const ring = rings[ringIndex];
     const count = ring.length;
+    const skip = skipRings[ringIndex];
     for (let i = 0; i < count; i++) {
+      if (skip[i]) continue;
       const j = (i + 1) % count;
       const b0 = base + start + i;
       const b1 = base + start + j;
@@ -234,7 +418,8 @@ function appendFootprint(
 export function buildTileGeometry(
   parts: readonly FootprintPart[],
   tileLat: number,
-  tileLon: number
+  tileLon: number,
+  clip: TileClip | null = null
 ): BufferGeometry | null {
   const positions: number[] = [];
   const bases: number[] = [];
@@ -257,7 +442,8 @@ export function buildTileGeometry(
       facades,
       axes,
       indices,
-      roofCounts
+      roofCounts,
+      clip
     );
   }
 
@@ -299,6 +485,30 @@ export function writeRoofAttribute(
     vertex += n;
   }
   attr.needsUpdate = true;
+}
+
+/**
+ * Tile edges in east-north metres around the tile centre. A building cut
+ * along one of these lines is not a facade.
+ */
+export function tileClipMetres(
+  tileX: number,
+  tileY: number,
+  zoom: number
+): TileClip {
+  const center = tileCenterLatLon(tileX, tileY, zoom);
+  const nw = mvtToLatLon(0, 0, tileX, tileY, zoom);
+  const se = mvtToLatLon(4096, 4096, tileX, tileY, zoom);
+  const west = enu(center.lat, nw.lon, center.lat, center.lon);
+  const east = enu(center.lat, se.lon, center.lat, center.lon);
+  const north = enu(nw.lat, center.lon, center.lat, center.lon);
+  const south = enu(se.lat, center.lon, center.lat, center.lon);
+  return {
+    minE: west.east,
+    maxE: east.east,
+    minN: south.north,
+    maxN: north.north,
+  };
 }
 
 /** Place a tile mesh on the ellipsoid. Vertices are metres in the ENU frame. */
