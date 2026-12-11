@@ -4,7 +4,7 @@ import { awaitAppInteractive } from "./boot";
 /**
  * Compare refuses the one static layer (terrain — a single image, so there is
  * no second month to sweep against), and it reported that refusal by swapping
- * its own label to "No time dimension" for 1.6 s.
+ * its own label to "Only one picture" for 1.6 s.
  *
  * That was the entire answer, and it is visual only. The refusal changes no
  * state: `aria-pressed` stays "false", no divider appears, focus never leaves
@@ -76,7 +76,7 @@ test("a refused Compare press says why", async ({ page }) => {
   // leave nothing for assistive tech to read on its own. Without these the
   // announcement below could be coming from a press that actually worked.
   await expect(page.locator(".compare-button__label")).toHaveText(
-    "No time dimension"
+    "Only one picture"
   );
   await expect(page.locator(".compare-button")).toHaveAttribute(
     "aria-pressed",
@@ -91,7 +91,7 @@ test("a refused Compare press says why", async ({ page }) => {
   ).toBe(true);
 
   // Both channels carry the same words, so they cannot drift apart.
-  expect(await announced(page)).toEqual(["Compare: No time dimension"]);
+  expect(await announced(page)).toEqual(["Compare: Only one picture"]);
 });
 
 test("a Compare press that succeeds stays silent", async ({ page }) => {

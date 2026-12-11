@@ -207,3 +207,115 @@ function isoYm(ym: YearMonth): string {
   const month = `${ym.year}-${String(ym.month).padStart(2, "0")}`;
   return ym.day ? `${month}-${String(ym.day).padStart(2, "0")}` : month;
 }
+
+/** A rectangle in viewport pixels. */
+export interface ScreenBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Where the split line, its handle, and the two date badges sit. */
+export interface CompareLineFit {
+  /** CSS top, px. The line starts under the logo, search, and menus. */
+  top: number;
+  /** CSS bottom, px. The line stops above the timeline. */
+  bottom: number;
+  /** Handle center, px from the top of the line, in a clear stretch. */
+  handle: number;
+  /** Max width of the left date badge, px. */
+  leftChip: number;
+  /** Max width of the right date badge, px. */
+  rightChip: number;
+}
+
+/** Width of the invisible grab strip. CSS uses the same number. */
+const STRIP = 44;
+/** Gap between the grab strip and a date badge. CSS uses the same number. */
+const CHIP_OUTSET = 14;
+const FROM_LINE = STRIP / 2 + CHIP_OUTSET;
+const SCREEN_GAP = 12;
+const HANDLE = 44;
+
+function hasSize(box: ScreenBox): boolean {
+  return box.right - box.left > 1 && box.bottom - box.top > 1;
+}
+
+function crosses(box: ScreenBox, x: number): boolean {
+  return x >= box.left - 6 && x <= box.right + 6;
+}
+
+/**
+ * Place the split so it stays off the logo, the search, the menus, and the
+ * timeline. A side panel may cover the line. The handle then sits in the
+ * tallest open stretch, where a finger can still grab it.
+ */
+export function fitCompareLine(
+  width: number,
+  height: number,
+  split: number,
+  above: ScreenBox[],
+  below: ScreenBox[],
+  avoid: ScreenBox[],
+  cover: ScreenBox[]
+): CompareLineFit {
+  let top = SCREEN_GAP;
+  for (const box of above) {
+    if (!hasSize(box)) continue;
+    top = Math.max(top, box.bottom + SCREEN_GAP);
+  }
+  let floor = height - SCREEN_GAP;
+  for (const box of below) {
+    if (!hasSize(box)) continue;
+    floor = Math.min(floor, box.top - SCREEN_GAP);
+  }
+  const splitX = Math.min(width, Math.max(0, split * width));
+  for (const box of avoid) {
+    if (!hasSize(box) || !crosses(box, splitX)) continue;
+    const next = box.top - SCREEN_GAP;
+    if (next - top >= HANDLE + SCREEN_GAP) floor = Math.min(floor, next);
+  }
+  if (floor < top + HANDLE) floor = Math.min(height - SCREEN_GAP, top + HANDLE);
+
+  const open: Array<[number, number]> = [];
+  let cursor = top;
+  const covers = cover
+    .filter(
+      (box) =>
+        hasSize(box) &&
+        crosses(box, splitX) &&
+        box.bottom > top &&
+        box.top < floor
+    )
+    .sort((a, b) => a.top - b.top);
+  for (const box of covers) {
+    const cutTop = Math.max(top, box.top);
+    const cutBottom = Math.min(floor, box.bottom);
+    if (cutTop - cursor >= HANDLE) open.push([cursor, cutTop]);
+    cursor = Math.max(cursor, cutBottom);
+  }
+  if (floor - cursor >= HANDLE) open.push([cursor, floor]);
+  if (open.length === 0) open.push([top, Math.max(floor, top + HANDLE)]);
+
+  let best = open[0];
+  for (const span of open) {
+    if (span[1] - span[0] > best[1] - best[0]) best = span;
+  }
+
+  let rightEdge = width - SCREEN_GAP;
+  for (const box of cover) {
+    if (!hasSize(box)) continue;
+    if (box.top < top + 72 && box.left > splitX) {
+      rightEdge = Math.min(rightEdge, box.left - SCREEN_GAP);
+    }
+  }
+
+  return {
+    top,
+    bottom: Math.max(0, height - floor),
+    handle: Math.max(HANDLE / 2, (best[0] + best[1]) / 2 - top),
+    leftChip: Math.max(0, splitX - FROM_LINE - SCREEN_GAP),
+    rightChip: Math.max(0, rightEdge - splitX - FROM_LINE),
+  };
+}

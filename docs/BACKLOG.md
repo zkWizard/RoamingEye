@@ -634,6 +634,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **The Then and now line ran through the logo, the search, and the timeline.** The split now starts under the search and stops above the timeline. The badges say Then and Now, with the picture name and the month. On a phone, Done sits beside More and closes the comparison. Dragging the line leaves the map where it is. Shots: `docs/compare-polish-preview/`.
+
 - [x] **The winter polar cap is a jagged teal band.** (#1446) Ask how many earthquakes today when the view looks north, for example toward Japan. Where the daily photo stops for polar night, the picture now fades into a dark blue night instead of a bright teal edge. Clouds stay bright, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/polar-blend-preview/`.
 
 - [x] **City buildings are still plain boxes.** (#1444) Search Paris and zoom in. Close up, the walls have floor lines and a roof edge, in a grey that sits with the photo. From the city view each block keeps a shaded face and a thin parapet. The dark line that cut through central Paris is gone. Search Tokyo the same way. The towers stay solid and shaded. Shots: `docs/city-arch-preview/`.
