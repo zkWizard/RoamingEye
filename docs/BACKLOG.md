@@ -634,7 +634,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **A story never said which stop you were on, and Next jumped to another tour.** The card now says "1 of 4". Back and Next step through the stops, and Exit and Close stay easy to see. The words name the places in plain language. On a phone the strip sits above the timeline, and the story list no longer lets the credit line show through. Shots: `docs/stories-polish-preview/`.
+- [x] **A story never said which stop you were on, and Next jumped to another tour.** (#1449) The card now says "1 of 4". Back and Next step through the stops, and Exit and Close stay easy to see. The words name the places in plain language. On a phone the strip sits above the timeline, and the story list no longer lets the credit line show through. Shots: `docs/stories-polish-preview/`.
 
 - [x] **The Then and now line ran through the logo, the search, and the timeline.** (#1447) The split now starts under the search and stops above the timeline. The badges say Then and Now, with the picture name and the month. On a phone, Done sits beside More and closes the comparison. Dragging the line leaves the map where it is. Shots: `docs/compare-polish-preview/`.
 
