@@ -126,15 +126,9 @@ for (const view of views) {
     const state = await page.evaluate(() => {
       const card = document.querySelector(".answer-card");
       const pill = document.querySelector(".layer-selector__current");
-      const close = document.querySelector(".entity-card__close");
-      const ring = close ? getComputedStyle(close) : null;
       return {
         answer: (card?.textContent ?? "").replace(/\s+/g, " ").trim(),
         pill: (pill?.textContent ?? "").replace(/\s+/g, " ").trim(),
-        closeFocused: document.activeElement === close,
-        closeOutline: ring
-          ? `${ring.outlineStyle} ${ring.outlineWidth} ${ring.outlineColor}`
-          : "",
       };
     });
     console.log(file, tiles, marks, JSON.stringify(state));
