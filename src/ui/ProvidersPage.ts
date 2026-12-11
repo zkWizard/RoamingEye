@@ -38,7 +38,7 @@ function isLayerId(id: string): id is LayerId {
 }
 
 /**
- * "Where our data comes from."
+ * Data sources.
  *
  * The footer still calls this the providers page. The chunk name stays
  * ProvidersPage so the lazy-load check keeps finding it. The catalog is
@@ -66,10 +66,10 @@ export class ProvidersPage {
       <div class="providers__panel">
         <header class="providers__header">
           <div>
-            <h2 class="providers__title" id="sources-title">Where our data comes from</h2>
+            <h2 class="providers__title" id="sources-title">Data sources</h2>
             <p class="providers__intro">The globe reads a handful of satellites, then weather and map services for everything else.</p>
           </div>
-          <button class="providers__close" type="button" aria-label="Close">${ICONS.close}</button>
+          <button class="providers__close" type="button">${ICONS.close}<span>Close</span></button>
         </header>
         <div class="sources__tools">
           <div class="sources__tabs" role="tablist" aria-label="Source views">
@@ -619,9 +619,7 @@ export class ProvidersPage {
       });
       this.factNode(facts, "Satellite", satellites);
     }
-    this.fact(facts, "Instrument", entry.instrument);
-    this.fact(facts, "Product", entry.productId);
-    this.fact(facts, "Dataset", entry.dataset);
+    this.fact(facts, "Sensor", entry.instrument);
     this.fact(facts, "Detail", entry.resolution);
     this.fact(facts, "Updates", entry.update);
     const licence = document.createElement("a");
@@ -631,6 +629,16 @@ export class ProvidersPage {
     licence.textContent = entry.licence;
     this.factNode(facts, "Licence", licence);
 
+    const catalog = document.createElement("details");
+    catalog.className = "sources__catalog";
+    const catalogSummary = document.createElement("summary");
+    catalogSummary.textContent = "Official names";
+    const catalogFacts = document.createElement("dl");
+    catalogFacts.className = "sources__facts";
+    this.fact(catalogFacts, "Product", entry.productId);
+    this.fact(catalogFacts, "Dataset", entry.dataset);
+    catalog.append(catalogSummary, catalogFacts);
+
     const cite = document.createElement("p");
     cite.className = "sources__note";
     const citeLink = document.createElement("a");
@@ -638,13 +646,13 @@ export class ProvidersPage {
     citeLink.target = "_blank";
     citeLink.rel = "noopener";
     citeLink.textContent = entry.citation;
-    cite.append("Cite: ", citeLink);
+    cite.append("Credit: ", citeLink);
 
     const fresh = document.createElement("p");
     fresh.className = "sources__fresh";
     fresh.dataset.entryFresh = entry.id;
 
-    body.append(name, shows, facts, fresh, cite);
+    body.append(name, shows, facts, catalog, fresh, cite);
     if (entry.note) {
       const note = document.createElement("p");
       note.className = "sources__note";
@@ -758,7 +766,7 @@ export class ProvidersPage {
       const label = feed?.name ?? id;
       if (id === "celestrak") {
         parts.push(
-          `${label}: positions are live when that layer is on. Data status asks CelesTrak at most every two hours.`
+          `${label}: positions update while that layer is on. Data status checks the orbit list at most every two hours.`
         );
         continue;
       }

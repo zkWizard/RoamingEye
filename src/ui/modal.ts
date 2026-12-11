@@ -7,6 +7,20 @@
 const FOCUSABLE =
   'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
+/** Same flag ActionMenu writes on the document. A click must not ring Close. */
+function focusRingForLastInput(): boolean {
+  return document.documentElement.dataset.input !== "pointer";
+}
+
+function moveFocus(el: HTMLElement | null | undefined): void {
+  if (!el) return;
+  const visible = focusRingForLastInput();
+  // Focusing an element that already has focus ignores a new focusVisible
+  // flag, so a Tab that wraps back onto Close would leave the ring off.
+  if (visible && document.activeElement === el) el.blur();
+  el.focus({ preventScroll: true, focusVisible: visible });
+}
+
 /**
  * Open traps, oldest first. Only the last one acts.
  *
@@ -41,13 +55,13 @@ export class FocusTrap {
     // Cycle at the edges (and pull strays back in if focus escaped).
     if (e.shiftKey && (active === first || !this.panel.contains(active))) {
       e.preventDefault();
-      last.focus();
+      moveFocus(last);
     } else if (
       !e.shiftKey &&
       (active === last || !this.panel.contains(active))
     ) {
       e.preventDefault();
-      first.focus();
+      moveFocus(first);
     }
   };
 
@@ -85,7 +99,7 @@ export class FocusTrap {
     this.panel = panel;
     openTraps.push(this);
     document.addEventListener("keydown", this.onKeydown, true);
-    panel.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    moveFocus(panel.querySelector<HTMLElement>(FOCUSABLE));
   }
 
   /** Stop trapping and restore focus to the pre-open element. */
@@ -95,7 +109,7 @@ export class FocusTrap {
     const index = openTraps.lastIndexOf(this);
     if (index !== -1) openTraps.splice(index, 1);
     document.removeEventListener("keydown", this.onKeydown, true);
-    this.previous?.focus();
+    moveFocus(this.previous);
     this.previous = null;
   }
 }

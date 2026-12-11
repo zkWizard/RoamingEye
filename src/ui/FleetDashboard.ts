@@ -59,7 +59,7 @@ export class FleetDashboard {
       <div class="providers__backdrop"></div>
       <div class="providers__panel fleet__panel">
         <header class="providers__header fleet__header">
-          <button class="providers__close" type="button" aria-label="Close">${ICONS.close}</button>
+          <button class="providers__close" type="button">${ICONS.close}<span>Close</span></button>
           <div>
             <h2 class="providers__title fleet__title">Data status</h2>
             <p class="providers__intro fleet__intro">
@@ -71,7 +71,7 @@ export class FleetDashboard {
         </header>
         <div class="providers__body fleet__body">
           <div class="fleet__toolbar">
-            <p class="fleet__status" aria-live="polite">Checking the feeds...</p>
+            <p class="fleet__status" aria-live="polite">Checking each source...</p>
             <button class="fleet__refresh" type="button" disabled>Check again in a few minutes</button>
           </div>
           <section class="fleet__summary" aria-label="Feed summary"></section>
@@ -174,7 +174,7 @@ export class FleetDashboard {
       facts.className = "fleet__facts";
       const reachable = this.fact(facts, "Reachable", "Checking");
       const newest = this.fact(facts, "Newest data", "Checking");
-      this.fact(facts, "Expected cadence", feed.cadence);
+      this.fact(facts, "How often", feed.cadence);
 
       const explain = document.createElement("p");
       explain.className = "fleet__explain";
@@ -297,15 +297,15 @@ export class FleetDashboard {
     failed: readonly { feed: (typeof FEEDS)[number]; reading: Reading }[],
     pending: number
   ): string {
-    if (this.checking || pending > 0) return "Checking the feeds...";
+    if (this.checking || pending > 0) return "Checking each source...";
     if (failed.length > 0) {
       // CelesTrak is asked at most once every two hours, even after a miss,
       // so "reopen" would not retry it. Say when it will be tried instead.
       const retryAt = nextRetryAt(failed, Date.now());
       if (retryAt !== null) {
-        return `Some feeds are unavailable right now. To stay within each service's limits, they are checked again after ${formatWhen(retryAt, "instant")}.`;
+        return `Some sources are unavailable right now. To stay within each service's limits, they are checked again after ${formatWhen(retryAt, "instant")}.`;
       }
-      return "Some feeds are unavailable right now. Reopen this panel to try again.";
+      return "Some sources are unavailable right now. Reopen this panel to try again.";
     }
     const when =
       this.lastCycleAt > 0

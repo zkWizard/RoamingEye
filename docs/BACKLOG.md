@@ -752,6 +752,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Share view, Data sources, and Data status were harder to read than the globe.** Share view now says "Link copied!" on a light pill, and on a phone the More menu stays open so that line is on screen. Data sources and Data status say Close on a 44px button. A click does not leave a blue ring. Tab still shows it. Status words stay on one line, and the long catalog names sit behind Official names. Shots: `docs/modals-polish-preview/`.
+
 - [x] **A story never said which stop you were on, and Next jumped to another tour.** (#1449) The card now says "1 of 4". Back and Next step through the stops, and Exit and Close stay easy to see. The words name the places in plain language. On a phone the strip sits above the timeline, and the story list no longer lets the credit line show through. Shots: `docs/stories-polish-preview/`.
 
 - [x] **The Then and now line ran through the logo, the search, and the timeline.** (#1447) The split now starts under the search and stops above the timeline. The badges say Then and Now, with the picture name and the month. On a phone, Done sits beside More and closes the comparison. Dragging the line leaves the map where it is. Shots: `docs/compare-polish-preview/`.
