@@ -22,6 +22,7 @@ import {
   groundMinutes,
   pathFade,
   pathRuns,
+  pathTaper,
   pointAhead,
   surfaceRibbon,
   type PathPoint,
@@ -47,17 +48,20 @@ function groundTrackPoints(
       z: at.z,
       fade: pathFade(minutes),
       minutes,
+      taper: pathTaper(minutes),
     });
   }
   return points;
 }
 
 /**
- * The station's ground track as a soft ribbon, not a one-pixel line.
+ * The station's ground track as a slim glowing line.
  *
- * The part behind the station fades out. A small arrow sits ahead of
- * the station, and a label names the next 90 minutes. The same shift
- * that keeps a country name off a quake mark keeps this label off the icon.
+ * The part behind the station fades to a point. Ahead, the line narrows
+ * and eases out where the side panel covers the globe, so it does not
+ * end as a cut bar. A small arrow sits ahead of the station, and a label
+ * names the next 90 minutes. The same shift that keeps a country name
+ * off a quake mark keeps this label off the icon.
  */
 
 const VERTEX = /* glsl */ `
@@ -78,20 +82,32 @@ const VERTEX = /* glsl */ `
 const FRAGMENT = /* glsl */ `
   uniform vec3 uCore;
   uniform vec3 uHalo;
+  uniform float uCover;
+  uniform float uSoft;
+  uniform float uResX;
   varying float vFade;
   varying float vSide;
   varying float vFacing;
   void main() {
-    if (vFacing < 0.08) discard;
-    float soft = 1.0 - smoothstep(0.2, 1.0, abs(vSide));
-    float alpha = soft * vFade;
-    if (alpha < 0.03) discard;
-    vec3 color = mix(uHalo, uCore, soft);
-    gl_FragColor = vec4(color, alpha * 0.92);
+    float limb = smoothstep(0.04, 0.30, vFacing);
+    float d = abs(vSide);
+    float core = exp(-d * d * 8.0);
+    float glow = exp(-d * d * 4.2);
+    float alpha = min(0.7, 0.58 * core + 0.36 * glow) * vFade * limb;
+    if (uCover > 0.001 && uResX > 1.0) {
+      float x = gl_FragCoord.x / uResX;
+      float edge = 1.0 - uCover;
+      float room = 1.0 - smoothstep(edge - uSoft, edge, x);
+      alpha *= room;
+    }
+    if (alpha < 0.02) discard;
+    vec3 color = mix(uHalo, uCore, clamp(core, 0.0, 1.0));
+    gl_FragColor = vec4(color, alpha);
   }
 `;
 
-const BAND_HALF = 0.03;
+/** Full half-width in world units. The globe radius is 1. */
+const BAND_HALF = 0.015;
 
 function paintDisc(
   draw: (ctx: CanvasRenderingContext2D, size: number) => void,
@@ -229,6 +245,9 @@ function ribbonMesh(points: readonly PathPoint[]): Mesh | null {
     uniforms: {
       uCore: { value: new Color("#e7f4ff") },
       uHalo: { value: new Color("#2f6fbe") },
+      uCover: { value: 0 },
+      uSoft: { value: 0.06 },
+      uResX: { value: 1 },
     },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -248,6 +267,8 @@ export class OrbitTrack {
   private readonly labelAspect: number;
   private points: PathPoint[] = [];
   private showMarks = false;
+  private panelCover = 0;
+  private coverFrame = 0;
   private readonly scratch = new Vector3();
   private readonly right = new Vector3();
   private readonly up = new Vector3();
@@ -315,6 +336,20 @@ export class OrbitTrack {
     height: number,
     stationAt?: { x: number; y: number; z: number }
   ): void {
+    this.noteSidePanel(width, height);
+    const viewW = Math.max(1, width);
+    const soft = Math.min(0.09, 96 / viewW);
+    const resX = viewW * (window.devicePixelRatio || 1);
+    for (const mesh of this.ribbons) {
+      const material = mesh.material;
+      if (!(material instanceof ShaderMaterial)) continue;
+      const cover = material.uniforms.uCover;
+      const fade = material.uniforms.uSoft;
+      const res = material.uniforms.uResX;
+      if (cover) cover.value = this.panelCover;
+      if (fade) fade.value = soft;
+      if (res) res.value = resX;
+    }
     if (stationAt && this.showMarks) {
       this.station.set(stationAt.x, stationAt.y, stationAt.z);
     }
@@ -371,6 +406,34 @@ export class OrbitTrack {
       .addScaledVector(this.right, (shifted.x - stationPx.x) * worldPerPx)
       .addScaledVector(this.up, -(shifted.y - stationPx.y) * worldPerPx);
     this.label.scale.set(labelW * worldPerPx, labelH * worldPerPx, 1);
+  }
+
+  /** Right-hand side panel, as a fraction of the view. A bottom sheet is not one. */
+  private noteSidePanel(width: number, height: number): void {
+    this.coverFrame += 1;
+    if (this.coverFrame % 12 !== 1) return;
+    const panel = document.getElementById("toolbar");
+    if (!panel || panel.hidden) {
+      this.panelCover = 0;
+      return;
+    }
+    const style = getComputedStyle(panel);
+    if (style.display === "none" || style.visibility === "hidden") {
+      this.panelCover = 0;
+      return;
+    }
+    const rect = panel.getBoundingClientRect();
+    if (
+      rect.width < 80 ||
+      rect.height < 120 ||
+      rect.left < width * 0.5 ||
+      rect.top > height * 0.42
+    ) {
+      this.panelCover = 0;
+      return;
+    }
+    const covered = (width - rect.left) / Math.max(1, width);
+    this.panelCover = Math.min(0.42, Math.max(0, covered));
   }
 
   private project(
