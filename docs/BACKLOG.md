@@ -568,6 +568,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Paris buildings stop in a hard circle, and Tokyo's rim is pale scraps.** (#1438) Search Paris and wait for the streets. The blocks now continue into the surrounding neighbourhoods and thin out as whole buildings, so there is no round cutoff and the walls are not speckled. Search Tokyo the same way. The towers at the edge stay solid instead of breaking into pale fragments. The 3D button stays blue while that view is tilted. Shots: `docs/city-polish-preview/`.
+
 - [x] **The laptop station card says NORAD 25544.** (#1436) Ask "where is the ISS now". The laptop card now leads with International Space Station, then the height, the speed, and the water, for example "440 km up, moving at 27,500 km/h, over the Atlantic Ocean". The catalog number stays behind Details. The phone line is the height and the speed. Shots: `docs/iss-path-preview/`.
 
 - [x] **The station's path looks like a scratch on the photo.** (#1436) The same question. The path is a soft blue glow that fades behind the station, with an arrow ahead, a small station icon, and the words "ISS path, next 90 min". A quake's country name steps off its red mark. Shots: `docs/iss-path-preview/`.
