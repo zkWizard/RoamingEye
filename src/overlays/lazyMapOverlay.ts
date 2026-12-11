@@ -87,7 +87,12 @@ export function lazyPlateBoundaries(): MapOverlay & {
   hoverSource?: HoverLineSource;
 } {
   return lazyMapOverlay(
-    { id: "plates", label: "Plates", icon: ICONS.plates },
+    {
+      id: "plates",
+      label: "Plates",
+      detail: "Where Earth's plates meet",
+      icon: ICONS.plates,
+    },
     () =>
       import("./PlateBoundariesOverlay").then(
         (mod) => new mod.PlateBoundariesOverlay()
@@ -100,7 +105,12 @@ export function lazyVolcanoes(): MapOverlay & {
   hoverSource?: HoverPointSource;
 } {
   return lazyMapOverlay(
-    { id: "volcanoes", label: "Volcanoes", icon: ICONS.volcanoes },
+    {
+      id: "volcanoes",
+      label: "Volcanoes",
+      detail: "Mountains that can erupt",
+      icon: ICONS.volcanoes,
+    },
     () => import("./VolcanoesOverlay").then((mod) => new mod.VolcanoesOverlay())
   ) as MapOverlay & { hoverSource?: HoverPointSource };
 }
@@ -111,7 +121,7 @@ export function lazyTimeZones(): MapOverlay & Hoverable {
     {
       id: "timezones",
       label: "Time zones",
-      detail: "UTC offset of each region",
+      detail: "Local time in each band",
       icon: ICONS.timezones,
     },
     () => import("./TimeZonesOverlay").then((mod) => new mod.TimeZonesOverlay())

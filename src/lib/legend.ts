@@ -490,11 +490,16 @@ export interface OverlayKeyEntry {
   color: string;
   label: string;
   /**
-   * Swatch diameter relative to the largest swatch in its channel (0–1).
+   * Swatch diameter relative to the largest swatch in its channel (0 to 1).
    * Set only where the overlay itself varies marker size; omitted entries
    * render at the key's default size.
    */
   scale?: number;
+  /**
+   * Circle is the default. A line or a triangle matches the mark on the globe
+   * so a volcano is not read as another earthquake dot.
+   */
+  mark?: "line" | "triangle";
 }
 
 /** One visual channel an overlay encodes, and what its swatches mean. */
@@ -560,7 +565,10 @@ function magnitudeSizeEntries(): OverlayKeyEntry[] {
  * layer the gradient legend covers). Colors are the same constants the
  * overlays render with, so the key can never drift from the globe.
  */
-export const OVERLAY_KEYS: Record<"quakes" | "volcanoes", OverlayKeySpec> = {
+export const OVERLAY_KEYS: Record<
+  "quakes" | "volcanoes" | "plates",
+  OverlayKeySpec
+> = {
   quakes: {
     title: "Quake depth",
     entries: [
@@ -584,17 +592,30 @@ export const OVERLAY_KEYS: Record<"quakes" | "volcanoes", OverlayKeySpec> = {
       {
         color: ERUPTION_CLASS_COLORS.recent,
         label: ERUPTION_CLASS_LABELS.recent,
+        mark: "triangle",
       },
       {
         color: ERUPTION_CLASS_COLORS.historic,
         label: ERUPTION_CLASS_LABELS.historic,
+        mark: "triangle",
       },
       {
         color: ERUPTION_CLASS_COLORS.holocene,
         label: ERUPTION_CLASS_LABELS.holocene,
+        mark: "triangle",
       },
     ],
     population: VOLCANO_OVERLAY_POPULATION,
+  },
+  plates: {
+    title: "Plates",
+    entries: [
+      {
+        color: "#e2a04a",
+        label: "Where Earth's plates meet",
+        mark: "line",
+      },
+    ],
   },
 };
 

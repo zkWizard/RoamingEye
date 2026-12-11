@@ -102,10 +102,22 @@ export const ERUPTION_CLASS_COLORS: Record<EruptionClass, string> = {
  * historic band without converting it to a civil-calendar era.
  */
 export const ERUPTION_CLASS_LABELS: Record<EruptionClass, string> = {
-  recent: "since 1900",
-  historic: "year 0–1899",
-  holocene: "BCE or undated",
+  recent: "Since 1900",
+  historic: "Year 0 to 1899",
+  holocene: "Very old, or year unknown",
 };
+
+/**
+ * Triangle size in CSS pixels. Far from the globe the marks stay small so
+ * a chain does not melt into one blob. Up close they grow a little, and
+ * they stay smaller than an earthquake circle.
+ */
+export function volcanoMarkerPx(distance: number): number {
+  if (!Number.isFinite(distance) || distance <= 0) return 11;
+  if (distance > 2.4) return 8;
+  if (distance > 1.6) return 11;
+  return 13;
+}
 
 /**
  * Which volcanoes the globe is drawing, for the legend key.

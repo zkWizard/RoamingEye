@@ -498,6 +498,7 @@ function buildKeyRow(
     item.className = "legend__key-item";
     const swatch = document.createElement("span");
     swatch.className = "legend__swatch";
+    if (entry.mark) swatch.classList.add(`legend__swatch--${entry.mark}`);
     swatch.style.background = entry.color;
     if (entry.scale !== undefined) {
       const diameter = `${(SWATCH_REM * entry.scale).toFixed(3)}rem`;

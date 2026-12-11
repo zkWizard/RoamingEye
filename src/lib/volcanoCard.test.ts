@@ -16,33 +16,54 @@ function volcano(extra: Partial<Volcano> = {}): Volcano {
 }
 
 describe("volcano card", () => {
-  it("names the volcano, its type, and the last eruption", () => {
+  it("names the volcano in plain words", () => {
     expect(volcanoCard(volcano())).toEqual({
       title: "Fuji",
       fields: [
-        { label: "Type", value: "Stratovolcano" },
-        { label: "Last eruption", value: "1707" },
+        { label: "Shape", value: "Steep cone" },
+        { label: "Last eruption", value: "In 1707" },
+        { label: "Height", value: "3,776 m above the sea" },
       ],
-      note: undefined,
+      note: "In Japan.",
     });
   });
 
   it("says when the year was not recorded", () => {
     const card = volcanoCard(
-      volcano({ type: null, lastEruptionYear: null, name: "Unnamed cone" })
+      volcano({
+        type: null,
+        lastEruptionYear: null,
+        name: "Unnamed cone",
+        elevation: null,
+        country: null,
+      })
     );
     expect(card.fields).toEqual([
-      { label: "Type", value: "Not recorded" },
-      { label: "Last eruption", value: "Year unknown" },
+      { label: "Shape", value: "Shape not recorded" },
+      { label: "Last eruption", value: "Year not recorded" },
     ]);
     expect(card.note).toBe("The record shows it erupted, but gives no year.");
   });
 
-  it("keeps a BCE year as BCE", () => {
-    const card = volcanoCard(volcano({ lastEruptionYear: -9450 }));
+  it("keeps a BCE year as BCE and a summit under the sea", () => {
+    const card = volcanoCard(
+      volcano({ lastEruptionYear: -9450, elevation: -1410, country: null })
+    );
     expect(card.fields[1]).toEqual({
       label: "Last eruption",
-      value: "9450 BCE",
+      value: "In 9450 BCE",
     });
+    expect(card.fields[2]).toEqual({
+      label: "Height",
+      value: "1,410 m under the sea",
+    });
+  });
+
+  it("says when the catalog is unsure of the shape", () => {
+    const card = volcanoCard(volcano({ type: "Stratovolcano(es)?" }));
+    expect(card.fields[0]?.value).toBe(
+      "Several steep cones, shape not certain"
+    );
+    expect(card.fields[0]?.value).not.toMatch(/\u2014|Stratovolcano/);
   });
 });
