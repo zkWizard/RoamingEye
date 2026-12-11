@@ -94,13 +94,32 @@ export default defineConfig({
     // them as dependencies Vite would otherwise preload.
     modulePreload: {
       resolveDependencies(_filename, deps) {
-        return deps.filter(
-          (dep) =>
-            !dep.includes("science-") &&
-            !dep.includes("probeChart-") &&
-            !dep.includes("HoverInspector-") &&
-            !dep.includes("freshness-")
-        );
+        // Chunks the first globe does not evaluate. A static dependency of
+        // the entry must stay in this list's complement: dropping its
+        // preload makes the entry wait a round trip before it can run.
+        const later = [
+          "science-",
+          "probeChart-",
+          "HoverInspector-",
+          "freshness-",
+          "EarthquakesOverlay-",
+          "earthquakeCard-",
+          "quakeGlow-",
+          "DataDelayNotice-",
+          "quakeMarkers-",
+          "markerPick-",
+          "nearestCity-",
+          "TiledImageryOverlay-",
+          "tiles-",
+          "CompareControls-",
+          "CompareController-",
+          "ShareButton-",
+          "StudyChip-",
+          "terrainContext-",
+          "countryIndex-",
+          "panelFocus-",
+        ];
+        return deps.filter((dep) => !later.some((name) => dep.includes(name)));
       },
     },
     // three.js alone minifies past vite's 500 kB default; 600 keeps the

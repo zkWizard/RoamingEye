@@ -1,4 +1,5 @@
 import { Group, type PerspectiveCamera } from "three";
+import type { EarthquakesOverlay } from "./EarthquakesOverlay";
 import { ICONS } from "../ui/icons";
 import {
   once,
@@ -115,4 +116,84 @@ export function lazyTimeZones(): MapOverlay & Hoverable {
     },
     () => import("./TimeZonesOverlay").then((mod) => new mod.TimeZonesOverlay())
   );
+}
+
+/**
+ * Earthquakes stay off the first globe. Three hover slots match the
+ * magnitude buckets in lib/earthquakes.ts (M6.5+, M5.5, and the rest).
+ * The class, the feed card, and the glow load with the first toggle.
+ */
+const QUAKE_HOVER_SLOTS = 3;
+const EMPTY_QUAKE_HOVER: Array<HoverPointSource | undefined> = Array.from(
+  { length: QUAKE_HOVER_SLOTS },
+  () => undefined
+);
+
+type QuakeShell = Pick<
+  EarthquakesOverlay,
+  "hoverSources" | "showForAnswer" | "snapshot" | "ensureLoaded"
+>;
+
+export function lazyEarthquakes(): MapOverlay & QuakeShell {
+  const object = new Group();
+  object.name = "earthquakes";
+  object.visible = false;
+  // Today's Earth is its own group. A later order keeps the marks on top
+  // of that photo, the same order the class sets on its own object.
+  object.renderOrder = 2;
+  let impl: EarthquakesOverlay | undefined;
+  let pending: Promise<EarthquakesOverlay> | undefined;
+  let answerWanted: Parameters<EarthquakesOverlay["showForAnswer"]>[0] = null;
+
+  const load = (): Promise<NonNullable<typeof impl>> => {
+    pending ??= import("./EarthquakesOverlay")
+      .then((mod) => {
+        const next = new mod.EarthquakesOverlay();
+        next.object.visible = true;
+        object.add(next.object);
+        impl = next;
+        if (answerWanted) next.showForAnswer(answerWanted);
+        return next;
+      })
+      .catch((err: unknown) => {
+        pending = undefined;
+        throw err;
+      });
+    return pending;
+  };
+
+  return {
+    id: "quakes",
+    label: "Earthquakes",
+    detail: "Last 30 days (live)",
+    icon: ICONS.quakes,
+    object,
+    get hoverSources() {
+      return impl?.hoverSources ?? EMPTY_QUAKE_HOVER;
+    },
+    get snapshot() {
+      return impl?.snapshot ?? null;
+    },
+    showForAnswer(wanted) {
+      answerWanted = wanted;
+      impl?.showForAnswer(wanted);
+    },
+    ensureLoaded() {
+      return load().then((next) => next.ensureLoaded());
+    },
+    update() {
+      if (!impl) return;
+      // The toolbar toggles the shell. The feed card follows the class
+      // object's own visible flag, so the child has to follow the shell.
+      impl.object.visible = object.visible;
+      impl.update();
+    },
+    pick(x, y, camera, viewportWidth, viewportHeight) {
+      if (!object.visible) return null;
+      return impl?.pick?.(x, y, camera, viewportWidth, viewportHeight) ?? null;
+    },
+    nearbyBundle() {
+      return impl?.nearbyBundle?.() ?? null;
+    },
+  };
 }
