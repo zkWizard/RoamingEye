@@ -121,6 +121,74 @@ describe("pass brightness and grey wash", () => {
     expect(snow[0]).toBe(240);
   });
 
+  it("paints grey-blue water when yesterday has no picture", () => {
+    const today = solid(4, 2, [64, 68, 77]);
+    calmTrueColor(today, null, 4, 2, 4, 2);
+    expect(luma(today[0] ?? 0, today[1] ?? 0, today[2] ?? 0)).toBeLessThan(40);
+    expect((today[2] ?? 0) - (today[0] ?? 0)).toBeGreaterThan(12);
+  });
+
+  it("paints grey-blue water when yesterday was only a bright haze", () => {
+    const today = solid(4, 2, [64, 68, 77]);
+    const prior = solid(4, 2, [120, 124, 140]);
+    calmTrueColor(today, prior, 4, 2, 4, 2);
+    expect(luma(today[0] ?? 0, today[1] ?? 0, today[2] ?? 0)).toBeLessThan(40);
+    expect((today[2] ?? 0) - (today[0] ?? 0)).toBeGreaterThan(12);
+  });
+
+  it("does not turn flat grey land blue", () => {
+    const land = solid(4, 2, [138, 137, 142]);
+    const prior = solid(4, 2, [140, 138, 144]);
+    calmTrueColor(land, prior, 4, 2, 4, 2);
+    expect((land[2] ?? 0) - (land[0] ?? 0)).toBeLessThan(12);
+    expect(land[0] ?? 0).toBeGreaterThan(80);
+  });
+
+  it("paints flat grey water a deep navy and leaves cloud and land", () => {
+    const murk = solid(4, 2, [90, 92, 100]);
+    const prior = solid(4, 2, [70, 74, 86]);
+    calmTrueColor(murk, prior, 4, 2, 4, 2);
+    const tone = luma(murk[0] ?? 0, murk[1] ?? 0, murk[2] ?? 0);
+    expect(tone).toBeLessThan(40);
+    expect((murk[2] ?? 0) - (murk[0] ?? 0)).toBeGreaterThan(15);
+    expect(murk[1] ?? 0).toBeGreaterThan(murk[0] ?? 0);
+
+    const cloud = solid(4, 2, [220, 222, 226]);
+    const land = solid(4, 2, [150, 110, 70]);
+    land.set([40, 90, 35, 255], 4);
+    const cloudBefore = cloud.slice();
+    const landBefore = land.slice();
+    calmTrueColor(cloud, prior, 4, 2, 4, 2);
+    calmTrueColor(land, prior, 4, 2, 4, 2);
+    expect(Array.from(cloud)).toEqual(Array.from(cloudBefore));
+    expect(Array.from(land)).toEqual(Array.from(landBefore));
+  });
+
+  it("paints a grey streak the same colour at the tile edge", () => {
+    const width = 48;
+    const today = solid(width, 8, [110, 112, 120]);
+    const prior = solid(width, 8, [64, 68, 78]);
+    calmTrueColor(today, prior, width, 8, width, 8);
+    const mid = luma(today[16] ?? 0, today[17] ?? 0, today[18] ?? 0);
+    const edgeIndex = (width - 1) * 4;
+    const edge = luma(
+      today[edgeIndex] ?? 0,
+      today[edgeIndex + 1] ?? 0,
+      today[edgeIndex + 2] ?? 0
+    );
+    expect(mid).toBeLessThan(40);
+    expect((today[2] ?? 0) - (today[0] ?? 0)).toBeGreaterThan(12);
+    expect(Math.abs(edge - mid)).toBeLessThan(2);
+  });
+
+  it("leaves water that is already deep blue", () => {
+    const water = solid(4, 2, [18, 34, 62]);
+    const prior = solid(4, 2, [20, 40, 70]);
+    const before = water.slice();
+    calmTrueColor(water, prior, 4, 2, 4, 2);
+    expect(Array.from(water)).toEqual(Array.from(before));
+  });
+
   it("leaves a flat picture flat", () => {
     const pixels = solid(32, 16, [30, 40, 50]);
     const before = pixels.slice();

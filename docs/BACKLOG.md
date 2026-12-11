@@ -653,6 +653,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Today's Earth ocean is still a flat grey, with faint sun-glint streaks.** The home globe and "how many earthquakes today", on a laptop and on a phone. Pale streaks on the water are filled, and deep water reads as a dark blue. Clouds stay white, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/ocean-glare-preview/`.
+
 - [x] **A laptop close-up still has a straight pale band.** (#1440) The sharp photo now fills the laptop edge to edge. The pale band down the right of the forest and the darker edge beside the panel are gone. The phone picture stays one continuous photo. Some cloud can still be in the picture. Shots: `docs/closeup-polish-preview/`.
 
 - [x] **The station path is a thick band, and it runs under the side panel.** (#1437) Ask "where is the ISS now". On this pass the path was a heavy pale-blue ribbon, and on a phone the station card sat in the same row as 3D and Orbit here. #1437 merged after those shots. It draws a thin line that narrows, and lifts Orbit above the card. The shots here are the old band. Shots: `docs/loop-review-11-preview/desk-iss.jpg`, `docs/loop-review-11-preview/phone-iss.jpg`.
