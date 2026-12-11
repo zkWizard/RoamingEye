@@ -7,6 +7,7 @@ import {
   SphereGeometry,
 } from "three";
 import { ICONS } from "../ui/icons";
+import { SETTINGS_COPY } from "../ui/settingsCopy";
 import { GLOBE_RADIUS, type MapOverlay } from "./types";
 
 /**
@@ -15,8 +16,8 @@ import { GLOBE_RADIUS, type MapOverlay } from "./types";
  */
 export class AtmosphereOverlay implements MapOverlay {
   readonly id = "atmosphere";
-  readonly label = "Atmosphere glow";
-  readonly detail = "Blue day limb, warm twilight, dark night";
+  readonly label = SETTINGS_COPY.sky.label;
+  readonly detail = SETTINGS_COPY.sky.detail;
   readonly group = "settings" as const;
   readonly icon = ICONS.atmosphere;
   readonly object: Mesh;

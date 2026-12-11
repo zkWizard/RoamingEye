@@ -1,4 +1,5 @@
 import type { MapOverlay } from "../overlays/types";
+import { revealSettingsFold } from "./settingsCopy";
 import type { ViewCard } from "./viewCards";
 import type { LayerId } from "../lib/timeline";
 
@@ -206,7 +207,10 @@ export class Toolbar {
       list.appendChild(this.buildToggle(overlay, onToggle, isOn));
     }
     fold.appendChild(list);
-    fold.addEventListener("toggle", () => this.updateOverflow());
+    fold.addEventListener("toggle", () => {
+      this.updateOverflow();
+      if (group === "settings" && fold.open) revealSettingsFold(fold);
+    });
     return fold;
   }
 
@@ -337,6 +341,10 @@ export class Toolbar {
     this.handle.setAttribute("aria-expanded", String(!phone || this.sheetOpen));
     const label = this.handle.querySelector(".toolbar__handle-label");
     if (label) label.textContent = compact && this.sheetOpen ? "Close" : "Map";
+    this.handle.classList.toggle(
+      "toolbar__handle--close",
+      compact && this.sheetOpen
+    );
     if (compact && this.sheetOpen) {
       this.handle.setAttribute("aria-label", "Close map");
     } else {

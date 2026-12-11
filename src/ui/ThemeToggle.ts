@@ -1,6 +1,8 @@
 import {
   resolveInitialTheme,
   nextTheme,
+  isTheme,
+  THEME_EVENT,
   THEME_STORAGE_KEY,
   type Theme,
 } from "../lib/theme";
@@ -37,6 +39,14 @@ export class ThemeToggle {
     this.button.addEventListener("click", () => this.toggle());
     container.appendChild(this.button);
 
+    window.addEventListener(THEME_EVENT, (event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
+      if (!isTheme(detail) || detail === this.theme) return;
+      this.theme = detail;
+      writeStored(this.theme);
+      this.apply(false);
+    });
+
     this.apply(); // sync <html>, button UI, and notify the caller of the initial theme
   }
 
@@ -47,7 +57,7 @@ export class ThemeToggle {
   }
 
   /** Reflect the current theme everywhere: <html>, the button, and the caller. */
-  private apply(): void {
+  private apply(broadcast = true): void {
     document.documentElement.setAttribute("data-theme", this.theme);
     // After the attribute, so `--bg` already resolves to the new palette.
     syncThemeColor();
@@ -70,6 +80,11 @@ export class ThemeToggle {
     this.button.setAttribute("aria-label", `Switch to ${target} theme`);
     this.button.title = `Switch to ${target} theme`;
 
+    if (broadcast) {
+      window.dispatchEvent(
+        new CustomEvent(THEME_EVENT, { detail: this.theme })
+      );
+    }
     this.onChange?.(this.theme);
   }
 }

@@ -1,6 +1,7 @@
 import { Group, type PerspectiveCamera } from "three";
 import type { LayerConfig, YearMonth } from "../lib/timeline";
 import { ICONS } from "../ui/icons";
+import { SETTINGS_COPY } from "../ui/settingsCopy";
 import type { MapOverlay } from "./types";
 import type { TiledImageryOverlay } from "./TiledImageryOverlay";
 
@@ -71,8 +72,8 @@ export function lazyHdTiles(maxAnisotropy: number): MapOverlay & {
 
   return {
     id: "hd",
-    label: "Sharper imagery",
-    detail: "Lets the satellite photo show through up close",
+    label: SETTINGS_COPY.sharp.label,
+    detail: SETTINGS_COPY.sharp.detail,
     group: "settings",
     icon: ICONS.hd,
     object,

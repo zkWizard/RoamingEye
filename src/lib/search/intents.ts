@@ -1,4 +1,5 @@
 import { LOOKS, type LookId } from "../../fx/looks";
+import { SETTINGS_COPY } from "../../ui/settingsCopy";
 import { plainLayerName } from "../plainLanguage";
 import { LAYER_ORDER, type LayerId } from "../timeline";
 import {
@@ -52,10 +53,10 @@ interface IntentEntry {
 
 const LOOK_PHRASES: Record<LookId, readonly string[]> = {
   natural: [],
-  night: ["night vision", "night"],
-  thermal: ["thermal"],
-  noir: ["noir"],
-  crt: ["retro crt", "crt"],
+  night: ["green night", "night vision", "night"],
+  thermal: ["heat colours", "heat colors", "thermal"],
+  noir: ["black and white", "noir"],
+  crt: ["old tv", "old television", "retro crt", "crt"],
   blueprint: ["blueprint"],
 };
 
@@ -77,10 +78,10 @@ function lookEntries(): IntentEntry[] {
   }
   out.push({
     id: "finish:cinematic",
-    phrases: ["cinematic", "cinematic finish"],
-    chipLabel: "Cinematic finish",
-    title: "Cinematic finish",
-    subtitle: "Soft glow, darker corners, a little grain",
+    phrases: ["film look", "cinematic", "cinematic finish"],
+    chipLabel: SETTINGS_COPY.film.label,
+    title: SETTINGS_COPY.film.label,
+    subtitle: SETTINGS_COPY.film.detail,
     action: { type: "finish", on: true },
   });
   return out;
@@ -472,7 +473,7 @@ export function askHint(query: string): string | null {
 }
 
 const CHIP_PHRASES = [
-  "night vision",
+  "green night",
   "where is the ISS",
   "fires",
   "show wind",

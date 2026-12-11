@@ -92,7 +92,7 @@ if (phase === "after") {
       query: "show me fires in California",
       pick: "Fires in California",
     },
-    { name: "night", query: "night vision", pick: "Night vision" },
+    { name: "night", query: "night vision", pick: "Green night" },
     { name: "wind", query: "wind over Texas", pick: "Wind over Texas" },
     { name: "quakes", query: "earthquakes this week", pick: "Earthquakes" },
     {

@@ -1,4 +1,10 @@
 import type { WebGLRenderer } from "three";
+import { mountAppearance } from "../ui/appearanceControl";
+import {
+  orderSettingsList,
+  revealSettingsFold,
+  SETTINGS_COPY,
+} from "../ui/settingsCopy";
 import { LookCompositor } from "./compositor";
 import { LOOKS, lookLabel, type LookId } from "./looks";
 
@@ -65,7 +71,7 @@ export function mountLooks(options: {
     if (on === cinematic) return;
     cinematic = on;
     commit();
-    options.announce?.(on ? "Cinematic finish on" : "Cinematic finish off");
+    options.announce?.(on ? SETTINGS_COPY.film.on : SETTINGS_COPY.film.off);
   };
 
   const buildControls = (inSettings: boolean): HTMLElement => {
@@ -74,13 +80,13 @@ export function mountLooks(options: {
     if (inSettings) {
       const label = document.createElement("span");
       label.className = "look-row__label";
-      label.textContent = "Picture style";
+      label.textContent = SETTINGS_COPY.picture.label;
       row.append(label);
     }
     const grid = document.createElement("div");
     grid.className = "look-grid";
     grid.setAttribute("role", "group");
-    grid.setAttribute("aria-label", "Picture style");
+    grid.setAttribute("aria-label", SETTINGS_COPY.picture.label);
     const buttons: HTMLButtonElement[] = [];
     for (const look of LOOKS) {
       const button = document.createElement("button");
@@ -110,10 +116,10 @@ export function mountLooks(options: {
     text.className = "look-finish__text";
     const title = document.createElement("span");
     title.className = "look-finish__name";
-    title.textContent = "Cinematic finish";
+    title.textContent = SETTINGS_COPY.film.label;
     const hint = document.createElement("span");
     hint.className = "look-finish__hint";
-    hint.textContent = "Soft glow, darker corners, a little grain";
+    hint.textContent = SETTINGS_COPY.film.detail;
     text.append(title, hint);
     finish.append(text);
     finish.addEventListener("click", () => setCinematic(!cinematic));
@@ -122,7 +128,12 @@ export function mountLooks(options: {
     return row;
   };
 
-  if (options.host) options.host.prepend(buildControls(true));
+  if (options.host) {
+    mountAppearance(options.host);
+    options.host.append(buildControls(true));
+    orderSettingsList(options.host);
+    revealSettingsFold(options.host);
+  }
 
   const picker = document.createElement("div");
   picker.className = "look-picker";
@@ -134,7 +145,7 @@ export function mountLooks(options: {
   const heading = document.createElement("h2");
   heading.id = "look-picker-title";
   heading.className = "look-picker__title";
-  heading.textContent = "Picture style";
+  heading.textContent = SETTINGS_COPY.picture.label;
   const close = document.createElement("button");
   close.type = "button";
   close.className = "look-picker__close";
@@ -142,8 +153,7 @@ export function mountLooks(options: {
   head.append(heading, close);
   const note = document.createElement("p");
   note.className = "look-picker__note";
-  note.textContent =
-    "Shows in the shared link, the saved picture, and the video.";
+  note.textContent = SETTINGS_COPY.picture.note;
   picker.append(head, note, buildControls(false));
   const root = document.getElementById("app") ?? document.body;
   root.append(picker);

@@ -38,7 +38,7 @@ export interface SunHooks {
   sunLight: DirectionalLight;
   earthMaterial: Material;
   getTerrain: () => TerrainLightTarget | null;
-  /** Sharper science tiles. Patched so "Light the data" reaches them too. */
+  /** Sharper science tiles. Patched so sunlight on the maps reaches them too. */
   getScienceRoot: () => Object3D;
   getClock: () => IlluminationQuery;
   /** Day and night on the satellite base. Default on. */
