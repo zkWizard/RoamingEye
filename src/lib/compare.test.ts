@@ -10,15 +10,19 @@ import {
   imageryUrlExport,
   provenanceMonths,
   resolvePinnedMonth,
+  compareChipDate,
+  defaultCompareSides,
   fitCompareLine,
   type ScreenBox,
 } from "./compare";
 import {
   LAYERS,
+  buildMonthRange,
   gibsWmsUrl,
   formatTimelineLabel,
   monthRangeForLayer,
 } from "./timeline";
+import { scrubberMonths } from "./rainTimeline";
 
 describe("clampSplit", () => {
   it("keeps the divider away from the edges", () => {
@@ -222,9 +226,8 @@ describe("provenanceMonths", () => {
   });
 
   it("collapses a self-comparison to a single month", () => {
-    // Enabling compare pins the month already on screen (main.ts), so one
-    // image is drawn on both sides of the divider until the user scrubs. One
-    // image is one month of provenance.
+    // A shared link can still pin the month already on screen, so one image
+    // is drawn on both sides. One image is one month of provenance.
     const ym = { year: 2024, month: 8 };
     expect(provenanceMonths(LAYERS.ndvi, ym, { ...ym })).toBe("Aug 2024");
   });
@@ -429,5 +432,114 @@ describe("fitCompareLine", () => {
     const buttons = [box(7, 490, 98, 633)];
     const fit = fitCompareLine(390, 844, 0.1, above, below, buttons, []);
     expect(844 - fit.bottom).toBeLessThanOrEqual(490);
+  });
+});
+
+describe("defaultCompareSides", () => {
+  function dates(layerId: keyof typeof LAYERS, nowIndex?: number) {
+    const layer = LAYERS[layerId];
+    const months =
+      layerId === "precip" ? scrubberMonths(layer) : monthRangeForLayer(layer);
+    const live = nowIndex ?? months.length - 1;
+    const sides = defaultCompareSides(layer, months, live);
+    return {
+      layer,
+      months,
+      then: months[sides.thenIndex],
+      now: months[sides.nowIndex],
+      thenIndex: sides.thenIndex,
+      nowIndex: sides.nowIndex,
+    };
+  }
+
+  it("opens a long record about ten years before the month on screen", () => {
+    const opened = dates("ndvi");
+    expect(opened.then.month).toBe(opened.now.month);
+    expect(opened.then.year).toBe(opened.now.year - 10);
+    expect(opened.nowIndex).toBe(opened.months.length - 1);
+    expect(compareChipDate(opened.layer, opened.then)).not.toBe(
+      compareChipDate(opened.layer, opened.now)
+    );
+  });
+
+  it("opens an annual record on a different year", () => {
+    const opened = dates("landcover");
+    expect(opened.then.year).toBe(opened.now.year - 10);
+    expect(compareChipDate(opened.layer, opened.then)).toBe(
+      String(opened.then.year)
+    );
+    expect(compareChipDate(opened.layer, opened.then)).not.toBe(
+      compareChipDate(opened.layer, opened.now)
+    );
+  });
+
+  it("opens rain about ten years back, not on the day already showing", () => {
+    const opened = dates("precip");
+    expect(opened.thenIndex).toBeLessThan(opened.nowIndex);
+    expect(compareChipDate(opened.layer, opened.then)).not.toBe(
+      compareChipDate(opened.layer, opened.now)
+    );
+    expect(opened.now.year - opened.then.year).toBeGreaterThanOrEqual(9);
+    expect(opened.now.year - opened.then.year).toBeLessThanOrEqual(10);
+  });
+
+  it("keeps THEN earlier for every dated layer when the latest month is showing", () => {
+    for (const layer of Object.values(LAYERS)) {
+      if (layer.static) continue;
+      const months =
+        layer.id === "precip"
+          ? scrubberMonths(layer)
+          : monthRangeForLayer(layer);
+      const sides = defaultCompareSides(layer, months, months.length - 1);
+      expect(sides.thenIndex).toBeLessThan(sides.nowIndex);
+      expect(compareChipDate(layer, months[sides.thenIndex])).not.toBe(
+        compareChipDate(layer, months[sides.nowIndex])
+      );
+    }
+  });
+
+  it("moves NOW forward when the month on screen is already the earliest", () => {
+    const opened = dates("ndvi", 0);
+    expect(opened.thenIndex).toBe(0);
+    expect(opened.nowIndex).toBeGreaterThan(0);
+    expect(opened.now.year).toBe(opened.then.year + 10);
+    expect(compareChipDate(opened.layer, opened.then)).not.toBe(
+      compareChipDate(opened.layer, opened.now)
+    );
+  });
+
+  it("opens a sub-year record about six months back", () => {
+    const months = buildMonthRange({ year: 2026, month: 8 }, 8);
+    const layer = LAYERS.ndvi;
+    const sides = defaultCompareSides(layer, months, months.length - 1);
+    expect(months[sides.thenIndex]).toEqual({ year: 2026, month: 2 });
+    expect(months[sides.nowIndex]).toEqual({ year: 2026, month: 8 });
+  });
+
+  it("uses the earliest step when six months would leave a short record", () => {
+    const months = buildMonthRange({ year: 2026, month: 8 }, 3);
+    const sides = defaultCompareSides(LAYERS.ndvi, months, months.length - 1);
+    expect(months[sides.thenIndex]).toEqual({ year: 2026, month: 6 });
+    expect(months[sides.nowIndex]).toEqual({ year: 2026, month: 8 });
+  });
+
+  it("opens a record shorter than ten years on its earliest step", () => {
+    const months = buildMonthRange({ year: 2026, month: 8 }, 24);
+    const sides = defaultCompareSides(LAYERS.ndvi, months, months.length - 1);
+    expect(sides.thenIndex).toBe(0);
+    expect(sides.nowIndex).toBe(months.length - 1);
+    expect(months[0]).toEqual({ year: 2024, month: 9 });
+  });
+
+  it("cannot differ when the layer has one step", () => {
+    const only = [{ year: 2026, month: 11 }];
+    expect(defaultCompareSides(LAYERS.ndvi, only, 0)).toEqual({
+      thenIndex: 0,
+      nowIndex: 0,
+    });
+    expect(defaultCompareSides(LAYERS.ndvi, [], 0)).toEqual({
+      thenIndex: 0,
+      nowIndex: 0,
+    });
   });
 });

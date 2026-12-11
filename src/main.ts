@@ -62,6 +62,7 @@ import { dismissPlaceCompare, frameComparePins } from "./ui/placeCompareBridge";
 import { compareGate as compare } from "./scene/compareGate";
 import type { CompareControls } from "./ui/CompareControls";
 import {
+  defaultCompareSides,
   exportMonthStamp,
   imageryUrlExport,
   provenanceMonths,
@@ -3413,11 +3414,10 @@ document.addEventListener("keydown", (e) => {
 });
 
 // --- Comparison mode (A/B of two months) ---------------------------------------
-// Scrub to the "before" month, hit Compare to pin it on the left; the timeline
-// keeps driving the right side. Rendered as two scissored passes per frame
-// with the globe texture swapped (see CompareController). The button and the
-// second pass load after the first image, unless a shared link already pins
-// a month.
+// Compare opens with an earlier month pinned on the left. The timeline keeps
+// driving the right side. Rendered as two scissored passes per frame with the
+// globe texture swapped (see CompareController). The button and the second
+// pass load after the first image, unless a shared link already pins a month.
 let compareReady: Promise<void> | undefined;
 function loadCompare(): Promise<void> {
   compareReady ??= Promise.all([
@@ -3447,13 +3447,17 @@ function loadCompare(): Promise<void> {
           dismissPlaceCompare();
           const layer = LAYERS[currentLayer];
           if (layer.static) return false; // one image regardless of month
-          compare.enable(layer, months[currentIndex]);
+          const sides = defaultCompareSides(layer, months, currentIndex);
+          if (sides.nowIndex !== currentIndex) {
+            currentIndex = sides.nowIndex;
+            timeSlider?.setIndex(currentIndex);
+            refreshGlobe();
+            ensureWarm(currentIndex);
+          }
+          const pinned = months[sides.thenIndex];
+          compare.enable(layer, pinned);
           record("compare");
-          compareControls?.showDivider(
-            layer,
-            months[currentIndex],
-            compare.split
-          );
+          compareControls?.showDivider(layer, pinned, compare.split);
           compareControls?.setLiveMonth(layer, months[currentIndex]);
           scheduleHashSync();
           return true;

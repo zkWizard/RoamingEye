@@ -1,4 +1,6 @@
 import {
+  MONTH_NAMES,
+  addMonths,
   formatTimelineLabel,
   gibsWmsUrl,
   nearestMonthIndex,
@@ -10,12 +12,11 @@ import {
 
 /**
  * Comparison (A/B) mode model: the pure logic behind the swipe divider that
- * shows two months of the same layer side by side — the core change-detection
+ * shows two months of the same layer side by side. The core change-detection
  * workflow (pre/post eruption, drought years, decade-apart snowlines).
  *
- * Interaction contract (see ui/CompareControls.ts + main.ts): scrub to the
- * "before" month, enable compare to pin it on the left; the timeline keeps
- * driving the right ("after") side; drag the divider to sweep between them.
+ * Opening Compare pins an earlier month on the left. The timeline keeps
+ * driving the right side. Drag the divider to sweep between them.
  */
 
 /** The divider never reaches the edges, so both sides stay visible. */
@@ -77,10 +78,10 @@ export function compareCaption(
  *
  * Both sides format through `formatTimelineLabel`, so an annual product reads
  * "2001 vs 2020" rather than claiming a January that MCD12Q1 cannot resolve,
- * and the dedupe is on the BUILT LABELS rather than the months: the moment
- * compare is enabled the pinned month IS the live month (main.ts pins
- * `months[currentIndex]`), and one image on both sides of the divider is one
- * month of provenance, not two.
+ * and the dedupe is on the BUILT LABELS rather than the months. A fresh
+ * Compare opens on an earlier month, but a shared link can still pin the
+ * month already on screen, and one image on both sides is one month of
+ * provenance, not two.
  */
 export function provenanceMonths(
   layer: LayerConfig,
@@ -151,6 +152,108 @@ export function resolvePinnedMonth(
 /** Comparing a month to itself shows nothing — callers surface a hint. */
 export function isTrivialCompare(pinned: YearMonth, live: YearMonth): boolean {
   return ymEqual(pinned, live) && (pinned.day ?? 1) === (live.day ?? 1);
+}
+
+/** A decade, in months. A long record opens about this far back. */
+const DECADE_MONTHS = 120;
+/** Half a year. A record shorter than a year opens about this far back. */
+const HALF_YEAR_MONTHS = 6;
+/** A record shorter than this is treated as sub-year. */
+const YEAR_MONTHS = 12;
+
+/**
+ * The date a Then or Now badge prints. The chips in CompareControls use this
+ * so the opening choice and the words on screen cannot drift apart.
+ */
+export function compareChipDate(layer: LayerConfig, ym: YearMonth): string {
+  if (layer.cadence === "annual") return String(ym.year);
+  const mon = MONTH_NAMES[ym.month - 1];
+  if (ym.day !== undefined) return `${ym.day} ${mon} ${ym.year}`;
+  return `${mon} ${ym.year}`;
+}
+
+function withDay(ym: YearMonth, day: number | undefined): YearMonth {
+  if (day === undefined) return { year: ym.year, month: ym.month };
+  return { year: ym.year, month: ym.month, day };
+}
+
+function slotTime(ym: YearMonth): number {
+  return Date.UTC(ym.year, ym.month - 1, ym.day ?? 1);
+}
+
+function closestDifferent(
+  layer: LayerConfig,
+  months: readonly YearMonth[],
+  from: number,
+  to: number,
+  step: number,
+  target: YearMonth,
+  avoid: string
+): number {
+  const wanted = slotTime(target);
+  let best = -1;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (let index = from; step > 0 ? index < to : index > to; index += step) {
+    if (compareChipDate(layer, months[index]) === avoid) continue;
+    const dist = Math.abs(slotTime(months[index]) - wanted);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = index;
+    }
+  }
+  return best;
+}
+
+/**
+ * The two sides Compare shows when it opens.
+ *
+ * THEN is an earlier published step than NOW. A record of ten years or more
+ * opens about ten years back, keeping the same month when that step exists.
+ * A shorter record opens on its earliest step. A record shorter than a year
+ * opens about six months back, or on the earliest step when six months would
+ * fall off the start. When the month already on screen is the earliest
+ * distinct date, NOW moves forward so the two badges still differ.
+ * One published step cannot differ.
+ */
+export function defaultCompareSides(
+  layer: LayerConfig,
+  months: readonly YearMonth[],
+  nowIndex: number
+): { thenIndex: number; nowIndex: number } {
+  const count = months.length;
+  if (count < 2) return { thenIndex: 0, nowIndex: 0 };
+  const live = Math.min(count - 1, Math.max(0, nowIndex));
+  const span = ymToIndex(months[count - 1]) - ymToIndex(months[0]);
+  const back =
+    span >= DECADE_MONTHS
+      ? DECADE_MONTHS
+      : span < YEAR_MONTHS
+        ? HALF_YEAR_MONTHS
+        : span;
+  const now = months[live];
+  const avoid = compareChipDate(layer, now);
+  const earlier = closestDifferent(
+    layer,
+    months,
+    live - 1,
+    -1,
+    -1,
+    withDay(addMonths(now, -back), now.day),
+    avoid
+  );
+  if (earlier >= 0) return { thenIndex: earlier, nowIndex: live };
+
+  const later = closestDifferent(
+    layer,
+    months,
+    live + 1,
+    count,
+    1,
+    withDay(addMonths(now, back), now.day),
+    avoid
+  );
+  if (later >= 0) return { thenIndex: live, nowIndex: later };
+  return { thenIndex: live, nowIndex: live };
 }
 
 /**
