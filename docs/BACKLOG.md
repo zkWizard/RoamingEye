@@ -718,7 +718,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **Up close, Paris walls are still plain grey blocks.** Search Paris and zoom in. The walls now have window bays, a darker ground floor, and a light edge along the roof, and neighbouring blocks are not one colour. Roofs have a little grain and a rim, and the base sits darker on the photo. From the city view the fine windows fade out, so the wide picture stays clean. Tokyo's towers keep their height, and the 3D button stays blue. Shots: `docs/city-facade-preview/`.
+- [x] **Up close, Paris walls are still plain grey blocks.** (#1459) Search Paris and zoom in. The walls now have window bays, a darker ground floor, and a light edge along the roof, and neighbouring blocks are not one colour. Roofs have a little grain and a rim, and the base sits darker on the photo. From the city view the fine windows fade out, so the wide picture stays clean. Tokyo's towers keep their height, and the 3D button stays blue. Shots: `docs/city-facade-preview/`.
 
 - [x] **Then and now opens on the same month on both sides.** (#1458) Compare now opens on an earlier date. A long record, such as Greenery, opens about ten years back, so the badges say Nov 2016 and Nov 2026 and the two halves of the globe differ as soon as the split appears. A shorter record opens on its earliest step, and a record under a year opens about six months back. The bar still moves either side. Shots: `docs/compare-dates-hud-preview/`.
 
