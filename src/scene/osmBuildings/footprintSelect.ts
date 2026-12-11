@@ -160,6 +160,37 @@ export function footprintAreaM2(shell: Shell): number {
 }
 
 /**
+ * How wide the footprint is, in metres. A long thin wing, including one
+ * turned at an angle, is measured across. The box alone treats a diagonal
+ * sliver as a square, so the area spread along the longer side is used
+ * when that is narrower.
+ */
+export function footprintAcrossM(shell: Shell): number {
+  const ring = shell.outer;
+  if (ring.length === 0) return 0;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  for (const point of ring) {
+    if (point.lat < minLat) minLat = point.lat;
+    if (point.lat > maxLat) maxLat = point.lat;
+    if (point.lon < minLon) minLon = point.lon;
+    if (point.lon > maxLon) maxLon = point.lon;
+  }
+  const mid = (((minLat + maxLat) / 2) * Math.PI) / 180;
+  const north = Math.abs(maxLat - minLat) * M_PER_DEG;
+  const east = Math.abs(maxLon - minLon) * M_PER_DEG * Math.cos(mid);
+  if (!Number.isFinite(north) || !Number.isFinite(east)) return 0;
+  const boxShort = Math.min(north, east);
+  const boxLong = Math.max(north, east);
+  const area = Math.abs(ringAreaM2(ring));
+  const fromArea = boxLong > 1 ? area / boxLong : boxShort;
+  if (!Number.isFinite(fromArea)) return boxShort;
+  return Math.min(boxShort, fromArea);
+}
+
+/**
  * Cell index inside an XYZ tile, `grid` by `grid`. Used to spread a cap
  * across the tile instead of keeping only the first footprints.
  */

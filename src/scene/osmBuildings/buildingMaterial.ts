@@ -253,7 +253,7 @@ void main() {
     }
   }
 
-  // The cap is the wall colour, a touch lighter and bluer. A flat roof
+  // The cap is the wall colour, a touch lighter and warmer. A flat roof
   // keeps one sun (Tokyo's towers). A hip varies by which way it faces,
   // so neighbouring blocks do not merge into one carpet. The midpoint
   // stays near the picture; only the spread changes.
@@ -279,7 +279,7 @@ void main() {
   color *= mix(1.0, mix(0.82, 1.0, overview), graze);
   // Up close, a short row still shares one extra sun so neighbours separate.
   // The city frame already has a face shade, so the extra sun stays off there.
-  // The cap of a low block is a touch cooler, a zinc roof rather than a darker brown.
+  // The cap of a low block is a little warmer, stone in the picture rather than a cool sheet.
   float low = 1.0 - smoothstep(26.0, 48.0, vFacade.x);
   float close = smoothstep(ROW_PX, ROW_PX + 2.0, floorPx);
   color *= mix(1.0, factor, low * close);
