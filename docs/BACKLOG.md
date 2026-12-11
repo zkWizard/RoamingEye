@@ -752,6 +752,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Ask the planet opened on a wall of tiny chips, and the list sat on the picture panel.** (#1453) An empty box now offers five plain starters, then the stories. On a wide screen the list sits on the map, clear of the logo and the picture panel. On a phone it leaves N, 3D, Orbit here, and the dock on screen. A question the globe cannot answer says so in plain words, and Close is a button that does not keep a ring after a click. Shots: `docs/ask-polish-preview/`.
+
 - [x] **A dark needle sticks up in the Paris city view, and close-up roofs look blue-grey.** (#1452) Search Paris. Thin parts and a boosted height no longer extrude into a spike, and a real tower stays tall. Close up, courtyard roofs are a warmer stone that sits with the photo. The tree-lined boulevard still shows in the satellite picture. Shots: `docs/city-spike-fix-preview/`.
 
 - [x] **Share view, Data sources, and Data status were harder to read than the globe.** (#1451) Share view now says "Link copied!" on a light pill, and on a phone the More menu stays open so that line is on screen. Data sources and Data status say Close on a 44px button. A click does not leave a blue ring. Tab still shows it. Status words stay on one line, and the long catalog names sit behind Official names. Shots: `docs/modals-polish-preview/`.
