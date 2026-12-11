@@ -12,13 +12,9 @@ import {
   type LegendProvenance,
   type OverlayKeyChannel,
 } from "../lib/legend";
-import {
-  reliefShadingLegendCaveat,
-  terrainLayerContext,
-  terrainTileAvailability,
-  terrainTileAvailabilityNotice,
-} from "../lib/terrainContext";
 import { vegetationRampTickCaveat } from "../lib/vegetationIndexRamp";
+
+type TerrainContext = typeof import("../lib/terrainContext");
 
 /**
  * A compact key for the active data layer: a color-scale bar with end labels
@@ -60,9 +56,12 @@ export class Legend {
   private readonly root: HTMLElement;
   private readonly photoNote: HTMLParagraphElement;
   private activeLayer!: LayerId;
-  private terrainCoverageNotice = terrainTileAvailabilityNotice(
-    terrainTileAvailability(0, 0, 0)
-  );
+  /** Home is not terrain, so this note's module loads with that layer. */
+  private terrainMod: TerrainContext | null = null;
+  private terrainModLoading: Promise<TerrainContext> | null = null;
+  private terrainCounts = { requested: 0, loaded: 0, failed: 0 };
+  private terrainCoverageNotice =
+    "Visible high-resolution tile coverage has not been requested.";
 
   constructor(container: HTMLElement, initial: LayerId) {
     this.root = container;
@@ -263,7 +262,12 @@ export class Legend {
     this.sourceNote.hidden = id !== "terrain" && provenance === null;
     this.sourceNote.replaceChildren();
     if (id === "terrain") {
-      this.renderTerrainSourceNote();
+      if (this.terrainMod) this.renderTerrainSourceNote();
+      else {
+        void this.ensureTerrainContext().then(() => {
+          if (this.activeLayer === "terrain") this.setLayer("terrain");
+        });
+      }
     } else if (provenance) {
       // The long note sits behind More so the panel stays two or three
       // sentences. The source line itself stays visible.
@@ -334,7 +338,9 @@ export class Legend {
     // makes the claim: rather than in the source note below, because the legend
     // sits over the globe and the note is already two sentences long (same
     // reasoning as the mid-tick caveat above).
-    const barCaveat = reliefShadingLegendCaveat(id);
+    const barCaveat = this.terrainMod
+      ? this.terrainMod.reliefShadingLegendCaveat(id)
+      : null;
     if (barCaveat) {
       this.bar.title = barCaveat;
     } else {
@@ -360,20 +366,40 @@ export class Legend {
     loaded: number,
     failed: number
   ): void {
-    this.terrainCoverageNotice = terrainTileAvailabilityNotice(
-      terrainTileAvailability(requested, loaded, failed)
-    );
+    this.terrainCounts = { requested, loaded, failed };
+    const mod = this.terrainMod;
     // Only terrain's own note carries this notice. The previous guard was the
     // note's visibility, which is true for every layer that names a source, so
     // a terrain tile batch: they keep arriving whatever layer is selected :
     // overwrote the active layer's citation and interpretation guardrail with
     // terrain's. Every data layer therefore rendered "Source: ASTGTM v003",
     // miscrediting the product on screen and hiding its DOI and caveat.
-    if (this.activeLayer === "terrain") this.renderTerrainSourceNote();
+    if (!mod || this.activeLayer !== "terrain") return;
+    this.terrainCoverageNotice = mod.terrainTileAvailabilityNotice(
+      mod.terrainTileAvailability(requested, loaded, failed)
+    );
+    this.renderTerrainSourceNote();
+  }
+
+  private ensureTerrainContext(): Promise<TerrainContext> {
+    this.terrainModLoading ??= import("../lib/terrainContext").then((mod) => {
+      this.terrainMod = mod;
+      const counts = this.terrainCounts;
+      this.terrainCoverageNotice = mod.terrainTileAvailabilityNotice(
+        mod.terrainTileAvailability(
+          counts.requested,
+          counts.loaded,
+          counts.failed
+        )
+      );
+      return mod;
+    });
+    return this.terrainModLoading;
   }
 
   private renderTerrainSourceNote(): void {
-    const context = terrainLayerContext();
+    const context = this.terrainMod?.terrainLayerContext();
+    if (!context) return;
     const source = document.createElement("a");
     source.href = context.provenance.datasetUrl;
     source.target = "_blank";

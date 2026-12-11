@@ -59,19 +59,14 @@ import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
 import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { SearchHandlers } from "./ui/mountSearch";
 import { dismissPlaceCompare, frameComparePins } from "./ui/placeCompareBridge";
-// The sheet modules load on demand, which is after the search field has
-// already taken focus. Importing this now is what lets Escape hand focus
-// back to that field instead of the page body.
-import "./ui/panelFocus";
-import { CompareController } from "./scene/CompareController";
-import { CompareControls } from "./ui/CompareControls";
+import { compareGate as compare } from "./scene/compareGate";
+import type { CompareControls } from "./ui/CompareControls";
 import {
   exportMonthStamp,
   imageryUrlExport,
   provenanceMonths,
   resolvePinnedMonth,
 } from "./lib/compare";
-import { ShareButton } from "./ui/ShareButton";
 import {
   resolveInitialTheme,
   THEME_STORAGE_KEY,
@@ -86,21 +81,18 @@ import { Legend } from "./ui/Legend";
 import type { MapOverlay } from "./overlays/types";
 import { AtmosphereOverlay } from "./overlays/AtmosphereOverlay";
 import {
-  EARTHQUAKE_HOVER_SOURCE_COUNT,
-  EarthquakesOverlay,
-} from "./overlays/EarthquakesOverlay";
-import {
   installMarkerInspect,
   welcomeInspectBlocked,
 } from "./overlays/inspectTap";
 import {
   lazyBorders,
   lazyCities,
+  lazyEarthquakes,
   lazyPlateBoundaries,
   lazyTimeZones,
   lazyVolcanoes,
 } from "./overlays/lazyMapOverlay";
-import { TiledImageryOverlay } from "./overlays/TiledImageryOverlay";
+import { lazyHdTiles, releaseHdTiles } from "./overlays/lazyHdTiles";
 import { createLiveWeatherOverlay } from "./live/weatherMenu";
 import { createLiveCyclonesOverlay } from "./live/cyclones/menu";
 import { createLiveFiresOverlay } from "./live/fires/menu";
@@ -131,7 +123,7 @@ import {
 import type { SearchHit } from "./lib/search/provider";
 import type { Bounds } from "./lib/imagery";
 import { lazyStudyRegion } from "./scene/lazyStudyRegion";
-import { StudyChip } from "./ui/StudyChip";
+import type { StudyChip } from "./ui/StudyChip";
 import type { ShortcutsOverlay } from "./ui/ShortcutsOverlay";
 import { ThinkingOrb } from "./ui/ThinkingOrb";
 import type { StoryCard, StoryCardHandlers } from "./ui/StoryCard";
@@ -146,7 +138,6 @@ import {
 import type { ClipContext, ClipSubject } from "./ui/ClipRecorder";
 import { LEGENDS, legendTicks } from "./lib/legend";
 import { ActionMenu } from "./ui/ActionMenu";
-import { loadAdmin1Index, loadCountryIndex } from "./lib/countryIndex";
 import { answerNamesOn, setAnswerNames } from "./lib/answerNames";
 import {
   atlasBordersWanted,
@@ -216,12 +207,6 @@ if (!canvas) {
   throw new Error("RoamingEye: #globe canvas element not found");
 }
 
-// Spring icons stay in their own chunk. Slots already in the page
-// (Save video) fill in when that chunk arrives. Other panels mount
-// their own slots through the same loader.
-void import("./ui/cuteIcon").then(({ decorateCuteIcons }) => {
-  decorateCuteIcons();
-});
 const loaderEl = document.querySelector<HTMLElement>("#loader");
 const loaderSlowEl = document.querySelector<HTMLElement>("#loader-slow");
 
@@ -438,9 +423,7 @@ function startTerrain(): void {
 // WMTS tiles at the level the zoom justifies; the single full-globe texture
 // below acts as the far-zoom level 0. Fed the current layer/month by
 // refreshGlobe(), driven per-frame from the render loop.
-const hdTiles = new TiledImageryOverlay(
-  renderer.capabilities.getMaxAnisotropy()
-);
+const hdTiles = lazyHdTiles(renderer.capabilities.getMaxAnisotropy());
 
 // Surfaced early so the geolocation overlay can report a denied permission.
 const errorToast = new ErrorToast();
@@ -449,7 +432,7 @@ const announcer = new Announcer();
 const citiesOverlay = lazyCities();
 const plateBoundariesOverlay = lazyPlateBoundaries();
 const volcanoesOverlay = lazyVolcanoes();
-const earthquakesOverlay = new EarthquakesOverlay();
+const earthquakesOverlay = lazyEarthquakes();
 const atmosphereOverlay = new AtmosphereOverlay();
 const liveTodayRoot = new Group();
 liveTodayRoot.visible = false;
@@ -499,7 +482,21 @@ scene.add(highlight.object);
 /** Set once the chart exists. A phone folds that chart while a close-up is up. */
 let onStudyPhoto: ((open: boolean) => void) | undefined;
 
+let studyChip: StudyChip | null = null;
+let studyChipLoad: Promise<StudyChip | null> | null = null;
+let studyGeneration = 0;
+
+function ensureStudyChip(): Promise<StudyChip | null> {
+  if (!studyChipEl) return Promise.resolve(null);
+  studyChipLoad ??= import("./ui/StudyChip").then(({ StudyChip: Chip }) => {
+    studyChip ??= new Chip(studyChipEl, exitStudyRegion);
+    return studyChip;
+  });
+  return studyChipLoad;
+}
+
 function exitStudyRegion(): void {
+  studyGeneration += 1;
   studyRegion.hide();
   studyChip?.hide();
   studyBase = false;
@@ -536,26 +533,39 @@ function frameStudyBounds(bounds: Bounds): void {
 function openDrawnStudy(bounds: Bounds): void {
   const ym = months[currentIndex];
   if (!ym) return;
+  const generation = (studyGeneration += 1);
   studyBase = true;
   syncStudyBase();
   terrainGlobe?.setSampling(false);
-  studyChip?.setGap(false);
-  studyChip?.show("this area");
   studyRegion.show(bounds, ym);
   // Fold the chart first when that hook is already installed, so the
   // frame measures the chip and not the open panel.
   onStudyPhoto?.(true);
   frameStudyBounds(bounds);
+  void ensureStudyChip().then((chip) => {
+    if (generation !== studyGeneration) return;
+    chip?.setGap(false);
+    chip?.show("this area");
+  });
 }
-const studyChip = studyChipEl
-  ? new StudyChip(studyChipEl, exitStudyRegion)
-  : null;
 const studyRegion = lazyStudyRegion(renderer.capabilities.getMaxAnisotropy(), {
   onLoadingChange: (loading) =>
     setStatus(loading ? "Loading a close-up photo…" : ""),
-  onStatus: (text) => studyChip?.setDetail(text),
+  onStatus: (text) => {
+    if (!studyRegion.active) return;
+    void ensureStudyChip().then((chip) => {
+      if (!studyRegion.active) return;
+      chip?.setDetail(text);
+    });
+  },
   onFrame: (bounds) => frameStudyBounds(bounds),
-  onGap: (note) => studyChip?.setNote(note),
+  onGap: (note) => {
+    if (!studyRegion.active) return;
+    void ensureStudyChip().then((chip) => {
+      if (!studyRegion.active) return;
+      chip?.setNote(note);
+    });
+  },
   onPhoto: () => regionDrawer?.setOutlineHidden(true),
 });
 scene.add(studyRegion.object);
@@ -579,22 +589,28 @@ if (tooltipEl) {
     inspector = hover;
     hover.addPointSource(() => citiesOverlay.hoverSource);
     hover.addPointSource(() => volcanoesOverlay.hoverSource);
-    for (let index = 0; index < EARTHQUAKE_HOVER_SOURCE_COUNT; index += 1) {
+    for (
+      let index = 0;
+      index < earthquakesOverlay.hoverSources.length;
+      index += 1
+    ) {
       hover.addPointSource(() => earthquakesOverlay.hoverSources[index]);
     }
     hover.addLineSource(() => plateBoundariesOverlay.hoverSource);
-    loadCountryIndex()
-      .then((index) => {
-        hover.setCountryIndex(index);
-        // Admin-1 (province/state) is ~1.3 MB gzipped: load it only after the
-        // small country index has landed, so it never competes with boot. The
-        // hover upgrades in place: coords → country → province, country.
-        loadAdmin1Index()
-          .then((admin1) => hover.setAdmin1Index(admin1))
-          .catch((err) =>
-            console.warn("RoamingEye: admin-1 index failed to load", err)
+    // Country names are for the hover readout, which itself waits. Keep
+    // the index off the first script.
+    void import("./lib/countryIndex")
+      .then(({ loadCountryIndex, loadAdmin1Index }) =>
+        loadCountryIndex().then((index) => {
+          hover.setCountryIndex(index);
+          // Admin-1 (province/state) is ~1.3 MB gzipped: load it only after the
+          // small country index has landed, so it never competes with boot. The
+          // hover upgrades in place: coords, then country, then province.
+          return loadAdmin1Index().then((admin1) =>
+            hover.setAdmin1Index(admin1)
           );
-      })
+        })
+      )
       .catch((err) =>
         console.warn("RoamingEye: country index failed to load", err)
       );
@@ -1022,7 +1038,8 @@ let compareControls: CompareControls | undefined;
 // material, so it is built with the rest of the compare section below). The
 // initial refreshGlobe() draws the provenance line before that point, when no
 // comparison can be on screen.
-let pinnedComparisonMonth: () => YearMonth | undefined = () => undefined;
+const pinnedComparisonMonth: () => YearMonth | undefined = () =>
+  compare.showing ? compare.pinned : undefined;
 let placeInsightsModule:
   Promise<typeof import("./place/placeInsightsController")> | undefined;
 
@@ -1169,6 +1186,15 @@ refreshGlobe(); // kick off the initial month
 // to that month so the deployed site stays current (see lib/freshness.ts).
 afterFirstLoad.push(() => {
   startTerrain();
+  // Icons, focus return, compare, share, and sharp tiles all wait until
+  // the small first image is up, so they do not share its connection.
+  releaseHdTiles();
+  void import("./ui/panelFocus");
+  void import("./ui/cuteIcon").then(({ decorateCuteIcons }) => {
+    decorateCuteIcons();
+  });
+  void loadCompare();
+  void loadShare();
   // The freshness probe runs only after the curtain, so its code stays out
   // of the first script.
   void import("./lib/freshness")
@@ -1567,11 +1593,16 @@ function applyView(
   else if (card.layer) syncActiveCard(card.layer);
   for (const id of card.overlays ?? []) toolbar?.press(id, true);
   if (extras?.compare) {
-    const button = document.querySelector<HTMLButtonElement>(".compare-button");
-    if (button?.getAttribute("aria-pressed") !== "true") button?.click();
+    void loadCompare().then(() => {
+      const button =
+        document.querySelector<HTMLButtonElement>(".compare-button");
+      if (button?.getAttribute("aria-pressed") !== "true") button?.click();
+    });
   }
   if (extras?.share) {
-    document.querySelector<HTMLButtonElement>(".share-button")?.click();
+    void loadShare().then(() => {
+      document.querySelector<HTMLButtonElement>(".share-button")?.click();
+    });
   }
   if (extras?.clip) {
     document.querySelector<HTMLElement>("#clip-link")?.click();
@@ -2419,13 +2450,19 @@ function currentShareUrl(): string {
 }
 
 const shareEl = document.querySelector<HTMLElement>("#share");
-if (shareEl) {
-  new ShareButton(
-    shareEl,
-    currentShareUrl,
-    (message) => announcer.announce(message),
-    () => record("share")
-  );
+let shareReady: Promise<void> | undefined;
+function loadShare(): Promise<void> {
+  if (!shareEl) return Promise.resolve();
+  shareReady ??= import("./ui/ShareButton").then(({ ShareButton }) => {
+    if (shareEl.childElementCount > 0) return;
+    new ShareButton(
+      shareEl,
+      currentShareUrl,
+      (message) => announcer.announce(message),
+      () => record("share")
+    );
+  });
+  return shareReady;
 }
 
 // --- Search + fly-to --------------------------------------------------------
@@ -3378,65 +3415,79 @@ document.addEventListener("keydown", (e) => {
 // --- Comparison mode (A/B of two months) ---------------------------------------
 // Scrub to the "before" month, hit Compare to pin it on the left; the timeline
 // keeps driving the right side. Rendered as two scissored passes per frame
-// with the globe texture swapped (see CompareController).
-const compare = new CompareController(
-  earth.material,
-  renderer.capabilities.getMaxAnisotropy(),
-  (ready) => {
-    setStatus(ready ? "" : "Comparison imagery failed to load");
-    // The second month only belongs in the provenance line once its imagery is
-    // actually drawn: and a load failure drops the comparison, so the line
-    // falls back to the one month still on screen.
-    updateProvenance();
-  }
-);
-pinnedComparisonMonth = () => (compare.showing ? compare.pinned : undefined);
-
-if (compareEl && compareDividerEl) {
-  compareControls = new CompareControls(
-    compareEl,
-    compareDividerEl,
-    {
-      onEnable: () => {
-        touchScience();
-        dismissPlaceCompare();
-        const layer = LAYERS[currentLayer];
-        if (layer.static) return false; // one image regardless of month
-        compare.enable(layer, months[currentIndex]);
-        record("compare");
-        compareControls?.showDivider(
-          layer,
-          months[currentIndex],
-          compare.split
-        );
-        compareControls?.setLiveMonth(layer, months[currentIndex]);
-        scheduleHashSync();
-        return true;
-      },
-      onDisable: () => {
-        compare.disable();
+// with the globe texture swapped (see CompareController). The button and the
+// second pass load after the first image, unless a shared link already pins
+// a month.
+let compareReady: Promise<void> | undefined;
+function loadCompare(): Promise<void> {
+  compareReady ??= Promise.all([
+    import("./scene/CompareController"),
+    import("./ui/CompareControls"),
+  ]).then(([{ CompareController }, { CompareControls: Controls }]) => {
+    if (compareEl?.querySelector(".compare-button")) return;
+    const controller = new CompareController(
+      earth.material,
+      renderer.capabilities.getMaxAnisotropy(),
+      (ready) => {
+        setStatus(ready ? "" : "Comparison imagery failed to load");
+        // The second month only belongs in the provenance line once its imagery is
+        // actually drawn: and a load failure drops the comparison, so the line
+        // falls back to the one month still on screen.
         updateProvenance();
-        scheduleHashSync();
+      }
+    );
+    compare.attach(controller);
+    if (!compareEl || !compareDividerEl) return;
+    compareControls = new Controls(
+      compareEl,
+      compareDividerEl,
+      {
+        onEnable: () => {
+          touchScience();
+          dismissPlaceCompare();
+          const layer = LAYERS[currentLayer];
+          if (layer.static) return false; // one image regardless of month
+          compare.enable(layer, months[currentIndex]);
+          record("compare");
+          compareControls?.showDivider(
+            layer,
+            months[currentIndex],
+            compare.split
+          );
+          compareControls?.setLiveMonth(layer, months[currentIndex]);
+          scheduleHashSync();
+          return true;
+        },
+        onDisable: () => {
+          compare.disable();
+          updateProvenance();
+          scheduleHashSync();
+        },
+        onSplitChange: (fraction) => {
+          compare.split = fraction;
+        },
       },
-      onSplitChange: (fraction) => {
-        compare.split = fraction;
-      },
-    },
-    (message) => announcer.announce(message)
-  );
+      (message) => announcer.announce(message)
+    );
 
-  // Restore a shared comparison: the pinned month from the URL, snapped to a
-  // slot the active layer actually publishes, when its record covers it.
-  const pin = initialView.pin;
-  if (pin && !LAYERS[currentLayer].static) {
-    const pinned = resolvePinnedMonth(months, pin);
-    if (pinned) {
-      compare.enable(LAYERS[currentLayer], pinned);
-      compareControls.restore(LAYERS[currentLayer], pinned, compare.split);
-      compareControls.setLiveMonth(LAYERS[currentLayer], months[currentIndex]);
+    // Restore a shared comparison: the pinned month from the URL, snapped to a
+    // slot the active layer actually publishes, when its record covers it.
+    const pin = initialView.pin;
+    if (pin && !LAYERS[currentLayer].static) {
+      const pinned = resolvePinnedMonth(months, pin);
+      if (pinned) {
+        compare.enable(LAYERS[currentLayer], pinned);
+        compareControls.restore(LAYERS[currentLayer], pinned, compare.split);
+        compareControls.setLiveMonth(
+          LAYERS[currentLayer],
+          months[currentIndex]
+        );
+      }
     }
-  }
+  });
+  return compareReady;
 }
+if (initialView.pin) void loadCompare();
 
 function comparisonHost() {
   return {
@@ -3490,10 +3541,15 @@ function comparisonHost() {
       toolbar?.press(id, true);
     },
     enableMonthCompare: (earlier: YearMonth) => {
-      compare.enable(LAYERS[currentLayer], earlier);
-      record("compare");
-      compareControls?.restore(LAYERS[currentLayer], earlier, compare.split);
-      compareControls?.setLiveMonth(LAYERS[currentLayer], months[currentIndex]);
+      void loadCompare().then(() => {
+        compare.enable(LAYERS[currentLayer], earlier);
+        record("compare");
+        compareControls?.restore(LAYERS[currentLayer], earlier, compare.split);
+        compareControls?.setLiveMonth(
+          LAYERS[currentLayer],
+          months[currentIndex]
+        );
+      });
     },
     clearSharedSearch: () => clearSharedSearch(),
     noteQuery: (query: string) => {
