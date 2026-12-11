@@ -49,7 +49,8 @@ import {
 } from "./day";
 import { onGlobePixelSize } from "./gaps";
 import { calmTrueColor, GLARE_MIN_PIXELS } from "./glint";
-import { blendPolarNight, resetPolarCuts } from "./polar";
+import { polarArchivePlan } from "./polarArchive";
+import { blendPolarNight, resetPolarCuts, stackPolarArchives } from "./polar";
 import { applyPolarShade } from "./polarShade";
 import { fillTrueColorFromPrior, prepareTrueColorTile } from "./seams";
 import { TODAY_GAP_LABEL, type TodayProduct } from "./sources";
@@ -76,9 +77,10 @@ interface QueuedTile {
  * arrives is left undrawn, so the base imagery shows through. Black
  * pixels inside a tile are a gap (a pass the satellite missed, or winter
  * polar night). The previous day fills a missed pass when it has a
- * picture. Polar night is painted a dark blue. The dusk follows latitude,
- * so a tile edge does not leave a bright line. Anything still
- * empty fades into the base map instead of ending in a hard cut. Pale
+ * picture. Polar night is filled from an older true-colour day, so the
+ * cap keeps ice, land, and cloud. The dusk follows latitude and fades
+ * into that older day, so a tile edge does not leave a hard cut. Anything
+ * still empty fades into the base map. Pale
  * glare on open water is mixed back toward the previous day.
  * A coarser tile of the same day stands in while a finer one loads.
  */
@@ -86,6 +88,8 @@ export class TodayEarthDrape {
   readonly object = new Group();
   private readonly label: HTMLElement;
   private readonly textures = new Map<string, Texture>();
+  /** Older true-colour day sampled by the polar dusk, keyed with the daily tile. */
+  private readonly polarBases = new Map<string, Texture>();
   private readonly shown = new Map<string, ShownTile>();
   private readonly loading = new Set<string>();
   private readonly retries = new TileRetryLedger();
@@ -229,9 +233,10 @@ export class TodayEarthDrape {
       );
       if (generation !== this.generation) {
         loaded.texture.dispose();
+        loaded.polarBase?.dispose();
         return;
       }
-      this.hold(key, loaded.texture);
+      this.hold(key, loaded.texture, loaded.polarBase);
       if (loaded.gaps > 0) this.markGaps();
       if (loaded.filled >= GLARE_MIN_PIXELS) this.markGlare();
     } catch (err: unknown) {
@@ -311,7 +316,9 @@ export class TodayEarthDrape {
 
   private dropTextures(): void {
     for (const texture of this.textures.values()) texture.dispose();
+    for (const texture of this.polarBases.values()) texture.dispose();
     this.textures.clear();
+    this.polarBases.clear();
   }
 
   private reconcile(wanted: TileAddress[]): void {
@@ -371,10 +378,11 @@ export class TodayEarthDrape {
           this.loading.delete(job.key);
           if (generation !== this.generation) {
             loaded.texture.dispose();
+            loaded.polarBase?.dispose();
             return;
           }
           this.retries.recordSuccess(job.key);
-          this.hold(job.key, loaded.texture);
+          this.hold(job.key, loaded.texture, loaded.polarBase);
           if (loaded.gaps > 0) this.markGaps();
           if (loaded.filled >= GLARE_MIN_PIXELS) this.markGlare();
           if (this.wantedKeys.has(job.key)) {
@@ -454,17 +462,21 @@ export class TodayEarthDrape {
       alphaTest: 0.02,
       depthWrite: true,
     });
-    applyPolarShade(material);
+    applyPolarShade(material, this.polarBases.get(textureKey) ?? null);
     const mesh = new Mesh(geometry, material);
     this.shown.set(akey, { mesh, textureKey, provisional });
     this.object.add(mesh);
   }
 
-  private hold(key: string, texture: Texture): void {
+  private hold(key: string, texture: Texture, polarBase: Texture | null): void {
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = this.maxAnisotropy;
     this.textures.delete(key);
     this.textures.set(key, texture);
+    const previous = this.polarBases.get(key);
+    if (previous && previous !== polarBase) previous.dispose();
+    if (polarBase) this.polarBases.set(key, polarBase);
+    else this.polarBases.delete(key);
   }
 
   private touch(key: string): void {
@@ -484,6 +496,8 @@ export class TodayEarthDrape {
       if (inUse.has(key)) continue;
       this.textures.get(key)?.dispose();
       this.textures.delete(key);
+      this.polarBases.get(key)?.dispose();
+      this.polarBases.delete(key);
       bytes -= TILE_TEXTURE_BYTES;
     }
   }
@@ -507,22 +521,41 @@ export class TodayEarthDrape {
 
   /**
    * Fetch one JPEG and the same tile from the day before. Gaps and pale
-   * glare are filled from that day, then whatever is still empty fades.
-   * `gaps` counts on-globe pixels that stayed empty. `filled` counts
-   * glare pixels copied from the previous day.
+   * glare are filled from that day. A polar tile also fetches an older
+   * sunlit day so the night cap is a real photo. `gaps` counts on-globe
+   * pixels that stayed empty before that fill. `filled` counts glare
+   * pixels copied from the previous day.
    */
   private async loadPunched(
     url: string,
     tile: TileAddress
-  ): Promise<{ texture: Texture; gaps: number; filled: number }> {
+  ): Promise<{
+    texture: Texture;
+    gaps: number;
+    filled: number;
+    polarBase: Texture | null;
+  }> {
     const bitmap = await loadTodayBitmap(url, this.abort.signal);
     let prior: ImageBitmap | null = null;
+    let archives: ImageBitmap[] = [];
     try {
-      prior = await this.loadPriorBitmap(tile);
-      return textureFromPunchedBitmap(bitmap, prior, tile, this.maxAnisotropy);
+      const [priorBitmap, archiveBitmaps] = await Promise.all([
+        this.loadPriorBitmap(tile),
+        this.loadArchiveBitmaps(tile),
+      ]);
+      prior = priorBitmap;
+      archives = archiveBitmaps;
+      return textureFromPunchedBitmap(
+        bitmap,
+        prior,
+        archives,
+        tile,
+        this.maxAnisotropy
+      );
     } finally {
       bitmap.close();
       prior?.close();
+      for (const archive of archives) archive.close();
     }
   }
 
@@ -539,6 +572,30 @@ export class TodayEarthDrape {
       return null;
     }
   }
+
+  /** Older sunlit days for this tile. Empty when the tile is already in daylight. */
+  private async loadArchiveBitmaps(tile: TileAddress): Promise<ImageBitmap[]> {
+    const product = this.product;
+    const day = this.iso;
+    if (!product || !day) return [];
+    const raw = tileBounds(tile);
+    const plan = polarArchivePlan(raw.north, raw.south, day);
+    if (plan.dates.length === 0) return [];
+    const loaded = await Promise.all(
+      plan.dates.map(async (iso) => {
+        try {
+          return await loadTodayBitmap(
+            todayTileUrl(product, iso, tile),
+            this.abort.signal
+          );
+        } catch (err: unknown) {
+          if (isAbortError(err) || this.abort.signal.aborted) throw err;
+          return null;
+        }
+      })
+    );
+    return loaded.filter((bitmap): bitmap is ImageBitmap => bitmap !== null);
+  }
 }
 
 /**
@@ -549,9 +606,15 @@ export class TodayEarthDrape {
 function textureFromPunchedBitmap(
   bitmap: ImageBitmap,
   prior: ImageBitmap | null,
+  archives: readonly ImageBitmap[],
   tile: TileAddress,
   anisotropy: number
-): { texture: Texture; gaps: number; filled: number } {
+): {
+  texture: Texture;
+  gaps: number;
+  filled: number;
+  polarBase: Texture | null;
+} {
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
   canvas.height = bitmap.height;
@@ -562,18 +625,8 @@ function textureFromPunchedBitmap(
   const globe = onGlobePixelSize(tile, canvas.width, canvas.height);
   let priorData: Uint8ClampedArray | null = null;
   if (prior && prior.width === bitmap.width && prior.height === bitmap.height) {
-    const priorCanvas = document.createElement("canvas");
-    priorCanvas.width = prior.width;
-    priorCanvas.height = prior.height;
-    const priorCtx = priorCanvas.getContext("2d", { willReadFrequently: true });
-    if (priorCtx) {
-      priorCtx.drawImage(prior, 0, 0);
-      priorData = priorCtx.getImageData(
-        0,
-        0,
-        priorCanvas.width,
-        priorCanvas.height
-      ).data;
+    priorData = bitmapPixels(prior);
+    if (priorData) {
       fillTrueColorFromPrior(
         image.data,
         priorData,
@@ -599,6 +652,24 @@ function textureFromPunchedBitmap(
     globe.rows
   );
   const raw = tileBounds(tile);
+  const layers: Uint8ClampedArray[] = [];
+  if (archives.length > 0 && priorData) layers.push(priorData);
+  for (const archive of archives) {
+    if (archive.width !== bitmap.width || archive.height !== bitmap.height)
+      continue;
+    const pixels = bitmapPixels(archive);
+    if (pixels) layers.push(pixels);
+  }
+  const stacked =
+    layers.length > 0
+      ? stackPolarArchives(
+          layers,
+          canvas.width,
+          canvas.height,
+          raw.north,
+          raw.south
+        )
+      : null;
   blendPolarNight(
     image.data,
     canvas.width,
@@ -606,14 +677,49 @@ function textureFromPunchedBitmap(
     globe.cols,
     globe.rows,
     raw.north,
-    raw.south
+    raw.south,
+    stacked
   );
   ctx.putImageData(image, 0, 0);
   const texture = new CanvasTexture(canvas);
   texture.anisotropy = anisotropy;
   texture.colorSpace = SRGBColorSpace;
   texture.needsUpdate = true;
-  return { texture, gaps, filled: calm.filled };
+  const polarBase = stacked
+    ? textureFromPixels(stacked, canvas.width, canvas.height, anisotropy)
+    : null;
+  return { texture, gaps, filled: calm.filled, polarBase };
+}
+
+function bitmapPixels(bitmap: ImageBitmap): Uint8ClampedArray | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.drawImage(bitmap, 0, 0);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
+function textureFromPixels(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  anisotropy: number
+): Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Today's Earth could not store a polar tile");
+  const image = ctx.createImageData(width, height);
+  image.data.set(pixels);
+  ctx.putImageData(image, 0, 0);
+  const texture = new CanvasTexture(canvas);
+  texture.anisotropy = anisotropy;
+  texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function todayLabelNote(gaps: boolean, glareFrom: string): string {

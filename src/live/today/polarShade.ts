@@ -1,29 +1,28 @@
 import {
-  Color,
+  DataTexture,
   MeshBasicMaterial,
-  SRGBColorSpace,
+  RGBAFormat,
+  type Texture,
   type WebGLProgramParametersWithUniforms,
 } from "three";
-import {
-  POLAR_FEATHER_DEG,
-  POLAR_NIGHT,
-  polarCutNorth,
-  polarCutSouth,
-} from "./polar";
+import { POLAR_FEATHER_DEG, polarCutNorth, polarCutSouth } from "./polar";
 
 /**
  * The daily photo stops on a tile edge, so the clouds just south of the
  * cap never see the hole. This dusk follows latitude, the same curve as
- * polarDuskWeight, on every tile that is already on screen.
+ * polarDuskWeight, and fades into the older true-colour day instead of a
+ * flat colour. A tile with no older day keeps the photo as it is.
  */
 
 const feather = { value: POLAR_FEATHER_DEG };
-const night = new Color().setRGB(
-  POLAR_NIGHT.r / 255,
-  POLAR_NIGHT.g / 255,
-  POLAR_NIGHT.b / 255,
-  SRGBColorSpace
+
+const EMPTY_POLAR = new DataTexture(
+  new Uint8Array([0, 0, 0, 255]),
+  1,
+  1,
+  RGBAFormat
 );
+EMPTY_POLAR.needsUpdate = true;
 
 const VERTEX = /* glsl */ `
 vPolarLat = degrees(asin(clamp(normalize(position).y, -1.0, 1.0)));
@@ -48,15 +47,23 @@ float sat = max(pr, max(pg, pb)) - min(pr, min(pg, pb));
 float dusk = edge;
 if (pr > pb + 8.0 || (pg > pb + 10.0 && pg > pr + 4.0)) dusk = edge * 0.2;
 else if (sat <= 14.0 && lum >= 48.0 && lum < 156.0) dusk = edge * 0.28;
-diffuseColor.rgb = mix(diffuseColor.rgb, uPolarNight, dusk);
+vec3 polarTarget = diffuseColor.rgb;
+if (uPolarHasBase > 0.5) polarTarget = texture2D(uPolarBase, vMapUv).rgb;
+diffuseColor.rgb = mix(diffuseColor.rgb, polarTarget, dusk);
 `;
 
-export function applyPolarShade(material: MeshBasicMaterial): void {
+export function applyPolarShade(
+  material: MeshBasicMaterial,
+  base: Texture | null
+): void {
+  const polarBase = { value: base ?? EMPTY_POLAR };
+  const hasBase = { value: base ? 1 : 0 };
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     shader.uniforms.uPolarCutN = polarCutNorth;
     shader.uniforms.uPolarCutS = polarCutSouth;
     shader.uniforms.uPolarFeather = feather;
-    shader.uniforms.uPolarNight = { value: night };
+    shader.uniforms.uPolarBase = polarBase;
+    shader.uniforms.uPolarHasBase = hasBase;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
@@ -71,7 +78,8 @@ varying float vPolarLat;
 uniform float uPolarCutN;
 uniform float uPolarCutS;
 uniform float uPolarFeather;
-uniform vec3 uPolarNight;
+uniform sampler2D uPolarBase;
+uniform float uPolarHasBase;
 float linToSrgb(float c) {
   return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(max(c, 0.0), 0.4166667) - 0.055;
 }`
