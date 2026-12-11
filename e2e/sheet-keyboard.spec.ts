@@ -82,7 +82,7 @@ test("a search pick moves Near here focus to Close", async ({ page }) => {
   const close = page.locator(".near-here__close");
   await expect(page.locator(".near-here")).toBeVisible({ timeout: 20_000 });
   await expect(close).toBeFocused();
-  await expect(close).toHaveCSS("border-radius", "14px");
+  await expect(close).toHaveCSS("border-radius", "999px");
 });
 
 test("the place panel takes focus and Escape returns it", async ({ page }) => {
