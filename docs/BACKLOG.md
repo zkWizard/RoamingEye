@@ -611,15 +611,6 @@ Still wrong on this deploy: the open items below.
       `docs/city-polish-preview/after-paris-phone-390x844.jpg`,
       `docs/city-polish-preview/after-tokyo-desktop-1440x900.jpg`.
 
-- [ ] **A laptop close-up still has a straight pale band.** Draw a region
-      over the Amazon and choose See this area close up. The left green
-      strip and the hard line above the dock are gone, and the photo fills
-      the screen. On a laptop a straight pale band runs down the right of
-      the forest, and the edge beside the panel is darker. On a phone that
-      band is not there. The note says cloud was filled from another day.
-      Shots: `docs/loop-review-11-preview/desk-study.jpg`,
-      `docs/loop-review-11-preview/phone-study.jpg`.
-
 - [ ] **The first earthquake question tells you to slide through the years.**
       Ask "how many earthquakes today". The discs and the place name are
       on the picture. A hint says "Slide this bar to move through the
@@ -661,6 +652,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A laptop close-up still has a straight pale band.** The sharp photo now fills the laptop edge to edge. The pale band down the right of the forest and the darker edge beside the panel are gone. The phone picture stays one continuous photo. Some cloud can still be in the picture. Shots: `docs/closeup-polish-preview/`.
 
 - [x] **The station path is a thick band, and it runs under the side panel.** (#1437) Ask "where is the ISS now". On this pass the path was a heavy pale-blue ribbon, and on a phone the station card sat in the same row as 3D and Orbit here. #1437 merged after those shots. It draws a thin line that narrows, and lifts Orbit above the card. The shots here are the old band. Shots: `docs/loop-review-11-preview/desk-iss.jpg`, `docs/loop-review-11-preview/phone-iss.jpg`.
 

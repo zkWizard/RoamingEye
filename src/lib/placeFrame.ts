@@ -411,9 +411,37 @@ export function frameStudy(
     fillAt(dContain) >= STUDY_SHORT_FILL
       ? dContain
       : studyFillDistance(near, dContain, fillAt, STUDY_SHORT_FILL);
-  const distance = Math.min(MAX_CAMERA_DISTANCE, Math.max(floor, chosen));
   const ayCenter = (ayMax + ayMin) / 2;
   const axCenter = (axMax + axMin) / 2;
+  // The open rectangle stops at the side panel. Filling that rectangle
+  // still leaves the blurry base past the panel: a dark strip on the
+  // right, and a hard edge above the dock. The photo has to pass every
+  // edge of the screen. The aim stays in the open area, so the far
+  // edge is the one that needs the extra room. 1.08 keeps the rim fade
+  // off the picture.
+  const edgeMargin = 1.08;
+  const needNorth = (betaV + Math.abs(ayCenter)) * edgeMargin;
+  const needEast = (betaH + Math.abs(axCenter)) * edgeMargin;
+  const edgeFill = (distance: number): number =>
+    Math.min(
+      subtendedHalf(gN, distance) / Math.max(needNorth, 1e-4),
+      subtendedHalf(gE, distance) / Math.max(needEast, 1e-4)
+    );
+  let edgeNear = chosen;
+  for (let i = 0; i < 16 && edgeNear > floor + 1e-4; i++) {
+    if (edgeFill(edgeNear) >= 1) break;
+    edgeNear = Math.max(floor, floor + (edgeNear - floor) * 0.86);
+  }
+  const edgeDistance = studyFillDistance(
+    edgeNear,
+    Math.max(chosen, edgeNear),
+    edgeFill,
+    1
+  );
+  const distance = Math.min(
+    MAX_CAMERA_DISTANCE,
+    Math.max(floor, Math.min(chosen, edgeDistance))
+  );
   const lat = clamp(
     midLat - (groundAngle(ayCenter, distance) * 180) / Math.PI,
     -75,
