@@ -683,16 +683,6 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **The winter north of Today's Earth is an empty dark circle.** Look
-      north on Today's Earth. The clouds stop in a torn ring and the pole
-      is a blank navy disc. The south ice cap looks like a photo. On a
-      phone, asking where the station is when it is far north fills the
-      top of the screen with that dark circle. Painting the hole a darker
-      blue only moves the cut. Shots:
-      `docs/loop-review-12-preview/desk-north.jpg`,
-      `docs/loop-review-12-preview/desk-south.jpg`,
-      `docs/loop-review-12-preview/phone-iss.jpg`.
-
 - [ ] **Up close, Paris walls are still plain grey blocks.** Search Paris
       and zoom in. Faint floor lines are there, and the walls are one grey,
       so they read as models sitting on a real photo. Search Tokyo from a
@@ -751,6 +741,12 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **The winter north of Today's Earth is an empty dark circle.** (#1454)
+      Look north on Today's Earth. The pole now shows ice, land, and cloud
+      from an older sunlit day, and the edge fades instead of ending in a
+      torn ring. The south ice cap is unchanged. Shots:
+      `docs/winter-pole-preview/`.
 
 - [x] **Ask the planet opened on a wall of tiny chips, and the list sat on the picture panel.** (#1453) An empty box now offers five plain starters, then the stories. On a wide screen the list sits on the map, clear of the logo and the picture panel. On a phone it leaves N, 3D, Orbit here, and the dock on screen. A question the globe cannot answer says so in plain words, and Close is a button that does not keep a ring after a click. Shots: `docs/ask-polish-preview/`.
 
