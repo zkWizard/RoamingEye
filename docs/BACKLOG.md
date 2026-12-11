@@ -634,6 +634,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **The winter polar cap is a jagged teal band.** (#1446) Ask how many earthquakes today when the view looks north, for example toward Japan. Where the daily photo stops for polar night, the picture now fades into a dark blue night instead of a bright teal edge. Clouds stay bright, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/polar-blend-preview/`.
+
 - [x] **City buildings are still plain boxes.** (#1444) Search Paris and zoom in. Close up, the walls have floor lines and a roof edge, in a grey that sits with the photo. From the city view each block keeps a shaded face and a thin parapet. The dark line that cut through central Paris is gone. Search Tokyo the same way. The towers stay solid and shaded. Shots: `docs/city-arch-preview/`.
 
 - [x] **A drawn close-up is striped like blinds, and a cloud fill is a grey block.** (#1443) Draw a region over the Amazon and choose See this area close up. The sharp photo still fills the laptop and the phone. The horizontal light and dark bands are gone, and a grey cloud fades into the forest instead of ending in a hard rectangle. Some cloud can still be in the picture. Shots: `docs/closeup-bands-fix-preview/`.
