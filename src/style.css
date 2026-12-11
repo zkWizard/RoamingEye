@@ -2086,6 +2086,21 @@ a:focus-visible {
   border: 1px solid var(--control-border);
 }
 
+.legend__swatch--triangle {
+  width: 0.62rem;
+  height: 0.55rem;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.legend__swatch--line {
+  width: 1.15rem;
+  height: 0.22rem;
+  border: 0;
+  border-radius: 999px;
+}
+
 /* Timeline ruler: the month, its steppers and the scrubber, all in the dock's
    main row. */
 .timeline__readout {
@@ -3198,6 +3213,24 @@ body.search-open .answer-card {
   cursor: pointer;
 }
 
+/* A tapped volcano, quake, or city. Close is a real button, and a click
+   does not leave the keyboard ring on it. Tab still draws the ring. */
+.entity-card--marker .entity-card__close {
+  flex: none;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.entity-card--marker .entity-card__close:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .entity-card__fields {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -3320,6 +3353,11 @@ body.search-open .answer-card {
   .entity-card__follow {
     min-height: 44px;
     padding: 0 0.75rem;
+  }
+
+  .entity-card--marker .entity-card__close {
+    min-height: 44px;
+    padding: 0 0.85rem;
   }
 
   /* Name, one line of facts, and Follow. The labeled rows open from
@@ -5714,15 +5752,15 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   position: absolute;
   left: 0;
   top: 0;
-  font-size: 0.72rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  color: #f4f7fb;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(8, 14, 22, 0.78);
+  box-shadow: 0 0 0 1px rgba(8, 14, 22, 0.55);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #f4f8ff;
   white-space: nowrap;
-  text-shadow:
-    0 0 4px #0c1218,
-    0 0 2px #0c1218,
-    0 1px 2px #0c1218;
 }
 
 /* --- Touch tap targets ---------------------------------------------------

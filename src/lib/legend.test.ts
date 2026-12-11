@@ -9,6 +9,7 @@ import {
   overlayKeyFor,
 } from "./legend";
 import { vegetationIndexLegendNote } from "./vegetationIndexRenderedRange";
+import { PLATE_EDGE_COLOR, PLATE_EDGE_WORDS } from "./plateStyle";
 import { PROBE_SCALES } from "./probe";
 import { LAYERS, LAYER_ORDER } from "./timeline";
 import {
@@ -132,7 +133,9 @@ describe("OVERLAY_KEYS", () => {
   it("has a titled, non-empty key per color-coded overlay", () => {
     for (const [id, spec] of Object.entries(OVERLAY_KEYS)) {
       expect(spec.title.length, id).toBeGreaterThan(0);
-      expect(spec.entries.length, id).toBeGreaterThanOrEqual(2);
+      expect(spec.entries.length, id).toBeGreaterThanOrEqual(
+        id === "plates" ? 1 : 2
+      );
       for (const entry of spec.entries) {
         expect(entry.color, id).toMatch(/^#[0-9a-f]{6}$/i);
         expect(entry.label.length, id).toBeGreaterThan(0);
@@ -164,10 +167,13 @@ describe("OVERLAY_KEYS", () => {
       Object.values(ERUPTION_CLASS_LABELS)
     );
     expect(OVERLAY_KEYS.volcanoes.entries.map((e) => e.label)).toEqual([
-      "since 1900",
-      "year 0–1899",
-      "BCE or undated",
+      "Since 1900",
+      "Year 0 to 1899",
+      "Very old, or year unknown",
     ]);
+    expect(
+      OVERLAY_KEYS.volcanoes.entries.every((e) => e.mark === "triangle")
+    ).toBe(true);
   });
 });
 
@@ -277,6 +283,10 @@ describe("overlayKeyFor", () => {
   it("resolves known overlay ids and rejects the rest", () => {
     expect(overlayKeyFor("quakes")).toBe(OVERLAY_KEYS.quakes);
     expect(overlayKeyFor("volcanoes")).toBe(OVERLAY_KEYS.volcanoes);
+    expect(overlayKeyFor("plates")?.entries[0]).toMatchObject({
+      color: PLATE_EDGE_COLOR,
+      label: PLATE_EDGE_WORDS,
+    });
     expect(overlayKeyFor("cities")).toBeUndefined();
     expect(overlayKeyFor("")).toBeUndefined();
   });

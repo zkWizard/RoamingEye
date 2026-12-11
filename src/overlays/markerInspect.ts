@@ -55,13 +55,17 @@ function ensureRing(scene: { add(object: Object3D): void }): LineLoop {
 }
 
 function render(selection: OverlaySelection): void {
-  ensureCard().show({
-    title: selection.title,
-    fields: selection.fields,
-    note: selection.note,
-    following: false,
-    followable: false,
-  });
+  ensureCard().show(
+    {
+      title: selection.title,
+      fields: selection.fields,
+      note: selection.note,
+      following: false,
+      followable: false,
+    },
+    // A tap opened this card. Focusing Close would paint the keyboard ring.
+    { takeFocus: false }
+  );
 }
 
 function placeRing(

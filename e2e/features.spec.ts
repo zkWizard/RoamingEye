@@ -106,19 +106,18 @@ test("geology overlays load their bundled datasets on first enable", async ({
 }) => {
   // Plates and volcanoes are served from public/data — no third-party calls.
   const platesLoaded = page.waitForResponse("**/data/plate-boundaries.geojson");
-  await page.locator('.toolbar__item[title="Plates"]').click();
+  await page.locator('.toolbar__item[data-overlay="plates"]').click();
   expect((await platesLoaded).ok()).toBe(true);
 
   const volcanoesLoaded = page.waitForResponse("**/data/volcanoes.json");
-  await page.locator('.toolbar__item[title="Volcanoes"]').click();
+  await page.locator('.toolbar__item[data-overlay="volcanoes"]').click();
   expect((await volcanoesLoaded).ok()).toBe(true);
 
-  await expect(page.locator('.toolbar__item[title="Plates"]')).toHaveAttribute(
-    "aria-pressed",
-    "true"
-  );
   await expect(
-    page.locator('.toolbar__item[title="Volcanoes"]')
+    page.locator('.toolbar__item[data-overlay="plates"]')
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.locator('.toolbar__item[data-overlay="volcanoes"]')
   ).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -314,14 +313,14 @@ test("data status also opens from the More menu", async ({ page }) => {
 test("toggling volcanoes surfaces its color key in the legend", async ({
   page,
 }) => {
-  const volcanoes = page.locator('.toolbar__item[title="Volcanoes"]');
+  const volcanoes = page.locator('.toolbar__item[data-overlay="volcanoes"]');
   const key = page.locator(".legend__key");
 
   await expect(key).toHaveCount(0);
   await volcanoes.click();
   await expect(key).toHaveCount(1);
   await expect(key).toContainText("Last eruption");
-  await expect(key).toContainText("since 1900");
+  await expect(key).toContainText("Since 1900");
 
   await volcanoes.click();
   await expect(key).toHaveCount(0);
@@ -329,7 +328,7 @@ test("toggling volcanoes surfaces its color key in the legend", async ({
 
 test("hovering a volcano marker shows its details", async ({ page }) => {
   const volcanoesLoaded = page.waitForResponse("**/data/volcanoes.json");
-  await page.locator('.toolbar__item[title="Volcanoes"]').click();
+  await page.locator('.toolbar__item[data-overlay="volcanoes"]').click();
   await volcanoesLoaded;
 
   const viewport = page.viewportSize();

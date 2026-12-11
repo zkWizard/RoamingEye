@@ -20,11 +20,11 @@ import {
 import {
   eruptionClass,
   volcanoHoverLabel,
+  volcanoMarkerPx,
   ERUPTION_CLASS_COLORS,
   type EruptionClass,
   type Volcano,
 } from "../lib/volcanoes";
-import { MARKER_CSS_PX } from "../scene/markerScale";
 import { ICONS } from "../ui/icons";
 import { pickMarkers } from "./markerPick";
 import {
@@ -40,7 +40,7 @@ import {
  *
  * Color encodes how recently each volcano erupted: the instrumental era
  * (since 1900) hot orange, the written record (1 CE–1899) amber, and
- * Holocene-evidence-only a muted violet — so active arcs pop while the full
+ * Holocene-evidence-only a muted violet, so active arcs pop while the full
  * Holocene population still traces the plate boundaries.
  * The hex values live in lib/volcanoes.ts, shared with the legend key.
  */
@@ -52,12 +52,14 @@ const CLASS_COLORS = Object.fromEntries(
 export class VolcanoesOverlay implements MapOverlay {
   readonly id = "volcanoes";
   readonly label = "Volcanoes";
+  readonly detail = "Mountains that can erupt";
   readonly icon = ICONS.volcanoes;
   readonly object = new Group();
 
   /** Set once loaded. Lets the HoverInspector describe the marker under the cursor. */
   hoverSource: HoverPointSource | undefined;
   private markers: Points | null = null;
+  private material: PointsMaterial | null = null;
   private volcanoes: readonly Volcano[] = [];
   /** Source and parser coverage for the exact records rendered by this load. */
   catalogSnapshot: VolcanoCatalogSnapshot | undefined;
@@ -74,6 +76,13 @@ export class VolcanoesOverlay implements MapOverlay {
 
   ensureLoaded(): Promise<void> {
     return this.loadOnce();
+  }
+
+  /** Shrink the triangles when the whole Earth is in view so a chain stays separate. */
+  update(camera: PerspectiveCamera): void {
+    if (!this.material) return;
+    const px = volcanoMarkerPx(camera.position.length());
+    if (this.material.size !== px) this.material.size = px;
   }
 
   /** Holocene volcanoes already parsed. Empty until loaded. */
@@ -142,20 +151,29 @@ export class VolcanoesOverlay implements MapOverlay {
     geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
 
     const material = new PointsMaterial({
-      // CSS pixels, same target as a searched place. Attenuation on kept a
-      // fixed world size, so a city zoom drew each volcano as a huge disc.
-      size: MARKER_CSS_PX,
+      // CSS pixels. Smaller than an earthquake circle, and smaller still
+      // when the camera is far (see update). Attenuation on kept a fixed
+      // world size, so a city zoom drew each volcano as a huge disc.
+      size: volcanoMarkerPx(3),
       vertexColors: true,
       sizeAttenuation: false,
       map: makeTriangleTexture(),
       transparent: true,
       depthWrite: false,
     });
-    return new Points(geometry, material);
+    this.material = material;
+    const points = new Points(geometry, material);
+    // Above the plate and time-zone strokes, and above Today's Earth.
+    points.renderOrder = 4;
+    return points;
   }
 }
 
-/** A soft upward triangle sprite — the map symbol for a volcano. */
+/**
+ * An upward triangle with a dark rim. Vertex colour tints the white fill
+ * and leaves the rim dark, so neighbours stay separate and the mark is
+ * not another filled circle.
+ */
 function makeTriangleTexture(): Texture {
   const size = 64;
   const canvas = document.createElement("canvas");
@@ -163,12 +181,18 @@ function makeTriangleTexture(): Texture {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.beginPath();
-    ctx.moveTo(size / 2, size * 0.08);
-    ctx.lineTo(size * 0.92, size * 0.88);
-    ctx.lineTo(size * 0.08, size * 0.88);
-    ctx.closePath();
-    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    const draw = (inset: number): void => {
+      ctx.beginPath();
+      ctx.moveTo(size / 2, inset);
+      ctx.lineTo(size - inset, size - inset * 0.6);
+      ctx.lineTo(inset, size - inset * 0.6);
+      ctx.closePath();
+    };
+    draw(3);
+    ctx.fillStyle = "rgba(10, 8, 14, 0.96)";
+    ctx.fill();
+    draw(12);
+    ctx.fillStyle = "rgba(255,255,255,0.98)";
     ctx.fill();
   }
   const texture = new CanvasTexture(canvas);

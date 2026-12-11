@@ -65,7 +65,7 @@ for (const vp of [
     // visible until Map is opened. Close it again before the hover: an open
     // sheet would cover the marker and the hit-test below would not be globe.
     const handle = page.locator(".toolbar__handle");
-    const volcanoes = page.locator('.toolbar__item[title="Volcanoes"]');
+    const volcanoes = page.locator('.toolbar__item[data-overlay="volcanoes"]');
     if (await handle.isVisible()) {
       await handle.click();
       await volcanoes.click();

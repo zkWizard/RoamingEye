@@ -182,7 +182,7 @@ export class EntityCard {
     this.noteEl.hidden = note === "" || (compact && !this.detailsOpen);
   }
 
-  show(model: EntityCardModel): void {
+  show(model: EntityCardModel, options?: { takeFocus?: boolean }): void {
     const opening = this.root.hidden;
     if (opening || this.modelTitle !== model.title) {
       this.detailsOpen = false;
@@ -211,8 +211,17 @@ export class EntityCard {
     this.followBtn.hidden = model.followable === false;
     this.followBtn.setAttribute("aria-pressed", String(model.following));
     this.followBtn.textContent = model.following ? "Following" : "Follow";
+    if (options?.takeFocus === false) {
+      this.root.classList.add("entity-card--marker");
+    } else {
+      this.root.classList.remove("entity-card--marker");
+    }
     this.applyChrome();
-    if (opening) this.focus.enter();
+    if (opening) {
+      this.focus.enter(
+        options?.takeFocus === false ? { takeFocus: false } : undefined
+      );
+    }
   }
 
   setNote(note: string): void {

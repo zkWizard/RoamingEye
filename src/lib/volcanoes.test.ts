@@ -9,6 +9,7 @@ import {
   lastEruptionLabel,
   summitElevationHoverLabel,
   volcanoHoverLabel,
+  volcanoMarkerPx,
 } from "./volcanoes";
 
 const volcano = (overrides: object = {}) => ({
@@ -366,7 +367,11 @@ describe("ERUPTION_CLASS_LABELS", () => {
     expect(lastEruptionLabel(-9450)).toBe("last erupted 9450 BCE");
     expect(eruptionClass(-9450)).toBe("holocene");
     expect(ERUPTION_CLASS_LABELS.holocene).not.toMatch(/holocene only/i);
-    expect(ERUPTION_CLASS_LABELS.holocene).toMatch(/BCE/);
+    expect(ERUPTION_CLASS_LABELS.holocene).toMatch(/year unknown/i);
+    expect(ERUPTION_CLASS_LABELS.holocene).toMatch(/old/i);
+    expect(ERUPTION_CLASS_LABELS.recent).toMatch(/1900/);
+    expect(ERUPTION_CLASS_LABELS.historic).toMatch(/0/);
+    expect(ERUPTION_CLASS_LABELS.historic).toMatch(/1899/);
   });
 
   it("labels every class exactly once, with no empty label", () => {
@@ -378,5 +383,14 @@ describe("ERUPTION_CLASS_LABELS", () => {
     ]);
     expect(new Set(labels).size).toBe(labels.length);
     for (const label of labels) expect(label.trim().length).toBeGreaterThan(0);
+  });
+});
+
+describe("volcanoMarkerPx", () => {
+  it("stays smaller than an earthquake circle, and smaller from far away", () => {
+    expect(volcanoMarkerPx(3.2)).toBe(8);
+    expect(volcanoMarkerPx(1.8)).toBe(11);
+    expect(volcanoMarkerPx(1.2)).toBe(13);
+    expect(volcanoMarkerPx(1.2)).toBeLessThan(20);
   });
 });
