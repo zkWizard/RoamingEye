@@ -49,6 +49,8 @@ import {
 } from "./day";
 import { onGlobePixelSize } from "./gaps";
 import { calmTrueColor, GLARE_MIN_PIXELS } from "./glint";
+import { blendPolarNight, resetPolarCuts } from "./polar";
+import { applyPolarShade } from "./polarShade";
 import { fillTrueColorFromPrior, prepareTrueColorTile } from "./seams";
 import { TODAY_GAP_LABEL, type TodayProduct } from "./sources";
 
@@ -72,10 +74,12 @@ interface QueuedTile {
 /**
  * Yesterday's true-colour mosaic draped on the globe. A tile that never
  * arrives is left undrawn, so the base imagery shows through. Black
- * pixels inside a tile are a gap (polar night, or a pass the satellite
- * missed). The previous day fills those when it has a picture, and what
- * is still empty fades into the base map instead of ending in a hard
- * cut. Pale glare on open water is mixed back toward that same day.
+ * pixels inside a tile are a gap (a pass the satellite missed, or winter
+ * polar night). The previous day fills a missed pass when it has a
+ * picture. Polar night is painted a dark blue. The dusk follows latitude,
+ * so a tile edge does not leave a bright line. Anything still
+ * empty fades into the base map instead of ending in a hard cut. Pale
+ * glare on open water is mixed back toward the previous day.
  * A coarser tile of the same day stands in while a finer one loads.
  */
 export class TodayEarthDrape {
@@ -200,6 +204,7 @@ export class TodayEarthDrape {
     this.generation += 1;
     this.abort.abort();
     this.abort = new AbortController();
+    resetPolarCuts();
     this.clearMeshes();
     this.dropTextures();
     this.queue = [];
@@ -299,6 +304,7 @@ export class TodayEarthDrape {
     this.lastSignature = "";
     this.gapsNoted = false;
     this.glareFrom = "";
+    resetPolarCuts();
     this.publishedDay = "\0";
     this.publishedGlare = "\0";
   }
@@ -438,19 +444,18 @@ export class TodayEarthDrape {
     geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
     geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
     geometry.setIndex(indices);
-    const mesh = new Mesh(
-      geometry,
-      new MeshBasicMaterial({
-        map: texture,
-        side: DoubleSide,
-        toneMapped: false,
-        transparent: true,
-        // A faded swath edge has to blend with the base map. Fully empty
-        // pixels are discarded so a hole does not darken what is behind it.
-        alphaTest: 0.02,
-        depthWrite: true,
-      })
-    );
+    const material = new MeshBasicMaterial({
+      map: texture,
+      side: DoubleSide,
+      toneMapped: false,
+      transparent: true,
+      // A faded swath edge has to blend with the base map. Fully empty
+      // pixels are discarded so a hole does not darken what is behind it.
+      alphaTest: 0.02,
+      depthWrite: true,
+    });
+    applyPolarShade(material);
+    const mesh = new Mesh(geometry, material);
     this.shown.set(akey, { mesh, textureKey, provisional });
     this.object.add(mesh);
   }
@@ -592,6 +597,16 @@ function textureFromPunchedBitmap(
     canvas.height,
     globe.cols,
     globe.rows
+  );
+  const raw = tileBounds(tile);
+  blendPolarNight(
+    image.data,
+    canvas.width,
+    canvas.height,
+    globe.cols,
+    globe.rows,
+    raw.north,
+    raw.south
   );
   ctx.putImageData(image, 0, 0);
   const texture = new CanvasTexture(canvas);
