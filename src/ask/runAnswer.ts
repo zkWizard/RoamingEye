@@ -518,20 +518,24 @@ async function answerWeather(
     if (!sentence) {
       say(
         host,
-        `Open-Meteo did not send a reading for ${found.name}.`,
-        "Open-Meteo"
+        `No weather reading came back for ${found.name}.`,
+        "Weather service"
       );
       return;
     }
     say(
       host,
       sentence,
-      sourceAge("Open-Meteo", host.now(), weather?.timeMs ?? null)
+      sourceAge("Weather service", host.now(), weather?.timeMs ?? null)
     );
   } catch (error) {
     if (!still() || signal.aborted) return;
     console.warn("RoamingEye: weather answer failed", error);
-    say(host, `Open-Meteo did not answer for ${found.name}.`, "Open-Meteo");
+    say(
+      host,
+      `The weather service did not answer for ${found.name}.`,
+      "Weather service"
+    );
   }
 }
 

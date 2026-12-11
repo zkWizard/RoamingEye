@@ -161,7 +161,7 @@ describe("ask phrase table", () => {
   });
 
   it("hints when the words are not a command", () => {
-    expect(askHint("make the ocean glow")).toMatch(/place name/);
+    expect(askHint("make the ocean glow")).toMatch(/city/);
     expect(askHint("make it rain")).toMatch(/didn't understand/);
     expect(askHint("Paris")).toBeNull();
     expect(askHint("rain in India last monsoon")).toBeNull();

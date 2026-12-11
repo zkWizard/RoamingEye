@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { parseIntent } from "./intents";
 import {
-  QUESTION_EXAMPLES,
   isUnansweredQuestion,
   questionSearchHit,
   readPlanetQuestion,
+  starterHits,
 } from "./questions";
 
 describe("readPlanetQuestion", () => {
@@ -121,7 +121,7 @@ describe("unanswered questions", () => {
       type: "answer",
       question: { kind: "unknown" },
     });
-    expect(hit?.subtitle).toBe(QUESTION_EXAMPLES.join(", "));
+    expect(hit?.subtitle).toBe("A few questions this can answer");
   });
 
   it("stays quiet while a real question is still being typed", () => {
@@ -134,6 +134,38 @@ describe("unanswered questions", () => {
     expect(isUnansweredQuestion("Paris")).toBe(false);
     expect(isUnansweredQuestion("night vision")).toBe(false);
     expect(isUnansweredQuestion("make the ocean glow")).toBe(false);
+  });
+});
+
+describe("starterHits", () => {
+  it("leads with a short plain list", () => {
+    const hits = starterHits();
+    expect(hits.map((hit) => hit.title)).toEqual([
+      "Earthquakes today",
+      "Rain in Tokyo",
+      "Where is the space station",
+      "Fires burning now",
+      "Mount Fuji",
+    ]);
+    expect(hits.map((hit) => hit.group)).toEqual([
+      "Try these",
+      "Try these",
+      "Try these",
+      "Try these",
+      "Try these",
+    ]);
+    for (const hit of hits) {
+      expect(hit.title).not.toContain("\u2014");
+      expect(hit.subtitle ?? "").not.toMatch(/USGS|Open-Meteo|ISS/);
+    }
+    expect(hits[0]?.data).toMatchObject({
+      type: "answer",
+      question: { kind: "quake-count", window: "day" },
+    });
+    expect(hits[4]?.data).toMatchObject({
+      type: "fly-query",
+      query: "Mount Fuji",
+    });
   });
 });
 
@@ -158,7 +190,7 @@ describe("question rows", () => {
       type: "satellite",
     });
     expect(questionSearchHit("where is the ISS now")?.title).toBe(
-      "Where is the ISS now"
+      "Where is the space station now"
     );
   });
 });

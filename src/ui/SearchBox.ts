@@ -5,12 +5,8 @@ import {
   groupHits,
   omitCityStateTwins,
 } from "../lib/search/query";
-import {
-  askHint,
-  commandChipLabel,
-  isCommandHit,
-  suggestCommandChips,
-} from "../lib/search/intents";
+import { askHint, commandChipLabel, isCommandHit } from "../lib/search/intents";
+import { starterHits } from "../lib/search/questions";
 import type { SearchHit, SearchProvider } from "../lib/search/provider";
 import type { ResultRow } from "../lib/search/query";
 import { sparklinePoints } from "../lib/search/sparkline";
@@ -340,14 +336,19 @@ export class SearchBox {
       this.results.appendChild(header);
       for (const hit of group.hits) this.appendRow({ kind: "hit", hit });
     }
+    const hint =
+      mode === "matches" && shown.length === 0 ? askHint(query) : null;
+    // A sentence that missed still offers the same starters as an empty field.
+    // They are rows, so a tap and the arrow keys share one list.
+    if (hint) this.appendStarterRows();
     for (const provider of explicit) {
       this.appendRow({ kind: "explicit", provider }, query);
     }
 
     this.setActive(-1);
-    const hint =
-      mode === "matches" && shown.length === 0 ? askHint(query) : null;
-    this.renderChips(hint ? suggestCommandChips() : shown);
+    // Chips used to repeat the same commands as the rows, in a wrapping
+    // strip. The rows are the suggestion.
+    this.renderChips([]);
     this.showHint(hint);
     this.setOpen(this.rows.length > 0 || hint !== null);
     // Suggestions open because the field took focus, including a tab stop on
@@ -380,7 +381,8 @@ export class SearchBox {
     const title =
       hit?.title ?? row.provider?.label?.(query) ?? "Search all places";
     const subtitle =
-      hit?.subtitle ?? (row.kind === "explicit" ? "OpenStreetMap places" : "");
+      hit?.subtitle ??
+      (row.kind === "explicit" ? "More places on the map" : "");
 
     const li = document.createElement("li");
     li.className =
@@ -445,6 +447,16 @@ export class SearchBox {
     }
     this.hint.hidden = false;
     this.hint.textContent = text;
+  }
+
+  /** The empty-field starters, under their own heading. */
+  private appendStarterRows(): void {
+    const header = document.createElement("li");
+    header.className = "search__group";
+    header.setAttribute("role", "presentation");
+    header.textContent = "Try these";
+    this.results.appendChild(header);
+    for (const hit of starterHits()) this.appendRow({ kind: "hit", hit });
   }
 
   private renderChips(hits: readonly SearchHit[]): void {
@@ -574,6 +586,10 @@ export class SearchBox {
     // inside it: hence the lift belongs on the root, and only while it is open,
     // which keeps the collapsed field in its usual place in the stack.
     this.root.classList.toggle("is-open", open);
+    // The answer card sits on the same band as a new question. Hide it
+    // while the list is open so a row can be tapped, and bring it back
+    // when the list closes.
+    document.body.classList.toggle("search-open", open);
     this.input.setAttribute("aria-expanded", String(open));
   }
 

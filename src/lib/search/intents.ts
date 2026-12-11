@@ -468,7 +468,7 @@ export function askHint(query: string): string | null {
     DANGLING_WORD.test(normalized);
   if (!cue) return null;
   if (text.length >= 2 && prefixCommandHits(text).length > 0) return null;
-  return 'I didn\'t understand that. Try "fires in California", "night vision", or a place name.';
+  return "I didn't understand that. Try a city, or ask about rain, earthquakes, or fires.";
 }
 
 const CHIP_PHRASES = [
