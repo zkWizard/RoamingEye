@@ -4,8 +4,8 @@ import {
   polarCutNorth,
   polarCutSouth,
   polarDuskWeight,
-  POLAR_NIGHT,
   resetPolarCuts,
+  stackPolarArchives,
 } from "./polar";
 
 function solid(
@@ -41,12 +41,28 @@ function fillRows(
   }
 }
 
+function paintRect(
+  pixels: Uint8ClampedArray,
+  width: number,
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  rgb: [number, number, number, number]
+): void {
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      pixels.set(rgb, (y * width + x) * 4);
+    }
+  }
+}
+
 describe("winter polar night", () => {
   beforeEach(() => {
     resetPolarCuts();
   });
 
-  it("paints the cap a dark blue and leaves a cloud for the dusk shader", () => {
+  it("fills a missing polar day from the older photo instead of a flat disc", () => {
     const width = 64;
     const height = 64;
     const pixels = solid(width, height, [40, 70, 110]);
@@ -59,6 +75,9 @@ describe("winter polar night", () => {
     pixels.set([150, 110, 70, 20], land * 4);
     const grey = 28 * width + 40;
     pixels.set([140, 142, 138, 20], grey * 4);
+    const base = solid(width, height, [30, 40, 70]);
+    paintRect(base, width, 0, width, 0, 8, [250, 248, 242, 255]);
+    paintRect(base, width, 0, width, 8, 20, [190, 200, 210, 255]);
     const painted = blendPolarNight(
       pixels,
       width,
@@ -66,17 +85,16 @@ describe("winter polar night", () => {
       width,
       height,
       90,
-      18
+      18,
+      base
     );
     expect(painted).toBeGreaterThan(28 * width * 0.8);
-    expect(Array.from(pixels.slice(0, 4))).toEqual([
-      POLAR_NIGHT.r,
-      POLAR_NIGHT.g,
-      POLAR_NIGHT.b,
-      255,
+    expect(Array.from(pixels.slice(0, 4))).toEqual([250, 248, 242, 255]);
+    const mid = 12 * width + 4;
+    expect(Array.from(pixels.slice(mid * 4, mid * 4 + 3))).toEqual([
+      190, 200, 210,
     ]);
-    expect(POLAR_NIGHT.b).toBeLessThan(50);
-    expect(POLAR_NIGHT.g - POLAR_NIGHT.r).toBeLessThan(20);
+    expect(pixels[0]).not.toBe(pixels[mid * 4]);
     const cloudLuma = luma(
       pixels[cloud * 4] ?? 0,
       pixels[cloud * 4 + 1] ?? 0,
@@ -102,12 +120,14 @@ describe("winter polar night", () => {
     expect(pixels[far * 4 + 2]).toBe(110);
   });
 
-  it("records the dusk line and leaves the deep cap flat", () => {
+  it("records the dusk line and keeps the older photo in the deep cap", () => {
     const width = 48;
     const height = 48;
     const pixels = solid(width, height, [40, 70, 110]);
     fillRows(pixels, width, 0, 20, [0, 0, 0, 0]);
-    blendPolarNight(pixels, width, height, width, height, 90, 18);
+    const base = solid(width, height, [210, 214, 220]);
+    paintRect(base, width, 0, 24, 0, 10, [255, 255, 250, 255]);
+    blendPolarNight(pixels, width, height, width, height, 90, 18, base);
     const edge = 20 * width + 6;
     expect(pixels[edge * 4]).toBe(40);
     expect(pixels[edge * 4 + 2]).toBe(110);
@@ -119,12 +139,28 @@ describe("winter polar night", () => {
       0.2
     );
     const deep = 2 * width + 6;
-    expect(Array.from(pixels.slice(deep * 4, deep * 4 + 4))).toEqual([
-      POLAR_NIGHT.r,
-      POLAR_NIGHT.g,
-      POLAR_NIGHT.b,
-      255,
+    expect(Array.from(pixels.slice(deep * 4, deep * 4 + 3))).toEqual([
+      255, 255, 250,
     ]);
+    const other = 2 * width + 30;
+    expect(pixels[other * 4]).toBe(210);
+    expect(pixels[deep * 4]).not.toBe(pixels[other * 4]);
+  });
+
+  it("spreads a varied rim into the cap when no older photo is available", () => {
+    const width = 16;
+    const height = 16;
+    const pixels = solid(width, height, [40, 70, 110]);
+    fillRows(pixels, width, 0, 8, [0, 0, 0, 0]);
+    paintRect(pixels, width, 0, 8, 8, 16, [240, 242, 245, 255]);
+    paintRect(pixels, width, 8, 16, 8, 16, [20, 90, 40, 255]);
+    blendPolarNight(pixels, width, height, width, height, 80, 48);
+    const left = 6 * width + 2;
+    const right = 6 * width + 12;
+    expect(pixels[left * 4] ?? 0).toBeGreaterThan(200);
+    expect(pixels[right * 4 + 1] ?? 0).toBeGreaterThan(pixels[right * 4] ?? 0);
+    expect(pixels[left * 4]).not.toBe(pixels[right * 4]);
+    expect(pixels[left * 4 + 3]).toBe(255);
   });
 
   it("leaves a missed pass in the tropics transparent", () => {
@@ -132,6 +168,7 @@ describe("winter polar night", () => {
     const height = 32;
     const pixels = solid(width, height, [30, 80, 50]);
     fillRows(pixels, width, 12, 20, [0, 0, 0, 255]);
+    const base = solid(width, height, [255, 0, 0]);
     const before = pixels.slice();
     const painted = blendPolarNight(
       pixels,
@@ -140,26 +177,59 @@ describe("winter polar night", () => {
       width,
       height,
       20,
-      -20
+      -20,
+      base
     );
     expect(painted).toBe(0);
     expect(Array.from(pixels)).toEqual(Array.from(before));
   });
 
-  it("paints the southern winter cap and ignores padding past the map", () => {
+  it("fills the southern winter cap from the base and ignores padding", () => {
     const width = 32;
     const height = 32;
     const pixels = solid(width, height, [40, 70, 110]);
     fillRows(pixels, width, 24, 32, [0, 0, 0, 0]);
-    const painted = blendPolarNight(pixels, width, height, 16, 32, -20, -90);
+    const base = solid(width, height, [230, 232, 228]);
+    paintRect(base, width, 0, 16, 28, 32, [255, 255, 255, 255]);
+    const painted = blendPolarNight(
+      pixels,
+      width,
+      height,
+      16,
+      32,
+      -20,
+      -90,
+      base
+    );
     expect(painted).toBeGreaterThan(0);
     expect(polarCutSouth.value).toBeLessThan(-40);
     expect(polarCutSouth.value).toBeGreaterThan(-90);
     const cap = 30 * 32 + 4;
     expect(pixels[cap * 4 + 3]).toBe(255);
-    expect(pixels[cap * 4 + 2] ?? 0).toBeLessThan(60);
+    expect(pixels[cap * 4]).toBe(255);
+    expect(pixels[cap * 4 + 1]).toBe(255);
     const padding = 30 * 32 + 24;
     expect(pixels[padding * 4]).toBe(0);
     expect(pixels[padding * 4 + 3]).toBe(0);
+  });
+
+  it("keeps the older photo where a newer day is black and fades the join", () => {
+    const width = 8;
+    const height = 8;
+    const older = solid(width, height, [220, 230, 240]);
+    older[0] = 180;
+    const newer = solid(width, height, [0, 0, 0]);
+    fillRows(newer, width, 4, 8, [30, 40, 80, 255]);
+    const stacked = stackPolarArchives([newer, older], width, height, 16, 0);
+    expect(stacked).not.toBeNull();
+    if (!stacked) return;
+    expect(stacked[0]).toBe(180);
+    expect(stacked[1]).toBe(230);
+    const bottom = 7 * width * 4;
+    expect(stacked[bottom]).toBe(30);
+    expect(stacked[bottom + 1]).toBe(40);
+    const seam = 4 * width * 4;
+    expect(stacked[seam]).toBeGreaterThan(30);
+    expect(stacked[seam]).toBeLessThan(220);
   });
 });
