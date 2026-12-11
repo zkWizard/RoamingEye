@@ -597,19 +597,7 @@ and are not on this asset. The open pull request was #1299. Shots:
   `docs/loop-review-11-preview/desk-study.jpg`,
   `docs/loop-review-11-preview/phone-study.jpg`.
 
-Still wrong on this deploy: the open items below.
-
-## Open
-
-- [ ] **City buildings are still plain boxes.** Search Paris and zoom in.
-      The streets can show the satellite photo, and the walls are flat
-      coloured blocks. On this deploy they also stopped at a hard circle
-      on a flat colour. #1438, which merged after these shots, lets the
-      blocks thin out as whole buildings and puts the photo under them.
-      The walls in that pass are still plain blocks. Shots:
-      `docs/loop-review-11-preview/phone-paris-close.jpg`,
-      `docs/city-polish-preview/after-paris-phone-390x844.jpg`,
-      `docs/city-polish-preview/after-tokyo-desktop-1440x900.jpg`.
+Nothing from this live pass is still open.
 
 ## Still open from the August queue
 
@@ -645,6 +633,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **City buildings are still plain boxes.** (#1444) Search Paris and zoom in. Close up, the walls have floor lines and a roof edge, in a grey that sits with the photo. From the city view each block keeps a shaded face and a thin parapet. The dark line that cut through central Paris is gone. Search Tokyo the same way. The towers stay solid and shaded. Shots: `docs/city-arch-preview/`.
 
 - [x] **A drawn close-up is striped like blinds, and a cloud fill is a grey block.** (#1443) Draw a region over the Amazon and choose See this area close up. The sharp photo still fills the laptop and the phone. The horizontal light and dark bands are gone, and a grey cloud fades into the forest instead of ending in a hard rectangle. Some cloud can still be in the picture. Shots: `docs/closeup-bands-fix-preview/`.
 
