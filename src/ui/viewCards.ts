@@ -70,8 +70,8 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   },
   {
     id: "hazards",
-    title: "Earthquakes & volcanoes",
-    blurb: "Plates, volcanoes, and recent quakes",
+    title: "Quakes & volcanoes",
+    blurb: "Plates, quakes, volcanoes",
     overlays: ["plates", "volcanoes", "quakes"],
     thumbnailLayer: "terrain",
   },

@@ -2,6 +2,19 @@ import type { MapOverlay } from "../overlays/types";
 import type { ViewCard } from "./viewCards";
 import type { LayerId } from "../lib/timeline";
 
+/**
+ * The picture card that should wear the blue border. Today's Earth and a
+ * borrowed satellite photo cover the thematic colour, so no card looks
+ * selected while that photo is what is on the globe.
+ */
+export function activeViewCardLayer(
+  layer: LayerId | undefined,
+  photoCovering: boolean
+): LayerId | null {
+  if (photoCovering || layer === undefined) return null;
+  return layer;
+}
+
 export interface ToolbarHandlers {
   /** Switch the globe to this card's layer and overlays. */
   onView?: (card: ViewCard) => void;
@@ -38,6 +51,8 @@ export class Toolbar {
   private sheetOpen = false;
   private storiesLoaded = false;
   private activeLayer: LayerId | undefined;
+  /** Today's Earth or a satellite photo is covering the thematic colour. */
+  private layerCovered = false;
 
   constructor(
     container: HTMLElement,
@@ -94,11 +109,24 @@ export class Toolbar {
     this.applySheetMode();
   }
 
-  /** Highlight the card for the layer the globe is showing. */
-  setActiveLayer(id: LayerId): void {
+  /**
+   * Highlight the card for the layer the globe is showing.
+   * Pass covered when a photo (Today's Earth, a satellite picture) is
+   * what the visitor actually sees, so no thematic card looks selected.
+   */
+  setActiveLayer(id: LayerId, covered = false): void {
     this.activeLayer = id;
+    this.layerCovered = covered;
+    this.paintActiveCard();
+  }
+
+  private paintActiveCard(): void {
+    const current = activeViewCardLayer(this.activeLayer, this.layerCovered);
     for (const el of this.cards.values()) {
-      el.classList.toggle("is-current", el.dataset.layer === id);
+      const on = el.dataset.layer === current;
+      el.classList.toggle("is-current", on);
+      if (on) el.setAttribute("aria-current", "true");
+      else el.removeAttribute("aria-current");
     }
   }
 
@@ -145,7 +173,7 @@ export class Toolbar {
     void import("./cardRail").then(async ({ mountPictureCards }) => {
       const cards = await mountPictureCards(grid, this.handlers);
       for (const [id, article] of cards) this.cards.set(id, article);
-      if (this.activeLayer) this.setActiveLayer(this.activeLayer);
+      this.paintActiveCard();
       this.updateOverflow();
     });
     section.appendChild(scroller);
