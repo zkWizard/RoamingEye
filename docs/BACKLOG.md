@@ -742,6 +742,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **A cold phone was slower to show the first globe, and the first script was nearing its size cap.** (#1455) The home picture is unchanged. Compare, Share view, earthquakes, sharper imagery, and the close-up chip load when they are used, so the first script is 39.1 kB gzip and a phone reaches the globe in 1.6s. Shots: `docs/entry-trim-preview/`.
+
 - [x] **The winter north of Today's Earth is an empty dark circle.** (#1454)
       Look north on Today's Earth. The pole now shows ice, land, and cloud
       from an older sunlit day, and the edge fades instead of ending in a
