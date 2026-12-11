@@ -4,7 +4,7 @@ import {
   EDGE_SOLID,
   buildingEdgeAlpha,
   buildingEdgeRange,
-  fragmentSolid,
+  footprintKept,
   loadedHalfMetres,
   tileSpanMetres,
 } from "./buildingEdge";
@@ -26,22 +26,32 @@ describe("building edge fade", () => {
     ).toBeLessThan(0.8);
   });
 
-  it("keeps the centre tile inside the solid disc", () => {
-    const half = loadedHalfMetres(48.86, 14, 1);
+  it("keeps the centre tile inside the solid disc of the wide load", () => {
+    const half = loadedHalfMetres(48.86, 14, 2);
     const tile = tileSpanMetres(48.86, 14);
     const centreCorner = (tile / 2) * Math.SQRT2;
     expect(centreCorner).toBeLessThan(half * EDGE_SOLID);
     expect(EDGE_GONE).toBeLessThan(1);
-    expect(EDGE_SOLID).toBeGreaterThan(0.5);
+    expect(EDGE_SOLID).toBeGreaterThan(0.4);
+    expect(EDGE_SOLID).toBeLessThan(0.6);
   });
 
-  it("draws the core solid and dissolves only the fringe", () => {
-    expect(fragmentSolid(1, 0.1)).toBe(true);
-    expect(fragmentSolid(0.995, 0.01)).toBe(true);
-    expect(fragmentSolid(0, 0)).toBe(false);
-    expect(fragmentSolid(0.4, 0.2)).toBe(true);
-    expect(fragmentSolid(0.4, 0.9)).toBe(false);
-    expect(fragmentSolid(Number.NaN, 0.2)).toBe(false);
+  it("keeps the old tight disc solid and slopes past it", () => {
+    const wide = buildingEdgeRange(48.86, 14, 2);
+    const old = buildingEdgeRange(48.86, 14, 1);
+    expect(wide.half).toBeGreaterThan(old.half * 1.5);
+    expect(wide.end - wide.start).toBeGreaterThan(wide.half * 0.4);
+    expect(buildingEdgeAlpha(old.end, wide.half)).toBeGreaterThan(0.9);
+  });
+
+  it("drops whole footprints on the rim and keeps the core solid", () => {
+    expect(footprintKept(1, 0.9)).toBe(true);
+    expect(footprintKept(0.995, 0.99)).toBe(true);
+    expect(footprintKept(0, 0.1)).toBe(false);
+    expect(footprintKept(0.01, 0)).toBe(false);
+    expect(footprintKept(0.4, 0.2)).toBe(true);
+    expect(footprintKept(0.4, 0.9)).toBe(false);
+    expect(footprintKept(Number.NaN, 0.2)).toBe(false);
   });
 
   it("gives a lower latitude a wider square", () => {
