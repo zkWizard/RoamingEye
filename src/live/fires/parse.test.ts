@@ -58,15 +58,18 @@ describe("parseViirsTile", () => {
     expect(california.confidence).toBe("high");
     expect(california.satellite).toBe("N20");
     expect(detectionFields(africa)).toEqual([
-      { label: "Size", value: "3 megawatts of heat" },
-      { label: "Detected", value: "1 Dec 2026 at 12:10 UTC" },
-      { label: "Confidence", value: "Nominal" },
+      { label: "Heat", value: "A small hot spot" },
+      {
+        label: "Seen",
+        value: "1 Dec 2026 at 12:10 in the afternoon, world time",
+      },
+      { label: "How sure", value: "Fairly sure" },
     ]);
     expect(detectionNote(africa)).toBe(
-      "Daytime pass from NOAA-21. A hot spot is not always a wildfire."
+      "Seen in daylight by the NOAA-21 satellite. A hot spot is not always a wildfire."
     );
     expect(detectionNote(california)).toContain("NOAA-20");
-    expect(detectionNote(california)).toContain("Nighttime");
+    expect(detectionNote(california)).toContain("at night");
   });
 
   it("inflates a gzip copy of the same tile", async () => {
@@ -138,19 +141,22 @@ describe("parseWfigsPerimeters", () => {
     expect(pointInRing(-112.35, 37.3, snyder.rings[0]!)).toBe(true);
     expect(pointInRing(-112, 37.3, snyder.rings[0]!)).toBe(false);
     expect(perimeterFields(snyder)).toEqual([
-      { label: "Size", value: "18,124 acres" },
-      { label: "Detected", value: "27 Jun 2026 at 15:30 UTC" },
-      { label: "Confidence", value: "Mapped by fire agencies" },
+      { label: "Area", value: "About 28 square miles" },
+      {
+        label: "Seen",
+        value: "27 Jun 2026 at 3:30 in the afternoon, world time",
+      },
+      { label: "How sure", value: "Mapped by fire crews" },
       { label: "Where", value: "Utah" },
     ]);
     expect(perimeterNote(snyder)).toBe(
-      "40% contained. Outline mapped by U.S. fire agencies."
+      "About 40 percent is under control. The outline was drawn by U.S. fire crews."
     );
     const crosswhite = perimeters[1]!;
     expect(crosswhite.name).toBe("Crosswhite");
     expect(crosswhite.acres).toBeNull();
     expect(formatAcres(crosswhite.acres)).toBe("Not reported");
-    expect(perimeterNote(crosswhite)).toContain("Fully contained");
+    expect(perimeterNote(crosswhite)).toContain("Fully under control");
     expect(stateName("US-OR")).toBe("Oregon");
   });
 
@@ -165,15 +171,15 @@ describe("parseWfigsPerimeters", () => {
 describe("fire wording", () => {
   it("formats clocks, heat, and confidence in plain language", () => {
     expect(formatAcquired("2026-12-01", "0941")).toBe(
-      "1 Dec 2026 at 09:41 UTC"
+      "1 Dec 2026 at 9:41 in the morning, world time"
     );
     expect(formatAcquired("2026-12-01", null)).toBe("1 Dec 2026");
     expect(formatEpochMs(Date.UTC(2026, 5, 27, 15, 30))).toBe(
-      "27 Jun 2026 at 15:30 UTC"
+      "27 Jun 2026 at 3:30 in the afternoon, world time"
     );
-    expect(formatHeat(86.4)).toBe("86 megawatts of heat");
+    expect(formatHeat(86.4)).toBe("A very large hot spot");
     expect(formatHeat(null)).toBe("Not reported");
-    expect(formatConfidence("h")).toBe("High");
+    expect(formatConfidence("h")).toBe("Very sure");
     expect(formatConfidence(null)).toBe("Not reported");
   });
 

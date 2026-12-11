@@ -5,15 +5,19 @@ export interface ColorStop {
   rgb: readonly [number, number, number];
 }
 
-/** Wind speed, metres per second. */
+/**
+ * Wind speed, metres per second. The quiet end stays a light blue so a
+ * gentle wind still reads on dark ocean. Yellow is a strong wind. Red
+ * and pink are a storm.
+ */
 export const SPEED_STOPS: readonly ColorStop[] = [
-  { at: 0, rgb: [48, 72, 168] },
-  { at: 3, rgb: [56, 140, 220] },
-  { at: 8, rgb: [40, 210, 186] },
-  { at: 14, rgb: [130, 220, 70] },
-  { at: 22, rgb: [245, 210, 55] },
-  { at: 35, rgb: [235, 90, 40] },
-  { at: 55, rgb: [170, 24, 90] },
+  { at: 0, rgb: [126, 196, 255] },
+  { at: 3, rgb: [72, 214, 255] },
+  { at: 8, rgb: [64, 228, 186] },
+  { at: 14, rgb: [176, 230, 72] },
+  { at: 22, rgb: [255, 214, 64] },
+  { at: 35, rgb: [255, 112, 42] },
+  { at: 55, rgb: [214, 36, 120] },
 ];
 
 /** Air temperature, degrees Celsius. */

@@ -742,6 +742,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Weather now, Cyclones, and Active fires were hard to read.** Wind now says the strength and the direction in plain words, and the trails stay visible on the ocean. A storm card says the wind and where the storm is headed, and the gold path and the pale area show on the photo. Hot spots read as orange dots. Close is a button that does not keep a ring after a click. Shots: `docs/live-layers-polish-preview/`.
+
 - [x] **A cold phone was slower to show the first globe, and the first script was nearing its size cap.** (#1455) The home picture is unchanged. Compare, Share view, earthquakes, sharper imagery, and the close-up chip load when they are used, so the first script is 39.1 kB gzip and a phone reaches the globe in 1.6s. Shots: `docs/entry-trim-preview/`.
 
 - [x] **The winter north of Today's Earth is an empty dark circle.** (#1454)

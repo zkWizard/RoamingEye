@@ -1,9 +1,10 @@
 import {
   BufferGeometry,
+  DoubleSide,
   Float32BufferAttribute,
   Group,
-  LineSegments,
-  LineBasicMaterial,
+  Mesh,
+  MeshBasicMaterial,
   Points,
   Raycaster,
   ShaderMaterial,
@@ -36,7 +37,10 @@ import {
 } from "./format";
 import { loadActiveFires } from "./load";
 import { pointInRing } from "./parse";
-import { ringsToSegments } from "./render";
+import {
+  linePositionsFromLonLat,
+  ribbonFromCenterline,
+} from "../cyclones/render";
 import {
   FIRE_POINT_FRAGMENT,
   FIRE_POINT_VERTEX,
@@ -44,7 +48,29 @@ import {
   fireIntensity,
   fireScreenFit,
 } from "./style";
-import type { FireDetection, FirePerimeter } from "./types";
+import type { FireDetection, FirePerimeter, FireRing } from "./types";
+
+function createFireLegend(): HTMLElement {
+  const root = document.createElement("section");
+  root.className = "live-key";
+  root.hidden = true;
+  root.setAttribute("aria-label", "How to read the fires");
+  const title = document.createElement("p");
+  title.className = "live-key__title";
+  title.textContent = "Fires";
+  const dots = document.createElement("p");
+  dots.className = "live-key__line";
+  dots.textContent =
+    "Orange dots are hot spots seen from space. A brighter dot is hotter.";
+  const lines = document.createElement("p");
+  lines.className = "live-key__line";
+  lines.textContent =
+    "Gold lines are the mapped edge of fires in the United States.";
+  root.append(title, dots, lines);
+  const stack = document.querySelector("#legend-stack");
+  (stack ?? document.querySelector("#app") ?? document.body).append(root);
+  return root;
+}
 
 const HIT_PX = 14;
 const PERIMETER_HIT_PX = 18;
@@ -82,6 +108,7 @@ export class FiresOverlay implements MapOverlay {
   private perimeters: FirePerimeter[] = [];
   private positions = new Float32Array(0);
   private heatMaterial: ShaderMaterial | null = null;
+  private readonly legend: HTMLElement;
 
   constructor(
     object: Group,
@@ -90,6 +117,10 @@ export class FiresOverlay implements MapOverlay {
   ) {
     this.object = object;
     this.object.visible = false;
+    // Today's Earth is group order 1. Hot spots have to paint after that
+    // photo, or they only show along the edge of the globe.
+    this.object.renderOrder = 2;
+    this.legend = createFireLegend();
     this.card.onClose = () => this.card.hide();
     this.card.root.classList.add("entity-card--no-follow");
     this.wirePointer();
@@ -165,6 +196,9 @@ export class FiresOverlay implements MapOverlay {
         transparent: true,
         depthWrite: false,
         toneMapped: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -4,
+        polygonOffsetUnits: -4,
         uniforms: {
           uFit: { value: 1 },
           uPixelRatio: { value: 1 },
@@ -178,29 +212,38 @@ export class FiresOverlay implements MapOverlay {
       this.object.add(points);
       this.syncPointScale();
     }
-    const segments = ringsToSegments(
-      this.perimeters.flatMap((perimeter) => perimeter.rings),
-      this.lineRadius
-    );
-    if (segments.length >= 6) {
-      const geometry = new BufferGeometry();
-      geometry.setAttribute(
-        "position",
-        new Float32BufferAttribute(segments, 3)
-      );
-      const lines = new LineSegments(
-        geometry,
-        new LineBasicMaterial({
-          color: 0xffc14a,
-          transparent: true,
-          opacity: 0.92,
-          depthWrite: false,
-          toneMapped: false,
-        })
-      );
-      lines.renderOrder = 3;
-      this.object.add(lines);
+    for (const perimeter of this.perimeters) {
+      for (const ring of perimeter.rings) {
+        this.addOutline(ring);
+      }
     }
+  }
+
+  /** A gold ribbon, because a 1px line disappears on the satellite photo. */
+  private addOutline(ring: FireRing): void {
+    const center = linePositionsFromLonLat(ring, this.lineRadius);
+    const ribbon = ribbonFromCenterline(center, this.lineRadius, 0.0048);
+    if (!ribbon) return;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new Float32BufferAttribute(ribbon.positions, 3)
+    );
+    geometry.setIndex(Array.from(ribbon.indices));
+    const mesh = new Mesh(
+      geometry,
+      new MeshBasicMaterial({
+        color: 0xffc14a,
+        transparent: true,
+        opacity: 0.94,
+        depthWrite: false,
+        toneMapped: false,
+        side: DoubleSide,
+      })
+    );
+    mesh.renderOrder = 3;
+    mesh.frustumCulled = false;
+    this.object.add(mesh);
   }
 
   private clearGeometry(): void {
@@ -221,6 +264,7 @@ export class FiresOverlay implements MapOverlay {
       { feed: "fires", updatedAt: this.updatedAt },
       this.object.visible
     );
+    this.legend.hidden = !this.object.visible;
     if (!this.object.visible && !this.card.root.hidden) this.card.hide();
     if (!this.heatMaterial || !this.object.visible) return;
     // Point size follows the view matrix already. This only tracks the

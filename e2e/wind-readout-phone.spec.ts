@@ -5,7 +5,7 @@ import { awaitAppInteractive } from "./boot";
  * On a phone the Wind now card covers the wind readout.
  *
  * Measured on main with Weather now on. At 390x844 the chip
- * "2.5 m/s from the SSW (204°)" sits at y=287 and the card, 210px wide
+ * "Light wind from the south-southwest, 6 miles an hour" used to sit at y=287 and the card, 210px wide
  * from the left, runs down to y=307, so 118px of the speed is hidden and
  * only "SSW (204°)" shows. At 360x780 the chip wraps and the card covers
  * it completely across its height.
@@ -72,7 +72,7 @@ for (const phone of PHONES) {
 
     await expect
       .poll(async () => (await boxes(page)).readout.text, { timeout: 20_000 })
-      .toMatch(/°|No wind/);
+      .toMatch(/miles an hour|Almost no wind|No wind/);
 
     const found = await boxes(page);
     expect(found.readout.width).toBeGreaterThan(40);

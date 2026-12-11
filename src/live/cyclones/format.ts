@@ -66,9 +66,15 @@ export function stormGlyphInk(fill: string): string {
 }
 
 export function windSpeedMph(knots: number | null): string {
-  if (knots === null || !Number.isFinite(knots)) return "Unknown";
+  if (knots === null || !Number.isFinite(knots)) return "Not reported";
   const mph = Math.round(knots * 1.15078);
-  return `${knots} kn (${mph} mph)`;
+  if (mph < 1) return "Under 1 mile an hour";
+  return `About ${mph} miles an hour`;
+}
+
+/** What the gold line and the pale shape mean, in one card note. */
+export function stormNote(): string {
+  return "The gold line is the path so far. The pale area is where it may go next.";
 }
 
 export function stormCardFields(storm: CycloneStorm): {
@@ -88,5 +94,6 @@ export function stormCardFields(storm: CycloneStorm): {
 
 export function stormTitle(storm: CycloneStorm): string {
   const kind = classificationLabel(storm.classification);
-  return `${storm.name} (${kind})`;
+  if (!kind || kind === storm.classification.trim()) return storm.name;
+  return `${kind} ${storm.name}`;
 }

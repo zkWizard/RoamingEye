@@ -90,7 +90,7 @@ export async function mountWindOverlay(
       const sample = sampleWind(field, aim.lat, aim.lon);
       const text = sample
         ? formatWindReadout(sample, showTemperature)
-        : "No wind at the map centre";
+        : "No wind in the middle of the view";
       if (text !== lastReadout) {
         lastReadout = text;
         hud.readout.textContent = text;
@@ -105,6 +105,7 @@ interface Hud {
   ramp: HTMLElement;
   low: HTMLElement;
   high: HTMLElement;
+  hint: HTMLElement;
   notice: DataDelayNotice;
   temperature: HTMLButtonElement;
   extra: HTMLElement;
@@ -115,11 +116,14 @@ function paintRamp(hud: Hud, temperature: boolean): void {
   hud.ramp.style.background = cssRamp(stops);
   hud.low.textContent = temperature ? "Cold" : "Calm";
   hud.high.textContent = temperature ? "Hot" : "Strong";
+  hud.hint.textContent = temperature
+    ? "Blue is cold. Yellow is warm. Red is hot."
+    : "Blue is a light wind. Yellow is strong. Red is a storm.";
   hud.ramp.setAttribute(
     "aria-label",
     temperature
-      ? "Temperature from cold to hot"
-      : "Wind speed from calm to strong"
+      ? "Air temperature from cold to hot"
+      : "Wind from a light breeze to a storm"
   );
 }
 
@@ -152,6 +156,9 @@ function createHud(field: WindField): Hud {
   const high = document.createElement("span");
   scale.append(low, ramp, high);
 
+  const hint = document.createElement("p");
+  hint.className = "weather-card__hint";
+
   const notice = new DataDelayNotice({
     variant: "inline",
     showWhenFresh: true,
@@ -165,17 +172,27 @@ function createHud(field: WindField): Hud {
   const temperature = document.createElement("button");
   temperature.type = "button";
   temperature.className = "weather-card__temp";
-  temperature.textContent = "Temperature colours";
+  temperature.textContent = "Air temperature";
   temperature.setAttribute("aria-pressed", "false");
 
   const extra = document.createElement("div");
   extra.className = "weather-card__extra";
   extra.dataset.weatherExtra = "";
 
-  card.append(title, scale, notice.root, temperature, extra);
+  card.append(title, scale, hint, notice.root, temperature, extra);
   root.append(card);
 
-  const hud = { root, readout, ramp, low, high, notice, temperature, extra };
+  const hud = {
+    root,
+    readout,
+    ramp,
+    low,
+    high,
+    hint,
+    notice,
+    temperature,
+    extra,
+  };
   paintRamp(hud, false);
   return hud;
 }

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { saffirSimpsonLabel, stormGlyphInk, stormMarkerColor } from "./format";
+import {
+  saffirSimpsonLabel,
+  stormGlyphInk,
+  stormMarkerColor,
+  stormNote,
+  stormTitle,
+  windSpeedMph,
+} from "./format";
+import type { CycloneStorm } from "./types";
 
 describe("stormMarkerColor", () => {
   it("follows the same wind cuts as the category label", () => {
@@ -27,6 +35,20 @@ describe("stormMarkerColor", () => {
     expect(
       stormMarkerColor({ classification: "TD", intensityKnots: null })
     ).toBe("#3aa0ff");
+  });
+
+  it("says the wind and the title in plain words", () => {
+    expect(windSpeedMph(125)).toBe("About 144 miles an hour");
+    expect(windSpeedMph(null)).toBe("Not reported");
+    expect(stormNote()).toBe(
+      "The gold line is the path so far. The pale area is where it may go next."
+    );
+    const storm = {
+      name: "Irma",
+      classification: "HU",
+    } as CycloneStorm;
+    expect(stormTitle(storm)).toBe("Hurricane Irma");
+    expect(stormNote()).not.toMatch(/[—–]/);
   });
 
   it("picks dark ink on a light fill and white ink on a dark fill", () => {

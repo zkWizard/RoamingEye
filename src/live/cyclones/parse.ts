@@ -35,18 +35,44 @@ export function classificationLabel(abbrev: string): string {
   return NHC_CLASS_LABELS[key] ?? abbrev;
 }
 
+const MOVEMENT_POINTS = [
+  "north",
+  "northeast",
+  "east",
+  "southeast",
+  "south",
+  "southwest",
+  "west",
+  "northwest",
+] as const;
+
+/** Eight plain compass words. 280 degrees is west. */
+export function movementCompass(dirDeg: number): string {
+  const wrapped = ((dirDeg % 360) + 360) % 360;
+  return MOVEMENT_POINTS[Math.round(wrapped / 45) % 8] ?? "north";
+}
+
 export function formatMovement(
   dirDeg: number | null,
   speedMph: number | null
 ): string {
-  const parts: string[] = [];
-  if (dirDeg !== null && Number.isFinite(dirDeg)) {
-    parts.push(`toward ${Math.round(dirDeg)}°`);
-  }
+  const toward =
+    dirDeg !== null && Number.isFinite(dirDeg)
+      ? `toward the ${movementCompass(dirDeg)}`
+      : null;
+  let pace: string | null = null;
   if (speedMph !== null && Number.isFinite(speedMph)) {
-    parts.push(`at ${speedMph} mph`);
+    const mph = Math.round(speedMph);
+    pace = mph < 1 ? "under 1 mile an hour" : `${mph} miles an hour`;
   }
-  return parts.length > 0 ? parts.join(" ") : "Not reported";
+  if (toward && pace) return sentence(`${toward}, ${pace}`);
+  if (toward) return sentence(toward);
+  if (pace) return sentence(pace);
+  return "Not reported";
+}
+
+function sentence(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function parseCyclonesBundle(raw: unknown): CyclonesBundle {
