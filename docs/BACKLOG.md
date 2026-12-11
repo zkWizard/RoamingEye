@@ -646,6 +646,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **A drawn close-up is striped like blinds, and a cloud fill is a grey block.** (#1443) Draw a region over the Amazon and choose See this area close up. The sharp photo still fills the laptop and the phone. The horizontal light and dark bands are gone, and a grey cloud fades into the forest instead of ending in a hard rectangle. Some cloud can still be in the picture. Shots: `docs/closeup-bands-fix-preview/`.
+
 - [x] **The first earthquake question tells you to slide through the years.** (#1442) Ask "how many earthquakes today". The year sentence stays off a one-day dock and Today's Earth, and it comes back only when a multi-year slider is on screen and can be moved. The station card's Close button no longer draws a blue box when the card opens from a question. Tab still shows the ring. Shots: `docs/quake-hint-preview/`.
 
 - [x] **Today's Earth ocean is still a flat grey, with faint sun-glint streaks.** (#1441) The home globe and "how many earthquakes today", on a laptop and on a phone. Pale streaks on the water are filled, and deep water reads as a dark blue. Clouds stay white, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/ocean-glare-preview/`.
