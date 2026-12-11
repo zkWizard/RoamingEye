@@ -3486,7 +3486,7 @@ body.search-open .answer-card {
 
 .near-here__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
@@ -3552,15 +3552,26 @@ body.search-open .answer-card {
 }
 
 .near-here__close {
-  border: 0;
-  /* The card corner is 14px. The same radius on Close turns the keyboard
-     ring into a rounded outline instead of a square around the word. */
-  border-radius: 14px;
-  background: transparent;
-  color: var(--muted);
+  flex: none;
+  min-height: 32px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--fg);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
+  font-weight: 650;
   cursor: pointer;
+}
+
+.near-here__close:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.near-here__close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .near-here__time,
@@ -3725,6 +3736,10 @@ body.search-open .answer-card {
   .near-here__close,
   .near-here__item {
     min-height: 44px;
+  }
+
+  .near-here__close {
+    padding: 0 0.85rem;
   }
 }
 
@@ -9179,9 +9194,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   body:has(#app.mobile-compact-ui) .near-here {
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
     z-index: 8;
-    /* A kind badge is taller than the old outline, so one row still
-       shows its detail and the weather credit. */
-    max-height: 14.5rem;
+    /* The script snaps this to a whole row. The cap keeps the map visible. */
+    max-height: min(
+      18rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 8rem)
+    );
   }
 
   /* N, 3D, and Orbit here sit in a slim stack on the left, just above
@@ -9213,16 +9230,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     text-wrap: balance;
   }
 
-  /* A city card and Near here share the bottom. Cap both so the globe
-     stays in view, and lift the list above the card. */
-  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden])) .near-here {
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 11.5rem);
-    max-height: 8.5rem;
-  }
-
-  body:has(#app.mobile-compact-ui):has(.near-here:not([hidden]):not(.is-chip))
-    .entity-card {
-    max-height: 10.5rem;
+  /* One card on a phone. Opening a volcano or city hides Near here,
+     and closing that card brings the list back. The chip is one line,
+     so it can stay. Same rule as nearHereYieldsOnPhone. */
+  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden]))
+    .near-here:not(.is-chip) {
+    display: none;
   }
 
   /* A city search starts as a chip, so the photo stays on screen. The

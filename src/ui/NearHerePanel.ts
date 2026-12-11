@@ -1,3 +1,4 @@
+import { nearHereYieldsOnPhone } from "../lib/nearHere";
 import { DataDelayNotice } from "./DataDelayNotice";
 import { cuteIconBox, type CuteIconId } from "./cuteIcon";
 import { PanelFocus, visitorHasActed } from "./panelFocus";
@@ -276,14 +277,30 @@ export class NearHerePanel {
     const insights = document.querySelector(".place-insights.is-open");
     const beside = !phone && !!card && !insights;
     const withInsights = !phone && !!insights;
+    const yielded = nearHereYieldsOnPhone({
+      narrow: phone,
+      featureOpen: card !== null,
+      chip: this.root.classList.contains("is-chip"),
+    });
     this.root.classList.toggle("near-here--beside-card", beside);
     this.root.classList.toggle("near-here--with-insights", withInsights);
     this.root.style.top = "";
     this.root.style.bottom = "";
     this.root.style.maxHeight = "";
+    if (yielded) return;
+    if (phone) {
+      if (!this.root.classList.contains("is-chip")) {
+        this.root.style.maxHeight = phoneListHeight(this.root);
+      }
+      return;
+    }
     if (beside && card) {
-      const bottom = card.getBoundingClientRect().bottom;
-      this.root.style.top = `${Math.round(bottom + 10)}px`;
+      const top = Math.round(card.getBoundingClientRect().bottom + 10);
+      this.root.style.top = `${top}px`;
+      const dock = document.querySelector<HTMLElement>("#app > .tilt-dock");
+      const dockTop = dock?.getBoundingClientRect().top ?? window.innerHeight;
+      const room = Math.round(dockTop - top - 12);
+      this.root.style.maxHeight = `min(22rem, ${Math.max(120, room)}px)`;
       return;
     }
     if (withInsights) return;
@@ -298,6 +315,23 @@ export class NearHerePanel {
     const room = window.innerHeight - box.bottom - 10 - 96;
     this.root.style.maxHeight = `${Math.max(160, Math.round(room))}px`;
   }
+}
+
+/**
+ * Tall enough for whole rows, short enough that the map stays on screen.
+ * A cut through a row reads as a broken card, so the box stops after the
+ * last row that still fits.
+ */
+function phoneListHeight(root: HTMLElement): string {
+  const cap = Math.round(window.innerHeight * 0.42);
+  const top = root.getBoundingClientRect().top;
+  let fit = 168;
+  for (const row of root.querySelectorAll<HTMLElement>(".near-here__item")) {
+    const bottom = row.getBoundingClientRect().bottom - top + 2;
+    if (bottom > cap) break;
+    fit = bottom;
+  }
+  return `${Math.round(fit)}px`;
 }
 
 /** Welcome or story card, whichever reaches lower. Both live in the left column. */

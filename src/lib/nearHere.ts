@@ -1,4 +1,5 @@
 import { greatCircleDistance } from "./geo";
+import { plainVolcanoShape } from "./volcanoCard";
 
 /**
  * What is close to a place the reader is looking at: recent quakes, volcanoes,
@@ -302,7 +303,75 @@ export function weatherPhrase(
   if (!Number.isFinite(temperatureC)) return null;
   const temp = `${Math.round(temperatureC)}°C`;
   const sky = weatherWords(code);
-  return sky ? `${temp}, ${sky}` : temp;
+  return sky ? `${temp} and ${sky}` : temp;
+}
+
+/**
+ * On a narrow screen one card is enough. The feature card keeps the corner,
+ * and Near here comes back when that card closes. A chip is already one
+ * line, so it can stay beside the card.
+ */
+export function nearHereYieldsOnPhone(input: {
+  narrow: boolean;
+  featureOpen: boolean;
+  chip?: boolean;
+}): boolean {
+  return input.narrow && input.featureOpen && input.chip !== true;
+}
+
+/**
+ * "Local time is 7:31 in the morning, 9 hours ahead." The offset is hours
+ * from UTC. Zero stays quiet, because the clock is already local.
+ */
+export function plainPlaceClock(nowMs: number, offsetHours: number): string {
+  if (!Number.isFinite(nowMs) || !Number.isFinite(offsetHours)) {
+    return "Local time is not available";
+  }
+  const shifted = new Date(nowMs + offsetHours * 3_600_000);
+  const hour24 = shifted.getUTCHours();
+  const minute = shifted.getUTCMinutes();
+  let hour = hour24 % 12;
+  if (hour === 0) hour = 12;
+  const clock = `${hour}:${String(minute).padStart(2, "0")}`;
+  const when = placeTimeOfDay(hour24, minute, clock);
+  const shift = placeOffsetWords(offsetHours);
+  return shift ? `Local time is ${when}, ${shift}.` : `Local time is ${when}.`;
+}
+
+function placeTimeOfDay(hour24: number, minute: number, clock: string): string {
+  if (hour24 === 0 && minute === 0) return "midnight";
+  if (hour24 === 12 && minute === 0) return "noon";
+  if (hour24 < 12) return `${clock} in the morning`;
+  if (hour24 < 17) return `${clock} in the afternoon`;
+  if (hour24 < 21) return `${clock} in the evening`;
+  return `${clock} at night`;
+}
+
+function placeOffsetWords(hours: number): string | null {
+  if (hours === 0) return null;
+  const direction = hours > 0 ? "ahead" : "behind";
+  let whole = Math.trunc(Math.abs(hours));
+  let minutes = Math.round((Math.abs(hours) - whole) * 60);
+  if (minutes === 60) {
+    whole += 1;
+    minutes = 0;
+  }
+  if (minutes === 0) {
+    return whole === 1 ? `1 hour ${direction}` : `${whole} hours ${direction}`;
+  }
+  if (minutes === 30) {
+    if (whole === 0) return `half an hour ${direction}`;
+    if (whole === 1) return `1 and a half hours ${direction}`;
+    return `${whole} and a half hours ${direction}`;
+  }
+  if (whole === 0) {
+    return minutes === 1
+      ? `1 minute ${direction}`
+      : `${minutes} minutes ${direction}`;
+  }
+  const hourWord = whole === 1 ? "hour" : "hours";
+  const minuteWord = minutes === 1 ? "minute" : "minutes";
+  return `${whole} ${hourWord} and ${minutes} ${minuteWord} ${direction}`;
 }
 
 /** One-place Open-Meteo forecast URL. Keyless. */
@@ -438,7 +507,7 @@ function pushQuakes(out: NearCandidate[], value: unknown): void {
       kind: "quake",
       title:
         magnitude === null ? "Earthquake" : `Magnitude ${magnitude.toFixed(1)}`,
-      detail: "Past 30 days",
+      detail: "In the last 30 days",
       lat,
       lon,
     });
@@ -463,7 +532,7 @@ function pushVolcanoes(out: NearCandidate[], value: unknown): void {
           : `volcano:${number}`,
       kind: "volcano",
       title: name,
-      detail: asText(row.type) ?? "Volcano",
+      detail: plainVolcanoShape(asText(row.type)),
       lat,
       lon,
     });
@@ -520,7 +589,7 @@ function pushFires(
       id: `fire-hot:${id}`,
       kind: "fire",
       title: "Hot spot",
-      detail: "Satellite heat",
+      detail: "Seen from space",
       lat,
       lon,
     });

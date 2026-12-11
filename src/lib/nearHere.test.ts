@@ -11,8 +11,10 @@ import {
   nearHereRadiusFor,
   nearHereRadiusKm,
   openMeteoPlaceUrl,
+  nearHereYieldsOnPhone,
   parsePlaceWeather,
   placeWeatherUpdatedAt,
+  plainPlaceClock,
   shouldOfferNearHere,
   weatherPhrase,
   type NearCandidate,
@@ -281,7 +283,7 @@ describe("place weather", () => {
       temperatureC: 18.4,
       code: 2,
       offsetHours: 9,
-      phrase: "18°C, partly cloudy",
+      phrase: "18°C and partly cloudy",
       updatedAt: null,
     });
     expect(placeWeatherUpdatedAt("2026-12-02T08:00", 9 * 3600)).toBe(
@@ -290,7 +292,7 @@ describe("place weather", () => {
     expect(placeWeatherUpdatedAt("2026-12-02T08:00:00Z", 9 * 3600)).toBe(
       Date.parse("2026-12-02T08:00:00Z")
     );
-    expect(weatherPhrase(3.2, 71)).toBe("3°C, light snow");
+    expect(weatherPhrase(3.2, 71)).toBe("3°C and light snow");
     expect(parsePlaceWeather({ current: {} })).toBeNull();
     expect(parsePlaceWeather(null)).toBeNull();
   });
@@ -336,9 +338,82 @@ describe("bundles already loaded", () => {
       "Hot spot",
       "Lee",
     ]);
+    expect(rows.find((row) => row.title === "Fuji")?.detail).toBe("Steep cone");
+    expect(rows.find((row) => row.title === "Magnitude 5.2")?.detail).toBe(
+      "In the last 30 days"
+    );
+    expect(rows.find((row) => row.title === "Hot spot")?.detail).toBe(
+      "Seen from space"
+    );
     expect(rows.find((row) => row.title === "Lee")?.detail).toBe("Hurricane");
     expect(rows.find((row) => row.title === "Canyon")?.detail).toBe(
       "1,200 acres"
     );
+  });
+
+  it("names volcano shapes the way the detail card does", () => {
+    const rows = candidatesFromBundles([
+      {
+        volcanoes: [
+          { name: "Fuji", lat: 35.36, lon: 138.73, type: "Stratovolcano" },
+          { name: "Hakone", lat: 35.2, lon: 139, type: "Complex" },
+          { name: "Nikko", lat: 36.8, lon: 139.4, type: "Shield" },
+          { name: "Aso", lat: 32.88, lon: 131.1, type: "Volcanic field" },
+          { name: "Mystery", lat: 34, lon: 139, type: null },
+        ],
+      },
+    ]);
+    expect(rows.map((row) => [row.title, row.detail])).toEqual([
+      ["Fuji", "Steep cone"],
+      ["Hakone", "Mixed shape"],
+      ["Nikko", "Broad gentle cone"],
+      ["Aso", "Field of vents"],
+      ["Mystery", "Shape not recorded"],
+    ]);
+  });
+});
+
+describe("plain local clock", () => {
+  const noon = Date.parse("2026-06-01T12:00:00Z");
+
+  it("says the part of the day and the shift, without a UTC code", () => {
+    expect(plainPlaceClock(noon, 9)).toBe(
+      "Local time is 9:00 at night, 9 hours ahead."
+    );
+    expect(plainPlaceClock(noon, -5)).toBe(
+      "Local time is 7:00 in the morning, 5 hours behind."
+    );
+    expect(plainPlaceClock(noon, 0)).toBe("Local time is noon.");
+    expect(plainPlaceClock(noon, 5.5)).toBe(
+      "Local time is 5:30 in the evening, 5 and a half hours ahead."
+    );
+    expect(plainPlaceClock(noon, 0.5)).toBe(
+      "Local time is 12:30 in the afternoon, half an hour ahead."
+    );
+    expect(plainPlaceClock(noon, -1)).toBe(
+      "Local time is 11:00 in the morning, 1 hour behind."
+    );
+    expect(plainPlaceClock(Number.NaN, 1)).toBe("Local time is not available");
+  });
+});
+
+describe("phone card stacking", () => {
+  it("yields the list when a feature card is open on a narrow screen", () => {
+    expect(nearHereYieldsOnPhone({ narrow: true, featureOpen: true })).toBe(
+      true
+    );
+    expect(nearHereYieldsOnPhone({ narrow: true, featureOpen: false })).toBe(
+      false
+    );
+    expect(nearHereYieldsOnPhone({ narrow: false, featureOpen: true })).toBe(
+      false
+    );
+    expect(
+      nearHereYieldsOnPhone({
+        narrow: true,
+        featureOpen: true,
+        chip: true,
+      })
+    ).toBe(false);
   });
 });
