@@ -877,7 +877,7 @@ test("comparison mode pins a month and sweeps a divider", async ({ page }) => {
   const divider = page.locator(".compare-divider");
   await expect(divider).toHaveClass(/is-visible/);
   await expect(divider.locator(".compare-divider__chip--pinned")).toContainText(
-    "pinned"
+    "Then"
   );
 
   // Sweep: dragging the divider moves the split position.

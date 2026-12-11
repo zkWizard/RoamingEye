@@ -10,6 +10,8 @@ import {
   imageryUrlExport,
   provenanceMonths,
   resolvePinnedMonth,
+  fitCompareLine,
+  type ScreenBox,
 } from "./compare";
 import {
   LAYERS,
@@ -344,5 +346,88 @@ describe("resolvePinnedMonth", () => {
 
   it("declines an empty timeline", () => {
     expect(resolvePinnedMonth([], { year: 2020, month: 1 })).toBeUndefined();
+  });
+});
+
+describe("fitCompareLine", () => {
+  const box = (
+    left: number,
+    top: number,
+    right: number,
+    bottom: number
+  ): ScreenBox => ({
+    left,
+    top,
+    right,
+    bottom,
+  });
+
+  // Boxes measured on the 1440x900 compare view before this fit existed.
+  const deskAbove = [
+    box(32, 32, 235, 68),
+    box(1100, 20, 1420, 56),
+    box(1026, 72, 1420, 114),
+  ];
+  const deskBelow = [box(290, 734, 1150, 813)];
+  const deskPanel = [box(1092, 140, 1428, 556)];
+  const deskButtons = [box(20, 736, 213, 780)];
+
+  it("starts under the menus and stops above the timeline", () => {
+    const fit = fitCompareLine(
+      1440,
+      900,
+      0.5,
+      deskAbove,
+      deskBelow,
+      deskButtons,
+      deskPanel
+    );
+    expect(fit.top).toBe(126);
+    expect(fit.bottom).toBe(178);
+    expect(fit.top + fit.handle).toBeLessThan(734);
+    expect(fit.handle).toBe(298);
+  });
+
+  it("moves the handle into the open stretch under a side panel", () => {
+    const fit = fitCompareLine(
+      1440,
+      900,
+      0.9,
+      deskAbove,
+      deskBelow,
+      deskButtons,
+      deskPanel
+    );
+    const handleY = fit.top + fit.handle;
+    expect(handleY).toBeGreaterThan(556);
+    expect(handleY).toBeLessThan(734);
+  });
+
+  it("keeps the phone badges off the logo and the line off the timeline", () => {
+    const above = [
+      box(12, 12, 135, 37),
+      box(12, 38, 328, 74),
+      box(326, 38, 378, 80),
+    ];
+    const below = [box(8, 646, 382, 795)];
+    const buttons = [box(7, 490, 98, 633)];
+    const fit = fitCompareLine(390, 844, 0.5, above, below, buttons, []);
+    expect(fit.top).toBe(92);
+    expect(fit.top + fit.bottom).toBeLessThan(844);
+    expect(844 - fit.bottom).toBeLessThanOrEqual(646);
+    expect(fit.leftChip).toBeGreaterThan(80);
+    expect(fit.rightChip).toBeGreaterThan(80);
+  });
+
+  it("stops the line above the compass when the split crosses it", () => {
+    const above = [
+      box(12, 12, 135, 37),
+      box(12, 38, 328, 74),
+      box(326, 38, 378, 80),
+    ];
+    const below = [box(8, 646, 382, 795)];
+    const buttons = [box(7, 490, 98, 633)];
+    const fit = fitCompareLine(390, 844, 0.1, above, below, buttons, []);
+    expect(844 - fit.bottom).toBeLessThanOrEqual(490);
   });
 });

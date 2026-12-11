@@ -2,11 +2,15 @@ import {
   splitFromPointer,
   compareCaption,
   clampSplit,
+  fitCompareLine,
   MIN_SPLIT,
   MAX_SPLIT,
+  type ScreenBox,
 } from "../lib/compare";
+import { plainLayerName } from "../lib/plainLanguage";
 import {
   formatTimelineLabel,
+  MONTH_NAMES,
   type LayerConfig,
   type YearMonth,
 } from "../lib/timeline";
@@ -57,8 +61,13 @@ export class CompareControls {
   private readonly button: HTMLButtonElement;
   private readonly divider: HTMLElement;
   private readonly pinnedChip: HTMLElement;
+  private readonly pinnedRole: HTMLElement;
+  private readonly pinnedDetail: HTMLElement;
   private readonly liveChip: HTMLElement;
+  private readonly liveRole: HTMLElement;
+  private readonly liveDetail: HTMLElement;
   private readonly handle: HTMLElement;
+  private readonly done: HTMLButtonElement;
   private active = false;
   private split = 0.5;
   private resetTimer: ReturnType<typeof setTimeout> | undefined;
@@ -77,7 +86,7 @@ export class CompareControls {
     this.button = document.createElement("button");
     this.button.type = "button";
     this.button.className = "compare-button";
-    this.button.title = "Compare with another month";
+    this.button.title = "Compare two months";
     this.button.setAttribute("aria-pressed", "false");
     this.button.innerHTML =
       `<span class="compare-button__icon">${COMPARE_ICON}</span>` +
@@ -92,16 +101,26 @@ export class CompareControls {
     this.pinnedChip = document.createElement("span");
     this.pinnedChip.className =
       "compare-divider__chip compare-divider__chip--pinned";
+    this.pinnedRole = document.createElement("span");
+    this.pinnedRole.className = "compare-divider__role";
+    this.pinnedDetail = document.createElement("span");
+    this.pinnedDetail.className = "compare-divider__detail";
+    this.pinnedChip.append(this.pinnedRole, this.pinnedDetail);
     this.liveChip = document.createElement("span");
     this.liveChip.className =
       "compare-divider__chip compare-divider__chip--live";
+    this.liveRole = document.createElement("span");
+    this.liveRole.className = "compare-divider__role";
+    this.liveDetail = document.createElement("span");
+    this.liveDetail.className = "compare-divider__detail";
+    this.liveChip.append(this.liveRole, this.liveDetail);
 
     const handle = document.createElement("div");
     handle.className = "compare-divider__handle";
     handle.setAttribute("role", "separator");
     handle.setAttribute(
       "aria-label",
-      "Comparison divider: drag or use arrow keys to sweep"
+      "Drag to move the line between the two months. Arrow keys move it too."
     );
     // A separator only counts as a splitter once it is focusable and carries a
     // value; without both, assistive tech reads a static line.
@@ -113,6 +132,21 @@ export class CompareControls {
     this.handle = handle;
 
     this.divider.append(this.pinnedChip, handle, this.liveChip);
+    this.done = document.createElement("button");
+    this.done.type = "button";
+    this.done.className = "compare-done";
+    this.done.textContent = "Done";
+    this.done.title = "Close the comparison";
+    this.done.addEventListener("click", () => {
+      const phone = document
+        .getElementById("app")
+        ?.classList.contains("mobile-compact-ui");
+      this.setActive(false);
+      if (phone) document.getElementById("more-button")?.focus();
+      else this.button.focus();
+    });
+    document.getElementById("app")?.appendChild(this.done);
+    this.watchChrome();
     this.applySplit(this.split, false);
 
     // Escape is how every other mode and panel in this app is left: the
@@ -134,26 +168,36 @@ export class CompareControls {
 
     // Drag anywhere on the divider (pointer capture keeps fast drags smooth).
     this.divider.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
       this.divider.setPointerCapture(e.pointerId);
+      this.divider.classList.add("is-dragging");
       this.moveTo(e.clientX);
     });
     this.divider.addEventListener("pointermove", (e) => {
-      if (this.divider.hasPointerCapture(e.pointerId)) this.moveTo(e.clientX);
+      if (!this.divider.hasPointerCapture(e.pointerId)) return;
+      e.preventDefault();
+      this.moveTo(e.clientX);
     });
+    const endDrag = (): void => {
+      this.divider.classList.remove("is-dragging");
+    };
+    this.divider.addEventListener("pointerup", endDrag);
+    this.divider.addEventListener("pointercancel", endDrag);
   }
 
   /** Reflect the timeline month on the live ("after") chip. */
   setLiveMonth(layer: LayerConfig, ym: YearMonth): void {
     this.layer = layer;
     this.liveMonth = ym;
-    this.liveChip.textContent = formatTimelineLabel(layer, ym);
+    this.fillChip(this.liveRole, this.liveDetail, "Now", layer, ym);
     this.updateCaption();
   }
 
   /** Called by the app once the pinned month is known/loaded. */
   showDivider(layer: LayerConfig, pinned: YearMonth, split: number): void {
     this.layer = layer;
-    this.pinnedChip.textContent = `${formatTimelineLabel(layer, pinned)} · pinned`;
+    this.fillChip(this.pinnedRole, this.pinnedDetail, "Then", layer, pinned);
     this.pinnedMonth = pinned;
     // The split arrives from the controller (deep links restore one), so this
     // reflects it rather than notifying it back.
@@ -206,7 +250,7 @@ export class CompareControls {
       const live = formatTimelineLabel(this.layer, this.liveMonth);
       this.handle.setAttribute(
         "aria-valuetext",
-        `${pct}% ${pinned}, ${100 - pct}% ${live}`
+        `${pct}% Then ${pinned}, ${100 - pct}% Now ${live}`
       );
     } else {
       this.handle.setAttribute("aria-valuetext", `${pct}%`);
@@ -220,6 +264,7 @@ export class CompareControls {
     this.handle.setAttribute("aria-valuenow", String(toPercent(this.split)));
     this.updateValueText();
     if (notify) this.callbacks.onSplitChange(this.split);
+    this.place();
   }
 
   private onKeyDown(e: KeyboardEvent): void {
@@ -258,7 +303,7 @@ export class CompareControls {
       return;
     }
     if (!this.callbacks.onEnable()) {
-      this.flash("No time dimension");
+      this.flash("Only one picture");
       return;
     }
     this.setActive(true);
@@ -268,6 +313,8 @@ export class CompareControls {
     this.active = on;
     this.button.setAttribute("aria-pressed", String(on));
     this.button.classList.toggle("compare-button--active", on);
+    document.getElementById("app")?.classList.toggle("is-comparing", on);
+    this.setFacing(on);
     if (!on) {
       // The divider goes display:none here, so a keyboard user who was
       // sweeping when compare exited (their own toggle, or a layer switch
@@ -287,7 +334,7 @@ export class CompareControls {
 
   /**
    * Report a press the mode refused, by swapping the button's own label for
-   * 1.6 s ("Compare" → "No time dimension").
+   * 1.6 s ("Compare" to "Only one picture").
    *
    * That swap was the whole answer, and it is a purely visual one. The refusal
    * changes nothing else: `aria-pressed` stays "false", no divider appears,
@@ -309,7 +356,100 @@ export class CompareControls {
     this.announce?.(`Compare: ${text}`);
     clearTimeout(this.resetTimer);
     this.resetTimer = setTimeout(() => {
-      label.textContent = "Compare";
+      if (!this.active) label.textContent = "Compare";
     }, 1600);
+  }
+
+  private setFacing(comparing: boolean): void {
+    const label = this.button.querySelector(".compare-button__label");
+    if (label) label.textContent = comparing ? "Done" : "Compare";
+    this.button.title = comparing
+      ? "Close the comparison"
+      : "Compare two months";
+  }
+
+  private fillChip(
+    role: HTMLElement,
+    detail: HTMLElement,
+    side: "Then" | "Now",
+    layer: LayerConfig,
+    ym: YearMonth
+  ): void {
+    const when =
+      layer.cadence === "annual"
+        ? String(ym.year)
+        : ym.day !== undefined
+          ? `${ym.day} ${MONTH_NAMES[ym.month - 1]} ${ym.year}`
+          : `${MONTH_NAMES[ym.month - 1]} ${ym.year}`;
+    role.textContent = side;
+    detail.textContent = `${plainLayerName(layer.id)} · ${when}`;
+  }
+
+  private watchChrome(): void {
+    const watch = new ResizeObserver(() => this.place());
+    for (const sel of [
+      ".controls",
+      ".toolbar",
+      ".actions",
+      ".search",
+      ".brand",
+      ".tilt-dock",
+    ]) {
+      const el = document.querySelector(sel);
+      if (el) watch.observe(el);
+    }
+    window.addEventListener("resize", () => this.place());
+    new MutationObserver(() => this.place()).observe(document.body, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ["class", "hidden"],
+    });
+  }
+
+  /** Keep the line, the handle, and the badges in the open part of the window. */
+  private place(): void {
+    if (!this.active && !this.divider.classList.contains("is-visible")) return;
+    const read = (sel: string): ScreenBox | null => {
+      const el = document.querySelector(sel);
+      if (!(el instanceof HTMLElement)) return null;
+      const style = getComputedStyle(el);
+      if (
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        style.opacity === "0"
+      ) {
+        return null;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return null;
+      return {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
+    };
+    const some = (selectors: string[]): ScreenBox[] =>
+      selectors.flatMap((sel) => {
+        const box = read(sel);
+        return box ? [box] : [];
+      });
+    const answer = read(".answer-card");
+    const above = some([".brand", ".search", ".actions"]);
+    if (answer && answer.top < window.innerHeight * 0.45) above.push(answer);
+    const fit = fitCompareLine(
+      window.innerWidth,
+      window.innerHeight,
+      this.split,
+      above,
+      some([".controls", ".time-hint"]),
+      some([".tilt-dock"]),
+      some([".toolbar"])
+    );
+    this.divider.style.setProperty("--compare-top", `${fit.top}px`);
+    this.divider.style.setProperty("--compare-bottom", `${fit.bottom}px`);
+    this.divider.style.setProperty("--compare-handle", `${fit.handle}px`);
+    this.pinnedChip.style.maxWidth = `${fit.leftChip}px`;
+    this.liveChip.style.maxWidth = `${fit.rightChip}px`;
   }
 }
