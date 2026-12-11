@@ -36,6 +36,7 @@ It is not this table.
 | 2026-12-09 16:52 CT | 1.8s              | 229.3       | 44.5     | 5887       | 8/8     | 1        | 6                 | 6/10. The home globe is clear, a phone question is readable, and a story frames the place. Today's picture still tears into tiles, and a close-up is cut by white and black rectangles.                                 |
 | 2026-12-09 20:01 CT | 1.7s              | 229.8       | 44.9     | 5924       | 8/8     | 1        | 12                | 6/10. The home globe is clear, a question is readable, and Canada's smoke sits on the land as haze. Today's picture is still cut by pale sun-glint stripes, and a close-up still ends in a flat green edge.             |
 | 2026-12-11 12:04 CT | 1.8s              | 230.7       | 45.4     | 5964       | 9/9     | 1        | 8                 | 7/10. The home globe, a question, and Canada's smoke now read clearly, and the sun-glint stripes are gone. A city is still a circle of blocks on a flat colour, and the station path is a thick band.                   |
+| 2026-12-11 15:05 CT | 1.9s              | 232.6       | 46.5     | 5999       | 9/9     | 1        | 13                | 8/10. The home globe, a question, and the station now read as a real Earth, and a city sits on a photo. Up close the walls are still grey boxes, and the winter north is an empty dark circle.                          |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -214,3 +215,20 @@ the station path is a thick band. #1437 and #1438 merged while this row
 was being written, so they are not in the merged count or in these shots.
 #1437 slims the station path. #1438 lets city blocks thin out and lights
 the 3D button. The buildings in that pass are still plain boxes.
+
+The 15:05 row: the 1.9s phone time is the median of 7 cold loads of the local
+production preview at 390x844, device pixel ratio 2, software WebGL, a 4x CPU
+slowdown, and Fast 4G. The seven times were 1.8s, 1.9s, 1.9s, 1.9s, 1.9s,
+1.8s, and 1.8s (`index-DE40Kdj9.js`, this tree, main `9cf5694c`). The stop
+is the moment `#loader` gains `is-hidden`, before the 0.6 s fade. Smoke was
+the local Chromium `@smoke` set, 9 passed. The unit count is `npm test` on
+this tree, 5999 passed. Eager JS is 232.6 and the entry is 46.5. Merged
+since the 12:04 row is 13 (#1437 through #1449). The open pull request was
+#1299. This review was not open yet. The laptop welcome, home globe, poles,
+quake question, station, Paris, and Tokyo are `index-Bs-6CjTK.js`. The
+close-up, Compare, Data sources, and the phone frames are
+`index-Vw1Vzlt1.js`. #1448 and #1449 deployed after the last frame. The
+colour bar in these shots still shows decimals, and the stories were not
+reshot. The ocean is dark blue, the station path is a thin line, and city
+blocks sit on a photo. Up close the walls are still grey boxes, and the
+winter north is an empty dark circle.
