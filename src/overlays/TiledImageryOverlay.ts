@@ -12,6 +12,7 @@ import {
   Texture,
 } from "three";
 import { geodeticLatLngToVector3, vector3ToGeodeticLatLng } from "../lib/geo";
+import { SETTINGS_COPY } from "../ui/settingsCopy";
 import { loadAbortableTexture } from "../lib/textures";
 import {
   ancestorOf,
@@ -88,8 +89,8 @@ export interface VisibleTileCoverage {
 
 export class TiledImageryOverlay implements MapOverlay {
   readonly id = "hd";
-  readonly label = "Sharper imagery";
-  readonly detail = "Lets the satellite photo show through up close";
+  readonly label = SETTINGS_COPY.sharp.label;
+  readonly detail = SETTINGS_COPY.sharp.detail;
   readonly group = "settings" as const;
   readonly icon = ICONS.hd;
   readonly object = new Group();

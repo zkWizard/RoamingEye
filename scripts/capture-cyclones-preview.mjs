@@ -73,7 +73,7 @@ await showIrma(page);
 await snap(page, "after-irma-fixture.png");
 
 await page.locator(".toolbar__fold--settings summary").click();
-const night = page.locator(".look-row__button", { hasText: "Night vision" });
+const night = page.locator('.look-row__button[data-look="night"]');
 await night.waitFor({ timeout: 20_000 });
 await night.click();
 await page.locator(".toolbar__fold--settings summary").click();

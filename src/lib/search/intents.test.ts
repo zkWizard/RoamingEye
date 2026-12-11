@@ -20,6 +20,8 @@ describe("parseIntent", () => {
     detail?: Record<string, unknown>;
   }> = [
     { query: "night vision", kind: "look", detail: { lookId: "night" } },
+    { query: "green night", kind: "look", detail: { lookId: "night" } },
+    { query: "film look", kind: "finish", detail: { on: true } },
     { query: "noir", kind: "look", detail: { lookId: "noir" } },
     { query: "thermal", kind: "look", detail: { lookId: "thermal" } },
     { query: "cinematic", kind: "finish", detail: { on: true } },
@@ -152,7 +154,7 @@ describe("matchCommandIntents", () => {
 describe("suggestCommandChips", () => {
   it("lists plain labels non-technical readers can tap", () => {
     const labels = suggestCommandChips().map((hit) => hit.title);
-    expect(labels).toContain("Night vision");
+    expect(labels).toContain("Green night");
     expect(labels).toContain("Weather now");
     expect(labels).toContain("ISS");
     expect(labels).toContain("Go to Everest");

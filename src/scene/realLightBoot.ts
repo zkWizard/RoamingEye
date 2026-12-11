@@ -14,6 +14,7 @@ import {
 import { decodeViewState } from "../lib/viewState";
 import { parseSession, SESSION_STORAGE_KEY } from "../lib/sessionState";
 import type { IlluminationQuery, MonthRef } from "../lib/solar";
+import { orderSettingsList, SETTINGS_COPY } from "../ui/settingsCopy";
 import { attachSun, type TerrainLightTarget } from "./Sun";
 
 /**
@@ -122,12 +123,13 @@ function mountSettings(buttons: HTMLButtonElement[]): void {
   const list = document.querySelector(
     ".toolbar__fold--settings .toolbar__list"
   );
-  if (!list) return;
+  if (!(list instanceof HTMLElement)) return;
   const atmosphere = list.querySelector('[data-overlay="atmosphere"]');
   for (const button of buttons) {
     if (atmosphere) list.insertBefore(button, atmosphere);
     else list.appendChild(button);
   }
+  orderSettingsList(list);
 }
 
 /**
@@ -243,8 +245,8 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
   mountSettings([
     settingsButton(
       "real-light",
-      "Real light",
-      "Day, night, and twilight on the satellite map",
+      SETTINGS_COPY.sunlight.label,
+      SETTINGS_COPY.sunlight.detail,
       choice.real,
       (on) => {
         choice = { ...choice, real: on };
@@ -254,8 +256,8 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
     ),
     settingsButton(
       "science-light",
-      "Light the data",
-      "Day, night, and city lights on the data. Off leaves the map flat",
+      SETTINGS_COPY.maps.label,
+      SETTINGS_COPY.maps.detail,
       choice.science,
       (on) => {
         choice = { ...choice, science: on };

@@ -66,22 +66,22 @@ not have is skipped.
 
 ## look
 
-Change how the globe looks. `nvg` is night vision.
+Change how the globe looks. `nvg` is green night.
 
 | Example          | What it does       |
 | ---------------- | ------------------ |
-| `look:nvg`       | Night vision       |
+| `look:nvg`       | Green night        |
 | `look:night`     | Same as nvg        |
-| `look:thermal`   | Thermal            |
-| `look:noir`      | Noir               |
-| `look:crt`       | Retro CRT          |
+| `look:thermal`   | Heat colours       |
+| `look:noir`      | Black and white    |
+| `look:crt`       | Old TV             |
 | `look:blueprint` | Blueprint          |
-| `look:cinematic` | Cinematic finish   |
+| `look:cinematic` | Film look          |
 | `look:natural`   | The ordinary globe |
 
-`look:cinematic` turns on a soft glow, darker corners, and a little grain.
-The style (Night vision, Thermal, and the rest) stays as it was. A shared
-link writes that finish as `cine=1`, next to `look` when a style is on.
+`look:cinematic` turns on a soft glow, darker corners, and a little texture.
+The picture style stays as it was. A shared link writes that finish as
+`cine=1`, next to `look` when a style is on.
 
 ## fly
 
@@ -145,13 +145,13 @@ the command bar follows.
 
 ## A full link
 
-Wind, night vision, Everest, a 60 degree tip, November 2026:
+Wind, green night, Everest, a 60 degree tip, November 2026:
 
 ```
 https://roamingeye.org/#do=layer:wind;look:nvg;fly:everest;tilt:60;time:2026-11
 ```
 
-Night vision on a shared view of land temperature in August 2024:
+Green night on a shared view of land temperature in August 2024:
 
 ```
 https://roamingeye.org/#layer=lst&t=2024-08&lat=-21.2&lon=55.7&alt=1.8&do=look:nvg

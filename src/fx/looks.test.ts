@@ -5,10 +5,10 @@ describe("looks", () => {
   it("names a look a non-technical reader can pick", () => {
     expect(LOOKS.map((look) => look.label)).toEqual([
       "Natural",
-      "Night vision",
-      "Thermal",
-      "Noir",
-      "Retro CRT",
+      "Green night",
+      "Heat colours",
+      "Black and white",
+      "Old TV",
       "Blueprint",
     ]);
   });
@@ -25,7 +25,7 @@ describe("looks", () => {
     expect(lookMode("natural")).toBe(0);
     expect(lookMode("thermal")).toBe(2);
     expect(lookMode("blueprint")).toBe(5);
-    expect(lookLabel("noir")).toBe("Noir");
+    expect(lookLabel("noir")).toBe("Black and white");
   });
 
   it("marks only Natural as a non-footage look", () => {

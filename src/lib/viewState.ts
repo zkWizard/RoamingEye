@@ -138,7 +138,7 @@ export interface ViewState {
    */
   query?: string;
   /**
-   * A one-tap look (Night vision, Thermal, and the rest). Absent means
+   * A one-tap picture style. Absent means
    * Natural, so a link written before looks existed still opens the globe
    * as it always did.
    */

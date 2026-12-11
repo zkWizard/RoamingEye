@@ -9,10 +9,10 @@
 
 export const LOOKS = [
   { id: "natural", label: "Natural" },
-  { id: "night", label: "Night vision" },
-  { id: "thermal", label: "Thermal" },
-  { id: "noir", label: "Noir" },
-  { id: "crt", label: "Retro CRT" },
+  { id: "night", label: "Green night" },
+  { id: "thermal", label: "Heat colours" },
+  { id: "noir", label: "Black and white" },
+  { id: "crt", label: "Old TV" },
   { id: "blueprint", label: "Blueprint" },
 ] as const;
 
