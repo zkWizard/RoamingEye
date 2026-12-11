@@ -693,20 +693,6 @@ Still wrong on this deploy: the open items below.
       `docs/loop-review-12-preview/desk-tokyo.jpg`,
       `docs/loop-review-12-preview/phone-tokyo.jpg`.
 
-- [ ] **Then and now opens on the same month on both sides.** Press Compare.
-      Both badges say Greenery, Nov 2026, so the split does not show a
-      change until the bar moves. The line and the Then and Now labels are
-      readable, and a phone has Done. Shots:
-      `docs/loop-review-12-preview/desk-compare.jpg`,
-      `docs/loop-review-12-preview/phone-compare.jpg`.
-
-- [ ] **A zoomed laptop view covers the RoamingEye name with the coordinates.**
-      Search Paris or Tokyo, or open a drawn close-up. The coordinate line
-      sits on the wordmark. Shots:
-      `docs/loop-review-12-preview/desk-paris.jpg`,
-      `docs/loop-review-12-preview/desk-tokyo.jpg`,
-      `docs/loop-review-12-preview/desk-study.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -741,6 +727,10 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Then and now opens on the same month on both sides.** Compare now opens on an earlier date. A long record, such as Greenery, opens about ten years back, so the badges say Nov 2016 and Nov 2026 and the two halves of the globe differ as soon as the split appears. A shorter record opens on its earliest step, and a record under a year opens about six months back. The bar still moves either side. Shots: `docs/compare-dates-hud-preview/`.
+
+- [x] **A zoomed laptop view covers the RoamingEye name with the coordinates.** The coordinate line now sits under the wordmark, and Near here and the Greenery chart drop below that line. On a phone the line sits under the search. The name stays fully visible. Shots: `docs/compare-dates-hud-preview/`.
 
 - [x] **Weather now, Cyclones, and Active fires were hard to read.** (#1457) Wind now says the strength and the direction in plain words, and the trails stay visible on the ocean. A storm card says the wind and where the storm is headed, and the gold path and the pale area show on the photo. Hot spots read as orange dots. Close is a button that does not keep a ring after a click. Shots: `docs/live-layers-polish-preview/`.
 

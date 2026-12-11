@@ -1,6 +1,7 @@
 import {
   splitFromPointer,
   compareCaption,
+  compareChipDate,
   clampSplit,
   fitCompareLine,
   MIN_SPLIT,
@@ -10,7 +11,6 @@ import {
 import { plainLayerName } from "../lib/plainLanguage";
 import {
   formatTimelineLabel,
-  MONTH_NAMES,
   type LayerConfig,
   type YearMonth,
 } from "../lib/timeline";
@@ -375,14 +375,8 @@ export class CompareControls {
     layer: LayerConfig,
     ym: YearMonth
   ): void {
-    const when =
-      layer.cadence === "annual"
-        ? String(ym.year)
-        : ym.day !== undefined
-          ? `${ym.day} ${MONTH_NAMES[ym.month - 1]} ${ym.year}`
-          : `${MONTH_NAMES[ym.month - 1]} ${ym.year}`;
     role.textContent = side;
-    detail.textContent = `${plainLayerName(layer.id)} · ${when}`;
+    detail.textContent = `${plainLayerName(layer.id)} · ${compareChipDate(layer, ym)}`;
   }
 
   private watchChrome(): void {

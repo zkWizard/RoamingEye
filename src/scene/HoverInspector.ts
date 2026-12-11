@@ -7,6 +7,7 @@ import {
 } from "three";
 import { pickGround } from "../lib/groundPick";
 import { vector3ToLatLng, formatLatLng, geodeticLatitude } from "../lib/geo";
+import { placeReadout, type ReadoutBox } from "./readoutPlace";
 import type {
   Admin1Region,
   CountryIndex,
@@ -316,30 +317,79 @@ export class HoverInspector {
   }
 
   /**
-   * Place the readout near the cursor, preferring below-right and flipping to
-   * the far side when that would run past an edge — then clamping, so a box
-   * too wide to flip cleanly stays on screen. Flipping alone used to push the
-   * left edge negative, cutting off the start of the text, which is where an
-   * overlay record's name sits.
+   * Place the readout near the cursor, flipping to the far side when that
+   * would run past an edge, then clamping so a wide box stays on screen.
+   * A zoomed city fills the corner under the wordmark, and the header does
+   * not take the pointer, so a pill that would cover RoamingEye or the
+   * search moves to the next clear row and asks the cards under it to drop.
    *
    * Offsets go to `transform`, not `left`/`top`: the box is `position: fixed`
    * with `width: auto`, so writing an offset to `left` also shrinks the space
    * it may lay out in, and the width read back on the next move would be the
-   * width at the PREVIOUS cursor position. Anchored at the origin, the
+   * width at the previous cursor position. Anchored at the origin, the
    * measurement below is always against the full viewport.
    */
   private position(x: number, y: number): void {
     const pad = 14;
     const width = this.tooltip.offsetWidth;
     const height = this.tooltip.offsetHeight;
-    let left = x + pad;
-    let top = y + pad;
-    if (left + width > window.innerWidth) left = x - pad - width;
-    if (top + height > window.innerHeight) top = y - pad - height;
-    left = clamp(left, pad, window.innerWidth - width - pad);
-    top = clamp(top, pad, window.innerHeight - height - pad);
-    // Whole pixels — a fractional translate blurs the text.
-    this.tooltip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    const placed = placeReadout({
+      cursorX: x,
+      cursorY: y,
+      width,
+      height,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      obstacles: this.chromeBoxes(),
+      pad,
+    });
+    const root = document.documentElement;
+    if (placed.stackFloor > 0) {
+      root.style.setProperty("--top-stack-floor", `${placed.stackFloor}px`);
+    } else {
+      root.style.removeProperty("--top-stack-floor");
+    }
+    // Whole pixels. A fractional translate blurs the text.
+    this.tooltip.style.transform = `translate(${placed.left}px, ${placed.top}px)`;
+  }
+
+  /**
+   * Chrome the pill must not cover. The chart chip under the wordmark is
+   * left out on purpose: it drops to `--top-stack-floor` instead, so the
+   * pill can sit between the name and that chip. A chart parked on the
+   * right (the phone close-up) stays put and the pill goes around it.
+   */
+  private chromeBoxes(): ReadoutBox[] {
+    const boxes: ReadoutBox[] = [];
+    const take = (el: Element | null): void => {
+      if (!(el instanceof HTMLElement)) return;
+      const style = getComputedStyle(el);
+      if (
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        style.opacity === "0"
+      ) {
+        return;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
+      boxes.push({
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+      });
+    };
+    take(document.querySelector(".brand"));
+    take(document.querySelector(".search"));
+    take(document.querySelector(".actions"));
+    take(document.querySelector("#study-chip.is-visible"));
+    const chart = document.querySelector(".probe.is-open.is-photo-chip");
+    if (chart instanceof HTMLElement) {
+      const rect = chart.getBoundingClientRect();
+      if (rect.left > window.innerWidth * 0.45) take(chart);
+    }
+    return boxes;
   }
 
   /**
@@ -354,14 +404,10 @@ export class HoverInspector {
       this.aimAt(this.aimed);
       return;
     }
+    document.documentElement.style.removeProperty("--top-stack-floor");
     this.tooltip.classList.remove("is-visible");
     this.tooltip.setAttribute("aria-hidden", "true");
   }
-}
-
-/** Keep `v` within [lo, hi]; a box wider than its axis pins to `lo`. */
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(v, hi));
 }
 
 /** Overlays toggle visibility on their group, so check the whole ancestry. */

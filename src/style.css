@@ -3451,7 +3451,9 @@ body.search-open .answer-card {
   position: fixed;
   z-index: 7;
   left: 1rem;
-  top: 4.75rem;
+  /* The coordinate pill, when it sits under the wordmark, publishes
+     --top-stack-floor so this card starts below that pill. */
+  top: max(4.75rem, var(--top-stack-floor, 0px));
   width: min(18rem, calc(100vw - 2rem));
   max-height: min(22rem, calc(100dvh - 8rem));
   overflow: auto;
@@ -4549,7 +4551,10 @@ body.search-open .answer-card {
 /* A close-up folds the chart to a chip under the wordmark. The phone
    rule below moves that chip to the upper right. */
 .probe.is-open.is-photo-chip {
-  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem);
+  top: max(
+    calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem),
+    var(--top-stack-floor, 0px)
+  );
   left: clamp(0.75rem, 2vw, 1.25rem);
   right: auto;
   bottom: auto;
