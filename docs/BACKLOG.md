@@ -526,7 +526,8 @@ Still wrong on this deploy: the open items below.
 
 Checked on https://roamingeye.org at `index-BwUmFsM5.js` (main `95bcf1cb`,
 pages branch `Deploy 95bcf1c`). That build includes #1430, #1431, #1432,
-#1433, #1434, #1435, and #1436. The open pull request was #1299. Shots:
+#1433, #1434, #1435, and #1436. #1437 merged after these shots and is not
+on this asset. The open pull request was #1299. Shots:
 `docs/loop-review-11-preview/`.
 
 - A first visit at 1440x900 shows the welcome over a tilted Africa, with
@@ -599,15 +600,6 @@ pages branch `Deploy 95bcf1c`). That build includes #1430, #1431, #1432,
 Still wrong on this deploy: the open items below.
 
 ## Open
-
-- [ ] **The station path is a thick band, and it runs under the side panel.**
-      Ask "where is the ISS now". The card is in plain words and the water
-      matches. The path is a heavy pale-blue ribbon across the whole
-      picture, labeled "ISS path, next 90 min". On a laptop the ribbon
-      disappears behind the side panel. On a phone the station card sits in
-      the same row as 3D and Orbit here. Shots:
-      `docs/loop-review-11-preview/desk-iss.jpg`,
-      `docs/loop-review-11-preview/phone-iss.jpg`.
 
 - [ ] **Paris buildings stop at a hard circle and look speckled up close.**
       Search Paris and wait until the blocks are in. They stand, then stop
@@ -683,6 +675,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **The station path is a thick band, and it runs under the side panel.** (#1437) Ask "where is the ISS now". On this pass the path was a heavy pale-blue ribbon, and on a phone the station card sat in the same row as 3D and Orbit here. #1437 merged after those shots. It draws a thin line that narrows, and lifts Orbit above the card. The shots here are the old band. Shots: `docs/loop-review-11-preview/desk-iss.jpg`, `docs/loop-review-11-preview/phone-iss.jpg`.
 
 - [x] **Paris buildings stop in a hard circle, and Tokyo's rim is pale scraps.** (#1438) Search Paris and wait for the streets. The blocks now continue into the surrounding neighbourhoods and thin out as whole buildings, so there is no round cutoff and the walls are not speckled. Search Tokyo the same way. The towers at the edge stay solid instead of breaking into pale fragments. The 3D button stays blue while that view is tilted. Shots: `docs/city-polish-preview/`.
 
