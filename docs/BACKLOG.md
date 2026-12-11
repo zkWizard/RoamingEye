@@ -526,8 +526,8 @@ Still wrong on this deploy: the open items below.
 
 Checked on https://roamingeye.org at `index-BwUmFsM5.js` (main `95bcf1cb`,
 pages branch `Deploy 95bcf1c`). That build includes #1430, #1431, #1432,
-#1433, #1434, #1435, and #1436. #1437 merged after these shots and is not
-on this asset. The open pull request was #1299. Shots:
+#1433, #1434, #1435, and #1436. #1437 and #1438 merged after these shots
+and are not on this asset. The open pull request was #1299. Shots:
 `docs/loop-review-11-preview/`.
 
 - A first visit at 1440x900 shows the welcome over a tilted Africa, with
@@ -601,21 +601,15 @@ Still wrong on this deploy: the open items below.
 
 ## Open
 
-- [ ] **Paris buildings stop at a hard circle and look speckled up close.**
-      Search Paris and wait until the blocks are in. They stand, then stop
-      on a round edge. Outside that edge the ground is a flat colour and
-      the fringe is speckled, even though the dock says Satellite photo.
-      Up close the walls are speckled blocks on the photo. Shots:
-      `docs/loop-review-11-preview/desk-paris.jpg`,
-      `docs/loop-review-11-preview/phone-paris.jpg`,
-      `docs/loop-review-11-preview/phone-paris-close.jpg`.
-
-- [ ] **Tokyo's outer edge fades into scattered pale bits.** Search Tokyo
-      and wait the same way. The towers in the middle are solid, and the
-      palace gardens stay open. The outer blocks thin out into scattered
-      pale scraps on a flat colour. Shots:
-      `docs/loop-review-11-preview/desk-tokyo.jpg`,
-      `docs/loop-review-11-preview/phone-tokyo.jpg`.
+- [ ] **City buildings are still plain boxes.** Search Paris and zoom in.
+      The streets can show the satellite photo, and the walls are flat
+      coloured blocks. On this deploy they also stopped at a hard circle
+      on a flat colour. #1438, which merged after these shots, lets the
+      blocks thin out as whole buildings and puts the photo under them.
+      The walls in that pass are still plain blocks. Shots:
+      `docs/loop-review-11-preview/phone-paris-close.jpg`,
+      `docs/city-polish-preview/after-paris-phone-390x844.jpg`,
+      `docs/city-polish-preview/after-tokyo-desktop-1440x900.jpg`.
 
 - [ ] **A laptop close-up still has a straight pale band.** Draw a region
       over the Amazon and choose See this area close up. The left green
@@ -632,14 +626,6 @@ Still wrong on this deploy: the open items below.
       years" while the dock is one day, Dec 10, and the quake key. There
       is no year bar. Shot:
       `docs/loop-review-11-preview/desk-quake.jpg`.
-
-- [ ] **The 3D button stays dark while the city is tilted, and a tap
-      flattens it.** Search Paris or Tokyo. The picture is oblique and the
-      3D button is dark. Tapping it lays the picture flat. On a laptop
-      Paris search the tilt was 55 degrees with the button off, and the
-      tap set the tilt to 0. Shots:
-      `docs/loop-review-11-preview/phone-paris.jpg`,
-      `docs/loop-review-11-preview/phone-tokyo.jpg`.
 
 ## Still open from the August queue
 
