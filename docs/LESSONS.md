@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-11. The story count was which tour in the list, so "3 of 7" never said which stop, and the white button jumped to the next tour. A mask on the whole phone sheet also let the credit line show through the last story. The stop pill says "1 of 4", Back and Next are the bright row, and the fade stays on the scrolling list.
 - 2026-12-11. Unitless colour ticks at 9.6px grey (0.000, 0.450, 0.900) do not read on the dark dock, so the bar has to say Clear, Hazy, and Thick. A phone rain date sized to the full sentence made the colour bar wider than the dock, and the heavy end sat off the screen. Pull request 1448.
 - 2026-12-11. The compare line was a 2px stroke from the top of the window through the timeline, and the left badge said "pinned". On a phone that badge covered the wordmark, and Compare lives in More, so closing it had no button on screen. The fit has to be measured: the side panel starts 26px under the menus, so stopping the line at the panel leaves no room for the handle. The handle belongs in the open stretch under the panel, and the line keeps running underneath it. Pull request 1447.
 - 2026-12-11. Today's Earth keeps the colour layer underneath, so the Greenery card stayed blue until the highlight asked whether a photo was covering it. A picture card is about 140px wide, so the old subtitles clipped, and Then & now, Share, and Save video only share one line when the desktop row is 0.66rem. Pull request 1445.
