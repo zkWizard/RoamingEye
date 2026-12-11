@@ -179,16 +179,22 @@
 
 .sources__status {
   flex: none;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
+  white-space: nowrap;
   border-radius: 999px;
-  padding: 0.12rem 0.45rem;
+  padding: 0.14rem 0.5rem;
   border: 1px solid var(--control-border);
   color: var(--muted);
 }
 
 .sources__status--active {
+  color: #6ee7a0;
+  border-color: color-mix(in srgb, #6ee7a0 45%, transparent);
+}
+
+:root[data-theme="light"] .sources__status--active {
   color: var(--ok);
   border-color: color-mix(in srgb, var(--ok) 45%, transparent);
 }
@@ -251,14 +257,26 @@
   padding-top: 0.55rem;
 }
 
-.sources__more summary {
+.sources__more summary,
+.sources__catalog summary {
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 650;
   color: var(--accent);
 }
 
-.sources__more summary:focus-visible {
+.sources__catalog {
+  margin-top: 0.65rem;
+}
+
+.sources__catalog summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.sources__more summary:focus-visible,
+.sources__catalog summary:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -369,11 +387,10 @@
 
 .sources__heading {
   margin: 1.3rem 0 0.4rem;
-  font-size: 0.72rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
+  letter-spacing: 0;
+  color: var(--fg);
 }
 
 .sources__other {
@@ -399,11 +416,10 @@
 
 .sources__group-title {
   margin: 1rem 0 0.45rem;
-  font-size: 0.72rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
+  letter-spacing: 0;
+  color: var(--fg);
 }
 
 .sources__group-title:first-child {
@@ -411,8 +427,26 @@
 }
 
 @media (max-width: 540px) {
+  .providers__header {
+    padding: 0.85rem 0.85rem 0.75rem;
+    gap: 0.65rem;
+  }
+
   .sources__tools {
     padding: 0.65rem 0.85rem;
+  }
+
+  .sources__tab,
+  .sources__chip,
+  .sources__search input,
+  .sources__more summary {
+    min-height: 44px;
+  }
+
+  .sources__tab,
+  .sources__chip {
+    display: inline-flex;
+    align-items: center;
   }
 
   .providers__body {

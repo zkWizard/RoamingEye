@@ -66,10 +66,36 @@ export class ShareButton {
     const original = "Share view";
     label.textContent = text;
     this.button.classList.add("share-button--copied");
+    // A picture-card Share press clicks this button while the phone menu
+    // is closed, so the label change has no box. The toast is that case.
+    if (this.button.getClientRects().length === 0) showShareToast(text);
     clearTimeout(this.resetTimer);
     this.resetTimer = setTimeout(() => {
       label.textContent = original;
       this.button.classList.remove("share-button--copied");
+      hideShareToast();
     }, 1600);
   }
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** A confirmation that does not depend on the button being on screen. */
+function showShareToast(text: string): void {
+  let toast = document.querySelector<HTMLElement>(".share-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.className = "share-toast";
+    toast.setAttribute("aria-hidden", "true");
+    document.body.append(toast);
+  }
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideShareToast, 1600);
+}
+
+function hideShareToast(): void {
+  const toast = document.querySelector<HTMLElement>(".share-toast");
+  if (toast) toast.hidden = true;
 }

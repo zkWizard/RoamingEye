@@ -4,7 +4,7 @@ import {
 } from "../live/satellites/groups";
 
 /**
- * One registry for the "Where our data comes from" page.
+ * One registry for the Data sources page.
  *
  * Science layers and live feeds keep their own catalogs (timeline.ts,
  * feedHealth/config.ts). This file is the page's copy of who they are, in
@@ -253,7 +253,7 @@ export const SATELLITES: readonly SatelliteFact[] = [
     launchIso: "2011-10-28",
     launchLabel: "28 October 2011",
     status: "not-used",
-    statusLabel: "Still flying, not in our pictures",
+    statusLabel: "Not in our pictures",
     orbit:
       "Sun-synchronous, with NOAA-20 and NOAA-21. Tilt about 98.8 degrees. One lap takes about 101 minutes.",
     altitude:
@@ -300,7 +300,7 @@ export const SATELLITES: readonly SatelliteFact[] = [
     launchIso: "1999-12-18",
     launchLabel: "18 December 1999",
     status: "ended",
-    statusLabel: "New science data stopped",
+    statusLabel: "No new data",
     orbit:
       "Was sun-synchronous, crossing each morning. After 2022 it was left to drift: lower, and earlier in the day. One design lap was about 99 minutes, and the ground track repeated about every 16 days.",
     altitude:
@@ -354,7 +354,7 @@ export const SATELLITES: readonly SatelliteFact[] = [
     launchIso: "2002-05-04",
     launchLabel: "4 May 2002",
     status: "active",
-    statusLabel: "Still working, orbit drifting",
+    statusLabel: "Orbit drifting",
     orbit:
       "Sun-synchronous, now in free drift. The last orbit burn was in December 2021, so the height and the crossing time are slowly changing. A design lap was about 99 minutes, repeating about every 16 days.",
     altitude:

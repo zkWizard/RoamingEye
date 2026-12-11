@@ -13,8 +13,49 @@
  * trigger, which stays on screen, not an item the menu is about to hide.
  *
  * The exports are the exception: they report in place ("Copied!", a download
- * starting), so choosing one leaves the menu open to show it.
+ * starting), so choosing one leaves the menu open to show it. Share view
+ * does the same: its label changes to "Link copied!" and that has to stay
+ * on screen.
  */
+
+/**
+ * Pointer versus keyboard, for this menu and the full-page panels.
+ *
+ * A click moves focus onto Close. Treating that move as a key press leaves
+ * the blue ring on a control the visitor clicked. Panels read `data-input`
+ * when they move focus. A later Tab, Enter, Space, or Escape sets it back
+ * to the keyboard, so the ring returns for keys.
+ */
+if (typeof document !== "undefined") {
+  const root = document.documentElement;
+  document.addEventListener(
+    "pointerdown",
+    () => {
+      root.dataset.input = "pointer";
+    },
+    true
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (
+        event.key === "Tab" ||
+        event.key === "Enter" ||
+        event.key === " " ||
+        event.key === "Escape"
+      ) {
+        root.dataset.input = "key";
+      }
+    },
+    true
+  );
+}
+
+/** True when the last input was a key, so a moved focus should show its ring. */
+export function focusRingForLastInput(): boolean {
+  return document.documentElement.dataset.input !== "pointer";
+}
+
 export class ActionMenu {
   constructor(
     private readonly trigger: HTMLElement,
@@ -29,7 +70,16 @@ export class ActionMenu {
       "click",
       (e) => {
         const item = (e.target as Element).closest("button");
-        if (item && !item.closest("#export")) this.close(true);
+        // Share view confirms on its own label ("Link copied!"). Closing
+        // the menu first hides that label, which on a phone is the only
+        // place the confirmation is drawn.
+        if (
+          item &&
+          !item.closest("#export") &&
+          !item.classList.contains("share-button")
+        ) {
+          this.close(true);
+        }
       },
       { capture: true }
     );
@@ -66,7 +116,12 @@ export class ActionMenu {
   close(focusTrigger: boolean): void {
     this.menu.hidden = true;
     this.trigger.setAttribute("aria-expanded", "false");
-    if (focusTrigger) this.trigger.focus();
+    if (focusTrigger) {
+      this.trigger.focus({
+        preventScroll: true,
+        focusVisible: focusRingForLastInput(),
+      });
+    }
   }
 
   private owns(target: EventTarget | null): boolean {
