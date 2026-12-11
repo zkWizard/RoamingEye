@@ -24,7 +24,7 @@ import { awaitAppInteractive } from "./boot";
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
-const COUNTER = /^Sampling \d+\/\d+ months…$/;
+const LOADING = "Checking past years…";
 
 type Write = { text: string; live: string | null };
 
@@ -71,50 +71,30 @@ test("the per-month counter is written silently, the result is announced", async
   // do not. Poll the recording rather than the DOM: a poll that reads the text
   // and the attribute in two steps can pair one write's text with a later
   // write's politeness and prove nothing.
-  await expect
-    .poll(
-      () =>
-        page.evaluate(
-          () =>
-            (
-              window as unknown as { __statusWrites__: Write[] }
-            ).__statusWrites__.filter((w) =>
-              /^Sampling \d+\/\d+ months…$/.test(w.text.trim())
-            ).length
-        ),
-      {
-        message: "the probe never streamed a per-month counter",
-        timeout: 20_000,
-      }
-    )
-    .toBeGreaterThan(20);
+  await expect(page.locator(".probe__status")).toHaveText(LOADING, {
+    timeout: 20_000,
+  });
+
+  // The old counter rewrote the line once per month and a screen reader
+  // queued every one of them. The line now stays one sentence. Give the
+  // sampler a moment to tick, then confirm none of those ticks is announced.
+  await page.waitForTimeout(1500);
 
   const writes = await page.evaluate(
     () => (window as unknown as { __statusWrites__: Write[] }).__statusWrites__
   );
 
-  const counters = writes.filter((w) => COUNTER.test(w.text.trim()));
-  const announced = counters.filter((w) => w.live !== "off");
-  expect(
-    announced.map((w) => w.text.trim()).slice(0, 5),
-    `${announced.length} of ${counters.length} counter writes would be announced`
-  ).toEqual([]);
+  const counted = writes.filter((w) => /Sampling \d+\//.test(w.text));
+  expect(counted, "a month counter was announced").toEqual([]);
 
-  // And the restore, which is what keeps the message a reader is waiting for
-  // audible. "Sampling…" opens every run and is not a counter, so it travels
-  // the same default path the settled result does — asserting it here costs
-  // none of the record's streaming time.
-  const opening = writes.find((w) => !COUNTER.test(w.text.trim()));
+  const opening = writes.find((w) => w.text.trim() === LOADING);
   expect(opening?.text.trim(), "the run opened with no spoken message").toBe(
-    "Sampling…"
+    LOADING
   );
-  expect(opening?.live, "a non-counter message is left silent").toBe("polite");
+  expect(opening?.live, "the opening line is left silent").toBe("polite");
 
-  // The same state read off the DOM rather than out of the recording: the
-  // record is still streaming here, so the live element itself is the one the
-  // counter last wrote, and it is silent.
-  await expect(page.locator(".probe__status")).toHaveAttribute(
-    "aria-live",
-    "off"
+  const repeated = writes.filter(
+    (w) => w.text.trim() === LOADING && w.live !== "off" && w !== opening
   );
+  expect(repeated, "the loading line was announced again").toEqual([]);
 });

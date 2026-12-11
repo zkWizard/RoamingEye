@@ -1,0 +1,394 @@
+{
+  "desktop-1440x900-draw": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "banner": null,
+    "bannerText": "",
+    "status": "Drag a box, or press Enter at two corners",
+    "probe": null,
+    "close": null,
+    "closeText": "",
+    "chartStatus": "",
+    "title": "",
+    "subtitle": "",
+    "segments": [],
+    "dock": {
+      "x": 290,
+      "y": 730,
+      "w": 860,
+      "h": 83,
+      "bottom": 813,
+      "right": 1150
+    },
+    "tilt": {
+      "x": 20,
+      "y": 736,
+      "w": 193,
+      "h": 44,
+      "bottom": 780,
+      "right": 213
+    },
+    "brand": {
+      "x": 32,
+      "y": 32,
+      "w": 203,
+      "h": 36,
+      "bottom": 68,
+      "right": 235
+    },
+    "search": {
+      "x": 1100,
+      "y": 20,
+      "w": 320,
+      "h": 36,
+      "bottom": 56,
+      "right": 1420
+    },
+    "actions": {
+      "x": 1026,
+      "y": 72,
+      "w": 394,
+      "h": 42,
+      "bottom": 114,
+      "right": 1420
+    }
+  },
+  "desktop-1440x900-region": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "banner": null,
+    "bannerText": "",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 20,
+      "y": 250,
+      "w": 400,
+      "h": 401,
+      "bottom": 650,
+      "right": 420
+    },
+    "close": {
+      "x": 377,
+      "y": 265,
+      "w": 26,
+      "h": 26,
+      "bottom": 291,
+      "right": 403
+    },
+    "closeText": "",
+    "chartStatus": "Sampling 4/320 months…",
+    "title": "Greenery",
+    "subtitle": "Drawn region · mean over 5.05°S, 70.55°W → 0.08°S, 63.95°W",
+    "segments": ["Point", "Area ~1°", "Values", "Anomaly"],
+    "dock": {
+      "x": 290,
+      "y": 730,
+      "w": 860,
+      "h": 83,
+      "bottom": 813,
+      "right": 1150
+    },
+    "tilt": {
+      "x": 20,
+      "y": 736,
+      "w": 193,
+      "h": 44,
+      "bottom": 780,
+      "right": 213
+    },
+    "brand": {
+      "x": 32,
+      "y": 32,
+      "w": 203,
+      "h": 36,
+      "bottom": 68,
+      "right": 235
+    },
+    "search": {
+      "x": 1100,
+      "y": 20,
+      "w": 320,
+      "h": 36,
+      "bottom": 56,
+      "right": 1420
+    },
+    "actions": {
+      "x": 1026,
+      "y": 72,
+      "w": 394,
+      "h": 42,
+      "bottom": 114,
+      "right": 1420
+    }
+  },
+  "desktop-1440x900-point": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "banner": null,
+    "bannerText": "",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 20,
+      "y": 279,
+      "w": 400,
+      "h": 342,
+      "bottom": 621,
+      "right": 420
+    },
+    "close": {
+      "x": 377,
+      "y": 294,
+      "w": 26,
+      "h": 26,
+      "bottom": 320,
+      "right": 403
+    },
+    "closeText": "",
+    "chartStatus": "Sampling 22/320 months…",
+    "title": "Greenery",
+    "subtitle": "1.80°S, 63.29°W",
+    "segments": ["Point", "Area ~1°", "Values", "Anomaly"],
+    "dock": {
+      "x": 290,
+      "y": 730,
+      "w": 860,
+      "h": 83,
+      "bottom": 813,
+      "right": 1150
+    },
+    "tilt": {
+      "x": 20,
+      "y": 736,
+      "w": 193,
+      "h": 44,
+      "bottom": 780,
+      "right": 213
+    },
+    "brand": {
+      "x": 32,
+      "y": 32,
+      "w": 203,
+      "h": 36,
+      "bottom": 68,
+      "right": 235
+    },
+    "search": {
+      "x": 1100,
+      "y": 20,
+      "w": 320,
+      "h": 36,
+      "bottom": 56,
+      "right": 1420
+    },
+    "actions": {
+      "x": 1026,
+      "y": 72,
+      "w": 394,
+      "h": 42,
+      "bottom": 114,
+      "right": 1420
+    }
+  },
+  "phone-390x844-draw": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "banner": null,
+    "bannerText": "",
+    "status": "Drag a box, or press Enter at two corners",
+    "probe": null,
+    "close": null,
+    "closeText": "",
+    "chartStatus": "",
+    "title": "",
+    "subtitle": "",
+    "segments": [],
+    "dock": {
+      "x": 8,
+      "y": 642,
+      "w": 374,
+      "h": 153,
+      "bottom": 794,
+      "right": 382
+    },
+    "tilt": {
+      "x": 7,
+      "y": 486,
+      "w": 91,
+      "h": 143,
+      "bottom": 629,
+      "right": 98
+    },
+    "brand": {
+      "x": 12,
+      "y": 12,
+      "w": 123,
+      "h": 25,
+      "bottom": 37,
+      "right": 135
+    },
+    "search": {
+      "x": 12,
+      "y": 38,
+      "w": 316,
+      "h": 36,
+      "bottom": 74,
+      "right": 328
+    },
+    "actions": {
+      "x": 326,
+      "y": 38,
+      "w": 52,
+      "h": 42,
+      "bottom": 80,
+      "right": 378
+    }
+  },
+  "phone-390x844-region": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "banner": null,
+    "bannerText": "",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 15,
+      "y": 148,
+      "w": 360,
+      "h": 320,
+      "bottom": 468,
+      "right": 375
+    },
+    "close": {
+      "x": 332,
+      "y": 163,
+      "w": 26,
+      "h": 26,
+      "bottom": 189,
+      "right": 358
+    },
+    "closeText": "",
+    "chartStatus": "Sampling 35/320 months…",
+    "title": "Greenery",
+    "subtitle": "Drawn region · mean over 8.47°S, 64.06°W → 4.68°S, 58.01°W",
+    "segments": ["Point", "Area ~1°", "Values", "Anomaly"],
+    "dock": {
+      "x": 8,
+      "y": 708,
+      "w": 374,
+      "h": 86,
+      "bottom": 794,
+      "right": 382
+    },
+    "tilt": {
+      "x": 7,
+      "y": 553,
+      "w": 91,
+      "h": 143,
+      "bottom": 696,
+      "right": 98
+    },
+    "brand": {
+      "x": 12,
+      "y": 12,
+      "w": 123,
+      "h": 25,
+      "bottom": 37,
+      "right": 135
+    },
+    "search": {
+      "x": 12,
+      "y": 38,
+      "w": 316,
+      "h": 36,
+      "bottom": 74,
+      "right": 328
+    },
+    "actions": {
+      "x": 326,
+      "y": 38,
+      "w": 52,
+      "h": 42,
+      "bottom": 80,
+      "right": 378
+    }
+  },
+  "phone-390x844-point": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "banner": null,
+    "bannerText": "",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 15,
+      "y": 148,
+      "w": 360,
+      "h": 320,
+      "bottom": 468,
+      "right": 375
+    },
+    "close": {
+      "x": 332,
+      "y": 163,
+      "w": 26,
+      "h": 26,
+      "bottom": 189,
+      "right": 358
+    },
+    "closeText": "",
+    "chartStatus": "Sampling 80/320 months…",
+    "title": "Greenery",
+    "subtitle": "Drawn region · mean over 8.47°S, 64.06°W → 4.68°S, 58.01°W",
+    "segments": ["Point", "Area ~1°", "Values", "Anomaly"],
+    "dock": {
+      "x": 8,
+      "y": 708,
+      "w": 374,
+      "h": 86,
+      "bottom": 794,
+      "right": 382
+    },
+    "tilt": {
+      "x": 7,
+      "y": 553,
+      "w": 91,
+      "h": 143,
+      "bottom": 696,
+      "right": 98
+    },
+    "brand": {
+      "x": 12,
+      "y": 12,
+      "w": 123,
+      "h": 25,
+      "bottom": 37,
+      "right": 135
+    },
+    "search": {
+      "x": 12,
+      "y": 38,
+      "w": 316,
+      "h": 36,
+      "bottom": 74,
+      "right": 328
+    },
+    "actions": {
+      "x": 326,
+      "y": 38,
+      "w": 52,
+      "h": 42,
+      "bottom": 80,
+      "right": 378
+    }
+  }
+}

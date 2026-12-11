@@ -1,0 +1,136 @@
+import { describe, expect, it } from "vitest";
+import { PROBE_SCALES } from "./probe";
+import {
+  CHART_PLACE_LABELS,
+  CHART_READING_LABELS,
+  CHECKING_PAST_YEARS,
+  chartAxisTicks,
+  chartHoverText,
+  drawBannerText,
+  HISTORY_LOAD_FAILED,
+  pointChartSubtitle,
+  regionChartSubtitle,
+} from "./chartPlain";
+
+describe("history chart words", () => {
+  it("names the place and the reading in plain words", () => {
+    expect(CHART_PLACE_LABELS.point).toBe("This spot");
+    expect(CHART_PLACE_LABELS.area).toBe("Surrounding area");
+    expect(CHART_READING_LABELS.values).toBe("Actual level");
+    expect(CHART_READING_LABELS.anomaly).toBe("Compared to usual");
+    expect(CHECKING_PAST_YEARS).toBe("Checking past years…");
+    expect(HISTORY_LOAD_FAILED).toMatch(/history/i);
+  });
+
+  it("turns a tight greenery range into percents, not a raw index", () => {
+    const ticks = chartAxisTicks({
+      values: [0.659, 0.789, 0.922],
+      scale: PROBE_SCALES.ndvi,
+      layerId: "ndvi",
+      view: "values",
+    });
+    expect(ticks).toEqual(["66%", "79%", "92%"]);
+    expect(ticks.join(" ")).not.toMatch(/0\.9/);
+  });
+
+  it("uses the colour words when the greenery range spans the scale", () => {
+    expect(
+      chartAxisTicks({
+        values: [0, 0.5, 1],
+        scale: PROBE_SCALES.ndvi,
+        layerId: "ndvi",
+        view: "values",
+      })
+    ).toEqual(["Barren", "Some plants", "Lush green"]);
+  });
+
+  it("shows land temperature in degrees, and usual in the middle", () => {
+    expect(
+      chartAxisTicks({
+        values: [273.15, 293.15, 313.15],
+        scale: PROBE_SCALES.lst,
+        layerId: "lst",
+        view: "values",
+      })
+    ).toEqual(["0 °C", "20 °C", "40 °C"]);
+
+    expect(
+      chartAxisTicks({
+        values: [-1.2, 0, 1.2],
+        scale: PROBE_SCALES.lst,
+        layerId: "lst",
+        view: "anomaly",
+      })
+    ).toEqual(["-1.2 °C", "usual", "+1.2 °C"]);
+  });
+
+  it("says how a month compares, in a sentence", () => {
+    expect(
+      chartHoverText({
+        month: { year: 2024, month: 6 },
+        gradient: 0.92,
+        scale: PROBE_SCALES.ndvi,
+        layerId: "ndvi",
+        view: "values",
+      })
+    ).toBe("Jun 2024: Lush green, 92%");
+
+    expect(
+      chartHoverText({
+        month: { year: 2020, month: 11 },
+        gradient: 0.04,
+        scale: PROBE_SCALES.ndvi,
+        layerId: "ndvi",
+        view: "anomaly",
+      })
+    ).toBe("Nov 2020: 4% greener than usual");
+
+    expect(
+      chartHoverText({
+        month: { year: 2019, month: 1 },
+        gradient: null,
+        scale: PROBE_SCALES.ndvi,
+        layerId: "ndvi",
+        view: "values",
+      })
+    ).toBe("Jan 2019: no reading");
+  });
+
+  it("tells a visitor how to draw on a laptop and on a phone", () => {
+    expect(drawBannerText("ready", false)).toMatch(/Drag on the globe/);
+    expect(drawBannerText("ready", false)).toMatch(/Let go to finish/);
+    expect(drawBannerText("ready", false)).toMatch(/Enter/);
+    expect(drawBannerText("ready", true)).toMatch(/finger/);
+    expect(drawBannerText("ready", true)).not.toMatch(/Enter/);
+    expect(drawBannerText("corner", false)).toMatch(/First corner/);
+    expect(drawBannerText("too-small", true)).toMatch(/too small/i);
+    expect(pointChartSubtitle("1°S, 60°W", false)).toBe("1°S, 60°W");
+    expect(pointChartSubtitle("1°S, 60°W", true)).toBe(
+      "Surrounding area near 1°S, 60°W"
+    );
+    expect(regionChartSubtitle("5°S, 70°W", "0°S, 64°W")).toBe(
+      "The area you drew, from 5°S, 70°W to 0°S, 64°W"
+    );
+  });
+
+  it("keeps em dashes out of the sentences", () => {
+    const blob = [
+      ...Object.values(CHART_PLACE_LABELS),
+      ...Object.values(CHART_READING_LABELS),
+      CHECKING_PAST_YEARS,
+      HISTORY_LOAD_FAILED,
+      drawBannerText("ready", false),
+      drawBannerText("ready", true),
+      drawBannerText("corner", false),
+      drawBannerText("too-small", true),
+      regionChartSubtitle("a", "b"),
+      ...chartAxisTicks({
+        values: [0.659, 0.789, 0.922],
+        scale: PROBE_SCALES.ndvi,
+        layerId: "ndvi",
+        view: "values",
+      }),
+    ].join("\n");
+    expect(blob).not.toMatch(/\u2014/);
+  });
+});

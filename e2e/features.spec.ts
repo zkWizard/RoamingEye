@@ -404,11 +404,11 @@ test("drawing a region opens its monthly-mean chart", async ({ page }) => {
   );
   const probe = page.locator("#probe-panel");
   await expect(probe).toHaveClass(/is-open/);
-  await expect(probe).toContainText("Drawn region · mean over");
+  await expect(probe).toContainText("The area you drew");
   // The Point/Area toggle doesn't apply to a drawn box.
   await expect(page.locator(".probe__segment").first()).toBeHidden();
   await expect(probe.locator(".probe__status")).toContainText(
-    /Sampling|months|No data/
+    /Checking past years|months|No data/
   );
 });
 

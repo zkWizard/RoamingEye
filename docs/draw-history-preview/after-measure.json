@@ -1,0 +1,414 @@
+{
+  "desktop-1440x900-draw": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "banner": {
+      "x": 20,
+      "y": 134,
+      "w": 512,
+      "h": 60,
+      "bottom": 194,
+      "right": 532
+    },
+    "bannerText": "Drag on the globe to draw a box. Let go to finish. Or press Enter at two corners.Cancel",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": null,
+    "close": null,
+    "closeText": "",
+    "chartStatus": "",
+    "title": "",
+    "subtitle": "",
+    "segments": [],
+    "tip": "",
+    "dock": {
+      "x": 290,
+      "y": 730,
+      "w": 860,
+      "h": 83,
+      "bottom": 813,
+      "right": 1150
+    },
+    "tilt": {
+      "x": 20,
+      "y": 736,
+      "w": 193,
+      "h": 44,
+      "bottom": 780,
+      "right": 213
+    },
+    "brand": {
+      "x": 32,
+      "y": 32,
+      "w": 203,
+      "h": 36,
+      "bottom": 68,
+      "right": 235
+    },
+    "search": {
+      "x": 1100,
+      "y": 20,
+      "w": 320,
+      "h": 36,
+      "bottom": 56,
+      "right": 1420
+    },
+    "actions": {
+      "x": 1026,
+      "y": 72,
+      "w": 394,
+      "h": 42,
+      "bottom": 114,
+      "right": 1420
+    }
+  },
+  "desktop-1440x900-region": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "banner": null,
+    "bannerText": "Cancel",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 20,
+      "y": 252,
+      "w": 400,
+      "h": 395,
+      "bottom": 648,
+      "right": 420
+    },
+    "close": {
+      "x": 340,
+      "y": 268,
+      "w": 63,
+      "h": 32,
+      "bottom": 300,
+      "right": 403
+    },
+    "closeText": "Close",
+    "chartStatus": "Checking past years…",
+    "title": "Greenery",
+    "subtitle": "The area you drew, from 5.05°S, 70.55°W to 0.08°S, 63.95°W",
+    "segments": ["Actual levelCompared to usual"],
+    "tip": "Mar 2000: Lush green, 79%",
+    "dock": {
+      "x": 290,
+      "y": 730,
+      "w": 860,
+      "h": 83,
+      "bottom": 813,
+      "right": 1150
+    },
+    "tilt": {
+      "x": 20,
+      "y": 736,
+      "w": 193,
+      "h": 44,
+      "bottom": 780,
+      "right": 213
+    },
+    "brand": {
+      "x": 32,
+      "y": 32,
+      "w": 203,
+      "h": 36,
+      "bottom": 68,
+      "right": 235
+    },
+    "search": {
+      "x": 1100,
+      "y": 20,
+      "w": 320,
+      "h": 36,
+      "bottom": 56,
+      "right": 1420
+    },
+    "actions": {
+      "x": 1026,
+      "y": 72,
+      "w": 394,
+      "h": 42,
+      "bottom": 114,
+      "right": 1420
+    }
+  },
+  "desktop-1440x900-point": {
+    "viewport": {
+      "w": 1440,
+      "h": 900
+    },
+    "banner": null,
+    "bannerText": "Cancel",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 20,
+      "y": 263,
+      "w": 400,
+      "h": 374,
+      "bottom": 637,
+      "right": 420
+    },
+    "close": {
+      "x": 340,
+      "y": 279,
+      "w": 63,
+      "h": 32,
+      "bottom": 311,
+      "right": 403
+    },
+    "closeText": "Close",
+    "chartStatus": "Checking past years…",
+    "title": "Greenery",
+    "subtitle": "1.80°S, 63.29°W",
+    "segments": ["This spotSurrounding area", "Actual levelCompared to usual"],
+    "tip": "Mar 2000: Lush green, 77%",
+    "dock": {
+      "x": 290,
+      "y": 730,
+      "w": 860,
+      "h": 83,
+      "bottom": 813,
+      "right": 1150
+    },
+    "tilt": {
+      "x": 20,
+      "y": 736,
+      "w": 193,
+      "h": 44,
+      "bottom": 780,
+      "right": 213
+    },
+    "brand": {
+      "x": 32,
+      "y": 32,
+      "w": 203,
+      "h": 36,
+      "bottom": 68,
+      "right": 235
+    },
+    "search": {
+      "x": 1100,
+      "y": 20,
+      "w": 320,
+      "h": 36,
+      "bottom": 56,
+      "right": 1420
+    },
+    "actions": {
+      "x": 1026,
+      "y": 72,
+      "w": 394,
+      "h": 42,
+      "bottom": 114,
+      "right": 1420
+    }
+  },
+  "phone-390x844-draw": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "banner": {
+      "x": 10,
+      "y": 100,
+      "w": 371,
+      "h": 65,
+      "bottom": 165,
+      "right": 380
+    },
+    "bannerText": "Drag your finger on the globe to draw a box. Lift your finger to finish.Cancel",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": null,
+    "close": null,
+    "closeText": "",
+    "chartStatus": "",
+    "title": "",
+    "subtitle": "",
+    "segments": [],
+    "tip": "",
+    "dock": {
+      "x": 8,
+      "y": 642,
+      "w": 374,
+      "h": 153,
+      "bottom": 794,
+      "right": 382
+    },
+    "tilt": {
+      "x": 7,
+      "y": 486,
+      "w": 91,
+      "h": 143,
+      "bottom": 629,
+      "right": 98
+    },
+    "brand": {
+      "x": 12,
+      "y": 12,
+      "w": 123,
+      "h": 25,
+      "bottom": 37,
+      "right": 135
+    },
+    "search": {
+      "x": 12,
+      "y": 38,
+      "w": 316,
+      "h": 36,
+      "bottom": 74,
+      "right": 328
+    },
+    "actions": {
+      "x": 326,
+      "y": 38,
+      "w": 52,
+      "h": 42,
+      "bottom": 80,
+      "right": 378
+    }
+  },
+  "phone-390x844-region": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "banner": null,
+    "bannerText": "Cancel",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 8,
+      "y": 87,
+      "w": 374,
+      "h": 376,
+      "bottom": 464,
+      "right": 382
+    },
+    "close": {
+      "x": 302,
+      "y": 103,
+      "w": 63,
+      "h": 44,
+      "bottom": 147,
+      "right": 365
+    },
+    "closeText": "Close",
+    "chartStatus": "Checking past years…",
+    "title": "Greenery",
+    "subtitle": "The area you drew, from 8.47°S, 64.06°W to 4.68°S, 58.01°W",
+    "segments": ["Actual levelCompared to usual"],
+    "tip": "Apr 2000: Lush green, 77%",
+    "dock": {
+      "x": 8,
+      "y": 708,
+      "w": 374,
+      "h": 86,
+      "bottom": 794,
+      "right": 382
+    },
+    "tilt": {
+      "x": 7,
+      "y": 553,
+      "w": 91,
+      "h": 143,
+      "bottom": 696,
+      "right": 98
+    },
+    "brand": {
+      "x": 12,
+      "y": 12,
+      "w": 123,
+      "h": 25,
+      "bottom": 37,
+      "right": 135
+    },
+    "search": {
+      "x": 12,
+      "y": 38,
+      "w": 316,
+      "h": 36,
+      "bottom": 74,
+      "right": 328
+    },
+    "actions": {
+      "x": 326,
+      "y": 38,
+      "w": 52,
+      "h": 42,
+      "bottom": 80,
+      "right": 378
+    }
+  },
+  "phone-390x844-point": {
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "banner": null,
+    "bannerText": "Cancel",
+    "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+    "probe": {
+      "x": 8,
+      "y": 87,
+      "w": 374,
+      "h": 380,
+      "bottom": 467,
+      "right": 382
+    },
+    "close": {
+      "x": 302,
+      "y": 103,
+      "w": 63,
+      "h": 44,
+      "bottom": 147,
+      "right": 365
+    },
+    "closeText": "Close",
+    "chartStatus": "Checking past years…",
+    "title": "Greenery",
+    "subtitle": "5.75°S, 59.75°W",
+    "segments": ["This spotSurrounding area", "Actual levelCompared to usual"],
+    "tip": "Apr 2000: Lush green, 73%",
+    "dock": {
+      "x": 8,
+      "y": 708,
+      "w": 374,
+      "h": 86,
+      "bottom": 794,
+      "right": 382
+    },
+    "tilt": {
+      "x": 7,
+      "y": 553,
+      "w": 91,
+      "h": 143,
+      "bottom": 696,
+      "right": 98
+    },
+    "brand": {
+      "x": 12,
+      "y": 12,
+      "w": 123,
+      "h": 25,
+      "bottom": 37,
+      "right": 135
+    },
+    "search": {
+      "x": 12,
+      "y": 38,
+      "w": 316,
+      "h": 36,
+      "bottom": 74,
+      "right": 328
+    },
+    "actions": {
+      "x": 326,
+      "y": 38,
+      "w": 52,
+      "h": 42,
+      "bottom": 80,
+      "right": 378
+    }
+  }
+}
