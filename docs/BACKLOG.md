@@ -728,9 +728,9 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **Then and now opens on the same month on both sides.** Compare now opens on an earlier date. A long record, such as Greenery, opens about ten years back, so the badges say Nov 2016 and Nov 2026 and the two halves of the globe differ as soon as the split appears. A shorter record opens on its earliest step, and a record under a year opens about six months back. The bar still moves either side. Shots: `docs/compare-dates-hud-preview/`.
+- [x] **Then and now opens on the same month on both sides.** (#1458) Compare now opens on an earlier date. A long record, such as Greenery, opens about ten years back, so the badges say Nov 2016 and Nov 2026 and the two halves of the globe differ as soon as the split appears. A shorter record opens on its earliest step, and a record under a year opens about six months back. The bar still moves either side. Shots: `docs/compare-dates-hud-preview/`.
 
-- [x] **A zoomed laptop view covers the RoamingEye name with the coordinates.** The coordinate line now sits under the wordmark, and Near here and the Greenery chart drop below that line. On a phone the line sits under the search. The name stays fully visible. Shots: `docs/compare-dates-hud-preview/`.
+- [x] **A zoomed laptop view covers the RoamingEye name with the coordinates.** (#1458) The coordinate line now sits under the wordmark, and Near here and the Greenery chart drop below that line. On a phone the line sits under the search. The name stays fully visible. Shots: `docs/compare-dates-hud-preview/`.
 
 - [x] **Weather now, Cyclones, and Active fires were hard to read.** (#1457) Wind now says the strength and the direction in plain words, and the trails stay visible on the ocean. A storm card says the wind and where the storm is headed, and the gold path and the pale area show on the photo. Hot spots read as orange dots. Close is a button that does not keep a ring after a click. Shots: `docs/live-layers-polish-preview/`.
 
