@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildTileGeometry } from "./buildingExtrude";
+import {
+  TILE_CLIP_OVERLAP_M,
+  buildTileGeometry,
+  tileClipMetres,
+} from "./buildingExtrude";
 
 function square(
   lat: number,
@@ -106,5 +110,85 @@ describe("buildTileGeometry roofs", () => {
       2.34
     );
     expect(geometry!.getAttribute("position").count).toBe(16);
+  });
+
+  it("drops the cut wall and overlaps the next tile on the east edge", () => {
+    const part = {
+      ...base,
+      ring: square(48.86, 2.35, 0.0004, 0.0005),
+      extrudeM: 40,
+    };
+    const plain = buildTileGeometry([part], 48.86, 2.35);
+    const pos = plain!.getAttribute("position");
+    let minE = Infinity;
+    let maxE = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      minE = Math.min(minE, pos.getX(i));
+      maxE = Math.max(maxE, pos.getX(i));
+    }
+    const cut = buildTileGeometry([part], 48.86, 2.35, {
+      minE,
+      maxE,
+      minN: -1e6,
+      maxN: 1e6,
+    });
+    const cutPos = cut!.getAttribute("position");
+    let cutMin = Infinity;
+    let cutMax = -Infinity;
+    for (let i = 0; i < cutPos.count; i++) {
+      cutMin = Math.min(cutMin, cutPos.getX(i));
+      cutMax = Math.max(cutMax, cutPos.getX(i));
+    }
+    expect(cutMax).toBeCloseTo(maxE + TILE_CLIP_OVERLAP_M, 2);
+    expect(cutMin).toBeCloseTo(minE, 2);
+    expect(plain!.getIndex()!.count - cut!.getIndex()!.count).toBe(12);
+  });
+
+  it("cuts a buffered footprint back to the tile without a wall on the cut", () => {
+    const part = {
+      ...base,
+      ring: square(48.86, 2.35, 0.0004, 0.0005),
+      extrudeM: 40,
+    };
+    const plain = buildTileGeometry([part], 48.86, 2.35);
+    const pos = plain!.getAttribute("position");
+    let minE = Infinity;
+    let maxE = -Infinity;
+    let minN = Infinity;
+    let maxN = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      minE = Math.min(minE, pos.getX(i));
+      maxE = Math.max(maxE, pos.getX(i));
+      minN = Math.min(minN, pos.getY(i));
+      maxN = Math.max(maxN, pos.getY(i));
+    }
+    const edge = maxE - 30;
+    const cut = buildTileGeometry([part], 48.86, 2.35, {
+      minE: minE - 50,
+      maxE: edge,
+      minN: minN - 50,
+      maxN: maxN + 50,
+    });
+    const cutPos = cut!.getAttribute("position");
+    let cutMax = -Infinity;
+    for (let i = 0; i < cutPos.count; i++) {
+      cutMax = Math.max(cutMax, cutPos.getX(i));
+      expect(cutPos.getX(i)).toBeLessThanOrEqual(
+        edge + TILE_CLIP_OVERLAP_M + 0.05
+      );
+    }
+    expect(cutMax).toBeCloseTo(edge + TILE_CLIP_OVERLAP_M, 1);
+    expect(plain!.getIndex()!.count - cut!.getIndex()!.count).toBe(6);
+  });
+
+  it("centres a zoom-14 clip on the tile", () => {
+    const clip = tileClipMetres(8298, 5636, 14);
+    expect(clip.maxE).toBeGreaterThan(400);
+    expect(clip.minE).toBeLessThan(-400);
+    expect(Math.abs(clip.minE + clip.maxE)).toBeLessThan(2);
+    expect(clip.maxN).toBeGreaterThan(400);
+    expect(clip.minN).toBeLessThan(-400);
+    expect(clip.maxE - clip.minE).toBeGreaterThan(900);
+    expect(clip.maxE - clip.minE).toBeLessThan(2200);
   });
 });

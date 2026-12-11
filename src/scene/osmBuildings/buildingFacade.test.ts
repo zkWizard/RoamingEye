@@ -19,6 +19,9 @@ describe("facade materials", () => {
     const glsl = facadeGlslConstants();
     expect(glsl).toContain("FLOOR_H = 3.50");
     expect(glsl).toContain("LIT_GLASS = 0.28");
+    expect(glsl).toContain("CORNICE_PX = 3.50");
+    expect(glsl).toContain("ROW_PX = 6.50");
+    expect(glsl).toContain("PANE_PX = 10.50");
   });
 
   it("gives low blocks more brick and towers more glass", () => {

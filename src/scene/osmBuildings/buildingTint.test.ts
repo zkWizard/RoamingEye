@@ -3,7 +3,7 @@ import { facadeKind } from "./buildingFacade";
 import { buildingTint, parseHexColour, parseOsmColour } from "./buildingTint";
 
 describe("buildingTint", () => {
-  it("paints brick warm and glass cool", () => {
+  it("keeps stone quiet and glass cooler than the wall", () => {
     const found: {
       brick?: ReturnType<typeof buildingTint>;
       glass?: ReturnType<typeof buildingTint>;
@@ -17,8 +17,12 @@ describe("buildingTint", () => {
     }
     expect(found.brick).toBeDefined();
     expect(found.glass).toBeDefined();
-    expect(found.brick!.r).toBeGreaterThan(found.brick!.b + 0.08);
-    expect(found.glass!.b).toBeGreaterThan(found.glass!.r);
+    const brick = found.brick!;
+    const glass = found.glass!;
+    expect(brick.r - brick.b).toBeGreaterThan(0);
+    expect(brick.r - brick.b).toBeLessThan(0.08);
+    expect(Math.abs(brick.r - brick.g)).toBeLessThan(0.05);
+    expect(glass.b).toBeGreaterThan(glass.r + 0.05);
   });
 
   it("stays in a mid range so blocks are not white or black", () => {
