@@ -696,12 +696,14 @@ export function frameFromMask(
   }
   if (used === 0) return { frame: null, gap: true };
 
-  // No empty margin. A one-cell pad on a thumbnail is a strip of black
-  // in the photo, which reads as a broken edge.
-  const c0 = minC;
-  const c1 = maxC;
-  const r0 = minR;
-  const r1 = maxR;
+  // A column that is almost empty is the black margin, even when one
+  // pixel still touches the outer edge. A diagonal swath keeps a real
+  // share of each column, so its box stays.
+  const edge = solidEdge(mask, width, minC, maxC, minR, maxR);
+  const c0 = edge.c0;
+  const c1 = edge.c1;
+  const r0 = edge.r0;
+  const r1 = edge.r1;
   let holes = 0;
   let cells = 0;
   for (let r = r0; r <= r1; r++) {
@@ -728,6 +730,42 @@ export function frameFromMask(
     },
     gap,
   };
+}
+
+/**
+ * First and last row and column that are actually a photo.
+ * Below this share, the line is the empty margin of a swath.
+ */
+const SOLID_EDGE = 0.2;
+
+function solidEdge(
+  mask: Uint8Array,
+  width: number,
+  minC: number,
+  maxC: number,
+  minR: number,
+  maxR: number
+): { c0: number; c1: number; r0: number; r1: number } {
+  const col = (c: number): number => {
+    let n = 0;
+    for (let r = minR; r <= maxR; r++) if (mask[r * width + c]) n++;
+    return n / Math.max(1, maxR - minR + 1);
+  };
+  const row = (r: number): number => {
+    let n = 0;
+    const start = r * width;
+    for (let c = minC; c <= maxC; c++) if (mask[start + c]) n++;
+    return n / Math.max(1, maxC - minC + 1);
+  };
+  let c0 = minC;
+  let c1 = maxC;
+  let r0 = minR;
+  let r1 = maxR;
+  while (c0 < c1 && col(c0) < SOLID_EDGE) c0++;
+  while (c1 > c0 && col(c1) < SOLID_EDGE) c1--;
+  while (r0 < r1 && row(r0) < SOLID_EDGE) r0++;
+  while (r1 > r0 && row(r1) < SOLID_EDGE) r1--;
+  return { c0, c1, r0, r1 };
 }
 
 /**
@@ -2236,6 +2274,269 @@ function paintScrapFromGround(
 }
 
 /**
+ * Ground the tone match should follow. Cloud, open water, and the black
+ * cut are not the forest, so they do not pull the column and they stay
+ * as drawn.
+ */
+function isCanopyPixel(r: number, g: number, b: number): boolean {
+  if (isSceneWater(r, g, b) || isPaleCloud(r, g, b)) return false;
+  const lum = sceneLum(r, g, b);
+  if (lum < 30 || lum > 188) return false;
+  return Math.max(r, g, b) - Math.min(r, g, b) >= 8;
+}
+
+function histPercentile(
+  hist: Uint16Array,
+  offset: number,
+  n: number,
+  p: number
+): number {
+  const need = Math.max(1, Math.min(n, Math.round(p * n)));
+  let seen = 0;
+  for (let v = 0; v < 256; v++) {
+    seen += hist[offset + v];
+    if (seen >= need) return v;
+  }
+  return 0;
+}
+
+/**
+ * Pull a straight brightness band into the sharper forest beside it.
+ *
+ * Two days of the same canopy rarely share a level. The filled day
+ * sits as a dark strip, or as a faint step, down the picture. The
+ * correction is the low frequency only: a river that is darker than
+ * its own column stays darker. Cloud and water are left alone.
+ * `vertical` levels columns. The other pass levels rows, which is the
+ * hard line above the dock.
+ */
+function levelCanopyAxis(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  vertical: boolean,
+  liftDetail = true
+): void {
+  const along = vertical ? width : height;
+  const across = vertical ? height : width;
+  if (along < 48 || across < 48) return;
+  const hist = new Uint16Array(along * 256);
+  const count = new Uint16Array(along);
+  const step = across > 400 ? 2 : 1;
+  const shiftBy = [
+    new Float32Array(along),
+    new Float32Array(along),
+    new Float32Array(along),
+  ];
+  const medianBy = [
+    new Float32Array(along),
+    new Float32Array(along),
+    new Float32Array(along),
+  ];
+  const validBy = [
+    new Uint8Array(along),
+    new Uint8Array(along),
+    new Uint8Array(along),
+  ];
+  let greenSpread: Float32Array | null = null;
+  let greenValid: Uint8Array | null = null;
+  // Each channel meets the sharper side on its own, so a dark green
+  // band does not keep a greener cast than the forest beside it.
+  // Offsets are measured before any channel is written.
+  for (let channel = 0; channel < 3; channel++) {
+    hist.fill(0);
+    count.fill(0);
+    for (let t = 0; t < across; t += step) {
+      for (let u = 0; u < along; u++) {
+        const x = vertical ? u : t;
+        const y = vertical ? t : u;
+        const o = (y * width + x) * 4;
+        if (pixels[o + 3] < 128) continue;
+        if (!isCanopyPixel(pixels[o], pixels[o + 1], pixels[o + 2])) continue;
+        const at = vertical ? u : t;
+        hist[at * 256 + pixels[o + channel]]++;
+        count[at]++;
+      }
+    }
+    const minCount = Math.max(6, Math.floor(across / step / 12));
+    const median = new Float32Array(along);
+    const spread = new Float32Array(along);
+    const valid = new Uint8Array(along);
+    for (let i = 0; i < along; i++) {
+      if (count[i] < minCount) continue;
+      const base = i * 256;
+      median[i] = histPercentile(hist, base, count[i], 0.5);
+      spread[i] =
+        histPercentile(hist, base, count[i], 0.75) -
+        histPercentile(hist, base, count[i], 0.25);
+      valid[i] = 1;
+    }
+    const smooth = smoothValid(median, valid, along, 10);
+    medianBy[channel].set(median);
+    validBy[channel].set(valid);
+    if (channel === 1) {
+      greenSpread = spread;
+      greenValid = valid;
+    }
+    const target = sharperReference(smooth, spread, valid, along);
+    if (target === null) continue;
+    const into = shiftBy[channel];
+    for (let u = 0; u < along; u++) {
+      if (!valid[u]) continue;
+      const shift = target - smooth[u];
+      if (Math.abs(shift) < 3) continue;
+      into[u] = Math.max(-42, Math.min(42, shift));
+    }
+  }
+  // A filled day is flatter as well as darker. Matching the level
+  // still leaves a straight step in detail. Stretch that flat side
+  // toward the sharper side's spread, on columns only, so a row pass
+  // does not stretch the same pixel twice.
+  const gain =
+    liftDetail && vertical && greenSpread && greenValid
+      ? flatColumnGain(greenSpread, greenValid, along)
+      : null;
+  for (let t = 0; t < across; t++) {
+    for (let u = 0; u < along; u++) {
+      const dr = shiftBy[0][u];
+      const dg = shiftBy[1][u];
+      const db = shiftBy[2][u];
+      const measured =
+        validBy[0][u] === 1 && validBy[1][u] === 1 && validBy[2][u] === 1;
+      const g = measured && gain ? gain[u] : 1;
+      if (dr === 0 && dg === 0 && db === 0 && g === 1) continue;
+      const x = vertical ? u : t;
+      const y = vertical ? t : u;
+      const o = (y * width + x) * 4;
+      if (pixels[o + 3] < 128) continue;
+      const r = pixels[o];
+      const gg = pixels[o + 1];
+      const b = pixels[o + 2];
+      if (isSceneWater(r, gg, b) || isPaleCloud(r, gg, b)) continue;
+      const lum = sceneLum(r, gg, b);
+      if (lum < 18 || lum > 205) continue;
+      const mr = medianBy[0][u];
+      const mg = medianBy[1][u];
+      const mb = medianBy[2][u];
+      pixels[o] = clampByte(mr + dr + (r - mr) * g);
+      pixels[o + 1] = clampByte(mg + dg + (gg - mg) * g);
+      pixels[o + 2] = clampByte(mb + db + (b - mb) * g);
+    }
+  }
+}
+
+/**
+ * How much to stretch a flat column so its canopy detail meets the
+ * sharper day. A column that is already as varied as the forest stays
+ * at 1, which leaves its pixels on the brightness match alone.
+ */
+function flatColumnGain(
+  spread: Float32Array,
+  valid: Uint8Array,
+  length: number
+): Float32Array {
+  const gains = new Float32Array(length);
+  gains.fill(1);
+  const spreads: number[] = [];
+  for (let i = 0; i < length; i++) {
+    if (valid[i]) spreads.push(spread[i]);
+  }
+  if (spreads.length < 12) return gains;
+  spreads.sort((a, b) => a - b);
+  const sharp = spreads[Math.floor(spreads.length * 0.8)];
+  if (sharp < 8) return gains;
+  for (let i = 0; i < length; i++) {
+    if (!valid[i]) continue;
+    if (spread[i] >= sharp * 0.72) continue;
+    gains[i] = Math.min(1.85, sharp / Math.max(spread[i], 3));
+  }
+  return gains;
+}
+
+/**
+ * Level the photo in short horizontal strips.
+ *
+ * A filled swath often covers the middle of the picture and not the
+ * whole column. The full-height median is then the sharper forest, the
+ * shift is nothing, and the swath stays a straight darker band. Inside
+ * one strip that band is the median, so it is pulled up to the forest
+ * beside it.
+ */
+function levelCanopyStrips(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  const tile = 96;
+  if (width < 48 || height < tile + 48) return;
+  const buf = new Uint8ClampedArray(width * tile * 4);
+  for (let y0 = 0; y0 < height; y0 += tile - 24) {
+    const th = Math.min(tile, height - y0);
+    if (th < 48) break;
+    const start = y0 * width * 4;
+    const bytes = th * width * 4;
+    buf.set(pixels.subarray(start, start + bytes));
+    levelCanopyAxis(buf, width, th, true, false);
+    pixels.set(buf.subarray(0, bytes), start);
+  }
+}
+
+/** Box smooth that ignores columns with no canopy. */
+function smoothValid(
+  src: Float32Array,
+  valid: Uint8Array,
+  length: number,
+  radius: number
+): Float32Array {
+  const out = new Float32Array(length);
+  for (let i = 0; i < length; i++) {
+    if (!valid[i]) continue;
+    let sum = 0;
+    let n = 0;
+    const from = Math.max(0, i - radius);
+    const to = Math.min(length - 1, i + radius);
+    for (let j = from; j <= to; j++) {
+      if (!valid[j]) continue;
+      sum += src[j];
+      n++;
+    }
+    out[i] = n > 0 ? sum / n : src[i];
+  }
+  return out;
+}
+
+/**
+ * The level the sharper side is already at. A flat filled swath has a
+ * narrow spread, so it does not get to set the target. When the whole
+ * picture is even, every column counts and the shift is zero.
+ */
+function sharperReference(
+  median: Float32Array,
+  spread: Float32Array,
+  valid: Uint8Array,
+  length: number
+): number | null {
+  const spreads: number[] = [];
+  for (let i = 0; i < length; i++) {
+    if (valid[i]) spreads.push(spread[i]);
+  }
+  if (spreads.length < 12) return null;
+  spreads.sort((a, b) => a - b);
+  // The top third of the spread. A flat filled swath is wider than the
+  // sharp day and must not set the level the picture is pulled toward.
+  const gate = spreads[Math.floor(spreads.length * 0.68)];
+  const picked: number[] = [];
+  for (let i = 0; i < length; i++) {
+    if (!valid[i]) continue;
+    if (spread[i] + 0.5 < gate) continue;
+    picked.push(median[i]);
+  }
+  if (picked.length < 8) return null;
+  picked.sort((a, b) => a - b);
+  return picked[Math.floor(picked.length / 2)];
+}
+
+/**
  * Paint the passes together. The least cloudy real pixel wins. A cloud
  * mask, when the scene has one, outranks a bright colour. A black cut and
  * a dark tile seam are dropped, thin gaps are borrowed from the ground
@@ -2329,6 +2630,14 @@ export function compositeScene(
   // feather only has to soften what is left.
   balanceTiltedSeams(out, width, height);
   featherSwathBands(out, width, height);
+  // After the local seam blend. A wide filled swath is still a darker
+  // band, and this pulls that band into the sharper forest.
+  levelCanopyAxis(out, width, height, true);
+  levelCanopyAxis(out, width, height, false);
+  // A band that covers only part of a column does not move the
+  // column median, so the full-height pass leaves it dark. Level
+  // short strips too, where that band is the median.
+  levelCanopyStrips(out, width, height);
   // After the rim fade, so a corner scrap stays opaque and the base
   // cloud does not show through the fade.
   fillEdgeCloudScraps(out, width, height);

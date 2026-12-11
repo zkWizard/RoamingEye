@@ -237,8 +237,18 @@ describe("frameStudy", () => {
     const freeW = safe.maxX - safe.minX;
     const freeH = safe.maxY - safe.minY;
     // The short side has to pass the chrome. 1.08 of the tangent still
-    // left about 50 px of the blurry base beside the panel.
+    // left about 50 px of the blurry base beside the panel. Filling the
+    // open rectangle is not enough: the photo also has to pass the
+    // screen edge, or the base shows as a dark strip past the panel.
     expect(Math.min(width / freeW, height / freeH)).toBeGreaterThan(1.15);
+    expect(Math.min(...corners.map((corner) => corner.x))).toBeLessThan(-1.04);
+    expect(Math.max(...corners.map((corner) => corner.x))).toBeGreaterThan(
+      1.04
+    );
+    expect(Math.min(...corners.map((corner) => corner.y))).toBeLessThan(-1.04);
+    expect(Math.max(...corners.map((corner) => corner.y))).toBeGreaterThan(
+      1.04
+    );
     const phone: FrameOcclusion = {
       top: 0.18,
       right: 0.02,

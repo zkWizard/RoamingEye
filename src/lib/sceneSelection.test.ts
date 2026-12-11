@@ -761,6 +761,90 @@ describe("compositeScene", () => {
     expect(out[bank + 1]).toBeGreaterThan(220);
   });
 
+  it("gives a flat filled band some of the sharper forest's detail", () => {
+    const width = 96;
+    const pixels = px([48, 118, 46], width * width);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        const n = ((x * 5 + y * 3) % 11) - 5;
+        if (x < 60) {
+          pixels[o] = 48 + n * 3;
+          pixels[o + 1] = 118 + n * 4;
+          pixels[o + 2] = 46 + n * 2;
+        } else {
+          pixels[o] = 24 + (n > 0 ? 1 : 0);
+          pixels[o + 1] = 70 + (n > 0 ? 1 : 0);
+          pixels[o + 2] = 26;
+        }
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    let forest = 0;
+    let band = 0;
+    const samples = 20;
+    for (let i = 0; i < samples; i++) {
+      const y = 20 + i;
+      forest += out[(y * width + 20) * 4 + 1];
+      band += out[(y * width + 80) * 4 + 1];
+    }
+    expect(Math.abs(forest / samples - band / samples)).toBeLessThan(20);
+    const varied = Math.abs(
+      out[(30 * width + 80) * 4 + 1] - out[(31 * width + 80) * 4 + 1]
+    );
+    expect(varied).toBeGreaterThan(0);
+    expect(out[(40 * width + 20) * 4 + 3]).toBe(255);
+  });
+
+  it("lifts a dark band that covers only the middle of the column", () => {
+    const width = 120;
+    const height = 200;
+    const pixels = px([50, 120, 48], width * height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        const n = ((x * 3 + y * 5) % 9) - 4;
+        pixels[o] = 50 + n * 2;
+        pixels[o + 1] = 120 + n * 3;
+        pixels[o + 2] = 48 + n;
+        if (x >= 78 && y < 90) {
+          pixels[o] = 22;
+          pixels[o + 1] = 62;
+          pixels[o + 2] = 24;
+        }
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    const band = (40 * width + 100) * 4;
+    const forest = (40 * width + 20) * 4;
+    expect(Math.abs(out[band + 1] - out[forest + 1])).toBeLessThan(22);
+    expect(out[band + 3]).toBe(255);
+  });
+
+  it("lifts a dark flat band to the sharper forest and keeps a river", () => {
+    const width = 96;
+    const pixels = px([40, 110, 42], width * width);
+    for (let y = 0; y < width; y++) {
+      for (let x = 70; x < width; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 22;
+        pixels[o + 1] = 64;
+        pixels[o + 2] = 24;
+      }
+    }
+    const river = (40 * width + 80) * 4;
+    pixels[river] = 78;
+    pixels[river + 1] = 96;
+    pixels[river + 2] = 70;
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    const forest = (40 * width + 20) * 4;
+    const band = (48 * width + 84) * 4;
+    expect(Math.abs(out[band + 1] - out[forest + 1])).toBeLessThan(18);
+    expect(out[river + 1]).toBeGreaterThan(out[band + 1] + 12);
+    expect(out[forest + 1]).toBeGreaterThan(out[forest]);
+    expect(out[forest + 3]).toBe(255);
+  });
+
   it("feathers a straight swath so the two sides meet", () => {
     const width = 128;
     const pixels = px([40, 90, 40], width * width);
@@ -775,13 +859,17 @@ describe("compositeScene", () => {
     const out = compositeScene([{ pixels, clear: 0.9 }], width);
     const y = 40;
     const far = (y * width + 8) * 4;
+    const farRight = (y * width + (width - 8)) * 4;
     const seamL = (y * width + 63) * 4;
     const seamR = (y * width + 64) * 4;
     const rawJump = 150 - 90;
     const seamJump = Math.abs(out[seamL + 1] - out[seamR + 1]);
+    // A wide step is leveled across the picture, not only beside the line.
     expect(seamJump).toBeLessThan(rawJump / 2);
+    expect(Math.abs(out[far + 1] - out[farRight + 1])).toBeLessThan(
+      rawJump / 3
+    );
     expect(out[far + 1]).toBeGreaterThan(80);
-    expect(out[far + 1]).toBeLessThan(105);
     expect(out[far + 3]).toBe(255);
   });
 
