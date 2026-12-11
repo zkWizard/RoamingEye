@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fillBuildingBudget,
+  footprintAcrossM,
   footprintAreaM2,
   footprintFromProps,
   parentCovered,
@@ -82,6 +83,37 @@ describe("shellsAndHoles", () => {
       { lon: 0.0024, lat: 0 },
     ];
     expect(shellsAndHoles([a, b])).toHaveLength(2);
+  });
+});
+
+describe("footprintAcrossM", () => {
+  it("uses the shorter side of the box", () => {
+    const shell = {
+      outer: [
+        { lon: 2.35, lat: 48.85 },
+        { lon: 2.3502, lat: 48.85 },
+        { lon: 2.3502, lat: 48.85005 },
+        { lon: 2.35, lat: 48.85005 },
+      ],
+      holes: [] as { lon: number; lat: number }[][],
+    };
+    const across = footprintAcrossM(shell);
+    expect(across).toBeGreaterThan(5);
+    expect(across).toBeLessThan(7);
+    expect(footprintAcrossM({ outer: [], holes: [] })).toBe(0);
+  });
+
+  it("treats a diagonal sliver as narrow", () => {
+    const shell = {
+      outer: [
+        { lon: 2.35, lat: 48.85 },
+        { lon: 2.35019, lat: 48.85013 },
+        { lon: 2.35017, lat: 48.85014 },
+        { lon: 2.34998, lat: 48.85001 },
+      ],
+      holes: [] as { lon: number; lat: number }[][],
+    };
+    expect(footprintAcrossM(shell)).toBeLessThan(8);
   });
 });
 

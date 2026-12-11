@@ -176,9 +176,57 @@ export function standingMetres(
   areaM2: number,
   seed: number
 ): number {
+  return standingTop(measured, known, areaM2, seed, 0);
+}
+
+/**
+ * A footprint this wide, or wider, keeps the height the data named.
+ * That covers a real tower in Tokyo or New York. Anything narrower is
+ * a spire, a statue, or a bad tag, and those are capped.
+ */
+export const SLENDER_ACROSS_M = 14;
+
+/**
+ * Shorten a wall that is far taller than the ground it stands on.
+ * A wide tower is left alone. A short span is not grown.
+ */
+export function limitSlenderHeight(metres: number, acrossM: number): number {
+  if (!(metres > 0) || !Number.isFinite(metres)) return 0;
+  if (!Number.isFinite(acrossM) || acrossM >= SLENDER_ACROSS_M) return metres;
+  const limit = Math.max(16, acrossM * 2.8);
+  return Math.min(metres, Math.round(limit * 10) / 10);
+}
+
+/**
+ * A measured part at least this tall is already a wall you can see.
+ * The short-row boost is not applied, so a 40 m wing is not stretched
+ * into a needle. Shorter rows still grow. A tower at 100 m or more is
+ * unchanged either way.
+ */
+const ROW_BOOST_MAX_M = 28;
+
+/**
+ * Top of the wall in metres. A part that starts above the ground keeps
+ * the height the data named, so a thin band is not stretched into a
+ * needle when the base is later subtracted. A short block on the ground
+ * still uses {@link presentHeight} so the row can be read.
+ */
+export function standingTop(
+  measured: number,
+  known: boolean,
+  areaM2: number,
+  seed: number,
+  minHeight = 0
+): number {
+  const min =
+    known && Number.isFinite(minHeight) && minHeight > 0 ? minHeight : 0;
   const raw =
     known && Number.isFinite(measured) && measured > 0
       ? measured
       : (impliedBlockHeight(areaM2, seed) ?? 0);
+  if (!(raw > 0)) return 0;
+  const measuredTop = Math.round(Math.min(420, raw) * 10) / 10;
+  if (min > 0) return measuredTop;
+  if (measuredTop >= ROW_BOOST_MAX_M) return measuredTop;
   return presentHeight(raw);
 }

@@ -74,8 +74,13 @@ export function isWaterPixel(r: number, g: number, b: number): boolean {
   return b > 0.28 && b > r + 0.08 && b > g + 0.04;
 }
 
-function isNearBlack(r: number, g: number, b: number): boolean {
-  return r < 0.05 && g < 0.05 && b < 0.05;
+/**
+ * A hole, or a tree line dark enough to paint a black blade if it were
+ * used as the wall. A normal slate roof is lighter than this.
+ */
+function isUnusableDark(r: number, g: number, b: number): boolean {
+  if (r < 0.05 && g < 0.05 && b < 0.05) return true;
+  return r * 0.3 + g * 0.5 + b * 0.2 < 0.16;
 }
 
 /**
@@ -132,7 +137,7 @@ export function sampleRoofTint(
         water++;
         continue;
       }
-      if (isNearBlack(pr, pg, pb)) {
+      if (isUnusableDark(pr, pg, pb)) {
         dark++;
         continue;
       }

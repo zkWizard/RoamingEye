@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   buildingHiddenIn3d,
   impliedBlockHeight,
+  limitSlenderHeight,
   parseBuildingHeight,
   presentHeight,
   parseBuildingMinHeight,
   placeLabelName,
   standingMetres,
+  standingTop,
   unmeasuredClassStands,
 } from "./buildingHeight";
 
@@ -92,6 +94,36 @@ describe("impliedBlockHeight", () => {
     expect(unmeasuredClassStands("roof")).toBe(false);
     expect(unmeasuredClassStands("apartments")).toBe(true);
     expect(unmeasuredClassStands(null)).toBe(true);
+  });
+
+  it("keeps a raised part on the band the data named", () => {
+    expect(standingTop(38, true, 20, 1, 37)).toBe(38);
+    expect(standingTop(30, true, 17, 1, 12)).toBe(30);
+    const row = standingTop(20, true, 400, 1, 0);
+    expect(row).toBeGreaterThan(32);
+    expect(row).toBeLessThan(46);
+    expect(standingTop(160, true, 5000, 1, 0)).toBe(160);
+  });
+
+  it("does not boost a part that is already taller than a row", () => {
+    expect(standingTop(40, true, 161, 1, 0)).toBe(40);
+    expect(standingTop(50, true, 1663, 1, 0)).toBe(50);
+    expect(standingTop(28, true, 800, 1, 0)).toBe(28);
+    expect(standingTop(160, true, 800, 1, 0)).toBe(160);
+    const row = standingTop(20, true, 400, 1, 0);
+    expect(row).toBeGreaterThan(32);
+    expect(row).toBeLessThan(46);
+  });
+
+  it("caps a narrow needle and leaves a wide tower", () => {
+    const needle = limitSlenderHeight(80, 7);
+    expect(needle).toBeGreaterThanOrEqual(16);
+    expect(needle).toBeLessThanOrEqual(21);
+    expect(limitSlenderHeight(66.4, 7.5)).toBeLessThanOrEqual(21);
+    expect(limitSlenderHeight(3, 2.4)).toBe(3);
+    expect(limitSlenderHeight(200, 40)).toBe(200);
+    expect(limitSlenderHeight(160, 18)).toBe(160);
+    expect(limitSlenderHeight(0, 4)).toBe(0);
   });
 });
 

@@ -1,6 +1,7 @@
 /**
  * Walls and roofs take their brightness from the satellite picture.
- * The roof stays a touch lighter and bluer than the wall. A night crush
+ * A flat roof stays a touch lighter and a little warmer than the wall,
+ * so a courtyard reads as stone instead of cool blue-grey. A night crush
  * is only for a block that has no picture yet: the ground photo is
  * daytime, and crushing the sample paints a near-black carpet.
  */
@@ -12,16 +13,17 @@ export interface ToneRgb {
 }
 
 /**
- * Multiplier from the shaded wall to the roof. Each channel is at least
- * 1, and blue leads, so the cap is lighter and cooler, not a darker brown.
+ * Multiplier from the shaded wall to the roof. Each channel stays near 1,
+ * and red leads a little, so the cap is lighter and warm, like the stone
+ * in the picture, not a blue-grey sheet.
  */
-export const ROOF_LIFT = { r: 1.02, g: 1.05, b: 1.14 } as const;
+export const ROOF_LIFT = { r: 1.05, g: 1.03, b: 1.0 } as const;
 
 /**
- * Extra tint on a low block's cap. Red drops a little and blue leads, so
- * a zinc roof reads cooler than the limestone wall without going dark.
+ * Extra tint on a low block's cap. Red leads a little and blue drops, so
+ * a courtyard roof sits with the warm stone in the picture.
  */
-export const LOW_CAP_TINT = { r: 0.94, g: 1.02, b: 1.2 } as const;
+export const LOW_CAP_TINT = { r: 1.08, g: 1.03, b: 0.96 } as const;
 
 /** How far an unsampled wall drops after dark. A sampled wall stays put. */
 export const NIGHT_UNSAMPLED = 0.4;

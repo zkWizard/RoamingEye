@@ -71,6 +71,11 @@ describe("roof shade", () => {
     expect(Math.abs(sample!.r - sample!.g)).toBeLessThan(0.05);
   });
 
+  it("does not paint a dark tree line onto the wall", () => {
+    const trees = image(256, 256, () => [18, 32, 16]);
+    expect(sampleRoofTint(trees, ring, 8299, 5636, 14)).toBeNull();
+  });
+
   it("leaves a dark hole on the plain roof colour", () => {
     const hole = image(256, 256, () => [2, 2, 2]);
     expect(sampleRoofTint(hole, ring, 8299, 5636, 14)).toBeNull();

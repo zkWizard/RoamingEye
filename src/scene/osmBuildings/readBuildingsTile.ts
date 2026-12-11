@@ -10,11 +10,13 @@
 
 import {
   buildingHiddenIn3d,
-  standingMetres,
+  limitSlenderHeight,
+  standingTop,
   unmeasuredClassStands,
 } from "./buildingHeight";
 import {
   fillBuildingBudget,
+  footprintAcrossM,
   footprintAreaM2,
   footprintFromProps,
   parentCovered,
@@ -163,15 +165,20 @@ async function readParts(
       if (area < MIN_AREA_M2) continue;
       let seed = 0;
       for (const point of shell.outer) seed += point.lat * 1000 + point.lon;
-      const top = standingMetres(info.height, info.known, area, seed);
-      if (!(top > 0.5)) continue;
+      const minH = info.known ? Math.max(0, info.minH) : 0;
+      const across = footprintAcrossM(shell);
+      let top = standingTop(info.height, info.known, area, seed, minH);
+      const span = top - minH;
+      const capped = limitSlenderHeight(span, across);
+      top = Math.round((minH + capped) * 10) / 10;
+      if (!(top - minH > 0.5)) continue;
       const prepared: BudgetFootprint = {
         shell,
         known: info.known,
         ring: shell.outer,
         holes: shell.holes,
         top,
-        minH: info.minH,
+        minH,
         seed,
         colour: info.colour,
         roofShape: info.roofShape,
