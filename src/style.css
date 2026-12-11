@@ -2700,9 +2700,10 @@ a:focus-visible {
 }
 
 /* The body is the scrollport. Fade whichever vertical edge still has content
-   behind it, so a panel that scrolls reads as unfinished. Toolbar.ts keeps
-   `data-overflow` in step with the real scroll position. A mask is applied
-   only while something is hidden: it promotes the panel to its own layer. */
+   behind it, so a panel that scrolls reads as unfinished. The fade stays on
+   the list, and the sheet itself stays solid, so the credit line cannot
+   show through a story. Toolbar.ts keeps `data-overflow` in step with the
+   real scroll position. */
 .toolbar[data-overflow="end"],
 .toolbar[data-overflow="both"] {
   --toolbar-fade-end: 2rem;
@@ -2713,9 +2714,11 @@ a:focus-visible {
   --toolbar-fade-start: 2rem;
 }
 
-.toolbar[data-overflow="start"],
-.toolbar[data-overflow="end"],
-.toolbar[data-overflow="both"] {
+/* Fade the scrolling list, not the panel. A mask on the whole sheet
+   punched a hole and let the credit line show through the last story. */
+.toolbar[data-overflow="start"] .toolbar__body,
+.toolbar[data-overflow="end"] .toolbar__body,
+.toolbar[data-overflow="both"] .toolbar__body {
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
@@ -3644,41 +3647,45 @@ a:focus-visible {
 }
 
 .toolbar__note {
-  margin: 0 0.45rem 0.35rem;
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: var(--muted);
+  margin: 0 0.45rem 0.45rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--fg);
+  opacity: 0.82;
 }
 
 .toolbar__story {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.2rem;
   width: 100%;
-  margin-bottom: 0.25rem;
-  padding: 0.4rem 0.5rem;
+  margin-bottom: 0.4rem;
+  padding: 0.55rem 0.7rem;
   font: inherit;
   text-align: left;
   color: var(--fg);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
   cursor: pointer;
 }
 
 .toolbar__story:hover {
+  border-color: var(--control-border-hover);
   background: var(--control-bg);
 }
 
 .toolbar__story-title {
-  font-size: 0.8rem;
-  font-weight: 650;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .toolbar__story-blurb {
-  font-size: 0.68rem;
-  line-height: 1.3;
-  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--fg);
+  opacity: 0.88;
 }
 
 .toolbar__handle {
@@ -5624,6 +5631,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   .clip-link,
   .stories__invite,
   .stories__button,
+  .stories__record,
+  .stories__expand,
   .stories__close,
   .software-link,
   .data-status-link,
@@ -6544,17 +6553,36 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 }
 
 .stories__eyebrow {
-  margin: 0 2.6rem 0.4rem 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 3.2rem 0.45rem 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--fg);
-  opacity: 0.75;
+}
+
+.stories__stop {
+  flex: none;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--bg);
+  background: var(--fg);
+  border-radius: 999px;
+}
+
+.stories__when {
+  min-width: 0;
 }
 
 .stories__title {
-  margin: 0 2.6rem 0.5rem 0;
-  font-size: 1.05rem;
-  font-weight: 600;
+  margin: 0 3.2rem 0.45rem 0;
+  font-size: 1.08rem;
+  font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.25;
 }
@@ -6603,11 +6631,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
-  padding: 0 0.9rem;
+  gap: 0.35rem;
+  height: 36px;
+  padding: 0 0.85rem;
   font: inherit;
-  font-size: 0.78rem;
-  font-weight: 500;
+  font-size: 0.84rem;
+  font-weight: 650;
   color: var(--fg);
   background: var(--control-bg);
   border: 1px solid var(--control-border-hover);
@@ -6653,8 +6682,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   margin-top: 0.05rem;
   padding: 0 0.9rem;
   font: inherit;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 650;
   color: var(--fg);
   background: var(--control-bg);
   border: 1px solid var(--control-border);
@@ -6725,21 +6754,27 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   color: var(--bg);
   background: var(--fg);
   border-color: var(--fg);
+  font-weight: 700;
+}
+
+.stories__exit {
+  border-color: color-mix(in srgb, var(--fg) 72%, transparent);
+  font-weight: 700;
 }
 
 .stories__close {
   position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
+  top: 0.5rem;
+  right: 0.5rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   color: var(--fg);
-  background: var(--control-bg);
-  border: 1px solid var(--control-border);
+  background: var(--panel-bg-strong);
+  border: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
   border-radius: 999px;
   cursor: pointer;
 }
@@ -6756,6 +6791,10 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .stories__glyph {
   display: none;
+}
+
+.stories__transport .stories__glyph {
+  display: inline-flex;
 }
 
 .stories__glyph svg,
@@ -6793,9 +6832,13 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .stories__count {
   flex: none;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--muted);
+  padding: 0.1rem 0.42rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--bg);
+  background: var(--fg);
+  border-radius: 999px;
 }
 
 .stories__expand-title {
@@ -6834,9 +6877,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 }
 
 .stories__expand-action {
-  font-size: 0.78rem;
-  font-weight: 650;
-  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--fg);
 }
 
 .stories__invite:focus-visible,
@@ -6876,8 +6919,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   .stories__caption,
   .stories__record,
   .stories__recording,
-  .stories__transport,
-  .stories__button:not(.stories__button--primary) {
+  .stories__actions,
+  .stories__back,
+  .stories__exit {
     display: none;
   }
 
@@ -6910,12 +6954,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 }
 
 /* A phone story keeps the globe. The card is a caption strip just above
-   the timeline: title, shot line, "1 of 7", and one row of icon buttons.
-   A tap on the words opens the full card (is-open). A short landscape
-   screen keeps the one-row card above, so this starts at 461px tall.
-   The strip's box is positioned in StoryCard.ts, from the real dock.
+   the timeline: title, shot line, "1 of 4", and Back, Next, and Exit in
+   words. A tap on the words opens the full card (is-open). A short
+   landscape screen keeps the one-row card above, so this starts at 461px
+   tall. The strip's box is positioned in StoryCard.ts, from the real dock.
    The compass sits above that strip (--story-strip-clearance) so it does
-   not cover the words or the icon buttons. */
+   not cover the words or the buttons. */
 @media (max-width: 600px) and (min-height: 461px) {
   #app:has(.stories__card.is-strip) .stories {
     z-index: 6;
@@ -7022,6 +7066,31 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     margin: 0;
   }
 
+  /* Back, Next, and Exit stay in words. Pause, replay, the next story,
+     and saving a video wait in the opened card so the strip stays a
+     caption with three clear controls. */
+  .stories__card.is-strip:not(.is-open) .stories__actions {
+    display: none;
+  }
+
+  .stories__card.is-strip:not(.is-open) .stories__transport .stories__button {
+    flex: 1 1 0;
+    width: auto;
+    gap: 0.3rem;
+    padding: 0 0.55rem;
+  }
+
+  .stories__card.is-strip:not(.is-open) .stories__transport .stories__label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
+  }
+
   .stories__card.is-strip:not(.is-open) .stories__recording {
     flex: 1 0 100%;
     margin-top: 0;
@@ -7040,8 +7109,13 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     flex-direction: row;
     align-items: center;
     width: auto;
-    min-height: 32px;
-    margin: 0 2.2rem 0.35rem 0;
+    min-height: 44px;
+    margin: 0 3rem 0.35rem 0;
+  }
+
+  .stories__card.is-strip.is-open .stories__record {
+    height: 44px;
+    min-height: 44px;
   }
 
   .stories__card.is-strip.is-open .stories__close {
@@ -9345,10 +9419,10 @@ html:not([data-tour-cinema])
 html[data-tour-cinema="1"]
   .stories__card.is-strip:not(.is-open)
   .stories__button[title="Leave this tour"] {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   width: auto;
   gap: 0.3rem;
-  padding: 0 0.75rem;
+  padding: 0 0.55rem;
 }
 
 html[data-tour-cinema="1"]

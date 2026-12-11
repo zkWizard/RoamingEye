@@ -209,7 +209,7 @@ test("a date, a layer, and a story resolve without the geocoder", async ({
   // The story, the 2024 event, and the Sahel change place all contain this
   // word. Enter takes the first row, which is the story.
   const story = page.locator(".search__result-name", {
-    hasText: /^The monsoon greens the Sahel$/,
+    hasText: /^Rain greens the Sahel$/,
   });
   await expect(story).toBeVisible();
   await input.press("Enter");

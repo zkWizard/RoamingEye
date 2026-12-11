@@ -12,18 +12,21 @@ import { markStoriesWelcomed } from "../lib/storiesWelcome";
  * a story is asked for: the one-line invitation a first visit sees is plain
  * markup in index.html, so the stories cost the entry chunk nothing.
  *
- * The card names the story, says what to watch for, and offers Pause, Skip,
- * Exit, Replay, Next, Save video, and Record this tour. While the scene
- * plays, a caption line names the shot on screen. Pause holds the flight,
- * Skip jumps to the next part, and Exit leaves the tour. Record this tour
- * is hidden where the browser cannot record video. While a tour is
- * recording, the card shows how far along it is and a Cancel button.
+ * The card names the story, says what to watch for, and offers Back, Next,
+ * Exit, Pause, Replay, Next story, Save video, and Record this tour. While
+ * the scene plays, a caption line names the shot on screen and a count
+ * says which stop this is, for example "1 of 4". Back returns to the
+ * previous stop, Next moves to the following one, and Exit leaves the
+ * tour. Record this tour is hidden where the browser cannot record video.
+ * While a tour is recording, the card shows how far along it is and a
+ * Cancel button.
  *
  * On a phone (600px wide or less, and tall enough to hold the timeline),
  * the same card starts as a caption strip just above the timeline: the
- * title, the shot line, "1 of 7", and one row of icon buttons. A tap on
- * the words opens the full card. The strip tells the globe where it sits
- * (`roamingeye-story-chrome`) so the subject stays in the open middle.
+ * title, the shot line, "1 of 4", and Back, Next, and Exit in words. A
+ * tap on the words opens the full card. The strip tells the globe where
+ * it sits (`roamingeye-story-chrome`) so the subject stays in the open
+ * middle.
  *
  * It is not a live region: starting a story announces its title once
  * (through the app's announcer), and the dock's month readout carries the
@@ -49,6 +52,8 @@ export interface StoryCardHandlers {
   pause?(): void;
   /** Jump to the next part of the tour. */
   skip?(): void;
+  /** Jump back to the previous part of the tour. */
+  back?(): void;
 }
 
 export type StoryPlayback = "playing" | "paused" | "ended";
@@ -63,6 +68,7 @@ const GLYPHS = {
   replay: glyph(
     `<path d="M4.8 12a7.2 7.2 0 1 0 2.1-5.1"/><path d="M4.8 4.6V9.2h4.6"/>`
   ),
+  back: glyph(`<path d="m15 6-6 6 6 6"/>`),
   next: glyph(`<path d="m9 6 6 6-6 6"/>`),
   save: glyph(
     `<path d="M12 4.5v9"/><path d="m8.2 10.2 3.8 3.8 3.8-3.8"/><path d="M5 19h14"/>`
@@ -133,7 +139,13 @@ export class StoryCard {
   private readonly expandCaption: HTMLElement;
   private readonly expandAction: HTMLElement;
   private readonly pauseBtn: HTMLButtonElement;
+  private readonly backBtn: HTMLButtonElement;
   private readonly skipBtn: HTMLButtonElement;
+  private readonly stopMark: HTMLElement;
+  private readonly dateMark: HTMLElement;
+  private dateLine = "";
+  private stopIndex = 0;
+  private stopCount = 1;
   private readonly replayBtn: HTMLButtonElement;
   private readonly nextBtn: HTMLButtonElement;
   private readonly saveBtn: HTMLButtonElement;
@@ -200,6 +212,11 @@ export class StoryCard {
 
     this.eyebrow = document.createElement("p");
     this.eyebrow.className = "stories__eyebrow";
+    this.stopMark = document.createElement("span");
+    this.stopMark.className = "stories__stop";
+    this.dateMark = document.createElement("span");
+    this.dateMark.className = "stories__when";
+    this.eyebrow.append(this.stopMark, this.dateMark);
     this.title = document.createElement("h2");
     this.title.className = "stories__title";
     this.caption = document.createElement("p");
@@ -212,31 +229,45 @@ export class StoryCard {
     transport.className = "stories__transport";
     transport.setAttribute("role", "group");
     transport.setAttribute("aria-label", "Tour controls");
+    this.backBtn = labeledButton(
+      "stories__button stories__back",
+      "Back",
+      GLYPHS.back
+    );
+    this.backBtn.title = "Previous stop";
+    this.backBtn.addEventListener("click", () => {
+      if (this.backBtn.getAttribute("aria-disabled") === "true") return;
+      this.handlers.back?.();
+    });
+    this.skipBtn = labeledButton(
+      "stories__button stories__button--primary stories__next",
+      "Next",
+      GLYPHS.next
+    );
+    this.skipBtn.title = "Next stop";
+    this.skipBtn.addEventListener("click", () => {
+      if (this.skipBtn.getAttribute("aria-disabled") === "true") return;
+      this.handlers.skip?.();
+    });
+    const exitBtn = labeledButton(
+      "stories__button stories__exit",
+      "Exit",
+      GLYPHS.exit
+    );
+    exitBtn.title = "Leave this tour";
+    exitBtn.addEventListener("click", () => this.close());
     this.pauseBtn = labeledButton("stories__button", "Pause", GLYPHS.pause);
     this.pauseBtn.addEventListener("click", () => {
       if (this.pauseBtn.getAttribute("aria-disabled") === "true") return;
       this.handlers.pause?.();
     });
-    this.skipBtn = labeledButton("stories__button", "Skip", GLYPHS.skip);
-    this.skipBtn.title = "Skip to the next part";
-    this.skipBtn.addEventListener("click", () => {
-      if (this.skipBtn.getAttribute("aria-disabled") === "true") return;
-      this.handlers.skip?.();
-    });
-    const exitBtn = labeledButton("stories__button", "Exit", GLYPHS.exit);
-    exitBtn.title = "Leave this tour";
-    exitBtn.addEventListener("click", () => this.close());
-    transport.append(this.pauseBtn, this.skipBtn, exitBtn);
+    transport.append(this.backBtn, this.skipBtn, exitBtn);
 
     const actions = document.createElement("div");
     actions.className = "stories__actions";
     this.replayBtn = labeledButton("stories__button", "Replay", GLYPHS.replay);
     this.replayBtn.addEventListener("click", () => this.show(this.index));
-    this.nextBtn = labeledButton(
-      "stories__button stories__button--primary",
-      "Next story",
-      GLYPHS.next
-    );
+    this.nextBtn = labeledButton("stories__button", "Next story", GLYPHS.next);
     this.nextBtn.addEventListener("click", () =>
       this.show((this.index + 1) % STORIES.length)
     );
@@ -256,7 +287,13 @@ export class StoryCard {
     }
     this.recordBtn.hidden = !thisBrowserRecords();
     this.recordBtn.addEventListener("click", () => void this.record());
-    actions.append(this.replayBtn, this.nextBtn, this.saveBtn, this.recordBtn);
+    actions.append(
+      this.pauseBtn,
+      this.replayBtn,
+      this.nextBtn,
+      this.saveBtn,
+      this.recordBtn
+    );
 
     this.recordingPanel = document.createElement("div");
     this.recordingPanel.className = "stories__recording";
@@ -331,12 +368,17 @@ export class StoryCard {
     }
     this.index = index;
     this.expanded = false;
+    this.stopIndex = 0;
+    this.stopCount = Math.max(
+      1,
+      sceneForStory(story.id)?.keyframes.length ?? 1
+    );
+    this.dateLine = `${formatYm(story.from)} to ${formatYm(story.to)}`;
     markStoriesWelcomed();
     this.card.hidden = false;
-    this.eyebrow.textContent = `Story ${index + 1} of ${STORIES.length} · ${formatYm(story.from)} – ${formatYm(story.to)}`;
+    this.paintProgress();
     this.title.textContent = story.title;
     this.expandTitle.textContent = story.title;
-    this.expandCount.textContent = `${index + 1} of ${STORIES.length}`;
     this.blurb.textContent = story.blurb;
     this.setCaption(sceneForStory(story.id)?.keyframes[0]?.caption.text ?? "");
     const next = STORIES[(index + 1) % STORIES.length];
@@ -350,10 +392,28 @@ export class StoryCard {
     this.syncChrome();
   }
 
-  /** Playing, paused, or finished. Pause and Skip follow this. */
+  /** Playing, paused, or finished. Pause, Back, and Next follow this. */
   setPlayback(phase: StoryPlayback): void {
     this.playback = phase;
     this.syncTransport();
+  }
+
+  /** Which stop is on screen, so the card can say "2 of 4". */
+  setStop(index: number, count: number): void {
+    if (count > 0) {
+      this.stopIndex = index;
+      this.stopCount = count;
+    }
+    this.paintProgress();
+    this.syncTransport();
+  }
+
+  private paintProgress(): void {
+    const label = `${this.stopIndex + 1} of ${Math.max(1, this.stopCount)}`;
+    this.stopMark.textContent = label;
+    this.dateMark.textContent = this.dateLine;
+    this.expandCount.textContent = label;
+    this.nameExpand();
   }
 
   /** The shot line. Empty hides it, so a story with no scene keeps the blurb. */
@@ -514,7 +574,7 @@ export class StoryCard {
     root.style.left = "10px";
     root.style.right = `${right}px`;
     root.style.width = "auto";
-    root.style.bottom = `${Math.max(8, Math.round(appBottom - dockTop + 8))}px`;
+    root.style.bottom = `${Math.max(14, Math.round(appBottom - dockTop + 14))}px`;
   }
 
   private async save(): Promise<void> {
@@ -583,6 +643,10 @@ export class StoryCard {
     if (mark) mark.innerHTML = paused ? GLYPHS.play : GLYPHS.pause;
     this.pauseBtn.setAttribute("aria-disabled", String(locked));
     this.skipBtn.setAttribute("aria-disabled", String(locked));
+    this.backBtn.setAttribute(
+      "aria-disabled",
+      String(locked || this.stopIndex <= 0)
+    );
   }
 
   private enterRecording(): void {

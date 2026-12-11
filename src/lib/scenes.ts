@@ -127,7 +127,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2023, month: 8 },
         caption: {
-          text: "Holding over central Canada, where the summer smoke is thickest.",
+          text: "Over central Canada, where the summer smoke is thickest.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -171,7 +171,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 8 },
         caption: {
-          text: "Fires set to clear land fill the basin with smoke.",
+          text: "Fires set to clear land fill the forest with smoke.",
           duration: 5,
           easing: "ease-in-out",
         },
@@ -184,7 +184,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 9 },
         caption: {
-          text: "Holding over the Amazon, where the haze peaks around September.",
+          text: "Over the Amazon, where the smoke is thickest in September.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -241,7 +241,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 7 },
         caption: {
-          text: "Holding over the ocean, on the path of the 2020 plume called Godzilla.",
+          text: "Out over the ocean, on the path of the huge June 2020 plume.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -298,7 +298,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 1 },
         caption: {
-          text: "Holding over the southeast, at the January peak.",
+          text: "Over southeastern Australia, when the January smoke is thickest.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -355,7 +355,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "ndvi" },
         time: { year: 2024, month: 9 },
         caption: {
-          text: "Holding over the Sahel, where the green is at its widest.",
+          text: "Over the dry belt south of the Sahara, where the green is widest.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -399,7 +399,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "snow" },
         time: { year: 2023, month: 11 },
         caption: {
-          text: "Snow spreads south across Europe and Siberia.",
+          text: "Snow spreads south across Europe and northern Asia.",
           duration: 5,
           easing: "ease-in-out",
         },
@@ -412,7 +412,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "snow" },
         time: { year: 2024, month: 1 },
         caption: {
-          text: "Holding over northern Eurasia, at the heart of the winter cover.",
+          text: "Over northern Europe and Asia, deep in the winter snow.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -469,7 +469,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "snow" },
         time: { year: 2024, month: 1 },
         caption: {
-          text: "Holding over the Arctic Ocean, now frozen across.",
+          text: "Over the Arctic Ocean, now frozen from shore to shore.",
           duration: 4.8,
           easing: "ease-out",
         },

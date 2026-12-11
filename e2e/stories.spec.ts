@@ -67,8 +67,8 @@ test("a story plays its months on its layer, and closing undoes it", async ({
     .poll(() => page.evaluate(() => location.hash))
     .toContain("story=canada-smoke-2023");
 
-  // Next moves on to the following story.
-  await card(page).locator(".stories__button--primary").click();
+  // Next story moves on to the following story. Next itself steps the stops.
+  await card(page).getByRole("button", { name: "Next story" }).click();
   await expect(card(page).locator(".stories__title")).toHaveText(
     "The Amazon's burning season"
   );
@@ -154,7 +154,7 @@ test("a paused tour stays tucked, and finishing it restores the panels", async (
   );
   await expect(page.locator("#toolbar")).toBeHidden();
 
-  const skip = card(page).locator('button[title="Skip to the next part"]');
+  const skip = card(page).locator('button[title="Next stop"]');
   for (let step = 0; step < 8; step++) {
     if ((await skip.getAttribute("aria-disabled")) === "true") break;
     await skip.click();
@@ -188,7 +188,5 @@ test("the stories are one tap away in the More menu", async ({ page }) => {
   await page.locator("#more-button").click();
   await page.locator("#stories-link").click();
   await expect(card(page)).toBeVisible();
-  await expect(card(page).locator(".stories__eyebrow")).toContainText(
-    "Story 1 of 7"
-  );
+  await expect(card(page).locator(".stories__eyebrow")).toContainText("1 of 4");
 });

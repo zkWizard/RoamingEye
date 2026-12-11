@@ -226,9 +226,9 @@ describe("haze key", () => {
   });
 
   it("tells a smoke story that thinner smoke shows, on the same colours", () => {
-    expect(AEROSOL_SMOKE_STORY_READING).toContain("thinner smoke");
-    expect(AEROSOL_SMOKE_STORY_READING).toContain("Yellow is a light haze");
-    expect(AEROSOL_SMOKE_STORY_READING).toContain("Brown is thicker smoke");
+    expect(AEROSOL_SMOKE_STORY_READING).toContain("Light smoke shows");
+    expect(AEROSOL_SMOKE_STORY_READING).toContain("Yellow is light smoke");
+    expect(AEROSOL_SMOKE_STORY_READING).toContain("Brown is thick smoke");
     expect(AEROSOL_SMOKE_STORY_READING).not.toContain("\u2014");
     const plain = (LEGENDS.aerosol as GradientLegendSpec).reading ?? "";
     expect(plain).toContain("thick smoke or dust");

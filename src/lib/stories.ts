@@ -58,7 +58,7 @@ export const STORIES: readonly Story[] = [
     id: "amazon-burning-season-2020",
     title: "The Amazon's burning season",
     blurb:
-      "Each dry season, fires set to clear land fill South America's skies with smoke. In 2020, with the Pantanal's record blazes, the haze peaks in September.",
+      "Each dry season, fires set to clear land fill South America's skies with smoke. In 2020 the smoke peaks in September, when wetlands in Brazil burned.",
     layer: "aerosol",
     from: { year: 2020, month: 5 },
     to: { year: 2020, month: 12 },
@@ -70,7 +70,7 @@ export const STORIES: readonly Story[] = [
     id: "saharan-dust-2020",
     title: "Saharan dust crosses the Atlantic",
     blurb:
-      "Every summer, winds carry Sahara dust west over the ocean. In June 2020 an unusually large plume, nicknamed Godzilla, reached the Caribbean and the US.",
+      "Every summer, winds carry Sahara dust west over the ocean. In June 2020 a huge plume reached the Caribbean and the United States.",
     layer: "aerosol",
     from: { year: 2020, month: 2 },
     to: { year: 2020, month: 10 },
@@ -91,9 +91,9 @@ export const STORIES: readonly Story[] = [
   },
   {
     id: "sahel-monsoon-2024",
-    title: "The monsoon greens the Sahel",
+    title: "Rain greens the Sahel",
     blurb:
-      "When the West African monsoon arrives each summer, the green band south of the Sahara pushes north, then fades back as the rains end.",
+      "The Sahel is the dry belt just south of the Sahara. Summer rain pushes a green band north, then the land fades back when the rains end.",
     layer: "ndvi",
     from: { year: 2024, month: 4 },
     to: { year: 2024, month: 11 },
@@ -103,7 +103,7 @@ export const STORIES: readonly Story[] = [
     id: "northern-snow-2023",
     title: "Snow sweeps the north",
     blurb:
-      "Each autumn, snow spreads south across North America and Eurasia, then retreats by early summer. One full season, month by month.",
+      "Each autumn, snow spreads south across North America, Europe, and northern Asia, then pulls back by early summer. One full season, month by month.",
     layer: "snow",
     from: { year: 2023, month: 9 },
     to: { year: 2024, month: 6 },

@@ -66,7 +66,7 @@ export type LegendSpec = GradientLegendSpec | ClassLegendSpec;
  * is still the thick end. The numbers on the bar do not change.
  */
 export const AEROSOL_SMOKE_STORY_READING =
-  "Clear air shows the land and ocean. This story shows thinner smoke too. Yellow is a light haze. Brown is thicker smoke.";
+  "Clear air shows the land and ocean. Light smoke shows in this story too. Yellow is light smoke. Brown is thick smoke.";
 
 export const LEGENDS: Record<LayerId, LegendSpec> = {
   ndvi: {
