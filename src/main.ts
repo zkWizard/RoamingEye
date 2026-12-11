@@ -1401,6 +1401,9 @@ function showTimeHint(): void {
   document
     .querySelector(".timeline__track")
     ?.setAttribute("aria-describedby", "time-hint");
+  // The sentence only belongs on a year bar the visitor can move. The
+  // chunk watches the dock and takes it down for a single day.
+  void import("./ui/yearHint").then((m) => m.watchYearHint());
 }
 
 /** Drop the inline phone placement so a later story card uses the stylesheet. */

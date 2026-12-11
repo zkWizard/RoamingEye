@@ -165,6 +165,38 @@ test("opening the layer list does not leave the timeline hint drawn over it", as
   ).toBeNull();
 });
 
+test("the year hint stays off a single-day dock", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  await page.locator("#intro-skip").click();
+  await expect(page.locator("#intro")).toBeHidden();
+  const hint = page.locator("#time-hint");
+  await expect(hint).toBeVisible();
+
+  await page.evaluate(() => {
+    document.getElementById("controls")?.classList.add("is-today-earth");
+    const track = document.querySelector(".timeline__track");
+    if (track instanceof HTMLElement) {
+      track.style.display = "none";
+      track.setAttribute("aria-hidden", "true");
+      track.tabIndex = -1;
+    }
+  });
+  await expect(hint).toBeHidden();
+
+  await page.evaluate(() => {
+    document.getElementById("controls")?.classList.remove("is-today-earth");
+    const track = document.querySelector(".timeline__track");
+    if (track instanceof HTMLElement) {
+      track.style.display = "";
+      track.removeAttribute("aria-hidden");
+      track.tabIndex = 0;
+    }
+  });
+  await expect(hint).toBeVisible();
+});
+
 test("an example search opens Houston and Austin rainfall", async ({
   page,
 }) => {

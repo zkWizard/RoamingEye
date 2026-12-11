@@ -611,12 +611,6 @@ Still wrong on this deploy: the open items below.
       `docs/city-polish-preview/after-paris-phone-390x844.jpg`,
       `docs/city-polish-preview/after-tokyo-desktop-1440x900.jpg`.
 
-- [ ] **The first earthquake question tells you to slide through the years.**
-      Ask "how many earthquakes today". The discs and the place name are
-      on the picture. A hint says "Slide this bar to move through the
-      years" while the dock is one day, Dec 10, and the quake key. There
-      is no year bar. Shot:
-      `docs/loop-review-11-preview/desk-quake.jpg`.
 
 ## Still open from the August queue
 
@@ -652,6 +646,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **The first earthquake question tells you to slide through the years.** Ask "how many earthquakes today". The year sentence stays off a one-day dock and Today's Earth, and it comes back only when a multi-year slider is on screen and can be moved. The station card's Close button no longer draws a blue box when the card opens from a question. Tab still shows the ring. Shots: `docs/quake-hint-preview/`.
 
 - [x] **Today's Earth ocean is still a flat grey, with faint sun-glint streaks.** (#1441) The home globe and "how many earthquakes today", on a laptop and on a phone. Pale streaks on the water are filled, and deep water reads as a dark blue. Clouds stay white, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/ocean-glare-preview/`.
 
