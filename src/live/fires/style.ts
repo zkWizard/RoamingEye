@@ -147,6 +147,7 @@ void main() {
   vec3 color = mix(ember, flame, smoothstep(0.0, 0.55, vHeat));
   color = mix(color, hot, smoothstep(0.45, 1.0, vHeat));
   color = mix(color, vec3(0.28, 0.06, 0.01), smoothstep(0.42, 0.78, disk));
+  color = mix(color, vec3(1.0, 0.97, 0.86), smoothstep(0.42, 0.0, disk) * 0.62);
   float alpha = mix(${num(FIRE_ALPHA_MIN)}, ${num(FIRE_ALPHA_MAX)}, vHeat) * core;
   float far = smoothstep(${num(FAR_FADE_NEAR)}, ${num(FAR_FADE_FAR)}, vDepth);
   alpha *= mix(1.0, ${num(FIRE_FAR_ALPHA)}, far);

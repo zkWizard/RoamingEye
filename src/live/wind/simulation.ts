@@ -50,7 +50,8 @@ import {
 
 /** Model hours advanced per real second, so the flow is visible on the globe. */
 export const SIM_HOURS_PER_SECOND = 18;
-const TRAIL_HALF_LIFE_SEC = 0.95;
+/** Long enough that a dot grows into a short streamline, not a speck. */
+const TRAIL_HALF_LIFE_SEC = 1.55;
 const WARMUP_STEPS = 10;
 
 export type WindColorMode = "speed" | "temperature";
@@ -132,6 +133,9 @@ export class WindSimulation {
       throw new Error("Wind needs WebGL2");
     }
     this.renderer = renderer;
+    // Today's Earth is its own group at order 1, and groups sort before a
+    // child's own order. The trails have to paint after that photo.
+    this.object.renderOrder = 2;
     this.ortho.position.z = 2;
     this.count = this.desiredCount();
     this.fieldTexture = this.uploadField(field);

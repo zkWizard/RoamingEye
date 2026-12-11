@@ -94,8 +94,9 @@ export function formatAcquired(
   if (!month) return date;
   const day = String(Number(match[3]));
   const dateText = `${day} ${month} ${match[1]}`;
-  const clock = formatClock(time);
-  return clock ? `${dateText} at ${clock} UTC` : dateText;
+  const parts = clockParts(time);
+  if (!parts) return dateText;
+  return `${dateText} at ${clockWords(parts.hours, parts.minutes)}`;
 }
 
 export function formatEpochMs(ms: number | null): string {
@@ -103,31 +104,36 @@ export function formatEpochMs(ms: number | null): string {
   const date = new Date(ms);
   if (Number.isNaN(date.getTime())) return "Not reported";
   const month = MONTHS[date.getUTCMonth()];
-  const clock = `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
-  return `${date.getUTCDate()} ${month} ${date.getUTCFullYear()} at ${clock} UTC`;
+  return `${date.getUTCDate()} ${month} ${date.getUTCFullYear()} at ${clockWords(date.getUTCHours(), date.getUTCMinutes())}`;
 }
 
 export function formatAcres(acres: number | null): string {
   if (acres === null || !Number.isFinite(acres) || acres <= 0) {
     return "Not reported";
   }
-  const rounded =
-    acres >= 100 ? Math.round(acres) : Math.round(acres * 10) / 10;
-  return `${groupDigits(rounded)} acres`;
+  const miles = acres / 640;
+  if (miles < 0.5) return "Less than a square mile";
+  if (miles < 10) {
+    const rounded = Math.round(miles * 10) / 10;
+    return `About ${rounded} square ${rounded === 1 ? "mile" : "miles"}`;
+  }
+  return `About ${groupDigits(Math.round(miles))} square miles`;
 }
 
 export function formatHeat(frp: number | null): string {
   if (frp === null || !Number.isFinite(frp) || frp < 0) return "Not reported";
-  const rounded = frp >= 10 ? Math.round(frp) : Math.round(frp * 10) / 10;
-  return `${groupDigits(rounded)} megawatts of heat`;
+  if (frp < 5) return "A small hot spot";
+  if (frp < 20) return "A noticeable hot spot";
+  if (frp < 50) return "A large hot spot";
+  return "A very large hot spot";
 }
 
 export function formatConfidence(value: string | null): string {
   if (!value) return "Not reported";
   const key = value.trim().toLowerCase();
-  if (key === "low" || key === "l") return "Low";
-  if (key === "nominal" || key === "n") return "Nominal";
-  if (key === "high" || key === "h") return "High";
+  if (key === "low" || key === "l") return "Not very sure";
+  if (key === "nominal" || key === "n") return "Fairly sure";
+  if (key === "high" || key === "h") return "Very sure";
   return value.trim();
 }
 
@@ -137,34 +143,34 @@ export function satelliteName(code: string | null): string | null {
 }
 
 export function detectionTitle(): string {
-  return "Unnamed hot spot";
+  return "Hot spot";
 }
 
 export function detectionFields(
   detection: FireDetection
 ): { label: string; value: string }[] {
   return [
-    { label: "Size", value: formatHeat(detection.frp) },
+    { label: "Heat", value: formatHeat(detection.frp) },
     {
-      label: "Detected",
+      label: "Seen",
       value: formatAcquired(detection.acquiredDate, detection.acquiredTime),
     },
-    { label: "Confidence", value: formatConfidence(detection.confidence) },
+    { label: "How sure", value: formatConfidence(detection.confidence) },
   ];
 }
 
 export function detectionNote(detection: FireDetection): string {
   const when =
     detection.dayNight === "D"
-      ? "Daytime"
+      ? "in daylight"
       : detection.dayNight === "N"
-        ? "Nighttime"
+        ? "at night"
         : null;
   const sat = satelliteName(detection.satellite);
   let lead = "";
-  if (when && sat) lead = `${when} pass from ${sat}. `;
-  else if (sat) lead = `Seen by ${sat}. `;
-  else if (when) lead = `${when} pass. `;
+  if (when && sat) lead = `Seen ${when} by the ${sat} satellite. `;
+  else if (sat) lead = `Seen by the ${sat} satellite. `;
+  else if (when) lead = `Seen ${when}. `;
   return `${lead}A hot spot is not always a wildfire.`;
 }
 
@@ -172,9 +178,9 @@ export function perimeterFields(
   perimeter: FirePerimeter
 ): { label: string; value: string }[] {
   const fields = [
-    { label: "Size", value: formatAcres(perimeter.acres) },
-    { label: "Detected", value: formatEpochMs(perimeter.discoveredMs) },
-    { label: "Confidence", value: "Mapped by fire agencies" },
+    { label: "Area", value: formatAcres(perimeter.acres) },
+    { label: "Seen", value: formatEpochMs(perimeter.discoveredMs) },
+    { label: "How sure", value: "Mapped by fire crews" },
   ];
   const where = stateName(perimeter.stateCode);
   if (where) fields.push({ label: "Where", value: where });
@@ -183,11 +189,11 @@ export function perimeterFields(
 
 export function perimeterNote(perimeter: FirePerimeter): string {
   let contained = "";
-  if (perimeter.containedPct === 100) contained = "Fully contained. ";
+  if (perimeter.containedPct === 100) contained = "Fully under control. ";
   else if (perimeter.containedPct !== null) {
-    contained = `${Math.round(perimeter.containedPct)}% contained. `;
+    contained = `About ${Math.round(perimeter.containedPct)} percent is under control. `;
   }
-  return `${contained}Outline mapped by U.S. fire agencies.`;
+  return `${contained}The outline was drawn by U.S. fire crews.`;
 }
 
 /**
@@ -281,16 +287,19 @@ export function firesStatus(input: {
   return "No active fires in the latest pass";
 }
 
-function formatClock(time: string | null): string | null {
-  if (!time) return null;
-  const clock = /^(\d{1,2}):(\d{2})/.exec(time.trim());
-  if (clock) return `${pad(Number(clock[1]))}:${clock[2]}`;
-  const compact = /^(\d{3,4})$/.exec(time.trim());
-  if (compact) {
-    const digits = compact[1]!.padStart(4, "0");
-    return `${digits.slice(0, 2)}:${digits.slice(2)}`;
-  }
-  return null;
+function clockWords(hours: number, minutes: number): string {
+  const hour12 = hours % 12 || 12;
+  const part =
+    hours < 5
+      ? "at night"
+      : hours < 12
+        ? "in the morning"
+        : hours < 17
+          ? "in the afternoon"
+          : hours < 21
+            ? "in the evening"
+            : "at night";
+  return `${hour12}:${pad(minutes)} ${part}, world time`;
 }
 
 function pad(value: number): string {

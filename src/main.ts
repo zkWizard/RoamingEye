@@ -3942,6 +3942,17 @@ const syncStatusNotices = (): void => {
   if (hint && !hint.hidden) {
     limit = Math.min(limit, hint.getBoundingClientRect().top);
   }
+  // Storm and fire keys share the phone's lower corner with the delay
+  // pill. Measure the key so the pill sits above those sentences.
+  if (mobileCompactMq?.matches ?? false) {
+    const liveKey = document.querySelector<HTMLElement>(
+      ".live-key:not([hidden])"
+    );
+    if (liveKey) {
+      const rect = liveKey.getBoundingClientRect();
+      if (rect.height > 8) limit = Math.min(limit, rect.top);
+    }
+  }
   const bottom = Math.max(
     STATUS_NOTICE_GAP_PX,
     Math.round(window.innerHeight - limit + STATUS_NOTICE_GAP_PX)
@@ -4041,6 +4052,15 @@ if (appShellEl) {
 const timeHintEl = document.getElementById("time-hint");
 if (timeHintEl) {
   new MutationObserver(syncStatusNotices).observe(timeHintEl, {
+    attributes: true,
+    attributeFilter: ["hidden"],
+  });
+}
+const legendStackEl = document.getElementById("legend-stack");
+if (legendStackEl) {
+  new MutationObserver(syncStatusNotices).observe(legendStackEl, {
+    childList: true,
+    subtree: true,
     attributes: true,
     attributeFilter: ["hidden"],
   });

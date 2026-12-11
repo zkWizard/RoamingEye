@@ -30,6 +30,7 @@ import {
   stormCardFields,
   stormGlyphInk,
   stormMarkerColor,
+  stormNote,
   stormTitle,
 } from "./format";
 import { loadCycloneBundle } from "./fallback";
@@ -48,8 +49,8 @@ const TRACK_EDGE = 0x2c1c0e;
 const CONE_FILL = 0xfff4d8;
 const CONE_EDGE = 0xfff6d4;
 const CONE_EDGE_DARK = 0x3a2412;
-const TRACK_EDGE_HALF = 0.0075;
-const TRACK_CORE_HALF = 0.0042;
+const TRACK_EDGE_HALF = 0.012;
+const TRACK_CORE_HALF = 0.0068;
 const CONE_EDGE_DARK_HALF = 0.006;
 const CONE_EDGE_HALF = 0.0036;
 /** Hide a label once the storm turns past the limb. */
@@ -60,6 +61,28 @@ const HURRICANE_GLYPH =
   `<path d="M16 12.8 L16.9 12.6 L17.9 12.6 L18.9 13 L19.9 13.7 L20.7 14.7 L21.2 15.9 L21.3 17.3 L21.1 18.8 L20.5 20.2 L19.5 21.5 L18 22.5 L16.3 23.1 L14.4 23.3 L12.5 22.9 L10.6 22.1 L8.9 20.7 L7.7 18.8 L6.9 16.6 L6.7 14.2 L7.2 11.8 L8.3 9.4 L10.1 7.4 L12.3 5.9 L15 5 L17.9 4.7 L20.9 5.3 L23.6 6.6 L26 8.7" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>` +
   `<circle cx="16" cy="16" r="2.5" fill="currentColor"/>` +
   `</svg>`;
+
+const EMPTY_STORM = "No hurricanes or tropical storms are active right now";
+
+function createStormLegend(): HTMLElement {
+  const root = document.createElement("section");
+  root.className = "live-key";
+  root.hidden = true;
+  root.setAttribute("aria-label", "How to read a storm");
+  const title = document.createElement("p");
+  title.className = "live-key__title";
+  title.textContent = "Storms";
+  const path = document.createElement("p");
+  path.className = "live-key__line";
+  path.textContent = "The gold line is the path so far.";
+  const cone = document.createElement("p");
+  cone.className = "live-key__line";
+  cone.textContent = "The pale area is where it may go next.";
+  root.append(title, path, cone);
+  const stack = document.querySelector("#legend-stack");
+  (stack ?? document.querySelector("#app") ?? document.body).append(root);
+  return root;
+}
 
 let dotTexture: CanvasTexture | undefined;
 
@@ -134,6 +157,7 @@ export class CyclonesOverlay implements MapOverlay {
   private readonly scratch = new Vector3();
   private readonly cameraDir = new Vector3();
   private emptyNote: HTMLElement | null = null;
+  private readonly legend: HTMLElement;
   private readonly delay = new DataDelayNotice();
   private readonly markerLayer: HTMLDivElement;
   private readonly markerEls: HTMLElement[] = [];
@@ -147,6 +171,10 @@ export class CyclonesOverlay implements MapOverlay {
   ) {
     this.object = object;
     this.object.visible = false;
+    // Today's Earth is group order 1. A later group is what keeps the
+    // track and the cone on top of that photo.
+    this.object.renderOrder = 2;
+    this.legend = createStormLegend();
     this.markerLayer = document.createElement("div");
     this.markerLayer.className = "cyclone-markers";
     this.markerLayer.hidden = true;
@@ -178,7 +206,7 @@ export class CyclonesOverlay implements MapOverlay {
     this.clearGeometry();
 
     if (this.storms.length === 0) {
-      this.onEmpty("No active tropical storms right now");
+      this.onEmpty(EMPTY_STORM);
       this.ensureEmptyNote();
       this.emptyNote!.hidden = false;
       return;
@@ -228,7 +256,7 @@ export class CyclonesOverlay implements MapOverlay {
     if (outer) {
       const fill = coneFillGeometry(outer, this.radius * 1.001);
       if (fill) {
-        const material = surfaceMaterial(CONE_FILL, 0.58);
+        const material = surfaceMaterial(CONE_FILL, 0.34);
         this.coneFills.push(material);
         this.addMesh(fill.positions, fill.indices, material, 1);
       }
@@ -367,22 +395,31 @@ export class CyclonesOverlay implements MapOverlay {
         moved = true;
       }
     });
-    this.host.canvas.addEventListener("pointerup", (event) => {
-      const start = pointer;
-      pointer = null;
-      if (!start || moved || event.button !== 0 || !this.object.visible) return;
-      const hit = this.pickInternal(
-        event.clientX,
-        event.clientY,
-        this.host.camera
-      );
-      if (!hit) return;
-      this.card.show({
-        title: hit.title,
-        fields: hit.fields,
-        following: false,
-      });
-    });
+    this.host.canvas.addEventListener(
+      "pointerup",
+      (event) => {
+        const start = pointer;
+        pointer = null;
+        if (!start || moved || event.button !== 0 || !this.object.visible)
+          return;
+        const hit = this.pickInternal(
+          event.clientX,
+          event.clientY,
+          this.host.camera
+        );
+        if (!hit) return;
+        this.card.show({
+          title: hit.title,
+          fields: hit.fields,
+          note: stormNote(),
+          following: false,
+        });
+        // A storm card is the answer for this tap, so the climate chart
+        // stays closed.
+        event.preventDefault();
+      },
+      true
+    );
   }
 
   pick(
@@ -436,6 +473,7 @@ export class CyclonesOverlay implements MapOverlay {
       this.emptyNote.hidden = !this.object.visible || this.storms.length > 0;
     }
     const show = this.object.visible && this.storms.length > 0;
+    this.legend.hidden = !show;
     this.markerLayer.hidden = !show;
     this.syncConeLook();
     if (!show) return;
@@ -452,7 +490,7 @@ export class CyclonesOverlay implements MapOverlay {
     const graded = look !== "natural";
     for (const material of this.coneFills) {
       material.color.setHex(graded ? 0xfff8e8 : CONE_FILL);
-      material.opacity = graded ? 0.74 : 0.58;
+      material.opacity = graded ? 0.48 : 0.34;
       material.transparent = true;
       material.needsUpdate = true;
     }
@@ -463,7 +501,7 @@ export class CyclonesOverlay implements MapOverlay {
     const note = document.createElement("div");
     note.className = "cyclones-empty";
     note.setAttribute("role", "status");
-    note.textContent = "No active tropical storms right now";
+    note.textContent = EMPTY_STORM;
     // Same stack as the delay pill, so the two sit one above the other
     // and the dock measurement can keep both off the timeline.
     ensureDataDelayStack().append(note);

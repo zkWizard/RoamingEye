@@ -6,21 +6,27 @@ import {
   SPEED_STOPS,
   TEMP_STOPS,
 } from "./ramp";
-import { compass16, formatWindReadout, updatedAgoLabel } from "./readout";
+import {
+  compass16,
+  compassWords,
+  formatWindReadout,
+  updatedAgoLabel,
+  windStrength,
+} from "./readout";
 import { windParticleCount, windPointSize } from "./tier";
 import { componentsFromSpeedDirection, speedAndDirection } from "./field";
 
 describe("colour ramps", () => {
   it("returns a stop colour on the stop and a blend between them", () => {
-    expect(colorAlong(SPEED_STOPS, 0)).toEqual([48, 72, 168]);
-    expect(colorAlong(SPEED_STOPS, 100)).toEqual([170, 24, 90]);
+    expect(colorAlong(SPEED_STOPS, 0)).toEqual([126, 196, 255]);
+    expect(colorAlong(SPEED_STOPS, 100)).toEqual([214, 36, 120]);
     const mid = colorAlong(TEMP_STOPS, -25);
     expect(mid[2]).toBeGreaterThan(mid[0]);
   });
 
   it("builds a CSS gradient and a GLSL function from the same stops", () => {
     expect(cssRamp(SPEED_STOPS)).toContain("linear-gradient");
-    expect(cssRamp(SPEED_STOPS)).toContain("rgb(48, 72, 168)");
+    expect(cssRamp(SPEED_STOPS)).toContain("rgb(126, 196, 255)");
     const glsl = glslRampFunction("rampSpeed", SPEED_STOPS);
     expect(glsl).toContain("vec3 rampSpeed(float x)");
     expect(glsl).toContain("55.0");
@@ -34,10 +40,13 @@ describe("wind readout", () => {
     expect(compass16(359)).toBe("N");
     const { u, v } = componentsFromSpeedDirection(14, 315);
     const motion = speedAndDirection(u, v);
+    expect(compassWords(315)).toBe("northwest");
+    expect(windStrength(14)).toBe("Very strong wind");
     const text = formatWindReadout({ u, v, t: 3.2, ...motion }, false);
-    expect(text).toContain("m/s from the NW");
+    expect(text).toBe("Very strong wind from the northwest, 31 miles an hour");
+    expect(text).not.toMatch(/[—–]|m\/s/);
     expect(formatWindReadout({ u, v, t: 3.2, ...motion }, true)).toContain(
-      "3°C"
+      "about 38°F"
     );
   });
 

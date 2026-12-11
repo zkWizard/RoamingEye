@@ -25,7 +25,7 @@ export function mountRadar(
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "radar-chip__play";
-  toggle.textContent = "Pause radar";
+  toggle.textContent = "Pause rain";
   toggle.setAttribute("aria-pressed", "true");
   const credit = document.createElement("a");
   credit.href = RAINVIEWER_HOME;
@@ -39,7 +39,7 @@ export function mountRadar(
   const bar = document.createElement("div");
   bar.className = "radar-legend__bar";
   bar.setAttribute("role", "img");
-  bar.setAttribute("aria-label", "Radar from light rain to heavy rain");
+  bar.setAttribute("aria-label", "Rain from a light shower to a downpour");
   const heavy = document.createElement("span");
   heavy.textContent = "Heavy";
   legend.append(light, bar, heavy);
@@ -51,7 +51,7 @@ export function mountRadar(
   toggle.addEventListener("click", () => {
     drape.toggle();
     const playing = drape.playing();
-    toggle.textContent = playing ? "Pause radar" : "Play radar";
+    toggle.textContent = playing ? "Pause rain" : "Play rain";
     toggle.setAttribute("aria-pressed", String(playing));
   });
 

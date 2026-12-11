@@ -71,6 +71,7 @@ describe("classificationLabel and movement", () => {
   });
 
   it("formats movement when both values exist", () => {
-    expect(formatMovement(280, 9)).toBe("toward 280° at 9 mph");
+    expect(formatMovement(280, 9)).toBe("Toward the west, 9 miles an hour");
+    expect(formatMovement(280, 9)).not.toMatch(/[—–]|kn|°/);
   });
 });

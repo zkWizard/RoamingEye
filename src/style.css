@@ -3332,6 +3332,32 @@ body.search-open .answer-card {
   display: none;
 }
 
+.entity-card--no-follow .entity-card__close {
+  flex: none;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.entity-card--no-follow .entity-card__close:focus {
+  outline: none;
+}
+
+.entity-card--no-follow .entity-card__close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.entity-card--no-follow .entity-card__fields dd {
+  font-family: inherit;
+  font-size: 0.78rem;
+}
+
 .entity-card__follow[aria-pressed="true"] {
   background: var(--accent);
   color: var(--on-accent);
@@ -7653,6 +7679,38 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   margin: 0;
   font-size: 0.78rem;
   font-weight: 600;
+}
+
+.weather-card__hint,
+.live-key__line {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--fg);
+}
+
+.live-key {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.65rem 0.75rem 0.7rem;
+  border-radius: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--control-border);
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  color: var(--fg);
+  backdrop-filter: var(--material-blur);
+}
+
+.live-key[hidden] {
+  display: none;
+}
+
+.live-key__title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 650;
 }
 
 .weather-card__scale {

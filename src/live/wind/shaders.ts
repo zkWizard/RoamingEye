@@ -146,7 +146,7 @@ void main() {
   float falloff = smoothstep(1.0, 0.2, length(pc));
   // Premultiplied. The trail stores color * alpha so a later fade stays
   // transparent instead of turning black.
-  float alpha = 0.62 * falloff;
+  float alpha = 0.5 * falloff;
   gl_FragColor = vec4(color * alpha, alpha);
 }
 `;
@@ -164,11 +164,11 @@ precision highp float;
 uniform sampler2D uTrail;
 varying vec2 vUv;
 void main() {
-  // c is premultiplied. Cap the coverage at 0.6 so the basemap stays visible,
+  // c is premultiplied. Cap the coverage so the photo stays visible,
   // and scale rgb with alpha so the fade does not leave a black shell.
   vec4 c = texture2D(uTrail, vUv);
-  if (c.a < 0.03) discard;
-  float a = min(c.a, 0.6);
+  if (c.a < 0.04) discard;
+  float a = min(c.a, 0.52);
   gl_FragColor = vec4(c.rgb * (a / c.a), a);
 }
 `;
