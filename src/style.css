@@ -1108,7 +1108,9 @@ a:focus-visible {
 
 /* A rain date is a sentence ("Rain on 1 Mar 2026, one day"). On one row that
    sentence squeezes the scrubber down to a few pixels and the year numbers
-   land on the play button. The scrubber takes the row under it instead. */
+   land on the play button. The scrubber takes the row under it. The colour
+   bar takes the row under that, so its sentence can use the full dock
+   instead of wrapping into a tall block beside the years. */
 @media (min-width: 900px) {
   .controls.is-daily {
     grid-template-columns: auto auto auto auto auto minmax(8rem, 1fr) auto;
@@ -1118,13 +1120,38 @@ a:focus-visible {
       "caption caption caption caption caption caption caption"
       "classes classes classes classes classes classes classes"
       "source source source source source source source"
-      "layer prev month next play scale fold"
+      "layer prev month next play . fold"
       "track track track track track track track"
+      "scale scale scale scale scale scale scale"
       "meta meta meta meta meta meta meta";
   }
 
   .controls.is-daily .timeline__track {
     margin-top: 0.15rem;
+  }
+
+  .controls.is-daily .legend__scale {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0.4rem 0 0.05rem;
+    justify-self: stretch;
+  }
+
+  .controls.is-daily .legend__bar-wrap {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .controls.is-daily .legend__bar,
+  .controls.is-daily .legend__values {
+    width: min(18rem, 100%);
+  }
+
+  .controls.is-daily .legend__reading {
+    max-width: 100%;
+    margin-top: 0.28rem;
   }
 }
 
@@ -1727,8 +1754,8 @@ a:focus-visible {
 }
 
 /* Legend: what the colours on the globe mean. The scale in the dock is the bar
-   with its numeric axis; its end words ("lower NDVI", "higher NDVI") show only
-   for the layers without numbers, where they are the only reading of the bar. */
+   with plain anchors (or a unit people know). End words ("lowlands",
+   "high peaks") show only for the layers without ticks. */
 .legend__measures {
   font-size: 0.78rem;
   font-weight: 600;
@@ -1763,18 +1790,27 @@ a:focus-visible {
 }
 
 .legend__values {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.65rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.65rem;
   width: 100%;
+  margin-top: 0.16rem;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
 
+.legend__values--words {
+  font-family: var(--font-sans);
+  letter-spacing: -0.011em;
+}
+
 .legend__value {
-  flex: none;
+  min-width: 0;
   white-space: nowrap;
 }
 
@@ -1782,8 +1818,8 @@ a:focus-visible {
   display: none;
 }
 
-/* Plain sentence under the bar. The numbers stay; this is what they mean
-   for someone who has not opened "About this layer". */
+/* Plain sentence under the bar, for someone who has not opened
+   "About this layer". On a phone the anchors under the bar carry this. */
 .legend__reading {
   margin: 0.12rem 0 0;
   font-size: 0.72rem;
@@ -1796,17 +1832,25 @@ a:focus-visible {
   display: none;
 }
 
+.legend__value:first-child {
+  justify-self: start;
+  text-align: left;
+}
+
 .legend__value:nth-child(2) {
+  justify-self: center;
   text-align: center;
 }
 
 .legend__value:last-child {
+  justify-self: end;
   text-align: right;
 }
 
 .legend__end {
-  font-size: 0.6rem;
-  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fg);
   white-space: nowrap;
 }
 
@@ -8249,9 +8293,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   /* Rain steps by day, so the phone keeps the arrows. They sit on the month
      row. Play moves down beside the track, where there is room. */
   #app.mobile-compact-ui .controls.is-daily:not(.is-collapsed) {
+    /* The date is a sentence. max-content made the row wider than the
+       phone, and the colour bar's heavy end slid off the screen. */
     grid-template-columns:
       minmax(7.6rem, max-content)
-      auto max-content auto auto;
+      auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       "layer prev month next fold"
       "play track track track track"
@@ -8277,6 +8323,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   #app.mobile-compact-ui .controls.is-daily .timeline__readout {
+    min-width: 0;
     font-size: 0.72rem;
     line-height: 1.15;
     white-space: normal;
@@ -8288,7 +8335,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   #app.mobile-compact-ui .controls.is-daily.is-collapsed {
     grid-template-columns:
       minmax(7.6rem, max-content)
-      auto max-content auto auto;
+      auto minmax(0, 1fr) auto auto;
     grid-template-areas:
       "layer prev month next fold"
       "play track track track track";
@@ -8314,7 +8361,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     .controls.is-daily:not(.is-collapsed):not(.is-details-open) {
     grid-template-columns:
       minmax(7.6rem, max-content)
-      auto max-content auto auto auto;
+      auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       "layer prev month next info fold"
       "play track track track track track"

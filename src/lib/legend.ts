@@ -386,21 +386,103 @@ export function swatchCss(spec: LegendSpec): string {
 }
 
 /**
- * Numeric ticks for a layer's gradient bar: min/mid/max in the layer's
- * physical units, straight from PROBE_SCALES so the legend and the probe can
- * never disagree about what a color is worth. Null for categorical layers
- * (class swatches, not a gradient) and for uncalibrated ones (terrain):
- * a color bar without trustworthy numbers shows none rather than fake ones.
+ * Words under a colour bar whose numbers are not an everyday unit.
+ * The probe still reports the index. The bar says what the colour means.
  */
-export function legendTicks(
-  id: LayerId
-): { min: string; mid: string; max: string } | null {
+const PLAIN_TICKS: Partial<
+  Record<LayerId, { min: string; mid: string; max: string }>
+> = {
+  ndvi: { min: "Barren", mid: "Some plants", max: "Lush green" },
+  evi: { min: "Sparse", mid: "Some plants", max: "Dense" },
+  aerosol: { min: "Clear", mid: "Hazy", max: "Thick" },
+  soil: { min: "Dry", mid: "Damp", max: "Soaked" },
+};
+
+export interface LegendTicks {
+  min: string;
+  mid: string;
+  max: string;
+  /**
+   * The probe's own strings, when the bar shows words or degrees C
+   * instead. Absent when the bar already shows the unit a visitor reads.
+   */
+  detail?: { min: string; mid: string; max: string };
+}
+
+/** Kelvin to a whole degree C. 273.15 is the freezing point of water. */
+function celsiusFromKelvin(kelvin: number): string {
+  return `${Math.round(kelvin - 273.15)} °C`;
+}
+
+function wholeCelsius(value: number): string {
+  return `${Math.round(value)} °C`;
+}
+
+function wholePercent(value: number): string {
+  return `${Math.round(value)}%`;
+}
+
+/** Millimetres an hour, one decimal under 10 and a whole number above. */
+function rainPerHour(value: number): string {
+  const rounded = value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
+  const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return `${text} mm/h`;
+}
+
+/**
+ * Numeric ticks for a layer's gradient bar.
+ *
+ * Unitless indexes (greenness, smoke) and soil's kg/m² read as short words.
+ * Kelvin becomes degrees C. Percent, degrees C, and mm/h stay numbers, just
+ * without a trailing ".0". The probe and the CSV keep the scientific unit.
+ * `detail` holds that scientific reading when the bar shows something else.
+ * Null for categorical layers and for uncalibrated ones (terrain).
+ */
+export function legendTicks(id: LayerId): LegendTicks | null {
   if (LEGENDS[id].kind === "classes") return null;
   const scale = PROBE_SCALES[id];
   if (!scale.calibrated) return null;
   const fmt = (t: number): string =>
     formatProbeValue(scaleValue(t, scale), scale);
-  return { min: fmt(0), mid: fmt(0.5), max: fmt(1) };
+  const precise = { min: fmt(0), mid: fmt(0.5), max: fmt(1) };
+  const words = PLAIN_TICKS[id];
+  if (words) return { ...words, detail: precise };
+  const values = [0, 0.5, 1].map((t) => scaleValue(t, scale));
+  let visible: { min: string; mid: string; max: string } | null = null;
+  if (scale.unit === "K") {
+    visible = {
+      min: celsiusFromKelvin(values[0]),
+      mid: celsiusFromKelvin(values[1]),
+      max: celsiusFromKelvin(values[2]),
+    };
+  } else if (scale.unit === "°C") {
+    visible = {
+      min: wholeCelsius(values[0]),
+      mid: wholeCelsius(values[1]),
+      max: wholeCelsius(values[2]),
+    };
+  } else if (scale.unit === "%") {
+    visible = {
+      min: wholePercent(values[0]),
+      mid: wholePercent(values[1]),
+      max: wholePercent(values[2]),
+    };
+  } else if (scale.unit === "mm/hr") {
+    visible = {
+      min: rainPerHour(values[0]),
+      mid: rainPerHour(values[1]),
+      max: rainPerHour(values[2]),
+    };
+  }
+  if (!visible) return precise;
+  const changed =
+    visible.min !== precise.min ||
+    visible.mid !== precise.mid ||
+    visible.max !== precise.max;
+  // Kelvin is the only cleaned unit whose number is a different quantity.
+  return scale.unit === "K" && changed
+    ? { ...visible, detail: precise }
+    : visible;
 }
 
 /** One swatch + label in an overlay's color key. */

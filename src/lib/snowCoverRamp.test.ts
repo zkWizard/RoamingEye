@@ -154,16 +154,16 @@ describe("snow-cover legend ↔ published ramp", () => {
     const spec = LEGENDS.snow as GradientLegendSpec;
     expect(PROBE_SCALES.snow.unit).toBe("%");
     expect(spec.maxLabel).toBe("100%");
-    // The end labels must agree with the probe-scale ticks the bar renders
-    // beside them (legendTicks reads PROBE_SCALES): both ends say 0/100.
+    // The end labels agree with the bar: both ends say 0 and 100 percent.
+    // The probe still quotes a tenth; the bar drops that trailing ".0".
     expect(spec.minLabel).toBe("0%");
     expect(legendTicks("snow")).toEqual({
-      min: "0.0 %",
-      mid: "50.0 %",
-      max: "100.0 %",
+      min: "0%",
+      mid: "50%",
+      max: "100%",
     });
     // The bar's leftmost colour is GIBS's 1%; 0% has no colour at all, and
-    // the note — not a mislabelled end — is what carries that.
+    // the note, not a mislabelled end, is what carries that.
     expect(spec.interpretationNote).toMatch(/no colour at all for 0%/);
     expect(spec.interpretationNote).toMatch(/flag colours/);
   });
