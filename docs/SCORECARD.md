@@ -210,5 +210,7 @@ The home globe, the welcome, the quake question, the station, Canada's
 smoke, June 2020 dust, Data sources, the cities, and the close-up are of
 `index-BwUmFsM5.js`. The sun-glint stripes and the left green close-up
 strip are gone. A city is still a circle of blocks on a flat colour, and
-the station path is a thick band. #1437 merged while this row was being
-written, so it is not in the merged count or in these shots.
+the station path is a thick band. #1437 and #1438 merged while this row
+was being written, so they are not in the merged count or in these shots.
+#1437 slims the station path. #1438 lets city blocks thin out and lights
+the 3D button. The buildings in that pass are still plain boxes.
