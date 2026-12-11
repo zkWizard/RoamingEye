@@ -796,29 +796,72 @@ describe("compositeScene", () => {
     expect(out[(40 * width + 20) * 4 + 3]).toBe(255);
   });
 
-  it("lifts a dark band that covers only the middle of the column", () => {
-    const width = 120;
-    const height = 200;
-    const pixels = px([50, 120, 48], width * height);
+  it("does not cut the forest into horizontal stripes", () => {
+    const width = 96;
+    const height = 220;
+    const pixels = px([48, 118, 46], width * height);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
         const o = (y * width + x) * 4;
-        const n = ((x * 3 + y * 5) % 9) - 4;
-        pixels[o] = 50 + n * 2;
-        pixels[o + 1] = 120 + n * 3;
-        pixels[o + 2] = 48 + n;
-        if (x >= 78 && y < 90) {
+        const n = ((x * 5 + y * 3) % 11) - 5;
+        pixels[o] = 48 + n * 2;
+        pixels[o + 1] = 118 + n * 3;
+        pixels[o + 2] = 46 + n;
+        if (x >= 70 && y >= 40 && y < 100) {
           pixels[o] = 22;
-          pixels[o + 1] = 62;
+          pixels[o + 1] = 64;
           pixels[o + 2] = 24;
         }
       }
     }
     const out = compositeScene([{ pixels, clear: 0.9 }], width);
-    const band = (40 * width + 100) * 4;
-    const forest = (40 * width + 20) * 4;
-    expect(Math.abs(out[band + 1] - out[forest + 1])).toBeLessThan(22);
-    expect(out[band + 3]).toBe(255);
+    const mean = (y0: number, y1: number): number => {
+      let sum = 0;
+      let n = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = 8; x < 40; x++) {
+          sum += out[(y * width + x) * 4 + 1];
+          n++;
+        }
+      }
+      return sum / n;
+    };
+    // Two bands of the same forest. A short horizontal strip would
+    // level each one on its own and leave a step between them.
+    expect(Math.abs(mean(120, 150) - mean(170, 200))).toBeLessThan(8);
+    expect(out[(40 * width + 20) * 4 + 3]).toBe(255);
+  });
+
+  it("fades a rectangular grey cloud into the forest", () => {
+    const width = 160;
+    const pixels = px([40, 110, 42], width * width);
+    for (let y = 36; y < 124; y++) {
+      for (let x = 36; x < 124; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 176;
+        pixels[o + 1] = 176;
+        pixels[o + 2] = 174;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    const at = (x: number, y: number): number => (y * width + x) * 4;
+    const inside = at(80, 80);
+    const far = at(80, 150);
+    expect(out[inside + 1]).toBeGreaterThan(150);
+    expect(Math.abs(out[inside] - out[inside + 1])).toBeLessThan(24);
+    // The grey block used to end in one hard step. The ramp may be
+    // long, but no single row may jump by most of the whole change.
+    let maxJump = 0;
+    for (let y = 90; y < 150; y++) {
+      const a = out[at(80, y) + 1];
+      const b = out[at(80, y + 1) + 1];
+      maxJump = Math.max(maxJump, Math.abs(a - b));
+    }
+    const span = Math.abs(out[inside + 1] - out[far + 1]);
+    expect(span).toBeGreaterThan(40);
+    expect(maxJump).toBeLessThan(span * 0.5);
+    expect(out[far + 1]).toBeGreaterThan(out[far]);
+    expect(out[far + 3]).toBe(255);
   });
 
   it("lifts a dark flat band to the sharper forest and keeps a river", () => {
