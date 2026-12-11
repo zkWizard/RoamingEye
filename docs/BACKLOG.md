@@ -647,7 +647,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **The first earthquake question tells you to slide through the years.** Ask "how many earthquakes today". The year sentence stays off a one-day dock and Today's Earth, and it comes back only when a multi-year slider is on screen and can be moved. The station card's Close button no longer draws a blue box when the card opens from a question. Tab still shows the ring. Shots: `docs/quake-hint-preview/`.
+- [x] **The first earthquake question tells you to slide through the years.** (#1442) Ask "how many earthquakes today". The year sentence stays off a one-day dock and Today's Earth, and it comes back only when a multi-year slider is on screen and can be moved. The station card's Close button no longer draws a blue box when the card opens from a question. Tab still shows the ring. Shots: `docs/quake-hint-preview/`.
 
 - [x] **Today's Earth ocean is still a flat grey, with faint sun-glint streaks.** (#1441) The home globe and "how many earthquakes today", on a laptop and on a phone. Pale streaks on the water are filled, and deep water reads as a dark blue. Clouds stay white, land keeps its colours, and the quake marks stay on the picture. Shots: `docs/ocean-glare-preview/`.
 
