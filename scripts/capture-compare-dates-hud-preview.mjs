@@ -83,10 +83,18 @@ async function openCompare(page) {
   // so the split is not still the single month that was already on screen.
   await page
     .waitForResponse(
-      (res) =>
-        res.url().includes("gibs.earthdata.nasa.gov") &&
-        res.url().includes("GetMap") &&
-        res.ok(),
+      (res) => {
+        try {
+          const parsed = new URL(res.url());
+          return (
+            parsed.hostname === "gibs.earthdata.nasa.gov" &&
+            parsed.pathname.includes("GetMap") &&
+            res.ok()
+          );
+        } catch {
+          return false;
+        }
+      },
       { timeout: 40_000 }
     )
     .catch(() => {});
