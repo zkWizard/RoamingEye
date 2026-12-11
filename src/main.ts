@@ -1064,6 +1064,33 @@ let layerSelector: LayerSelector | undefined;
  * Switch the layer, as the picker does. A story switches layers too; when the
  * reader does it themselves, they have left the story, so story mode ends.
  */
+/** The blue card border follows the picture, not the colour hidden under it. */
+function syncActiveCard(layer: LayerId = currentLayer): void {
+  toolbar?.setActiveLayer(layer, todayEarthOn || photoBase);
+}
+
+/**
+ * A picture card asks for its own colour. Drop Today's Earth and any
+ * borrowed satellite photo so that colour is what the globe shows.
+ */
+function showThematicLayer(): void {
+  if (photoBase) {
+    photoBase = false;
+    photoBroughtToday = false;
+    syncStudyBase();
+    legend?.setPhotoBase(false);
+  }
+  if (!overlayState.has("today-earth")) return;
+  photoBroughtToday = false;
+  // The photo button ignores a click while it is still loading.
+  toolbar?.setPending("today-earth", false);
+  if (toolbar?.press("today-earth", false)) return;
+  const overlay = overlays.find((item) => item.id === "today-earth");
+  if (!overlay) return;
+  toolbar?.setPressed("today-earth", false);
+  onOverlayToggle(overlay, false);
+}
+
 function showPhotoBase(): void {
   if (!photoBase) {
     photoBase = true;
@@ -1071,6 +1098,7 @@ function showPhotoBase(): void {
   }
   syncStudyBase();
   legend?.setPhotoBase(true);
+  syncActiveCard();
   if (photoBroughtToday) toolbar?.press("today-earth", true);
   else layerSelector?.setStandIn("Satellite photo");
 }
@@ -1082,11 +1110,14 @@ function clearPhotoBase(): void {
   legend?.setPhotoBase(false);
   if (photoBroughtToday && overlayState.has("today-earth")) {
     photoBroughtToday = false;
+    toolbar?.setPending("today-earth", false);
     toolbar?.press("today-earth", false);
+    syncActiveCard();
     return;
   }
   photoBroughtToday = false;
   if (!todayEarthOn) layerSelector?.setStandIn(null);
+  syncActiveCard();
 }
 
 function switchLayer(id: LayerId, { fromStory = false } = {}): void {
@@ -1094,7 +1125,7 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   dismissPlaceCompare();
   if (!fromStory) storyCard?.dismiss();
   layerSelector?.select(id);
-  toolbar?.setActiveLayer(id);
+  syncActiveCard(id);
   const place = fromStory ? undefined : chartedPlace;
   closeProbe?.();
   compareControls?.exit();
@@ -1531,7 +1562,9 @@ function applyView(
   extras?: { compare?: boolean; share?: boolean; clip?: boolean }
 ): void {
   dismissIntro();
+  if (card.layer) showThematicLayer();
   if (card.layer && currentLayer !== card.layer) switchLayer(card.layer);
+  else if (card.layer) syncActiveCard(card.layer);
   for (const id of card.overlays ?? []) toolbar?.press(id, true);
   if (extras?.compare) {
     const button = document.querySelector<HTMLButtonElement>(".compare-button");
@@ -1553,6 +1586,7 @@ function syncTodayTimeline(): void {
     timeSlider?.setHeld(false);
     setStatus("");
     updateProvenance();
+    syncActiveCard();
     return;
   }
   layerSelector?.setStandIn(photoBase ? "Satellite photo" : "Today's Earth");
@@ -1560,6 +1594,7 @@ function syncTodayTimeline(): void {
   timeSlider?.setHeld(true, date);
   setStatus("");
   updateProvenance();
+  syncActiveCard();
 }
 
 function onOverlayToggle(
@@ -1673,7 +1708,7 @@ if (toolbarEl) {
       onStory: (id) => playStory(id),
     }
   );
-  toolbar.setActiveLayer(currentLayer);
+  syncActiveCard();
 }
 document.addEventListener("roamingeye-today-earth", (event) => {
   const detail = (event as CustomEvent<{ day?: string; glareFrom?: string }>)

@@ -2821,41 +2821,57 @@ a:focus-visible {
 }
 
 .view-card__title {
-  padding: 0.35rem 0.45rem 0;
-  font-size: 0.74rem;
+  padding: 0.32rem 0.45rem 0;
+  overflow: hidden;
+  font-size: 0.78rem;
   font-weight: 650;
   line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .view-card__blurb {
-  padding: 0.1rem 0.45rem 0.35rem;
-  font-size: 0.66rem;
+  padding: 0.06rem 0.45rem 0.28rem;
+  overflow: hidden;
+  font-size: 0.75rem;
   line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--muted);
 }
 
+/* One even row. The words stay on a single line, in the panel's own
+   text colour, so they are not a faint wrap under the subtitle. */
 .view-card__actions {
   display: flex;
-  gap: 0.1rem;
-  padding: 0 0.25rem 0.3rem;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.28rem;
+  padding: 0.02rem 0.4rem 0.4rem;
 }
 
 .view-card__action {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
-  padding: 0.22rem 0.1rem;
+  padding: 0.1rem 0;
   font: inherit;
-  font-size: 0.62rem;
-  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+  opacity: 0.9;
+  white-space: nowrap;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
 }
 
 .view-card__action:hover {
-  color: var(--fg);
-  background: var(--panel-bg);
+  opacity: 1;
+  background: var(--accent-faint);
 }
 
 /* A laptop first load used to spend the whole rail on the picture grid.
@@ -2950,17 +2966,16 @@ a:focus-visible {
     text-overflow: ellipsis;
   }
 
+  /* Two cards share a 21rem panel, so the row is a step smaller than
+     on a phone and the three words still sit on one line. */
   .view-card__actions {
-    flex-wrap: wrap;
-    gap: 0 0.28rem;
-    padding: 0 0.4rem 0.22rem;
+    gap: 0.16rem;
+    padding: 0.02rem 0.32rem 0.34rem;
   }
 
   .view-card__action {
-    flex: 0 1 auto;
-    padding: 0.06rem 0;
-    font-size: 0.75rem;
-    white-space: nowrap;
+    font-size: 0.66rem;
+    letter-spacing: -0.025em;
   }
 
   .view-cards__step {
