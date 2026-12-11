@@ -153,10 +153,9 @@ void main() {
   float roofFace = smoothstep(0.45, 0.82, nrm.z);
   float roofGeom = smoothstep(0.62, 0.90, vExtrude / max(vFacade.x, 1.0));
   float roof = mix(roofFace, roofGeom, overview);
-  // Gentle darkening at the foot, so the wall meets the street.
-  float ao = mix(0.70, 1.0, smoothstep(0.0, 22.0, vExtrude));
-  ao *= mix(0.86, 1.0, smoothstep(0.0, 2.4, vExtrude));
-  vec3 color = vColor * shade * grade * ao;
+  // Base shadow is applied after the photo mix, or the picture washes it out
+  // and the block looks like it is floating on the street.
+  vec3 color = vColor * shade * grade;
   // Sky light on the walls, plus a little side-to-side difference so two
   // faces of the same block are not the same tone.
   float sky = clamp(nrm.z * 0.5 + 0.5, 0.0, 1.0);
@@ -185,93 +184,141 @@ void main() {
   float kind = clamp(vFacade.z, 0.0, 2.0);
   float bay = mix(BAY_BRICK, BAY_CONCRETE, step(0.5, kind));
   bay = mix(bay, BAY_GLASS, step(1.5, kind));
-  float kindT = kind * 0.5;
-  float insetX = mix(0.30, 0.07, kindT);
-  float insetLo = mix(0.24, 0.10, kindT);
-  float insetHi = mix(0.22, 0.08, kindT);
+  float insetX = mix(INSET_X0, INSET_X1, step(0.5, kind));
+  insetX = mix(insetX, INSET_X2, step(1.5, kind));
+  float insetLo = mix(INSET_LO0, INSET_LO1, step(0.5, kind));
+  insetLo = mix(insetLo, INSET_LO2, step(1.5, kind));
+  float insetHi = mix(INSET_HI0, INSET_HI1, step(0.5, kind));
+  insetHi = mix(insetHi, INSET_HI2, step(1.5, kind));
 
-  // Storey lines. A floor that is only a pixel or two stays a plain wall,
-  // because a half-drawn grid is the speckle.
+  // Neighbours keep different stone after the photo mix, or a block is one grey.
+  float toneLuma = mix(TONE_LO, TONE_HI, clamp(vFacade.y, 0.0, 1.0));
+  float warm = (hash12(vec2(vFacade.y * 19.7, 3.1)) - 0.5) * TONE_WARM;
+  color *= vec3(
+    toneLuma * (1.0 + warm),
+    toneLuma * (1.0 + warm * 0.20),
+    toneLuma * (1.0 - warm * 0.85)
+  );
+
   float wallPx = max(fwidth(vExtrude), 1e-3);
   float floorPx = FLOOR_H / wallPx;
-  float story = vExtrude / FLOOR_H;
-  float sfw = max(fwidth(story), 1e-4);
-  float sf = fract(story);
-  float wallFace = (1.0 - roof) * (1.0 - smoothstep(0.2, 0.85, overview));
-  float corniceW = clamp(1.45 / max(floorPx, 1.0), 0.035, 0.18);
-  float cornice = 1.0 - smoothstep(corniceW, corniceW + sfw, min(sf, 1.0 - sf));
-  cornice *= smoothstep(CORNICE_PX, CORNICE_PX + 1.2, floorPx) * wallFace;
-  color *= mix(1.0, 0.74, cornice);
-  float rowIn = smoothstep(0.32, 0.42, sf) * (1.0 - smoothstep(0.56, 0.68, sf));
-  float rowAmt = smoothstep(ROW_PX, ROW_PX + 1.6, floorPx);
-  rowAmt *= 1.0 - smoothstep(PANE_PX, PANE_PX + 2.0, floorPx);
-  rowAmt *= wallFace;
-  color = mix(color, color * vec3(0.64, 0.72, 0.82), rowIn * rowAmt);
+  // Position derivatives, taken once. The face normal is already a derivative,
+  // so fwidth of a window uv built from that normal is undefined. On this
+  // driver it came back wide enough that every pane faded out, and the wall
+  // stayed a flat slab even when a storey was already several pixels tall.
+  vec2 dPx = dFdx(vLocal.xy);
+  vec2 dPy = dFdy(vLocal.xy);
+  vec2 alongDir = normalize(vec2(-nrm.y, nrm.x) + vec2(1e-4, 0.0));
+  float bayMpp = length(vec2(dot(dPx, alongDir), dot(dPy, alongDir)));
+  float axisMpp = length(vec2(dot(dPx, axis), dot(dPy, axis)));
+  vec2 perp = vec2(-axis.y, axis.x);
+  float perpMpp = length(vec2(dot(dPx, perp), dot(dPy, perp)));
+  // A quad that barely moves along the normal's tangent uses the footprint
+  // direction that actually crosses the screen. Ignore a zero step: that is
+  // the axis the quad did not travel, not a high-resolution face.
+  float axisStep = axisMpp > 1e-3 ? axisMpp : 1000.0;
+  float perpStep = perpMpp > 1e-3 ? perpMpp : 1000.0;
+  float faceMpp = bayMpp > 1e-3 ? bayMpp : min(axisStep, perpStep);
+  // A tilted street makes one screen step cover many ground metres. That
+  // is not a window column. When it is much coarser than the storey, size
+  // the bays from the storey so a close wall still gets a grid.
+  faceMpp = mix(faceMpp, wallPx, step(wallPx * 3.0, faceMpp));
+  float bayPx = bay / max(faceMpp, 1e-3);
+  float along = dot(vLocal.xy, alongDir) + vFacade.y * bay;
+  // Storey size, not the ground step. On a tilted street the ground
+  // covers many metres per pixel while a wall is still several pixels
+  // tall, and that test was hiding the windows.
+  float detail = smoothstep(BAY_FADE_PX, BAY_FULL_PX, floorPx);
+  detail *= smoothstep(BAY_COL_FADE_PX, BAY_COL_FULL_PX, bayPx);
 
-  // Along-wall metres. The tangent is horizontal, so a roof (normal up) drops out.
-  vec3 tangent = cross(vec3(0.0, 0.0, 1.0), nrm);
-  float tLen = max(length(tangent), 1e-4);
-  float along = dot(vLocal.xy, tangent.xy) / tLen + vFacade.y * bay;
+  // Contact shadow on the wall only. A roof stays the cap, not a dark slab.
+  float foot = smoothstep(0.0, AO_H, vExtrude);
+  float baseAo = mix(AO_GROUND, 1.0, foot);
+  baseAo *= mix(AO_CONTACT, 1.0, smoothstep(0.0, CONTACT_H, vExtrude));
+  color *= mix(baseAo, 1.0, roof);
+
+  float plinth = 1.0 - smoothstep(PLINTH_M - 0.35, PLINTH_M + 0.25, vExtrude);
+  float plinthOn = smoothstep(PLINTH_FADE_PX, PLINTH_FULL_PX, floorPx) * (1.0 - roof);
+  color *= mix(1.0, PLINTH_SHADE, plinth * plinthOn);
+  float plinthJoint = 1.0 - smoothstep(0.08, 0.42, abs(vExtrude - PLINTH_M));
+  color += vec3(0.05, 0.045, 0.035) * plinthJoint * plinthOn;
+
+  // Cell size in uv, from the same position derivatives. Not fwidth(uv):
+  // that would differentiate the normal a second time.
   vec2 uv = vec2(along / bay, vExtrude / FLOOR_H);
-  vec2 fwReal = fwidth(uv);
-  float bayPx = bay / max(metresPerPx, 1e-3);
-  // Individual panes only once a floor and a bay are both several pixels.
-  float crisp = smoothstep(PANE_PX, PANE_PX + 2.0, floorPx);
-  crisp *= smoothstep(4.5, 7.0, bayPx);
-  crisp *= 1.0 - overview;
-  if (crisp > 0.02) {
-    vec2 fw = max(min(fwReal, vec2(0.12)), vec2(0.001));
+  vec2 fwReal = max(vec2(faceMpp / bay, wallPx / FLOOR_H), vec2(0.0015));
+  float alias = 1.0 - smoothstep(ALIAS_LO, ALIAS_HI, max(fwReal.x, fwReal.y));
+  float panes = detail * alias * (1.0 - roof);
+  if (panes > 0.02) {
+    vec2 fw = fwReal;
     vec2 f = fract(uv);
     vec2 id = floor(uv);
     float winX = smoothstep(insetX - fw.x, insetX + fw.x, f.x);
     winX *= smoothstep(1.0 - insetX + fw.x, 1.0 - insetX - fw.x, f.x);
     float winY = smoothstep(insetLo - fw.y, insetLo + fw.y, f.y);
     winY *= smoothstep(1.0 - insetHi + fw.y, 1.0 - insetHi - fw.y, f.y);
-    float belowTop = smoothstep(0.35, 1.15, vFacade.x - vExtrude);
-    float opening = winX * winY * belowTop * (1.0 - roof) * crisp;
+    float aboveBase = smoothstep(PLINTH_M - 0.15, PLINTH_M + 0.55, vExtrude);
+    float belowTop = smoothstep(0.7, 1.45, vFacade.x - vExtrude);
+    float opening = winX * winY * aboveBase * belowTop * panes;
 
-    vec3 pane = mix(vec3(0.14, 0.15, 0.16), vec3(0.11, 0.17, 0.26), kindT);
-    float refl = smoothstep(0.40, 0.92, f.y);
-    pane += vec3(0.08, 0.11, 0.14) * refl * (1.0 - nightOnly);
-    pane *= mix(0.50, 1.12, day);
-    pane *= mix(1.0, 0.45, nightOnly);
+    float revealX = smoothstep(insetX - 0.07 - fw.x, insetX - fw.x, f.x);
+    revealX *= smoothstep(1.0 - insetX + 0.07 + fw.x, 1.0 - insetX + fw.x, f.x);
+    float revealY = smoothstep(insetLo - 0.06 - fw.y, insetLo - fw.y, f.y);
+    revealY *= smoothstep(1.0 - insetHi + 0.06 + fw.y, 1.0 - insetHi - fw.y, f.y);
+    float reveal = revealX * revealY * aboveBase * belowTop * panes * (1.0 - opening);
+    color *= mix(1.0, 0.78, reveal);
+
+    float vary = hash12(id + vec2(vFacade.y * 17.3, 2.2));
+    vec3 pane = vec3(GLASS_R0, GLASS_G0, GLASS_B0);
+    pane = mix(pane, vec3(GLASS_R1, GLASS_G1, GLASS_B1), step(0.5, kind));
+    pane = mix(pane, vec3(GLASS_R2, GLASS_G2, GLASS_B2), step(1.5, kind));
+    float vMul = GLASS_VARY_LO + vary * GLASS_VARY_SPAN;
+    float dMul = GLASS_DAY_LO + day * GLASS_DAY_SPAN;
+    pane *= vMul * dMul * mix(1.0, 0.42, nightOnly);
+    float sheen = smoothstep(0.46, 0.94, f.y) * mix(0.35, 1.0, day) * (1.0 - nightOnly);
+    pane += vec3(0.05, 0.08, 0.13) * sheen;
     color = mix(color, pane, opening);
 
     // Daytime fragments skip the light hash. The branch is the same across a tile.
     if (night > 0.001) {
       float litChance = mix(LIT_BRICK, LIT_CONCRETE, step(0.5, kind));
       litChance = mix(litChance, LIT_GLASS, step(1.5, kind));
-      // A few floors stay dark, and a few buildings are mostly asleep.
       float floorGate = hash12(vec2(vFacade.y * 9.0, id.y));
       litChance *= mix(0.22, 1.0, smoothstep(0.12, 0.40, floorGate));
       litChance *= mix(1.0, 0.28, step(0.86, vFacade.y));
       float lit = step(1.0 - litChance, hash12(id + vFacade.y * 13.1));
       float cool = step(0.78, hash12(id + 4.2));
       vec3 bulb = mix(vec3(1.70, 0.78, 0.24), vec3(1.20, 1.08, 0.82), cool);
-      float glowPane = winX * winY * belowTop * (1.0 - roof);
-      color += bulb * lit * nightOnly * glowPane * mix(0.25, 1.0, crisp);
+      float glowPane = winX * winY * aboveBase * belowTop * (1.0 - roof);
+      color += bulb * lit * nightOnly * glowPane * panes;
     }
   }
 
   // The cap is the wall colour, a touch lighter and warmer. A flat roof
-  // keeps one sun (Tokyo's towers). A hip varies by which way it faces,
-  // so neighbouring blocks do not merge into one carpet. The midpoint
-  // stays near the picture; only the spread changes.
+  // keeps one sun (Tokyo's towers). A hip varies by which way it faces.
+  // A slow sun sweep and, up close, a little grain stop the slab being one colour.
   float slope = 1.0 - smoothstep(0.68, 0.94, nrm.z);
   float facing = clamp((ndl - 0.2) * 1.8, 0.0, 1.0);
   float roofSpan = mix(0.58, 1.42, facing);
   float roofSun = mix(1.0, roofSpan, slope * (1.0 - overview));
+  float roofCell = hash12(floor(vLocal.xy * 0.05) + vec2(vFacade.y * 9.2, 1.7));
+  float grain = (roofCell - 0.5) * ROOF_GRAIN;
+  float sweep = sin(dot(vLocal.xy, sunH) * 0.065 + vFacade.y * 6.283185) * ROOF_SWEEP;
+  float roofDetail = smoothstep(BAY_FADE_PX, BAY_FULL_PX, floorPx);
   vec3 roofCol = color * vec3(${roofLiftGlsl()}) * roofSun;
+  roofCol *= max(0.55, 1.0 + grain * roofDetail + sweep);
   color = mix(color, roofCol, roof);
-  // Parapet: a shadow under the coping, then a light stone lip. Measured
-  // in pixels so a short block still has a crisp roof edge.
+  // Parapet: a shadow under the coping, then a light stone lip. A short
+  // building that is only a few pixels tall skips it, so the wide view
+  // does not grow a bright speck on every roof.
+  float buildingPx = vFacade.x / wallPx;
+  float edgeOn = smoothstep(8.0, 14.0, buildingPx) * (1.0 - smoothstep(0.25, 0.9, overview));
   float topPx = (vFacade.x - vExtrude) / wallPx;
-  float lip = (1.0 - smoothstep(0.15, 1.4, topPx)) * (1.0 - roof);
-  float capShadow =
-    smoothstep(0.9, 1.6, topPx) * (1.0 - smoothstep(2.0, 3.0, topPx));
-  capShadow *= (1.0 - roof);
-  color *= mix(1.0, 0.68, capShadow);
-  color += vec3(0.05, 0.055, 0.075) * lip;
+  float lip = (1.0 - smoothstep(0.2, 1.8, topPx)) * (1.0 - roof) * edgeOn;
+  float capShadow = smoothstep(1.2, 2.3, topPx) * (1.0 - smoothstep(2.7, 4.6, topPx));
+  capShadow *= (1.0 - roof) * edgeOn;
+  color *= mix(1.0, 0.55, capShadow);
+  color += color * 0.24 * lip;
 
   float crease = smoothstep(0.06, 0.4, length(fwidth(normalize(n))));
   color *= mix(1.0, mix(0.78, 1.0, overview), clamp(crease, 0.0, 1.0));
@@ -281,7 +328,7 @@ void main() {
   // The city frame already has a face shade, so the extra sun stays off there.
   // The cap of a low block is a little warmer, stone in the picture rather than a cool sheet.
   float low = 1.0 - smoothstep(26.0, 48.0, vFacade.x);
-  float close = smoothstep(ROW_PX, ROW_PX + 2.0, floorPx);
+  float close = smoothstep(BAY_FADE_PX, BAY_FULL_PX, floorPx);
   color *= mix(1.0, factor, low * close);
   float cap = smoothstep(0.72, 0.96, vExtrude / max(vFacade.x, 0.5));
   color *= mix(vec3(1.0), vec3(${lowCapGlsl()}), cap * low);
