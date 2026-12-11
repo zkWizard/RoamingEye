@@ -1668,6 +1668,19 @@ function isPaleCloud(r: number, g: number, b: number): boolean {
 }
 
 /**
+ * White cloud and the flat grey a filled day leaves behind.
+ * Green forest is greener. A tan river is redder. Neither is cloud.
+ */
+function isFlatCloud(r: number, g: number, b: number): boolean {
+  const lum = sceneLum(r, g, b);
+  const sat = Math.max(r, g, b) - Math.min(r, g, b);
+  const mn = Math.min(r, g, b);
+  if (lum < 162 || sat > 32 || mn < 150) return false;
+  if (r - g > 12 || g - r > 14) return false;
+  return true;
+}
+
+/**
  * Cloud mask for one scene. Bright flat pixels are cloud, and so is the
  * grey middle of a bright tile. Null when the picture is too small to
  * judge, or when nothing in it is cloud. Callers that already have a mask
@@ -2279,10 +2292,14 @@ function paintScrapFromGround(
  * as drawn.
  */
 function isCanopyPixel(r: number, g: number, b: number): boolean {
-  if (isSceneWater(r, g, b) || isPaleCloud(r, g, b)) return false;
+  if (isSceneWater(r, g, b) || isPaleCloud(r, g, b) || isFlatCloud(r, g, b)) {
+    return false;
+  }
   const lum = sceneLum(r, g, b);
   if (lum < 30 || lum > 188) return false;
-  return Math.max(r, g, b) - Math.min(r, g, b) >= 8;
+  // A grey cloud fringe is not canopy. Letting it set the column
+  // median, then stretching it, paints a hard coloured block.
+  return Math.max(r, g, b) - Math.min(r, g, b) >= 16;
 }
 
 function histPercentile(
@@ -2307,8 +2324,7 @@ function histPercentile(
  * sits as a dark strip, or as a faint step, down the picture. The
  * correction is the low frequency only: a river that is darker than
  * its own column stays darker. Cloud and water are left alone.
- * `vertical` levels columns. The other pass levels rows, which is the
- * hard line above the dock.
+ * Only columns are leveled. A per-row shift paints horizontal stripes.
  */
 function levelCanopyAxis(
   pixels: Uint8ClampedArray,
@@ -2389,9 +2405,8 @@ function levelCanopyAxis(
     }
   }
   // A filled day is flatter as well as darker. Matching the level
-  // still leaves a straight step in detail. Stretch that flat side
-  // toward the sharper side's spread, on columns only, so a row pass
-  // does not stretch the same pixel twice.
+  // still leaves a straight step in detail. Stretch that flat column
+  // toward the sharper side's spread.
   const gain =
     liftDetail && vertical && greenSpread && greenValid
       ? flatColumnGain(greenSpread, greenValid, along)
@@ -2412,7 +2427,15 @@ function levelCanopyAxis(
       const r = pixels[o];
       const gg = pixels[o + 1];
       const b = pixels[o + 2];
-      if (isSceneWater(r, gg, b) || isPaleCloud(r, gg, b)) continue;
+      const sat = Math.max(r, gg, b) - Math.min(r, gg, b);
+      if (
+        isSceneWater(r, gg, b) ||
+        isPaleCloud(r, gg, b) ||
+        isFlatCloud(r, gg, b) ||
+        sat <= 22
+      ) {
+        continue;
+      }
       const lum = sceneLum(r, gg, b);
       if (lum < 18 || lum > 205) continue;
       const mr = medianBy[0][u];
@@ -2451,34 +2474,6 @@ function flatColumnGain(
     gains[i] = Math.min(1.85, sharp / Math.max(spread[i], 3));
   }
   return gains;
-}
-
-/**
- * Level the photo in short horizontal strips.
- *
- * A filled swath often covers the middle of the picture and not the
- * whole column. The full-height median is then the sharper forest, the
- * shift is nothing, and the swath stays a straight darker band. Inside
- * one strip that band is the median, so it is pulled up to the forest
- * beside it.
- */
-function levelCanopyStrips(
-  pixels: Uint8ClampedArray,
-  width: number,
-  height: number
-): void {
-  const tile = 96;
-  if (width < 48 || height < tile + 48) return;
-  const buf = new Uint8ClampedArray(width * tile * 4);
-  for (let y0 = 0; y0 < height; y0 += tile - 24) {
-    const th = Math.min(tile, height - y0);
-    if (th < 48) break;
-    const start = y0 * width * 4;
-    const bytes = th * width * 4;
-    buf.set(pixels.subarray(start, start + bytes));
-    levelCanopyAxis(buf, width, th, true, false);
-    pixels.set(buf.subarray(0, bytes), start);
-  }
 }
 
 /** Box smooth that ignores columns with no canopy. */
@@ -2630,18 +2625,122 @@ export function compositeScene(
   // feather only has to soften what is left.
   balanceTiltedSeams(out, width, height);
   featherSwathBands(out, width, height);
-  // After the local seam blend. A wide filled swath is still a darker
-  // band, and this pulls that band into the sharper forest.
+  // Columns only. A per-row match, and the same match in short
+  // horizontal strips, paints light and dark bands across the forest.
   levelCanopyAxis(out, width, height, true);
-  levelCanopyAxis(out, width, height, false);
-  // A band that covers only part of a column does not move the
-  // column median, so the full-height pass leaves it dark. Level
-  // short strips too, where that band is the median.
-  levelCanopyStrips(out, width, height);
   // After the rim fade, so a corner scrap stays opaque and the base
   // cloud does not show through the fade.
   fillEdgeCloudScraps(out, width, height);
+  // A filled cloud often ends in a straight grey edge. Soften that
+  // line so it fades into the forest.
+  featherCloudFill(out, width, height);
   return out;
+}
+
+/**
+ * Fade the edge of a grey or white cloud into the forest beside it.
+ * The middle of the cloud stays as it is. A hard rectangle reads as a
+ * cutout; a short ramp does not.
+ */
+function featherCloudFill(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): void {
+  if (width < 48 || height < 48) return;
+  const count = width * height;
+  const cloud = new Uint8Array(count);
+  let clouds = 0;
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    if (pixels[o + 3] < 128) continue;
+    if (!isFlatCloud(pixels[o], pixels[o + 1], pixels[o + 2])) continue;
+    cloud[i] = 1;
+    clouds++;
+  }
+  if (clouds < 24 || clouds > count * 0.45) return;
+  const reach = Math.max(8, Math.round(Math.min(width, height) * 0.03));
+  const dist = new Uint16Array(count);
+  dist.fill(65535);
+  const queue: number[] = [];
+  const opaque = (i: number): boolean => pixels[i * 4 + 3] >= 128;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      const i = row + x;
+      if (!opaque(i)) continue;
+      const here = cloud[i] === 1;
+      let edge = false;
+      if (x > 0 && opaque(i - 1) && cloud[i - 1] !== (here ? 1 : 0)) {
+        edge = true;
+      } else if (
+        x + 1 < width &&
+        opaque(i + 1) &&
+        cloud[i + 1] !== (here ? 1 : 0)
+      ) {
+        edge = true;
+      } else if (
+        y > 0 &&
+        opaque(i - width) &&
+        cloud[i - width] !== (here ? 1 : 0)
+      ) {
+        edge = true;
+      } else if (
+        y + 1 < height &&
+        opaque(i + width) &&
+        cloud[i + width] !== (here ? 1 : 0)
+      ) {
+        edge = true;
+      }
+      if (!edge) continue;
+      dist[i] = 0;
+      queue.push(i);
+    }
+  }
+  if (queue.length === 0) return;
+  let head = 0;
+  while (head < queue.length) {
+    const i = queue[head++];
+    const next = dist[i] + 1;
+    if (next > reach) continue;
+    const x = i % width;
+    const stepTo = (j: number): void => {
+      if (!opaque(j) || dist[j] <= next) return;
+      dist[j] = next;
+      queue.push(j);
+    };
+    if (x > 0) stepTo(i - 1);
+    if (x + 1 < width) stepTo(i + 1);
+    if (i >= width) stepTo(i - width);
+    if (i + width < count) stepTo(i + width);
+  }
+  const radius = Math.max(4, Math.round(reach * 0.45));
+  const red = new Float32Array(count);
+  const green = new Float32Array(count);
+  const blue = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    red[i] = pixels[o];
+    green[i] = pixels[o + 1];
+    blue[i] = pixels[o + 2];
+  }
+  const redBlur = boxBlur(red, width, height, radius);
+  const greenBlur = boxBlur(green, width, height, radius);
+  const blueBlur = boxBlur(blue, width, height, radius);
+  for (let i = 0; i < count; i++) {
+    const d = dist[i];
+    if (d > reach) continue;
+    const t = 1 - d / reach;
+    const weight = Math.pow(t, 0.7) * 0.9;
+    const o = i * 4;
+    pixels[o] = clampByte(pixels[o] * (1 - weight) + redBlur[i] * weight);
+    pixels[o + 1] = clampByte(
+      pixels[o + 1] * (1 - weight) + greenBlur[i] * weight
+    );
+    pixels[o + 2] = clampByte(
+      pixels[o + 2] * (1 - weight) + blueBlur[i] * weight
+    );
+  }
 }
 
 /**
