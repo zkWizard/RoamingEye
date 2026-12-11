@@ -31,7 +31,7 @@ export type AnswerableQuestion = Exclude<PlanetQuestion, { kind: "unknown" }>;
 /** Three questions the card offers when it does not understand. */
 export const QUESTION_EXAMPLES = [
   "how many earthquakes today",
-  "where is the ISS now",
+  "where is the space station now",
   "is it raining in London",
 ] as const;
 
@@ -224,7 +224,7 @@ function questionTitle(question: PlanetQuestion): string {
         ? "Biggest quake this week"
         : "Biggest quake today";
     case "iss":
-      return "Where is the ISS now";
+      return "Where is the space station now";
     case "fire-count":
       return `How many fires in ${placeTitle(question.place)}`;
     case "rain":
@@ -244,21 +244,81 @@ function questionSubtitle(question: PlanetQuestion): string {
   switch (question.kind) {
     case "quake-count":
     case "quake-biggest":
-      return "From the USGS feed, then show them";
+      return "Count them, then show them";
     case "iss":
-      return "Fly there and name the place";
+      return "Find it and name the place";
     case "fire-count":
-      return "Count hot spots and show them";
+      return "Count them and show them";
     case "rain":
     case "wind":
-      return "Open-Meteo, then go there";
+      return "Check the sky, then go there";
     case "sunset":
-      return "Computed from the sun, then go there";
+      return "Work out the time, then go there";
     case "greenness":
-      return "Compare the greenness map";
+      return "Compare two years on the map";
     case "unknown":
-      return QUESTION_EXAMPLES.join(", ");
+      return "A few questions this can answer";
   }
+}
+
+/**
+ * The first things a new visitor can tap. Short, plain, and in this order.
+ * Stories and places that changed still follow these in the empty field.
+ */
+export function starterHits(): SearchHit[] {
+  const specs = [
+    {
+      query: "how many earthquakes today",
+      title: "Earthquakes today",
+      subtitle: "How many in the last day",
+      score: 50,
+    },
+    {
+      query: "is it raining in Tokyo",
+      title: "Rain in Tokyo",
+      subtitle: "Is it raining there now",
+      score: 40,
+    },
+    {
+      query: "where is the space station now",
+      title: "Where is the space station",
+      subtitle: "Find it and name the place",
+      score: 30,
+    },
+  ] as const;
+  const hits: SearchHit[] = [];
+  for (const spec of specs) {
+    const hit = questionSearchHit(spec.query);
+    if (!hit || hit.data.type !== "answer") continue;
+    if (hit.data.question.kind === "unknown") continue;
+    hits.push({
+      ...hit,
+      id: `starter:${hit.id}`,
+      group: "Try these",
+      title: spec.title,
+      subtitle: spec.subtitle,
+      score: spec.score,
+    });
+  }
+  hits.push(
+    {
+      id: "starter:fires",
+      group: "Try these",
+      title: "Fires burning now",
+      subtitle: "Hot spots on the globe",
+      score: 20,
+      data: { type: "overlay", overlayId: "fires" },
+    },
+    {
+      id: "starter:fuji",
+      group: "Try these",
+      title: "Mount Fuji",
+      subtitle: "A volcano, up close",
+      score: 10,
+      data: { type: "fly-query", query: "Mount Fuji" },
+    }
+  );
+  return hits;
 }
 
 function questionId(question: AnswerableQuestion): string {

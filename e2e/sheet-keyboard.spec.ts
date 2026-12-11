@@ -193,7 +193,7 @@ test("opening the station card does not ring Close until Tab", async ({
   await input.click();
   await input.pressSequentially("where is the ISS now", { delay: 20 });
   await expect(
-    page.getByRole("option", { name: /Where is the ISS now/i })
+    page.getByRole("option", { name: /Where is the space station now/i })
   ).toBeVisible();
   await input.press("Enter");
 

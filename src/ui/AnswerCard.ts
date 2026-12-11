@@ -34,6 +34,9 @@ export class AnswerCard {
     close.setAttribute("aria-label", "Close answer");
     close.textContent = "Close";
     close.addEventListener("click", () => this.hide());
+    const bar = document.createElement("div");
+    bar.className = "answer-card__bar";
+    bar.append(close);
 
     this.textEl = document.createElement("p");
     this.textEl.className = "answer-card__text";
@@ -42,7 +45,7 @@ export class AnswerCard {
     this.examplesEl = document.createElement("div");
     this.examplesEl.className = "answer-card__examples";
 
-    root.append(close, this.textEl, this.sourceEl, this.examplesEl);
+    root.append(bar, this.textEl, this.sourceEl, this.examplesEl);
     parent.append(root);
     this.root = root;
     this.onKey = (event) => {
@@ -67,7 +70,7 @@ export class AnswerCard {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "answer-card__example";
-      button.textContent = question;
+      button.textContent = question.charAt(0).toUpperCase() + question.slice(1);
       button.addEventListener("click", () => this.onExample(question));
       this.examplesEl.append(button);
     }

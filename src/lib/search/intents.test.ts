@@ -165,7 +165,7 @@ describe("suggestCommandChips", () => {
 describe("askHint", () => {
   it("explains a sentence that is not a command or a place", () => {
     expect(askHint("make the ocean glow")).toMatch(/didn't understand/);
-    expect(askHint("make the ocean glow")).toMatch(/fires in California/);
+    expect(askHint("make the ocean glow")).toMatch(/earthquakes/);
   });
 
   it("stays quiet for places, real commands, and comparisons", () => {
