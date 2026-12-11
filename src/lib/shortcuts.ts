@@ -48,9 +48,9 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     items: [
       {
         keys: ["Drag", "Enter"],
-        does: "Sweep a study region. By key: Enter takes a corner, arrows turn to the opposite one, Enter again charts it",
+        does: "Draw a box on the globe. By key: Enter takes a corner, arrows turn to the opposite one, Enter again charts it",
       },
-      { keys: ["Esc"], does: "Leave draw mode without charting anything" },
+      { keys: ["Esc"], does: "Cancel without drawing a box" },
     ],
   },
   {

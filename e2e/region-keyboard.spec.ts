@@ -24,7 +24,7 @@ async function view(page: Page): Promise<{ lat: number; lon: number }> {
 }
 
 const drawButton = (page: Page) => page.locator(".draw-button");
-const status = (page: Page) => page.locator("#timeline-status");
+const banner = (page: Page) => page.locator(".draw-banner");
 
 /** A corner as the probe panel's heading spells it, e.g. `18.00°N, 60.00°W`. */
 function corner({ lat, lon }: { lat: number; lon: number }): string {
@@ -62,7 +62,8 @@ test("arming draw mode hands focus to the globe and says which keys work", async
   // than staying on the button the user just pressed.
   await expect(page.locator("#globe")).toBeFocused();
   // The instruction has to name a gesture the user who reached it can make.
-  await expect(status(page)).toContainText("Enter");
+  await expect(banner(page)).toBeVisible();
+  await expect(banner(page)).toContainText("Enter");
 });
 
 test("the arrow keys still turn the globe while draw mode is armed", async ({
@@ -87,7 +88,7 @@ test("Enter, arrows, Enter charts the region the arrows framed", async ({
   const first = await view(page);
 
   await page.keyboard.press("Enter"); // first corner, at the camera subpoint
-  await expect(status(page)).toContainText("Corner set");
+  await expect(banner(page)).toContainText("First corner");
 
   for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowRight");
   for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowUp");
@@ -102,7 +103,7 @@ test("Enter, arrows, Enter charts the region the arrows framed", async ({
   // The chart is a region's, not a point's, and it spans the two corners the
   // arrows aimed at — read off the panel's own heading, which is what a user
   // checks the box by.
-  await expect(panel).toContainText("Drawn region");
+  await expect(panel).toContainText("The area you drew");
   await expect(panel).toContainText(corner(first));
   await expect(panel).toContainText(corner(second));
   // Taking the box leaves draw mode, exactly as releasing a drag does.
@@ -114,14 +115,14 @@ test("a second corner on top of the first keeps draw mode and says why", async (
 }) => {
   await armed(page);
   await page.keyboard.press("Enter");
-  await expect(status(page)).toContainText("Corner set");
+  await expect(banner(page)).toContainText("First corner");
 
   await page.keyboard.press("Enter"); // same subpoint: a line, not a box
 
   // One arrow press moves in a single axis, so Enter-arrow-Enter is a flat
   // box and this is the likeliest honest mistake. Dropping the user out of
   // the mode for it would cost them the corner they had already placed.
-  await expect(status(page)).toContainText("Too small");
+  await expect(banner(page)).toContainText("too small");
   await expect(drawButton(page)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#probe-panel")).not.toHaveClass(/is-open/);
 
@@ -130,7 +131,7 @@ test("a second corner on top of the first keeps draw mode and says why", async (
   for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(page.locator("#probe-panel")).toHaveClass(/is-open/);
-  await expect(page.locator("#probe-panel")).toContainText("Drawn region");
+  await expect(page.locator("#probe-panel")).toContainText("The area you drew");
 });
 
 test("Escape leaves draw mode without charting anything", async ({ page }) => {

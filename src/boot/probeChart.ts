@@ -18,6 +18,14 @@ import {
   type YearMonth,
 } from "../lib/timeline";
 import { plainLayerName } from "../lib/plainLanguage";
+import {
+  CHECKING_PAST_YEARS,
+  drawBannerText,
+  HISTORY_LOAD_FAILED,
+  pointChartSubtitle,
+  regionChartSubtitle,
+  type DrawPhase,
+} from "../lib/chartPlain";
 import type { ProbeShare, SharedPlace, ViewState } from "../lib/viewState";
 import { record } from "../analytics";
 import { markerTapClaimed } from "../overlays/inspectTap";
@@ -134,9 +142,8 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         onModeChange: (armed) => {
           host.controls.enabled = !armed;
           regionButton?.setActive(armed);
-          host.setStatus(
-            armed ? "Drag a box, or press Enter at two corners" : ""
-          );
+          if (armed) showDrawBanner("ready");
+          else hideDrawBanner();
           if (armed) globe.focus();
         },
         onComplete: (bounds) => runRegionProbe(bounds),
@@ -192,6 +199,35 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       probeToolsReady = true;
     })();
     return probeToolsPromise;
+  }
+
+  const banner = document.createElement("div");
+  banner.className = "draw-banner";
+  banner.hidden = true;
+  banner.setAttribute("role", "status");
+  const bannerText = document.createElement("p");
+  bannerText.className = "draw-banner__text";
+  const cancelDraw = document.createElement("button");
+  cancelDraw.type = "button";
+  cancelDraw.className = "draw-banner__cancel";
+  cancelDraw.textContent = "Cancel";
+  cancelDraw.addEventListener("click", () => {
+    drawer?.setArmed(false);
+  });
+  banner.append(bannerText, cancelDraw);
+  document.getElementById("app")?.append(banner);
+
+  const coarseDraw = (): boolean =>
+    window.matchMedia("(pointer: coarse), (max-width: 540px)").matches;
+
+  function showDrawBanner(phase: DrawPhase): void {
+    bannerText.textContent = drawBannerText(phase, coarseDraw());
+    banner.hidden = false;
+  }
+
+  function hideDrawBanner(): void {
+    banner.hidden = true;
+    bannerText.textContent = "";
   }
 
   if (drawEl) {
@@ -379,10 +415,10 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     drawer.clear(); // a point probe replaces any drawn-region chart
     host.exitStudyRegion();
     host.scheduleHashSync();
-    const where =
+    const where = pointChartSubtitle(
+      formatLatLng({ lat, lon }),
       mode === "area"
-        ? `~1° area around ${formatLatLng({ lat, lon })}`
-        : formatLatLng({ lat, lon });
+    );
     // MOD10CM maps snow from reflected sunlight, so a high-latitude record has
     // months it cannot have observed at all. Name them before the chart fills
     // in, so a polar-winter gap: or a filled dark-month value: is not read
@@ -440,7 +476,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         onProgress: (done, total) => {
           // Silent: the counter ticks once per month, and announcing every
           // tick buries the result behind a queue of them. See setStatus.
-          panel.setStatus(`Sampling ${done}/${total} months…`, {
+          panel.setStatus(CHECKING_PAST_YEARS, {
             announce: false,
             busy: true,
           });
@@ -800,7 +836,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       .catch((err) => {
         if (isAbortError(err)) return;
         console.warn("RoamingEye: probe sampling failed", err);
-        panel.setStatus("Sampling failed: check the connection and retry.");
+        panel.setStatus(HISTORY_LOAD_FAILED);
       });
   };
 
@@ -838,11 +874,16 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         ? `${place.name} · mean inside the searched boundary`
         : // notes.normalizeLon: a box drawn across the antimeridian carries
           // continuous longitudes (east > 180); display them as real ones.
-          `Drawn region · mean over ${formatLatLng({ lat: bounds.south, lon: notes.normalizeLon(bounds.west) })} → ` +
+          regionChartSubtitle(
+            formatLatLng({
+              lat: bounds.south,
+              lon: notes.normalizeLon(bounds.west),
+            }),
             formatLatLng({
               lat: bounds.north,
               lon: notes.normalizeLon(bounds.east),
             })
+          )
     );
     if (!regionProbeWasOpen) host.foldHudForOverlay?.();
     panel.setModeToggleVisible(false);
@@ -888,7 +929,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       onProgress: (done: number, total: number) => {
         // Silent: the counter ticks once per month, and announcing every
         // tick buries the result behind a queue of them. See setStatus.
-        panel.setStatus(`Sampling ${done}/${total} months…`, {
+        panel.setStatus(CHECKING_PAST_YEARS, {
           announce: false,
           busy: true,
         });
@@ -1245,7 +1286,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       .catch((err) => {
         if (isAbortError(err)) return;
         console.warn("RoamingEye: region sampling failed", err);
-        panel.setStatus("Sampling failed: check the connection and retry.");
+        panel.setStatus(HISTORY_LOAD_FAILED);
       });
   };
 
@@ -1398,9 +1439,9 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         // Nothing is outlined yet: one corner is not a box: so the marker
         // is what a sighted keyboard user sees the corner land on.
         host.highlight.show({ lat: aim.lat, lon: aim.lon, geometry: null });
-        host.setStatus("Corner set: turn the globe, then Enter");
+        showDrawBanner("corner");
       } else if (outcome === "rejected") {
-        host.setStatus("Too small: turn further, then Enter");
+        showDrawBanner("too-small");
       } else {
         host.highlight.clear(); // the outline is the region's own mark now
       }

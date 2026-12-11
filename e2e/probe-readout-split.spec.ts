@@ -82,7 +82,9 @@ test("the reading is announced alone; its qualifications are not a live region",
     .poll(
       async () => {
         const text = ((await status.textContent()) ?? "").trim();
-        return text === "" || /^Sampling/.test(text) ? "pending" : "settled";
+        return text === "" || /^Checking past years/.test(text)
+          ? "pending"
+          : "settled";
       },
       { message: "the probe never settled", timeout: 120_000 }
     )

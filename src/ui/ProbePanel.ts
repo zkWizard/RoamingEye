@@ -56,8 +56,14 @@ import {
 } from "../lib/probeLstExtremeCensoring";
 import { probeVegetationSamplingGateClause } from "../lib/vegetationObservingConstraints";
 import { uncalibratedVegetationAccuracyClause } from "../lib/vegetationIndexRamp";
-import { ICONS } from "./icons";
 import { ThinkingOrb } from "./ThinkingOrb";
+import {
+  CHART_PLACE_LABELS,
+  CHART_READING_LABELS,
+  CHECKING_PAST_YEARS,
+  chartAxisTicks,
+  chartHoverText,
+} from "../lib/chartPlain";
 
 /** What the current series is: which layer, and where it was sampled. */
 export interface ProbeSeriesContext {
@@ -73,11 +79,9 @@ export interface ProbeSeriesContext {
  * rather than stuck behind a spinner.
  *
  * Two toggles shape the analysis:
- *  - Mode: "Point" (the clicked pixel) vs "Area" (mean over a ~1° box) —
- *    switching re-samples via the onModeChange callback.
- *  - View: "Values" vs "Anomaly" (minus the calendar-month climatology) —
- *    a pure re-render; the anomaly is where droughts and trends stop hiding
- *    behind the seasonal cycle.
+ *  - Place: "This spot" vs "Surrounding area". Switching re-samples.
+ *  - Reading: "Actual level" vs "Compared to usual". A pure re-render.
+ *    The comparison is where a seasonal swing stops hiding a real change.
  */
 
 type ProbeView = "values" | "anomaly";
@@ -97,6 +101,7 @@ export class ProbePanel {
   private readonly title: HTMLElement;
   private readonly subtitle: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
+  private readonly tip: HTMLElement;
   private readonly status: HTMLElement;
   // Turns beside the status line while a record streams in (see setStatus).
   private readonly orb = new ThinkingOrb("listening", 20, "probe__orb");
@@ -123,6 +128,12 @@ export class ProbePanel {
   private csvFilename = "probe.csv";
   private view: ProbeView = "values";
   private modeValue: PanelMode = "point";
+  /** Last plot, so a hover can name the month under the pointer. */
+  private plot: {
+    padLeft: number;
+    plotW: number;
+    series: (number | null)[];
+  } | null = null;
   /**
    * Whatever had focus when the panel opened — the globe, for both gestures
    * that open it (Enter on the aim, or a click). The panel is `display:none`
@@ -146,7 +157,7 @@ export class ProbePanel {
     this.root.classList.add("probe");
     this.root.setAttribute("aria-hidden", "true");
     this.root.setAttribute("role", "dialog");
-    this.root.setAttribute("aria-label", "Time-series probe");
+    this.root.setAttribute("aria-label", "History");
 
     const header = document.createElement("div");
     header.className = "probe__header";
@@ -161,9 +172,7 @@ export class ProbePanel {
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "probe__close";
-    closeBtn.title = "Close probe";
-    closeBtn.setAttribute("aria-label", "Close probe");
-    closeBtn.innerHTML = ICONS.close;
+    closeBtn.textContent = "Close";
     closeBtn.addEventListener("click", () => {
       this.dismiss();
     });
@@ -183,10 +192,10 @@ export class ProbePanel {
     const options = document.createElement("div");
     options.className = "probe__options";
     this.modeSegment = this.buildSegment(
-      "Sampling",
+      "Place",
       [
-        ["point", "Point"],
-        ["area", "Area ~1°"],
+        ["point", CHART_PLACE_LABELS.point],
+        ["area", CHART_PLACE_LABELS.area],
       ],
       this.modeButtons,
       (mode) => this.selectMode(mode as PanelMode)
@@ -194,10 +203,10 @@ export class ProbePanel {
     options.append(
       this.modeSegment,
       this.buildSegment(
-        "View",
+        "Reading",
         [
-          ["values", "Values"],
-          ["anomaly", "Anomaly"],
+          ["values", CHART_READING_LABELS.values],
+          ["anomaly", CHART_READING_LABELS.anomaly],
         ],
         this.viewButtons,
         (view) => this.selectView(view as ProbeView)
@@ -206,6 +215,16 @@ export class ProbePanel {
 
     this.canvas = document.createElement("canvas");
     this.canvas.className = "probe__chart";
+    this.tip = document.createElement("p");
+    this.tip.className = "probe__tip";
+    this.tip.hidden = true;
+    this.tip.setAttribute("aria-hidden", "true");
+    this.canvas.addEventListener("pointermove", (event) => {
+      this.onChartHover(event);
+    });
+    this.canvas.addEventListener("pointerleave", () => {
+      this.tip.hidden = true;
+    });
 
     this.status = document.createElement("p");
     this.status.className = "probe__status";
@@ -264,8 +283,7 @@ export class ProbePanel {
 
     const caveat = document.createElement("p");
     caveat.className = "probe__caveat";
-    caveat.textContent =
-      "Approximate: values reconstructed from imagery colors.";
+    caveat.textContent = "A rough reading from the colors on the map.";
 
     footer.append(this.downloadBtn, this.copyBtn, caveat);
 
@@ -274,6 +292,7 @@ export class ProbePanel {
       this.closeUpBtn,
       options,
       this.canvas,
+      this.tip,
       statusRow,
       this.detail,
       footer,
@@ -339,7 +358,7 @@ export class ProbePanel {
     this.copyBtn.textContent = "Copy CSV";
     this.setCloseUp(null);
     this.unfoldPhoto();
-    this.setStatus("Sampling…", { busy: true });
+    this.setStatus(CHECKING_PAST_YEARS, { busy: true });
     // Remember the opener once per opening, not per re-probe: switching mode
     // re-opens the panel for the same visit, and by then focus is on the mode
     // button inside it — which would make the panel its own opener.
@@ -371,6 +390,7 @@ export class ProbePanel {
     this.root.setAttribute("aria-hidden", "true");
     this.unfoldPhoto();
     this.setBusy(false);
+    this.tip.hidden = true;
     if (restoreFocus && hadFocusInside) this.opener?.focus();
     this.opener = null;
   }
@@ -400,7 +420,7 @@ export class ProbePanel {
    * arrived at the back of that queue.
    *
    * The counter is a sighted affordance: it says the panel is alive, which a
-   * reader who cannot see it learns from the "Sampling…" that opens the run and
+   * reader who cannot see it learns from the "Checking past years…" that opens the run and
    * from the result that ends it. So progress writes set `aria-live="off"` —
    * the ARIA value that means exactly "update this without announcing it" — and
    * every other write restores `polite`. The attribute is set BEFORE the text
@@ -424,7 +444,7 @@ export class ProbePanel {
     // a failure, a domain note) ends the work by the same stroke.
     this.setBusy(options?.busy === true);
     // Every caller of this method writes a message that stands alone — the
-    // opening "Sampling…", a chunk-load failure, a domain note for an empty
+    // opening "Checking past years…", a chunk-load failure, a domain note for an empty
     // record. None of them has a trailing half, so any detail left over from a
     // previous probe would now be attached to the wrong reading.
     this.setDetail("");
@@ -1301,6 +1321,46 @@ export class ProbePanel {
 
   // --- Chart -----------------------------------------------------------------
 
+  private onChartHover(event: PointerEvent): void {
+    const plot = this.plot;
+    const scale = this.scale;
+    const n = this.months.length;
+    if (!plot || !scale || n < 2 || plot.plotW <= 0) {
+      this.tip.hidden = true;
+      return;
+    }
+    const rect = this.canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const t = (x - plot.padLeft) / plot.plotW;
+    if (t < -0.02 || t > 1.02) {
+      this.tip.hidden = true;
+      return;
+    }
+    const index = Math.round(Math.min(1, Math.max(0, t)) * (n - 1));
+    const month = this.months[index];
+    if (!month) {
+      this.tip.hidden = true;
+      return;
+    }
+    this.tip.textContent = chartHoverText({
+      month,
+      gradient: plot.series[index] ?? null,
+      scale,
+      layerId: this.context?.layerId,
+      view: this.view,
+    });
+    this.tip.hidden = false;
+    const root = this.root.getBoundingClientRect();
+    const width = Math.min(220, root.width - 16);
+    let left = event.clientX - root.left + 12;
+    let top = event.clientY - root.top - 34;
+    if (left + width > root.width - 8) left = Math.max(8, left - width - 20);
+    if (top < 8) top = event.clientY - root.top + 16;
+    this.tip.style.left = `${left}px`;
+    this.tip.style.top = `${top}px`;
+    this.tip.style.maxWidth = `${width}px`;
+  }
+
   private draw(): void {
     const styles = getComputedStyle(this.root);
     const accent = styles.getPropertyValue("--accent").trim() || "#4ea1ff";
@@ -1317,9 +1377,7 @@ export class ProbePanel {
     ctx.clearRect(0, 0, cssWidth, cssHeight);
 
     const n = this.months.length;
-    // The axis values are data, so they're in the mono the rest of the app
-    // sets its numbers in (style.css --font-mono).
-    ctx.font = '10px "Geist Mono Variable", ui-monospace, monospace';
+    ctx.font = '12px "Geist Variable", system-ui, sans-serif';
 
     // The plotted series and its 0..1 plot mapping. Values plot the gradient
     // position over the record's own range; anomalies plot on a symmetric
@@ -1330,30 +1388,35 @@ export class ProbePanel {
       : this.values;
     const { lo, hi } = anomaly ? { lo: 0, hi: 1 } : probePlotRange(series);
     let toPlot = (v: number): number => (v - lo) / (hi - lo);
-    let axisLabel = (t: number): string =>
-      this.scale
-        ? formatProbeValue(
-            scaleValue(lo + t * (hi - lo), this.scale),
-            this.scale
-          )
-        : "";
+    const scale = this.scale;
+    const physicalAt = (t: number): number => {
+      if (!scale) return t;
+      if (!anomaly) return scaleValue(lo + t * (hi - lo), scale);
+      const maxAbs = Math.max(
+        0.05,
+        ...series.filter((v): v is number => v !== null).map(Math.abs)
+      );
+      return (t * 2 - 1) * maxAbs * (scale.max - scale.min);
+    };
     if (anomaly) {
       const maxAbs = Math.max(
         0.05,
         ...series.filter((v): v is number => v !== null).map(Math.abs)
       );
       toPlot = (v) => (v + maxAbs) / (2 * maxAbs);
-      axisLabel = (t) => {
-        if (!this.scale) return "";
-        const scaled = (t * 2 - 1) * maxAbs * (this.scale.max - this.scale.min);
-        const sign = scaled > 0 ? "+" : "";
-        return `${sign}${formatProbeValue(scaled, this.scale)}`;
-      };
     }
+    const axisLabels = scale
+      ? chartAxisTicks({
+          values: [physicalAt(0), physicalAt(1 / 2), physicalAt(1)],
+          scale,
+          layerId: this.context?.layerId,
+          view: anomaly ? "anomaly" : "values",
+        })
+      : ["", "", ""];
+    const axisLabel = (t: number): string =>
+      axisLabels[t === 0 ? 0 : t === 1 ? 2 : 1] ?? "";
 
-    // The left margin fits the widest axis label: a unit-bearing label such
-    // as "21.6 mm/day" is wider than the old fixed 40px, which cut its number
-    // off the canvas and left only the unit.
+    // The left margin fits the widest axis label.
     const labelWidth = Math.max(
       ...[0, 0.5, 1].map((t) => ctx.measureText(axisLabel(t)).width)
     );
@@ -1376,11 +1439,12 @@ export class ProbePanel {
       ctx.moveTo(pad.left, y);
       ctx.lineTo(pad.left + plotW, y);
       ctx.stroke();
-      ctx.globalAlpha = 0.7;
+      ctx.globalAlpha = 0.92;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillText(axisLabel(t), pad.left - 5, y);
     }
+    this.plot = { padLeft: pad.left, plotW, series };
 
     // Year ticks: aim for ~6 labels across the record.
     if (n > 1) {
