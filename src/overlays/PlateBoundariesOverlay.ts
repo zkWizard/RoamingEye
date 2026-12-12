@@ -47,6 +47,9 @@ export class PlateBoundariesOverlay implements MapOverlay {
     private readonly radius = GLOBE_RADIUS * 1.003
   ) {
     this.object.visible = false;
+    // Same order as country borders, above Today's Earth. The mesh
+    // order still draws plate edges above those lines.
+    this.object.renderOrder = 2;
   }
 
   private readonly loadOnce = once(() => this.load());

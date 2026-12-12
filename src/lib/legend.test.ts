@@ -10,6 +10,7 @@ import {
 } from "./legend";
 import { vegetationIndexLegendNote } from "./vegetationIndexRenderedRange";
 import { PLATE_EDGE_COLOR, PLATE_EDGE_WORDS } from "./plateStyle";
+import { BORDER_CORE, BORDER_LINE_WORDS } from "./borderStyle";
 import { PROBE_SCALES } from "./probe";
 import { LAYERS, LAYER_ORDER } from "./timeline";
 import {
@@ -134,7 +135,7 @@ describe("OVERLAY_KEYS", () => {
     for (const [id, spec] of Object.entries(OVERLAY_KEYS)) {
       expect(spec.title.length, id).toBeGreaterThan(0);
       expect(spec.entries.length, id).toBeGreaterThanOrEqual(
-        id === "plates" ? 1 : 2
+        id === "plates" || id === "borders" ? 1 : 2
       );
       for (const entry of spec.entries) {
         expect(entry.color, id).toMatch(/^#[0-9a-f]{6}$/i);
@@ -286,6 +287,12 @@ describe("overlayKeyFor", () => {
       color: PLATE_EDGE_COLOR,
       label: PLATE_EDGE_WORDS,
     });
+    expect(overlayKeyFor("borders")?.entries[0]).toMatchObject({
+      color: BORDER_CORE,
+      label: BORDER_LINE_WORDS,
+      mark: "cased",
+    });
+    expect(BORDER_LINE_WORDS).not.toMatch(/on the data|\u2014/);
     expect(overlayKeyFor("cities")).toBeUndefined();
     expect(overlayKeyFor("")).toBeUndefined();
   });

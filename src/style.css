@@ -2101,6 +2101,16 @@ a:focus-visible {
   border-radius: 999px;
 }
 
+/* A light core with a dark edge, the same casing the country lines use.
+   The cream fill disappears on a light dock, so the ring is what reads. */
+.legend__swatch--cased {
+  width: 1.25rem;
+  height: 0.32rem;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px #10141c;
+}
+
 /* Timeline ruler: the month, its steppers and the scrubber, all in the dock's
    main row. */
 .timeline__readout {

@@ -93,6 +93,9 @@ export class CitiesOverlay implements MapOverlay {
     private readonly radius = GLOBE_RADIUS * 1.004
   ) {
     this.object.visible = false;
+    // Same order as country borders, above Today's Earth. City dots
+    // use a later mesh order so they stay above the lines.
+    this.object.renderOrder = 2;
   }
 
   private readonly loadOnce = once(() => this.load());

@@ -126,6 +126,28 @@ describe("atlas place names", () => {
     ).toEqual(start);
   });
 
+  it("drops a long name that overlaps even when the centres are far", () => {
+    const on = pickAtlasLabels(
+      [
+        { kind: "country", facing: 0.9, x: 200, y: 200, halfW: 90, halfH: 12 },
+        { kind: "country", facing: 0.8, x: 300, y: 200, halfW: 90, halfH: 12 },
+      ],
+      { countryOpacity: 1, oceanOpacity: 0 }
+    );
+    expect(on).toEqual([true, false]);
+  });
+
+  it("keeps two short names whose pills clear each other", () => {
+    const on = pickAtlasLabels(
+      [
+        { kind: "country", facing: 0.9, x: 100, y: 100, halfW: 18, halfH: 10 },
+        { kind: "country", facing: 0.8, x: 150, y: 100, halfW: 18, halfH: 10 },
+      ],
+      { countryOpacity: 1, oceanOpacity: 0 }
+    );
+    expect(on).toEqual([true, true]);
+  });
+
   it("drops a name too faint to read and keeps a clear one", () => {
     const ocean = { kind: "ocean" as const, facing: 1, x: 220, y: 220 };
     const country = { kind: "country" as const, facing: 1, x: 220, y: 220 };

@@ -23,6 +23,23 @@ export interface HaloStyle {
   widthPx: number;
   core: ColorRepresentation;
   halo: ColorRepresentation;
+  /**
+   * How solid the dark edge is (0 to 1). Omitted lines keep the shared
+   * default, which is enough for a coloured stroke and too faint for a
+   * light line on bright land.
+   */
+  casing?: number;
+}
+
+/** Shared halo edge. Plates and time zones leave casing unset. */
+export const DEFAULT_HALO_CASING = 0.5;
+
+/** Clamp a caller casing so a line cannot turn solid black or vanish. */
+export function haloCasingStrength(casing: number | undefined): number {
+  if (typeof casing !== "number" || !Number.isFinite(casing)) {
+    return DEFAULT_HALO_CASING;
+  }
+  return Math.min(0.92, Math.max(0.35, casing));
 }
 
 const VERTEX = /* glsl */ `
@@ -73,6 +90,7 @@ const FRAGMENT = /* glsl */ `
   uniform vec3 uCore;
   uniform vec3 uHalo;
   uniform float uOpacity;
+  uniform float uCasing;
   void main() {
     if (uOpacity < 0.02 || vFacing < 0.02) discard;
     float dist = abs(vAcross);
@@ -87,7 +105,8 @@ const FRAGMENT = /* glsl */ `
     float coreA = 1.0 - smoothstep(coreR - aa, coreR + aa, dist);
     if (haloA < 0.02) discard;
     vec3 color = mix(uHalo, uCore, coreA);
-    float alpha = haloA * mix(0.5, 0.92, coreA) * uOpacity;
+    float edge = clamp(uCasing, 0.35, 0.92);
+    float alpha = haloA * mix(edge, 0.92, coreA) * uOpacity;
     gl_FragColor = vec4(color, alpha);
   }
 `;
@@ -201,6 +220,7 @@ export function haloLineMesh(
       uCore: { value: new Color(style.core) },
       uHalo: { value: new Color(style.halo) },
       uOpacity: { value: 1 },
+      uCasing: { value: haloCasingStrength(style.casing) },
     },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,

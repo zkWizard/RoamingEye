@@ -499,7 +499,7 @@ export interface OverlayKeyEntry {
    * Circle is the default. A line or a triangle matches the mark on the globe
    * so a volcano is not read as another earthquake dot.
    */
-  mark?: "line" | "triangle";
+  mark?: "line" | "triangle" | "cased";
 }
 
 /** One visual channel an overlay encodes, and what its swatches mean. */
@@ -566,7 +566,7 @@ function magnitudeSizeEntries(): OverlayKeyEntry[] {
  * overlays render with, so the key can never drift from the globe.
  */
 export const OVERLAY_KEYS: Record<
-  "quakes" | "volcanoes" | "plates",
+  "quakes" | "volcanoes" | "plates" | "borders",
   OverlayKeySpec
 > = {
   quakes: {
@@ -613,6 +613,19 @@ export const OVERLAY_KEYS: Record<
         color: "#e2a04a",
         label: "Where Earth's plates meet",
         mark: "line",
+      },
+    ],
+  },
+  borders: {
+    title: "Borders",
+    entries: [
+      {
+        // Written here, not imported from borderStyle. That helper stays with
+        // the overlay. Pulling it into this file drops it in the science chunk,
+        // and the aerosol ramp then reads its scale before that scale exists.
+        color: "#f4f1ea",
+        label: "Country borders and coasts",
+        mark: "cased",
       },
     ],
   },

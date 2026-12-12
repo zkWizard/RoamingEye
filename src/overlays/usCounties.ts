@@ -1,6 +1,7 @@
 import type { Object3D, PerspectiveCamera } from "three";
 import { parseBorderLines } from "../lib/borderLines";
 import { vector3ToGeodeticLatLng } from "../lib/geo";
+import { BORDER_CASING, BORDER_CORE, BORDER_HALO } from "../lib/borderStyle";
 import { fetchJson } from "../lib/net";
 import { viewingUnitedStates } from "../lib/usExtent";
 import { GLOBE_RADIUS } from "./types";
@@ -54,8 +55,9 @@ async function load(group: Object3D, slot: Slot): Promise<void> {
     const { haloLineMesh } = await import("./haloLines");
     const mesh = haloLineMesh(lines, GLOBE_RADIUS * 1.0036, {
       widthPx: 2.2,
-      core: 0xf6f3ec,
-      halo: 0x12161e,
+      core: BORDER_CORE,
+      halo: BORDER_HALO,
+      casing: BORDER_CASING,
     });
     if (!mesh) return;
     slot.mesh = mesh;
