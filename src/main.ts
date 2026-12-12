@@ -3723,16 +3723,31 @@ function lazyPanel(
 }
 
 // --- "About this layer" ----------------------------------------------------
-// The dock shows what's needed to read the globe; the scale's title, the
-// caption and the source note are reference material, one level deeper. This
-// opens them in place above the dock's row. It's a disclosure, so the button's
-// `aria-expanded` is the whole announcement.
+// The dock keeps the scale. The longer note opens as its own sheet
+// (ui/ReaderSheets.ts), so a phone does not grow the dock into N, 3D, and
+// Orbit here. The button's aria-expanded is the announcement.
 const hudInfoEl = document.querySelector<HTMLElement>("#hud-info");
-if (hudInfoEl && controlsEl) {
+
+function aboutMode(): "layer" | "today" | "photo" {
+  if (photoBase || (satelliteDock && !todayEarthOn)) return "photo";
+  if (todayEarthOn) return "today";
+  return "layer";
+}
+
+function setAboutExpanded(open: boolean): void {
+  hudInfoEl?.setAttribute("aria-expanded", String(open));
+}
+
+if (hudInfoEl) {
   hudInfoEl.addEventListener("click", () => {
-    const open = controlsEl.classList.toggle("is-details-open");
-    hudInfoEl.setAttribute("aria-expanded", String(open));
-    legend?.setDetailsOpen(open);
+    void import("./ui/ReaderSheets").then((m) =>
+      m.toggleAbout({
+        mode: aboutMode(),
+        layerId: currentLayer,
+        day: todayEarthDay,
+        setAboutExpanded,
+      })
+    );
   });
 }
 
@@ -4302,17 +4317,26 @@ function clipApp(): ClipContext {
   };
 }
 
-function saveClip(subject: ClipSubject): Promise<void> {
-  if (clipBusy) return Promise.resolve();
+function saveClip(
+  subject: ClipSubject,
+  options?: { signal?: AbortSignal; quiet?: boolean }
+): Promise<
+  "saved" | "cancelled" | "unsupported" | "nothing" | "failed" | "busy"
+> {
+  if (clipBusy) return Promise.resolve("busy");
   clipBusy = true;
   timelineEl?.classList.add("is-recording");
   return import("./ui/ClipRecorder")
     .then(
-      (clip) => clip.saveClip(clipApp(), subject),
-      () =>
-        errorToast.show(
-          "Couldn't load the video recorder. Check the connection and try again."
-        )
+      (clip) => clip.saveClip(clipApp(), subject, options),
+      () => {
+        if (!options?.quiet) {
+          errorToast.show(
+            "Couldn't load the video recorder. Check the connection and try again."
+          );
+        }
+        return "failed" as const;
+      }
     )
     .finally(() => {
       clipBusy = false;
@@ -4367,14 +4391,48 @@ function recordStoryTour(
 document
   .querySelector<HTMLElement>("#clip-link")
   ?.addEventListener("click", () => {
-    void saveClip({
+    toolbar?.closeSheet();
+    const subject: ClipSubject = {
       title: plainLayerName(currentLayer),
       slug: currentLayer,
       play: () => {
         timeSlider?.pause();
         timeSlider?.play();
       },
-    });
+    };
+    void import("./ui/ReaderSheets").then((sheets) =>
+      sheets.openSaveVideo({
+        facts: () => ({
+          title:
+            todayEarthOn && !photoBase
+              ? "Today's Earth"
+              : photoBase || satelliteDock
+                ? "Satellite photo"
+                : plainLayerName(currentLayer),
+          length: months.length,
+          index: currentIndex,
+          restartFrom:
+            currentLayer === "precip" ? rainDailyStartIndex(months) : 0,
+          still:
+            LAYERS[currentLayer].static === true ||
+            todayEarthOn ||
+            photoBase ||
+            satelliteDock,
+          labelAt: (index) => {
+            const ym = months[index] ?? months[0];
+            return ym ? formatTimelineLabel(LAYERS[currentLayer], ym) : "";
+          },
+        }),
+        index: () => currentIndex,
+        record: (signal) =>
+          saveClip(subject, { signal, quiet: true }).then((status) =>
+            status === "busy" ? "failed" : status
+          ),
+        stop: () => timeSlider?.pause(),
+        announce: (message) => announcer.announce(message),
+        setAboutExpanded,
+      })
+    );
   });
 
 // --- Stories -------------------------------------------------------------------
@@ -4607,7 +4665,7 @@ if (storiesEl) {
         subtitle: plainLayerName(story.layer),
         slug: story.id,
         play: replay,
-      }),
+      }).then(() => undefined),
     record: (story, replay, signal) => recordStoryTour(story, replay, signal),
     announce: (message) => announcer.announce(message),
     pause: () => {

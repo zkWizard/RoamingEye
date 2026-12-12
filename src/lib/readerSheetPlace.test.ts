@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import {
+  placeReaderSheet,
+  rectsOverlap,
+  sheetRect,
+  type Rect,
+} from "./readerSheetPlace";
+
+function gap(a: Rect, b: Rect): number {
+  const vertical =
+    a.bottom <= b.top
+      ? b.top - a.bottom
+      : a.top >= b.bottom
+        ? a.top - b.bottom
+        : 0;
+  return vertical;
+}
+
+describe("placeReaderSheet", () => {
+  it("clears the phone dock and the N, 3D, and Orbit column", () => {
+    const view = { width: 390, height: 844 };
+    const dock: Rect = { top: 640, right: 390, bottom: 844, left: 0 };
+    const tilt: Rect = { top: 470, right: 110, bottom: 628, left: 8 };
+    const place = placeReaderSheet(view, {
+      dock,
+      tilt,
+      headerBottom: 96,
+    });
+    const sheet = sheetRect(view.height, place);
+    expect(rectsOverlap(sheet, dock)).toBe(false);
+    expect(rectsOverlap(sheet, tilt)).toBe(false);
+    expect(gap(sheet, tilt)).toBeGreaterThanOrEqual(12);
+    expect(gap(sheet, dock)).toBeGreaterThanOrEqual(12);
+    expect(sheet.top).toBeGreaterThanOrEqual(96);
+    expect(sheet.left).toBeGreaterThanOrEqual(0);
+    expect(sheet.right).toBeLessThanOrEqual(390);
+  });
+
+  it("clears a laptop dock and the button row on the left", () => {
+    const view = { width: 1440, height: 900 };
+    const dock: Rect = { top: 698, right: 1440, bottom: 900, left: 0 };
+    const tilt: Rect = { top: 736, right: 213, bottom: 780, left: 20 };
+    const place = placeReaderSheet(view, {
+      dock,
+      tilt,
+      headerBottom: 88,
+    });
+    const sheet = sheetRect(view.height, place);
+    expect(rectsOverlap(sheet, dock)).toBe(false);
+    expect(rectsOverlap(sheet, tilt)).toBe(false);
+    expect(gap(sheet, dock)).toBeGreaterThanOrEqual(12);
+    expect(place.width).toBeLessThanOrEqual(360);
+  });
+
+  it("ignores a hidden button row", () => {
+    const view = { width: 390, height: 844 };
+    const dock: Rect = { top: 700, right: 390, bottom: 844, left: 0 };
+    const place = placeReaderSheet(view, {
+      dock,
+      tilt: { top: 0, right: 0, bottom: 0, left: 0 },
+      headerBottom: 80,
+    });
+    const sheet = sheetRect(view.height, place);
+    expect(sheet.bottom).toBeLessThanOrEqual(dock.top - 12);
+  });
+});

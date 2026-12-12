@@ -1,0 +1,412 @@
+/**
+ * The Save video sheet and the About this layer sheet.
+ *
+ * Loaded on the first open, so the entry chunk keeps only the click.
+ * One card at a time, parked above the dock and the N, 3D, and Orbit buttons.
+ */
+import { clipRecordingSupported } from "../lib/clipFrame";
+import {
+  clipOfferCopy,
+  clipProgressFraction,
+  clipRange,
+  clipStatusCopy,
+  type ClipPhase,
+  type ClipSpan,
+} from "../lib/clipOffer";
+import { aboutCopy, type AboutMode } from "../lib/layerAboutCopy";
+import { placeReaderSheet, type Rect } from "../lib/readerSheetPlace";
+import type { LayerId } from "../lib/timeline";
+
+export interface SaveVideoFacts {
+  title: string;
+  length: number;
+  index: number;
+  restartFrom: number;
+  still: boolean;
+  labelAt(index: number): string;
+}
+
+export interface SaveVideoHost {
+  facts(): SaveVideoFacts;
+  /**  The picture on screen while a save is running. */
+  index(): number;
+  record(signal: AbortSignal): Promise<ClipPhase | "nothing">;
+  /** Stop the playback. Cancel uses this so a stopped save is not kept. */
+  stop(): void;
+  announce(message: string): void;
+  setAboutExpanded(open: boolean): void;
+}
+
+export interface AboutHost {
+  mode: AboutMode;
+  layerId: LayerId;
+  day?: string;
+  setAboutExpanded(open: boolean): void;
+}
+
+interface SheetParts {
+  root: HTMLDivElement;
+  title: HTMLHeadingElement;
+  body: HTMLParagraphElement;
+  note: HTMLParagraphElement;
+  status: HTMLParagraphElement;
+  meter: HTMLDivElement;
+  meterFill: HTMLSpanElement;
+  cancel: HTMLButtonElement;
+  link: HTMLAnchorElement;
+  close: HTMLButtonElement;
+}
+
+let parts: SheetParts | null = null;
+let stopWatch: (() => void) | null = null;
+let poll = 0;
+let recordAbort: AbortController | undefined;
+let setAboutExpanded: ((open: boolean) => void) | undefined;
+let range: { from: number; to: number } | null = null;
+
+function browserCanRecord(): boolean {
+  return clipRecordingSupported({
+    mediaRecorder: typeof MediaRecorder !== "undefined",
+    captureStream:
+      typeof HTMLCanvasElement !== "undefined" &&
+      typeof HTMLCanvasElement.prototype.captureStream === "function",
+    isTypeSupported: (mime) => {
+      if (typeof MediaRecorder === "undefined") return false;
+      try {
+        return MediaRecorder.isTypeSupported(mime);
+      } catch {
+        return false;
+      }
+    },
+  });
+}
+
+function boxOf(selector: string): Rect | null {
+  const el = document.querySelector(selector);
+  if (!el) return null;
+  const style = getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden") return null;
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 8 || rect.height < 8) return null;
+  return {
+    top: rect.top,
+    right: rect.right,
+    bottom: rect.bottom,
+    left: rect.left,
+  };
+}
+
+function headerBottom(): number {
+  let bottom = 64;
+  for (const selector of [".brand", ".search"]) {
+    const el = document.querySelector(selector);
+    if (!el) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.height > 0) bottom = Math.max(bottom, rect.bottom);
+  }
+  return Math.round(bottom);
+}
+
+function place(root: HTMLElement): void {
+  const spot = placeReaderSheet(
+    { width: window.innerWidth, height: window.innerHeight },
+    {
+      dock: boxOf(".overlay--bottom"),
+      tilt: boxOf(".tilt-dock"),
+      headerBottom: headerBottom(),
+    }
+  );
+  root.style.left = `${spot.left}px`;
+  root.style.width = `${spot.width}px`;
+  root.style.bottom = `${spot.bottom}px`;
+  root.style.maxHeight = `${spot.maxHeight}px`;
+}
+
+function watch(root: HTMLElement): void {
+  stopWatch?.();
+  const apply = (): void => place(root);
+  const observer = new ResizeObserver(apply);
+  const dock = document.querySelector(".overlay--bottom");
+  const tilt = document.querySelector(".tilt-dock");
+  if (dock) observer.observe(dock);
+  if (tilt) observer.observe(tilt);
+  window.addEventListener("resize", apply);
+  stopWatch = () => {
+    observer.disconnect();
+    window.removeEventListener("resize", apply);
+    stopWatch = null;
+  };
+}
+
+function focusQuiet(el: HTMLElement): void {
+  el.focus({ preventScroll: true, focusVisible: false });
+}
+
+function onEscape(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || !parts || parts.root.hidden) return;
+  const target = event.target;
+  if (target instanceof HTMLElement) {
+    if (
+      target.tagName === "INPUT" ||
+      target.tagName === "TEXTAREA" ||
+      target.isContentEditable
+    ) {
+      return;
+    }
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  dismiss();
+}
+
+function build(): SheetParts {
+  const root = document.createElement("div");
+  root.className = "reader-sheet";
+  root.hidden = true;
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-labelledby", "reader-sheet-title");
+
+  const head = document.createElement("div");
+  head.className = "reader-sheet__head";
+  const title = document.createElement("h2");
+  title.id = "reader-sheet-title";
+  title.className = "reader-sheet__title";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "reader-sheet__close";
+  close.textContent = "Close";
+  close.addEventListener("click", () => dismiss());
+  head.append(title, close);
+
+  const body = document.createElement("p");
+  body.className = "reader-sheet__body";
+  const note = document.createElement("p");
+  note.className = "reader-sheet__note";
+  const status = document.createElement("p");
+  status.className = "reader-sheet__status";
+  status.setAttribute("role", "status");
+
+  const meter = document.createElement("div");
+  meter.className = "reader-sheet__meter";
+  meter.hidden = true;
+  meter.setAttribute("role", "progressbar");
+  meter.setAttribute("aria-label", "Video progress");
+  meter.setAttribute("aria-valuemin", "0");
+  meter.setAttribute("aria-valuemax", "100");
+  meter.setAttribute("aria-valuenow", "0");
+  const meterFill = document.createElement("span");
+  meter.append(meterFill);
+
+  const actions = document.createElement("div");
+  actions.className = "reader-sheet__actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "reader-sheet__cancel";
+  cancel.textContent = "Cancel";
+  cancel.hidden = true;
+  cancel.addEventListener("click", () => {
+    recordAbort?.abort();
+  });
+  const link = document.createElement("a");
+  link.className = "reader-sheet__link";
+  link.hidden = true;
+  actions.append(cancel, link);
+
+  root.append(head, body, note, status, meter, actions);
+  document.body.append(root);
+  document.addEventListener("keydown", onEscape, true);
+
+  return {
+    root,
+    title,
+    body,
+    note,
+    status,
+    meter,
+    meterFill,
+    cancel,
+    link,
+    close,
+  };
+}
+
+function sheet(): SheetParts {
+  parts ??= build();
+  return parts;
+}
+
+function stopPoll(): void {
+  window.clearInterval(poll);
+  poll = 0;
+}
+
+function endRecording(): void {
+  recordAbort?.abort();
+  recordAbort = undefined;
+  stopPoll();
+}
+
+/** Hide the card. A save that is still running is stopped and not kept. */
+export function dismiss(): void {
+  if (!parts) return;
+  endRecording();
+  parts.root.hidden = true;
+  stopWatch?.();
+  setAboutExpanded?.(false);
+}
+
+function show(root: HTMLElement): void {
+  root.hidden = false;
+  place(root);
+  watch(root);
+}
+
+function paintOffer(
+  ui: SheetParts,
+  offer: { heading: string; body: string; note: string }
+): void {
+  ui.title.textContent = offer.heading;
+  ui.body.textContent = offer.body;
+  ui.note.textContent = offer.note;
+  ui.note.hidden = offer.note.length === 0;
+}
+
+function paintStatus(ui: SheetParts, text: string): void {
+  ui.status.hidden = text.length === 0;
+  if (ui.status.textContent === text) return;
+  ui.status.textContent = text;
+}
+
+function paintProgress(ui: SheetParts, fraction: number, label: string): void {
+  const percent = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+  ui.meterFill.style.width = `${percent}%`;
+  ui.meter.setAttribute("aria-valuenow", String(percent));
+  ui.meter.setAttribute("aria-valuetext", label);
+}
+
+function spanFrom(facts: SaveVideoFacts): {
+  span: ClipSpan;
+  from: number;
+  to: number;
+} {
+  const { from, to, steps } = clipRange(facts);
+  return {
+    from,
+    to,
+    span: {
+      title: facts.title,
+      fromLabel: facts.labelAt(from),
+      toLabel: facts.labelAt(to),
+      steps,
+    },
+  };
+}
+
+export function openSaveVideo(host: SaveVideoHost): void {
+  const ui = sheet();
+  if (!ui.root.hidden && ui.root.dataset.kind === "clip" && recordAbort) {
+    show(ui.root);
+    return;
+  }
+  setAboutExpanded = host.setAboutExpanded;
+  host.setAboutExpanded(false);
+  endRecording();
+  ui.root.dataset.kind = "clip";
+  ui.link.hidden = true;
+  const facts = host.facts();
+  const planned = spanFrom(facts);
+  range = { from: planned.from, to: planned.to };
+  paintOffer(ui, clipOfferCopy(planned.span));
+
+  if (!browserCanRecord()) {
+    paintOffer(ui, {
+      heading: "Save video",
+      body: clipStatusCopy("unsupported"),
+      note: "",
+    });
+    paintStatus(ui, "");
+    ui.meter.hidden = true;
+    ui.cancel.hidden = true;
+    host.announce(clipStatusCopy("unsupported"));
+    show(ui.root);
+    focusQuiet(ui.close);
+    return;
+  }
+
+  if (planned.span.steps < 2) {
+    paintStatus(ui, "");
+    ui.meter.hidden = true;
+    ui.cancel.hidden = true;
+    host.announce(planned.span.title + " has no time lapse to save");
+    show(ui.root);
+    focusQuiet(ui.close);
+    return;
+  }
+
+  paintStatus(ui, clipStatusCopy("recording"));
+  ui.meter.hidden = false;
+  ui.cancel.hidden = false;
+  paintProgress(ui, 0, clipStatusCopy("recording"));
+  host.announce(`Saving a video of ${facts.title}`);
+  show(ui.root);
+  focusQuiet(ui.close);
+
+  const controller = new AbortController();
+  recordAbort = controller;
+  const signal = controller.signal;
+  signal.addEventListener("abort", () => host.stop(), { once: true });
+
+  poll = window.setInterval(() => {
+    if (ui.root.hidden || ui.root.dataset.kind !== "clip" || !range) return;
+    const fraction = clipProgressFraction(host.index(), range.from, range.to);
+    const month = facts.labelAt(host.index());
+    const line = clipStatusCopy("recording", month);
+    paintStatus(ui, line);
+    paintProgress(ui, fraction, line);
+  }, 200);
+
+  void host.record(signal).then((result) => {
+    if (recordAbort !== controller) return;
+    recordAbort = undefined;
+    stopPoll();
+    ui.cancel.hidden = true;
+    if (ui.root.hidden || ui.root.dataset.kind !== "clip") return;
+    const phase: ClipPhase = result === "nothing" ? "failed" : result;
+    const line = clipStatusCopy(phase);
+    paintStatus(ui, line);
+    if (phase === "saved") paintProgress(ui, 1, line);
+    ui.meter.hidden = phase !== "saved" && phase !== "recording";
+    host.announce(line);
+  });
+}
+
+export function toggleAbout(host: AboutHost): void {
+  const ui = sheet();
+  if (!ui.root.hidden && ui.root.dataset.kind === "about") {
+    dismiss();
+    return;
+  }
+  setAboutExpanded = host.setAboutExpanded;
+  endRecording();
+  const copy = aboutCopy(host.mode, host.layerId, host.day);
+  ui.root.dataset.kind = "about";
+  paintOffer(ui, {
+    heading: "About this layer",
+    body: copy.lead,
+    note: copy.body,
+  });
+  paintStatus(ui, copy.source);
+  ui.title.textContent = copy.title;
+  ui.meter.hidden = true;
+  ui.cancel.hidden = true;
+  if (copy.sourcesSlug) {
+    ui.link.hidden = false;
+    ui.link.href = `#sources/${copy.sourcesSlug}`;
+    ui.link.textContent = "Where this data comes from";
+  } else {
+    ui.link.hidden = true;
+  }
+  host.setAboutExpanded(true);
+  show(ui.root);
+  focusQuiet(ui.close);
+}

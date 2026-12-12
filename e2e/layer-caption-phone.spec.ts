@@ -118,12 +118,14 @@ test.describe("desktop", () => {
       "aria-expanded",
       "true"
     );
-    const caption = page.locator(".legend__caption");
-    await expect(caption).toBeVisible();
-    await expect(caption).toContainText(
-      "Clear-sky max-value composite, not a monthly mean"
-    );
-    expect(await caption.innerText()).not.toContain("\u2014");
+    const sheet = page.locator(".reader-sheet");
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText("greenest clear day");
+    await expect(sheet.getByRole("button", { name: "Close" })).toBeVisible();
+    const sheetText = await sheet.innerText();
+    expect(sheetText).not.toContain("\u2014");
+    expect(sheetText).not.toMatch(/NDVI|MODIS|Dataset id/);
+    await expect(page.locator(".legend__caption")).toBeHidden();
     await page.locator(".layer-selector__trigger").click();
     const desc = page.locator(".layer-selector__option-desc").first();
     await expect(desc).toBeVisible();
