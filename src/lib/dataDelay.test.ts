@@ -17,7 +17,7 @@ describe("feed delay thresholds", () => {
       fires: 12 * 60 * 60 * 1000,
       trueColor: 2 * 24 * 60 * 60 * 1000,
       wind: 36 * 60 * 60 * 1000,
-      cyclones: 6 * 60 * 60 * 1000,
+      cyclones: 12 * 60 * 60 * 1000,
       radar: 30 * 60 * 1000,
       weather: 3 * 60 * 60 * 1000,
     });

@@ -6,6 +6,7 @@ import {
 import { RAINVIEWER_MAPS } from "../radar/manifest";
 import { celestrakGroupUrl } from "../satellites/groups";
 import { TODAY_LOOKBACK_DAYS, TODAY_PRODUCTS } from "../today/sources";
+import { DATA_FEED_MAX_AGE_MS } from "../../lib/dataDelay";
 import { gibsWmtsTileUrl } from "../../lib/tiles";
 
 /**
@@ -46,8 +47,9 @@ const BASEMAP_TILE =
 
 const HURRICANE_LAYER =
   "https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Active_Hurricanes_v1/FeatureServer/2?f=json";
+/** Names only. A row count double-counts a storm that has two forecast tracks. */
 const HURRICANE_COUNT =
-  "https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Active_Hurricanes_v1/FeatureServer/2/query?where=1%3D1&returnCountOnly=true&f=json";
+  "https://services9.arcgis.com/RHVPKKiFTONKtxq3/arcgis/rest/services/Active_Hurricanes_v1/FeatureServer/2/query?where=1%3D1&outFields=STORMNAME&returnGeometry=false&f=json";
 
 const WFIGS_LAYER = `${WFIGS_PERIMETERS_URL.replace(/\/query$/, "")}?f=json`;
 
@@ -245,7 +247,10 @@ export const FEEDS: readonly FeedDefinition[] = [
       "NOAA's hurricane map for tracks and cones. The hurricane center's own storm file cannot be read from the browser, so this check uses the map.",
     cadence:
       "Every few hours while a storm is active. No storms is a normal answer.",
-    freshness: { mode: "age", healthyWithinMs: 12 * HOUR },
+    freshness: {
+      mode: "age",
+      healthyWithinMs: DATA_FEED_MAX_AGE_MS.cyclones,
+    },
     quietWhenEmpty: true,
     probe: {
       type: "arcgis",
@@ -279,7 +284,7 @@ export const FEEDS: readonly FeedDefinition[] = [
     copy: {
       healthy: "The storm file saved on this site is recent.",
       delayed:
-        "The storm file saved on this site is older than the hourly refresh. The globe may be behind the live hurricane map.",
+        "The storm file saved on this site is older than the hourly refresh. The globe draws the live hurricane map, and uses this file only if that map does not answer.",
       missed: "The storm file saved on this site did not load.",
       replied: "The storm file saved on this site came back unreadable.",
     },
@@ -288,14 +293,14 @@ export const FEEDS: readonly FeedDefinition[] = [
     id: "snapshot-wind",
     name: "Saved wind grid",
     about:
-      "The wind grid stored on this website. A nightly job rebuilds it. The globe uses this file first.",
+      "The wind grid stored on this website. A nightly job rebuilds it. The globe uses this file when it is from the last night or so.",
     cadence: "About once a night.",
-    freshness: { mode: "age", healthyWithinMs: 36 * HOUR },
+    freshness: { mode: "age", healthyWithinMs: DATA_FEED_MAX_AGE_MS.wind },
     probe: { type: "site-json", path: "data/wind/latest.json", field: "time" },
     copy: {
       healthy: "The wind grid saved on this site is from the last night or so.",
       delayed:
-        "The wind grid saved on this site is older than a nightly refresh. Animated wind may be stale.",
+        "The wind grid saved on this site is older than a nightly refresh. Animated wind uses a live forecast until a new file arrives.",
       missed:
         "The wind grid saved on this site did not load. The globe may fall back to a coarser live request.",
       replied: "The wind grid saved on this site came back unreadable.",

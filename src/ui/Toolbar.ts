@@ -16,6 +16,31 @@ export function activeViewCardLayer(
   return layer;
 }
 
+/**
+ * True when the dock is showing a photo, so no colour card should look
+ * selected. A city search does this by putting "Satellite photo" on the
+ * pill. Today's Earth and a borrowed photo do it too.
+ */
+export function dockPhotoCoversLayer(input: {
+  todayEarth: boolean;
+  photoBase: boolean;
+  satelliteLabel: boolean;
+}): boolean {
+  return input.todayEarth || input.photoBase || input.satelliteLabel;
+}
+
+/** The card that should wear the blue outline for this dock. */
+export function activeCardForDock(
+  layer: LayerId | undefined,
+  dock: {
+    todayEarth: boolean;
+    photoBase: boolean;
+    satelliteLabel: boolean;
+  }
+): LayerId | null {
+  return activeViewCardLayer(layer, dockPhotoCoversLayer(dock));
+}
+
 export interface ToolbarHandlers {
   /** Switch the globe to this card's layer and overlays. */
   onView?: (card: ViewCard) => void;

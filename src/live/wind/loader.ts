@@ -1,9 +1,11 @@
+import { DATA_FEED_MAX_AGE_MS } from "../../lib/dataDelay";
 import {
   LAST_GOOD_FEEDS,
   noteLastGood,
   recallLastGood,
   rememberLastGood,
 } from "../../lib/lastGood";
+import { cacheBust, sourceIsFresh } from "../../lib/liveFresh";
 import { readWindCache, writeWindCache } from "./cache";
 import {
   COARSE_WIND_GRID,
@@ -143,9 +145,14 @@ export async function loadCoarseWindField(
   return encoded;
 }
 
+function windFieldIsCurrent(time: string, now: number): boolean {
+  return sourceIsFresh(time, DATA_FEED_MAX_AGE_MS.wind, now);
+}
+
 /**
- * Load the nightly field in one request. A direct Open-Meteo grid is only
- * fetched when that file is missing.
+ * Load the nightly field in one request. A direct Open-Meteo grid is
+ * fetched when that file is missing or older than the window Data status
+ * uses for the saved wind grid.
  */
 export async function loadWindField(options?: {
   fetch?: FetchLike;
@@ -167,57 +174,96 @@ export async function loadWindField(options?: {
           cached.buffer,
           parseWindHeader(cached.header)
         );
-        noteLastGood(LAST_GOOD_FEEDS.openMeteo, cached.savedAt, false);
-        return field;
+        if (windFieldIsCurrent(field.header.time, now)) {
+          noteLastGood(LAST_GOOD_FEEDS.openMeteo, cached.savedAt, false);
+          return field;
+        }
       } catch {
         // A corrupt cache should not block the network copy.
       }
     }
   }
-  try {
-    const headerRes = await fetchImpl(`${base}data/wind/latest.json`);
-    if (!headerRes.ok) throw new Error(`wind header HTTP ${headerRes.status}`);
-    const header = parseWindHeader(await headerRes.json());
-    const binRes = await fetchImpl(`${base}data/wind/latest.bin`);
-    if (!binRes.ok) throw new Error(`wind field HTTP ${binRes.status}`);
-    const buffer = await binRes.arrayBuffer();
-    const field = await decodeField(buffer, header);
+  const saved = await readSavedWind(fetchImpl, base, now);
+  if (saved && windFieldIsCurrent(saved.field.header.time, now)) {
     if (useCache) {
       void writeWindCache({
         savedAt: now,
-        header,
-        buffer,
+        header: saved.field.header,
+        buffer: saved.buffer,
       });
     }
     noteLastGood(LAST_GOOD_FEEDS.openMeteo, now, false);
-    return field;
+    return saved.field;
+  }
+  if (saved) {
+    console.warn(
+      "RoamingEye: saved wind grid is older than the live window, asking Open-Meteo"
+    );
+  }
+  try {
+    const coarse = await loadCoarseWindField(fetchImpl);
+    if (useCache) {
+      await rememberLastGood(
+        LAST_GOOD_FEEDS.openMeteo,
+        {
+          header: coarse.header,
+          u: Array.from(coarse.u),
+          v: Array.from(coarse.v),
+          t: Array.from(coarse.t),
+        },
+        { cacheKey: "open-meteo-coarse", now: () => now }
+      );
+    } else {
+      noteLastGood(LAST_GOOD_FEEDS.openMeteo, now, false);
+    }
+    return coarse;
+  } catch (coarseErr) {
+    console.warn(
+      "RoamingEye: live wind grid did not answer, using the saved file",
+      coarseErr
+    );
+    if (saved) return saved.field;
+    const stale = await staleWindField(useCache, now);
+    if (stale) return stale;
+    throw coarseErr;
+  }
+}
+
+async function readSavedWind(
+  fetchImpl: FetchLike,
+  base: string,
+  now: number
+): Promise<{ field: WindField; buffer: ArrayBuffer } | null> {
+  try {
+    const headerRes = await fetchImpl(
+      cacheBust(`${base}data/wind/latest.json`, now),
+      { cache: "no-store" }
+    );
+    if (!headerRes.ok) {
+      console.warn(
+        `RoamingEye: saved wind grid unavailable (HTTP ${headerRes.status}), asking Open-Meteo`
+      );
+      return null;
+    }
+    const header = parseWindHeader(await headerRes.json());
+    const binRes = await fetchImpl(
+      cacheBust(`${base}data/wind/latest.bin`, now),
+      { cache: "no-store" }
+    );
+    if (!binRes.ok) {
+      console.warn(
+        `RoamingEye: saved wind grid unavailable (HTTP ${binRes.status}), asking Open-Meteo`
+      );
+      return null;
+    }
+    const buffer = await binRes.arrayBuffer();
+    return { field: await decodeField(buffer, header), buffer };
   } catch (err) {
     console.warn(
-      "RoamingEye: prebuilt wind field unavailable, asking Open-Meteo for a coarse grid",
+      "RoamingEye: saved wind grid unavailable, asking Open-Meteo for a coarse grid",
       err
     );
-    try {
-      const coarse = await loadCoarseWindField(fetchImpl);
-      if (useCache) {
-        await rememberLastGood(
-          LAST_GOOD_FEEDS.openMeteo,
-          {
-            header: coarse.header,
-            u: Array.from(coarse.u),
-            v: Array.from(coarse.v),
-            t: Array.from(coarse.t),
-          },
-          { cacheKey: "open-meteo-coarse", now: () => now }
-        );
-      } else {
-        noteLastGood(LAST_GOOD_FEEDS.openMeteo, now, false);
-      }
-      return coarse;
-    } catch (coarseErr) {
-      const stale = await staleWindField(useCache, now);
-      if (stale) return stale;
-      throw coarseErr;
-    }
+    return null;
   }
 }
 

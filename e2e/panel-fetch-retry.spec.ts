@@ -44,7 +44,7 @@ const PANELS: Panel[] = [
   },
   {
     name: "data status",
-    artifact: "**/data/wind/latest.json",
+    artifact: "**/data/wind/latest.json*",
     link: "#fleet-link",
     inMoreMenu: false,
     root: ".fleet",

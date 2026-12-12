@@ -57,14 +57,19 @@ export const GLOBAL_WIND_GRID: WindGridSpec = {
   nLon: 90,
 };
 
-/** Coarse grid used only when the prebuilt file is missing. */
+/**
+ * Spare grid when the saved file is missing or older than the status window.
+ * Open-Meteo counts one call per coordinate and allows 600 a minute, so 19 by
+ * 36 (684) fails the last batch and the card keeps the old file. 16 by 30
+ * stays under that cap with room for the forecast-point check.
+ */
 export const COARSE_WIND_GRID: WindGridSpec = {
   lat0: -90,
   lon0: -180,
-  dLat: 10,
-  dLon: 10,
-  nLat: 19,
-  nLon: 36,
+  dLat: 12,
+  dLon: 12,
+  nLat: 16,
+  nLon: 30,
 };
 
 export interface WindGridSpec {

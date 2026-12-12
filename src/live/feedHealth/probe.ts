@@ -1,7 +1,9 @@
+import { cacheBust } from "../../lib/liveFresh";
 import { parseRainViewerMaps } from "../radar/manifest";
 import { utcDay } from "../today/day";
 import { siteDataUrl, type FeedDefinition } from "./config";
 import {
+  distinctStormNames,
   quakeDetail,
   readArcGisCount,
   readArcGisEdit,
@@ -134,13 +136,21 @@ async function probeArcGis(
 ): Promise<ProbeResult> {
   const spec = feed.probe;
   if (spec.type !== "arcgis") return { ok: false, failure: "payload" };
-  const layer = await readJson(ctx.fetch, spec.layerUrl);
-  const count = spec.countUrl ? await readJson(ctx.fetch, spec.countUrl) : null;
+  const layer = await readJson(ctx.fetch, cacheBust(spec.layerUrl, ctx.now));
+  const count = spec.countUrl
+    ? await readJson(ctx.fetch, cacheBust(spec.countUrl, ctx.now))
+    : null;
   if (!layer.ok && (!count || !count.ok)) {
     return { ok: false, failure: layer.ok ? "payload" : layer.failure };
   }
   const newestMs = layer.ok ? readArcGisEdit(layer.body) : null;
-  const total = count && count.ok ? readArcGisCount(count.body) : null;
+  const names = count && count.ok ? distinctStormNames(count.body) : null;
+  const total =
+    names !== null
+      ? names.length
+      : count && count.ok
+        ? readArcGisCount(count.body)
+        : null;
   if (newestMs === null && total === null) {
     return { ok: false, failure: "payload" };
   }
@@ -178,7 +188,7 @@ export async function probeFeed(
     case "site-json": {
       const read = await readJson(
         ctx.fetch,
-        siteDataUrl(ctx.baseUrl, spec.path)
+        cacheBust(siteDataUrl(ctx.baseUrl, spec.path), ctx.now)
       );
       if (!read.ok) return { ok: false, failure: read.failure };
       const newestMs = readIsoField(read.body, spec.field);

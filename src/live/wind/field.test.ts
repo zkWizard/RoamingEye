@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  COARSE_WIND_GRID,
   GLOBAL_WIND_GRID,
   advect,
   componentsFromSpeedDirection,
@@ -238,6 +239,18 @@ describe("Open-Meteo rows", () => {
     expect(filled.v[0]).toBeCloseTo(fromEast.v, 5);
     expect(filled.missing).toBe(1);
     expect(filled.time).toBe("2026-11-22T05:45:00Z");
+  });
+});
+
+describe("coarse wind grid", () => {
+  it("stays under the Open-Meteo minute cap", () => {
+    const cells = COARSE_WIND_GRID.nLat * COARSE_WIND_GRID.nLon;
+    expect(cells).toBeLessThanOrEqual(500);
+    expect(
+      COARSE_WIND_GRID.lat0 +
+        (COARSE_WIND_GRID.nLat - 1) * COARSE_WIND_GRID.dLat
+    ).toBe(90);
+    expect(COARSE_WIND_GRID.dLon * COARSE_WIND_GRID.nLon).toBe(360);
   });
 });
 

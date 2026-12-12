@@ -137,7 +137,7 @@ export interface CyclonesHost {
 
 /**
  * Active NHC tropical cyclones: position marker, forecast track, and cone.
- * Data is read from public/data/cyclones.json (NHC snapshot via GitHub Action).
+ * Data is the live hurricane map. The saved file is only a spare.
  */
 export class CyclonesOverlay implements MapOverlay {
   readonly id = "cyclones";

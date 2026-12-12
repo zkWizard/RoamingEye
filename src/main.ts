@@ -77,7 +77,7 @@ import { GlobeTextureManager } from "./textures/GlobeTextureManager";
 import { TimeSlider } from "./ui/TimeSlider";
 import { dataCurrencyNote } from "./ui/dataCurrency";
 import { LayerSelector } from "./ui/LayerSelector";
-import { Toolbar } from "./ui/Toolbar";
+import { Toolbar, dockPhotoCoversLayer } from "./ui/Toolbar";
 import { Legend } from "./ui/Legend";
 import type { MapOverlay } from "./overlays/types";
 import { AtmosphereOverlay } from "./overlays/AtmosphereOverlay";
@@ -1084,7 +1084,14 @@ let layerSelector: LayerSelector | undefined;
  */
 /** The blue card border follows the picture, not the colour hidden under it. */
 function syncActiveCard(layer: LayerId = currentLayer): void {
-  toolbar?.setActiveLayer(layer, todayEarthOn || photoBase);
+  toolbar?.setActiveLayer(
+    layer,
+    dockPhotoCoversLayer({
+      todayEarth: todayEarthOn,
+      photoBase,
+      satelliteLabel: layerSelector?.showsSatellitePhoto() === true,
+    })
+  );
 }
 
 /**
@@ -5220,6 +5227,9 @@ const renderFrame = (): void => {
       layerSelector?.setStandIn(satellite ? "Satellite photo" : null);
     }
     updateProvenance();
+    // A city search flies into the photo without a layer click. The
+    // Greenery card has to drop its outline in that same moment.
+    syncActiveCard();
   }
   if (atlasStory) atlasWasInStory = true;
   else if (atlasWasInStory || photoChanged) {
