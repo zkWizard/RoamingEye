@@ -308,7 +308,7 @@ export async function loadEarthquakeFeed(options?: {
  * States the selection only: no hazard, risk, or forecast reading.
  */
 export const SEISMICITY_OVERLAY_POPULATION =
-  "Live USGS summary feed: global M4.5+ over a rolling 30 days, not a complete earthquake catalog: an area with no marker is not established as seismically quiet.";
+  "Earthquakes of magnitude 4.5 and larger over the last 30 days, not a complete earthquake catalog: an area with no marker is not established as seismically quiet.";
 
 /**
  * Compact, source-faithful text for inspecting a rendered earthquake marker.
@@ -361,8 +361,8 @@ export const DEPTH_CLASS_COLORS: Record<DepthClass, string> = {
  * intensity, damage, or hazard.
  *
  * Ordered largest first, and matched with `magnitude >= min`, so each band is
- * half-open: [5.5, 6.5) renders at the middle size. Labels are written in the
- * one-decimal convention USGS uses for its own magnitude bands ("M5.5–6.4").
+ * half-open: [5.5, 6.5) renders at the middle size. Labels name the span of
+ * everyday size words that band covers. They are not a single USGS class.
  *
  * `size` is the point's diameter in CSS pixels. The overlay draws with
  * size attenuation off, so a city zoom does not turn an epicenter into a
@@ -379,9 +379,9 @@ export interface MagnitudeSizeBucket {
 }
 
 export const MAGNITUDE_SIZE_BUCKETS: readonly MagnitudeSizeBucket[] = [
-  { min: 6.5, size: 28, label: "M6.5+" },
-  { min: 5.5, size: 24, label: "M5.5–6.4" },
-  { min: 0, size: 20, label: "< M5.5" },
+  { min: 6.5, size: 28, label: "Strong to major" },
+  { min: 5.5, size: 24, label: "Moderate to strong" },
+  { min: 0, size: 20, label: "Light to moderate" },
 ];
 
 /**

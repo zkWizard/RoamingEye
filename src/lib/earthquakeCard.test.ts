@@ -28,11 +28,11 @@ describe("earthquake card", () => {
     const card = earthquakeCard(quake(), NOW, null);
     expect(card.title).toBe("Earthquake");
     expect(card.fields).toEqual([
-      { label: "Magnitude", value: "5.4" },
-      { label: "Depth", value: "35 km underground" },
-      { label: "When", value: "3 hours ago, Dec 1, 12:00 pm UTC" },
+      { label: "Magnitude", value: "Moderate, magnitude 5.4" },
+      { label: "Depth", value: "Shallow, 35 km deep" },
+      { label: "When", value: "3 hours ago" },
       {
-        label: "Nearest city",
+        label: "Where",
         value: "63 km southwest of Kokopo, Papua New Guinea",
       },
     ]);
@@ -73,17 +73,23 @@ describe("earthquake card", () => {
     expect(nearestCityPhrase(null, 0, 0, [])).toBe("Not reported");
   });
 
-  it("states depth and time without a magnitude code", () => {
-    expect(magnitudePhrase(6)).toBe("6.0");
+  it("states depth and time in plain words, with no clock code", () => {
+    expect(magnitudePhrase(6)).toBe("Strong, magnitude 6.0");
+    expect(magnitudePhrase(7.2)).toBe("Major, magnitude 7.2");
+    expect(magnitudePhrase(4.6)).toBe("Light, magnitude 4.6");
     expect(depthPhrase(0)).toBe("At the surface");
-    expect(depthPhrase(0.4)).toBe("Less than 1 km underground");
+    expect(depthPhrase(12)).toBe("Shallow, 12 km deep");
+    expect(depthPhrase(0.4)).toBe("Shallow, less than 1 km deep");
     expect(depthPhrase(-2)).toBe("Above the surface");
-    expect(depthPhrase(1)).toBe("1 km underground");
-    expect(whenPhrase(NOW - 10_000, NOW)).toMatch(/^Just now/);
-    expect(whenPhrase(NOW - 60_000, NOW)).toBe(
-      "1 minute ago, Dec 1, 2:59 pm UTC"
-    );
-    expect(whenPhrase(NOW - 26 * 60 * 60 * 1000, NOW)).toMatch(/^26 hours ago/);
-    expect(whenPhrase(NOW - 48 * 60 * 60 * 1000, NOW)).toMatch(/^2 days ago/);
+    expect(depthPhrase(1)).toBe("Shallow, 1 km deep");
+    expect(depthPhrase(120)).toBe("Middle depth, 120 km deep");
+    expect(depthPhrase(450)).toBe("Deep, 450 km deep");
+    expect(whenPhrase(NOW - 10_000, NOW)).toBe("Just now");
+    expect(whenPhrase(NOW - 60_000, NOW)).toBe("1 minute ago");
+    expect(whenPhrase(NOW - 26 * 60 * 60 * 1000, NOW)).toBe("26 hours ago");
+    expect(whenPhrase(NOW - 48 * 60 * 60 * 1000, NOW)).toBe("2 days ago");
+    expect(whenPhrase(NOW, Number.NaN)).toBe("Time not reported");
+    expect(magnitudePhrase(5.4)).not.toMatch(/UTC|T\d{2}:/);
+    expect(whenPhrase(NOW - 3 * 60 * 60 * 1000, NOW)).not.toMatch(/UTC/);
   });
 });

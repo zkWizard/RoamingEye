@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatCityClock,
   formatLocalClock,
   formatUtcOffsetHours,
   nearbyZoneOffset,
@@ -16,6 +17,9 @@ describe("local time", () => {
     expect(formatLocalClock(NOON, 5.5)).toBe("5:30 pm (UTC+5:30)");
     expect(formatLocalClock(NOON, -3.5)).toBe("8:30 am (UTC-3:30)");
     expect(formatUtcOffsetHours(0)).toBe("UTC");
+    expect(formatCityClock(NOON, 9)).toBe("9:00 pm");
+    expect(formatCityClock(NOON, -5)).toBe("7:00 am");
+    expect(formatCityClock(Number.NaN, 0)).toBe("Not available");
   });
 
   it("estimates an offset from longitude until the zone map loads", () => {

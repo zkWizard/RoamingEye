@@ -1,4 +1,9 @@
-import type { Earthquake } from "./earthquakes";
+import {
+  depthClass,
+  magnitudeClass,
+  type Earthquake,
+  type MagnitudeClass,
+} from "./earthquakes";
 import {
   distanceFromCityPhrase,
   nearestCity,
@@ -30,20 +35,15 @@ const COMPASS: Record<string, string> = {
   NNW: "north-northwest",
 };
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const SIZE_WORD: Record<MagnitudeClass, string> = {
+  micro: "Micro",
+  minor: "Minor",
+  light: "Light",
+  moderate: "Moderate",
+  strong: "Strong",
+  major: "Major",
+  great: "Great",
+};
 
 /**
  * USGS place strings look like "63 km SW of Kokopo, Papua New Guinea".
@@ -66,53 +66,52 @@ export function usgsNearestPlace(place: string | null): string | null {
 
 export function magnitudePhrase(magnitude: number): string {
   if (!Number.isFinite(magnitude)) return "Not reported";
-  return magnitude.toFixed(1);
+  const number = magnitude.toFixed(1);
+  const band = magnitudeClass(magnitude);
+  if (!band) return number;
+  return `${SIZE_WORD[band]}, magnitude ${number}`;
+}
+
+function depthAmount(depthKm: number): string {
+  if (depthKm < 1) return "less than 1 km";
+  const km = Math.round(depthKm);
+  return km === 1 ? "1 km" : `${km} km`;
 }
 
 export function depthPhrase(depthKm: number): string {
   if (!Number.isFinite(depthKm)) return "Not reported";
   if (depthKm < 0) return "Above the surface";
   if (depthKm === 0) return "At the surface";
-  if (depthKm < 1) return "Less than 1 km underground";
-  const km = Math.round(depthKm);
-  return km === 1 ? "1 km underground" : `${km} km underground`;
+  const amount = depthAmount(depthKm);
+  const band = depthClass(depthKm);
+  if (band === "intermediate") return `Middle depth, ${amount} deep`;
+  if (band === "deep") return `Deep, ${amount} deep`;
+  return `Shallow, ${amount} deep`;
 }
 
 export function whenPhrase(timeMs: number, nowMs: number): string {
-  if (!Number.isFinite(timeMs)) return "Time not reported";
-  const clock = utcClock(timeMs);
-  if (!Number.isFinite(nowMs)) return clock;
+  if (!Number.isFinite(timeMs) || !Number.isFinite(nowMs)) {
+    return "Time not reported";
+  }
   const delta = nowMs - timeMs;
   const minutes = Math.round(Math.abs(delta) / 60_000);
   if (delta < -30_000) {
-    if (minutes < 60) return `In ${minutes} min, ${clock}`;
+    if (minutes < 60) {
+      return minutes === 1 ? "In 1 minute" : `In ${minutes} minutes`;
+    }
     const hours = Math.round(minutes / 60);
-    return `In ${hours} ${hours === 1 ? "hour" : "hours"}, ${clock}`;
+    return hours === 1 ? "In 1 hour" : `In ${hours} hours`;
   }
-  if (minutes < 1) return `Just now, ${clock}`;
+  if (minutes < 1) return "Just now";
   if (minutes < 60) {
-    const unit = minutes === 1 ? "minute" : "minutes";
-    return `${minutes} ${unit} ago, ${clock}`;
+    return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
   }
   if (minutes < 36 * 60) {
     const hours = Math.round(minutes / 60);
-    const unit = hours === 1 ? "hour" : "hours";
-    return `${hours} ${unit} ago, ${clock}`;
+    return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
   }
   const days = Math.max(1, Math.round(minutes / (60 * 24)));
-  const unit = days === 1 ? "day" : "days";
-  return `${days} ${unit} ago, ${clock}`;
-}
-
-function utcClock(timeMs: number): string {
-  const date = new Date(timeMs);
-  let hour = date.getUTCHours();
-  const suffix = hour >= 12 ? "pm" : "am";
-  hour %= 12;
-  if (hour === 0) hour = 12;
-  const minute = String(date.getUTCMinutes()).padStart(2, "0");
-  const month = MONTHS[date.getUTCMonth()] ?? "";
-  return `${month} ${date.getUTCDate()}, ${hour}:${minute} ${suffix} UTC`;
+  return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
 export function nearestCityPhrase(
@@ -144,7 +143,7 @@ export function earthquakeCard(
       { label: "Depth", value: depthPhrase(quake.depthKm) },
       { label: "When", value: whenPhrase(quake.time, nowMs) },
       {
-        label: "Nearest city",
+        label: "Where",
         value: nearestCityPhrase(quake.place, quake.lat, quake.lon, cities),
       },
     ],

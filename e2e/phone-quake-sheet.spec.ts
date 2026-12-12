@@ -114,7 +114,7 @@ test.describe("phone quake sheet", () => {
       );
       expect(height).toBeLessThan(88);
       await page.locator("#hud-collapse").click();
-      await expect(page.locator(".legend__keys")).toContainText("Quake depth");
+      await expect(page.locator(".legend__keys")).toContainText("How deep");
       const open = await sheetBoxes(page);
       expect(open.keys && open.dock).toBeTruthy();
       if (open.keys && open.dock) {

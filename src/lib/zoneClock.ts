@@ -31,18 +31,27 @@ export function formatUtcOffsetHours(hours: number): string {
   return `UTC${sign}${whole}:${String(minutes).padStart(2, "0")}`;
 }
 
-/** "9:00 pm (UTC+9)". The clock is the city's, not the viewer's. */
-export function formatLocalClock(nowMs: number, offsetHours: number): string {
-  if (!Number.isFinite(nowMs) || !Number.isFinite(offsetHours)) {
-    return "Not available";
-  }
+function clockFace(nowMs: number, offsetHours: number): string | null {
+  if (!Number.isFinite(nowMs) || !Number.isFinite(offsetHours)) return null;
   const shifted = new Date(nowMs + offsetHours * 3_600_000);
   let hour = shifted.getUTCHours();
   const suffix = hour >= 12 ? "pm" : "am";
   hour %= 12;
   if (hour === 0) hour = 12;
   const minute = String(shifted.getUTCMinutes()).padStart(2, "0");
-  return `${hour}:${minute} ${suffix} (${formatUtcOffsetHours(offsetHours)})`;
+  return `${hour}:${minute} ${suffix}`;
+}
+
+/** "9:00 pm (UTC+9)". The clock is the city's, not the viewer's. */
+export function formatLocalClock(nowMs: number, offsetHours: number): string {
+  const face = clockFace(nowMs, offsetHours);
+  if (!face) return "Not available";
+  return `${face} (${formatUtcOffsetHours(offsetHours)})`;
+}
+
+/** City card clock, without the UTC code. "9:00 pm". */
+export function formatCityClock(nowMs: number, offsetHours: number): string {
+  return clockFace(nowMs, offsetHours) ?? "Not available";
 }
 
 /**

@@ -13,12 +13,12 @@ const tokyo: City = {
 
 describe("city card", () => {
   it("names the city, country, population, and local time", () => {
-    expect(cityCard(tokyo, "9:00 pm (UTC+9)")).toEqual({
+    expect(cityCard(tokyo, "9:00 pm")).toEqual({
       title: "Tokyo",
       fields: [
         { label: "Country", value: "Japan" },
-        { label: "Population", value: "35.7 million" },
-        { label: "Local time", value: "9:00 pm (UTC+9)" },
+        { label: "Population", value: "About 36 million people" },
+        { label: "Local time", value: "9:00 pm" },
       ],
     });
   });
@@ -32,9 +32,11 @@ describe("city card", () => {
     expect(card.fields[1]?.value).toBe("Not recorded");
   });
 
-  it("formats smaller populations with commas", () => {
-    expect(populationPhrase(356000)).toBe("356,000");
-    expect(populationPhrase(1_000_000)).toBe("1 million");
-    expect(populationPhrase(10_400_000)).toBe("10.4 million");
+  it("formats population as a plain count of people", () => {
+    expect(populationPhrase(356000)).toBe("About 356,000 people");
+    expect(populationPhrase(1_000_000)).toBe("About 1 million people");
+    expect(populationPhrase(10_400_000)).toBe("About 10 million people");
+    expect(populationPhrase(35_676_000)).toBe("About 36 million people");
+    expect(populationPhrase(1)).toBe("About 1 person");
   });
 });

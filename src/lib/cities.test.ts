@@ -5,6 +5,7 @@ import {
   labelOpacity,
   labelTiltBoost,
   cityNameHandoff,
+  cityLabelsToKeep,
   LABEL_COUNT,
 } from "./cities";
 
@@ -95,6 +96,16 @@ describe("labelOpacity", () => {
   it("labels a bounded number of cities", () => {
     expect(LABEL_COUNT).toBeGreaterThan(0);
     expect(LABEL_COUNT).toBeLessThanOrEqual(50);
+  });
+
+  it("drops a name that would sit on a larger city", () => {
+    expect(
+      cityLabelsToKeep([
+        { x: 0, y: 0, width: 48, height: 18 },
+        { x: 12, y: 2, width: 40, height: 18 },
+        { x: 180, y: 0, width: 40, height: 18 },
+      ])
+    ).toEqual([true, false, true]);
   });
 });
 

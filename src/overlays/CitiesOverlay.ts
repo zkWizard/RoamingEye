@@ -25,13 +25,15 @@ import { fetchJson } from "../lib/net";
 import {
   parseCityList,
   cityHoverLabel,
+  cityLabelsToKeep,
   cityNameHandoff,
   labelOpacity,
   labelTiltBoost,
   LABEL_COUNT,
   type City,
+  type CityLabelBox,
 } from "../lib/cities";
-import { formatLocalClock, offsetFromLongitude } from "../lib/zoneClock";
+import { formatCityClock, offsetFromLongitude } from "../lib/zoneClock";
 import { MARKER_CSS_PX } from "../scene/markerScale";
 import { ICONS } from "../ui/icons";
 import { pickMarkers } from "./markerPick";
@@ -146,15 +148,44 @@ export class CitiesOverlay implements MapOverlay {
 
     const width = window.innerWidth;
     this.cameraDir.copy(camera.position).normalize();
+    const fontPx = pitchDeg >= 5 ? 13 : 12;
+    const pending: {
+      el: HTMLSpanElement;
+      box: CityLabelBox;
+      x: number;
+      y: number;
+    }[] = [];
     for (const label of this.labels) {
       const facing = label.normal.dot(this.cameraDir) > FRONT_FACING_DOT;
-      label.el.hidden = !facing;
-      if (!facing) continue;
+      if (!facing) {
+        label.el.hidden = true;
+        continue;
+      }
       this.projected.copy(label.position).project(camera);
       const x = ((this.projected.x + 1) / 2) * width;
       const y = ((1 - this.projected.y) / 2) * viewportHeightPx;
-      label.el.style.transform = `translate(-50%, -130%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      const text = label.el.textContent ?? "";
+      const boxWidth = Math.ceil(text.length * fontPx * 0.58) + 16;
+      const boxHeight = fontPx + 8;
+      pending.push({
+        el: label.el,
+        x,
+        y,
+        box: {
+          x: x - boxWidth / 2,
+          y: y - boxHeight * 1.35,
+          width: boxWidth,
+          height: boxHeight,
+        },
+      });
     }
+    const keep = cityLabelsToKeep(pending.map((item) => item.box));
+    pending.forEach((item, index) => {
+      const shown = keep[index] === true;
+      item.el.hidden = !shown;
+      if (!shown) return;
+      item.el.style.transform = `translate(-50%, -130%) translate(${item.x.toFixed(1)}px, ${item.y.toFixed(1)}px)`;
+    });
   }
 
   pick(
@@ -172,7 +203,7 @@ export class CitiesOverlay implements MapOverlay {
     // hit is the globe position of the dot (the ring uses it). lat and lon
     // stay the catalog's geodetic values. Hover text comes from the city
     // record, not from converting the dot back with vector3ToLatLng.
-    const clock = formatLocalClock(Date.now(), offsetFromLongitude(city.lon));
+    const clock = formatCityClock(Date.now(), offsetFromLongitude(city.lon));
     const card = cityCard(city, clock);
     return {
       id: `city:${city.name}:${city.lat.toFixed(3)}:${city.lon.toFixed(3)}`,
@@ -199,7 +230,7 @@ export class CitiesOverlay implements MapOverlay {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
     const material = new PointsMaterial({
-      color: 0x9fe8ff,
+      color: 0xf4fbff,
       // CSS pixels. Attenuation on would grow this with zoom, the same way
       // the search pin used to, and three.js already accounts for pixel ratio.
       size: MARKER_CSS_PX,
@@ -213,6 +244,7 @@ export class CitiesOverlay implements MapOverlay {
       polygonOffsetUnits: -2,
     });
     const points = new Points(geometry, material);
+    points.renderOrder = 4;
     this.markers = points;
     this.cities = cities;
     this.object.add(points);
@@ -294,19 +326,15 @@ function makeDotTexture(): Texture {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const g = ctx.createRadialGradient(
-      size / 2,
-      size / 2,
-      0,
-      size / 2,
-      size / 2,
-      size / 2
-    );
-    g.addColorStop(0, "rgba(255,255,255,1)");
-    g.addColorStop(0.35, "rgba(255,255,255,0.85)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
+    const center = size / 2;
+    ctx.fillStyle = "rgba(6, 8, 12, 0.96)";
+    ctx.beginPath();
+    ctx.arc(center, center, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,1)";
+    ctx.beginPath();
+    ctx.arc(center, center, 18, 0, Math.PI * 2);
+    ctx.fill();
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

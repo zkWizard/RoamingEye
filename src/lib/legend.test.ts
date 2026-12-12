@@ -154,9 +154,9 @@ describe("OVERLAY_KEYS", () => {
 
   it("covers the seismological depth classes in order", () => {
     expect(OVERLAY_KEYS.quakes.entries.map((e) => e.label)).toEqual([
-      "< 70 km",
-      "70–300 km",
-      "> 300 km",
+      "Shallow",
+      "Middle",
+      "Deep",
     ]);
   });
 
@@ -183,15 +183,14 @@ describe("OVERLAY_KEYS quake magnitude-size channel", () => {
     // stated, so the largest dots on the globe carried no stated meaning.
     const size = OVERLAY_KEYS.quakes.secondary;
     expect(size).toBeDefined();
-    expect(size!.title).toContain("size");
-    expect(size!.title).toContain("magnitude");
+    expect(size!.title).toBe("How strong");
   });
 
   it("covers every rendered magnitude band, smallest first", () => {
     expect(OVERLAY_KEYS.quakes.secondary!.entries.map((e) => e.label)).toEqual([
-      "< M5.5",
-      "M5.5–6.4",
-      "M6.5+",
+      "Light to moderate",
+      "Moderate to strong",
+      "Strong to major",
     ]);
   });
 
@@ -246,7 +245,7 @@ describe("OVERLAY_KEYS marker population", () => {
 
   it("names the seismicity selection the feed actually applies", () => {
     // Both filters, because either one alone understates what is missing.
-    expect(SEISMICITY_OVERLAY_POPULATION).toContain("M4.5+");
+    expect(SEISMICITY_OVERLAY_POPULATION).toContain("magnitude 4.5");
     expect(SEISMICITY_OVERLAY_POPULATION).toContain("30 days");
     expect(SEISMICITY_OVERLAY_POPULATION).toContain(
       "not a complete earthquake catalog"

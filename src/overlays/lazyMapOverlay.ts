@@ -130,7 +130,7 @@ export function lazyTimeZones(): MapOverlay & Hoverable {
 
 /**
  * Earthquakes stay off the first globe. Three hover slots match the
- * magnitude buckets in lib/earthquakes.ts (M6.5+, M5.5, and the rest).
+ * magnitude buckets in lib/earthquakes.ts (strong, moderate, and the rest).
  * The class, the feed card, and the glow load with the first toggle.
  */
 const QUAKE_HOVER_SLOTS = 3;
