@@ -814,7 +814,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **On a phone, a long story title was cut off.** The collapsed card said "Saharan dust crosses the Atlan..." because "Step 2 of 4" shared the title row. The pill now sits on its own line and the title uses the full width. Back, Next, and Exit stay 44px, and the card stays clear of the timeline. The desktop card is unchanged. Shots: `docs/story-title-phone-preview/`.
+- [x] **On a phone, a long story title was cut off.** (#1468) The collapsed card said "Saharan dust crosses the Atlan..." because "Step 2 of 4" shared the title row. The pill now sits on its own line and the title uses the full width. Back, Next, and Exit stay 44px, and the card stays clear of the timeline. The desktop card is unchanged. Shots: `docs/story-title-phone-preview/`.
 
 - [x] **Earthquake and city markers were hard to read, and their cards spoke in codes.** (#1467) Earthquake rings now keep a dark rim so they show on green land and on the ocean. The key says Shallow, Middle, Deep, and Light to moderate, Moderate to strong, Strong to major. A quake card says the size in words, how long ago, and how deep, with no clock code. A city card says about how many people live there, and the local time without a UTC code. City names sit in a dark pill and skip a name that would cover a larger one. Close is a filled pill. Shots: `docs/quake-city-cards-preview/`.
 
