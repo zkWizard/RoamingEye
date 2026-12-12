@@ -814,7 +814,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **Earthquake and city markers were hard to read, and their cards spoke in codes.** Earthquake rings now keep a dark rim so they show on green land and on the ocean. The key says Shallow, Middle, Deep, and Light to moderate, Moderate to strong, Strong to major. A quake card says the size in words, how long ago, and how deep, with no clock code. A city card says about how many people live there, and the local time without a UTC code. City names sit in a dark pill and skip a name that would cover a larger one. Close is a filled pill. Shots: `docs/quake-city-cards-preview/`.
+- [x] **Earthquake and city markers were hard to read, and their cards spoke in codes.** (#1467) Earthquake rings now keep a dark rim so they show on green land and on the ocean. The key says Shallow, Middle, Deep, and Light to moderate, Moderate to strong, Strong to major. A quake card says the size in words, how long ago, and how deep, with no clock code. A city card says about how many people live there, and the local time without a UTC code. City names sit in a dark pill and skip a name that would cover a larger one. Close is a filled pill. Shots: `docs/quake-city-cards-preview/`.
 
 - [x] **Stories read like a control panel, and the stop count was "2 of 4".** (#1466) The list and the playing card now use everyday sentences. The card says "Step 2 of 4". Back, Next, and Exit are pills, 44px on a phone, and a click does not leave a ring. The plate is solid in dark and light, and it stays clear of the name, the search, and the timeline. Shots: `docs/stories-warm-preview/`.
 
