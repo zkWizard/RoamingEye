@@ -2,7 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-12. The story count already said "2 of 4" and the phone pills were already 44px, so the readable change is the words "Step 2 of 4", a solid warm plate, and dropping "plume" from the sentences. Scrolling a phone sheet so the fold sits at the top puts the first line in the fade under Close, so the shot has to stop about 48px short.
+- 2026-12-12. The story count already said "2 of 4" and the phone pills were already 44px, so the readable change is the words "Step 2 of 4", a solid warm plate, and dropping "plume" from the sentences. Scrolling a phone sheet so the fold sits at the top puts the first line in the fade under Close, so the shot has to stop about 48px short. Pull request 1466.
 
 - 2026-12-12. A phone layer is behind More, then Map overlays, and the Live fold starts closed. A wheel sent to the page never zoomed. The event has to go to the canvas, and the hash can stay at the neighbourhood altitude while the picture is already the street. Replacing Date makes the screenshot hang, so a night city stays on the real clock. Pull request 1465.
 - 2026-12-12. A whole-globe fire view is view depth 2.2, and the old strong dot was about 8 px, so Africa was a carpet. A phone boot pulls a camera at 2.2 radii back to the prime meridian unless the view is tilted. The pole line is in the polar-base texture as well as the daily tile, and a dark one or two column fringe has to blend toward the inland pixel. The wide navy wedge at the geometric pole is the winter fill, not that join. Pull request 1464.
