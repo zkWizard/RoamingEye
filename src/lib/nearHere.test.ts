@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   candidatesFromBundles,
@@ -11,6 +12,7 @@ import {
   nearHereRadiusFor,
   nearHereRadiusKm,
   openMeteoPlaceUrl,
+  fitNearHereRows,
   nearHereYieldsOnPhone,
   parsePlaceWeather,
   placeWeatherUpdatedAt,
@@ -394,6 +396,56 @@ describe("plain local clock", () => {
       "Local time is 11:00 in the morning, 1 hour behind."
     );
     expect(plainPlaceClock(Number.NaN, 1)).toBe("Local time is not available");
+  });
+});
+
+describe("desktop list height", () => {
+  it("stops on the third row when more rows would be sliced", () => {
+    const fit = fitNearHereRows({
+      rowBottoms: [201, 283, 365, 447, 529],
+      contentHeight: 561,
+      cap: 652,
+    });
+    expect(fit.height).toBe(365);
+    expect(fit.height).toBeLessThan(447);
+    expect(fit.fade).toBe(true);
+  });
+
+  it("keeps the credit when three rows are the whole list", () => {
+    const fit = fitNearHereRows({
+      rowBottoms: [201, 283, 365],
+      contentHeight: 400,
+      cap: 652,
+    });
+    expect(fit.height).toBe(400);
+    expect(fit.fade).toBe(false);
+  });
+
+  it("snaps to the last whole row when the dock is close", () => {
+    const fit = fitNearHereRows({
+      rowBottoms: [201, 283, 365, 447],
+      contentHeight: 480,
+      cap: 300,
+    });
+    expect(fit.height).toBe(283);
+    expect(fit.fade).toBe(true);
+  });
+
+  it("fades the card edge only while more rows sit below", () => {
+    const css = readFileSync(new URL("../style.css", import.meta.url), "utf8");
+    expect(css).toMatch(
+      /\.near-here\.is-more \{[^}]*mask-image: linear-gradient\(/
+    );
+  });
+
+  it("uses the full card when nothing is listed yet", () => {
+    const fit = fitNearHereRows({
+      rowBottoms: [],
+      contentHeight: 80,
+      cap: 200,
+    });
+    expect(fit.height).toBe(80);
+    expect(fit.fade).toBe(false);
   });
 });
 

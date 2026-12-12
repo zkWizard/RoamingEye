@@ -49,8 +49,9 @@ export const ICONS = {
   play: wrap(
     `<path d="M8.5 6.2v11.6a.9.9 0 0 0 1.37.77l9.3-5.8a.9.9 0 0 0 0-1.54l-9.3-5.8a.9.9 0 0 0-1.37.77Z" fill="currentColor"/>`
   ),
+  // Wide bars. A 2px mark on the dock's light face disappeared in screenshots.
   pause: wrap(
-    `<rect x="7" y="5.5" width="3.6" height="13" rx="1" fill="currentColor"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1" fill="currentColor"/>`
+    `<rect x="6.2" y="4.8" width="4.4" height="14.4" rx="1.1" fill="currentColor"/><rect x="13.4" y="4.8" width="4.4" height="14.4" rx="1.1" fill="currentColor"/>`
   ),
   close: wrap(`<path d="M18 6 6 18M6 6l12 12"/>`),
   pin: wrap(
