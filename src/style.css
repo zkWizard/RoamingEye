@@ -7502,8 +7502,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   /* The shot line wraps to two lines and then ellipsizes. A short line
      keeps that same height, so the strip, the compass, and the globe
      frame do not jump when the next shot is longer or shorter. The
-     :not([hidden]) guard leaves an empty caption hidden. The title on
-     the row above stays one line. */
+     :not([hidden]) guard leaves an empty caption hidden. */
   .stories__card.is-strip:not(.is-open) .stories__expand-caption:not([hidden]) {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -7512,6 +7511,39 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     white-space: normal;
     overflow: hidden;
     min-height: calc(1.35em * 2);
+  }
+
+  /* "Step 2 of 4" is wider than the old "2 of 4" pill. On one row with
+     the title it ate the end of a long name ("Saharan dust crosses the
+     Atlantic"). The pill sits on its own line, and the title uses the
+     full width, wrapping if it needs a second line. The chevron stays
+     at the top right, beside the pill. */
+  .stories__card.is-strip:not(.is-open) .stories__expand {
+    position: relative;
+  }
+
+  .stories__card.is-strip:not(.is-open) .stories__expand-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.28rem;
+  }
+
+  .stories__card.is-strip:not(.is-open) .stories__count {
+    align-self: flex-start;
+  }
+
+  .stories__card.is-strip:not(.is-open) .stories__expand-title {
+    flex: none;
+    width: 100%;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .stories__card.is-strip:not(.is-open) .stories__expand-cue {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
 
   .stories__card.is-strip:not(.is-open) .stories__controls {

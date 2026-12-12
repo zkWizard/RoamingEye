@@ -5,8 +5,9 @@ import { awaitAppInteractive } from "./boot";
  * The phone story strip's shot line used to stay on one line and cut the
  * sentence off mid-word. It now wraps to two lines, then ellipsizes, and a
  * short line keeps that same height so the strip and the compass do not
- * jump between shots. The full card and the desktop corner card still show
- * the sentence in full.
+ * jump between shots. The step pill sits above the title, so a long title
+ * uses the full width instead of ending in an ellipsis. The full card and
+ * the desktop corner card still show the sentence in full.
  */
 
 const PHONES = [
@@ -89,10 +90,7 @@ for (const viewport of PHONES) {
     expect(metrics.shortLine.whiteSpace).toBe("normal");
     expect(metrics.shortLine.clamp).toBe("2");
     expect(metrics.longLine.clamp).toBe("2");
-    expect(metrics.shortLine.titleWhiteSpace).toBe("nowrap");
-    expect(metrics.shortLine.titleH).toBeLessThanOrEqual(
-      metrics.shortLine.titleLine + 2
-    );
+    expect(metrics.shortLine.titleWhiteSpace).toBe("normal");
     // Two lines, and a short sentence reserves the same box.
     expect(metrics.shortLine.captionH).toBeGreaterThan(
       metrics.shortLine.lineHeight + 4
@@ -109,6 +107,59 @@ for (const viewport of PHONES) {
       Math.abs(Number(metrics.shortLine.stripHeight) - metrics.shortLine.cardH)
     ).toBeLessThanOrEqual(1);
     expect(metrics.hiddenDisplay).toBe("none");
+
+    const longTitle = await page.evaluate(() => {
+      const title = document.querySelector(
+        ".stories__expand-title"
+      ) as HTMLElement | null;
+      const count = document.querySelector(
+        ".stories__count"
+      ) as HTMLElement | null;
+      const line = document.querySelector(
+        ".stories__expand-line"
+      ) as HTMLElement | null;
+      const cardEl = document.querySelector(
+        ".stories__card"
+      ) as HTMLElement | null;
+      const dock = document.querySelector(".overlay--bottom");
+      if (!title || !count || !line || !cardEl || !dock) return null;
+      const original = title.textContent;
+      title.textContent = "Saharan dust crosses the Atlantic";
+      const titleBox = title.getBoundingClientRect();
+      const countBox = count.getBoundingClientRect();
+      const lineBox = line.getBoundingClientRect();
+      const cardBox = cardEl.getBoundingClientRect();
+      const dockBox = dock.getBoundingClientRect();
+      const cs = getComputedStyle(title);
+      const buttons = [
+        ...cardEl.querySelectorAll(".stories__transport .stories__button"),
+      ].map((button) => Math.round(button.getBoundingClientRect().height));
+      const result = {
+        text: title.textContent,
+        whiteSpace: cs.whiteSpace,
+        scrollW: title.scrollWidth,
+        clientW: title.clientWidth,
+        titleW: Math.round(titleBox.width),
+        lineW: Math.round(lineBox.width),
+        badgeAbove: countBox.bottom <= titleBox.top + 1,
+        gapToDock: Math.round(dockBox.top - cardBox.bottom),
+        buttons,
+      };
+      title.textContent = original;
+      return result;
+    });
+    expect(longTitle).not.toBeNull();
+    expect(longTitle?.text).toBe("Saharan dust crosses the Atlantic");
+    expect(longTitle?.whiteSpace).toBe("normal");
+    expect(longTitle?.scrollW).toBeLessThanOrEqual(
+      (longTitle?.clientW ?? 0) + 1
+    );
+    expect(
+      Math.abs((longTitle?.titleW ?? 0) - (longTitle?.lineW ?? 0))
+    ).toBeLessThanOrEqual(2);
+    expect(longTitle?.badgeAbove).toBe(true);
+    expect(longTitle?.gapToDock).toBeGreaterThanOrEqual(4);
+    expect(longTitle?.buttons).toEqual([44, 44, 44]);
 
     await page.locator(".stories__expand").click();
     await expect(card).toHaveClass(/is-open/);
@@ -145,6 +196,12 @@ test("a desktop story keeps the corner card", async ({ page }) => {
   await expect(card).not.toHaveClass(/is-strip/);
   await expect(page.locator(".stories__expand")).toBeHidden();
   await expect(page.locator(".stories__caption")).toBeVisible();
+  const desktopTitle = await page.locator(".stories__title").evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { whiteSpace: cs.whiteSpace, overflow: cs.overflow };
+  });
+  expect(desktopTitle.whiteSpace).not.toBe("nowrap");
+  expect(desktopTitle.overflow).not.toBe("hidden");
   const clamp = await page
     .locator(".stories__caption")
     .evaluate((el) => getComputedStyle(el).webkitLineClamp);
