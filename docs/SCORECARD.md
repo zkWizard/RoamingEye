@@ -37,7 +37,7 @@ It is not this table.
 | 2026-12-09 20:01 CT | 1.7s              | 229.8       | 44.9     | 5924       | 8/8     | 1        | 12                | 6/10. The home globe is clear, a question is readable, and Canada's smoke sits on the land as haze. Today's picture is still cut by pale sun-glint stripes, and a close-up still ends in a flat green edge.             |
 | 2026-12-11 12:04 CT | 1.8s              | 230.7       | 45.4     | 5964       | 9/9     | 1        | 8                 | 7/10. The home globe, a question, and Canada's smoke now read clearly, and the sun-glint stripes are gone. A city is still a circle of blocks on a flat colour, and the station path is a thick band.                   |
 | 2026-12-11 15:05 CT | 1.9s              | 232.6       | 46.5     | 5999       | 9/9     | 1        | 13                | 8/10. The home globe, a question, and the station now read as a real Earth, and a city sits on a photo. Up close the walls are still grey boxes, and the winter north is an empty dark circle.                          |
-| 2026-12-11 18:25 CT | 1.0s              | 221.7       | 39.7     | 6081       | 9/9     | 1        | 14                | 8/10. The winter north is ice, a city wall has windows, and a phone reaches the globe in 1.0s. Weather now says the wind is 9 days old, and Cyclones disagrees with Data status.                                        |
+| 2026-12-11 18:25 CT | 1.0s              | 221.7       | 39.7     | 6087       | 9/9     | 1        | 15                | 8/10. The winter north is ice, a city wall has windows, and a phone reaches the globe in 1.0s. Weather now says the wind is 9 days old, and Cyclones disagrees with Data status.                                        |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -240,15 +240,15 @@ https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
 1.0s, 1.0s, and 1.0s (`index-CxvzvYaX.js`, main `d3ada849`). The stop is
 the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
 was ready at 0.7s and the scripts at 1.1s. Smoke was the local Chromium
-`@smoke` set, 9 passed. The unit count is `npm test` on this tree, 6081
-passed. Eager JS is 221.7 and the entry is 39.7 (`index-C2BXWhfc.js`, main
-`602aab22`). Merged since the 15:05 row is 14 (#1450 through #1463). The
+`@smoke` set, 9 passed. The unit count is `npm test` on this tree, 6087
+passed. Eager JS is 221.7 and the entry is 39.7 (`index-Kv43fho6.js`, main
+`14d1c841`). Merged since the 15:05 row is 15 (#1450 through #1464). The
 open pull request was #1299. This review was not open yet. The home globe,
 Today's Earth, the winter north, Compare, the planet question, the live
 layers, the map details, Share view, Data sources, and Data status are
 `index-BzMYd81r.js` (main `14d8bcf8`). The Paris street frames and the
-phone loads are `index-CxvzvYaX.js`. #1463 merged after those frames, so
-it is in the bundle numbers and not in the shots. The empty navy pole is
-gone, Compare opens on Nov 2016 against Nov 2026, and a close wall has a
-grid of windows. The wind card says the data is 9 days old, and the storm
-layer does not match Data status.
+phone loads are `index-CxvzvYaX.js`. #1463 and #1464 merged after those
+frames, so they are in the bundle numbers and not in the shots. The empty
+navy pole is gone, Compare opens on Nov 2016 against Nov 2026, and a close
+wall has a grid of windows. The wind card says the data is 9 days old, and
+the storm layer does not match Data status.
