@@ -570,18 +570,17 @@ export const OVERLAY_KEYS: Record<
   OverlayKeySpec
 > = {
   quakes: {
-    title: "Quake depth",
+    title: "How deep",
     entries: [
-      { color: DEPTH_CLASS_COLORS.shallow, label: "< 70 km" },
-      { color: DEPTH_CLASS_COLORS.intermediate, label: "70–300 km" },
-      { color: DEPTH_CLASS_COLORS.deep, label: "> 300 km" },
+      { color: DEPTH_CLASS_COLORS.shallow, label: "Shallow" },
+      { color: DEPTH_CLASS_COLORS.intermediate, label: "Middle" },
+      { color: DEPTH_CLASS_COLORS.deep, label: "Deep" },
     ],
     // The overlay sizes each marker by reported magnitude as well as coloring
     // it by depth (see MAGNITUDE_SIZE_BUCKETS). Bands are rendering buckets,
     // not the USGS magnitude classes, and carry no hazard or shaking meaning.
     secondary: {
-      title: "Marker size: reported magnitude",
-      shortTitle: "Quake size",
+      title: "How strong",
       entries: magnitudeSizeEntries(),
     },
     population: SEISMICITY_OVERLAY_POPULATION,

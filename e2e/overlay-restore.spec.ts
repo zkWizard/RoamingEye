@@ -67,7 +67,7 @@ test("a restored overlay whose feed fails does not claim to be drawn", async ({
   // the depth-band text rather than the container: `.legend__keys` also holds
   // the other restored overlays' rows, so an empty-container check would pass
   // for the wrong reason.
-  await expect(page.locator(".legend__keys")).not.toContainText("Quake depth");
+  await expect(page.locator(".legend__keys")).not.toContainText("How deep");
 
   // The stored session is deliberately untouched — an unreachable feed is not
   // a decision to turn the overlay off, and the next boot should try again.
@@ -86,7 +86,7 @@ test("a restored overlay whose feed fails does not claim to be drawn", async ({
   );
   await quakes.click();
   await expect(quakes).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".legend__keys")).toContainText("Quake depth");
+  await expect(page.locator(".legend__keys")).toContainText("How deep");
 });
 
 test("a restored overlay whose feed answers stays on", async ({ page }) => {
@@ -104,5 +104,5 @@ test("a restored overlay whose feed answers stays on", async ({ page }) => {
 
   const quakes = page.locator('.toolbar__item[data-overlay="quakes"]');
   await expect(quakes).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".legend__keys")).toContainText("Quake depth");
+  await expect(page.locator(".legend__keys")).toContainText("How deep");
 });

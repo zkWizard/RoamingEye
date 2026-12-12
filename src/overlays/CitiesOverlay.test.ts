@@ -48,8 +48,9 @@ function stubDom(): StubNode {
     setAttribute(): void;
     classList: { toggle(): void };
     getContext(): {
-      createRadialGradient: () => { addColorStop(): void };
-      fillRect(): void;
+      beginPath(): void;
+      arc(): void;
+      fill(): void;
       fillStyle: string;
     };
   } => {
@@ -70,8 +71,9 @@ function stubDom(): StubNode {
       classList: { toggle() {} },
       getContext() {
         return {
-          createRadialGradient: () => ({ addColorStop() {} }),
-          fillRect() {},
+          beginPath() {},
+          arc() {},
+          fill() {},
           fillStyle: "",
         };
       },

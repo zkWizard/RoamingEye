@@ -2804,6 +2804,7 @@ function maybeCollapseHudForTilt(): void {
   if (gazePitch < 5) return;
   if (!window.matchMedia("(max-width: 540px)").matches) return;
   if (controlsEl?.classList.contains("is-collapsed")) return;
+  if (document.querySelector(".entity-card--marker:not([hidden])")) return;
   collapseHudPanel?.(true);
 }
 
@@ -4092,6 +4093,17 @@ syncStatusNotices();
 // reader opens the legend on purpose.
 const yieldChromeForInspect = (): void => {
   if (!mobileCompactMq?.matches) return;
+  const markerOpen = document.querySelector(
+    ".entity-card--marker:not([hidden])"
+  );
+  if (markerOpen) {
+    // Quake and city cards sit above the dock. Keep the legend open with
+    // the card, and close the layer sheet so it does not cover the card.
+    collapseHudPanel?.(false);
+    toolbar?.closeSheet();
+    syncMobileDockHeight();
+    return;
+  }
   const open = document.querySelector(
     ".entity-card:not([hidden]), .near-here:not([hidden])"
   );

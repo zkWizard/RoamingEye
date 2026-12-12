@@ -64,6 +64,41 @@ export function cityHoverLabel(city: City): string {
 /** How many cities get a name label at close zoom (the biggest N by population). */
 export const LABEL_COUNT = 30;
 
+export interface CityLabelBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function boxesOverlap(a: CityLabelBox, b: CityLabelBox, gap: number): boolean {
+  return !(
+    a.x + a.width + gap <= b.x ||
+    b.x + b.width + gap <= a.x ||
+    a.y + a.height + gap <= b.y ||
+    b.y + b.height + gap <= a.y
+  );
+}
+
+/**
+ * Which names stay on screen. Earlier boxes win, and the city list is
+ * already biggest-first, so a smaller name that would sit on a larger
+ * one is dropped.
+ */
+export function cityLabelsToKeep(
+  boxes: readonly CityLabelBox[],
+  gap = 6
+): boolean[] {
+  const keep = new Array<boolean>(boxes.length).fill(false);
+  const placed: CityLabelBox[] = [];
+  boxes.forEach((box, index) => {
+    if (placed.some((other) => boxesOverlap(box, other, gap))) return;
+    keep[index] = true;
+    placed.push(box);
+  });
+  return keep;
+}
+
 /**
  * Opacity for the city-name labels at a camera distance (globe radius 1):
  * fully visible when close, gone when zoomed out, a linear fade between —

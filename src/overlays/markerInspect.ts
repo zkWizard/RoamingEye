@@ -8,7 +8,7 @@ import {
 import type { OverlaySelection } from "./types";
 import { EntityCard } from "../ui/EntityCard";
 import {
-  formatLocalClock,
+  formatCityClock,
   loadZoneAnchors,
   nearbyZoneOffset,
 } from "../lib/zoneClock";
@@ -94,7 +94,7 @@ export function showMarkerInspect(
     if (token !== refineToken || !anchors) return;
     const offset = nearbyZoneOffset(selection.lat, selection.lon, anchors);
     if (offset === null) return;
-    const value = formatLocalClock(Date.now(), offset);
+    const value = formatCityClock(Date.now(), offset);
     const fields = selection.fields.map((field) =>
       field.label === "Local time" ? { label: field.label, value } : field
     );

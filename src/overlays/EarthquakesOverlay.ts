@@ -329,12 +329,21 @@ export class EarthquakesOverlay implements MapOverlay {
       map: this.ring(),
       transparent: true,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
     });
-    return new Points(geometry, material);
+    const points = new Points(geometry, material);
+    points.renderOrder = 4;
+    return points;
   }
 }
 
-/** A soft ring sprite so overlapping epicenters read as clusters, not blobs. */
+/**
+ * A ring with a dark rim and a dark centre. Vertex colour tints the white
+ * band, and the rim stays dark, so the mark reads on bright land and on
+ * the ocean.
+ */
 function makeRingTexture(): Texture {
   const size = 64;
   const canvas = document.createElement("canvas");
@@ -342,14 +351,16 @@ function makeRingTexture(): Texture {
   canvas.height = size;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    const half = size / 2;
-    const g = ctx.createRadialGradient(half, half, 0, half, half, half);
-    g.addColorStop(0, "rgba(255,255,255,0.9)");
-    g.addColorStop(0.45, "rgba(255,255,255,0.65)");
-    g.addColorStop(0.7, "rgba(255,255,255,0.25)");
-    g.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
+    const center = size / 2;
+    const disc = (radius: number, color: string): void => {
+      ctx.beginPath();
+      ctx.arc(center, center, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    disc(30, "rgba(6, 8, 12, 0.96)");
+    disc(22, "rgba(255,255,255,1)");
+    disc(8, "rgba(6, 8, 12, 0.96)");
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

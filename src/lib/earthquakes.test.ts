@@ -731,10 +731,10 @@ describe("MAGNITUDE_SIZE_BUCKETS", () => {
 
   it("puts each band's own bound in that band, not the one below", () => {
     // Bands are half-open: exactly 5.5 is medium and exactly 6.5 is large.
-    expect(bucketFor(5.5).label).toBe("M5.5–6.4");
-    expect(bucketFor(6.49).label).toBe("M5.5–6.4");
-    expect(bucketFor(6.5).label).toBe("M6.5+");
-    expect(bucketFor(5.49).label).toBe("< M5.5");
+    expect(bucketFor(5.5).label).toBe("Moderate to strong");
+    expect(bucketFor(6.49).label).toBe("Moderate to strong");
+    expect(bucketFor(6.5).label).toBe("Strong to major");
+    expect(bucketFor(5.49).label).toBe("Light to moderate");
   });
 
   it("labels each band consistently with the bound that selects it", () => {
