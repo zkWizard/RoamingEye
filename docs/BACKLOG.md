@@ -800,7 +800,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **Borders were a faint grey trace, and the note said "on the data".** Country lines now keep a dark edge so they stay readable on bright land, dark ocean, and a satellite photo, without turning into a heavy stroke. Country and ocean names sit in a dark pill and skip a neighbour they would cover. The key and the button say "Country borders and coasts". Shots: `docs/borders-preview/`.
+- [x] **Borders were a faint grey trace, and the note said "on the data".** (#1471) Country lines now keep a dark edge so they stay readable on bright land, dark ocean, and a satellite photo, without turning into a heavy stroke. Country and ocean names sit in a dark pill and skip a neighbour they would cover. The key and the button say "Country borders and coasts". Shots: `docs/borders-preview/`.
 
 - [x] **Weather now and Cyclones do not match Data status.** (#1470) Weather now was drawing a wind file from 2 Dec and saying the feed was 9 days old. Cyclones was reading an empty storm file from 30 Nov. Data status counted forecast rows on the live map, so it said 5 storms while the map had 3. Weather now asks for a live forecast when that saved grid is older than the window Data status uses, and the card says that age. Cyclones reads the same hurricane map as the Tropical cyclones row, with the same edit time, and both count each storm once. The saved files stay listed as delayed, and those rows say the globe is using the live sources. Shots: `docs/live-feed-card-preview/`.
 
