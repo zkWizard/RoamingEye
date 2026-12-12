@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-12. The storm file on the site was empty and dated 30 Nov, and Data status counted forecast rows, so the card said no storms while the row said 5. The spare wind grid was 684 points, over the 600 a minute cap, so the last batch failed and the card kept the 9 day file. A city search changes the pill without a layer click, so the outline has to follow that pill.
 - 2026-12-12. A native play button kept the page colour while recording, so the pause bars vanished on the light face, and Playwright's own JPEG pass dropped that light face even when the PNG still had it. The desktop Near here list stopped at 22rem and cut the third row's sub-line. Three whole rows, plus a short edge fade only while more rows sit below, is what fits. One screenshot also wedges SwiftShader for every later page in that browser. Pull request 1469.
 - 2026-12-12. The phone title was only 4px past the "Step 2 of 4" pill, but the ellipsis still ate "Atlantic". The pill now sits on its own line, the title uses the full 346px row, and the card stays 14px above the dock. Back, Next, and Exit stay 44px. Pull request 1468.
 - 2026-12-12. On a phone, the legend stays hidden while a marker card is open unless the step-aside rule is beaten with `#controls`, and the dock has to be opened or the key still has no box. A desktop quake screenshot on SwiftShader needs about two minutes, so a 70s cap fails even when the tap hit. A soft ring disappears on green land; a dark rim does not. Pull request 1467.
