@@ -765,20 +765,6 @@ show the older, larger dots. Shots: `docs/live-review-13/`.
 
 ## Open
 
-- [ ] **Weather now and Cyclones do not match Data status.** Weather now
-      still draws the wind and says the feed was last updated 9 days
-      ago. Cyclones says the storm list is 11 days old and that no
-      storms are active. Data status, checked at the same time, calls
-      cyclones Healthy and says 5 storms are on the map. Shots:
-      `docs/live-review-13/desk-weather.jpg`,
-      `docs/live-review-13/desk-cyclones.jpg`,
-      `docs/live-review-13/desk-status.jpg`.
-
-- [ ] **A city search leaves the Greenery card selected.** Search Paris
-      and the dock says Satellite photo, but the Greenery card keeps
-      the blue outline. Shots: `docs/live-review-13/desk-paris-close.jpg`,
-      `docs/live-review-13/phone-paris.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -813,6 +799,10 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Weather now and Cyclones do not match Data status.** Weather now was drawing a wind file from 2 Dec and saying the feed was 9 days old. Cyclones was reading an empty storm file from 30 Nov. Data status counted forecast rows on the live map, so it said 5 storms while the map had 3. Weather now asks for a live forecast when that saved grid is older than the window Data status uses, and the card says that age. Cyclones reads the same hurricane map as the Tropical cyclones row, with the same edit time, and both count each storm once. The saved files stay listed as delayed, and those rows say the globe is using the live sources. Shots: `docs/live-feed-card-preview/`.
+
+- [x] **A city search leaves the Greenery card selected.** Search Paris and the dock says Satellite photo. The Greenery card no longer keeps the blue outline, on a desktop or on a phone. A layer change from a link, a question, or a story still highlights that layer's card. Shots: `docs/live-feed-card-preview/`.
 
 - [x] **On a phone, a long story title was cut off.** (#1468) The collapsed card said "Saharan dust crosses the Atlan..." because "Step 2 of 4" shared the title row. The pill now sits on its own line and the title uses the full width. Back, Next, and Exit stay 44px, and the card stays clear of the timeline. The desktop card is unchanged. Shots: `docs/story-title-phone-preview/`.
 
