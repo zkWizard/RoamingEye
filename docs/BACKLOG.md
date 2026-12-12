@@ -814,6 +814,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Stories read like a control panel, and the stop count was "2 of 4".** The list and the playing card now use everyday sentences. The card says "Step 2 of 4". Back, Next, and Exit are pills, 44px on a phone, and a click does not leave a ring. The plate is solid in dark and light, and it stays clear of the name, the search, and the timeline. Shots: `docs/stories-warm-preview/`.
+
 - [x] **Active fires covered Africa from far away, and Today's Earth had a faint line at 180 degrees.** (#1464) From a wide view the hot spots are now small pinpoints, so the coast stays visible, and they grow as you move closer. The daily mosaic crossfades where the left and right edges meet, including through the winter north pole. The ice fill is unchanged. Shots: `docs/fire-seam-preview/`.
 
 - [x] **Settings used technical names, and a phone sheet washed the words out.** (#1461) Appearance, Day and night sunlight, picture styles, and the globe switches now use plain words. Light and Dark both keep a strong pressed state. The phone sheet is solid and Close is a filled button. Shots: `docs/settings-preview/`.
