@@ -32,8 +32,8 @@ pass, after #1437, #1438, #1440, #1441, #1442, #1443, and #1444 had
 deployed, and again after #1445, #1446, and #1447, is in
 `docs/loop-review-12-preview/`. The thirteenth pass, after #1451
 through #1459 had deployed, is in `docs/live-review-13/`. #1460, #1461,
-and #1462 landed while those frames were being taken. #1463 landed
-after the last frame.
+and #1462 landed while those frames were being taken. #1463 and
+#1464 landed after the last frame.
 
 ## Landed on main during this pass
 
@@ -693,7 +693,8 @@ details, Share view, Data sources, and Data status are
 which includes #1451 through #1459. The Paris street frames were taken
 after the site moved to `index-CxvzvYaX.js` (main `d3ada849`, pages
 branch `Deploy d3ada84`), which also includes #1460, #1461, and #1462.
-#1463 landed after the last frame. Shots: `docs/live-review-13/`.
+#1463 and #1464 landed after the last frame. The fire pictures still
+show the older, larger dots. Shots: `docs/live-review-13/`.
 
 - A laptop at 1440x900 opens on the Americas in November 2026 greenery.
   A phone at 390x844 opens on Africa. The colour bar reads Barren, Some
