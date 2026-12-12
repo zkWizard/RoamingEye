@@ -718,6 +718,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Active fires covered Africa from far away, and Today's Earth had a faint line at 180 degrees.** (#1464) From a wide view the hot spots are now small pinpoints, so the coast stays visible, and they grow as you move closer. The daily mosaic crossfades where the left and right edges meet, including through the winter north pole. The ice fill is unchanged. Shots: `docs/fire-seam-preview/`.
+
 - [x] **Settings used technical names, and a phone sheet washed the words out.** (#1461) Appearance, Day and night sunlight, picture styles, and the globe switches now use plain words. Light and Dark both keep a strong pressed state. The phone sheet is solid and Close is a filled button. Shots: `docs/settings-preview/`.
 
 - [x] **Up close, Paris walls are still plain grey blocks.** (#1459) Search Paris and zoom in. The walls now have window bays, a darker ground floor, and a light edge along the roof, and neighbouring blocks are not one colour. Roofs have a little grain and a rim, and the base sits darker on the photo. From the city view the fine windows fade out, so the wide picture stays clean. Tokyo's towers keep their height, and the 3D button stays blue. Shots: `docs/city-facade-preview/`.
