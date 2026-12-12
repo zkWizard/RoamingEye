@@ -1,0 +1,1 @@
+export{ur as fetchJson}from"./science-DIqN-Wem.js";

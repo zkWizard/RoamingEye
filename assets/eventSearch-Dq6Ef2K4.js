@@ -1,0 +1,1 @@
+export{t as eventFromId}from"./eventSearch-CRg_7sqa.js";

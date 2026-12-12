@@ -1,0 +1,1 @@
+import{n as e}from"./placeFrame-Bm7chPNM.js";import{r as t}from"./shotFrame-C5GtmCoG.js";var n=45;function r(r){let i=Math.max(1,window.innerWidth),a=Math.max(1,window.innerHeight),o=t(i,a);return o.right>.05&&(o.right=Math.min(.7,o.right+.05)),o.bottom>.05&&(o.bottom=Math.min(.7,o.bottom+.04)),e(r,{fovDeg:n,aspect:i/a,occlude:o,padding:.06})}export{r as poseForLiveBox};

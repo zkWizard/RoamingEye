@@ -1,0 +1,1 @@
+export{f as poseForQuakeAnswer}from"./quakeFrame-Hpl4E1K-.js";

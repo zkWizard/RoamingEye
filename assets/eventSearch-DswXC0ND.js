@@ -1,0 +1,1 @@
+export{t as eventFromId}from"./eventSearch-DqF_kX1E.js";

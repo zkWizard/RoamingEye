@@ -1,0 +1,1 @@
+export{a as poseForQuakeAnswer}from"./quakeFrame-CFb_dWXa.js";

@@ -1,0 +1,1 @@
+export{It as fetchJson}from"./records-C4TLSJWX.js";

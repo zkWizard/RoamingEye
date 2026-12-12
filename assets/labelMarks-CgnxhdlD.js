@@ -1,0 +1,1 @@
+var e=[];function t(t){e=t.map(e=>({lat:e.lat,lon:e.lon,radiusPx:e.radiusPx}))}function n(){return e}export{t as n,n as t};
