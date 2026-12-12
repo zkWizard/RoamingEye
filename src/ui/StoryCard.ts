@@ -1,6 +1,7 @@
 import { clipRecordingSupported } from "../lib/clipFrame";
 import { sceneForStory } from "../lib/scenes";
 import { STORIES, type Story } from "../lib/stories";
+import { storyStepLabel, storyTransportState } from "../lib/storyCopy";
 import { formatYm } from "../lib/timeline";
 import { tourProgress } from "../lib/tourRecord";
 import { mountCuteIcon } from "./cuteIcon";
@@ -15,7 +16,7 @@ import { markStoriesWelcomed } from "../lib/storiesWelcome";
  * The card names the story, says what to watch for, and offers Back, Next,
  * Exit, Pause, Replay, Next story, Save video, and Record this tour. While
  * the scene plays, a caption line names the shot on screen and a count
- * says which stop this is, for example "1 of 4". Back returns to the
+ * says which stop this is, for example "Step 1 of 4". Back returns to the
  * previous stop, Next moves to the following one, and Exit leaves the
  * tour. Record this tour is hidden where the browser cannot record video.
  * While a tour is recording, the card shows how far along it is and a
@@ -23,7 +24,7 @@ import { markStoriesWelcomed } from "../lib/storiesWelcome";
  *
  * On a phone (600px wide or less, and tall enough to hold the timeline),
  * the same card starts as a caption strip just above the timeline: the
- * title, the shot line, "1 of 4", and Back, Next, and Exit in words. A
+ * title, the shot line, "Step 1 of 4", and Back, Next, and Exit in words. A
  * tap on the words opens the full card. The strip tells the globe where
  * it sits (`roamingeye-story-chrome`) so the subject stays in the open
  * middle.
@@ -100,6 +101,15 @@ export function thisBrowserRecords(): boolean {
   });
 }
 
+/** A click or a tap should not leave the keyboard ring painted on. */
+function releasePointerFocus(button: HTMLElement): void {
+  button.addEventListener("pointerup", (event) => {
+    if (event.pointerType === "mouse" || event.pointerType === "touch") {
+      button.blur();
+    }
+  });
+}
+
 function labeledButton(
   className: string,
   label: string,
@@ -117,6 +127,7 @@ function labeledButton(
   text.textContent = label;
   button.append(mark, text);
   button.title = label;
+  releasePointerFocus(button);
   return button;
 }
 
@@ -178,6 +189,7 @@ export class StoryCard {
     close.setAttribute("aria-label", "Close stories");
     close.title = "Close stories";
     close.addEventListener("click", () => this.close());
+    releasePointerFocus(close);
 
     this.expandBtn = document.createElement("button");
     this.expandBtn.type = "button";
@@ -209,6 +221,7 @@ export class StoryCard {
       this.expanded = !this.expanded;
       this.syncChrome();
     });
+    releasePointerFocus(this.expandBtn);
 
     this.eyebrow = document.createElement("p");
     this.eyebrow.className = "stories__eyebrow";
@@ -317,6 +330,7 @@ export class StoryCard {
     cancel.className = "stories__button";
     cancel.textContent = "Cancel";
     cancel.addEventListener("click", () => this.recordingAbort?.abort());
+    releasePointerFocus(cancel);
     row.append(this.status, cancel);
     this.recordingPanel.append(this.meter, row);
 
@@ -398,7 +412,7 @@ export class StoryCard {
     this.syncTransport();
   }
 
-  /** Which stop is on screen, so the card can say "2 of 4". */
+  /** Which stop is on screen, so the card can say "Step 2 of 4". */
   setStop(index: number, count: number): void {
     if (count > 0) {
       this.stopIndex = index;
@@ -409,7 +423,7 @@ export class StoryCard {
   }
 
   private paintProgress(): void {
-    const label = `${this.stopIndex + 1} of ${Math.max(1, this.stopCount)}`;
+    const label = storyStepLabel(this.stopIndex, this.stopCount);
     this.stopMark.textContent = label;
     this.dateMark.textContent = this.dateLine;
     this.expandCount.textContent = label;
@@ -635,18 +649,21 @@ export class StoryCard {
   }
 
   private syncTransport(): void {
-    const paused = this.playback === "paused";
-    const locked = this.recording || this.playback === "ended";
-    setButtonLabel(this.pauseBtn, paused ? "Resume" : "Pause");
-    this.pauseBtn.title = paused ? "Resume the tour" : "Pause the tour";
+    const state = storyTransportState({
+      stopIndex: this.stopIndex,
+      phase: this.playback,
+      recording: this.recording,
+    });
+    setButtonLabel(this.pauseBtn, state.pauseLabel);
+    this.pauseBtn.title = state.pauseTitle;
     const mark = this.pauseBtn.querySelector(".stories__glyph");
-    if (mark) mark.innerHTML = paused ? GLYPHS.play : GLYPHS.pause;
-    this.pauseBtn.setAttribute("aria-disabled", String(locked));
-    this.skipBtn.setAttribute("aria-disabled", String(locked));
-    this.backBtn.setAttribute(
-      "aria-disabled",
-      String(locked || this.stopIndex <= 0)
-    );
+    if (mark) {
+      mark.innerHTML =
+        state.pauseLabel === "Resume" ? GLYPHS.play : GLYPHS.pause;
+    }
+    this.pauseBtn.setAttribute("aria-disabled", String(state.nextDisabled));
+    this.skipBtn.setAttribute("aria-disabled", String(state.nextDisabled));
+    this.backBtn.setAttribute("aria-disabled", String(state.backDisabled));
   }
 
   private enterRecording(): void {

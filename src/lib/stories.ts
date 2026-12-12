@@ -46,7 +46,7 @@ export const STORIES: readonly Story[] = [
     id: "canada-smoke-2023",
     title: "Canada's smoke summer",
     blurb:
-      "2023 was Canada's worst wildfire season on record. Watch the smoke build through June, when it turned New York's sky orange, and linger into autumn.",
+      "2023 was Canada's worst year of wildfires. Watch the smoke grow through June, when the sky over New York turned orange, and stay into autumn.",
     layer: "aerosol",
     from: { year: 2023, month: 4 },
     to: { year: 2023, month: 9 },
@@ -58,7 +58,7 @@ export const STORIES: readonly Story[] = [
     id: "amazon-burning-season-2020",
     title: "The Amazon's burning season",
     blurb:
-      "Each dry season, fires set to clear land fill South America's skies with smoke. In 2020 the smoke peaks in September, when wetlands in Brazil burned.",
+      "Each dry season, fires set to clear land fill the sky over South America with smoke. In 2020 the smoke is heaviest in September, when wetlands in Brazil burned.",
     layer: "aerosol",
     from: { year: 2020, month: 5 },
     to: { year: 2020, month: 12 },
@@ -70,7 +70,7 @@ export const STORIES: readonly Story[] = [
     id: "saharan-dust-2020",
     title: "Saharan dust crosses the Atlantic",
     blurb:
-      "Every summer, winds carry Sahara dust west over the ocean. In June 2020 a huge plume reached the Caribbean and the United States.",
+      "Every summer, wind carries Sahara dust west across the ocean. In June 2020 a huge cloud of dust reached the Caribbean and the United States.",
     layer: "aerosol",
     from: { year: 2020, month: 2 },
     to: { year: 2020, month: 10 },
@@ -81,7 +81,7 @@ export const STORIES: readonly Story[] = [
     id: "black-summer-2019",
     title: "Australia's Black Summer",
     blurb:
-      "From late 2019, bushfires burned across south-eastern Australia. Their smoke peaks in January 2020 and drifts out over the Pacific.",
+      "From late 2019, bushfires burned across the southeast of Australia. The smoke is heaviest in January 2020, then blows out over the Pacific.",
     layer: "aerosol",
     from: { year: 2019, month: 9 },
     to: { year: 2020, month: 4 },
@@ -93,7 +93,7 @@ export const STORIES: readonly Story[] = [
     id: "sahel-monsoon-2024",
     title: "Rain greens the Sahel",
     blurb:
-      "The Sahel is the dry belt just south of the Sahara. Summer rain pushes a green band north, then the land fades back when the rains end.",
+      "The Sahel is the dry land just south of the Sahara. Summer rain pushes a green band north, then the land fades when the rains end.",
     layer: "ndvi",
     from: { year: 2024, month: 4 },
     to: { year: 2024, month: 11 },

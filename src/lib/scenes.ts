@@ -140,7 +140,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2023, month: 9 },
         caption: {
-          text: "The plume drifts east, far enough to turn the sky over New York orange.",
+          text: "The smoke drifts east, far enough to turn the sky over New York orange.",
           duration: 5.2,
           easing: "linear",
         },
@@ -197,7 +197,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 12 },
         caption: {
-          text: "South of here the Pantanal burns, and the smoke thins as the rains return.",
+          text: "Wetlands to the south burn, and the smoke thins as the rains return.",
           duration: 5,
           easing: "linear",
         },
@@ -241,7 +241,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 7 },
         caption: {
-          text: "Out over the ocean, on the path of the huge June 2020 plume.",
+          text: "Out over the ocean, on the path of the huge June 2020 dust cloud.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -272,7 +272,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2019, month: 9 },
         caption: {
-          text: "Late 2019, south-eastern Australia is already dry.",
+          text: "Late 2019, and the southeast of Australia is already dry.",
           duration: 4.2,
           easing: "ease-in-out",
         },
@@ -285,7 +285,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2019, month: 12 },
         caption: {
-          text: "Bushfires run along the ranges and the smoke thickens.",
+          text: "Bushfires run along the mountains and the smoke thickens.",
           duration: 5,
           easing: "ease-in-out",
         },
@@ -298,7 +298,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "aerosol", overlays: borders },
         time: { year: 2020, month: 1 },
         caption: {
-          text: "Over southeastern Australia, when the January smoke is thickest.",
+          text: "Over the southeast of Australia, when the January smoke is thickest.",
           duration: 4.8,
           easing: "ease-out",
         },
@@ -342,7 +342,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "ndvi" },
         time: { year: 2024, month: 7 },
         caption: {
-          text: "The summer monsoon arrives and a green band pushes north.",
+          text: "The summer rains arrive and a green band pushes north.",
           duration: 5,
           easing: "ease-in-out",
         },
@@ -355,7 +355,7 @@ export const SCENES: readonly Scene[] = [
         layers: { base: "ndvi" },
         time: { year: 2024, month: 9 },
         caption: {
-          text: "Over the dry belt south of the Sahara, where the green is widest.",
+          text: "Over the dry land south of the Sahara, where the green is widest.",
           duration: 4.8,
           easing: "ease-out",
         },

@@ -188,5 +188,7 @@ test("the stories are one tap away in the More menu", async ({ page }) => {
   await page.locator("#more-button").click();
   await page.locator("#stories-link").click();
   await expect(card(page)).toBeVisible();
-  await expect(card(page).locator(".stories__eyebrow")).toContainText("1 of 4");
+  await expect(card(page).locator(".stories__eyebrow")).toContainText(
+    "Step 1 of 4"
+  );
 });
