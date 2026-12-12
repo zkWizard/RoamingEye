@@ -249,7 +249,7 @@ export class Toolbar {
     fold.appendChild(summary);
     const note = document.createElement("p");
     note.className = "toolbar__note";
-    note.textContent = "Short tours of a place changing over a few months.";
+    note.textContent = "A few months in one place, told as a short tour.";
     const list = document.createElement("div");
     list.className = "toolbar__story-list";
     fold.append(note, list);
@@ -270,9 +270,10 @@ export class Toolbar {
             blurb.className = "toolbar__story-blurb";
             blurb.textContent = story.blurb;
             button.append(title, blurb);
-            button.addEventListener("click", () =>
-              this.handlers.onStory?.(story.id)
-            );
+            button.addEventListener("click", (event) => {
+              if (event.detail > 0) button.blur();
+              this.handlers.onStory?.(story.id);
+            });
             list.appendChild(button);
           }
           this.updateOverflow();

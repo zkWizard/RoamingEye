@@ -3911,38 +3911,74 @@ body.search-open .answer-card {
   opacity: 0.82;
 }
 
+.toolbar__stories {
+  scroll-margin-top: 0.5rem;
+}
+
 .toolbar__story {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
   width: 100%;
-  margin-bottom: 0.4rem;
-  padding: 0.55rem 0.7rem;
+  min-height: 44px;
+  margin-bottom: 0.45rem;
+  padding: 0.7rem 0.85rem;
   font: inherit;
   text-align: left;
-  color: var(--fg);
-  background: var(--control-bg);
-  border: 1px solid var(--control-border);
-  border-radius: 12px;
+  color: #f6f0e8;
+  background: #241e19;
+  border: 1px solid rgba(243, 214, 176, 0.28);
+  border-radius: 16px;
   cursor: pointer;
 }
 
 .toolbar__story:hover {
-  border-color: var(--control-border-hover);
-  background: var(--control-bg);
+  border-color: rgba(243, 214, 176, 0.55);
+  background: #2c261f;
+}
+
+:root[data-theme="light"] .toolbar__story {
+  color: #241910;
+  background: #fffaf4;
+  border-color: rgba(61, 42, 28, 0.2);
+}
+
+:root[data-theme="light"] .toolbar__story:hover {
+  background: #fff;
+  border-color: rgba(61, 42, 28, 0.4);
+}
+
+.toolbar__stories .toolbar__note {
+  color: #f3eadf;
+  opacity: 1;
+}
+
+:root[data-theme="light"] .toolbar__stories .toolbar__note {
+  color: #3a2c22;
 }
 
 .toolbar__story-title {
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.3;
+  color: inherit;
 }
 
 .toolbar__story-blurb {
-  font-size: 0.78rem;
-  line-height: 1.4;
-  color: var(--fg);
-  opacity: 0.88;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: inherit;
+  opacity: 0.92;
+}
+
+.toolbar__story:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (max-width: 540px), (max-height: 460px) {
+  .toolbar__stories {
+    scroll-margin-top: 2.75rem;
+  }
 }
 
 .toolbar__handle {
@@ -6894,10 +6930,19 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   backdrop-filter: var(--material-blur);
 }
 
-/* The invite is a small pill. The card holds a paragraph, and a translucent
-   fill let the bright globe wash the blurb out. */
+/* The invite is a small pill. The card is a solid warm plate so the globe
+   cannot wash the words, in the dark theme or the light one. */
 .stories__card {
-  background: var(--panel-bg-strong);
+  color: #f6f0e8;
+  background: #1b1714;
+  border-color: rgba(243, 214, 176, 0.28);
+  backdrop-filter: none;
+}
+
+:root[data-theme="light"] .stories__card {
+  color: #241910;
+  background: #fffaf4;
+  border-color: rgba(61, 42, 28, 0.18);
 }
 
 .stories__invite {
@@ -6957,22 +7002,27 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
-  margin: 0 3.2rem 0.45rem 0;
+  margin: 0 3.4rem 0.45rem 0;
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--fg);
+  color: inherit;
 }
 
 .stories__stop {
   flex: none;
-  padding: 0.12rem 0.5rem;
+  padding: 0.18rem 0.6rem;
   font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--bg);
-  background: var(--fg);
+  color: #241910;
+  background: #f3e0c4;
   border-radius: 999px;
+}
+
+:root[data-theme="light"] .stories__stop {
+  color: #fffaf4;
+  background: #3d2a1c;
 }
 
 .stories__when {
@@ -6989,10 +7039,10 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .stories__caption {
   margin: 0 0 0.55rem;
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 650;
   line-height: 1.4;
-  color: var(--fg);
+  color: inherit;
 }
 
 .stories__caption[hidden] {
@@ -7001,10 +7051,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .stories__blurb {
   margin: 0 0 1rem;
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   line-height: 1.5;
-  color: var(--fg);
-  opacity: 0.88;
+  color: inherit;
 }
 
 .stories__transport {
@@ -7032,16 +7081,23 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  height: 36px;
-  padding: 0 0.85rem;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 0.95rem;
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 650;
-  color: var(--fg);
-  background: var(--control-bg);
-  border: 1px solid var(--control-border-hover);
+  color: #f6f0e8;
+  background: #2c261f;
+  border: 1px solid rgba(243, 214, 176, 0.42);
   border-radius: 999px;
   cursor: pointer;
+}
+
+:root[data-theme="light"] .stories__button {
+  color: #241910;
+  background: #fff;
+  border-color: rgba(61, 42, 28, 0.28);
 }
 
 .stories__button:hover {
@@ -7078,17 +7134,24 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   align-items: center;
   justify-content: center;
   flex: 1 0 100%;
-  height: 36px;
+  min-height: 40px;
+  height: 40px;
   margin-top: 0.05rem;
   padding: 0 0.9rem;
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 650;
-  color: var(--fg);
-  background: var(--control-bg);
-  border: 1px solid var(--control-border);
+  color: #f6f0e8;
+  background: #2c261f;
+  border: 1px solid rgba(243, 214, 176, 0.42);
   border-radius: 999px;
   cursor: pointer;
+}
+
+:root[data-theme="light"] .stories__record {
+  color: #241910;
+  background: #fff;
+  border-color: rgba(61, 42, 28, 0.28);
 }
 
 .stories__record:hover {
@@ -7151,10 +7214,16 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 }
 
 .stories__button--primary {
-  color: var(--bg);
-  background: var(--fg);
-  border-color: var(--fg);
+  color: #241910;
+  background: #f3e0c4;
+  border-color: #f3e0c4;
   font-weight: 700;
+}
+
+:root[data-theme="light"] .stories__button--primary {
+  color: #fffaf4;
+  background: #3d2a1c;
+  border-color: #3d2a1c;
 }
 
 .stories__exit {
@@ -7169,14 +7238,20 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  color: var(--fg);
-  background: var(--panel-bg-strong);
-  border: 1px solid color-mix(in srgb, var(--fg) 55%, transparent);
+  color: #f6f0e8;
+  background: #2c261f;
+  border: 1px solid rgba(243, 214, 176, 0.5);
   border-radius: 999px;
   cursor: pointer;
+}
+
+:root[data-theme="light"] .stories__close {
+  color: #241910;
+  background: #fff;
+  border-color: rgba(61, 42, 28, 0.35);
 }
 
 .stories__close svg {
@@ -7232,13 +7307,18 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .stories__count {
   flex: none;
-  padding: 0.1rem 0.42rem;
+  padding: 0.16rem 0.5rem;
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--bg);
-  background: var(--fg);
+  color: #241910;
+  background: #f3e0c4;
   border-radius: 999px;
+}
+
+:root[data-theme="light"] .stories__count {
+  color: #fffaf4;
+  background: #3d2a1c;
 }
 
 .stories__expand-title {
@@ -7289,6 +7369,27 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 .stories__expand:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.stories__button:focus:not(:focus-visible),
+.stories__record:focus:not(:focus-visible),
+.stories__close:focus:not(:focus-visible),
+.stories__expand:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (max-width: 600px) and (min-height: 461px) {
+  .stories__button,
+  .stories__record,
+  .stories__close {
+    min-height: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .stories__close {
+    width: 44px;
+  }
 }
 
 @media (max-width: 899px) {
@@ -7354,8 +7455,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 }
 
 /* A phone story keeps the globe. The card is a caption strip just above
-   the timeline: title, shot line, "1 of 4", and Back, Next, and Exit in
-   words. A tap on the words opens the full card (is-open). A short
+   the timeline: title, shot line, "Step 1 of 4", and Back, Next, and Exit
+   in words. A tap on the words opens the full card (is-open). A short
    landscape screen keeps the one-row card above, so this starts at 461px
    tall. The strip's box is positioned in StoryCard.ts, from the real dock.
    The compass sits above that strip (--story-strip-clearance) so it does
