@@ -23,7 +23,7 @@ import {
 } from "../lib/atlasLabels";
 import { GLOBE_RADIUS } from "./types";
 
-const FONT = '600 48px "Geist Variable", system-ui, sans-serif';
+const FONT = '700 44px "Geist Variable", system-ui, sans-serif';
 
 interface Painted {
   place: AtlasPlace;
@@ -53,7 +53,9 @@ export class AtlasLabelLayer {
 
   constructor(places: readonly AtlasPlace[]) {
     this.object.name = "atlas-labels";
-    this.object.renderOrder = 3;
+    // A child group left at 0 would reset the draw order and put the
+    // names back under Today's Earth. Markers stay above the names.
+    this.object.renderOrder = 2;
     for (const place of places) this.add(place);
     void document.fonts?.ready.then(() => {
       if (this.paintedFont === FONT) return;
@@ -118,6 +120,8 @@ export class AtlasLabelLayer {
         facing: behind || !onDisk || !inFrame ? -1 : facing,
         x,
         y,
+        halfW,
+        halfH,
       });
     }
     const on = pickAtlasLabels(this.scratch, {
@@ -310,20 +314,30 @@ function paintName(name: string): {
   const scale = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
   ctx.font = FONT;
   const textWidth = Math.ceil(ctx.measureText(name).width);
-  const width = Math.max(8, textWidth + 36);
-  const height = 72;
+  const padX = 18;
+  const padY = 10;
+  const width = Math.max(8, textWidth + padX * 2);
+  const height = 44 + padY * 2;
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
   ctx.scale(scale, scale);
   ctx.font = FONT;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.miterLimit = 2;
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = "rgba(6, 8, 14, 0.85)";
-  ctx.strokeText(name, width / 2, height / 2 + 1);
-  ctx.fillStyle = "#f6f3ec";
+  const radius = height / 2;
+  ctx.beginPath();
+  ctx.moveTo(radius, 0);
+  ctx.arcTo(width, 0, width, height, radius);
+  ctx.arcTo(width, height, 0, height, radius);
+  ctx.arcTo(0, height, 0, 0, radius);
+  ctx.arcTo(0, 0, width, 0, radius);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(8, 14, 22, 0.9)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(8, 14, 22, 0.75)";
+  ctx.stroke();
+  ctx.fillStyle = "#f4f8ff";
   ctx.fillText(name, width / 2, height / 2 + 1);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -334,7 +348,8 @@ function paintName(name: string): {
   return {
     texture,
     aspect: width / height,
-    inkX: textWidth / width,
-    inkY: 48 / height,
+    // The canvas is the pill, so the collision box is the whole name.
+    inkX: 1,
+    inkY: 1,
   };
 }

@@ -8,6 +8,13 @@ import {
   stateMeshOpacity,
 } from "../lib/atlasBorders";
 import {
+  BORDER_CASING,
+  BORDER_CORE,
+  BORDER_HALO,
+  BORDER_LINE_WORDS,
+  BORDER_WIDTH_PX,
+} from "../lib/borderStyle";
+import {
   countryDisplayName,
   longestRingCentroid,
   OCEAN_LABELS,
@@ -46,15 +53,16 @@ const COUNTY_DISTANCE = 1.28;
 
 const BORDER_STYLE: HaloStyle = {
   // Outer width of the stroke, in CSS pixels. The light core is inside it.
-  widthPx: 2.15,
-  core: 0xffffff,
-  halo: 0x07090e,
+  widthPx: BORDER_WIDTH_PX,
+  core: BORDER_CORE,
+  halo: BORDER_HALO,
+  casing: BORDER_CASING,
 };
 
 export class BordersOverlay implements MapOverlay {
   readonly id = "borders";
   readonly label = "Borders";
-  readonly detail = "Coastlines and borders on the data";
+  readonly detail = BORDER_LINE_WORDS;
   readonly icon = ICONS.borders;
   readonly object = new Group();
 
@@ -74,6 +82,9 @@ export class BordersOverlay implements MapOverlay {
     private readonly detailUrl = `${import.meta.env.BASE_URL}data/admin1-detail.json`
   ) {
     this.object.visible = false;
+    // Today's Earth is its own group at order 1. A group left at 0
+    // paints under that photo, so the lines vanish on the satellite view.
+    this.object.renderOrder = 2;
   }
 
   private readonly loadOnce = once(() => this.loadCountries());

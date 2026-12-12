@@ -80,6 +80,9 @@ export class TimeZonesOverlay implements MapOverlay {
     private readonly url = `${import.meta.env.BASE_URL}data/time-zones.json`
   ) {
     this.object.visible = false;
+    // Same order as country borders, above Today's Earth. The mesh
+    // order still draws these bands above those lines.
+    this.object.renderOrder = 2;
   }
 
   private readonly loadOnce = once(() => this.load());

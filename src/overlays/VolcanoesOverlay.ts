@@ -70,6 +70,9 @@ export class VolcanoesOverlay implements MapOverlay {
     private readonly radius = GLOBE_RADIUS * 1.005
   ) {
     this.object.visible = false;
+    // Same order as country borders, above Today's Earth. Triangles
+    // use a later mesh order so they stay above the lines.
+    this.object.renderOrder = 2;
   }
 
   private readonly loadOnce = once(() => this.load());

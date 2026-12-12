@@ -90,6 +90,9 @@ export interface LabelCandidate {
   facing: number;
   x: number;
   y: number;
+  /** Half the painted pill, in screen pixels. Omitted keeps a center gap. */
+  halfW?: number;
+  halfH?: number;
 }
 
 export interface LabelBox {
@@ -252,6 +255,30 @@ export function labelClearsFrame(
   return true;
 }
 
+function labelsCrowd(
+  a: LabelCandidate,
+  b: LabelCandidate,
+  centerGap: number,
+  boxGap: number
+): boolean {
+  const aw = a.halfW;
+  const ah = a.halfH;
+  const bw = b.halfW;
+  const bh = b.halfH;
+  if (
+    aw !== undefined &&
+    ah !== undefined &&
+    bw !== undefined &&
+    bh !== undefined
+  ) {
+    return (
+      Math.abs(a.x - b.x) < aw + bw + boxGap &&
+      Math.abs(a.y - b.y) < ah + bh + boxGap
+    );
+  }
+  return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < centerGap * centerGap;
+}
+
 /**
  * Which names to draw this frame. The most face-on win, and two names that
  * would sit on top of each other collapse to one. A fade too faint to read
@@ -264,13 +291,15 @@ export function pickAtlasLabels(
     oceanOpacity: number;
     limit?: number;
     minGapPx?: number;
+    /** Extra pixels between pill boxes. Used when a name reports its size. */
+    boxGapPx?: number;
     minFacing?: number;
   }
 ): boolean[] {
   const limit = options.limit ?? 5;
   const gap = options.minGapPx ?? 76;
+  const boxGap = options.boxGapPx ?? 12;
   const minFacing = options.minFacing ?? 0.5;
-  const gap2 = gap * gap;
   const ranked = items
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => {
@@ -279,12 +308,12 @@ export function pickAtlasLabels(
       return fade >= READABLE_LABEL_OPACITY && item.facing >= minFacing;
     })
     .sort((a, b) => b.item.facing - a.item.facing);
-  const chosen: { x: number; y: number }[] = [];
+  const chosen: LabelCandidate[] = [];
   const on = items.map(() => false);
   for (const { item, index } of ranked) {
     if (chosen.length >= limit) break;
-    const crowded = chosen.some(
-      (point) => (point.x - item.x) ** 2 + (point.y - item.y) ** 2 < gap2
+    const crowded = chosen.some((point) =>
+      labelsCrowd(item, point, gap, boxGap)
     );
     if (crowded) continue;
     chosen.push(item);

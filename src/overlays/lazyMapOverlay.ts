@@ -1,5 +1,6 @@
 import { Group, type PerspectiveCamera } from "three";
 import type { EarthquakesOverlay } from "./EarthquakesOverlay";
+import { BORDER_LINE_WORDS } from "../lib/borderStyle";
 import { ICONS } from "../ui/icons";
 import {
   once,
@@ -67,7 +68,7 @@ export function lazyBorders(): MapOverlay {
     {
       id: "borders",
       label: "Borders",
-      detail: "Coastlines and borders on the data",
+      detail: BORDER_LINE_WORDS,
       icon: ICONS.borders,
     },
     () => import("./BordersOverlay").then((mod) => new mod.BordersOverlay())
