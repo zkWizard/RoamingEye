@@ -14,7 +14,9 @@ export const DATA_FEED_MAX_AGE_MS = {
   fires: 12 * HOUR_MS,
   trueColor: 2 * DAY_MS,
   wind: 36 * HOUR_MS,
-  cyclones: 6 * HOUR_MS,
+  // Same window as Data status for the live hurricane map, so the storm
+  // card and that row cannot call one age healthy and the other delayed.
+  cyclones: 12 * HOUR_MS,
   radar: 30 * MINUTE_MS,
   weather: 3 * HOUR_MS,
 } as const;

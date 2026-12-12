@@ -38,6 +38,8 @@ export class LayerSelector {
   /** Option buttons in visual order, for arrow-key navigation. */
   private readonly optionOrder: HTMLButtonElement[] = [];
   private selected: LayerId;
+  /** Temporary pill name, such as Satellite photo. Null shows the layer. */
+  private standIn: string | null = null;
 
   constructor(
     container: HTMLElement,
@@ -202,6 +204,7 @@ export class LayerSelector {
    * Pass null to put the chosen layer's name back.
    */
   setStandIn(label: string | null): void {
+    this.standIn = label;
     const visible = label ?? plainLayerName(this.selected);
     this.current.textContent = visible;
     this.syncName(visible);
@@ -209,8 +212,14 @@ export class LayerSelector {
     else this.trigger.removeAttribute("title");
   }
 
+  /** True while the pill says Satellite photo instead of a colour layer. */
+  showsSatellitePhoto(): boolean {
+    return this.standIn === "Satellite photo";
+  }
+
   /** Show a layer as chosen without firing onChange (the app switched it). */
   select(id: LayerId): void {
+    this.standIn = null;
     this.selected = id;
     const visible = plainLayerName(this.selected);
     this.current.textContent = visible;

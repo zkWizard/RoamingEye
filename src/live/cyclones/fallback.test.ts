@@ -5,6 +5,7 @@ import {
   memoryLastGoodStore,
   resetLastGoodForTests,
 } from "../../lib/lastGood";
+import { distinctStormNames } from "../feedHealth/parse";
 import {
   cyclonesFromArcGis,
   loadCycloneBundle,
@@ -73,9 +74,12 @@ describe("NHC ArcGIS fallback", () => {
     const store = memoryLastGoodStore();
     let arcgisUp = true;
     const fetchJson = async (url: string) => {
-      if (url.endsWith("cyclones.json")) throw new Error("snapshot down");
+      if (url.includes("cyclones.json")) throw new Error("snapshot down");
       if (!arcgisUp) return { error: { code: 500 } };
       if (url.includes("/0/query")) return POSITIONS;
+      if (url.includes("/2?f=json")) {
+        return { editingInfo: { dataLastEditDate: 40 } };
+      }
       return EMPTY;
     };
     const live = await loadCycloneBundle("/data/cyclones.json", {
@@ -84,6 +88,7 @@ describe("NHC ArcGIS fallback", () => {
       now: () => 40,
     });
     expect(live.storms[0]?.name).toBe("PAT");
+    expect(live.generated).toBe(new Date(40).toISOString());
     expect(lastGoodStatus(LAST_GOOD_FEEDS.cyclones)?.delayed).toBe(false);
 
     arcgisUp = false;
@@ -97,5 +102,99 @@ describe("NHC ArcGIS fallback", () => {
       savedAt: 40,
       delayed: true,
     });
+  });
+
+  it("ignores a stale empty snapshot when the live map has storms", async () => {
+    const edit = Date.parse("2026-12-11T20:27:26.467Z");
+    const tracks = {
+      features: [
+        {
+          properties: { STORMNAME: "Seven" },
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [-171, -7],
+              [-170, -8],
+            ],
+          },
+        },
+        {
+          properties: { STORMNAME: "Seven" },
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [-171, -7],
+              [-169, -9],
+            ],
+          },
+        },
+        {
+          properties: { STORMNAME: "Bertrand" },
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [70, -15],
+              [72, -16],
+            ],
+          },
+        },
+      ],
+    };
+    const positions = {
+      features: [
+        {
+          properties: {
+            STORMNAME: "Seven",
+            LAT: -7.7,
+            LON: -171.1,
+            TAU: 0,
+            STORMTYPE: "TS",
+            BASIN: "SH",
+            STORMNUM: "7",
+          },
+          geometry: { type: "Point", coordinates: [-171.1, -7.7] },
+        },
+        {
+          properties: {
+            STORMNAME: "Bertrand",
+            LAT: -15,
+            LON: 70,
+            TAU: 0,
+            STORMTYPE: "TS",
+            BASIN: "SH",
+            STORMNUM: "5",
+          },
+          geometry: { type: "Point", coordinates: [70, -15] },
+        },
+      ],
+    };
+    let sawSnapshot = false;
+    const fetchJson = async (url: string) => {
+      if (url.includes("cyclones.json")) {
+        sawSnapshot = true;
+        return {
+          generated: "2026-11-30T03:31:47.802Z",
+          source: "nhc",
+          storms: [],
+        };
+      }
+      if (url.includes("/2?f=json")) {
+        return { editingInfo: { dataLastEditDate: edit } };
+      }
+      if (url.includes("/0/query")) return positions;
+      if (url.includes("/2/query")) return tracks;
+      return EMPTY;
+    };
+    const bundle = await loadCycloneBundle("/data/cyclones.json", {
+      fetchJson,
+      now: () => Date.parse("2026-12-11T23:36:00Z"),
+    });
+    expect(sawSnapshot).toBe(false);
+    expect(bundle.generated).toBe(new Date(edit).toISOString());
+    expect(bundle.storms.map((storm) => storm.name).sort()).toEqual([
+      "Bertrand",
+      "Seven",
+    ]);
+    expect(distinctStormNames(tracks)).toHaveLength(bundle.storms.length);
   });
 });

@@ -9,7 +9,9 @@ import {
   rememberLastGood,
   type LastGoodStore,
 } from "../../lib/lastGood";
+import { cacheBust } from "../../lib/liveFresh";
 import { fetchJson, isAbortError } from "../../lib/net";
+import { readArcGisEdit } from "../feedHealth/parse";
 import { parseCyclonesBundle } from "./parse";
 import type { CyclonesBundle, CycloneStorm } from "./types";
 
@@ -41,18 +43,24 @@ export async function loadCycloneBundle(
   const fetchBody = deps?.fetchJson ?? ((url: string) => fetchJson(url));
   const store = deps?.store;
   const now = deps?.now;
+  const nowMs = now?.() ?? Date.now();
+  // The live map is what Data status calls Tropical cyclones. The file on
+  // this site is only a spare: it can sit for days when its pull request
+  // has not landed, and then it says "no storms" while the map has some.
   try {
-    const bundle = parseCyclonesBundle(await fetchBody(snapshotUrl));
+    const bundle = await loadArcGisCyclones(fetchBody, nowMs);
     await rememberLastGood(LAST_GOOD_FEEDS.cyclones, bundle, { store, now });
     return bundle;
   } catch (err) {
     if (isAbortError(err)) throw err;
     try {
-      const bundle = await loadArcGisCyclones(fetchBody, now?.() ?? Date.now());
+      const bundle = parseCyclonesBundle(
+        await fetchBody(cacheBust(snapshotUrl, nowMs))
+      );
       await rememberLastGood(LAST_GOOD_FEEDS.cyclones, bundle, { store, now });
       return bundle;
-    } catch (arcErr) {
-      if (isAbortError(arcErr)) throw arcErr;
+    } catch (snapErr) {
+      if (isAbortError(snapErr)) throw snapErr;
       const cached = await recallLastGood<CyclonesBundle>(
         LAST_GOOD_FEEDS.cyclones,
         { store }
@@ -65,20 +73,31 @@ export async function loadCycloneBundle(
   }
 }
 
+/** Layer record Data status reads for the hurricane map's edit time. */
+export function nhcTrackLayerUrl(): string {
+  return `${ARCGIS}/${NHC_ARCGIS_LAYERS.track}?f=json`;
+}
+
 async function loadArcGisCyclones(
   fetchBody: (url: string) => Promise<unknown>,
   now: number
 ): Promise<CyclonesBundle> {
-  const [positions, tracks, cones] = await Promise.all([
-    fetchBody(nhcArcGisQuery(NHC_ARCGIS_LAYERS.position)),
-    fetchBody(nhcArcGisQuery(NHC_ARCGIS_LAYERS.track)),
-    fetchBody(nhcArcGisQuery(NHC_ARCGIS_LAYERS.cone)),
+  const [meta, positions, tracks, cones] = await Promise.all([
+    fetchBody(cacheBust(nhcTrackLayerUrl(), now)).catch((err: unknown) => {
+      if (isAbortError(err)) throw err;
+      return null;
+    }),
+    fetchBody(cacheBust(nhcArcGisQuery(NHC_ARCGIS_LAYERS.position), now)),
+    fetchBody(cacheBust(nhcArcGisQuery(NHC_ARCGIS_LAYERS.track), now)),
+    fetchBody(cacheBust(nhcArcGisQuery(NHC_ARCGIS_LAYERS.cone), now)),
   ]);
+  const edit = meta ? readArcGisEdit(meta) : null;
   return cyclonesFromArcGis({
     positions,
     tracks,
     cones,
-    generated: new Date(now).toISOString(),
+    // Same clock Data status prints as "Newest data", not the moment we asked.
+    generated: new Date(edit ?? now).toISOString(),
   });
 }
 

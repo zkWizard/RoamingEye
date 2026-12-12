@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  distinctStormNames,
   parseEpoch,
   parseOpenMeteoTime,
   quakeDetail,
@@ -56,6 +57,18 @@ describe("feed parsers", () => {
     expect(readArcGisEdit({ error: { code: 400 } })).toBeNull();
     expect(readArcGisCount({ count: 0 })).toBe(0);
     expect(stormDetail(0)).toBe("No active storms.");
+    expect(stormDetail(3)).toBe("3 storms on the map.");
+    const tracks = {
+      features: [
+        { attributes: { STORMNAME: "Seven" } },
+        { attributes: { STORMNAME: "Seven" } },
+        { attributes: { STORMNAME: "Bertrand" } },
+        { attributes: { STORMNAME: "Kaani" } },
+      ],
+    };
+    expect(distinctStormNames(tracks)).toEqual(["SEVEN", "BERTRAND", "KAANI"]);
+    expect(distinctStormNames({ count: 5 })).toBeNull();
+    expect(distinctStormNames({ features: [] })).toEqual([]);
   });
 
   it("prefers the GIBS actual layer time", () => {

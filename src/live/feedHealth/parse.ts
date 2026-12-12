@@ -77,6 +77,30 @@ export function readArcGisCount(body: unknown): number | null {
   return body.count;
 }
 
+/**
+ * Unique storm names on the hurricane map.
+ * One storm can have two forecast tracks, so a raw row count is higher
+ * than the storms drawn on the globe. Null when this body is not a
+ * feature list (a count-only reply still uses readArcGisCount).
+ */
+export function distinctStormNames(body: unknown): string[] | null {
+  if (!isRecord(body) || body.error) return null;
+  if (!Array.isArray(body.features)) return null;
+  const names = new Set<string>();
+  for (const feature of body.features) {
+    if (!isRecord(feature)) continue;
+    const props = isRecord(feature.attributes)
+      ? feature.attributes
+      : isRecord(feature.properties)
+        ? feature.properties
+        : null;
+    if (!props || typeof props.STORMNAME !== "string") continue;
+    const name = props.STORMNAME.trim();
+    if (name) names.add(name.toUpperCase());
+  }
+  return [...names];
+}
+
 /** GIBS `layer-time-actual`, or the day we asked for when the header is absent. */
 export function readLayerTime(
   header: string | null,

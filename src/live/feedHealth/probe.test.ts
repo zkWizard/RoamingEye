@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { cacheBust } from "../../lib/liveFresh";
 import { feedById } from "./config";
 import { OPEN_METEO_POINT_URL, USGS_HOUR_URL } from "./config";
 import { probeFeed, type ProbeContext } from "./probe";
 
-function ctx(
-  fetchImpl: typeof fetch,
-  now = Date.parse("2026-12-02T12:00:00Z")
-): ProbeContext {
+const NOW = Date.parse("2026-12-02T12:00:00Z");
+
+function ctx(fetchImpl: typeof fetch, now = NOW): ProbeContext {
   return {
     fetch: fetchImpl,
     now,
@@ -124,7 +124,7 @@ describe("probeFeed", () => {
       feed("cyclones-noaa"),
       ctx(async (input) => {
         const url = String(input);
-        if (url.includes("returnCountOnly")) return Response.json({ count: 0 });
+        if (url.includes("STORMNAME")) return Response.json({ features: [] });
         return Response.json({ editingInfo: { dataLastEditDate: 10 } });
       })
     );
@@ -136,12 +136,39 @@ describe("probeFeed", () => {
     });
   });
 
+  it("counts storms the way the map draws them, not forecast rows", async () => {
+    const result = await probeFeed(
+      feed("cyclones-noaa"),
+      ctx(async (input) => {
+        const url = String(input);
+        if (url.includes("STORMNAME")) {
+          return Response.json({
+            features: [
+              { attributes: { STORMNAME: "Seven" } },
+              { attributes: { STORMNAME: "Seven" } },
+              { attributes: { STORMNAME: "Bertrand" } },
+              { attributes: { STORMNAME: "Kaani" } },
+            ],
+          });
+        }
+        return Response.json({
+          editingInfo: { dataLastEditDate: NOW - 3 * 60 * 60 * 1000 },
+        });
+      })
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      quiet: false,
+      detail: "3 storms on the map.",
+    });
+  });
+
   it("reads the saved wind clock from this site", async () => {
     const result = await probeFeed(
       feed("snapshot-wind"),
       ctx(async (input) => {
         expect(String(input)).toBe(
-          "https://example.test/data/wind/latest.json"
+          cacheBust("https://example.test/data/wind/latest.json", NOW)
         );
         return Response.json({ time: "2026-11-22T06:15:00Z" });
       })
