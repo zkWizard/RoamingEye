@@ -9,11 +9,13 @@ import {
   FIRE_SIZE_MAX_PX,
   FIRE_SIZE_MIN_PX,
   FIRE_UNKNOWN_HEAT,
+  FIRE_ZOOM_EXP,
   FIRE_ZOOM_MAX,
   fireDrawOrder,
   fireIntensity,
   firePointOpacity,
   firePointPixels,
+  fireRimStart,
   fireScreenFit,
   fireZoom,
 } from "./style";
@@ -42,19 +44,21 @@ describe("fireIntensity", () => {
 
 describe("fire point size", () => {
   const globe = 2.2;
-  const region = 0.54;
+  const region = 0.5;
 
-  it("stays modest on the whole globe and reads clearly over a state", () => {
+  it("stays a pinpoint on the whole globe and grows into a tappable dot", () => {
     const quiet = firePointPixels(0, globe, 900);
     const strong = firePointPixels(1, globe, 900);
-    expect(quiet).toBeGreaterThan(3);
-    expect(quiet).toBeLessThan(5);
+    expect(quiet).toBeGreaterThan(1.2);
+    expect(quiet).toBeLessThan(2.4);
     expect(strong).toBeGreaterThan(quiet);
+    expect(strong).toBeLessThan(4);
     expect(strong).toBeLessThanOrEqual(FIRE_SIZE_MAX_PX + 0.05);
 
     const closeStrong = firePointPixels(1, region, 900);
-    expect(closeStrong).toBeGreaterThan(12);
-    expect(closeStrong).toBeGreaterThan(strong * 1.5);
+    expect(closeStrong).toBeGreaterThan(10);
+    expect(closeStrong).toBeLessThan(16);
+    expect(closeStrong).toBeGreaterThan(strong * 3);
 
     const nearest = firePointPixels(1, 0.05, 900);
     expect(nearest).toBeGreaterThanOrEqual(closeStrong - 0.01);
@@ -85,8 +89,13 @@ describe("fire point opacity", () => {
     const strong = firePointOpacity(1, 0.3);
     expect(weak).toBeCloseTo(FIRE_ALPHA_MIN, 5);
     expect(strong).toBeCloseTo(FIRE_ALPHA_MAX, 5);
-    expect(weak).toBeGreaterThan(0.7);
-    expect(strong).toBeGreaterThan(0.9);
+    expect(strong).toBeGreaterThan(weak);
+  });
+
+  it("uses a thinner rim when the camera is far", () => {
+    expect(fireRimStart(2.2)).toBeGreaterThan(fireRimStart(0.3));
+    expect(fireRimStart(2.2)).toBeGreaterThan(0.7);
+    expect(fireRimStart(0.3)).toBeLessThan(0.5);
   });
 
   it("fades the whole-globe view more than a regional one", () => {
@@ -107,5 +116,8 @@ describe("fire shaders", () => {
     expect(FIRE_POINT_VERTEX).toContain(String(FIRE_SIZE_MAX_PX));
     expect(FIRE_POINT_FRAGMENT).toContain(String(FIRE_ALPHA_MIN));
     expect(FIRE_POINT_FRAGMENT).toContain(String(FIRE_ALPHA_MAX));
+    expect(FIRE_POINT_VERTEX).toContain(String(FIRE_ZOOM_EXP));
+    expect(FIRE_POINT_FRAGMENT).toContain("0.86, 0.24, 0.05");
+    expect(FIRE_POINT_FRAGMENT).toContain("1.0, 0.94, 0.58");
   });
 });
