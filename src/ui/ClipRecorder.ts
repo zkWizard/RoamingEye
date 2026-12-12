@@ -130,10 +130,22 @@ function downloadClip(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 
+export type ClipSaveStatus =
+  "saved" | "cancelled" | "unsupported" | "nothing" | "failed";
+
 export async function saveClip(
   app: ClipContext,
-  subject: ClipSubject
-): Promise<void> {
+  subject: ClipSubject,
+  options?: { signal?: AbortSignal; quiet?: boolean }
+): Promise<ClipSaveStatus> {
+  const signal = options?.signal;
+  const tell = (message: string): void => {
+    if (!options?.quiet) app.toast(message);
+  };
+  if (signal?.aborted) {
+    app.announce("Recording cancelled");
+    return "cancelled";
+  }
   app.announce(`Recording a video of ${subject.title}`);
   const theme = pageTheme();
   const base = {
@@ -144,19 +156,26 @@ export async function saveClip(
   };
   let from: YearMonth | undefined;
   try {
-    const { blob, ext } = await recordClip({
-      source: app.source,
-      onFrame: app.onFrame,
-      caption: () => ({ ...base, month: app.monthLabel() }),
-      theme: () => theme,
-      play: subject.play,
-      isPlaying: () => {
-        const playing = app.isPlaying();
-        if (playing) from ??= app.month();
-        return playing;
+    const { blob, ext } = await recordClip(
+      {
+        source: app.source,
+        onFrame: app.onFrame,
+        caption: () => ({ ...base, month: app.monthLabel() }),
+        theme: () => theme,
+        play: subject.play,
+        isPlaying: () => {
+          const playing = app.isPlaying();
+          if (playing) from ??= app.month();
+          return playing;
+        },
+        playbackEnded: app.playbackEnded,
       },
-      playbackEnded: app.playbackEnded,
-    });
+      { signal }
+    );
+    if (signal?.aborted) {
+      app.announce("Recording cancelled");
+      return "cancelled";
+    }
     downloadClip(
       blob,
       clipFilename(
@@ -168,14 +187,24 @@ export async function saveClip(
       )
     );
     app.announce("Video saved");
+    return "saved";
   } catch (err) {
-    app.toast(
-      err instanceof ClipUnsupportedError
-        ? "This browser can't record video. Try a current Chrome, Edge, Firefox or Safari."
-        : err instanceof ClipNothingToPlayError
-          ? "There are no months to play here, so there is nothing to record."
-          : "Couldn't record the video. Try again."
-    );
+    if (err instanceof ClipCancelledError || signal?.aborted) {
+      app.announce("Recording cancelled");
+      return "cancelled";
+    }
+    if (err instanceof ClipUnsupportedError) {
+      tell(
+        "This browser can't save a video. Chrome, Edge, Firefox, and Safari can."
+      );
+      return "unsupported";
+    }
+    if (err instanceof ClipNothingToPlayError) {
+      tell("There are no months to play here, so there is nothing to record.");
+      return "nothing";
+    }
+    tell("The video didn't save. Try again.");
+    return "failed";
   }
 }
 

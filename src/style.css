@@ -10018,3 +10018,159 @@ html[data-tour-cinema="1"]
   clip-path: none;
   white-space: nowrap;
 }
+
+/* Save video and About this layer. One card, above the dock. */
+.reader-sheet {
+  position: fixed;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 14px 14px 16px;
+  overflow: auto;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.reader-sheet[hidden] {
+  display: none;
+}
+
+.reader-sheet__head {
+  position: sticky;
+  top: -14px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -14px -14px 0;
+  padding: 12px 12px 8px 16px;
+  background: var(--panel-bg-strong);
+}
+
+.reader-sheet__title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 560;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.reader-sheet__close,
+.reader-sheet__cancel {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.reader-sheet__close {
+  flex: none;
+  min-height: 36px;
+  padding: 8px 16px;
+  color: var(--bg);
+  background: var(--fg);
+  border: 1px solid transparent;
+}
+
+.reader-sheet__close:hover {
+  filter: brightness(1.08);
+}
+
+.reader-sheet__body,
+.reader-sheet__note,
+.reader-sheet__status {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.reader-sheet__note,
+.reader-sheet__status {
+  color: var(--muted);
+}
+
+.reader-sheet__meter {
+  height: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--fg) 18%, transparent);
+  border-radius: 999px;
+}
+
+.reader-sheet__meter span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.reader-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.reader-sheet__actions:not(:has(:not([hidden]))) {
+  display: none;
+}
+
+.reader-sheet__cancel {
+  min-height: 36px;
+  padding: 8px 16px;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--control-border);
+}
+
+.reader-sheet__cancel:hover {
+  background: var(--control-bg);
+}
+
+.reader-sheet__link {
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 560;
+  text-underline-offset: 3px;
+}
+
+.reader-sheet__close:focus:not(:focus-visible),
+.reader-sheet__cancel:focus:not(:focus-visible),
+.reader-sheet__link:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.reader-sheet__close:focus-visible,
+.reader-sheet__cancel:focus-visible,
+.reader-sheet__link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 540px) {
+  .reader-sheet__close,
+  .reader-sheet__cancel,
+  .reader-sheet__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Author display rules must not bring a hidden control back. */
+.reader-sheet__cancel[hidden],
+.reader-sheet__link[hidden] {
+  display: none;
+}
