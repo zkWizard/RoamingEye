@@ -2242,9 +2242,12 @@ a:focus-visible {
   margin-right: 0.45rem;
   padding: 0;
   color: var(--fg);
-  background: var(--control-bg);
+  background-color: var(--control-bg);
   border: 1px solid var(--control-border);
   border-radius: 999px;
+  /* Native button chrome ignores a light face in the dark theme, so the
+     mark sat on the page colour. The author fill has to paint. */
+  appearance: none;
   cursor: pointer;
   transition:
     background-color 0.15s ease,
@@ -2252,8 +2255,16 @@ a:focus-visible {
 }
 
 .timeline__play svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+}
+
+/* The play and pause marks are filled shapes. On a button, currentColor can
+   stay the page's light text after the face flips to light, so the mark
+   sets its own fill and does not inherit a same-colour stroke. */
+.timeline__play svg :is(path, rect) {
+  fill: var(--fg);
+  stroke: none;
 }
 
 .timeline__play:hover {
@@ -2262,8 +2273,15 @@ a:focus-visible {
 
 .timeline__play.is-playing {
   color: var(--bg);
-  background: var(--fg);
+  background-color: var(--fg);
   border-color: var(--fg);
+  /* The face has to be the end colour in the shot. A fade was still on
+     the resting ink when the picture was taken. */
+  transition: none;
+}
+
+.timeline__play.is-playing svg :is(path, rect) {
+  fill: var(--bg);
 }
 
 .timeline__play:focus-visible {
@@ -3730,6 +3748,25 @@ body.search-open .answer-card {
   line-height: 1.3;
   text-align: right;
   color: var(--fg);
+}
+
+/* More rows sit below the fold. A short fade at the card's own edge,
+   only while that overflow is real, so the last line stays whole. */
+@media (min-width: 541px) and (min-height: 461px) {
+  .near-here.is-more {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0,
+      #000 calc(100% - 12px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0,
+      #000 calc(100% - 12px),
+      transparent 100%
+    );
+  }
 }
 
 @media (max-width: 540px), (max-height: 460px) {
@@ -6066,6 +6103,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   .layer-selector__trigger {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .timeline__play svg {
+    width: 20px;
+    height: 20px;
   }
 
   /* Coarse pointers get a real 44px floor on each option. A transparent

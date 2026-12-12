@@ -320,6 +320,48 @@ export function nearHereYieldsOnPhone(input: {
 }
 
 /**
+ * Desktop Near here should show three whole rows. The box stops on a row
+ * edge so a sub-line is not sliced, and a fade is needed when another row
+ * still sits below that edge.
+ */
+export function fitNearHereRows(input: {
+  /** Distance from the top of the card to the bottom of each row. */
+  rowBottoms: readonly number[];
+  /** Full card height, padding and border included. */
+  contentHeight: number;
+  /** Room before the dock. */
+  cap: number;
+  visibleRows?: number;
+}): { height: number; fade: boolean } {
+  const visible = Math.max(1, input.visibleRows ?? 3);
+  const cap = Math.max(0, input.cap);
+  const full = Math.max(0, Math.ceil(input.contentHeight));
+  const rows = input.rowBottoms.filter((n) => Number.isFinite(n) && n > 0);
+  if (rows.length === 0) {
+    const height = Math.min(cap, full);
+    return { height, fade: full > height + 1 };
+  }
+  const show = Math.min(visible, rows.length);
+  const through = Math.ceil(rows[show - 1]);
+  const want = rows.length <= visible ? full : through;
+  if (want <= cap) {
+    return { height: want, fade: full > want + 1 };
+  }
+  let height = Math.min(cap, Math.ceil(rows[0]));
+  let shown = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const next = Math.ceil(rows[i]);
+    if (next <= cap) {
+      height = next;
+      shown = i + 1;
+    } else {
+      break;
+    }
+  }
+  return { height, fade: shown < rows.length || full > height + 1 };
+}
+
+/**
  * "Local time is 7:31 in the morning, 9 hours ahead." The offset is hours
  * from UTC. Zero stays quiet, because the clock is already local.
  */

@@ -1,4 +1,4 @@
-import { nearHereYieldsOnPhone } from "../lib/nearHere";
+import { fitNearHereRows, nearHereYieldsOnPhone } from "../lib/nearHere";
 import { DataDelayNotice } from "./DataDelayNotice";
 import { cuteIconBox, type CuteIconId } from "./cuteIcon";
 import { PanelFocus, visitorHasActed } from "./panelFocus";
@@ -124,6 +124,7 @@ export class NearHerePanel {
     parent.append(root);
     this.root = root;
     this.focus = new PanelFocus(root, () => this.dismiss());
+    root.addEventListener("scroll", () => this.syncMore(), { passive: true });
 
     const place = () => {
       if (!this.root.hidden) this.place();
@@ -247,7 +248,8 @@ export class NearHerePanel {
     this.root.classList.remove(
       "near-here--beside-card",
       "near-here--with-insights",
-      "is-chip"
+      "is-chip",
+      "is-more"
     );
     this.expanded = false;
     this.chipAvailable = false;
@@ -287,8 +289,12 @@ export class NearHerePanel {
     this.root.style.top = "";
     this.root.style.bottom = "";
     this.root.style.maxHeight = "";
-    if (yielded) return;
+    if (yielded) {
+      this.root.classList.remove("is-more");
+      return;
+    }
     if (phone) {
+      this.root.classList.remove("is-more");
       if (!this.root.classList.contains("is-chip")) {
         this.root.style.maxHeight = phoneListHeight(this.root);
       }
@@ -297,23 +303,63 @@ export class NearHerePanel {
     if (beside && card) {
       const top = Math.round(card.getBoundingClientRect().bottom + 10);
       this.root.style.top = `${top}px`;
-      const dock = document.querySelector<HTMLElement>("#app > .tilt-dock");
-      const dockTop = dock?.getBoundingClientRect().top ?? window.innerHeight;
-      const room = Math.round(dockTop - top - 12);
-      this.root.style.maxHeight = `min(22rem, ${Math.max(120, room)}px)`;
+    } else if (withInsights) {
+      this.root.classList.remove("is-more");
+      return;
+    } else {
+      const blocker = leftColumnBlocker();
+      if (blocker) {
+        const box = blocker.getBoundingClientRect();
+        this.root.style.top = `${Math.round(box.bottom + 10)}px`;
+      }
+    }
+    if (this.root.classList.contains("is-chip")) {
+      this.root.classList.remove("is-more");
       return;
     }
-    if (withInsights) return;
-    const blocker = leftColumnBlocker();
-    if (!blocker) return;
-    const box = blocker.getBoundingClientRect();
-    if (phone) {
-      this.root.style.bottom = `${Math.round(window.innerHeight - box.top + 8)}px`;
+    this.fitDesktopRows();
+  }
+
+  /**
+   * Three whole rows, then a fade when another row is still below. The
+   * phone keeps its own snap and does not use this.
+   */
+  private fitDesktopRows(): void {
+    const style = getComputedStyle(this.root);
+    const borderTop = parseFloat(style.borderTopWidth) || 0;
+    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+    const top = this.root.getBoundingClientRect().top;
+    const scroll = this.root.scrollTop;
+    const rows = [
+      ...this.root.querySelectorAll<HTMLElement>(".near-here__item"),
+    ];
+    const rowBottoms = rows.map(
+      (row) => row.getBoundingClientRect().bottom - top + scroll + borderBottom
+    );
+    const dock = document.querySelector<HTMLElement>("#app > .tilt-dock");
+    const dockTop = dock?.getBoundingClientRect().top ?? window.innerHeight;
+    const cap = Math.max(160, Math.round(dockTop - top - 12));
+    const fit = fitNearHereRows({
+      rowBottoms,
+      contentHeight: this.root.scrollHeight + borderTop + borderBottom,
+      cap,
+    });
+    this.root.style.maxHeight = `${fit.height}px`;
+    this.syncMore();
+  }
+
+  /** The fade is only while a row is still below the visible edge. */
+  private syncMore(): void {
+    const phone = window.matchMedia(
+      "(max-width: 540px), (max-height: 460px)"
+    ).matches;
+    if (phone || this.root.classList.contains("is-chip") || this.root.hidden) {
+      this.root.classList.remove("is-more");
       return;
     }
-    this.root.style.top = `${Math.round(box.bottom + 10)}px`;
-    const room = window.innerHeight - box.bottom - 10 - 96;
-    this.root.style.maxHeight = `${Math.max(160, Math.round(room))}px`;
+    const more =
+      this.root.scrollHeight - this.root.scrollTop - this.root.clientHeight > 2;
+    this.root.classList.toggle("is-more", more);
   }
 }
 
