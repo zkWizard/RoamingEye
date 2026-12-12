@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-12. The phone title was only 4px past the "Step 2 of 4" pill, but the ellipsis still ate "Atlantic". The pill now sits on its own line, the title uses the full 346px row, and the card stays 14px above the dock. Back, Next, and Exit stay 44px.
 - 2026-12-12. On a phone, the legend stays hidden while a marker card is open unless the step-aside rule is beaten with `#controls`, and the dock has to be opened or the key still has no box. A desktop quake screenshot on SwiftShader needs about two minutes, so a 70s cap fails even when the tap hit. A soft ring disappears on green land; a dark rim does not. Pull request 1467.
 - 2026-12-12. The story count already said "2 of 4" and the phone pills were already 44px, so the readable change is the words "Step 2 of 4", a solid warm plate, and dropping "plume" from the sentences. Scrolling a phone sheet so the fold sits at the top puts the first line in the fade under Close, so the shot has to stop about 48px short. Pull request 1466.
 - 2026-12-12. A phone layer is behind More, then Map overlays, and the Live fold starts closed. A wheel sent to the page never zoomed. The event has to go to the canvas, and the hash can stay at the neighbourhood altitude while the picture is already the street. Replacing Date makes the screenshot hang, so a night city stays on the real clock. Pull request 1465.
