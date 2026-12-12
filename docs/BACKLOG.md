@@ -30,7 +30,10 @@ The eleventh pass, after #1430, #1431, #1432, #1433, #1434, #1435, and
 #1436 had deployed, is in `docs/loop-review-11-preview/`. The twelfth
 pass, after #1437, #1438, #1440, #1441, #1442, #1443, and #1444 had
 deployed, and again after #1445, #1446, and #1447, is in
-`docs/loop-review-12-preview/`.
+`docs/loop-review-12-preview/`. The thirteenth pass, after #1451
+through #1459 had deployed, is in `docs/live-review-13/`. #1460, #1461,
+and #1462 landed while those frames were being taken. #1463 landed
+after the last frame.
 
 ## Landed on main during this pass
 
@@ -681,7 +684,99 @@ these frames. This pass did not reshoot the stories. Shots:
 
 Still wrong on this deploy: the open items below.
 
+## Live check, 11 December 2026 (thirteenth pass)
+
+Checked on https://roamingeye.org. The home globe, Today's Earth, the
+winter north, Compare, the planet question, the live layers, the map
+details, Share view, Data sources, and Data status are
+`index-BzMYd81r.js` (main `14d8bcf8`, pages branch `Deploy 14d8bcf`),
+which includes #1451 through #1459. The Paris street frames were taken
+after the site moved to `index-CxvzvYaX.js` (main `d3ada849`, pages
+branch `Deploy d3ada84`), which also includes #1460, #1461, and #1462.
+#1463 landed after the last frame. Shots: `docs/live-review-13/`.
+
+- A laptop at 1440x900 opens on the Americas in November 2026 greenery.
+  A phone at 390x844 opens on Africa. The colour bar reads Barren, Some
+  plants, Lush green. N, 3D, and Orbit here sit clear of the limb.
+  Shots: `docs/live-review-13/desk-home.jpg`,
+  `docs/live-review-13/phone-home.jpg`.
+- Today's Earth is clouds over a dark ocean. The note says the picture
+  is from Dec 10, with bright glare filled from Dec 9. The winter north
+  is ice and cloud, not an empty navy disc. On a phone the same photo
+  is a full globe and the note wraps through "Dec 9." Shots:
+  `docs/live-review-13/desk-today.jpg`,
+  `docs/live-review-13/phone-today.jpg`,
+  `docs/live-review-13/desk-north.jpg`,
+  `docs/live-review-13/phone-north.jpg`.
+- Compare opens on Greenery, Nov 2016 against Greenery, Nov 2026, on a
+  laptop and on a phone. The two halves differ as soon as the split
+  appears. The phone has a Done button. Shots:
+  `docs/live-review-13/desk-compare.jpg`,
+  `docs/live-review-13/phone-compare.jpg`.
+- Ask the planet. Earthquakes today says 11 earthquakes of magnitude
+  4.5 or larger in the last 24 hours, the biggest group around Japan,
+  USGS, updated just now. The marks sit on Japan. The phone card is the
+  width of the screen and leaves N, 3D, and Orbit here clear. Shots:
+  `docs/live-review-13/desk-ask.jpg`,
+  `docs/live-review-13/desk-ask-answer.jpg`,
+  `docs/live-review-13/phone-ask.jpg`,
+  `docs/live-review-13/phone-ask-answer.jpg`.
+- Weather now draws the wind and says light wind from the
+  south-southwest, 7 miles an hour on a laptop and 6 miles an hour on a
+  phone. The card also says the data was last updated 9 days ago.
+  Cyclones says the list was last updated 11 days ago and that no
+  hurricanes or tropical storms are active. Data status at the same
+  time calls cyclones Healthy, newest data Dec 11, 2026, 8:27 PM UTC,
+  and "5 storms on the map." Active fires on a laptop draws the orange
+  hot spots. Plates, volcanoes, and time zones read in plain words:
+  plate lines, eruption triangles, and local clocks such as 8:25 pm.
+  Shots: `docs/live-review-13/desk-weather.jpg`,
+  `docs/live-review-13/phone-weather.jpg`,
+  `docs/live-review-13/desk-cyclones.jpg`,
+  `docs/live-review-13/phone-cyclones.jpg`,
+  `docs/live-review-13/desk-fires.jpg`,
+  `docs/live-review-13/phone-fires.jpg`,
+  `docs/live-review-13/desk-plates.jpg`,
+  `docs/live-review-13/phone-plates.jpg`,
+  `docs/live-review-13/desk-volcanoes.jpg`,
+  `docs/live-review-13/phone-volcanoes.jpg`,
+  `docs/live-review-13/desk-timezones.jpg`,
+  `docs/live-review-13/phone-timezones.jpg`.
+- Search Paris. The dock says Satellite photo and the 3D button is
+  blue. The Greenery card stays outlined. Up close the walls have a
+  grid of windows, a lighter roof edge, and a darker base. On a phone
+  the streets between the blocks are the photograph. On the laptop
+  frame a stretch of the ground was still a flat colour. Near here is a
+  chip on the phone and a card with Close on the laptop. Shots:
+  `docs/live-review-13/desk-paris.jpg`,
+  `docs/live-review-13/desk-paris-close.jpg`,
+  `docs/live-review-13/phone-paris.jpg`,
+  `docs/live-review-13/phone-paris-close.jpg`.
+- Share view turns into "Link copied!" on a laptop, and the phone More
+  menu shows those words on a light pill. Data sources leads with
+  NOAA-20, a short fact, and Close. Data status shows 12 healthy and 2
+  delayed, with Close. Shots: `docs/live-review-13/desk-share.jpg`,
+  `docs/live-review-13/phone-share.jpg`,
+  `docs/live-review-13/desk-sources.jpg`,
+  `docs/live-review-13/phone-sources.jpg`,
+  `docs/live-review-13/desk-status.jpg`,
+  `docs/live-review-13/phone-status.jpg`.
+
 ## Open
+
+- [ ] **Weather now and Cyclones do not match Data status.** Weather now
+      still draws the wind and says the feed was last updated 9 days
+      ago. Cyclones says the storm list is 11 days old and that no
+      storms are active. Data status, checked at the same time, calls
+      cyclones Healthy and says 5 storms are on the map. Shots:
+      `docs/live-review-13/desk-weather.jpg`,
+      `docs/live-review-13/desk-cyclones.jpg`,
+      `docs/live-review-13/desk-status.jpg`.
+
+- [ ] **A city search leaves the Greenery card selected.** Search Paris
+      and the dock says Satellite photo, but the Greenery card keeps
+      the blue outline. Shots: `docs/live-review-13/desk-paris-close.jpg`,
+      `docs/live-review-13/phone-paris.jpg`.
 
 ## Still open from the August queue
 
