@@ -54,6 +54,14 @@ import { blendPolarNight, resetPolarCuts, stackPolarArchives } from "./polar";
 import { applyPolarShade } from "./polarShade";
 import { fillTrueColorFromPrior, prepareTrueColorTile } from "./seams";
 import { TODAY_GAP_LABEL, type TodayProduct } from "./sources";
+import {
+  WRAP_FEATHER_PX,
+  applyDatelineBlend,
+  copySeamColumns,
+  datelineSide,
+  sealOverhangPadding,
+  type DatelineSide,
+} from "./wrapSeam";
 
 /** Just above the monthly HD tiles (1.0008), just under the graticule (1.001). */
 const DRAPE_RADIUS = GLOBE_RADIUS * 1.00092;
@@ -70,6 +78,18 @@ interface QueuedTile {
   key: string;
   url: string;
   tile: TileAddress;
+}
+
+interface SeamHold {
+  texture: Texture;
+  polar: Texture | null;
+  width: number;
+  height: number;
+  cols: number;
+  rows: number;
+  feather: number;
+  edge: Uint8ClampedArray;
+  polarEdge: Uint8ClampedArray | null;
 }
 
 /**
@@ -90,6 +110,11 @@ export class TodayEarthDrape {
   private readonly textures = new Map<string, Texture>();
   /** Older true-colour day sampled by the polar dusk, keyed with the daily tile. */
   private readonly polarBases = new Map<string, Texture>();
+  /** Original antimeridian columns, so a later tile can crossfade the join. */
+  private readonly seams = new Map<
+    string,
+    { west?: SeamHold; east?: SeamHold }
+  >();
   private readonly shown = new Map<string, ShownTile>();
   private readonly loading = new Set<string>();
   private readonly retries = new TileRetryLedger();
@@ -237,6 +262,7 @@ export class TodayEarthDrape {
         return;
       }
       this.hold(key, loaded.texture, loaded.polarBase);
+      this.noteDateline(probe, loaded);
       if (loaded.gaps > 0) this.markGaps();
       if (loaded.filled >= GLARE_MIN_PIXELS) this.markGlare();
     } catch (err: unknown) {
@@ -319,6 +345,7 @@ export class TodayEarthDrape {
     for (const texture of this.polarBases.values()) texture.dispose();
     this.textures.clear();
     this.polarBases.clear();
+    this.seams.clear();
   }
 
   private reconcile(wanted: TileAddress[]): void {
@@ -383,6 +410,7 @@ export class TodayEarthDrape {
           }
           this.retries.recordSuccess(job.key);
           this.hold(job.key, loaded.texture, loaded.polarBase);
+          this.noteDateline(job.tile, loaded);
           if (loaded.gaps > 0) this.markGaps();
           if (loaded.filled >= GLARE_MIN_PIXELS) this.markGlare();
           if (this.wantedKeys.has(job.key)) {
@@ -468,6 +496,120 @@ export class TodayEarthDrape {
     this.object.add(mesh);
   }
 
+  private noteDateline(
+    tile: TileAddress,
+    loaded: {
+      texture: Texture;
+      polarBase: Texture | null;
+      dailyPixels: Uint8ClampedArray;
+      polarPixels: Uint8ClampedArray | null;
+      width: number;
+      height: number;
+      cols: number;
+      rows: number;
+    }
+  ): void {
+    const side = datelineSide(tile);
+    if (!side || loaded.cols < 2 || loaded.rows < 1) return;
+    const feather = Math.min(WRAP_FEATHER_PX, loaded.cols);
+    const edge = copySeamColumns(
+      loaded.dailyPixels,
+      loaded.width,
+      loaded.height,
+      side,
+      loaded.cols,
+      loaded.rows,
+      feather
+    );
+    const polarEdge = loaded.polarPixels
+      ? copySeamColumns(
+          loaded.polarPixels,
+          loaded.width,
+          loaded.height,
+          side,
+          loaded.cols,
+          loaded.rows,
+          feather
+        )
+      : null;
+    const slot = `${tile.level}:${tile.row}`;
+    const pair = this.seams.get(slot) ?? {};
+    pair[side] = {
+      texture: loaded.texture,
+      polar: loaded.polarBase,
+      width: loaded.width,
+      height: loaded.height,
+      cols: loaded.cols,
+      rows: loaded.rows,
+      feather,
+      edge,
+      polarEdge,
+    };
+    this.seams.set(slot, pair);
+    if (pair.west && pair.east) this.paintDateline(pair.west, pair.east);
+  }
+
+  private paintDateline(west: SeamHold, east: SeamHold): void {
+    const rows = Math.min(west.rows, east.rows);
+    const feather = Math.min(west.feather, east.feather);
+    if (rows < 1 || feather < 1) return;
+    this.blendTexture(west, east, "west", rows, feather, false);
+    this.blendTexture(west, east, "east", rows, feather, false);
+    if (west.polar && east.polar && west.polarEdge && east.polarEdge) {
+      this.blendTexture(west, east, "west", rows, feather, true);
+      this.blendTexture(west, east, "east", rows, feather, true);
+    }
+  }
+
+  private blendTexture(
+    west: SeamHold,
+    east: SeamHold,
+    side: DatelineSide,
+    rows: number,
+    feather: number,
+    polar: boolean
+  ): void {
+    const hold = side === "west" ? west : east;
+    const texture = polar ? hold.polar : hold.texture;
+    const own = polar ? hold.polarEdge : hold.edge;
+    const otherHold = side === "west" ? east : west;
+    const other = polar ? otherHold.polarEdge : otherHold.edge;
+    if (!texture || !own || !other) return;
+    const canvas = texture.image as HTMLCanvasElement | undefined;
+    if (
+      !canvas ||
+      canvas.width !== hold.width ||
+      canvas.height !== hold.height
+    ) {
+      return;
+    }
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return;
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    applyDatelineBlend(
+      image.data,
+      hold.width,
+      hold.height,
+      side,
+      hold.cols,
+      rows,
+      own,
+      other,
+      feather
+    );
+    ctx.putImageData(image, 0, 0);
+    texture.needsUpdate = true;
+  }
+
+  private forgetSeam(texture: Texture | undefined): void {
+    if (!texture) return;
+    for (const [slot, pair] of this.seams) {
+      if (pair.west?.texture === texture) delete pair.west;
+      if (pair.east?.texture === texture) delete pair.east;
+      if (!pair.west && !pair.east) this.seams.delete(slot);
+    }
+  }
+
   private hold(key: string, texture: Texture, polarBase: Texture | null): void {
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = this.maxAnisotropy;
@@ -494,7 +636,9 @@ export class TodayEarthDrape {
     for (const key of [...this.textures.keys()]) {
       if (bytes <= this.budgetBytes) break;
       if (inUse.has(key)) continue;
-      this.textures.get(key)?.dispose();
+      const evicted = this.textures.get(key);
+      this.forgetSeam(evicted);
+      evicted?.dispose();
       this.textures.delete(key);
       this.polarBases.get(key)?.dispose();
       this.polarBases.delete(key);
@@ -534,6 +678,12 @@ export class TodayEarthDrape {
     gaps: number;
     filled: number;
     polarBase: Texture | null;
+    dailyPixels: Uint8ClampedArray;
+    polarPixels: Uint8ClampedArray | null;
+    width: number;
+    height: number;
+    cols: number;
+    rows: number;
   }> {
     const bitmap = await loadTodayBitmap(url, this.abort.signal);
     let prior: ImageBitmap | null = null;
@@ -614,6 +764,12 @@ function textureFromPunchedBitmap(
   gaps: number;
   filled: number;
   polarBase: Texture | null;
+  dailyPixels: Uint8ClampedArray;
+  polarPixels: Uint8ClampedArray | null;
+  width: number;
+  height: number;
+  cols: number;
+  rows: number;
 } {
   const canvas = document.createElement("canvas");
   canvas.width = bitmap.width;
@@ -680,6 +836,22 @@ function textureFromPunchedBitmap(
     raw.south,
     stacked
   );
+  sealOverhangPadding(
+    image.data,
+    canvas.width,
+    canvas.height,
+    globe.cols,
+    globe.rows
+  );
+  if (stacked) {
+    sealOverhangPadding(
+      stacked,
+      canvas.width,
+      canvas.height,
+      globe.cols,
+      globe.rows
+    );
+  }
   ctx.putImageData(image, 0, 0);
   const texture = new CanvasTexture(canvas);
   texture.anisotropy = anisotropy;
@@ -688,7 +860,18 @@ function textureFromPunchedBitmap(
   const polarBase = stacked
     ? textureFromPixels(stacked, canvas.width, canvas.height, anisotropy)
     : null;
-  return { texture, gaps, filled: calm.filled, polarBase };
+  return {
+    texture,
+    gaps,
+    filled: calm.filled,
+    polarBase,
+    dailyPixels: image.data,
+    polarPixels: stacked,
+    width: canvas.width,
+    height: canvas.height,
+    cols: globe.cols,
+    rows: globe.rows,
+  };
 }
 
 function bitmapPixels(bitmap: ImageBitmap): Uint8ClampedArray | null {
