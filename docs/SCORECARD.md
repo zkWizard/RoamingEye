@@ -39,6 +39,7 @@ It is not this table.
 | 2026-12-11 15:05 CT | 1.9s              | 232.6       | 46.5     | 5999       | 9/9     | 1        | 13                | 8/10. The home globe, a question, and the station now read as a real Earth, and a city sits on a photo. Up close the walls are still grey boxes, and the winter north is an empty dark circle.                           |
 | 2026-12-11 18:25 CT | 1.0s              | 221.7       | 39.7     | 6087       | 9/9     | 1        | 15                | 8/10. The winter north is ice, a city wall has windows, and a phone reaches the globe in 1.0s. Weather now says the wind is 9 days old, and Cyclones disagrees with Data status.                                         |
 | 2026-12-13 01:50 CT | 1.1s              | 222.1       | 39.9     | 6116       | 9/9     | 1        | 7                 | 7/10. The home globe and a minutes-old wind read as a real planet, and Cyclones matches Data status. A city search still sits on a flat colour, with a dark cut through Paris, and the phone north pole is a teal wedge. |
+| 2026-12-13 07:26 CT | 1.0s              | 221.9       | 39.4     | 6170       | 9/9     | 1        | 11                | 8/10. A city search shows the streets, and the phone north is ice and cloud. The info icon still sits on the last word of the phone photo credit.                                                                        |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -273,3 +274,21 @@ data is 8 minutes old, and Cyclones draws 2 storms, the same count as
 Data status. A city search says Satellite photo while the ground stays
 one olive colour, and the phone north of Today's Earth still shows a
 flat teal wedge.
+
+The 07:26 row: the 1.0s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 1.2s, 1.0s, 1.0s, 1.0s,
+1.1s, 1.0s, and 1.0s (`index-COtxGKNI.js`, main `75c5c5b9`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 1.1s. Smoke was the local Chromium
+`@smoke` set, 9 passed. The unit count is `npm test` on this tree,
+6170 passed. Eager JS is 221.9 and the entry is 39.4
+(`index-COtxGKNI.js`, the same file the site was serving for those loads).
+Merged since the 01:50 row is 11 (#1472 through #1482). The open pull
+request was #1299. This review was not open yet. Every frame is
+`index-COtxGKNI.js` (main `75c5c5b9`, pages branch `Deploy 75c5c5b`).
+The home globe has a thin blue limb, a city search shows the streets,
+the phone north has no teal wedge, Compare keeps the United States name
+whole, a drawn region finishes 320 months, and phone Share view is one
+"Link copied!" pill. The open phone satellite dock still covers the last
+word of "Esri, Maxar, and others".
