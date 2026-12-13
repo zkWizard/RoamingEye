@@ -878,13 +878,6 @@ Still wrong on this deploy: the open items below.
       `docs/live-review-14/desk-dateline.jpg`,
       `docs/live-review-14/desk-north.jpg`.
 
-- [ ] **4. A drawn history chart stops around 2014 while it is still checking past years.**
-      Draw a region on Greenery. The card already shows a percent and
-      "Checking past years...", while the chart line stops around 2014 and
-      the axis runs to 2025. The same gap is on a laptop and on a phone.
-      Shots: `docs/live-review-14/desk-chart.jpg`,
-      `docs/live-review-14/phone-chart.jpg`.
-
 - [ ] **5. On a phone, Active fires cuts the dock sentence.**
       The hot spots themselves are orange dots over Africa. The dock pill
       reads "Satellite..." and the line under it ends at "easy to se".
@@ -930,6 +923,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A drawn history chart stops around 2014 while it is still checking past years.** (#1477) A drawn Greenery chart starts at the newest year and finishes through the latest month. While it loads, the card names the year. One missing year stays a gap and the rest of the line keeps going. Shots: `docs/history-chart-preview/`.
 
 - [x] **Compare slices the United States name.** (#1475) On a laptop, Compare opens on Greenery, Nov 2016 against Nov 2026. The date badges now sit above the timeline, and a country or ocean name that would cross the line moves wholly to one side. The United States pill stays whole. On a phone the badges stay in the gap above the globe. Shots: `docs/compare-label-preview/`.
 
