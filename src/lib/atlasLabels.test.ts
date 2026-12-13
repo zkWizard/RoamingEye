@@ -7,7 +7,9 @@ import {
   labelInsideDisk,
   longestRingCentroid,
   pickAtlasLabels,
+  settleLabelOffCompare,
   shiftLabelOffMarks,
+  type CompareBlock,
 } from "./atlasLabels";
 
 describe("atlas place names", () => {
@@ -146,6 +148,108 @@ describe("atlas place names", () => {
       { countryOpacity: 1, oceanOpacity: 0 }
     );
     expect(on).toEqual([true, true]);
+  });
+
+  it("slides a name off the compare line and the date badges", () => {
+    const seam: CompareBlock = {
+      left: 717,
+      top: 120,
+      right: 723,
+      bottom: 730,
+      seam: true,
+    };
+    const thenBadge = { left: 520, top: 128, right: 690, bottom: 180 };
+    const nowBadge = { left: 750, top: 128, right: 960, bottom: 180 };
+    const half = { w: 70, h: 14 };
+    const moved = settleLabelOffCompare({ x: 720, y: 155 }, half, {
+      blocks: [seam, thenBadge, nowBadge],
+      viewport: { width: 1440, height: 900 },
+      disk: { cx: 620, cy: 430, radius: 380 },
+    });
+    expect(moved).not.toBeNull();
+    if (!moved) return;
+    const right = moved.x + half.w;
+    const left = moved.x - half.w;
+    const bottom = moved.y + half.h;
+    const top = moved.y - half.h;
+    expect(right < seam.left - 8 || left > seam.right + 8).toBe(true);
+    expect(
+      right < thenBadge.left - 8 ||
+        left > thenBadge.right + 8 ||
+        bottom < thenBadge.top - 8 ||
+        top > thenBadge.bottom + 8
+    ).toBe(true);
+    expect(
+      right < nowBadge.left - 8 ||
+        left > nowBadge.right + 8 ||
+        bottom < nowBadge.top - 8 ||
+        top > nowBadge.bottom + 8
+    ).toBe(true);
+  });
+
+  it("keeps a name that already clears the compare line", () => {
+    const seam: CompareBlock = {
+      left: 717,
+      top: 120,
+      right: 723,
+      bottom: 730,
+      seam: true,
+    };
+    const start = { x: 420, y: 360 };
+    expect(
+      settleLabelOffCompare(
+        start,
+        { w: 40, h: 12 },
+        {
+          blocks: [seam],
+          viewport: { width: 1440, height: 900 },
+        }
+      )
+    ).toEqual(start);
+  });
+
+  it("drops a covered name below the badge and stays on its own side", () => {
+    const seam: CompareBlock = {
+      left: 717,
+      top: 120,
+      right: 723,
+      bottom: 730,
+      seam: true,
+    };
+    const badge = { left: 500, top: 140, right: 680, bottom: 190 };
+    const moved = settleLabelOffCompare(
+      { x: 590, y: 165 },
+      { w: 40, h: 12 },
+      {
+        blocks: [seam, badge],
+        viewport: { width: 1440, height: 900 },
+      }
+    );
+    expect(moved).not.toBeNull();
+    if (!moved) return;
+    expect(moved.x).toBeLessThan(seam.left);
+    expect(moved.y).toBeGreaterThan(badge.bottom);
+  });
+
+  it("leaves a name off when neither side of the line fits on the globe", () => {
+    const seam: CompareBlock = {
+      left: 197,
+      top: 40,
+      right: 203,
+      bottom: 800,
+      seam: true,
+    };
+    expect(
+      settleLabelOffCompare(
+        { x: 200, y: 400 },
+        { w: 80, h: 16 },
+        {
+          blocks: [seam],
+          viewport: { width: 390, height: 844 },
+          disk: { cx: 200, cy: 400, radius: 50 },
+        }
+      )
+    ).toBeNull();
   });
 
   it("drops a name too faint to read and keeps a clear one", () => {

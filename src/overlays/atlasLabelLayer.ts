@@ -16,14 +16,31 @@ import {
   labelClearsFrame,
   labelInsideDisk,
   pickAtlasLabels,
+  settleLabelOffCompare,
   shiftLabelOffMarks,
   type AtlasPlace,
+  type CompareBlock,
   type LabelCandidate,
   type ScreenRect,
 } from "../lib/atlasLabels";
 import { GLOBE_RADIUS } from "./types";
 
 const FONT = '700 44px "Geist Variable", system-ui, sans-serif';
+
+interface ShownLabel {
+  name: string;
+  x: number;
+  y: number;
+  halfW: number;
+  halfH: number;
+}
+
+declare global {
+  interface Window {
+    /** Country and ocean pills drawn this frame, in screen pixels. */
+    __ATLAS_LABELS__?: ShownLabel[];
+  }
+}
 
 interface Painted {
   place: AtlasPlace;
@@ -132,6 +149,9 @@ export class AtlasLabelLayer {
     const axes = camera.matrixWorld.elements;
     this.right.set(axes[0] ?? 1, axes[1] ?? 0, axes[2] ?? 0).normalize();
     this.up.set(axes[4] ?? 0, axes[5] ?? 1, axes[6] ?? 0).normalize();
+    const obstacles = compareObstacles();
+    const placed: ScreenRect[] = [];
+    const shown: number[] = [];
     for (let i = 0; i < this.painted.length; i++) {
       const entry = this.painted[i];
       if (!entry) continue;
@@ -139,28 +159,87 @@ export class AtlasLabelLayer {
       // Below the readable floor the letters are a ghost on the coast.
       const show = on[i] === true && fade >= READABLE_LABEL_OPACITY;
       entry.sprite.visible = show;
-      if (!show) continue;
+      if (show) shown.push(i);
+    }
+    shown.sort(
+      (a, b) => (this.scratch[b]?.facing ?? 0) - (this.scratch[a]?.facing ?? 0)
+    );
+    const reports: ShownLabel[] = [];
+    for (const i of shown) {
+      const entry = this.painted[i];
+      const candidate = this.scratch[i];
+      if (!entry || !candidate) continue;
+      const fade = entry.place.kind === "ocean" ? oceanOpacity : countryOpacity;
       const material = entry.sprite.material;
       material.opacity = fade;
       const px = entry.place.kind === "ocean" ? 15 : 18;
       const spriteH = px * worldPerPx;
       entry.sprite.scale.set(spriteH * entry.aspect, spriteH, 1);
-      const candidate = this.scratch[i];
-      const half = {
+      const raw = {
         w: (px * entry.aspect * entry.inkX) / 2,
         h: (px * entry.inkY) / 2,
       };
-      const shifted =
-        candidate && marks.length > 0
-          ? shiftLabelOffMarks({ x: candidate.x, y: candidate.y }, half, marks)
-          : null;
-      const dx = shifted ? shifted.x - (candidate?.x ?? 0) : 0;
-      const dy = shifted ? shifted.y - (candidate?.y ?? 0) : 0;
+      // A sprite on the surface is closer than the globe's centre, so the
+      // painted pill is wider than the same scale at the camera distance.
+      const gap = Math.hypot(
+        cam.x - entry.position.x,
+        cam.y - entry.position.y,
+        cam.z - entry.position.z
+      );
+      const persp = camLen / Math.max(1e-3, gap);
+      const painted = { w: raw.w * persp, h: raw.h * persp };
+      let markDx = 0;
+      let markDy = 0;
+      if (marks.length > 0) {
+        const shifted = shiftLabelOffMarks(
+          { x: candidate.x, y: candidate.y },
+          raw,
+          marks
+        );
+        markDx = shifted.x - candidate.x;
+        markDy = shifted.y - candidate.y;
+      }
+      const marked = {
+        x: candidate.x + markDx * persp,
+        y: candidate.y + markDy * persp,
+      };
+      const blocks: CompareBlock[] =
+        obstacles.length > 0 ? [...obstacles, ...placed] : [];
+      const settled =
+        blocks.length > 0
+          ? settleLabelOffCompare(marked, painted, {
+              blocks,
+              viewport: { width, height },
+              chrome,
+              disk,
+              frameHalf: raw,
+            })
+          : marked;
+      if (!settled) {
+        entry.sprite.visible = false;
+        continue;
+      }
+      placed.push({
+        left: settled.x - painted.w,
+        top: settled.y - painted.h,
+        right: settled.x + painted.w,
+        bottom: settled.y + painted.h,
+      });
+      reports.push({
+        name: entry.place.name,
+        x: settled.x,
+        y: settled.y,
+        halfW: painted.w,
+        halfH: painted.h,
+      });
+      const dx = markDx + (settled.x - marked.x) / persp;
+      const dy = markDy + (settled.y - marked.y) / persp;
       entry.sprite.position
         .copy(entry.position)
         .addScaledVector(this.right, dx * worldPerPx)
         .addScaledVector(this.up, -dy * worldPerPx);
     }
+    if (typeof window !== "undefined") window.__ATLAS_LABELS__ = reports;
   }
 
   /** Quake marks in screen pixels, so a country name can step off them. */
@@ -256,6 +335,42 @@ export class AtlasLabelLayer {
     }
     this.paintedFont = FONT;
   }
+}
+
+/** The split line, the date badges, and the drag handle, while comparing. */
+function compareObstacles(): CompareBlock[] {
+  if (typeof document === "undefined") return [];
+  const divider = document.getElementById("compare-divider");
+  if (!(divider instanceof HTMLElement)) return [];
+  if (!divider.classList.contains("is-visible")) return [];
+  const strip = divider.getBoundingClientRect();
+  if (strip.width < 2 || strip.height < 2) return [];
+  const mid = strip.left + strip.width / 2;
+  // The painted stroke is 2px. A few pixels either side, plus the
+  // clearance in settleLabelOffCompare, keep the letters off that stroke.
+  const blocks: CompareBlock[] = [
+    {
+      left: mid - 3,
+      top: strip.top,
+      right: mid + 3,
+      bottom: strip.bottom,
+      seam: true,
+    },
+  ];
+  for (const el of divider.querySelectorAll(
+    ".compare-divider__chip, .compare-divider__handle"
+  )) {
+    if (!(el instanceof HTMLElement)) continue;
+    const box = el.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) continue;
+    blocks.push({
+      left: box.left,
+      top: box.top,
+      right: box.right,
+      bottom: box.bottom,
+    });
+  }
+  return blocks;
 }
 
 const CHROME = [
