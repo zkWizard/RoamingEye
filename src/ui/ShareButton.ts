@@ -1,11 +1,11 @@
-import { shareCopyNotice } from "./shareCopyNotice";
+import { shareCopiedView } from "./shareCopyNotice";
 
 /**
  * "Share view" button. Asks the app for the current shareable URL (main.ts
  * owns the view state), writes it to the clipboard, and flashes a brief
  * confirmation. On a desktop that flash is the button's own label. On a
- * phone the button lives in More, which can close before the words can be
- * read, so the same words also appear in a toast on the page.
+ * phone the button lives in More. A successful copy closes that menu and
+ * shows one toast, so the words are not painted twice.
  *
  * The visible label is "Share view". WCAG 2.5.3 (label in name) requires
  * those words to be part of the accessible name, so the name is "Share view,
@@ -67,23 +67,43 @@ export class ShareButton {
   private flash(text: string): void {
     const label = this.button.querySelector(".share-button__label");
     if (!label) return;
-    const original = "Share view";
-    label.textContent = text;
-    this.button.classList.add("share-button--copied");
-    const phoneMenu =
+    const menu = this.button.closest("#more-menu");
+    const inPhoneMenu =
       document.querySelector("#app.mobile-compact-ui") !== null &&
-      this.button.closest("#more-menu") !== null;
-    const onScreen = this.button.getClientRects().length > 0;
-    if (shareCopyNotice({ phoneMenu, onScreen }) === "toast") {
-      showShareToast(text);
+      menu !== null;
+    const menuOpen = menu instanceof HTMLElement && !menu.hidden;
+    const view = shareCopiedView(
+      {
+        inPhoneMenu,
+        menuOpen,
+        onScreen: this.button.getClientRects().length > 0,
+      },
+      text
+    );
+    if (menu instanceof HTMLElement && menuOpen && !view.menuOpen) {
+      closePhoneMoreMenu(menu);
     }
+    label.textContent = view.buttonLabel;
+    this.button.classList.toggle("share-button--copied", view.buttonCopied);
+    if (view.toastText) showShareToast(view.toastText);
+    else hideShareToast();
     clearTimeout(this.resetTimer);
     this.resetTimer = setTimeout(() => {
-      label.textContent = original;
+      label.textContent = "Share view";
       this.button.classList.remove("share-button--copied");
       hideShareToast();
     }, 1600);
   }
+}
+
+/** Hide the phone More menu after a copy, and return focus to its button. */
+function closePhoneMoreMenu(menu: HTMLElement): void {
+  menu.hidden = true;
+  const trigger = document.querySelector<HTMLElement>("#more-button");
+  if (!trigger) return;
+  trigger.setAttribute("aria-expanded", "false");
+  const showRing = document.documentElement.dataset.input !== "pointer";
+  trigger.focus({ preventScroll: true, focusVisible: showRing });
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;

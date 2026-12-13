@@ -1,20 +1,56 @@
 import { describe, expect, it } from "vitest";
-import { shareCopyNotice } from "./shareCopyNotice";
+import {
+  shareCopiedView,
+  visibleCopiedPills,
+  type ShareCopyInput,
+} from "./shareCopyNotice";
 
-describe("shareCopyNotice", () => {
-  it("toasts when Share view is in the phone More menu", () => {
-    expect(shareCopyNotice({ phoneMenu: true, onScreen: true })).toBe("toast");
+function expectOnePill(
+  input: ShareCopyInput
+): ReturnType<typeof shareCopiedView> {
+  const view = shareCopiedView(input);
+  expect(visibleCopiedPills(view)).toBe(1);
+  const surfaces = [
+    view.toastText === "Link copied!" ? "toast" : null,
+    view.buttonCopied ? "button" : null,
+  ].filter((surface) => surface !== null);
+  expect(surfaces).toHaveLength(1);
+  return view;
+}
+
+describe("shareCopiedView", () => {
+  it("closes the phone More menu and draws one toast", () => {
+    const view = expectOnePill({
+      inPhoneMenu: true,
+      menuOpen: true,
+      onScreen: true,
+    });
+    expect(view.menuOpen).toBe(false);
+    expect(view.toastText).toBe("Link copied!");
+    expect(view.buttonLabel).toBe("Share view");
+    expect(view.buttonCopied).toBe(false);
   });
 
-  it("toasts when the button has no box", () => {
-    expect(shareCopyNotice({ phoneMenu: false, onScreen: false })).toBe(
-      "toast"
-    );
+  it("toasts once when the button has no box", () => {
+    const view = expectOnePill({
+      inPhoneMenu: true,
+      menuOpen: false,
+      onScreen: false,
+    });
+    expect(view.menuOpen).toBe(false);
+    expect(view.toastText).toBe("Link copied!");
+    expect(view.buttonCopied).toBe(false);
   });
 
-  it("keeps the desktop pill when the button is on screen", () => {
-    expect(shareCopyNotice({ phoneMenu: false, onScreen: true })).toBe(
-      "button"
-    );
+  it("keeps one desktop button pill and no toast", () => {
+    const view = expectOnePill({
+      inPhoneMenu: false,
+      menuOpen: false,
+      onScreen: true,
+    });
+    expect(view.menuOpen).toBe(false);
+    expect(view.toastText).toBeNull();
+    expect(view.buttonLabel).toBe("Link copied!");
+    expect(view.buttonCopied).toBe(true);
   });
 });

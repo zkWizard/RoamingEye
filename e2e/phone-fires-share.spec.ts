@@ -4,10 +4,10 @@ import { awaitAppInteractive } from "./boot";
 /**
  * On a phone, Active fires used to draw a dock wider than the screen.
  * The pill read "Satellite..." and the line under it ended at "easy to se".
- * Share view changed its own label to "Link copied!" inside More, and that
- * menu can close before anyone reads it. The pill and the sentence now stay
- * inside the dock, and a phone copy puts the same words in a toast on the
- * page. A desktop copy still uses the button pill only.
+ * Share view changed its own label to "Link copied!" inside More, and a
+ * second pill landed on the next row. The dock sentence stays on screen.
+ * A phone copy closes More and shows one toast under the search row. A
+ * desktop copy still uses the button pill only.
  */
 
 const PHOTO = "Satellite photo, so the live marks stay easy to see.";
@@ -226,6 +226,14 @@ test.describe("phone share confirmation", () => {
       await expect(toast).toBeVisible();
       await expect(toast).toHaveText("Link copied!");
       await expect(toast).toHaveAttribute("aria-hidden", "true");
+      await expect(page.locator("#more-menu")).toBeHidden();
+      await expect(page.locator("#more-button")).toHaveAttribute(
+        "aria-expanded",
+        "false"
+      );
+      await expect(button.locator(".share-button__label")).toHaveText(
+        "Share view"
+      );
       const paint = await toast.evaluate((el) => {
         const style = getComputedStyle(el);
         const rect = el.getBoundingClientRect();
@@ -238,6 +246,27 @@ test.describe("phone share confirmation", () => {
         (el as HTMLElement).style.pointerEvents = previous;
         const channels = (value: string) =>
           (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+        const visibleCopied = Array.from(
+          document.querySelectorAll("body *")
+        ).filter((node) => {
+          if (!(node instanceof HTMLElement) || node.children.length > 0) {
+            return false;
+          }
+          if (!(node.textContent ?? "").includes("Link copied!")) return false;
+          const nodeStyle = getComputedStyle(node);
+          if (
+            nodeStyle.display === "none" ||
+            nodeStyle.visibility === "hidden"
+          ) {
+            return false;
+          }
+          const box = node.getBoundingClientRect();
+          return box.width > 0 && box.height > 0;
+        }).length;
+        const search = document.querySelector(".search");
+        const more = document.querySelector("#more-button");
+        const bottom = (node: Element | null) =>
+          node instanceof HTMLElement ? node.getBoundingClientRect().bottom : 0;
         return {
           onTop: hit === el || el.contains(hit),
           color: channels(style.color),
@@ -246,9 +275,13 @@ test.describe("phone share confirmation", () => {
           right: rect.right,
           top: rect.top,
           bottom: rect.bottom,
+          visibleCopied,
+          chromeBottom: Math.max(bottom(search), bottom(more)),
         };
       });
       expect(paint.onTop).toBe(true);
+      expect(paint.visibleCopied).toBe(1);
+      expect(paint.top).toBeGreaterThanOrEqual(paint.chromeBottom + 8);
       expect(paint.left).toBeGreaterThanOrEqual(0);
       expect(paint.top).toBeGreaterThanOrEqual(0);
       expect(paint.right).toBeLessThanOrEqual(390 + 1);
