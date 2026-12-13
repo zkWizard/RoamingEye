@@ -878,12 +878,6 @@ Still wrong on this deploy: the open items below.
       `docs/live-review-14/desk-dateline.jpg`,
       `docs/live-review-14/desk-north.jpg`.
 
-- [ ] **3. Compare slices the United States name.**
-      On a laptop, Compare opens on Greenery, Nov 2016 against Greenery,
-      Nov 2026, and the divider cuts the country pill into "United State"
-      and a stray "s". The phone split over Africa leaves the badges whole.
-      Shot: `docs/live-review-14/desk-compare.jpg`.
-
 - [ ] **4. A drawn history chart stops around 2014 while it is still checking past years.**
       Draw a region on Greenery. The card already shows a percent and
       "Checking past years...", while the chart line stops around 2014 and
@@ -936,6 +930,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Compare slices the United States name.** (#1475) On a laptop, Compare opens on Greenery, Nov 2016 against Nov 2026. The date badges now sit above the timeline, and a country or ocean name that would cross the line moves wholly to one side. The United States pill stays whole. On a phone the badges stay in the gap above the globe. Shots: `docs/compare-label-preview/`.
 
 - [x] **State and province lines show up too early, and a phone is a mesh.** (#1474) Country coasts stay as they were. State lines stay off on the Europe and North Africa view, and a narrow screen waits longer still. They come in thinner once a state is large enough to read, and county lines wait until the view is inside one state. Shots: `docs/borders-declutter-preview/`.
 
