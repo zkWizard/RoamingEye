@@ -3,29 +3,19 @@ import { awaitAppInteractive } from "./boot";
 import { fulfillImageryLocally } from "./gibs-fixture";
 
 /**
- * The settled probe readout is two paragraphs, and only the first is spoken.
+ * The settled probe readout speaks one plain summary.
  *
- * `.probe__status` is `aria-live="polite"`, and the settled line had grown to
- * 580–700 characters. Measured on main at this point, NDVI: 684 characters, of
- * which the reading the user probed for — the month count and the three
- * extremes — is the first 166. Five lazily-loaded clauses each re-set the WHOLE
- * line as they landed, so that paragraph was announced three times over, with
- * the answer buried at clause 1 of six every time. Sighted, both halves carried
- * identical typographic weight in a 366px column.
+ * `.probe__status` is `aria-live="polite"`. The line under the chart names the
+ * span and the low, average, and high in everyday words. The precise min, mean,
+ * and max, and everything from the per-value uncertainty onward, sit in a
+ * closed "How this is measured" disclosure. That disclosure is not a live
+ * region, so a clause that lands a moment later is not announced.
  *
- * The reading now stays alone in the live region; everything from the per-value
- * uncertainty onward moved, in the same order and the same words, into
- * `.probe__status-detail`, which is deliberately not a live region. Measured
- * after: 166 announced, 518 on screen and silent.
- *
- * The boundary is the one `ProbePanel.finish()` already documented — "the
- * reading first, then its accuracy, then what the product's caps and observing
- * system do to it" — so this spec pins it by both ends: the reading half must
- * carry the count and the extremes, and must NOT carry the uncertainty clause
- * that opens the other half.
+ * This spec pins both ends: the spoken line carries the summary and must not
+ * carry the uncertainty clause, and opening the disclosure shows that clause.
  *
  * The camera is aimed rather than left at the boot default, which sits at
- * 0°N 90°W — open Pacific, where NDVI returns no usable month and takes the
+ * 0°N 90°W, open Pacific, where NDVI returns no usable month and takes the
  * domain-note path instead: one standalone sentence with no trailing half and
  * nothing to split. The Amazon basin returns a full 316-of-316 record, so the
  * split is actually exercised. Enter probes the camera's subpoint (see the
@@ -53,8 +43,6 @@ test.setTimeout(180_000);
 /** Dense evergreen canopy: a full record on every sampled month. */
 const AMAZON = "/#layer=ndvi&lat=-3.00&lon=-60.00&alt=1.80";
 
-const READING = /^\d+ of \d+ months\b/;
-
 test("the reading is announced alone; its qualifications are not a live region", async ({
   page,
 }) => {
@@ -65,8 +53,8 @@ test("the reading is announced alone; its qualifications are not a live region",
   const status = page.locator(".probe__status");
   const detail = page.locator(".probe__status-detail");
 
-  // The detail paragraph is in the tree from boot — a region has to exist
-  // before the mutation it carries — but holds nothing yet, and while empty it
+  // The detail paragraph is in the tree from boot. A region has to exist
+  // before the mutation it carries, but holds nothing yet, and while empty it
   // is `hidden`. That is what keeps every non-stats message (the opening
   // "Sampling…", a chunk-load failure, an empty record's domain note) rendering
   // at exactly the height it always did.
@@ -92,24 +80,26 @@ test("the reading is announced alone; its qualifications are not a live region",
 
   const settled = ((await status.textContent()) ?? "").trim();
 
-  // The live region holds the reading: the month count and the three extremes.
-  expect(settled, `status was: ${settled}`).toMatch(READING);
-  expect(settled).toMatch(/\bmin\b/);
-  expect(settled).toMatch(/\bmean\b/);
-  expect(settled).toMatch(/\bmax\b/);
+  // The live region holds one plain summary: the span, then low, average, high.
+  expect(settled, `status was: ${settled}`).toMatch(/\d+ months \(/);
+  expect(settled).toMatch(/\bLow\b/);
+  expect(settled).toMatch(/\baverage\b/);
+  expect(settled).toMatch(/\bhigh\b/);
 
-  // ...and nothing past the boundary. This is the assertion that fails if a
-  // future clause is appended to the reading instead of to the detail, which
-  // is exactly how the line grew to 684 characters in the first place.
+  // The uncertainty clause stays in the disclosure, not in the announcement.
   expect(
     settled,
-    "the uncertainty clause opens the trailing half and must not be announced with the reading"
+    "the uncertainty clause opens the scientific notes and must not be announced with the summary"
   ).not.toMatch(/per value/);
 
-  // The qualifications are on screen, in the second paragraph, starting with
-  // the clause that used to sit sixth-from-the-front of the announcement.
+  const measure = page.locator(".probe__measure");
+  await expect(measure).toBeVisible();
+  await expect(measure).not.toHaveAttribute("open", "");
+  await expect(detail).toBeHidden();
+  await measure.locator("summary").click();
   await expect(detail).toBeVisible();
   await expect(detail).toContainText("per value");
+  await expect(page.locator(".probe__measure-reading")).toContainText("min");
 
   // Not a live region: a clause landing a moment after the result must not
   // re-interrupt a reader. Same argument the progress counter's `off` makes.
