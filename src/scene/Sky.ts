@@ -8,7 +8,11 @@ import {
   Vector3,
   type Mesh,
 } from "three";
-import { atmosphereFragmentShader } from "../lib/scatter";
+import {
+  atmosphereFragmentShader,
+  atmosphereLook,
+  type AtmosphereLook,
+} from "../lib/scatter";
 import { starField } from "../lib/stars";
 
 const STAR_VERTEX = /* glsl */ `
@@ -17,7 +21,7 @@ const STAR_VERTEX = /* glsl */ `
   void main() {
     vBright = aBright;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = clamp(aBright * 160.0 / -mv.z, 0.6, 2.6);
+    gl_PointSize = clamp(aBright * 70.0 / -mv.z, 0.35, 1.7);
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -28,7 +32,7 @@ const STAR_FRAGMENT = /* glsl */ `
     vec2 p = gl_PointCoord * 2.0 - 1.0;
     float disk = dot(p, p);
     if (disk > 1.0) discard;
-    float glow = exp(-disk * 3.2) * vBright;
+    float glow = exp(-disk * 5.0) * vBright;
     gl_FragColor = vec4(0.93, 0.95, 1.0, glow);
   }
 `;
@@ -67,8 +71,8 @@ const ATMOSPHERE_VERTEX = /* glsl */ `
 
 export interface AtmosphereLight {
   setSun(x: number, y: number, z: number): void;
-  /** 1 against the night sky, lower against the pale daytime page. */
-  setGain(gain: number): void;
+  /** Limb width, brightness, and shell size for the page theme. */
+  setLook(look: AtmosphereLook): void;
 }
 
 /**
@@ -77,6 +81,7 @@ export interface AtmosphereLight {
  */
 export function mountScattering(mesh: Mesh): AtmosphereLight {
   const sun = new Vector3(1, 0.15, 0.35);
+  const look = atmosphereLook("dark");
   const material = new ShaderMaterial({
     transparent: true,
     side: FrontSide,
@@ -86,7 +91,9 @@ export function mountScattering(mesh: Mesh): AtmosphereLight {
     toneMapped: false,
     uniforms: {
       uSun: { value: sun },
-      uGain: { value: 0.85 },
+      uGain: { value: look.gain },
+      uRimPower: { value: look.rimPower },
+      uAirWeight: { value: look.airWeight },
     },
     vertexShader: ATMOSPHERE_VERTEX,
     fragmentShader: atmosphereFragmentShader(),
@@ -99,8 +106,11 @@ export function mountScattering(mesh: Mesh): AtmosphereLight {
     setSun(x: number, y: number, z: number) {
       sun.set(x, y, z);
     },
-    setGain(gain: number) {
-      material.uniforms.uGain.value = gain;
+    setLook(next: AtmosphereLook) {
+      material.uniforms.uGain.value = next.gain;
+      material.uniforms.uRimPower.value = next.rimPower;
+      material.uniforms.uAirWeight.value = next.airWeight;
+      mesh.scale.setScalar(next.shellScale);
     },
   };
 }

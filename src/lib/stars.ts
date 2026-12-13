@@ -34,7 +34,9 @@ export function starField(count = STAR_COUNT, seed = STAR_SEED): StarField {
     positions[i * 3] = radius * sinPhi * Math.cos(theta);
     positions[i * 3 + 1] = radius * sinPhi * Math.sin(theta);
     positions[i * 3 + 2] = radius * Math.cos(phi);
-    brightness[i] = 0.25 + 0.75 * rand() * rand();
+    // A steep curve: a few stars read, and the rest stay nearly invisible,
+    // so the night sky is not a field of equal dots.
+    brightness[i] = 0.04 + 0.96 * rand() ** 8;
   }
   return { positions, brightness };
 }

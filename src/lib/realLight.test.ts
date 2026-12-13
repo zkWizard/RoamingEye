@@ -11,6 +11,11 @@ import {
   SCIENCE_NIGHT_FLOOR,
   TERMINATOR_HI,
   TERMINATOR_LO,
+  LIMB_FLOOR_PHOTO,
+  LIMB_FLOOR_SCIENCE,
+  limbFactor,
+  oceanSheenAmount,
+  photoLimbGlsl,
   realLightGlsl,
   smoothstep,
   waterMask,
@@ -151,6 +156,61 @@ describe("displayRgb", () => {
     const plain = displayRgb(ocean, "shaded", { nDotL: 1, nDotH: 1, glint: 0 });
     expect(glinting.r).toBeGreaterThan(plain.r);
   });
+
+  it("darkens a grazing photo so the disc reads as a sphere", () => {
+    const grey = { r: 0.45, g: 0.45, b: 0.45 };
+    const face = displayRgb(grey, "shaded", {
+      nDotL: 1,
+      glint: 1,
+      nDotV: 1,
+      nDotH: 0,
+    });
+    const edge = displayRgb(grey, "shaded", {
+      nDotL: 1,
+      glint: 1,
+      nDotV: 0,
+      nDotH: 0,
+    });
+    expect(limbFactor(1, true)).toBe(1);
+    expect(limbFactor(0, true)).toBe(LIMB_FLOOR_PHOTO);
+    expect(edge.g).toBeCloseTo(face.g * LIMB_FLOOR_PHOTO, 5);
+    expect(edge.g).toBeLessThan(face.g);
+    const ocean = { r: 0.02, g: 0.05, b: 0.12 };
+    const oceanEdge = displayRgb(ocean, "shaded", {
+      nDotL: 1,
+      glint: 1,
+      nDotV: 0,
+      nDotH: 0,
+    });
+    const sheen = oceanSheenAmount(ocean, 0, true);
+    expect(sheen).toBeGreaterThan(0);
+    expect(sheen).toBeLessThan(0.08);
+    expect(oceanSheenAmount(ocean, 1, true)).toBe(0);
+    expect(oceanEdge.b).toBeGreaterThan(ocean.b * LIMB_FLOOR_PHOTO);
+  });
+
+  it("keeps the water glaze off green land and barely shades a data colour", () => {
+    const land = { r: 0.15, g: 0.45, b: 0.12 };
+    const face = displayRgb(land, "shaded", { nDotL: 1, glint: 1, nDotV: 1 });
+    const edge = displayRgb(land, "shaded", { nDotL: 1, glint: 1, nDotV: 0 });
+    expect(oceanSheenAmount(land, 0, true)).toBe(0);
+    expect(edge.g).toBeCloseTo(face.g * LIMB_FLOOR_PHOTO, 5);
+    const green = { r: 0.05, g: 0.12, b: 0.02 };
+    const dataFace = displayRgb(green, "shaded", {
+      nDotL: 1,
+      glint: 0,
+      nDotV: 1,
+    });
+    const dataEdge = displayRgb(green, "shaded", {
+      nDotL: 1,
+      glint: 0,
+      nDotV: 0,
+    });
+    expect(limbFactor(0, false)).toBe(LIMB_FLOOR_SCIENCE);
+    expect(LIMB_FLOOR_SCIENCE).toBeGreaterThan(0.85);
+    expect(dataEdge.g).toBeCloseTo(dataFace.g * LIMB_FLOOR_SCIENCE, 5);
+    expect(oceanSheenAmount(green, 0, false)).toBe(0);
+  });
 });
 
 describe("science colours and the probe", () => {
@@ -183,6 +243,10 @@ describe("realLightGlsl", () => {
     expect(source).toContain(String(NIGHT_CITY_DAY_CUTOFF));
     expect(source).toContain(String(NIGHT_CITY_CORE_LO));
     expect(source).toContain(NIGHT_CITY_GAIN.toFixed(2));
+    expect(source).toContain(String(LIMB_FLOOR_PHOTO));
+    expect(source).toContain(String(LIMB_FLOOR_SCIENCE));
+    expect(photoLimbGlsl()).toContain(String(LIMB_FLOOR_PHOTO));
+    expect(photoLimbGlsl()).toContain("vPhotoWorld");
     // A non-zero gain paints city lights over the data. Tilted close shots
     // turned those into white disks, so the contribution stays off.
     expect(NIGHT_CITY_GAIN).toBe(0);

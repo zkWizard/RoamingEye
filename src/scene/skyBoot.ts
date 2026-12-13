@@ -13,6 +13,7 @@ import {
   type Sprite,
   type WebGLRenderer,
 } from "three";
+import { atmosphereLook } from "../lib/scatter";
 import { getSun } from "./Sun";
 import { createStarfield, mountScattering, type AtmosphereLight } from "./Sky";
 
@@ -29,7 +30,21 @@ export interface SkyHooks {
   scienceOnTerrain: () => boolean;
 }
 
-const LIMB_GAIN = 0.9;
+function pageTheme(): "dark" | "light" {
+  return document.documentElement.getAttribute("data-theme") === "light"
+    ? "light"
+    : "dark";
+}
+
+function applySky(
+  theme: "dark" | "light",
+  stars: { visible: boolean },
+  limb: AtmosphereLight
+): void {
+  const look = atmosphereLook(theme);
+  stars.visible = look.stars;
+  limb.setLook(look);
+}
 
 function materialsOf(object: Object3D): Material[] | null {
   if (!("material" in object)) return null;
@@ -83,6 +98,7 @@ export function bootSky(hooks: SkyHooks): void {
   const stars = createStarfield();
   hooks.scene.add(stars);
   const limb: AtmosphereLight = mountScattering(hooks.atmosphere);
+  applySky(pageTheme(), stars, limb);
 
   hooks.renderer.outputColorSpace = SRGBColorSpace;
   hooks.renderer.toneMapping = AgXToneMapping;
@@ -100,8 +116,7 @@ export function bootSky(hooks: SkyHooks): void {
     group: Group
   ) {
     previous.call(this, renderer, scene, camera, geometry, material, group);
-    stars.visible = true;
-    limb.setGain(LIMB_GAIN);
+    applySky(pageTheme(), stars, limb);
     const sun = getSun()?.illumination().shown;
     if (sun) limb.setSun(sun.x, sun.y, sun.z);
     syncTone();

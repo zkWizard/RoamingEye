@@ -23,6 +23,15 @@ describe("star field", () => {
     }
   });
 
+  it("keeps most stars dim so the night sky stays quiet", () => {
+    const field = starField();
+    const sorted = Array.from(field.brightness).sort((a, b) => a - b);
+    const mid = sorted[Math.floor(sorted.length / 2)] ?? 1;
+    expect(mid).toBeLessThan(0.12);
+    const bright = sorted.filter((value) => value > 0.6).length;
+    expect(bright).toBeLessThan(STAR_COUNT * 0.08);
+  });
+
   it("repeats for the same seed", () => {
     const a = starField(32, 7);
     const b = starField(32, 7);

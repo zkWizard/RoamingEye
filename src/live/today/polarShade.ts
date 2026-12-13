@@ -5,6 +5,7 @@ import {
   type Texture,
   type WebGLProgramParametersWithUniforms,
 } from "three";
+import { photoLimbGlsl } from "../../lib/realLight";
 import { POLAR_FEATHER_DEG, polarCutNorth, polarCutSouth } from "./polar";
 
 /**
@@ -67,14 +68,18 @@ export function applyPolarShade(
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying float vPolarLat;"
+        "#include <common>\nvarying float vPolarLat;\nvarying vec3 vPhotoWorld;"
       )
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${VERTEX}`);
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>\n${VERTEX}\nvPhotoWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
 varying float vPolarLat;
+varying vec3 vPhotoWorld;
 uniform float uPolarCutN;
 uniform float uPolarCutS;
 uniform float uPolarFeather;
@@ -86,7 +91,7 @@ float linToSrgb(float c) {
       )
       .replace(
         "#include <map_fragment>",
-        `#include <map_fragment>\n${FRAGMENT}`
+        `#include <map_fragment>\n${FRAGMENT}\n${photoLimbGlsl()}`
       );
   };
   material.needsUpdate = true;
