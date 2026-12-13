@@ -42,7 +42,16 @@ export function roadGlow(
 ): RoadGlow | null {
   if (brunnel === "tunnel") return null;
   if (typeof className !== "string") return null;
-  return GLOW[className] ?? null;
+  const glow = GLOW[className];
+  if (!glow) return null;
+  // A bridge is a deck, not a wide carpet of light.
+  if (brunnel === "bridge") {
+    return {
+      halfWidth: Math.round(glow.halfWidth * 0.55 * 10) / 10,
+      gain: Math.round(glow.gain * 0.7 * 100) / 100,
+    };
+  }
+  return glow;
 }
 
 export interface RoadPoint {

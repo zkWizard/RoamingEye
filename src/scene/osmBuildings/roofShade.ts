@@ -2,7 +2,10 @@
  * A subtle roof shade taken from the satellite picture under a footprint.
  * One Esri tile covers the same square as the building tile. Water and a
  * patch that is dark all the way through stay off the roof.
+ * A footprint that is almost all water gets a marker the shader drops.
  */
+
+import { WATER_ROOF } from "./buildingLight";
 
 export interface Rgb {
   r: number;
@@ -146,6 +149,9 @@ export function sampleRoofTint(
       b += pb;
       used++;
     }
+  }
+  if (seen > 0 && water > seen * 0.72 && used < 6) {
+    return { r: WATER_ROOF.r, g: WATER_ROOF.g, b: WATER_ROOF.b };
   }
   if (seen === 0 || used < 5) return null;
   if (water > seen * 0.5) return null;
