@@ -4395,7 +4395,9 @@ body.search-open .answer-card {
    fitCompareLine in src/lib/compare.ts uses that same 44px and a 14px badge
    gap, so the dates stay off the line. The line itself starts under the
    logo and the search (--compare-top) and stops above the timeline
-   (--compare-bottom). */
+   (--compare-bottom). On a laptop the date badges sit at the bottom of
+   that line, above the timeline, so they do not cover a country name.
+   A phone keeps them in the gap above the globe. */
 .compare-divider {
   position: absolute;
   top: var(--compare-top, 0px);
@@ -4528,6 +4530,15 @@ body.search-open .answer-card {
   left: calc(100% + 14px);
   align-items: flex-start;
   border-left: 3px solid #8ec0ff;
+}
+
+/* Laptop country names sit on the top of the globe, under the old badge
+   row. The bottom of the line is open water above the timeline. */
+@media (min-width: 541px) {
+  .compare-divider__chip {
+    top: auto;
+    bottom: 10px;
+  }
 }
 
 /* On a phone the Compare button lives in More, so the way out has to sit

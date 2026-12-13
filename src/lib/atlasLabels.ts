@@ -255,6 +255,112 @@ export function labelClearsFrame(
   return true;
 }
 
+/** A screen rectangle a compare label has to miss. A seam is the split line. */
+export interface CompareBlock extends ScreenRect {
+  seam?: boolean;
+}
+
+function missesBlock(
+  center: { x: number; y: number },
+  half: { w: number; h: number },
+  rect: ScreenRect,
+  margin: number
+): boolean {
+  const left = center.x - half.w;
+  const right = center.x + half.w;
+  const top = center.y - half.h;
+  const bottom = center.y + half.h;
+  return (
+    right < rect.left - margin ||
+    left > rect.right + margin ||
+    bottom < rect.top - margin ||
+    top > rect.bottom + margin
+  );
+}
+
+/**
+ * Move a country or ocean name so the compare line and its badges do not
+ * cut it. The split is drawn twice, once for each month, so a pill that
+ * crosses the line is sliced. A name that already sits clear stays put.
+ * One that cannot sit wholly on the picture, off the line and the badges,
+ * comes back null and the caller leaves it off.
+ */
+export function settleLabelOffCompare(
+  center: { x: number; y: number },
+  half: { w: number; h: number },
+  input: {
+    blocks: readonly CompareBlock[];
+    viewport: { width: number; height: number };
+    chrome?: readonly ScreenRect[];
+    disk?: { cx: number; cy: number; radius: number } | null;
+    margin?: number;
+    /** Limb and panel test. Defaults to `half`. */
+    frameHalf?: { w: number; h: number };
+  }
+): { x: number; y: number } | null {
+  const margin = input.margin ?? 8;
+  const frame = input.frameHalf ?? half;
+  const chrome = input.chrome ?? [];
+  const fits = (spot: { x: number; y: number }): boolean => {
+    const box = { x: spot.x, y: spot.y, halfW: frame.w, halfH: frame.h };
+    if (!labelClearsFrame(box, input.viewport, chrome, margin)) return false;
+    if (input.disk && !labelInsideDisk(box, input.disk, margin)) return false;
+    return input.blocks.every((block) =>
+      missesBlock(spot, half, block, margin)
+    );
+  };
+  if (input.blocks.length === 0 || fits(center)) {
+    return { x: center.x, y: center.y };
+  }
+
+  const seams = input.blocks.filter((block) => block.seam);
+  const pads = input.blocks.filter((block) => !block.seam);
+  const spots: { x: number; y: number }[] = [];
+  for (const pad of pads) {
+    spots.push({ x: center.x, y: pad.top - margin - half.h - 1 });
+    spots.push({ x: center.x, y: pad.bottom + margin + half.h + 1 });
+  }
+  for (const seam of seams) {
+    const leftX = seam.left - margin - half.w - 1;
+    const rightX = seam.right + margin + half.w + 1;
+    spots.push({ x: leftX, y: center.y }, { x: rightX, y: center.y });
+    for (const pad of pads) {
+      const above = pad.top - margin - half.h - 1;
+      const below = pad.bottom + margin + half.h + 1;
+      spots.push(
+        { x: leftX, y: above },
+        { x: leftX, y: below },
+        { x: rightX, y: above },
+        { x: rightX, y: below }
+      );
+    }
+  }
+
+  let best: { x: number; y: number; cost: number } | null = null;
+  for (const spot of spots) {
+    if (!fits(spot)) continue;
+    let penalty = 0;
+    for (const seam of seams) {
+      const mid = (seam.left + seam.right) / 2;
+      if (Math.abs(center.x - mid) <= 1) {
+        const roomLeft = mid;
+        const roomRight = input.viewport.width - mid;
+        const preferLeft = roomLeft >= roomRight;
+        if (preferLeft && spot.x > mid) penalty += 2;
+        if (!preferLeft && spot.x < mid) penalty += 2;
+        continue;
+      }
+      if (center.x < mid && spot.x > mid) penalty += 500;
+      if (center.x > mid && spot.x < mid) penalty += 500;
+    }
+    const dx = spot.x - center.x;
+    const dy = spot.y - center.y;
+    const cost = Math.hypot(dx, dy) + penalty + (dy < 0 ? 24 : 0);
+    if (!best || cost < best.cost) best = { x: spot.x, y: spot.y, cost };
+  }
+  return best ? { x: best.x, y: best.y } : null;
+}
+
 function labelsCrowd(
   a: LabelCandidate,
   b: LabelCandidate,
