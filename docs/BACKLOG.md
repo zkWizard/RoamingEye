@@ -878,17 +878,6 @@ Still wrong on this deploy: the open items below.
       `docs/live-review-14/desk-dateline.jpg`,
       `docs/live-review-14/desk-north.jpg`.
 
-- [ ] **5. On a phone, Active fires cuts the dock sentence.**
-      The hot spots themselves are orange dots over Africa. The dock pill
-      reads "Satellite..." and the line under it ends at "easy to se".
-      Shot: `docs/live-review-14/phone-fires.jpg`.
-
-- [ ] **6. On a phone, Share view leaves no confirmation on screen.**
-      The button text becomes "Link copied!" and the More menu is closed,
-      so a visitor never sees those words. A laptop shows them on a light
-      pill. Shots: `docs/live-review-14/phone-share.jpg`,
-      `docs/live-review-14/desk-share.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -923,6 +912,10 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **On a phone, Active fires cuts the dock sentence.** (#1476) The pill now reads "Satellite photo" and the line under it reads through to "easy to see." The date and the source name stay inside the dock. Quake keys, the wind sentence, storm notes, and the greenery border note were checked at 390px. Shots: `docs/phone-fires-share-preview/`.
+
+- [x] **On a phone, Share view leaves no confirmation on screen.** (#1476) A successful copy shows "Link copied!" in a pill on the page, in dark and light, and the live region still says "Link copied". A desktop copy still uses only the button pill. Shots: `docs/phone-fires-share-preview/`.
 
 - [x] **A drawn history chart stops around 2014 while it is still checking past years.** (#1477) A drawn Greenery chart starts at the newest year and finishes through the latest month. While it loads, the card names the year. One missing year stays a gap and the rest of the line keeps going. Shots: `docs/history-chart-preview/`.
 
