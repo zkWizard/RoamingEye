@@ -51,6 +51,18 @@ export const GLINT_POWER = 64;
 export const GLINT_GAIN = 0.85;
 export const GLINT_COLOR: RgbUnit = { r: 1, g: 0.96, b: 0.88 };
 /**
+ * View-angle darkening. 1 faces the camera. The photo uses the lower floor
+ * so the limb reads as a curve. A data colour uses the higher floor so the
+ * scale stays even.
+ */
+export const LIMB_FLOOR_SCIENCE = 0.92;
+export const LIMB_FLOOR_PHOTO = 0.78;
+export const LIMB_SHADE_POWER = 1.2;
+/** Cool glaze on water where the view skims the surface. */
+export const OCEAN_SHEEN_GAIN = 0.04;
+export const OCEAN_SHEEN_POWER = 3.4;
+export const OCEAN_SHEEN_COLOR: RgbUnit = { r: 0.72, g: 0.86, b: 1 };
+/**
  * City lights stay off until `day` falls below this. It is on the same 0–1
  * scale as the terminator smoothstep, so twilight stays dark ground without a
  * premature glow.
@@ -91,11 +103,41 @@ export function waterMask(albedo: RgbUnit): number {
   return dark * bluish;
 }
 
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+/**
+ * How much of the albedo remains at this view angle. `photo` is the
+ * satellite picture. A data colour passes false.
+ */
+export function limbFactor(nDotV: number, photo: boolean): number {
+  const ndv = clamp01(nDotV);
+  const floor = photo ? LIMB_FLOOR_PHOTO : LIMB_FLOOR_SCIENCE;
+  return floor + (1 - floor) * ndv ** LIMB_SHADE_POWER;
+}
+
+/** 0 on land and at the disk centre. Only the photo grows a water glaze. */
+export function oceanSheenAmount(
+  albedo: RgbUnit,
+  nDotV: number,
+  photo: boolean
+): number {
+  if (!photo) return 0;
+  const ndv = clamp01(nDotV);
+  return (1 - ndv) ** OCEAN_SHEEN_POWER * waterMask(albedo) * OCEAN_SHEEN_GAIN;
+}
+
 export interface ShadeInput {
   /** Lambert term, dot(normal, direction toward the sun). */
   nDotL: number;
   /** Specular term, dot(normal, half vector). Ignored when glint is 0. */
   nDotH?: number;
+  /**
+   * Facing term, dot(normal, view). 1 at the disk centre. Defaults to 1 so
+   * a caller that only shades by the sun does not darken the limb.
+   */
+  nDotV?: number;
   /** 0 skips the ocean highlight. Science colours pass 0. */
   glint?: number;
   /**
@@ -133,6 +175,10 @@ export function displayRgb(
   // band visible on a dark green.
   const twScale = Math.max(albedo.r, albedo.g, albedo.b, 0.28);
   const glintOn = input.glint ?? 0;
+  const photo = glintOn > 0;
+  const ndv = input.nDotV ?? 1;
+  const curve = limbFactor(ndv, photo);
+  const sheen = oceanSheenAmount(albedo, ndv, photo);
   const spec =
     Math.pow(Math.max(input.nDotH ?? 0, 0), GLINT_POWER) *
     waterMask(albedo) *
@@ -146,21 +192,24 @@ export function displayRgb(
     : 1 - day;
   return {
     r:
-      albedo.r * shade * tint(NIGHT_TINT.r) +
+      albedo.r * shade * tint(NIGHT_TINT.r) * curve +
       TWILIGHT_COLOR.r * twilight * TWILIGHT_GAIN * twScale +
       GLINT_COLOR.r * spec +
+      OCEAN_SHEEN_COLOR.r * sheen +
       emissive +
       lights.r * cityMask,
     g:
-      albedo.g * shade * tint(NIGHT_TINT.g) +
+      albedo.g * shade * tint(NIGHT_TINT.g) * curve +
       TWILIGHT_COLOR.g * twilight * TWILIGHT_GAIN * twScale +
       GLINT_COLOR.g * spec +
+      OCEAN_SHEEN_COLOR.g * sheen +
       0.93 * emissive +
       lights.g * cityMask,
     b:
-      albedo.b * shade * tint(NIGHT_TINT.b) +
+      albedo.b * shade * tint(NIGHT_TINT.b) * curve +
       TWILIGHT_COLOR.b * twilight * TWILIGHT_GAIN * twScale +
       GLINT_COLOR.b * spec +
+      OCEAN_SHEEN_COLOR.b * sheen +
       0.78 * emissive +
       lights.b * cityMask,
   };
@@ -200,16 +249,22 @@ vec3 reShade(vec3 albedo, vec3 sunWorld, float glintOn, float emissive, float ni
   float tw = smoothstep(${TWILIGHT_LO}, ${TWILIGHT_PEAK_LO}, ndl)
     * (1.0 - smoothstep(${TWILIGHT_PEAK_HI}, ${TWILIGHT_HI}, ndl));
   float twScale = max(max(albedo.r, max(albedo.g, albedo.b)), 0.28);
-  vec3 color = albedo * shade * tint;
+  vec3 viewDir = normalize(viewPos);
+  float ndv = clamp(dot(n, viewDir), 0.0, 1.0);
+  float photo = clamp(glintOn, 0.0, 1.0);
+  float limbFloor = mix(${LIMB_FLOOR_SCIENCE}, ${LIMB_FLOOR_PHOTO}, photo);
+  float limbShade = mix(limbFloor, 1.0, pow(ndv, ${LIMB_SHADE_POWER}));
+  vec3 color = albedo * shade * tint * limbShade;
   color += vec3(${TWILIGHT_COLOR.r}, ${TWILIGHT_COLOR.g}, ${TWILIGHT_COLOR.b}) * tw * ${TWILIGHT_GAIN} * twScale;
   float luma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
   float blue = albedo.b - max(albedo.r, albedo.g);
   float water = (1.0 - smoothstep(${WATER_LUMA_LO}, ${WATER_LUMA_HI}, luma))
     * smoothstep(${WATER_BLUE_LO}, ${WATER_BLUE_HI}, blue);
-  vec3 viewDir = normalize(viewPos);
   vec3 halfDir = normalize(sunV + viewDir);
   float spec = pow(max(dot(n, halfDir), 0.0), ${GLINT_POWER}.0);
   color += vec3(${GLINT_COLOR.r}, ${GLINT_COLOR.g}, ${GLINT_COLOR.b}) * spec * water * day * glintOn * ${GLINT_GAIN};
+  float sheen = pow(1.0 - ndv, ${OCEAN_SHEEN_POWER}) * water * photo * ${OCEAN_SHEEN_GAIN};
+  color += vec3(${OCEAN_SHEEN_COLOR.r}, ${OCEAN_SHEEN_COLOR.g}, ${OCEAN_SHEEN_COLOR.b}) * sheen;
   color += vec3(1.0, 0.93, 0.78) * emissive * (1.0 - day);
   float cityMask = dot(nightLights, vec3(1.0)) > 0.0
     ? (1.0 - smoothstep(0.0, RE_CITY_DAY_CUTOFF, day))
@@ -217,5 +272,25 @@ vec3 reShade(vec3 albedo, vec3 sunWorld, float glintOn, float emissive, float ni
   color += nightLights * cityMask;
   return color;
 }
+`;
+}
+
+/**
+ * Limb curve and water glaze for the unlit daily photo.
+ * The vertex stage writes `vPhotoWorld`. Runs after the polar dusk mix,
+ * so that mix still sees the photo as it was drawn.
+ */
+export function photoLimbGlsl(): string {
+  return /* glsl */ `
+vec3 orbN = normalize(vPhotoWorld);
+vec3 orbView = normalize(cameraPosition - vPhotoWorld);
+float orbNdv = clamp(dot(orbN, orbView), 0.0, 1.0);
+float orbLimb = mix(${LIMB_FLOOR_PHOTO}, 1.0, pow(orbNdv, ${LIMB_SHADE_POWER}));
+float orbLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+float orbBlue = diffuseColor.b - max(diffuseColor.r, diffuseColor.g);
+float orbWater = (1.0 - smoothstep(${WATER_LUMA_LO}, ${WATER_LUMA_HI}, orbLuma))
+  * smoothstep(${WATER_BLUE_LO}, ${WATER_BLUE_HI}, orbBlue);
+float orbSheen = pow(1.0 - orbNdv, ${OCEAN_SHEEN_POWER}) * orbWater * ${OCEAN_SHEEN_GAIN};
+diffuseColor.rgb = diffuseColor.rgb * orbLimb + vec3(${OCEAN_SHEEN_COLOR.r}, ${OCEAN_SHEEN_COLOR.g}, ${OCEAN_SHEEN_COLOR.b}) * orbSheen;
 `;
 }
