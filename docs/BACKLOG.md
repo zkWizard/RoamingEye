@@ -866,18 +866,6 @@ Still wrong on this deploy: the open items below.
       `docs/live-review-14/desk-tokyo-close.jpg`,
       `docs/live-review-14/desk-paris-close-light.jpg`.
 
-- [ ] **2. Today's Earth still shows a flat teal wedge at the phone north pole, and a hard cut at the date line.**
-      On a phone, lat 84 with a tilt, the upper right of the pole is the
-      flat base colour. The date line on a phone is a straight cut through
-      the snow. On a laptop the date line is a white vertical gap of
-      missing tiles. The laptop north is mostly ice and cloud, with a few
-      blocky patches. The note says some areas were not imaged and glare
-      was filled from Dec 11. Shots:
-      `docs/live-review-14/phone-north.jpg`,
-      `docs/live-review-14/phone-dateline.jpg`,
-      `docs/live-review-14/desk-dateline.jpg`,
-      `docs/live-review-14/desk-north.jpg`.
-
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -912,6 +900,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Today's Earth still shows a flat teal wedge at the phone north pole, and a hard cut at the date line.** (#1479) The far side of the polar cap is drawn with the rest of the cap, so the teal base colour no longer shows through. The date line eases brightness across a few degrees, and a missing fine tile stays on its parent until both sides are ready, so the white gap and the straight cut are gone. Shots: `docs/todays-earth-seam-preview/`.
 
 - [x] **From the city view, 3D blocks were one grey colour and the city ended in a hard line.** (#1478) Sunlit faces stay warm and shaded faces stay cool, roofs vary (slate, clay, gravel, a dark membrane, a planted terrace), and a tall tower reads cooler than a row. The far blocks fade into the photo before they stop. A raised slab draws as a thin deck, and a bridge glow is narrower. Shots: `docs/city-3d-upgrade-preview/`.
 
