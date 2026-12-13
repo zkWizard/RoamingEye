@@ -1,3 +1,85 @@
+diff --git a/node_modules/3d-tiles-renderer/src/core/renderer/tiles/traverseFunctions.js b/node_modules/3d-tiles-renderer/src/core/renderer/tiles/traverseFunctions.js
+index 27475c1..7073ed7 100644
+--- a/node_modules/3d-tiles-renderer/src/core/renderer/tiles/traverseFunctions.js
++++ b/node_modules/3d-tiles-renderer/src/core/renderer/tiles/traverseFunctions.js
+@@ -116,6 +116,15 @@ function resetFrameState( tile, renderer, computeViewError = true ) {
+ function recursivelyMarkUsed( tile, renderer, cacheOnly = false ) {
+ 
+ 	resetFrameState( tile, renderer );
++	// City views skip tiles the camera cannot see. Marking them pulls a
++	// whole off-screen branch into the parse queue, and that branch holds
++	// the slots the street tiles need.
++	if ( renderer.prioritizeInView === true && tile.traversal && ! tile.traversal.inFrustum ) {
++
++		return;
++
++	}
++
+ 	if ( cacheOnly ) {
+ 
+ 		renderer.markTileUsed( tile );
+@@ -324,7 +333,18 @@ function markUsedTiles( tile, renderer ) {
+ 
+ 		for ( let i = 0, l = children.length; i < l; i ++ ) {
+ 
+-			recursivelyMarkUsed( children[ i ], renderer );
++			const child = children[ i ];
++			// A city view must not queue every sibling. The off-screen ones
++			// fill the download queue, and the tile under the camera never
++			// finishes, so the coarse parent stays on screen.
++			const state = child.traversal;
++			if ( renderer.prioritizeInView === true && ( ! state || ! state.inFrustum ) ) {
++
++				continue;
++
++			}
++
++			recursivelyMarkUsed( child, renderer );
+ 
+ 		}
+ 
+@@ -367,14 +387,25 @@ function markUsedSetLeaves( tile, renderer ) {
+ 
+ 		// compute content-readiness so markVisibleTiles can stop traversal at this tile when
+ 		// loadAncestors is enabled and children haven't finished loading their content yet.
+-		// only computed when anyChildrenUsed — leaf tiles retain allChildrenLoaded = false
++		// only computed when anyChildrenUsed. Leaf tiles retain allChildrenLoaded = false
+ 		// (from resetFrameState) so parents correctly see them as not yet loaded.
++		//
++		// prioritizeInView: a city camera sits inside a tile that covers a huge area.
++		// Waiting on every sibling, including ones outside the frustum, keeps that coarse
++		// parent on screen, so the city is one stretched texel. An off-screen sibling
++		// must not block the child the camera is actually looking at.
+ 		let allChildrenLoaded = true;
+ 		for ( let i = 0, l = children.length; i < l; i ++ ) {
+ 
+ 			const c = children[ i ];
+ 			if ( isUsedThisFrame( c, frameCount ) ) {
+ 
++				if ( renderer.prioritizeInView === true && ! c.traversal.inFrustum ) {
++
++					continue;
++
++				}
++
+ 				const childCanDisplay = ! canUnconditionallyRefine( c );
+ 				const childContentReady = ! c.internal.hasContent || isDownloadFinished( c.internal.loadingState );
+ 				const childIsReady = ( childCanDisplay && childContentReady ) || c.traversal.allChildrenLoaded;
+@@ -466,6 +497,14 @@ function markVisibleTiles( tile, renderer ) {
+ 
+ 		if ( isUsedThisFrame( c, renderer.frameCount ) ) {
+ 
++			// An off-screen sibling still parsing must not hide the loaded
++			// tile under the camera. See prioritizeInView above.
++			if ( renderer.prioritizeInView === true && ! c.traversal.inFrustum ) {
++
++				continue;
++
++			}
++
+ 			const childIsReady = c.traversal.active && isChildReady( c );
+ 			if ( ! childIsReady && ! c.traversal.allChildrenReady ) {
+ 
 diff --git a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js b/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
 index 0d93ca4..fbc4ab1 100644
 --- a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
