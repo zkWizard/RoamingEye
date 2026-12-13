@@ -21,5 +21,19 @@ export const BORDER_WIDTH_PX = 2.4;
  */
 export const BORDER_CASING = 0.78;
 
+/**
+ * State and province lines. Thinner than a country coast, with a lighter
+ * edge, so they read as inner borders once you are close enough.
+ */
+export const STATE_BORDER_WIDTH_PX = 1.7;
+export const STATE_BORDER_DETAIL_WIDTH_PX = 1.45;
+export const STATE_BORDER_CASING = 0.64;
+
+/**
+ * County lines. The finest political stroke, and the lightest edge.
+ */
+export const COUNTY_BORDER_WIDTH_PX = 1.0;
+export const COUNTY_BORDER_CASING = 0.46;
+
 /** One plain sentence. No catalogue name. */
 export const BORDER_LINE_WORDS = "Country borders and coasts";
