@@ -167,13 +167,19 @@ async function boot(page, { hash, satellite, theme }) {
   if (process.env.SKIP_HEAVY === "1") {
     await page.route("**/*", (route) => {
       const url = route.request().url();
+      let hostname;
+      try {
+        hostname = new URL(url).hostname;
+      } catch {
+        hostname = "";
+      }
       if (
         url.includes("admin1-detail.json") ||
         url.includes("us-counties.json") ||
         (process.env.SKIP_STATES === "1" &&
           url.includes("admin1-lines.json")) ||
         url.includes("elevation-tiles-prod") ||
-        url.includes("tiles.overturemaps.org") ||
+        hostname === "tiles.overturemaps.org" ||
         url.includes("/wmts/")
       ) {
         return route.abort();
