@@ -292,11 +292,15 @@ export function centralAngleRad(
 }
 
 /**
- * Central angle from a point to the nearest point of a tile — 0 when the
- * point is inside the tile. Longitude is handled on the wrapped circle (a
- * tile just east of the antimeridian is near a point just west of it).
+ * Central angle to the nearest corner of the tile's lat/lon rectangle.
+ * 0 when the point is inside the tile. Longitude wraps, so a tile just
+ * east of 180 degrees is near a point just west of it.
+ *
+ * This is the right distance for level of detail. It is not the right
+ * distance for a tile that contains a pole: the pole is one point, and the
+ * far side of the cap is only as far away as that point.
  */
-export function angleToTileRad(
+function rectangleAngleToTileRad(
   lat: number,
   lon: number,
   tile: TileAddress
@@ -310,6 +314,45 @@ export function angleToTileRad(
     best = Math.min(best, centralAngleRad(lat, lon, nearLat, nearLon));
   }
   return best;
+}
+
+/** True when the on-globe footprint includes the north or south pole. */
+function tileReachesPole(tile: TileAddress): boolean {
+  const b = clampedTileBounds(tile);
+  return b.north >= 90 - 1e-6 || b.south <= -90 + 1e-6;
+}
+
+/** Distance to a pole the tile contains. Infinity when it contains neither. */
+function poleAngleToTileRad(
+  lat: number,
+  lon: number,
+  tile: TileAddress
+): number {
+  const b = clampedTileBounds(tile);
+  let best = Infinity;
+  if (b.north >= 90 - 1e-6) {
+    best = Math.min(best, centralAngleRad(lat, lon, 90, lon));
+  }
+  if (b.south <= -90 + 1e-6) {
+    best = Math.min(best, centralAngleRad(lat, lon, -90, lon));
+  }
+  return best;
+}
+
+/**
+ * Central angle from a point to the nearest point of a tile. Same as
+ * {@link rectangleAngleToTileRad}, except a tile that reaches a pole is
+ * measured to that pole. Otherwise a view along the date line treats the
+ * far side of the cap as a distant meridian and leaves a wedge of the
+ * base colour.
+ */
+export function angleToTileRad(
+  lat: number,
+  lon: number,
+  tile: TileAddress
+): number {
+  const alongEdge = rectangleAngleToTileRad(lat, lon, tile);
+  return Math.min(alongEdge, poleAngleToTileRad(lat, lon, tile));
 }
 
 /**
@@ -370,8 +413,13 @@ export function selectLodTiles(
   const emitted: { tile: TileAddress; gamma: number }[] = [];
   const visit = (tile: TileAddress): void => {
     const gamma = angleToTileRad(view.lat, view.lon, tile);
-    if (gamma > visibleRad) return; // beyond the limb or the frustum — cull
-    if (needsFiner(tile, gamma)) {
+    if (gamma > visibleRad) return; // beyond the limb or the frustum, so cull it
+    // Tiles that reach a pole all use the pole distance, so the cap is one
+    // level all the way around. The nearer corner would make the date-line
+    // side finer and leave a hard step through the snow.
+    const pole = poleAngleToTileRad(view.lat, view.lon, tile);
+    const detail = Number.isFinite(pole) ? pole : gamma;
+    if (needsFiner(tile, detail)) {
       // Spans halve and grids share the −180/+90 origin, so children are the
       // 2×2 block at (2r, 2c) — but the ceil-cover child grid can be smaller
       // than 2× the parent's (3 cols → 5, not 6): children outside it would
@@ -399,7 +447,24 @@ export function selectLodTiles(
   }
 
   emitted.sort((a, b) => a.gamma - b.gamma);
-  return emitted.slice(0, cap).map((e) => e.tile);
+  const kept = emitted.slice(0, cap);
+  // The cap keeps whatever sits nearest the eye. A polar tile on the far
+  // side of a tilted view is farther than the foreground, so the cap drops
+  // it and the base colour shows through the cap. Put those tiles back.
+  if (kept.length < emitted.length) {
+    const seen = new Set(
+      kept.map(
+        (entry) => `${entry.tile.level}:${entry.tile.row}:${entry.tile.col}`
+      )
+    );
+    for (const entry of emitted) {
+      const id = `${entry.tile.level}:${entry.tile.row}:${entry.tile.col}`;
+      if (seen.has(id) || !tileReachesPole(entry.tile)) continue;
+      kept.push(entry);
+      seen.add(id);
+    }
+  }
+  return kept.map((entry) => entry.tile);
 }
 
 // --- Parent-tile fallback & cache budgeting (RFC-001 milestone 5) -------------

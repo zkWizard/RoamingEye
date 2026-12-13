@@ -2,6 +2,7 @@ import {
   clampedTileBounds,
   tileBounds,
   tileGridSize,
+  tileSpanDegrees,
   type TileAddress,
 } from "../../lib/tiles";
 import { isTrueColorNoData } from "./gaps";
@@ -13,17 +14,43 @@ import { isTrueColorNoData } from "./gaps";
  * ice just inland, so the join reads as a faint line, especially where
  * the meridians crowd together at the pole.
  *
- * A short crossfade replaces that line with the colour just inland of it.
- * Pixels farther in stay as they were, so cloud detail is not blurred.
- * A row that is still empty on either side is left alone, so a missed
- * pass is not painted across the join.
+ * The outer columns of that cut take the colour just inland of it.
+ * Farther in, each side eases its brightness toward the other and keeps
+ * its own texture, so the join is not a hard step or a flat stripe.
+ * A row that is empty on both sides stays empty. A row that is empty on
+ * only one side takes the painted side, so the join is not a hole.
  */
 
-/** Columns blended across the antimeridian. */
+/** Columns blended across the antimeridian on a coarse tile. */
 export const WRAP_FEATHER_PX = 8;
 
 /** Outer columns that carry the dark cut. The blend aims at the pixel inland of these. */
 export const WRAP_FRINGE_PX = 2;
+
+/**
+ * Longitude the join eases across. A short ramp still reads as a cut on a
+ * phone. This is long enough to hide that step, and the ease only changes
+ * brightness, so it does not become a flat stripe.
+ */
+const WRAP_FEATHER_DEG = 6;
+
+/** How far a side's brightness may move. Past this, texture would wash out. */
+const GAIN_MIN = 0.86;
+const GAIN_MAX = 1.16;
+
+/**
+ * Feather width for one tile. A fixed column count is a hairline on a fine
+ * tile and a wide stripe on a coarse one, so this follows the tile span.
+ */
+export function datelineFeatherPx(level: number, cols: number): number {
+  if (!(cols >= 2)) return 1;
+  const span = tileSpanDegrees(Math.max(0, Math.floor(level)));
+  const wanted = Math.round((cols / Math.max(1, span)) * WRAP_FEATHER_DEG);
+  return Math.max(
+    WRAP_FRINGE_PX + 1,
+    Math.min(Math.floor(cols / 2), Math.max(1, wanted))
+  );
+}
 
 /** Padding texels copied from the last real column so filtering does not fade the edge. */
 export const SEAL_PAD_PX = 2;
@@ -64,6 +91,73 @@ function mixByte(from: number, to: number, keep: number): number {
   return Math.max(0, Math.min(255, Math.round(from * (1 - keep) + to * keep)));
 }
 
+interface SeamSample {
+  r: number;
+  g: number;
+  b: number;
+  a: number;
+}
+
+function sharedSeamColor(
+  west: SeamSample | null,
+  east: SeamSample | null
+): SeamSample | null {
+  if (west && east) {
+    return {
+      r: (west.r + east.r) / 2,
+      g: (west.g + east.g) / 2,
+      b: (west.b + east.b) / 2,
+      a: (west.a + east.a) / 2,
+    };
+  }
+  return west ?? east;
+}
+
+/** Mean of the painted pixels inland of the dark cut. */
+function sideTone(
+  strip: Uint8ClampedArray,
+  y: number,
+  span: number,
+  fringe: number
+): SeamSample | null {
+  const start = Math.max(0, Math.min(span - 1, fringe));
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let a = 0;
+  let n = 0;
+  for (let i = start; i < span; i += 1) {
+    const sample = seamSample(strip, y, span, i);
+    if (!painted(sample.r, sample.g, sample.b, sample.a)) continue;
+    r += sample.r;
+    g += sample.g;
+    b += sample.b;
+    a += sample.a;
+    n += 1;
+  }
+  if (n < 1) return null;
+  return { r: r / n, g: g / n, b: b / n, a: a / n };
+}
+
+function toneSum(sample: SeamSample): number {
+  return sample.r + sample.g + sample.b;
+}
+
+function seamSample(
+  strip: Uint8ClampedArray,
+  y: number,
+  span: number,
+  i: number
+): SeamSample {
+  const base = (y * span + i) * 4;
+  return {
+    r: strip[base] ?? 0,
+    g: strip[base + 1] ?? 0,
+    b: strip[base + 2] ?? 0,
+    a: strip[base + 3] ?? 0,
+  };
+}
+
 /**
  * Copy the columns that touch 180 degrees. Index 0 of each row is the
  * shared meridian. Later indexes step inland. North is the first row.
@@ -98,9 +192,10 @@ export function copySeamColumns(
 }
 
 /**
- * Crossfade two seam strips. Both results share one colour on index 0,
- * taken from the inland side of the dark cut, and ease back to the
- * original pixel at the inner end of the feather.
+ * Ease two seam strips together. Both results share one colour on index 0,
+ * taken from the inland side of the dark cut. Past that, each side's
+ * brightness moves toward the other and the original texture returns at
+ * the inner end of the feather.
  */
 export function blendDatelineStrips(
   west: Uint8ClampedArray,
@@ -113,24 +208,39 @@ export function blendDatelineStrips(
   const eastOut = new Uint8ClampedArray(east);
   const fringe = Math.min(WRAP_FRINGE_PX, span - 1);
   for (let y = 0; y < rows; y += 1) {
-    const ref = (y * span + fringe) * 4;
-    const wr = west[ref] ?? 0;
-    const wg = west[ref + 1] ?? 0;
-    const wb = west[ref + 2] ?? 0;
-    const wa = west[ref + 3] ?? 0;
-    const er = east[ref] ?? 0;
-    const eg = east[ref + 1] ?? 0;
-    const eb = east[ref + 2] ?? 0;
-    const ea = east[ref + 3] ?? 0;
-    if (!painted(wr, wg, wb, wa) || !painted(er, eg, eb, ea)) continue;
-    const mr = (wr + er) / 2;
-    const mg = (wg + eg) / 2;
-    const mb = (wb + eb) / 2;
-    const ma = (wa + ea) / 2;
+    const westTone = sideTone(west, y, span, fringe);
+    const eastTone = sideTone(east, y, span, fringe);
+    const shared = sharedSeamColor(westTone, eastTone);
+    if (!shared) continue;
+    const sharedSum = toneSum(shared);
+    const westSum = westTone ? toneSum(westTone) : sharedSum;
+    const eastSum = eastTone ? toneSum(eastTone) : sharedSum;
     for (let i = 0; i < span; i += 1) {
       const keep = span === 1 ? 0 : smooth(i / (span - 1));
-      writeBlend(west, westOut, y, span, i, keep, mr, mg, mb, ma);
-      writeBlend(east, eastOut, y, span, i, keep, mr, mg, mb, ma);
+      writeBlend(
+        west,
+        westOut,
+        y,
+        span,
+        i,
+        keep,
+        shared,
+        westSum,
+        sharedSum,
+        westTone == null
+      );
+      writeBlend(
+        east,
+        eastOut,
+        y,
+        span,
+        i,
+        keep,
+        shared,
+        eastSum,
+        sharedSum,
+        eastTone == null
+      );
     }
   }
   return { west: westOut, east: eastOut };
@@ -143,16 +253,35 @@ function writeBlend(
   span: number,
   i: number,
   keep: number,
-  mr: number,
-  mg: number,
-  mb: number,
-  ma: number
+  shared: SeamSample,
+  sideSum: number,
+  sharedSum: number,
+  fillAll: boolean
 ): void {
   const base = (y * span + i) * 4;
-  dst[base] = mixByte(mr, src[base] ?? 0, keep);
-  dst[base + 1] = mixByte(mg, src[base + 1] ?? 0, keep);
-  dst[base + 2] = mixByte(mb, src[base + 2] ?? 0, keep);
-  dst[base + 3] = mixByte(ma, src[base + 3] ?? 0, keep);
+  const sample = seamSample(src, y, span, i);
+  const empty = fillAll || !painted(sample.r, sample.g, sample.b, sample.a);
+  // The outer columns are the dark cut, so they take the shared colour.
+  // An empty side is filled the same way, or the join would be a hole.
+  if (empty || i < WRAP_FRINGE_PX) {
+    const hold = empty ? 0 : keep;
+    dst[base] = mixByte(shared.r, sample.r, hold);
+    dst[base + 1] = mixByte(shared.g, sample.g, hold);
+    dst[base + 2] = mixByte(shared.b, sample.b, hold);
+    dst[base + 3] = mixByte(shared.a, sample.a, hold);
+    return;
+  }
+  // One factor for the whole side, from that side's mean brightness.
+  // A per-pixel goal would chase a bright cloud and paint a white stripe.
+  const ratio =
+    sideSum > 24
+      ? Math.min(GAIN_MAX, Math.max(GAIN_MIN, sharedSum / sideSum))
+      : 1;
+  const factor = 1 + (ratio - 1) * (1 - keep);
+  dst[base] = mixByte(0, sample.r * factor, 1);
+  dst[base + 1] = mixByte(0, sample.g * factor, 1);
+  dst[base + 2] = mixByte(0, sample.b * factor, 1);
+  dst[base + 3] = sample.a;
 }
 
 /**

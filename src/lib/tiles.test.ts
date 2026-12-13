@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { eyeLatLon } from "./cameraPose";
+import { geodeticLatitude } from "./geo";
 import {
   clampedTileBounds,
   meshSegmentsForSpan,
@@ -259,7 +261,60 @@ describe("centralAngleRad / angleToTileRad", () => {
     const angle = angleToTileRad(0, 179, tile);
     expect(angle).toBeLessThan(3 * (Math.PI / 180)); // a couple of degrees
   });
+
+  it("measures a polar tile by the pole, not the far meridian", () => {
+    // Level 4 row 0 column 10 is longitude 0 to 18 and includes the pole.
+    const far = { level: 4, row: 0, col: 10 };
+    const angle = angleToTileRad(60, 180, far);
+    expect(angle).toBeCloseTo(centralAngleRad(60, 180, 90, 180), 6);
+    expect(angle).toBeLessThan(31 * (Math.PI / 180));
+  });
 });
+
+/** Longitudes at 88 N with no selected tile. Empty means the cap is covered. */
+function polarHolesAt(view: {
+  lat: number;
+  lon: number;
+  distance: number;
+  fovDeg: number;
+  aspect: number;
+  viewportHeightPx: number;
+}): number[] {
+  const tiles = selectLodTiles(view, 0, 8, 160);
+  const holes: number[] = [];
+  for (let lon = -180; lon < 180; lon += 6) {
+    const hit = tiles.some((tile) => {
+      const bounds = clampedTileBounds(tile);
+      if (88 > bounds.north || 88 < bounds.south) return false;
+      return lon >= bounds.west && lon <= bounds.east;
+    });
+    if (!hit) holes.push(lon);
+  }
+  return holes;
+}
+
+/**
+ * The drape asks for tiles around the eye, then pitches the look toward
+ * the pole. These are the Live Review 14 poses.
+ */
+function pitchedEye(
+  lat: number,
+  lon: number,
+  alt: number,
+  pitch: number,
+  aspect: number,
+  height: number
+) {
+  const eye = eyeLatLon({ lat, lon, distance: 1 + alt, pitch, heading: 0 }, 1);
+  return {
+    lat: geodeticLatitude(eye.lat),
+    lon: eye.lon,
+    distance: eye.distance,
+    fovDeg: 45,
+    aspect,
+    viewportHeightPx: height,
+  };
+}
 
 describe("selectLodTiles", () => {
   const view = (distance: number, lat = 36, lon = -112) => ({
@@ -333,6 +388,24 @@ describe("selectLodTiles", () => {
     const tiles = selectLodTiles(view(1.02), 3, 5);
     expect(tiles.length).toBeGreaterThan(0);
     for (const t of tiles) expect(t.level).toBeLessThanOrEqual(5);
+  });
+
+  it("covers the polar cap from a tilted date-line view", () => {
+    const phone = pitchedEye(76, 180, 0.9, 34, 390 / 844, 844);
+    const desk = pitchedEye(70, 180, 1.25, 36, 1440 / 900, 900);
+    const phoneNorth = pitchedEye(84, 12, 0.8, 18, 390 / 844, 844);
+    expect(polarHolesAt(phone)).toEqual([]);
+    expect(polarHolesAt(desk)).toEqual([]);
+    expect(polarHolesAt(phoneNorth)).toEqual([]);
+    const deskTiles = selectLodTiles(desk, 0, 8, 160);
+    expect(deskTiles.length).toBeLessThanOrEqual(200);
+    const polarLevels = new Set(
+      deskTiles
+        .filter((tile) => clampedTileBounds(tile).north >= 89)
+        .map((tile) => tile.level)
+    );
+    // One level around the cap. A coarser far side draws a hard step.
+    expect(polarLevels.size).toBe(1);
   });
 
   it("stays on level 0 when the source grid is half a degree", () => {
