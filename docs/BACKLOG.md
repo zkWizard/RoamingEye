@@ -33,7 +33,9 @@ deployed, and again after #1445, #1446, and #1447, is in
 `docs/loop-review-12-preview/`. The thirteenth pass, after #1451
 through #1459 had deployed, is in `docs/live-review-13/`. #1460, #1461,
 and #1462 landed while those frames were being taken. #1463 and
-#1464 landed after the last frame.
+#1464 landed after the last frame. The fourteenth pass, after #1465
+through #1471 had deployed, is in `docs/live-review-14/`. #1472 landed
+after the last frame.
 
 ## Landed on main during this pass
 
@@ -763,7 +765,142 @@ show the older, larger dots. Shots: `docs/live-review-13/`.
   `docs/live-review-13/desk-status.jpg`,
   `docs/live-review-13/phone-status.jpg`.
 
+## Live check, 13 December 2026 (fourteenth pass)
+
+Checked on https://roamingeye.org while it served `index-D_8yXQEj.js`
+(main `cb75f30e`, pages branch `Deploy cb75f30`), which includes #1465
+through #1471. #1472 deployed after the last frame
+(`index-CVmLdnfe.js`). Shots: `docs/live-review-14/`.
+
+- A laptop at 1440x900 opens on the Americas in November 2026 greenery,
+  with country pills for the United States, Mexico, and Brazil. A phone
+  at 390x844 opens on Africa. The colour bar reads Barren, Some plants,
+  Lush green. N, 3D, and Orbit here sit clear of the limb. On a phone
+  the whole Earth still hides the country names. Shots:
+  `docs/live-review-14/desk-home.jpg`,
+  `docs/live-review-14/phone-home.jpg`,
+  `docs/live-review-14/desk-welcome.jpg`,
+  `docs/live-review-14/phone-welcome.jpg`.
+- Today's Earth is a real satellite picture from Dec 12, with glare
+  filled from Dec 11. The laptop north is ice and cloud. On a phone the
+  same pole has a large flat teal wedge, and the date line is a hard
+  cut on both sizes. Shots: `docs/live-review-14/desk-today.jpg`,
+  `docs/live-review-14/phone-north.jpg`,
+  `docs/live-review-14/desk-dateline.jpg`,
+  `docs/live-review-14/phone-dateline.jpg`.
+- Weather now says "Steady wind from the southeast, 9 miles an hour" on
+  a laptop and was updated 8 minutes ago on a laptop and a phone. The
+  trails show on the ocean. Cyclones draws Yani and one more mark (2 in
+  the page). Data status says "2 storms on the map" and marks the saved
+  storm file Delayed, newest data Nov 30. Active fires are orange hot
+  spots, not a carpet. On a phone the fires dock cuts the pill and the
+  sentence. Shots: `docs/live-review-14/desk-weather.jpg`,
+  `docs/live-review-14/phone-weather.jpg`,
+  `docs/live-review-14/desk-cyclones.jpg`,
+  `docs/live-review-14/desk-status.jpg`,
+  `docs/live-review-14/desk-fires.jpg`,
+  `docs/live-review-14/phone-fires.jpg`.
+- Borders are readable on desert, green land, and the ocean. The key
+  says "Country borders and coasts". Quake rings keep a dark rim and the
+  key is Shallow, Middle, Deep. Volcano triangles, plate lines, city
+  dots, and local clocks (such as 8:12 am) read in plain words. Shots:
+  `docs/live-review-14/desk-borders.jpg`,
+  `docs/live-review-14/desk-quakes.jpg`,
+  `docs/live-review-14/desk-volcanoes.jpg`,
+  `docs/live-review-14/desk-plates.jpg`,
+  `docs/live-review-14/desk-cities.jpg`,
+  `docs/live-review-14/desk-timezones.jpg`.
+- Search Paris or Tokyo. The dock says Satellite photo, the Greenery
+  card is not outlined, and the 3D button is on. The ground is one olive
+  colour, and Paris is split by a hard vertical cut. A phone search
+  reached that dock, and the screenshot never returned. Shots:
+  `docs/live-review-14/desk-paris.jpg`,
+  `docs/live-review-14/desk-paris-close.jpg`,
+  `docs/live-review-14/desk-tokyo.jpg`,
+  `docs/live-review-14/desk-tokyo-close.jpg`.
+- Ask the planet. Earthquakes today says 20 earthquakes of magnitude
+  4.5 or larger in the last 24 hours, the biggest group around
+  Indonesia, USGS, updated just now. Compare opens on Greenery, Nov
+  2016 against Nov 2026. On a laptop the divider cuts the United States
+  pill in half. A drawn region shows a chart that is still "Checking
+  past years..." with the line stopping around 2014. Shots:
+  `docs/live-review-14/desk-ask-answer.jpg`,
+  `docs/live-review-14/desk-compare.jpg`,
+  `docs/live-review-14/phone-compare.jpg`,
+  `docs/live-review-14/desk-chart.jpg`,
+  `docs/live-review-14/phone-chart.jpg`.
+- The phone story card says "Saharan dust crosses the Atlantic" in
+  full, on the dark page and the light page. Near here on a laptop
+  shows three whole rows (Akagisan, Hakoneyama, Fujisan), each with its
+  shape line. Settings in light and dark keep a filled Close and a
+  pressed theme. The light-page pause mark on a phone is two readable
+  bars. Share view says "Link copied!" on a laptop. On a phone the More
+  menu is closed, so those words are not on screen. Data sources leads
+  with NOAA-20. Data status shows 12 healthy and 2 delayed. Shots:
+  `docs/live-review-14/phone-story.jpg`,
+  `docs/live-review-14/phone-story-light.jpg`,
+  `docs/live-review-14/desk-near.jpg`,
+  `docs/live-review-14/phone-settings-light.jpg`,
+  `docs/live-review-14/phone-save-light.jpg`,
+  `docs/live-review-14/desk-share.jpg`,
+  `docs/live-review-14/phone-share.jpg`,
+  `docs/live-review-14/desk-sources.jpg`,
+  `docs/live-review-14/desk-status.jpg`.
+
+Still wrong on this deploy: the open items below.
+
 ## Open
+
+- [ ] **1. A city search says Satellite photo and the ground is a flat colour.**
+      Search Paris or Tokyo on a laptop. The dock says Satellite photo, the
+      Greenery card is not outlined, the 3D button is on, and the satellite
+      tiles return. The ground is one olive fill. Paris is split by a hard
+      vertical cut, pale blocks on the left and near-black blocks on the
+      right. The Seine, and the Tokyo rivers and palace gardens, are flat
+      green shapes. The walls do have window bays. A phone search reached
+      the same Satellite photo dock, and the screenshot never returned, so
+      this set has no phone street frame. Shots:
+      `docs/live-review-14/desk-paris.jpg`,
+      `docs/live-review-14/desk-paris-close.jpg`,
+      `docs/live-review-14/desk-tokyo.jpg`,
+      `docs/live-review-14/desk-tokyo-close.jpg`,
+      `docs/live-review-14/desk-paris-close-light.jpg`.
+
+- [ ] **2. Today's Earth still shows a flat teal wedge at the phone north pole, and a hard cut at the date line.**
+      On a phone, lat 84 with a tilt, the upper right of the pole is the
+      flat base colour. The date line on a phone is a straight cut through
+      the snow. On a laptop the date line is a white vertical gap of
+      missing tiles. The laptop north is mostly ice and cloud, with a few
+      blocky patches. The note says some areas were not imaged and glare
+      was filled from Dec 11. Shots:
+      `docs/live-review-14/phone-north.jpg`,
+      `docs/live-review-14/phone-dateline.jpg`,
+      `docs/live-review-14/desk-dateline.jpg`,
+      `docs/live-review-14/desk-north.jpg`.
+
+- [ ] **3. Compare slices the United States name.**
+      On a laptop, Compare opens on Greenery, Nov 2016 against Greenery,
+      Nov 2026, and the divider cuts the country pill into "United State"
+      and a stray "s". The phone split over Africa leaves the badges whole.
+      Shot: `docs/live-review-14/desk-compare.jpg`.
+
+- [ ] **4. A drawn history chart stops around 2014 while it is still checking past years.**
+      Draw a region on Greenery. The card already shows a percent and
+      "Checking past years...", while the chart line stops around 2014 and
+      the axis runs to 2025. The same gap is on a laptop and on a phone.
+      Shots: `docs/live-review-14/desk-chart.jpg`,
+      `docs/live-review-14/phone-chart.jpg`.
+
+- [ ] **5. On a phone, Active fires cuts the dock sentence.**
+      The hot spots themselves are orange dots over Africa. The dock pill
+      reads "Satellite..." and the line under it ends at "easy to se".
+      Shot: `docs/live-review-14/phone-fires.jpg`.
+
+- [ ] **6. On a phone, Share view leaves no confirmation on screen.**
+      The button text becomes "Link copied!" and the More menu is closed,
+      so a visitor never sees those words. A laptop shows them on a light
+      pill. Shots: `docs/live-review-14/phone-share.jpg`,
+      `docs/live-review-14/desk-share.jpg`.
 
 ## Still open from the August queue
 
