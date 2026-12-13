@@ -800,7 +800,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **From orbit the Earth was a flat disc with a thick blue ring.** The day limb is now a thin blue line, pale at the outer edge, and the light page uses a wider, quieter halo with the stars off. The night sky keeps a few faint stars. The ocean and the daily photo darken slightly toward the edge so the sphere reads as round, and the colour maps stay even. Shots: `docs/globe-atmosphere-preview/`.
+- [x] **From orbit the Earth was a flat disc with a thick blue ring.** (#1472) The day limb is now a thin blue line, pale at the outer edge, and the light page uses a wider, quieter halo with the stars off. The night sky keeps a few faint stars. The ocean and the daily photo darken slightly toward the edge so the sphere reads as round, and the colour maps stay even. Shots: `docs/globe-atmosphere-preview/`.
 
 - [x] **Borders were a faint grey trace, and the note said "on the data".** (#1471) Country lines now keep a dark edge so they stay readable on bright land, dark ocean, and a satellite photo, without turning into a heavy stroke. Country and ocean names sit in a dark pill and skip a neighbour they would cover. The key and the button say "Country borders and coasts". Shots: `docs/borders-preview/`.
 
