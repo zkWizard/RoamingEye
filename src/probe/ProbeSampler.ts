@@ -30,7 +30,22 @@ import {
   splitBoundsAtAntimeridian,
   type Bounds,
 } from "../lib/imagery";
-import { fetchBlob } from "../lib/net";
+import {
+  fetchHistoryImage,
+  HISTORY_ATTEMPT_MS,
+  HISTORY_CONCURRENCY,
+  HISTORY_RATE_LIMIT_WAIT_MS,
+  HISTORY_RETRY_WAIT_MS,
+  HISTORY_SERIES_MIN,
+  historyRegionImageSize,
+  historySampleOrder,
+} from "../lib/historyPace";
+import {
+  fetchBlob,
+  HttpError,
+  isAbortError,
+  isDefinitiveStatus,
+} from "../lib/net";
 import {
   classifyProbeLoadFailure,
   type ProbeMonthLoadFailure,
@@ -344,14 +359,23 @@ export class ProbeSampler {
   ): Promise<SampleResult> {
     const grid = regionGridDimensions(bounds);
     const points = gridPoints(bounds, grid.latitude, grid.longitude);
-    const pixels = this.dedupedPixels(points);
+    // A full-Earth preview is hundreds of kilobytes and starts in the year
+    // 2000, so the drawn line sat near 2014 while later years were still
+    // queued. A small picture of the box itself is enough for the grid, and
+    // the newest year is requested first.
+    const regionSize = historyRegionImageSize(grid.latitude, grid.longitude);
+    const pixels = this.dedupedPixels(points, bounds, regionSize);
     const result = await this.run(
       layer,
       months,
       pixels,
       (inversions, weights) => weightedMeanValid(inversions, weights),
       this.legendInverter(layer),
-      options
+      options,
+      bounds,
+      undefined,
+      regionSize,
+      months.length >= HISTORY_SERIES_MIN
     );
     return {
       ...result,
@@ -524,7 +548,10 @@ export class ProbeSampler {
     invert: ColorInverter,
     options: Omit<SampleOptions, "mode">,
     regionBounds?: Bounds,
-    geometrySamplingStrategy?: GeometrySamplingStrategy
+    geometrySamplingStrategy?: GeometrySamplingStrategy,
+    regionSize?: { width: number; height: number },
+    /** Drawn history: newest year first, a short retry, and a capped worker count. */
+    history = false
   ): Promise<SampleResult> {
     const { signal, onProgress, onValue, onSampledColors } = options;
     const values: (number | null)[] = new Array(months.length).fill(null);
@@ -533,13 +560,14 @@ export class ProbeSampler {
     const transportFailureByMonth: boolean[] = new Array(months.length).fill(
       false
     );
+    const imageSize = regionSize ?? this.imageSize;
     if (months.length === 0) {
       return {
         values,
         validFractions,
         transportFailureMonths,
         transportFailureByMonth,
-        sourceImageDimensions: { ...this.imageSize },
+        sourceImageDimensions: { ...imageSize },
       };
     }
     const canvas = document.createElement("canvas");
@@ -549,12 +577,43 @@ export class ProbeSampler {
     if (!ctx) throw new Error("RoamingEye: 2d canvas context unavailable");
 
     let done = 0;
-    let next = 0;
+    let cursor = 0;
+    const order =
+      history || months.length >= HISTORY_SERIES_MIN
+        ? historySampleOrder(months)
+        : months.map((_, index) => index);
+    const workerCount = Math.min(
+      history ? HISTORY_CONCURRENCY : this.concurrency,
+      months.length
+    );
+    const load = (url: string): Promise<Blob> =>
+      history
+        ? fetchHistoryImage(
+            url,
+            signal,
+            () =>
+              fetchBlob(url, {
+                signal,
+                retries: 0,
+                timeoutMs: HISTORY_ATTEMPT_MS,
+                priority: "high",
+              }),
+            {
+              isAborted: (err) => Boolean(signal?.aborted) || isAbortError(err),
+              isDefinitive: (err) =>
+                err instanceof HttpError && isDefinitiveStatus(err.status),
+              retryDelay: (err) =>
+                err instanceof HttpError && err.status === 429
+                  ? HISTORY_RATE_LIMIT_WAIT_MS
+                  : HISTORY_RETRY_WAIT_MS,
+            }
+          )
+        : fetchBlob(url, { signal, retries: 1 });
 
     const worker = async (): Promise<void> => {
-      while (next < months.length) {
+      while (cursor < order.length) {
         if (signal?.aborted) throw new DOMException("aborted", "AbortError");
-        const index = next++;
+        const index = order[cursor++];
         const month = await this.sampleMonth(
           layer,
           months[index],
@@ -564,7 +623,9 @@ export class ProbeSampler {
           combine,
           signal,
           regionBounds,
-          onSampledColors !== undefined
+          onSampledColors !== undefined,
+          load,
+          imageSize
         );
         values[index] = month.value;
         validFractions[index] = month.validFraction;
@@ -582,15 +643,13 @@ export class ProbeSampler {
       }
     };
 
-    await Promise.all(
-      Array.from({ length: Math.min(this.concurrency, months.length) }, worker)
-    );
+    await Promise.all(Array.from({ length: workerCount }, worker));
     return {
       values,
       validFractions,
       transportFailureMonths,
       transportFailureByMonth,
-      sourceImageDimensions: { ...this.imageSize },
+      sourceImageDimensions: { ...imageSize },
       geometrySamplingStrategy,
     };
   }
@@ -615,9 +674,10 @@ export class ProbeSampler {
    */
   private dedupedPixels(
     points: { lat: number; lon: number }[],
-    bounds?: Bounds
+    bounds?: Bounds,
+    size?: { width: number; height: number }
   ): WeightedPixel[] {
-    const { width, height } = this.imageSize;
+    const { width, height } = size ?? this.imageSize;
     const byPixel = new Map<string, WeightedPixel>();
     for (const p of points) {
       const px = bounds
@@ -643,7 +703,9 @@ export class ProbeSampler {
     ) => number | null,
     signal?: AbortSignal,
     regionBounds?: Bounds,
-    collectColors = false
+    collectColors = false,
+    load?: (url: string) => Promise<Blob>,
+    imageSize?: { width: number; height: number }
   ): Promise<{
     value: number | null;
     validFraction: number;
@@ -655,8 +717,15 @@ export class ProbeSampler {
     let source: ImageSource;
     try {
       source = regionBounds
-        ? await this.loadRegionSource(layer, ym, regionBounds, signal)
-        : await this.loadGlobalSource(layer, ym, signal);
+        ? await this.loadRegionSource(
+            layer,
+            ym,
+            regionBounds,
+            signal,
+            load,
+            imageSize
+          )
+        : await this.loadGlobalSource(layer, ym, signal, load);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") throw err;
       // A month the source *declined* is a gap in the chart, not a failure.
@@ -704,12 +773,13 @@ export class ProbeSampler {
   private async loadGlobalSource(
     layer: LayerConfig,
     ym: YearMonth,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    load?: (url: string) => Promise<Blob>
   ): Promise<ImageSource> {
-    const blob = await fetchBlob(gibsWmsUrl(layer, ym, this.imageSize), {
-      signal,
-      retries: 1,
-    });
+    const url = gibsWmsUrl(layer, ym, this.imageSize);
+    const blob = await (
+      load ?? ((target: string) => fetchBlob(target, { signal, retries: 1 }))
+    )(url);
     const image = await createImageBitmap(blob);
     return { image, close: () => image.close() };
   }
@@ -718,28 +788,31 @@ export class ProbeSampler {
     layer: LayerConfig,
     ym: YearMonth,
     bounds: Bounds,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    load?: (url: string) => Promise<Blob>,
+    imageSize?: { width: number; height: number }
   ): Promise<ImageSource> {
+    const size = imageSize ?? this.imageSize;
     const time = imageryTime(ym, layer.static);
+    const fetchImage =
+      load ?? ((url: string) => fetchBlob(url, { signal, retries: 1 }));
     const parts = splitBoundsAtAntimeridian(bounds);
     if (parts.length === 1) {
-      const blob = await fetchBlob(
-        gibsRegionUrl(layer.wmsLayer, parts[0].bounds, time, this.imageSize),
-        { signal, retries: 1 }
+      const blob = await fetchImage(
+        gibsRegionUrl(layer.wmsLayer, parts[0].bounds, time, size)
       );
       const image = await createImageBitmap(blob);
       return { image, close: () => image.close() };
     }
 
-    const widths = allocateBoundsPartWidths(parts, this.imageSize.width);
+    const widths = allocateBoundsPartWidths(parts, size.width);
     const bitmapResults = await Promise.allSettled(
       parts.map(async (part, index) => {
-        const blob = await fetchBlob(
+        const blob = await fetchImage(
           gibsRegionUrl(layer.wmsLayer, part.bounds, time, {
             width: widths[index],
-            height: this.imageSize.height,
-          }),
-          { signal, retries: 1 }
+            height: size.height,
+          })
         );
         return createImageBitmap(blob);
       })
@@ -757,8 +830,8 @@ export class ProbeSampler {
       result.status === "fulfilled" ? [result.value] : []
     );
     const canvas = document.createElement("canvas");
-    canvas.width = this.imageSize.width;
-    canvas.height = this.imageSize.height;
+    canvas.width = size.width;
+    canvas.height = size.height;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       for (const image of bitmaps) image.close();
@@ -766,7 +839,7 @@ export class ProbeSampler {
     }
     let x = 0;
     for (let i = 0; i < bitmaps.length; i++) {
-      ctx.drawImage(bitmaps[i], x, 0, widths[i], this.imageSize.height);
+      ctx.drawImage(bitmaps[i], x, 0, widths[i], size.height);
       bitmaps[i].close();
       x += widths[i];
     }

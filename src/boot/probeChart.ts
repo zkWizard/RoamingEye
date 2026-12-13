@@ -19,9 +19,9 @@ import {
 } from "../lib/timeline";
 import { plainLayerName } from "../lib/plainLanguage";
 import {
-  CHECKING_PAST_YEARS,
   drawBannerText,
   HISTORY_LOAD_FAILED,
+  historyProgressText,
   pointChartSubtitle,
   regionChartSubtitle,
   type DrawPhase,
@@ -116,6 +116,33 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       }
     );
   };
+
+  // The year sentence is silent. Announcing every change would queue a
+  // screen reader behind the reading the visitor actually asked for.
+  function trackHistory(months: YearMonth[]): {
+    onValue: (index: number, value: number | null) => void;
+    onProgress: (done: number, total: number) => void;
+  } {
+    const settled = new Array<boolean>(months.length).fill(false);
+    let lastDraw = 0;
+    return {
+      onValue: (index, value) => {
+        panel.setValue(index, value);
+        if (index >= 0 && index < settled.length) settled[index] = true;
+      },
+      onProgress: (done, total) => {
+        panel.setStatus(historyProgressText(months, settled), {
+          announce: false,
+          busy: true,
+        });
+        const now = performance.now();
+        if (now - lastDraw > 150 || done === total) {
+          lastDraw = now;
+          panel.refresh();
+        }
+      },
+    };
+  }
 
   // Drawn study regions (the #26 flagship): arm via the "Draw region"
   // button, drag a box on the globe, and its monthly mean charts in the
@@ -466,373 +493,377 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     const scale = notes.PROBE_SCALES[layer.id];
     panel.beginSeries(probeMonths, scale, { layerId: layer.id, latitude: lat });
 
-    let lastDraw = 0;
     whileSampling(
       abort,
       sampler.sample(layer, probeMonths, lat, lon, {
         mode,
         signal: abort.signal,
-        onValue: (index, value) => panel.setValue(index, value),
-        onProgress: (done, total) => {
-          // Silent: the counter ticks once per month, and announcing every
-          // tick buries the result behind a queue of them. See setStatus.
-          panel.setStatus(CHECKING_PAST_YEARS, {
-            announce: false,
-            busy: true,
-          });
-          const now = performance.now();
-          if (now - lastDraw > 150 || done === total) {
-            lastDraw = now;
-            panel.refresh();
-          }
-        },
+        ...trackHistory(probeMonths),
       })
     )
-      .then(({ values, validFractions, transportFailureMonths }) => {
-        if (abort.signal.aborted) return;
-        // An area mean over a coastal box averages only the pixels that
-        // carried SST; say what share of the box those were. A point probe
-        // has no share to report, so it passes none and stays silent. The
-        // charted series comes too: a month the box returned nothing for
-        // reports a zero share, and the mean never saw it.
-        const sstSupportNote = notes.averagedSstSupportNote(
-          layer.id,
-          "sampled-area",
+      .then(
+        ({
           values,
-          mode === "area" ? validFractions : null
-        );
-        // The same question for the vegetation indices, whose undrawn pixels
-        // are their lowest-index ones rather than a domain boundary: so the
-        // share qualifies the direction of the mean, not just its extent.
-        // Both layers pass through the same gate: no shares, no clause.
-        // And the same question along the OTHER axis, which no vegetation mode
-        // stated: that transparent below-ramp band drops whole MONTHS out of
-        // the series too, so the statistics beside the chart cover the drawn
-        // months alone: and because the surfaces it excludes are the
-        // lowest-index ones, the mean reads high and the min is the lowest
-        // drawn value rather than the record's. The share clause above already
-        // names the mechanism for an averaged footprint, so this defers to it
-        // and speaks for the point probe, which passes no shares and so had no
-        // clause in any partial case at all. Same composition as the snow and
-        // GLDAS pairs below.
-        const vegetationSupportNote =
-          notes.vegetationAveragedSupportNote(
+          validFractions,
+          transportFailureMonths,
+          sourceImageDimensions,
+        }) => {
+          if (abort.signal.aborted) return;
+          // An area mean over a coastal box averages only the pixels that
+          // carried SST; say what share of the box those were. A point probe
+          // has no share to report, so it passes none and stays silent. The
+          // charted series comes too: a month the box returned nothing for
+          // reports a zero share, and the mean never saw it.
+          const sstSupportNote = notes.averagedSstSupportNote(
             layer.id,
             "sampled-area",
             values,
             mode === "area" ? validFractions : null
-          ) ?? notes.vegetationChartedRecordNote(layer.id, values);
-        // And once more for snow, where the undrawn pixels are the percent-0
-        // ones GIBS leaves transparent: so an area mean is the mean where
-        // snow was drawn, and the undrawn share moves with the melt season
-        // rather than sitting still. The place panel states this for one
-        // month; the series did not. It also gives a snow-free box a reason
-        // for its empty chart instead of "no data at this point".
-        // And the same question along the OTHER axis, which no mode stated:
-        // that transparent band drops whole MONTHS out of the series too, so a
-        // seasonal point charts only the months that carried snow and the
-        // statistics beside them are conditional on that. The share clause
-        // above already names the mechanism for an averaged footprint, so this
-        // defers to it and speaks for the point probe: which passes no shares
-        // and so had no snow clause in any partial case at all.
-        const snowSupportNote =
-          notes.snowAveragedSupportNote(
-            layer.id,
-            "sampled-area",
-            values,
-            mode === "area" ? validFractions : null
-          ) ?? notes.snowChartedRecordNote(layer.id, values);
-        // And the two water-cycle layers, the last averaged ones charting a
-        // bare mean. GLDAS is solved on land cells only, and its ramp discards
-        // both the sub-zero fill and the open top bin, so an area mean covers
-        // the drawn cells alone. Unlike snow's undrawn pixels: all at the low
-        // end: the discarded set here holds the box's WETTEST cells too, so
-        // the clause refuses the dry reading rather than damping a swing.
-        // And the same question along the OTHER axis, which no mode stated for
-        // either water-cycle layer: those three exclusions drop whole MONTHS
-        // out of the series too, so the statistics beside the chart cover the
-        // charted months alone: and because the discarded set includes any
-        // month at or above the open top bin, the maximum need not be the
-        // record's. The share clause above already names the mechanism for an
-        // averaged footprint, so this defers to it and speaks for the point
-        // probe, which passes no shares and so had no clause in any partial
-        // case at all. Same composition as snow's pair, one line above.
-        const gldasSupportNote =
-          notes.gldasAveragedSupportNote(
-            layer.id,
-            "sampled-area",
-            values,
-            mode === "area" ? validFractions : null
-          ) ?? notes.gldasChartedRecordNote(layer.id, values);
-        // And air temperature, the last averaged layer charting a bare mean.
-        // Nothing is missing by domain here: MERRA-2 spans land and ocean :
-        // but its ramp is closed at BOTH ends and both open catch-alls are
-        // dropped by the inversion, so a box holding polar-winter or
-        // desert-summer cells averages the rest and reads as a mean of the box.
-        // Unlike snow's undrawn pixels, all at the low end, the discarded set
-        // here can hold the box's coldest and hottest cells at once, so the
-        // clause refuses a cool reading and a warm one alike rather than
-        // damping a swing.
-        // And the same question along the OTHER axis, which no air-temperature
-        // mode stated: those two open caps drop whole MONTHS out of the series
-        // too, so the statistics beside the chart cover the charted months
-        // alone: and because both discarded ends are physically reachable
-        // monthly means, unlike GLDAS's nonphysical sub-zero fill, the record
-        // is bracketed inward from both sides: the maximum need not be its
-        // warmest month nor the minimum its coldest. `notes.emptyAtmosphereProbeNote`
-        // owns only the WHOLLY empty record, so the partial one had no clause
-        // here at all. The share clause above already names the mechanism for
-        // an averaged footprint, so this defers to it and speaks for the point
-        // probe, which passes no shares. Same composition as the three pairs
-        // above.
-        const airtempSupportNote =
-          notes.airTemperatureAveragedSupportNote(
-            layer.id,
-            "sampled-area",
-            values,
-            mode === "area" ? validFractions : null
-          ) ?? notes.airTemperatureChartedRecordNote(layer.id, values);
-        // An area value is a mean of per-pixel decodes and a point value a
-        // median, so only the area footprint carries censoring the end-cap
-        // screen cannot see. Shared by the status line and the export.
-        const averagedFootprint = mode === "area" ? "sampled-area" : null;
-        // The physical series the file writes, not the 0..1 gradient positions
-        // held here: every screen below judges the record as exported.
-        const physical = values.map((v) =>
-          v === null ? null : notes.scaleValue(v, scale)
-        );
-        const sstCensoring = notes.probeSstExtremeCensoring(layer.id, physical);
-        // The aerosol ramp has the same problem at one end: its top bin is open,
-        // so a heavy-loading month decodes to a lower bound. The status line has
-        // marked those since the end-cap screen shipped; the file did not.
-        const aerosolCensoring = notes.probeAerosolCeilingCensoring(
-          layer.id,
-          physical
-        );
-        // And the LST ramp is capped at BOTH ends, so a polar-winter or
-        // desert-summer month decodes to a one-sided bound in either
-        // direction. The status line has marked those since the extreme screen
-        // shipped; the file did not.
-        const lstCensoring = notes.probeLstExtremeCensoring(layer.id, physical);
-        panel.finish(
-          () =>
-            notes.buildProbeCsv(
-              {
-                layerLabel: layer.label,
-                wmsLayer: layer.wmsLayer,
-                dataset: layer.dataset,
-                lat,
-                lon,
-                scale,
-                mode,
-                sampledBounds:
-                  mode === "area" ? sampler.areaBounds(lat, lon) : undefined,
-                imageWidth: PROBE_IMAGE.width,
-                imageHeight: PROBE_IMAGE.height,
-                generatedIso: new Date().toISOString(),
-                toolVersion: __APP_VERSION__,
-                viewUrl: host.currentShareUrl(),
-                // That RMSE is pooled over the whole ramp, and SST's is
-                // measured to be about three times worse below 4 °C. The
-                // status line already carries the split; the file needs it
-                // more, because it states its accuracy once at the top as a
-                // rule covering every row and then outlives the session that
-                // would have given the reader context. Judged on the physical
-                // series the file writes. Empty for every other layer and for
-                // an SST record that never enters the band.
-                // The ramp screen goes in because both figures are two-sided
-                // residuals: a month the low cap collapsed is inside the band but
-                // outside either ±, and it is exactly the coldest rows that reach
-                // the cap.
-                inversionAccuracyHeaders: [
-                  ...notes.inversionAccuracyCsvHeaders(
-                    notes.probeInversionAccuracy(layer.id, scale)
-                  ),
-                  // That builder is keyed to the calibrated layers, so it
-                  // writes nothing for EVI: whose error against GIBS's
-                  // published MOD13A3 ramp is measured all the same, in a
-                  // second record the lookup cannot reach. The status line
-                  // already says so; the file outlives the session and needs
-                  // it more. Empty for every layer the line above speaks for,
-                  // so the two can never both state an accuracy.
-                  ...notes.uncalibratedVegetationAccuracyCsvHeaders(
-                    layer.id,
-                    notes.probeInversionAccuracy(layer.id, scale).status
-                  ),
-                  // Neither builder above covers snow: it is ramp-inverted on a
-                  // calibrated scale but no colormap document has ever been
-                  // measured for it. Silence there reads as "nothing to
-                  // declare" beside a file that states an RMSE, so the absence
-                  // is written out rather than left to be inferred. Empty for
-                  // every layer either line above speaks for.
-                  ...notes.unvalidatedInversionCsvHeaders(
-                    layer.id,
-                    notes.probeInversionAccuracy(layer.id, scale).status
-                  ),
-                  ...notes.sstColdEndAccuracyCsvHeaders(
-                    notes.probeSstColdEndAccuracy(
-                      layer.id,
-                      physical,
-                      sstCensoring
-                    )
-                  ),
-                ],
-                // The status line already qualifies the on-screen month
-                // count; the exported file outlives the session, so it
-                // carries the same correction.
-                recordGapHeaders: notes.probeRecordGapsCsvHeaders(
-                  notes.probeRecordGaps(layer.id, probeMonths)
-                ),
-                // Same reasoning for *which* moments the values sample and
-                // *what quantity* they are: the probe states the SST and the
-                // LST sampling gate on screen, and the download needs them
-                // more: nothing in a column of degrees says it is a daytime
-                // skin composite, and on land the 2 m air-temperature sibling
-                // exports a column that looks identical to this one. A layer
-                // is sst or lst or neither, so only one product's lists
-                // contribute; for SST that is two, because the diurnal half
-                // and the cloud screen are separate gates owned by separate
-                // modules and the file was carrying only the first. Naming one
-                // of two co-equal gates reads as the whole account of which
-                // moments were composited, which is the same failure
-                // sstCaptionConstraintOmissions guards the caption against.
-                //
-                // The vegetation indices state the same gate on screen and were
-                // exporting none of it, though theirs is the one monthly value
-                // in the app that is not an average at all: each row is the
-                // *highest* eligible observation of its compositing window, and
-                // for NDVI that selection rule fixes a sign. A column of
-                // dimensionless index values says none of that. A layer is sst
-                // or lst or a vegetation index or snow or none of them, so only
-                // one product's lists contribute.
-                //
-                // Snow is the fourth product whose monthly value is decided by
-                // an observing gate, and the only one whose gate the app already
-                // computes and shows: the panel subtitle has named this point's
-                // dark months since `snowIlluminationNote` shipped, while the
-                // file it hands over carried nothing. That is the wrong way
-                // round for the one copy a reader keeps and reduces further :
-                // and MOD10CM can return a FILLED value through polar night, so
-                // a dark month reads there as an ordinary measurement rather
-                // than as an absence. Latitude-gated, so it is silent
-                // everywhere equatorward of 63.3° and costs most exports
-                // nothing. The drawn-region export below passes no latitude and
-                // stays silent: a box spans a range of them and has no one sun.
-                samplingIdentityHeaders: [
-                  ...notes.sstSamplingIdentityCsvHeaders(layer.id),
-                  ...notes.sstObservingConstraintCsvHeaders(layer.id),
-                  ...notes.lstSamplingIdentityCsvHeaders(layer.id),
-                  ...notes.vegetationSamplingIdentityCsvHeaders(layer.id),
-                  ...notes.snowIlluminationCsvHeaders(layer.id, lat),
-                ],
-                // And the same for the rows themselves: the status line prints
-                // an inequality in front of every censored statistic, while a
-                // capped month's `value` cell is an ordinary decimal. Judged on
-                // the physical series the file writes, not the 0..1 gradient
-                // positions held here. Empty for every other layer and for a
-                // record that stayed inside the finite ramp. A layer is sst or
-                // aerosol or lst or none of them, so at most one list is
-                // non-empty.
-                censoringHeaders: [
-                  ...notes.sstExtremeCensoringCsvHeaders(sstCensoring),
-                  ...notes.aerosolCeilingCensoringCsvHeaders(aerosolCensoring),
-                  ...notes.lstExtremeCensoringCsvHeaders(lstCensoring),
-                ],
-                // And that screen reads the area mean, not the pixels it
-                // averaged, so an unflagged row is not an uncensored one. A
-                // point probe's median needs no such correction.
-                averagedCensoringHeaders: [
-                  ...notes.marineAveragedSstCensoringCsvHeaders(
-                    averagedFootprint,
-                    sstCensoring
-                  ),
-                  ...notes.averagedAerosolCensoringCsvHeaders(
-                    averagedFootprint,
-                    aerosolCensoring
-                  ),
-                  ...notes.averagedLstCensoringCsvHeaders(
-                    averagedFootprint,
-                    lstCensoring
-                  ),
-                ],
-                // And the same for the record's calendar composition: the panel
-                // says a mean over 11 of 12 calendar months is not an annual
-                // mean, then hands over a value column with nothing on it to
-                // stop the next reader averaging all of it. Silent for a record
-                // spread evenly across the calendar.
-                //
-                // The bound prefix goes in for the same reason it goes on the
-                // status line: the two means this header quotes are reduced
-                // from the very same months the block above may have just
-                // reported as capped. The panel at least prints its own `mean`
-                // already marked, so the reader sees the inequality either way;
-                // this file states no other mean, which makes these two the
-                // only ones in it and leaves nothing else to carry the caveat.
-                // Empty for every uncensored record and every closed ramp.
-                seasonalSamplingHeaders: notes.seasonalSamplingCsvHeaders(
-                  notes.seasonalSamplingBalance(probeMonths, physical),
-                  scale,
-                  notes.sstExtremeBoundPrefix(sstCensoring, "mean") ||
-                    notes.aerosolCeilingBoundPrefix(aerosolCensoring, "mean") ||
-                    notes.lstExtremeBoundPrefix(lstCensoring, "mean")
-                ),
-              },
-              probeMonths,
-              values,
-              undefined,
-              validFractions
-            ),
-          `roamingeye_probe_${mode}_${layer.id}_${lat.toFixed(3)}_${lon.toFixed(3)}.csv`,
-          // SST is an ocean product, so an inland point returns nothing by
-          // construction: "no data at this point" reports that domain
-          // boundary as a retrieval failure. The marine note defers to the
-          // support clause above whenever that already explained the absence.
-          // Snow empties for the opposite reason: GIBS draws no colour for
-          // percent 0: and a POINT probe carries no shares, so the averaged
-          // clause above cannot speak for it. This is that mode's only note.
-          // The vegetation indices empty the same way, below their ramp start
-          // rather than at zero, and were the last domain still reporting that
-          // as "no data at this point".
-          // Soil moisture is precipitation's sibling field in one GLDAS run, so
-          // it empties off land for the same reason: and again at the ramp's
-          // dropped top bin, which is why its note refuses the dry reading.
-          // Land surface temp was the last probeable family with no note at
-          // all: MOD11C3 is retrieved over land only, so open water empties it
-          // by construction: but it is also a clear-sky composite, so a month
-          // that never cleared empties it over land as well. Its note is the
-          // only two-sided one besides SST's, and for the mirror reason.
-          // Ranked above every domain note: those explain what a product
-          // covers, and a record whose imagery never arrived is no evidence
-          // about the product at all. Silent unless the record is empty AND a
-          // month failed on transport, so at most one of the two is rendered.
-          notes.probeRetrievalFailureNote(values, transportFailureMonths) ??
-            notes.emptyAtmosphereProbeNote(layer.id, values) ??
-            notes.emptyLstProbeNote(layer.id, values) ??
-            notes.emptyMarineProbeNote(layer.id, values, sstSupportNote) ??
-            notes.emptySnowProbeNote(layer.id, values, snowSupportNote) ??
-            notes.emptyVegetationProbeNote(
+          );
+          // The same question for the vegetation indices, whose undrawn pixels
+          // are their lowest-index ones rather than a domain boundary: so the
+          // share qualifies the direction of the mean, not just its extent.
+          // Both layers pass through the same gate: no shares, no clause.
+          // And the same question along the OTHER axis, which no vegetation mode
+          // stated: that transparent below-ramp band drops whole MONTHS out of
+          // the series too, so the statistics beside the chart cover the drawn
+          // months alone: and because the surfaces it excludes are the
+          // lowest-index ones, the mean reads high and the min is the lowest
+          // drawn value rather than the record's. The share clause above already
+          // names the mechanism for an averaged footprint, so this defers to it
+          // and speaks for the point probe, which passes no shares and so had no
+          // clause in any partial case at all. Same composition as the snow and
+          // GLDAS pairs below.
+          const vegetationSupportNote =
+            notes.vegetationAveragedSupportNote(
               layer.id,
+              "sampled-area",
               values,
-              vegetationSupportNote
-            ) ??
-            notes.emptySoilProbeNote(layer.id, values),
-          // Each note is gated on its own layer, so at most one is ever a
-          // string: the fallback picks the one that spoke.
-          sstSupportNote ??
-            vegetationSupportNote ??
-            snowSupportNote ??
-            gldasSupportNote ??
-            airtempSupportNote,
-          // Area mode charts a weighted mean of per-pixel decodes; point mode
-          // charts a median, which the SST end-cap screen already catches.
-          averagedFootprint,
-          // Only an area probe measures a per-month footprint share, and the
-          // same-calendar-month baseline screens on one, so a point probe is
-          // passed none and stays silent: as every other share-dependent
-          // clause on this panel already does for a point.
-          mode === "area" ? validFractions : null
-        );
-      })
+              mode === "area" ? validFractions : null
+            ) ?? notes.vegetationChartedRecordNote(layer.id, values);
+          // And once more for snow, where the undrawn pixels are the percent-0
+          // ones GIBS leaves transparent: so an area mean is the mean where
+          // snow was drawn, and the undrawn share moves with the melt season
+          // rather than sitting still. The place panel states this for one
+          // month; the series did not. It also gives a snow-free box a reason
+          // for its empty chart instead of "no data at this point".
+          // And the same question along the OTHER axis, which no mode stated:
+          // that transparent band drops whole MONTHS out of the series too, so a
+          // seasonal point charts only the months that carried snow and the
+          // statistics beside them are conditional on that. The share clause
+          // above already names the mechanism for an averaged footprint, so this
+          // defers to it and speaks for the point probe: which passes no shares
+          // and so had no snow clause in any partial case at all.
+          const snowSupportNote =
+            notes.snowAveragedSupportNote(
+              layer.id,
+              "sampled-area",
+              values,
+              mode === "area" ? validFractions : null
+            ) ?? notes.snowChartedRecordNote(layer.id, values);
+          // And the two water-cycle layers, the last averaged ones charting a
+          // bare mean. GLDAS is solved on land cells only, and its ramp discards
+          // both the sub-zero fill and the open top bin, so an area mean covers
+          // the drawn cells alone. Unlike snow's undrawn pixels: all at the low
+          // end: the discarded set here holds the box's WETTEST cells too, so
+          // the clause refuses the dry reading rather than damping a swing.
+          // And the same question along the OTHER axis, which no mode stated for
+          // either water-cycle layer: those three exclusions drop whole MONTHS
+          // out of the series too, so the statistics beside the chart cover the
+          // charted months alone: and because the discarded set includes any
+          // month at or above the open top bin, the maximum need not be the
+          // record's. The share clause above already names the mechanism for an
+          // averaged footprint, so this defers to it and speaks for the point
+          // probe, which passes no shares and so had no clause in any partial
+          // case at all. Same composition as snow's pair, one line above.
+          const gldasSupportNote =
+            notes.gldasAveragedSupportNote(
+              layer.id,
+              "sampled-area",
+              values,
+              mode === "area" ? validFractions : null
+            ) ?? notes.gldasChartedRecordNote(layer.id, values);
+          // And air temperature, the last averaged layer charting a bare mean.
+          // Nothing is missing by domain here: MERRA-2 spans land and ocean :
+          // but its ramp is closed at BOTH ends and both open catch-alls are
+          // dropped by the inversion, so a box holding polar-winter or
+          // desert-summer cells averages the rest and reads as a mean of the box.
+          // Unlike snow's undrawn pixels, all at the low end, the discarded set
+          // here can hold the box's coldest and hottest cells at once, so the
+          // clause refuses a cool reading and a warm one alike rather than
+          // damping a swing.
+          // And the same question along the OTHER axis, which no air-temperature
+          // mode stated: those two open caps drop whole MONTHS out of the series
+          // too, so the statistics beside the chart cover the charted months
+          // alone: and because both discarded ends are physically reachable
+          // monthly means, unlike GLDAS's nonphysical sub-zero fill, the record
+          // is bracketed inward from both sides: the maximum need not be its
+          // warmest month nor the minimum its coldest. `notes.emptyAtmosphereProbeNote`
+          // owns only the WHOLLY empty record, so the partial one had no clause
+          // here at all. The share clause above already names the mechanism for
+          // an averaged footprint, so this defers to it and speaks for the point
+          // probe, which passes no shares. Same composition as the three pairs
+          // above.
+          const airtempSupportNote =
+            notes.airTemperatureAveragedSupportNote(
+              layer.id,
+              "sampled-area",
+              values,
+              mode === "area" ? validFractions : null
+            ) ?? notes.airTemperatureChartedRecordNote(layer.id, values);
+          // An area value is a mean of per-pixel decodes and a point value a
+          // median, so only the area footprint carries censoring the end-cap
+          // screen cannot see. Shared by the status line and the export.
+          const averagedFootprint = mode === "area" ? "sampled-area" : null;
+          // The physical series the file writes, not the 0..1 gradient positions
+          // held here: every screen below judges the record as exported.
+          const physical = values.map((v) =>
+            v === null ? null : notes.scaleValue(v, scale)
+          );
+          const sstCensoring = notes.probeSstExtremeCensoring(
+            layer.id,
+            physical
+          );
+          // The aerosol ramp has the same problem at one end: its top bin is open,
+          // so a heavy-loading month decodes to a lower bound. The status line has
+          // marked those since the end-cap screen shipped; the file did not.
+          const aerosolCensoring = notes.probeAerosolCeilingCensoring(
+            layer.id,
+            physical
+          );
+          // And the LST ramp is capped at BOTH ends, so a polar-winter or
+          // desert-summer month decodes to a one-sided bound in either
+          // direction. The status line has marked those since the extreme screen
+          // shipped; the file did not.
+          const lstCensoring = notes.probeLstExtremeCensoring(
+            layer.id,
+            physical
+          );
+          panel.finish(
+            () =>
+              notes.buildProbeCsv(
+                {
+                  layerLabel: layer.label,
+                  wmsLayer: layer.wmsLayer,
+                  dataset: layer.dataset,
+                  lat,
+                  lon,
+                  scale,
+                  mode,
+                  sampledBounds:
+                    mode === "area" ? sampler.areaBounds(lat, lon) : undefined,
+                  imageWidth: sourceImageDimensions.width,
+                  imageHeight: sourceImageDimensions.height,
+                  generatedIso: new Date().toISOString(),
+                  toolVersion: __APP_VERSION__,
+                  viewUrl: host.currentShareUrl(),
+                  // That RMSE is pooled over the whole ramp, and SST's is
+                  // measured to be about three times worse below 4 °C. The
+                  // status line already carries the split; the file needs it
+                  // more, because it states its accuracy once at the top as a
+                  // rule covering every row and then outlives the session that
+                  // would have given the reader context. Judged on the physical
+                  // series the file writes. Empty for every other layer and for
+                  // an SST record that never enters the band.
+                  // The ramp screen goes in because both figures are two-sided
+                  // residuals: a month the low cap collapsed is inside the band but
+                  // outside either ±, and it is exactly the coldest rows that reach
+                  // the cap.
+                  inversionAccuracyHeaders: [
+                    ...notes.inversionAccuracyCsvHeaders(
+                      notes.probeInversionAccuracy(layer.id, scale)
+                    ),
+                    // That builder is keyed to the calibrated layers, so it
+                    // writes nothing for EVI: whose error against GIBS's
+                    // published MOD13A3 ramp is measured all the same, in a
+                    // second record the lookup cannot reach. The status line
+                    // already says so; the file outlives the session and needs
+                    // it more. Empty for every layer the line above speaks for,
+                    // so the two can never both state an accuracy.
+                    ...notes.uncalibratedVegetationAccuracyCsvHeaders(
+                      layer.id,
+                      notes.probeInversionAccuracy(layer.id, scale).status
+                    ),
+                    // Neither builder above covers snow: it is ramp-inverted on a
+                    // calibrated scale but no colormap document has ever been
+                    // measured for it. Silence there reads as "nothing to
+                    // declare" beside a file that states an RMSE, so the absence
+                    // is written out rather than left to be inferred. Empty for
+                    // every layer either line above speaks for.
+                    ...notes.unvalidatedInversionCsvHeaders(
+                      layer.id,
+                      notes.probeInversionAccuracy(layer.id, scale).status
+                    ),
+                    ...notes.sstColdEndAccuracyCsvHeaders(
+                      notes.probeSstColdEndAccuracy(
+                        layer.id,
+                        physical,
+                        sstCensoring
+                      )
+                    ),
+                  ],
+                  // The status line already qualifies the on-screen month
+                  // count; the exported file outlives the session, so it
+                  // carries the same correction.
+                  recordGapHeaders: notes.probeRecordGapsCsvHeaders(
+                    notes.probeRecordGaps(layer.id, probeMonths)
+                  ),
+                  // Same reasoning for *which* moments the values sample and
+                  // *what quantity* they are: the probe states the SST and the
+                  // LST sampling gate on screen, and the download needs them
+                  // more: nothing in a column of degrees says it is a daytime
+                  // skin composite, and on land the 2 m air-temperature sibling
+                  // exports a column that looks identical to this one. A layer
+                  // is sst or lst or neither, so only one product's lists
+                  // contribute; for SST that is two, because the diurnal half
+                  // and the cloud screen are separate gates owned by separate
+                  // modules and the file was carrying only the first. Naming one
+                  // of two co-equal gates reads as the whole account of which
+                  // moments were composited, which is the same failure
+                  // sstCaptionConstraintOmissions guards the caption against.
+                  //
+                  // The vegetation indices state the same gate on screen and were
+                  // exporting none of it, though theirs is the one monthly value
+                  // in the app that is not an average at all: each row is the
+                  // *highest* eligible observation of its compositing window, and
+                  // for NDVI that selection rule fixes a sign. A column of
+                  // dimensionless index values says none of that. A layer is sst
+                  // or lst or a vegetation index or snow or none of them, so only
+                  // one product's lists contribute.
+                  //
+                  // Snow is the fourth product whose monthly value is decided by
+                  // an observing gate, and the only one whose gate the app already
+                  // computes and shows: the panel subtitle has named this point's
+                  // dark months since `snowIlluminationNote` shipped, while the
+                  // file it hands over carried nothing. That is the wrong way
+                  // round for the one copy a reader keeps and reduces further :
+                  // and MOD10CM can return a FILLED value through polar night, so
+                  // a dark month reads there as an ordinary measurement rather
+                  // than as an absence. Latitude-gated, so it is silent
+                  // everywhere equatorward of 63.3° and costs most exports
+                  // nothing. The drawn-region export below passes no latitude and
+                  // stays silent: a box spans a range of them and has no one sun.
+                  samplingIdentityHeaders: [
+                    ...notes.sstSamplingIdentityCsvHeaders(layer.id),
+                    ...notes.sstObservingConstraintCsvHeaders(layer.id),
+                    ...notes.lstSamplingIdentityCsvHeaders(layer.id),
+                    ...notes.vegetationSamplingIdentityCsvHeaders(layer.id),
+                    ...notes.snowIlluminationCsvHeaders(layer.id, lat),
+                  ],
+                  // And the same for the rows themselves: the status line prints
+                  // an inequality in front of every censored statistic, while a
+                  // capped month's `value` cell is an ordinary decimal. Judged on
+                  // the physical series the file writes, not the 0..1 gradient
+                  // positions held here. Empty for every other layer and for a
+                  // record that stayed inside the finite ramp. A layer is sst or
+                  // aerosol or lst or none of them, so at most one list is
+                  // non-empty.
+                  censoringHeaders: [
+                    ...notes.sstExtremeCensoringCsvHeaders(sstCensoring),
+                    ...notes.aerosolCeilingCensoringCsvHeaders(
+                      aerosolCensoring
+                    ),
+                    ...notes.lstExtremeCensoringCsvHeaders(lstCensoring),
+                  ],
+                  // And that screen reads the area mean, not the pixels it
+                  // averaged, so an unflagged row is not an uncensored one. A
+                  // point probe's median needs no such correction.
+                  averagedCensoringHeaders: [
+                    ...notes.marineAveragedSstCensoringCsvHeaders(
+                      averagedFootprint,
+                      sstCensoring
+                    ),
+                    ...notes.averagedAerosolCensoringCsvHeaders(
+                      averagedFootprint,
+                      aerosolCensoring
+                    ),
+                    ...notes.averagedLstCensoringCsvHeaders(
+                      averagedFootprint,
+                      lstCensoring
+                    ),
+                  ],
+                  // And the same for the record's calendar composition: the panel
+                  // says a mean over 11 of 12 calendar months is not an annual
+                  // mean, then hands over a value column with nothing on it to
+                  // stop the next reader averaging all of it. Silent for a record
+                  // spread evenly across the calendar.
+                  //
+                  // The bound prefix goes in for the same reason it goes on the
+                  // status line: the two means this header quotes are reduced
+                  // from the very same months the block above may have just
+                  // reported as capped. The panel at least prints its own `mean`
+                  // already marked, so the reader sees the inequality either way;
+                  // this file states no other mean, which makes these two the
+                  // only ones in it and leaves nothing else to carry the caveat.
+                  // Empty for every uncensored record and every closed ramp.
+                  seasonalSamplingHeaders: notes.seasonalSamplingCsvHeaders(
+                    notes.seasonalSamplingBalance(probeMonths, physical),
+                    scale,
+                    notes.sstExtremeBoundPrefix(sstCensoring, "mean") ||
+                      notes.aerosolCeilingBoundPrefix(
+                        aerosolCensoring,
+                        "mean"
+                      ) ||
+                      notes.lstExtremeBoundPrefix(lstCensoring, "mean")
+                  ),
+                },
+                probeMonths,
+                values,
+                undefined,
+                validFractions
+              ),
+            `roamingeye_probe_${mode}_${layer.id}_${lat.toFixed(3)}_${lon.toFixed(3)}.csv`,
+            // SST is an ocean product, so an inland point returns nothing by
+            // construction: "no data at this point" reports that domain
+            // boundary as a retrieval failure. The marine note defers to the
+            // support clause above whenever that already explained the absence.
+            // Snow empties for the opposite reason: GIBS draws no colour for
+            // percent 0: and a POINT probe carries no shares, so the averaged
+            // clause above cannot speak for it. This is that mode's only note.
+            // The vegetation indices empty the same way, below their ramp start
+            // rather than at zero, and were the last domain still reporting that
+            // as "no data at this point".
+            // Soil moisture is precipitation's sibling field in one GLDAS run, so
+            // it empties off land for the same reason: and again at the ramp's
+            // dropped top bin, which is why its note refuses the dry reading.
+            // Land surface temp was the last probeable family with no note at
+            // all: MOD11C3 is retrieved over land only, so open water empties it
+            // by construction: but it is also a clear-sky composite, so a month
+            // that never cleared empties it over land as well. Its note is the
+            // only two-sided one besides SST's, and for the mirror reason.
+            // Ranked above every domain note: those explain what a product
+            // covers, and a record whose imagery never arrived is no evidence
+            // about the product at all. Silent unless the record is empty AND a
+            // month failed on transport, so at most one of the two is rendered.
+            notes.probeRetrievalFailureNote(values, transportFailureMonths) ??
+              notes.emptyAtmosphereProbeNote(layer.id, values) ??
+              notes.emptyLstProbeNote(layer.id, values) ??
+              notes.emptyMarineProbeNote(layer.id, values, sstSupportNote) ??
+              notes.emptySnowProbeNote(layer.id, values, snowSupportNote) ??
+              notes.emptyVegetationProbeNote(
+                layer.id,
+                values,
+                vegetationSupportNote
+              ) ??
+              notes.emptySoilProbeNote(layer.id, values),
+            // Each note is gated on its own layer, so at most one is ever a
+            // string: the fallback picks the one that spoke.
+            sstSupportNote ??
+              vegetationSupportNote ??
+              snowSupportNote ??
+              gldasSupportNote ??
+              airtempSupportNote,
+            // Area mode charts a weighted mean of per-pixel decodes; point mode
+            // charts a median, which the SST end-cap screen already catches.
+            averagedFootprint,
+            // Only an area probe measures a per-month footprint share, and the
+            // same-calendar-month baseline screens on one, so a point probe is
+            // passed none and stays silent: as every other share-dependent
+            // clause on this panel already does for a point.
+            mode === "area" ? validFractions : null
+          );
+        }
+      )
       .catch((err) => {
         if (isAbortError(err)) return;
         console.warn("RoamingEye: probe sampling failed", err);
@@ -921,24 +952,9 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     const scale = notes.PROBE_SCALES[layer.id];
     panel.beginSeries(probeMonths, scale, { layerId: layer.id });
 
-    let lastDraw = 0;
     const sampleOptions = {
       signal: abort.signal,
-      onValue: (index: number, value: number | null) =>
-        panel.setValue(index, value),
-      onProgress: (done: number, total: number) => {
-        // Silent: the counter ticks once per month, and announcing every
-        // tick buries the result behind a queue of them. See setStatus.
-        panel.setStatus(CHECKING_PAST_YEARS, {
-          announce: false,
-          busy: true,
-        });
-        const now = performance.now();
-        if (now - lastDraw > 150 || done === total) {
-          lastDraw = now;
-          panel.refresh();
-        }
-      },
+      ...trackHistory(probeMonths),
     };
     whileSampling(
       abort,
@@ -1088,8 +1104,8 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
                         strategy: geometrySamplingStrategy,
                       }
                     : undefined,
-                imageWidth: PROBE_IMAGE.width,
-                imageHeight: PROBE_IMAGE.height,
+                imageWidth: sampled.sourceImageDimensions.width,
+                imageHeight: sampled.sourceImageDimensions.height,
                 generatedIso: new Date().toISOString(),
                 toolVersion: __APP_VERSION__,
                 viewUrl: host.currentShareUrl(),

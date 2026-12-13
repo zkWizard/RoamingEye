@@ -18,6 +18,61 @@ export const CHART_READING_LABELS = {
 
 export const CHECKING_PAST_YEARS = "Checking past years…";
 
+/**
+ * The line under the chart while months are still arriving.
+ *
+ * The opening sentence stays put until a year has actually come back, so a
+ * screen reader still hears it once. After that the sentence names the year
+ * on the right edge, or says later years are still loading when the line has
+ * not reached them yet. A year that failed is already settled, so the
+ * sentence moves on to the year that is still open.
+ */
+export function historyProgressText(
+  months: readonly { year: number }[],
+  settled: readonly boolean[]
+): string {
+  const yearOrder: number[] = [];
+  const rows = new Map<number, { total: number; done: number }>();
+  for (let index = 0; index < months.length; index++) {
+    const year = months[index].year;
+    let row = rows.get(year);
+    if (!row) {
+      row = { total: 0, done: 0 };
+      rows.set(year, row);
+      yearOrder.push(year);
+    }
+    row.total += 1;
+    if (settled[index]) row.done += 1;
+  }
+  const latest = yearOrder[yearOrder.length - 1];
+  if (latest === undefined) return CHECKING_PAST_YEARS;
+
+  let reached: number | undefined;
+  for (const year of yearOrder) {
+    const row = rows.get(year);
+    if (row && row.done > 0) reached = year;
+  }
+  if (reached === undefined) return CHECKING_PAST_YEARS;
+
+  const latestRow = rows.get(latest);
+  if (!latestRow || latestRow.done === 0) {
+    return `Checking past years, up to ${reached}. Later years are still loading.`;
+  }
+
+  let active: number | undefined;
+  for (let i = yearOrder.length - 1; i >= 0; i--) {
+    const year = yearOrder[i];
+    const row = rows.get(year);
+    if (row && row.done < row.total) {
+      active = year;
+      break;
+    }
+  }
+  if (active === undefined) return `Checking past years, through ${latest}.`;
+  if (active === latest) return `Checking past years, ${latest}.`;
+  return `Checking past years, through ${reached}. Still checking ${active}.`;
+}
+
 export const HISTORY_LOAD_FAILED =
   "Could not load the history. Check the connection and try again.";
 
