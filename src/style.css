@@ -478,11 +478,11 @@ html.is-footage[data-theme="light"] .brand span {
   display: none;
 }
 
-/* On a phone, Share view lives in More. That menu can close on the tap,
-   so the label change has no box. This pill sits on the page, above the
-   menu, and is the confirmation a visitor actually sees. */
+/* On a phone the More menu closes when the copy lands, and this pill is
+   the only "Link copied!". It sits under the search row and the More
+   button (that row is the wordmark offset, plus a 44px control). */
 body:has(#app.mobile-compact-ui) .share-toast {
-  top: 22%;
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 12px);
 }
 
 .draw-button__icon,

@@ -14,8 +14,8 @@
  *
  * The exports are the exception: they report in place ("Copied!", a download
  * starting), so choosing one leaves the menu open to show it. Share view
- * does the same: its label changes to "Link copied!" and that has to stay
- * on screen.
+ * closes itself after a successful copy. On a phone the confirmation is one
+ * toast, and leaving the menu open painted that line a second time.
  */
 
 /**
@@ -70,9 +70,9 @@ export class ActionMenu {
       "click",
       (e) => {
         const item = (e.target as Element).closest("button");
-        // Share view confirms on its own label ("Link copied!"). Closing
-        // the menu first hides that label, which on a phone is the only
-        // place the confirmation is drawn.
+        // Share view closes itself once the copy lands, so a blocked
+        // clipboard can still show its prompt with the menu open. Exports
+        // report in place ("Copied!", a download starting).
         if (
           item &&
           !item.closest("#export") &&
