@@ -126,8 +126,17 @@ export class NearHerePanel {
     this.focus = new PanelFocus(root, () => this.dismiss());
     root.addEventListener("scroll", () => this.syncMore(), { passive: true });
 
+    // place() writes classes on this card. The observer hears that write.
+    // A second entry puts the page in a loop and the map never paints.
+    let placing = false;
     const place = () => {
-      if (!this.root.hidden) this.place();
+      if (placing || this.root.hidden) return;
+      placing = true;
+      try {
+        this.place();
+      } finally {
+        placing = false;
+      }
     };
     new MutationObserver(place).observe(document.body, {
       childList: true,
@@ -270,6 +279,7 @@ export class NearHerePanel {
    * instead of covering the words.
    */
   place(): void {
+    if (this.root.hidden) return;
     const phone = window.matchMedia(
       "(max-width: 540px), (max-height: 460px)"
     ).matches;

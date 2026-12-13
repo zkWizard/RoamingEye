@@ -5,7 +5,8 @@
  * view or a reader cannot tell which country they are over. The plain
  * true-colour photo already has shores, so the lines stay off there unless
  * the reader turns them on. Zoom fades the weight: country lines from orbit,
- * states and provinces once a country fills the view.
+ * states and provinces once a state is large enough to read. A narrow
+ * screen waits longer, because the same stroke fills more of it.
  *
  * Pure. The overlay and the small hook in main.ts both call this.
  */
@@ -60,37 +61,125 @@ export function countryLineOpacity(distance: number): number {
   return 0.42 + 0.58 * t;
 }
 
+/** Laptop frame the border previews use. */
+export const BORDER_DESKTOP_WIDTH = 1440;
+/** Phone frame the border previews use. */
+export const BORDER_PHONE_WIDTH = 390;
+
+/** At this width and wider, sub-national lines use the laptop fade. */
+const BORDER_WIDE_PX = 1100;
+/** At this width and narrower, they use the phone fade. */
+const BORDER_NARROW_PX = 540;
+
 /**
- * States and provinces. The Canada smoke shots sit near distance 2.5
- * (altitude 1.5 above a unit globe), so the fade is open there and shut
- * on the wider opening shot near 3.15.
+ * 0 on a laptop, 1 on a narrow phone. Widths in between blend, so a
+ * tablet is not stuck on either rule. A missing width stays on the laptop
+ * fade rather than hiding lines.
  */
-export function stateLineOpacity(distance: number): number {
-  const start = 2.95;
-  const full = 2.4;
-  if (distance >= start) return 0;
-  if (distance <= full) return 0.62;
-  return ((start - distance) / (start - full)) * 0.62;
+export function borderViewportNarrowness(viewportWidthPx: number): number {
+  if (!Number.isFinite(viewportWidthPx) || viewportWidthPx >= BORDER_WIDE_PX) {
+    return 0;
+  }
+  if (viewportWidthPx <= BORDER_NARROW_PX) return 1;
+  return (
+    (BORDER_WIDE_PX - viewportWidthPx) / (BORDER_WIDE_PX - BORDER_NARROW_PX)
+  );
+}
+
+function blend(wide: number, narrow: number, viewportWidthPx: number): number {
+  return wide + (narrow - wide) * borderViewportNarrowness(viewportWidthPx);
+}
+
+/**
+ * Ease in. The first hint of a line is much fainter than a straight ramp,
+ * so a mesh does not pop on all at once.
+ */
+function easedFade(
+  distance: number,
+  start: number,
+  full: number,
+  peak: number
+): number {
+  if (!(distance < start)) return 0;
+  if (distance <= full) return peak;
+  const t = (start - distance) / (start - full);
+  return t * t * peak;
+}
+
+/**
+ * States and provinces.
+ *
+ * The Mediterranean shot sits at altitude 1.1 (camera distance 2.1) and
+ * still holds Europe and North Africa. State lines there are a mesh, on
+ * a laptop and worse on a phone, so they stay off. They fade in once a
+ * state is a shape you can follow, and a phone waits longer because the
+ * stroke is a larger share of a narrow screen.
+ */
+export const STATE_LINE_PEAK = 0.9;
+
+export function stateFadeWindow(viewportWidthPx = BORDER_DESKTOP_WIDTH): {
+  start: number;
+  full: number;
+} {
+  return {
+    // Laptop: a hint near altitude 0.56, solid by altitude 0.32.
+    // Phone: still quiet at that hint, solid by altitude 0.18.
+    start: blend(1.56, 1.36, viewportWidthPx),
+    full: blend(1.32, 1.18, viewportWidthPx),
+  };
+}
+
+export function stateLineOpacity(
+  distance: number,
+  viewportWidthPx = BORDER_DESKTOP_WIDTH
+): number {
+  const { start, full } = stateFadeWindow(viewportWidthPx);
+  return easedFade(distance, start, full, STATE_LINE_PEAK);
 }
 
 /**
  * Camera distance where the coarser state lines hand off to the closer set.
- * At `far` and beyond only the coarse mesh is drawn. At `near` and closer
- * only the detail mesh is drawn. Between them the two fade through each other.
+ * The dense set waits until the coarse lines are already easy to see, and
+ * a phone waits longer still. At `far` and beyond only the coarse mesh is
+ * drawn. At `near` and closer only the detail mesh is drawn.
  */
-export const STATE_DETAIL_FADE = { far: 1.66, near: 1.5 } as const;
+export function stateDetailWindow(viewportWidthPx = BORDER_DESKTOP_WIDTH): {
+  far: number;
+  near: number;
+} {
+  return {
+    far: blend(1.4, 1.24, viewportWidthPx),
+    near: blend(1.26, 1.14, viewportWidthPx),
+  };
+}
+
+/** Laptop handoff. The closer fetch starts from this. */
+export const STATE_DETAIL_FADE = { far: 1.4, near: 1.26 } as const;
+
+/**
+ * Fetch state lines just before a laptop would show them. The regional
+ * shot (distance about 2.1) stays outside this, so it does not download
+ * the mesh it will not draw.
+ */
+export const STATE_ARM_DISTANCE = 1.7;
+
+/** Fetch the closer state set just before the laptop crossfade. */
+export const DETAIL_ARM_DISTANCE = STATE_DETAIL_FADE.far + 0.14;
 
 /**
  * How strongly each state mesh draws. The weights add up to
  * {@link stateLineOpacity}, and they are never both at that full strength
  * at the same distance.
  */
-export function stateMeshOpacity(distance: number): {
+export function stateMeshOpacity(
+  distance: number,
+  viewportWidthPx = BORDER_DESKTOP_WIDTH
+): {
   coarse: number;
   detail: number;
 } {
-  const strength = stateLineOpacity(distance);
-  const { far, near } = STATE_DETAIL_FADE;
+  const strength = stateLineOpacity(distance, viewportWidthPx);
+  const { far, near } = stateDetailWindow(viewportWidthPx);
   let detailShare = 0;
   if (distance <= near) detailShare = 1;
   else if (distance < far) detailShare = (far - distance) / (far - near);
@@ -99,6 +188,33 @@ export function stateMeshOpacity(distance: number): {
     detail: strength * detailShare,
   };
 }
+
+/**
+ * US county lines. They stay off while a state is still the subject, and
+ * a phone holds them until the view is inside one state.
+ */
+export const COUNTY_LINE_PEAK = 0.55;
+
+export function countyFadeWindow(viewportWidthPx = BORDER_DESKTOP_WIDTH): {
+  start: number;
+  full: number;
+} {
+  return {
+    start: blend(1.14, 1.08, viewportWidthPx),
+    full: blend(1.06, 1.02, viewportWidthPx),
+  };
+}
+
+export function countyLineOpacity(
+  distance: number,
+  viewportWidthPx = BORDER_DESKTOP_WIDTH
+): number {
+  const { start, full } = countyFadeWindow(viewportWidthPx);
+  return easedFade(distance, start, full, COUNTY_LINE_PEAK);
+}
+
+/** Start the county fetch just before a laptop could show a line. */
+export const COUNTY_ARM_DISTANCE = 1.22;
 
 /** Large country names. Gone up close, where the lines are enough. */
 export function countryLabelOpacity(distance: number): number {

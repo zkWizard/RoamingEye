@@ -3,8 +3,10 @@ import { answerNamesOn } from "../lib/answerNames";
 import {
   countryLabelOpacity,
   countryLineOpacity,
+  COUNTY_ARM_DISTANCE,
+  DETAIL_ARM_DISTANCE,
   oceanLabelOpacity,
-  STATE_DETAIL_FADE,
+  STATE_ARM_DISTANCE,
   stateMeshOpacity,
 } from "../lib/atlasBorders";
 import {
@@ -13,6 +15,9 @@ import {
   BORDER_HALO,
   BORDER_LINE_WORDS,
   BORDER_WIDTH_PX,
+  STATE_BORDER_CASING,
+  STATE_BORDER_DETAIL_WIDTH_PX,
+  STATE_BORDER_WIDTH_PX,
 } from "../lib/borderStyle";
 import {
   countryDisplayName,
@@ -37,19 +42,13 @@ interface FeatureCollection {
  *
  * Country coasts load with the toggle and draw above the science colour, with
  * a light core and a dark edge so they read on a bright or a dark layer.
- * State and province lines fade in once a country fills the view. A coarser
- * set hands off to a tighter set as you move in, so the two meshes are never
- * both at full strength. US county lines are a further step, and only while
- * the view is over the United States. A few large country and ocean names
- * sit on the same view. Zoom fades the weight so a whole-Earth picture stays
- * quiet and a closer one stays crisp.
+ * State and province lines stay off on a regional view and fade in once a
+ * state is large enough to read. A phone waits longer, and those lines are
+ * thinner than the country coasts. A coarser set hands off to a tighter set
+ * as you move in, so the two meshes are never both at full strength. US
+ * county lines are a further step, and only while the view is over the
+ * United States. A few large country and ocean names sit on the same view.
  */
-/** Start fetching state lines just before they fade in. */
-const STATE_ARM_DISTANCE = 3.05;
-/** Start fetching the close set just before the crossfade reaches it. */
-const DETAIL_ARM_DISTANCE = STATE_DETAIL_FADE.far + 0.2;
-/** Close enough that a state fills the view and county lines are readable. */
-const COUNTY_DISTANCE = 1.28;
 
 const BORDER_STYLE: HaloStyle = {
   // Outer width of the stroke, in CSS pixels. The light core is inside it.
@@ -74,7 +73,7 @@ export class BordersOverlay implements MapOverlay {
   private detailStarted = false;
   private halo: typeof import("./haloLines") | undefined;
   /** County sync, loaded only after the camera has moved in close. */
-  private us?: (camera: PerspectiveCamera) => void;
+  private us?: (camera: PerspectiveCamera, viewportWidthPx: number) => void;
 
   constructor(
     private readonly countriesUrl = `${import.meta.env.BASE_URL}data/countries.geojson`,
@@ -104,17 +103,25 @@ export class BordersOverlay implements MapOverlay {
     );
     if (!this.object.visible) return;
     const distance = camera.position.length();
+    const viewportWidthPx = window.innerWidth;
     const countries = countryLineOpacity(distance);
     const lines = this.borderLinesOn();
     if (this.countryMesh) this.countryMesh.visible = lines;
     if (this.states) this.states.visible = lines;
     if (this.detailMesh) this.detailMesh.visible = lines;
-    const states = stateMeshOpacity(distance);
+    const states = stateMeshOpacity(distance, viewportWidthPx);
     if (this.countryMesh && this.halo) {
       this.halo.setHaloOpacity(this.countryMesh, countries);
     }
     if (distance < STATE_ARM_DISTANCE) {
-      this.arm("statesStarted", "states", this.statesUrl, 1.0032, 1.55);
+      this.arm(
+        "statesStarted",
+        "states",
+        this.statesUrl,
+        1.0032,
+        STATE_BORDER_WIDTH_PX,
+        STATE_BORDER_CASING
+      );
     }
     if (this.states && this.halo) {
       // Until the closer mesh has loaded, keep the coarse lines at the full
@@ -125,15 +132,22 @@ export class BordersOverlay implements MapOverlay {
       this.halo.setHaloOpacity(this.states, coarse);
     }
     if (distance < DETAIL_ARM_DISTANCE) {
-      this.arm("detailStarted", "detailMesh", this.detailUrl, 1.0036, 1.4);
+      this.arm(
+        "detailStarted",
+        "detailMesh",
+        this.detailUrl,
+        1.0036,
+        STATE_BORDER_DETAIL_WIDTH_PX,
+        STATE_BORDER_CASING
+      );
     }
     if (this.detailMesh && this.halo) {
       this.halo.setHaloOpacity(this.detailMesh, states.detail);
     }
-    if (distance < COUNTY_DISTANCE) {
-      if (this.us) this.us(camera);
-      else this.loadUs(camera);
-    }
+    // Once the county module is in, keep calling it so a zoom-out can hide
+    // the lines. The fetch itself waits until the view is close.
+    if (this.us) this.us(camera, viewportWidthPx);
+    else if (distance < COUNTY_ARM_DISTANCE) this.loadUs(camera);
     // Names on the true-colour photo are not dimmed by the coastline fade.
     // The lines are off, so that fade would hide a name that is still in range.
     const scale = lines ? countries : 1;
@@ -162,8 +176,9 @@ export class BordersOverlay implements MapOverlay {
     this.us = () => undefined;
     void import("./usCounties")
       .then((mod) => {
-        this.us = (next) => mod.syncUsCounties(this.object, next);
-        this.us(camera);
+        this.us = (next, viewportWidthPx) =>
+          mod.syncUsCounties(this.object, next, viewportWidthPx);
+        this.us(camera, window.innerWidth);
       })
       .catch(() => {
         this.us = undefined;
@@ -203,11 +218,12 @@ export class BordersOverlay implements MapOverlay {
     slot: "states" | "detailMesh",
     url: string,
     lift: number,
-    widthPx: number
+    widthPx: number,
+    casing: number
   ): void {
     if (this[flag]) return;
     this[flag] = true;
-    void this.loadLineFile(url, GLOBE_RADIUS * lift, widthPx)
+    void this.loadLineFile(url, GLOBE_RADIUS * lift, widthPx, casing)
       .then((mesh) => {
         this[slot] = mesh;
         if (mesh) mesh.visible = true;
@@ -220,21 +236,24 @@ export class BordersOverlay implements MapOverlay {
   private async loadLineFile(
     url: string,
     radius: number,
-    widthPx: number
+    widthPx: number,
+    casing: number
   ): Promise<Object3D | null> {
     const lines = parseBorderLines(await fetchJson<unknown>(url));
-    return this.addLines(lines, radius, widthPx);
+    return this.addLines(lines, radius, widthPx, casing);
   }
 
   private async addLines(
     lines: ReadonlyArray<ReadonlyArray<readonly [number, number]>>,
     radius: number,
-    widthPx: number
+    widthPx: number,
+    casing: number = BORDER_CASING
   ): Promise<Object3D | null> {
     this.halo ??= await import("./haloLines");
     const mesh = this.halo.haloLineMesh(lines, radius, {
       ...BORDER_STYLE,
       widthPx,
+      casing,
     });
     if (mesh) this.object.add(mesh);
     return mesh;

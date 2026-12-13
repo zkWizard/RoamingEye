@@ -255,17 +255,11 @@ let foldHudForOverlay: (() => void) | null = null;
 // hardware acceleration): the constructor throws. Show a human explanation
 // in the loader instead of a blank page and a console stack.
 function webglUnavailable(err: unknown): never {
-  if (loaderEl) {
+  const fallback = document.getElementById("loader-webgl");
+  if (loaderEl && fallback) {
     loaderEl.classList.remove("is-hidden");
-    loaderEl.innerHTML = `
-      <div class="loader__fallback">
-        <h2>RoamingEye needs WebGL</h2>
-        <p>Your browser blocked or doesn't support WebGL, which draws the 3D
-        globe. Try enabling hardware acceleration in your browser settings,
-        updating your graphics drivers, or a current version of Chrome,
-        Firefox, Edge, or Safari.</p>
-        <p><a href="https://get.webgl.org/" target="_blank" rel="noopener">Test WebGL support →</a></p>
-      </div>`;
+    loaderEl.replaceChildren(fallback);
+    fallback.hidden = false;
   }
   throw err instanceof Error ? err : new Error(String(err));
 }
@@ -3960,8 +3954,25 @@ const mobileActionAnchors = new Map<HTMLElement, MountAnchor>();
 
 const STATUS_NOTICE_GAP_PX = 12;
 
+/**
+ * A dock measurement writes a CSS variable, and the observer that called us
+ * hears that write. One pass is enough, or the page stops painting.
+ */
+const oncePerTurn = (body: () => void): (() => void) => {
+  let busy = false;
+  return () => {
+    if (busy) return;
+    busy = true;
+    try {
+      body();
+    } finally {
+      busy = false;
+    }
+  };
+};
+
 /** Keep delay pills and the storm note above the dock and clear of Orbit. */
-const syncStatusNotices = (): void => {
+const syncStatusNotices = oncePerTurn(() => {
   const dock = document.querySelector<HTMLElement>(".overlay--bottom");
   if (!dock) return;
   let limit = dock.getBoundingClientRect().top;
@@ -4010,9 +4021,9 @@ const syncStatusNotices = (): void => {
     "--status-notice-side",
     `${side}px`
   );
-};
+});
 
-const syncMobileDockHeight = (): void => {
+const syncMobileDockHeight = oncePerTurn(() => {
   if (!appShellEl || !controlsEl || !mobileCompactMq?.matches) {
     syncStatusNotices();
     return;
@@ -4033,7 +4044,7 @@ const syncMobileDockHeight = (): void => {
   if (!band) return;
   const { width, height } = viewCssSize();
   liftPhoneGlobeClearOfOrbit(band, width, height);
-};
+});
 
 const syncMobileCompact = (): void => {
   const on = mobileCompactMq?.matches ?? false;
@@ -4098,7 +4109,7 @@ syncStatusNotices();
 // Fold the sheet and the legend so the card is the thing on screen. The
 // place chart has its own fold and must not be folded again after the
 // reader opens the legend on purpose.
-const yieldChromeForInspect = (): void => {
+const yieldChromeForInspect = oncePerTurn(() => {
   if (!mobileCompactMq?.matches) return;
   const markerOpen = document.querySelector(
     ".entity-card--marker:not([hidden])"
@@ -4118,7 +4129,7 @@ const yieldChromeForInspect = (): void => {
   toolbar?.closeSheet();
   foldHudForOverlay?.();
   syncMobileDockHeight();
-};
+});
 
 const inspectChromeWatch = new MutationObserver((records) => {
   for (const record of records) {

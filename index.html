@@ -592,6 +592,22 @@
              offline banner). Out of flow, so an ordinary boot's spinner and
              caption sit exactly where they always did. -->
         <div id="loader-slow" class="loader__slow" role="status"></div>
+        <!-- Shown only when the globe cannot start. Hidden so a normal boot
+             still reads "Loading Earth". -->
+        <div id="loader-webgl" class="loader__fallback" hidden>
+          <h2>RoamingEye needs WebGL</h2>
+          <p>
+            Your browser blocked or doesn't support WebGL, which draws the 3D
+            globe. Try enabling hardware acceleration in your browser settings,
+            updating your graphics drivers, or a current version of Chrome,
+            Firefox, Edge, or Safari.
+          </p>
+          <p>
+            <a href="https://get.webgl.org/" target="_blank" rel="noopener"
+              >Test WebGL support →</a
+            >
+          </p>
+        </div>
       </div>
     </div>
 
