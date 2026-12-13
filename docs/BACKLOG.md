@@ -35,7 +35,8 @@ through #1459 had deployed, is in `docs/live-review-13/`. #1460, #1461,
 and #1462 landed while those frames were being taken. #1463 and
 #1464 landed after the last frame. The fourteenth pass, after #1465
 through #1471 had deployed, is in `docs/live-review-14/`. #1472 landed
-after the last frame.
+after the last frame. The fifteenth pass, after #1472 through #1482 had
+deployed, is in `docs/live-review-15/`.
 
 ## Landed on main during this pass
 
@@ -849,7 +850,66 @@ through #1471. #1472 deployed after the last frame
 
 The live review 14 items are checked off under Done. What is still open is the August queue below.
 
+## Live check, 13 December 2026 (fifteenth pass)
+
+Checked on https://roamingeye.org while it served `index-COtxGKNI.js`
+(main `75c5c5b9`, pages branch `Deploy 75c5c5b`), which includes #1472
+through #1482. Shots: `docs/live-review-15/`.
+
+- A laptop at 1440x900 opens on the Americas in November 2026 greenery,
+  dark and light, with a thin blue limb and a quiet night sky. Country
+  pills for the United States, Mexico, and Brazil are whole. A phone at
+  390x844 opens on Africa. The colour bar reads Barren, Some plants,
+  Lush green. The footer credit wraps "Open-Meteo" at the hyphen, and
+  the info icon sits clear of those words. Shots:
+  `docs/live-review-15/desk-home.jpg`,
+  `docs/live-review-15/desk-home-light.jpg`,
+  `docs/live-review-15/phone-home.jpg`,
+  `docs/live-review-15/phone-home-light.jpg`.
+- Search Paris, Tokyo, or New York. The dock says Satellite photo and
+  "Esri, Maxar, and others", and the ground is a real satellite picture,
+  not a flat olive or black field. Tokyo and New York show 3D blocks
+  with varied heights on that photo. Paris at the same search altitude
+  is streets and the Seine. On a phone the open satellite dock puts the
+  info icon on the last word of that credit, in dark and in light.
+  Shots: `docs/live-review-15/desk-paris.jpg`,
+  `docs/live-review-15/desk-tokyo.jpg`,
+  `docs/live-review-15/desk-newyork.jpg`,
+  `docs/live-review-15/phone-paris.jpg`,
+  `docs/live-review-15/phone-paris-light.jpg`.
+- Today's Earth at a tilted north (lat 84) is ice and cloud on a laptop
+  and a phone. The teal wedge is gone. The date line has no hard white
+  gap. A faint vertical join remains, the same one the seam fix shipped
+  with. Shots: `docs/live-review-15/desk-north.jpg`,
+  `docs/live-review-15/phone-north.jpg`,
+  `docs/live-review-15/desk-dateline.jpg`,
+  `docs/live-review-15/phone-dateline.jpg`.
+- Compare on a laptop puts THEN and NOW above the timeline. The United
+  States pill is whole, to the left of the divider. Shot:
+  `docs/live-review-15/desk-compare.jpg`.
+- A drawn greenery region finishes "320 months (2000 to 2026)" with a
+  plain low, average, and high, and "How this is measured" stays
+  closed. Download CSV and Copy CSV are on the card, including on a
+  phone. The line notes that NASA did not release Apr 2025. Shots:
+  `docs/live-review-15/desk-chart.jpg`,
+  `docs/live-review-15/phone-chart.jpg`.
+- On a phone, Active fires shows the full "Satellite photo" pill and
+  the sentence "Satellite photo, so the live marks stay easy to see."
+  Share view closes More and shows one centered "Link copied!" pill, in
+  dark and in light. Shots: `docs/live-review-15/phone-fires.jpg`,
+  `docs/live-review-15/phone-fires-light.jpg`,
+  `docs/live-review-15/phone-share.jpg`,
+  `docs/live-review-15/phone-share-light.jpg`.
+
 ## Open
+
+- [ ] **The phone photo credit hides its last word under the info icon.**
+      Open Satellite photo on a phone. The dock says "Esri, Maxar, and
+      others", and the About icon sits on "others". The same overlap is
+      there on the light dock. The greenery footer credit is a different
+      line, and that icon does not cover it. Shots:
+      `docs/live-review-15/phone-paris.jpg`,
+      `docs/live-review-15/phone-paris-light.jpg`.
 
 ## Still open from the August queue
 
