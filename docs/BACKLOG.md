@@ -886,7 +886,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **A city search says Satellite photo and the ground is a flat colour.** Search Paris or Tokyo and the dock says Satellite photo. The ground is the satellite picture: streets, the Seine, and the Tokyo moat and palace gardens, not one olive fill. Paris is no longer split into a pale half and a near-black half. A phone search renders the same streets. Shots: `docs/city-search-ground-preview/`.
+- [x] **A city search says Satellite photo and the ground is a flat colour.** (#1482) Search Paris or Tokyo and the dock says Satellite photo. The ground is the satellite picture: streets, the Seine, and the Tokyo moat and palace gardens, not one olive fill. Paris is no longer split into a pale half and a near-black half. A phone search renders the same streets. Shots: `docs/city-search-ground-preview/`.
 
 - [x] **Today's Earth still shows a flat teal wedge at the phone north pole, and a hard cut at the date line.** (#1479) The far side of the polar cap is drawn with the rest of the cap, so the teal base colour no longer shows through. The date line eases brightness across a few degrees, and a missing fine tile stays on its parent until both sides are ready, so the white gap and the straight cut are gone. Shots: `docs/todays-earth-seam-preview/`.
 
