@@ -13,12 +13,12 @@ import {
 function record(
   fromYear: number,
   toYear: number,
-  skip?: { year: number; month: number }
+  skip: { year: number; month: number }
 ) {
   const months: { year: number; month: number }[] = [];
   for (let year = fromYear; year <= toYear; year++) {
     for (let month = 1; month <= 12; month++) {
-      if (skip && skip.year === year && skip.month === month) continue;
+      if (skip.year === year && skip.month === month) continue;
       if (year === fromYear && month < 3) continue;
       if (year === toYear && month > 7) continue;
       months.push({ year, month });
