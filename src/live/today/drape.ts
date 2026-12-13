@@ -55,10 +55,11 @@ import { applyPolarShade } from "./polarShade";
 import { fillTrueColorFromPrior, prepareTrueColorTile } from "./seams";
 import { TODAY_GAP_LABEL, type TodayProduct } from "./sources";
 import {
-  WRAP_FEATHER_PX,
   applyDatelineBlend,
   copySeamColumns,
+  datelineFeatherPx,
   datelineSide,
+  oppositeDatelineColumn,
   sealOverhangPadding,
   type DatelineSide,
 } from "./wrapSeam";
@@ -122,6 +123,7 @@ export class TodayEarthDrape {
     (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   );
   private queue: QueuedTile[] = [];
+  private wantedTiles: TileAddress[] = [];
   private wantedKeys = new Set<string>();
   private product: TodayProduct | null = null;
   private iso: string | null = null;
@@ -237,6 +239,7 @@ export class TodayEarthDrape {
     this.clearMeshes();
     this.dropTextures();
     this.queue = [];
+    this.wantedTiles = [];
     this.wantedKeys.clear();
     this.lastSignature = "";
     this.product = found.product;
@@ -331,6 +334,7 @@ export class TodayEarthDrape {
     this.clearMeshes();
     this.dropTextures();
     this.queue = [];
+    this.wantedTiles = [];
     this.wantedKeys.clear();
     this.lastSignature = "";
     this.gapsNoted = false;
@@ -354,19 +358,21 @@ export class TodayEarthDrape {
     for (const key of [...this.shown.keys()]) {
       if (!wantedByAddr.has(key)) this.removeShown(key);
     }
+    this.wantedTiles = wanted;
     this.wantedKeys = new Set(wanted.map((tile) => this.keyFor(tile)));
     this.queue = [];
     for (const [akey, tile] of wantedByAddr) {
       const key = this.keyFor(tile);
       const entry = this.shown.get(akey);
-      if (entry && !entry.provisional && entry.textureKey === key) continue;
       const cached = this.textures.get(key);
-      if (cached) {
+      if (cached && this.pairReady(tile)) {
+        if (entry && !entry.provisional && entry.textureKey === key) continue;
         this.touch(key);
         this.show(tile, key, cached, null);
         continue;
       }
       if (
+        !cached &&
         !this.loading.has(key) &&
         this.retries.canAttempt(key, performance.now())
       ) {
@@ -376,9 +382,73 @@ export class TodayEarthDrape {
           tile,
         });
       }
-      if (!entry) this.showAncestor(tile);
+      if (cached) this.touch(key);
+      if (!entry || entry.provisional) this.showAncestor(tile);
     }
+    this.queueRoots();
+    this.queue.sort((a, b) => tileRank(a.tile) - tileRank(b.tile));
     this.pump();
+  }
+
+  /**
+   * The probe only fetches the western level-0 tile. Eastern children then
+   * have nothing to stand on, so the base colour shows until every fine
+   * tile arrives. Ask for the level-0 tile that actually covers each
+   * wanted child, ahead of those children.
+   */
+  private queueRoots(): void {
+    if (!this.product || !this.iso) return;
+    const seen = new Set(this.queue.map((job) => job.key));
+    for (const tile of this.wantedTiles) {
+      const root = ancestorOf(tile, tile.level) ?? tile;
+      const key = this.keyFor(root);
+      if (this.textures.has(key) || this.loading.has(key) || seen.has(key)) {
+        continue;
+      }
+      if (!this.retries.canAttempt(key, performance.now())) continue;
+      seen.add(key);
+      this.queue.push({
+        key,
+        url: todayTileUrl(this.product, this.iso, root),
+        tile: root,
+      });
+    }
+  }
+
+  /**
+   * A date-line tile waits until the other side exists, so the join is not
+   * half a picture. A side that is not wanted, or that is waiting out a
+   * failed fetch, does not hold its partner on the coarse stand-in.
+   */
+  private pairReady(tile: TileAddress): boolean {
+    if (!datelineSide(tile)) return true;
+    const opposite = {
+      level: tile.level,
+      row: tile.row,
+      col: oppositeDatelineColumn(tile),
+    };
+    const key = this.keyFor(opposite);
+    if (this.textures.has(key) || !this.wantedKeys.has(key)) return true;
+    if (this.loading.has(key)) return false;
+    return !this.retries.canAttempt(key, performance.now());
+  }
+
+  /** Show a loaded parent anywhere a fine tile is still missing. */
+  private coverFromAncestors(): void {
+    if (!this.product || !this.iso) return;
+    for (const tile of this.wantedTiles) {
+      const akey = addrKey(tile);
+      const entry = this.shown.get(akey);
+      const key = this.keyFor(tile);
+      const own = this.textures.get(key);
+      if (own && this.pairReady(tile)) {
+        if (!entry || entry.provisional || entry.textureKey !== key) {
+          this.show(tile, key, own, null);
+        }
+        continue;
+      }
+      if (!entry || entry.provisional) this.showAncestor(tile);
+    }
   }
 
   private showAncestor(tile: TileAddress): void {
@@ -388,6 +458,8 @@ export class TodayEarthDrape {
       const key = this.keyFor(ancestor);
       const texture = this.textures.get(key);
       if (!texture) continue;
+      const entry = this.shown.get(addrKey(tile));
+      if (entry?.provisional && entry.textureKey === key) return;
       this.touch(key);
       this.show(tile, key, texture, ancestorUvRect(tile, up), true);
       return;
@@ -413,9 +485,10 @@ export class TodayEarthDrape {
           this.noteDateline(job.tile, loaded);
           if (loaded.gaps > 0) this.markGaps();
           if (loaded.filled >= GLARE_MIN_PIXELS) this.markGlare();
-          if (this.wantedKeys.has(job.key)) {
+          if (this.wantedKeys.has(job.key) && this.pairReady(job.tile)) {
             this.show(job.tile, job.key, loaded.texture, null);
           }
+          this.coverFromAncestors();
           this.evict();
           this.pump();
         })
@@ -449,6 +522,13 @@ export class TodayEarthDrape {
     this.removeShown(akey);
     const raw = tileBounds(tile);
     const bounds = clampedTileBounds(tile);
+    // The two date-line edges are the same meridian. A hair of overlap
+    // covers the crack between the meshes. The overlapped columns already
+    // share one colour, so the extra strip does not show as a second edge.
+    const side = datelineSide(tile);
+    const overlap = side ? 0.06 : 0;
+    const westEdge = bounds.west - (side === "west" ? overlap : 0);
+    const eastEdge = bounds.east + (side === "east" ? overlap : 0);
     const rect = uvRect ?? { u0: 0, v0: 0, u1: 1, v1: 1 };
     const positions: number[] = [];
     const uvs: number[] = [];
@@ -459,7 +539,7 @@ export class TodayEarthDrape {
       const lat = bounds.south + ((bounds.north - bounds.south) * i) / segsV;
       const vFrac = (lat - raw.south) / (raw.north - raw.south);
       for (let j = 0; j <= segsU; j += 1) {
-        const lon = bounds.west + ((bounds.east - bounds.west) * j) / segsU;
+        const lon = westEdge + ((eastEdge - westEdge) * j) / segsU;
         const uFrac = (lon - raw.west) / (raw.east - raw.west);
         const point = geodeticLatLngToVector3(lat, lon, DRAPE_RADIUS);
         positions.push(point.x, point.y, point.z);
@@ -511,7 +591,7 @@ export class TodayEarthDrape {
   ): void {
     const side = datelineSide(tile);
     if (!side || loaded.cols < 2 || loaded.rows < 1) return;
-    const feather = Math.min(WRAP_FEATHER_PX, loaded.cols);
+    const feather = datelineFeatherPx(tile.level, loaded.cols);
     const edge = copySeamColumns(
       loaded.dailyPixels,
       loaded.width,
@@ -931,6 +1011,15 @@ async function loadTodayBitmap(
 
 function addrKey(tile: TileAddress): string {
   return `${tile.level}:${tile.row}:${tile.col}`;
+}
+
+/** Roots and the date line load before the foreground, so the cap is covered first. */
+function tileRank(tile: TileAddress): number {
+  if (tile.level === 0) return 0;
+  if (datelineSide(tile)) return 1;
+  const bounds = clampedTileBounds(tile);
+  if (bounds.north >= 90 - 1e-6 || bounds.south <= -90 + 1e-6) return 2;
+  return 3;
 }
 
 function ensureLabel(): HTMLElement {

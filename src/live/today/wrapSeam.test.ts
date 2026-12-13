@@ -5,6 +5,7 @@ import {
   applyDatelineBlend,
   blendDatelineStrips,
   copySeamColumns,
+  datelineFeatherPx,
   datelineSide,
   oppositeDatelineColumn,
   sealOverhangPadding,
@@ -44,6 +45,10 @@ describe("dateline side", () => {
     expect(oppositeDatelineColumn({ level: 2, row: 0, col: 4 })).toBe(0);
     expect(wrapFeatherFor(512)).toBe(WRAP_FEATHER_PX);
     expect(wrapFeatherFor(8)).toBe(2);
+    // A fine tile eases across the same angle with more columns.
+    expect(datelineFeatherPx(4, 512)).toBeGreaterThan(120);
+    expect(datelineFeatherPx(4, 512)).toBeLessThanOrEqual(256);
+    expect(datelineFeatherPx(0, 512)).toBeLessThanOrEqual(16);
   });
 });
 
@@ -72,14 +77,55 @@ describe("antimeridian blend", () => {
     expect(blended.west[0]).toBeGreaterThan(18);
   });
 
-  it("leaves a row alone when either side is still empty", () => {
+  it("leaves a row alone when both sides are still empty", () => {
     const west = strip(1, feather, () => [0, 0, 0, 0]);
-    const east = strip(1, feather, (i) =>
-      i < WRAP_FRINGE_PX ? [12, 10, 8, 255] : [180, 190, 200, 255]
-    );
+    const east = strip(1, feather, () => [0, 0, 0, 0]);
     const blended = blendDatelineStrips(west, east, 1, feather);
     expect(Array.from(blended.west)).toEqual(Array.from(west));
     expect(Array.from(blended.east)).toEqual(Array.from(east));
+  });
+
+  it("eases a brightness step without painting a white stripe", () => {
+    const wide = 32;
+    const west = strip(1, wide, (i) =>
+      i < WRAP_FRINGE_PX ? [12, 12, 12, 255] : [210, 214, 218, 255]
+    );
+    const east = strip(1, wide, (i) => {
+      if (i < WRAP_FRINGE_PX) return [8, 8, 8, 255];
+      if (i === 3) return [250, 250, 250, 255];
+      return [150, 156, 162, 255];
+    });
+    const blended = blendDatelineStrips(west, east, 1, wide);
+    expect(Array.from(blended.west.slice(0, 4))).toEqual(
+      Array.from(blended.east.slice(0, 4))
+    );
+    // Just inland of the cut, each side moves toward the other and stays
+    // well short of white. A hot pixel must not wash the row.
+    const near = 4 * 4;
+    expect(blended.west[near]).toBeGreaterThan(170);
+    expect(blended.west[near]).toBeLessThan(220);
+    expect(blended.east[near]).toBeGreaterThan(150);
+    expect(blended.east[near]).toBeLessThan(210);
+    const inner = (wide - 1) * 4;
+    expect(blended.west[inner]).toBe(210);
+    expect(blended.east[inner]).toBe(150);
+  });
+
+  it("fills an empty date-line edge from the painted side", () => {
+    const west = strip(1, feather, () => [0, 0, 0, 0]);
+    const east = strip(1, feather, (i) =>
+      i < WRAP_FRINGE_PX ? [4, 4, 4, 255] : [180, 190, 200, 255]
+    );
+    const blended = blendDatelineStrips(west, east, 1, feather);
+    // The hole takes the inland colour, and both meridians match.
+    expect(Array.from(blended.west.slice(0, 4))).toEqual([180, 190, 200, 255]);
+    expect(Array.from(blended.east.slice(0, 4))).toEqual(
+      Array.from(blended.west.slice(0, 4))
+    );
+    // Inland of the painted side stays that side's own pixel.
+    const inner = (feather - 1) * 4;
+    expect(blended.east[inner]).toBe(180);
+    expect(blended.west[inner]).toBe(180);
   });
 
   it("writes only the feather and keeps the winter fill inland", () => {
