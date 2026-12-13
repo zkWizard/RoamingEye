@@ -913,6 +913,8 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **From the city view, 3D blocks were one grey colour and the city ended in a hard line.** Sunlit faces stay warm and shaded faces stay cool, roofs vary (slate, clay, gravel, a dark membrane, a planted terrace), and a tall tower reads cooler than a row. The far blocks fade into the photo before they stop. A raised slab draws as a thin deck, and a bridge glow is narrower. Shots: `docs/city-3d-upgrade-preview/`.
+
 - [x] **On a phone, Active fires cuts the dock sentence.** (#1476) The pill now reads "Satellite photo" and the line under it reads through to "easy to see." The date and the source name stay inside the dock. Quake keys, the wind sentence, storm notes, and the greenery border note were checked at 390px. Shots: `docs/phone-fires-share-preview/`.
 
 - [x] **On a phone, Share view leaves no confirmation on screen.** (#1476) A successful copy shows "Link copied!" in a pill on the page, in dark and light, and the live region still says "Link copied". A desktop copy still uses only the button pill. Shots: `docs/phone-fires-share-preview/`.

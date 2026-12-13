@@ -11,6 +11,7 @@
 import {
   buildingHiddenIn3d,
   limitSlenderHeight,
+  presentDeckSpan,
   standingTop,
   unmeasuredClassStands,
 } from "./buildingHeight";
@@ -170,7 +171,8 @@ async function readParts(
       let top = standingTop(info.height, info.known, area, seed, minH);
       const span = top - minH;
       const capped = limitSlenderHeight(span, across);
-      top = Math.round((minH + capped) * 10) / 10;
+      const deck = presentDeckSpan(capped, minH);
+      top = Math.round((minH + deck) * 10) / 10;
       if (!(top - minH > 0.5)) continue;
       const prepared: BudgetFootprint = {
         shell,

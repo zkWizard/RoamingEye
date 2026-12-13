@@ -53,7 +53,8 @@ describe("roof shade", () => {
     expect(isWaterPixel(0.2, 0.35, 0.62)).toBe(true);
     expect(isWaterPixel(0.45, 0.43, 0.4)).toBe(false);
     const water = image(256, 256, () => [40, 90, 160]);
-    expect(sampleRoofTint(water, ring, 8299, 5636, 14)).toBeNull();
+    const sample = sampleRoofTint(water, ring, 8299, 5636, 14);
+    expect(sample).toEqual({ r: 0, g: 0, b: 0.031 });
   });
 
   it("averages a grey roof and keeps one dark pixel from taking over", () => {

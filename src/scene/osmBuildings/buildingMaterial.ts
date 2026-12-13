@@ -1,5 +1,6 @@
 import { FrontSide, ShaderMaterial, Vector2, Vector3 } from "three";
 import { facadeGlslConstants } from "./buildingFacade";
+import { cityLightGlsl } from "./buildingLight";
 import { buildingSunDirection } from "./buildingSun";
 import {
   BLOCK_SUN_HI,
@@ -100,6 +101,7 @@ varying vec3 vSunLocal;
 varying float vExtrude;
 ${facadeGlslConstants()}
 ${wallShadeGlsl()}
+${cityLightGlsl()}
 float hash12(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -110,6 +112,8 @@ void main() {
   // One decision for the whole footprint. A screen-pixel hatch drew a
   // hard circle and left pale scraps where a tower used to be.
   if (alpha < 0.995 && (alpha <= 0.02 || vFacade.y > alpha)) discard;
+  // A water picture is not a building. The marker is darker than a river.
+  if (vRoof.r < 0.012 && vRoof.g < 0.012 && vRoof.b > 0.018 && vRoof.b < 0.055) discard;
 
   // Face normal in metres, then into view space. Derivatives of a world
   // position flicker: the globe matrix leaves too little precision.
@@ -128,7 +132,7 @@ void main() {
   float ndl = dot(n, sun);
   // Soft wrap. A wall facing away from the sun still has a tone, and the
   // lit face stays a little lighter, without a hard two-tone slab.
-  float day = clamp(ndl * 0.62 + 0.34, 0.0, 1.0);
+  float day = clamp(ndl * SUN_WRAP + SUN_BIAS, 0.0, 1.0);
   // Far from the city a face is a pixel or two, so the normal is noise.
   // The block then takes one sun from its long wall.
   float metresPerPx = length(fwidth(vLocal.xy));
@@ -145,9 +149,6 @@ void main() {
   float factor = clamp(blockSun + wobble, BLOCK_MIN, BLOCK_MAX);
   float faceShade = mix(FACE_LO, FACE_HI, day);
   float shade = mix(faceShade, factor, overview);
-  // Cool sky on the shade side, warm sun on the lit side.
-  vec3 grade = mix(vec3(0.84, 0.91, 1.07), vec3(1.08, 1.02, 0.90), day);
-  grade = mix(grade, vec3(1.0), overview);
   // Hip slopes count as roofs up close. From the city frame the normal
   // flickers, so the cap is the top of the wall instead.
   float roofFace = smoothstep(0.45, 0.82, nrm.z);
@@ -155,7 +156,7 @@ void main() {
   float roof = mix(roofFace, roofGeom, overview);
   // Base shadow is applied after the photo mix, or the picture washes it out
   // and the block looks like it is floating on the street.
-  vec3 color = vColor * shade * grade;
+  vec3 color = vColor * shade;
   // Sky light on the walls, plus a little side-to-side difference so two
   // faces of the same block are not the same tone.
   float sky = clamp(nrm.z * 0.5 + 0.5, 0.0, 1.0);
@@ -199,6 +200,10 @@ void main() {
     toneLuma * (1.0 + warm * 0.20),
     toneLuma * (1.0 - warm * 0.85)
   );
+  // Warm sun and cool shade after the photo, so the mix does not wash them out.
+  vec3 grade = mix(SHADE_GRADE, SUN_GRADE, day);
+  grade = mix(grade, vec3(1.0), overview);
+  color *= grade;
 
   float wallPx = max(fwidth(vExtrude), 1e-3);
   float floorPx = FLOOR_H / wallPx;
@@ -236,6 +241,8 @@ void main() {
   float baseAo = mix(AO_GROUND, 1.0, foot);
   baseAo *= mix(AO_CONTACT, 1.0, smoothstep(0.0, CONTACT_H, vExtrude));
   color *= mix(baseAo, 1.0, roof);
+  float canyon = mix(CANYON_GROUND, 1.0, smoothstep(0.0, CANYON_H, vExtrude));
+  color *= mix(canyon, 1.0, roof);
 
   float plinth = 1.0 - smoothstep(PLINTH_M - 0.35, PLINTH_M + 0.25, vExtrude);
   float plinthOn = smoothstep(PLINTH_FADE_PX, PLINTH_FULL_PX, floorPx) * (1.0 - roof);
@@ -305,9 +312,23 @@ void main() {
   float grain = (roofCell - 0.5) * ROOF_GRAIN;
   float sweep = sin(dot(vLocal.xy, sunH) * 0.065 + vFacade.y * 6.283185) * ROOF_SWEEP;
   float roofDetail = smoothstep(BAY_FADE_PX, BAY_FULL_PX, floorPx);
+  float flatCap = smoothstep(0.72, 0.96, nrm.z);
+  float towerAmt = smoothstep(TOWER_LO, TOWER_HI, vFacade.x);
+  vec3 terrace = ROOF_GRAVEL;
+  if (towerAmt > 0.65) terrace = ROOF_MECHANICAL;
+  else if (flatCap < 0.45 && vFacade.x < 28.0) terrace = vFacade.y < 0.46 ? ROOF_SLATE : ROOF_CLAY;
+  else if (vFacade.y > 0.84 && vFacade.x < 55.0) terrace = ROOF_PLANTED;
+  else if (vFacade.y > 0.48) terrace = ROOF_MEMBRANE;
   vec3 roofCol = color * vec3(${roofLiftGlsl()}) * roofSun;
+  roofCol *= terrace;
   roofCol *= max(0.55, 1.0 + grain * roofDetail + sweep);
   color = mix(color, roofCol, roof);
+  vec3 shaft = mix(vec3(1.0), SHAFT_COOL, towerAmt);
+  color *= mix(shaft, vec3(1.0), roof);
+  float fromTop = 1.0 - clamp(vExtrude / max(vFacade.x, 1.0), 0.0, 1.0);
+  float inCrown = 1.0 - smoothstep(CROWN_BAND * 0.40, CROWN_BAND, fromTop);
+  float crown = 1.0 - (1.0 - CROWN_SHADE) * inCrown * towerAmt;
+  color *= mix(crown, 1.0, roof);
   // Parapet: a shadow under the coping, then a light stone lip. A short
   // building that is only a few pixels tall skips it, so the wide view
   // does not grow a bright speck on every roof.
@@ -332,6 +353,14 @@ void main() {
   color *= mix(1.0, factor, low * close);
   float cap = smoothstep(0.72, 0.96, vExtrude / max(vFacade.x, 0.5));
   color *= mix(vec3(1.0), vec3(${lowCapGlsl()}), cap * low);
+  float haze = smoothstep(
+    uEdge0 * HAZE_EDGE0,
+    max(uEdge1 * HAZE_EDGE1, uEdge0 * HAZE_EDGE0 + 1.0),
+    dist
+  );
+  float luma = dot(color, vec3(0.30, 0.50, 0.20));
+  vec3 fog = vec3(luma * 0.90 + 0.07, luma * 0.93 + 0.08, luma * 0.86 + 0.13);
+  color = mix(color, fog, haze * HAZE_TAKE);
   gl_FragColor = vec4(max(color, vec3(0.0)), 1.0);
 }
 `,

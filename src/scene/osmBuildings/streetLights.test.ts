@@ -9,6 +9,9 @@ describe("street lights", () => {
     expect(motorway).not.toBeNull();
     expect(pedestrian).not.toBeNull();
     expect(motorway!.halfWidth).toBeGreaterThan(service!.halfWidth);
+    const serviceGround = roadGlow("service", undefined);
+    expect(service!.halfWidth).toBeLessThan(serviceGround!.halfWidth);
+    expect(service!.gain).toBeLessThan(serviceGround!.gain);
     expect(motorway!.gain).toBeGreaterThan(pedestrian!.gain);
     expect(roadGlow("path", undefined)).toBeNull();
     expect(roadGlow("footway", undefined)).toBeNull();

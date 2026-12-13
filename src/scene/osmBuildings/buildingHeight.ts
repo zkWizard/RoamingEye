@@ -197,6 +197,25 @@ export function limitSlenderHeight(metres: number, acrossM: number): number {
   return Math.min(metres, Math.round(limit * 10) / 10);
 }
 
+/** A part this far off the ground can be a bridge deck or a penthouse slab. */
+export const DECK_BASE_M = 4;
+/** Taller than this, a raised part is a shaft and keeps its height. */
+export const DECK_SPAN_MAX_M = 16;
+/** How thick a deck is drawn, instead of a tall floating wall. */
+export const DECK_THICK_M = 3.4;
+
+/**
+ * Thin a raised slab down to a deck. A part that starts on the ground
+ * is unchanged. A tall shaft on a podium stays tall.
+ */
+export function presentDeckSpan(spanM: number, minHeightM: number): number {
+  if (!(spanM > 0) || !Number.isFinite(spanM)) return 0;
+  if (!Number.isFinite(minHeightM) || minHeightM < DECK_BASE_M) return spanM;
+  if (spanM > DECK_SPAN_MAX_M) return spanM;
+  if (spanM <= DECK_THICK_M) return spanM;
+  return DECK_THICK_M;
+}
+
 /**
  * A measured part at least this tall is already a wall you can see.
  * The short-row boost is not applied, so a 40 m wing is not stretched

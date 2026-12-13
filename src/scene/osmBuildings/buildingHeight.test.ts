@@ -4,6 +4,7 @@ import {
   impliedBlockHeight,
   limitSlenderHeight,
   parseBuildingHeight,
+  presentDeckSpan,
   presentHeight,
   parseBuildingMinHeight,
   placeLabelName,
@@ -124,6 +125,14 @@ describe("impliedBlockHeight", () => {
     expect(limitSlenderHeight(200, 40)).toBe(200);
     expect(limitSlenderHeight(160, 18)).toBe(160);
     expect(limitSlenderHeight(0, 4)).toBe(0);
+  });
+
+  it("thins a raised slab into a deck and leaves a tall shaft", () => {
+    expect(presentDeckSpan(12, 6)).toBe(3.4);
+    expect(presentDeckSpan(12, 2)).toBe(12);
+    expect(presentDeckSpan(40, 8)).toBe(40);
+    expect(presentDeckSpan(3, 10)).toBe(3);
+    expect(presentDeckSpan(0, 8)).toBe(0);
   });
 });
 

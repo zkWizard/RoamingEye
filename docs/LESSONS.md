@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-13. At the city frame the blocks were one grey colour and the loaded square ended in a hard line. The sun colour has to be applied after the photo mix, or the picture washes it out, and a haze that starts too early flattens the neighbourhood you are looking at. A phone screenshot on the software renderer does not return once that city is drawing. Pull request pending.
 - 2026-12-13. On a phone, Today's Earth kept the open dock's five columns, so the pill stuck at 7.6rem ("Satellite...") and the photo sentence sat in the play column and ran off the screen. The share label change lives inside More, which can close on the tap, so the confirmation has to be a toast on the page. The toast helper stays in the share chunk, and the entry stayed at 39.6 kB gzip. Pull request 1476.
 - 2026-12-13. The drawn chart walked from 2000 on a full-Earth picture, so the line sat near 2014 while later years were still queued, and the card never named a year. It now starts at the newest year, asks for a small picture of the box, and lets one bad year stay a gap. The full record still takes a few minutes because each month is its own request. Pull request 1477.
 - 2026-12-13. The compare split scissors the whole scene, so a country pill on the line is cut even after the badges move. The painted pill is wider than the scale at the camera distance because the sprite sits on the surface. Laptop badges belong above the timeline. Pull request 1475.
