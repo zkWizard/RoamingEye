@@ -937,7 +937,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **State and province lines show up too early, and a phone is a mesh.** Country coasts stay as they were. State lines stay off on the Europe and North Africa view, and a narrow screen waits longer still. They come in thinner once a state is large enough to read, and county lines wait until the view is inside one state. Shots: `docs/borders-declutter-preview/`.
+- [x] **State and province lines show up too early, and a phone is a mesh.** (#1474) Country coasts stay as they were. State lines stay off on the Europe and North Africa view, and a narrow screen waits longer still. They come in thinner once a state is large enough to read, and county lines wait until the view is inside one state. Shots: `docs/borders-declutter-preview/`.
 
 - [x] **From orbit the Earth was a flat disc with a thick blue ring.** (#1472) The day limb is now a thin blue line, pale at the outer edge, and the light page uses a wider, quieter halo with the stars off. The night sky keeps a few faint stars. The ocean and the daily photo darken slightly toward the edge so the sphere reads as round, and the colour maps stay even. Shots: `docs/globe-atmosphere-preview/`.
 
