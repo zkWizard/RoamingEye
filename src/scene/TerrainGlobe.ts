@@ -45,6 +45,13 @@ import {
   sphereStepsAside,
 } from "../lib/terrainView";
 import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
+import { holdCoarseParent, queueNeedsPump } from "./terrainQueue";
+
+interface PumpableQueue {
+  items?: unknown[];
+  currJobs?: number;
+  tryRunJobs?: () => void;
+}
 
 /** Esri World Imagery: keyless global satellite base map. */
 const BASE_IMAGERY_URL =
@@ -454,7 +461,13 @@ export class TerrainGlobe {
     if (!this.sampling) {
       const lodMpp = obliqueMpp;
       const street = lodMpp < 30;
-      const city = lodMpp < 400;
+      const city = !holdCoarseParent(lodMpp);
+      // A city refine shows the tile under the camera once that tile has
+      // loaded. An off-screen sibling still parsing must not keep the coarse
+      // parent up, or the view stays one stretched texel.
+      (
+        this.tiles as TilesRenderer & { prioritizeInView?: boolean }
+      ).prioritizeInView = city;
       this.tiles.downloadQueue.maxJobsPerOrigin = street
         ? STREET_JOBS_PER_ORIGIN
         : city
@@ -476,6 +489,13 @@ export class TerrainGlobe {
       this.lastStreamDistance = distance;
       if (!rushed) {
         this.tiles.update();
+        // The shared download queue arms a frame callback once, then will
+        // not arm another while that flag stays set. The callback can sit
+        // unrun while this loop keeps drawing, and every elevation parse
+        // waits on it. The mesh that is already on screen stays the coarse
+        // tile, so a city is one stretched texel. Start the waiting jobs
+        // from this frame.
+        this.pumpDownloads();
         // A zoom that has already moved on should not keep a connection
         // busy with the altitude it left. Queued tiles are dropped by the
         // renderer; in-flight ones are aborted here once they are no
@@ -692,6 +712,58 @@ export class TerrainGlobe {
       );
     };
     return overlay;
+  }
+
+  /**
+   * Run download jobs that are queued but idle. See {@link queueNeedsPump}.
+   * Called from the render loop, which is the frame that is actually running.
+   */
+  private pumpDownloads(): void {
+    const download = (
+      this.tiles as unknown as {
+        downloadQueue?: {
+          originQueues?: Map<string, PumpableQueue>;
+        };
+      }
+    ).downloadQueue;
+    const origins = download?.originQueues;
+    if (!origins) return;
+    for (const queue of origins.values()) {
+      if (
+        !queueNeedsPump({
+          waiting: queue.items?.length ?? 0,
+          running: queue.currJobs ?? 0,
+        })
+      ) {
+        continue;
+      }
+      // The frame callback that clears this flag never ran, so a later
+      // schedule would be skipped. Drop it before starting the jobs.
+      (queue as { scheduled?: boolean }).scheduled = false;
+      try {
+        queue.tryRunJobs?.();
+      } catch {
+        // A bad queued item must not stop the frame. The next one tries again.
+      }
+    }
+    const compositing = this.imageOverlays as ImageOverlayPlugin & {
+      processQueue?: PumpableQueue;
+    };
+    const process = compositing.processQueue;
+    if (
+      process &&
+      queueNeedsPump({
+        waiting: process.items?.length ?? 0,
+        running: process.currJobs ?? 0,
+      })
+    ) {
+      (process as { scheduled?: boolean }).scheduled = false;
+      try {
+        process.tryRunJobs?.();
+      } catch {
+        // Same as the download queues above.
+      }
+    }
   }
 
   /**

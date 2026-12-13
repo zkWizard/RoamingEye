@@ -847,24 +847,9 @@ through #1471. #1472 deployed after the last frame
   `docs/live-review-14/desk-sources.jpg`,
   `docs/live-review-14/desk-status.jpg`.
 
-Still wrong on this deploy: the open items below.
+The live review 14 items are checked off under Done. What is still open is the August queue below.
 
 ## Open
-
-- [ ] **1. A city search says Satellite photo and the ground is a flat colour.**
-      Search Paris or Tokyo on a laptop. The dock says Satellite photo, the
-      Greenery card is not outlined, the 3D button is on, and the satellite
-      tiles return. The ground is one olive fill. Paris is split by a hard
-      vertical cut, pale blocks on the left and near-black blocks on the
-      right. The Seine, and the Tokyo rivers and palace gardens, are flat
-      green shapes. The walls do have window bays. A phone search reached
-      the same Satellite photo dock, and the screenshot never returned, so
-      this set has no phone street frame. Shots:
-      `docs/live-review-14/desk-paris.jpg`,
-      `docs/live-review-14/desk-paris-close.jpg`,
-      `docs/live-review-14/desk-tokyo.jpg`,
-      `docs/live-review-14/desk-tokyo-close.jpg`,
-      `docs/live-review-14/desk-paris-close-light.jpg`.
 
 ## Still open from the August queue
 
@@ -900,6 +885,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A city search says Satellite photo and the ground is a flat colour.** Search Paris or Tokyo and the dock says Satellite photo. The ground is the satellite picture: streets, the Seine, and the Tokyo moat and palace gardens, not one olive fill. Paris is no longer split into a pale half and a near-black half. A phone search renders the same streets. Shots: `docs/city-search-ground-preview/`.
 
 - [x] **Today's Earth still shows a flat teal wedge at the phone north pole, and a hard cut at the date line.** (#1479) The far side of the polar cap is drawn with the rest of the cap, so the teal base colour no longer shows through. The date line eases brightness across a few degrees, and a missing fine tile stays on its parent until both sides are ready, so the white gap and the straight cut are gone. Shots: `docs/todays-earth-seam-preview/`.
 
