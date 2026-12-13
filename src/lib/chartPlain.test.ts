@@ -9,6 +9,8 @@ import {
   chartHoverText,
   drawBannerText,
   HISTORY_LOAD_FAILED,
+  historySummaryLine,
+  MEASUREMENT_DETAILS_LABEL,
   pointChartSubtitle,
   regionChartSubtitle,
 } from "./chartPlain";
@@ -152,6 +154,90 @@ describe("history chart words", () => {
     );
   });
 
+  it("summarizes a finished chart in the same percents as the axis", () => {
+    const months = [
+      { year: 2000, month: 2 },
+      { year: 2012, month: 6 },
+      { year: 2026, month: 9 },
+    ];
+    const line = historySummaryLine({
+      months,
+      gradients: [0.66, 0.81, 0.87],
+      scale: PROBE_SCALES.ndvi,
+      layerId: "ndvi",
+      view: "values",
+    });
+    expect(line).toBe(
+      "3 months (2000 to 2026) · Low 66%, average 78%, high 87%"
+    );
+    expect(line).not.toMatch(/NDVI|colormap|trend|GIBS|p =|±/);
+    expect(MEASUREMENT_DETAILS_LABEL).toBe("How this is measured");
+  });
+
+  it("says when a month has no reading, and when NASA never released one", () => {
+    const line = historySummaryLine({
+      months: [
+        { year: 2000, month: 2 },
+        { year: 2012, month: 6 },
+        { year: 2026, month: 9 },
+      ],
+      gradients: [0.66, null, 0.87],
+      scale: PROBE_SCALES.ndvi,
+      layerId: "ndvi",
+      view: "values",
+      missingFromNasa: [{ year: 2025, month: 4 }],
+    });
+    expect(line).toBe(
+      "2 of 3 months (2000 to 2026) · Low 66%, average 77%, high 87%. NASA did not release Apr 2025."
+    );
+
+    const many = historySummaryLine({
+      months: [{ year: 2020, month: 1 }],
+      gradients: [0.5],
+      scale: PROBE_SCALES.ndvi,
+      layerId: "ndvi",
+      view: "values",
+      missingFromNasa: [
+        { year: 2020, month: 2 },
+        { year: 2020, month: 3 },
+        { year: 2020, month: 4 },
+        { year: 2020, month: 5 },
+      ],
+    });
+    expect(many).toContain("NASA did not release 4 months in this span.");
+  });
+
+  it("uses degrees for temperature and plain words for a flat comparison", () => {
+    const kelvin = [273.15, 293.15, 313.15];
+    const gradients = kelvin.map((value) => (value - 200) / 150);
+    expect(
+      historySummaryLine({
+        months: [
+          { year: 2010, month: 1 },
+          { year: 2011, month: 1 },
+          { year: 2012, month: 1 },
+        ],
+        gradients,
+        scale: PROBE_SCALES.lst,
+        layerId: "lst",
+        view: "values",
+      })
+    ).toBe("3 months (2010 to 2012) · Low 0 °C, average 20 °C, high 40 °C");
+
+    expect(
+      historySummaryLine({
+        months: [
+          { year: 2020, month: 1 },
+          { year: 2021, month: 1 },
+        ],
+        gradients: [0.5, 0.5],
+        scale: PROBE_SCALES.ndvi,
+        layerId: "ndvi",
+        view: "anomaly",
+      })
+    ).toBe("2 months (2020 to 2021) · About the same as usual");
+  });
+
   it("keeps em dashes out of the sentences", () => {
     const blob = [
       ...Object.values(CHART_PLACE_LABELS),
@@ -165,6 +251,18 @@ describe("history chart words", () => {
       drawBannerText("corner", false),
       drawBannerText("too-small", true),
       regionChartSubtitle("a", "b"),
+      MEASUREMENT_DETAILS_LABEL,
+      historySummaryLine({
+        months: [
+          { year: 2000, month: 2 },
+          { year: 2026, month: 9 },
+        ],
+        gradients: [0.66, 0.87],
+        scale: PROBE_SCALES.ndvi,
+        layerId: "ndvi",
+        view: "values",
+        missingFromNasa: [{ year: 2025, month: 4 }],
+      }),
       ...chartAxisTicks({
         values: [0.659, 0.789, 0.922],
         scale: PROBE_SCALES.ndvi,

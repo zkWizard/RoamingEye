@@ -1,4 +1,9 @@
-import { scaleValue, type ProbeScale } from "./probe";
+import {
+  anomalySeries,
+  scaleValue,
+  seriesStats,
+  type ProbeScale,
+} from "./probe";
 import type { LayerId, YearMonth } from "./timeline";
 
 /**
@@ -276,6 +281,95 @@ export function chartAxisTicks(
     tickOne(input.values[1], span, input),
     tickOne(input.values[2], span, input),
   ];
+}
+
+/** The closed disclosure that holds the scientific notes. */
+export const MEASUREMENT_DETAILS_LABEL = "How this is measured";
+
+function monthStamp(ym: YearMonth): string {
+  return `${MONTHS[ym.month - 1] ?? "Month"} ${ym.year}`;
+}
+
+function yearSpan(months: readonly YearMonth[]): string {
+  let start = months[0].year;
+  let end = months[0].year;
+  for (const month of months) {
+    if (month.year < start) start = month.year;
+    if (month.year > end) end = month.year;
+  }
+  return start === end ? String(start) : `${start} to ${end}`;
+}
+
+function countPhrase(count: number, total: number): string {
+  const noun = total === 1 ? "month" : "months";
+  if (count === total) return `${total} ${noun}`;
+  return `${count} of ${total} ${noun}`;
+}
+
+/** One short sentence when NASA never released a month in this span. */
+function nasaGapNote(missing: readonly YearMonth[]): string {
+  if (missing.length === 0) return "";
+  if (missing.length === 1) {
+    return `NASA did not release ${monthStamp(missing[0])}.`;
+  }
+  if (missing.length <= 3) {
+    const names = missing.map(monthStamp);
+    const last = names[names.length - 1] ?? "";
+    const head = names.slice(0, -1).join(", ");
+    const joiner = names.length === 2 ? " or " : ", or ";
+    return `NASA did not release ${head}${joiner}${last}.`;
+  }
+  return `NASA did not release ${missing.length} months in this span.`;
+}
+
+/**
+ * The one line under a finished chart.
+ *
+ * Low, average, and high use the same words as the axis. A month NASA never
+ * released gets one plain sentence. The scientific notes stay out of this line.
+ */
+export function historySummaryLine(input: {
+  months: readonly YearMonth[];
+  /** Plotted gradient, one per month. Null is a month with no reading. */
+  gradients: readonly (number | null)[];
+  scale: ProbeScale;
+  layerId: LayerId | undefined;
+  view: ChartView;
+  /** Months inside the span that NASA never released. */
+  missingFromNasa?: readonly YearMonth[];
+}): string {
+  const months = input.months;
+  if (months.length === 0) return "";
+  const gradients = months.map((_, index) => input.gradients[index] ?? null);
+  const displayed =
+    input.view === "anomaly"
+      ? anomalySeries(months.slice(), gradients)
+      : gradients;
+  const stats = seriesStats(displayed);
+  const head = `${countPhrase(stats?.count ?? 0, months.length)} (${yearSpan(months)})`;
+  const note = nasaGapNote(input.missingFromNasa ?? []);
+  if (!stats) return note ? `${head}. ${note}` : head;
+
+  const toPhysical = (value: number): number =>
+    input.view === "anomaly"
+      ? value * (input.scale.max - input.scale.min)
+      : scaleValue(value, input.scale);
+  const [low, average, high] = chartAxisTicks({
+    values: [
+      toPhysical(stats.min),
+      toPhysical(stats.mean),
+      toPhysical(stats.max),
+    ],
+    scale: input.scale,
+    layerId: input.layerId,
+    view: input.view,
+  });
+  const levels =
+    low === "usual" && high === "usual"
+      ? "About the same as usual"
+      : `Low ${low}, average ${average === "usual" ? "about the same as usual" : average}, high ${high}`;
+  const line = `${head} · ${levels}`;
+  return note ? `${line}. ${note}` : line;
 }
 
 function bandWord(words: IndexWords, fraction: number): string {

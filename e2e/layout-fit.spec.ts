@@ -98,6 +98,11 @@ for (const size of LAPTOPS) {
       if (!detail) return;
       detail.hidden = false;
       detail.textContent = text;
+      const measure = detail.closest("details");
+      if (measure instanceof HTMLDetailsElement) {
+        measure.hidden = false;
+        measure.open = true;
+      }
     }, LONG_DETAIL);
 
     const open = await rects(page);

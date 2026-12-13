@@ -4792,12 +4792,31 @@ body.search-open .answer-card {
    standing qualification: so the measurement above it reads as the answer
    rather than as the first sixth of a paragraph. `hidden` while empty, which is
    every non-stats message, so the panel's height is unchanged there. */
+.probe__measure {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.probe__measure[hidden] {
+  display: none;
+}
+.probe__measure summary {
+  cursor: pointer;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.probe__measure summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.probe__measure-reading,
 .probe__status-detail {
-  margin: 0.25rem 0 0;
+  margin: 0.35rem 0 0;
   font-size: 0.68rem;
   line-height: 1.45;
   color: var(--muted);
 }
+.probe__measure-reading[hidden],
 .probe__status-detail[hidden] {
   display: none;
 }
@@ -9531,6 +9550,29 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui .probe__chart {
     height: 112px;
+  }
+
+  #app.mobile-compact-ui .probe__status {
+    overflow-wrap: break-word;
+  }
+
+  /* The two export buttons sit together. The short caveat wraps under
+     them so neither label is cut off on a 390px screen. */
+  #app.mobile-compact-ui .probe__footer {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.5rem 0.6rem;
+  }
+
+  #app.mobile-compact-ui .probe__download {
+    min-height: 44px;
+  }
+
+  #app.mobile-compact-ui .probe__caveat {
+    flex: 1 1 100%;
+    text-align: left;
+    line-height: 1.35;
   }
 
   /* Stop above N, 3D, and Orbit here, and above the dock.

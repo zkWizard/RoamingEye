@@ -63,6 +63,8 @@ import {
   CHECKING_PAST_YEARS,
   chartAxisTicks,
   chartHoverText,
+  historySummaryLine,
+  MEASUREMENT_DETAILS_LABEL,
 } from "../lib/chartPlain";
 
 /** What the current series is: which layer, and where it was sampled. */
@@ -106,6 +108,11 @@ export class ProbePanel {
   // Turns beside the status line while a record streams in (see setStatus).
   private readonly orb = new ThinkingOrb("listening", 20, "probe__orb");
   private readonly detail: HTMLElement;
+  /** Scientific min, mean, and max. Inside the closed disclosure. */
+  private readonly reading: HTMLElement;
+  private readonly measure: HTMLDetailsElement;
+  /** Months NASA never released inside the charted span. */
+  private gapMonths: readonly YearMonth[] = [];
   private readonly downloadBtn: HTMLButtonElement;
   private readonly copyBtn: HTMLButtonElement;
   private readonly closeUpBtn: HTMLButtonElement;
@@ -237,12 +244,20 @@ export class ProbePanel {
     this.orb.canvas.hidden = true;
     statusRow.append(this.orb.canvas, this.status);
 
-    // The second half of the readout: the same segments, in the same order,
-    // that used to trail the reading inside `status`. Deliberately NOT a live
-    // region — see setDetail.
+    // Scientific notes stay behind a closed disclosure. The summary line under
+    // the chart is the plain reading. Neither half is a live region.
+    this.measure = document.createElement("details");
+    this.measure.className = "probe__measure";
+    this.measure.hidden = true;
+    const measureSummary = document.createElement("summary");
+    measureSummary.textContent = MEASUREMENT_DETAILS_LABEL;
+    this.reading = document.createElement("p");
+    this.reading.className = "probe__measure-reading";
+    this.reading.hidden = true;
     this.detail = document.createElement("p");
     this.detail.className = "probe__status-detail";
     this.detail.hidden = true;
+    this.measure.append(measureSummary, this.reading, this.detail);
 
     // Drawn regions only. A point or a searched place leaves it hidden, so
     // those charts keep the height they had before this action existed.
@@ -294,7 +309,7 @@ export class ProbePanel {
       this.canvas,
       this.tip,
       statusRow,
-      this.detail,
+      this.measure,
       footer,
       this.photoChip
     );
@@ -448,42 +463,59 @@ export class ProbePanel {
     // record. None of them has a trailing half, so any detail left over from a
     // previous probe would now be attached to the wrong reading.
     this.setDetail("");
+    this.setReading("");
   }
 
   /**
-   * The trailing half of a settled stats readout: accuracy, then what the
-   * product's caps and observing system do to the reading.
+   * The method notes inside "How this is measured".
    *
-   * Split out of `status` for two reasons, in order of weight.
-   *
-   * `status` is `aria-live="polite"`, so a screen reader hears everything
-   * written into it. The settled line had grown to 580–700 characters, of which
-   * the reading the user actually probed for — "250 of 316 months · min … ·
-   * mean … · max …" — is the first ~50, and the async appenders below re-set
-   * the WHOLE line each time a lazy clause lands, so that same paragraph was
-   * announced two or three times per probe. Holding the reading alone in the
-   * live region means the answer is what gets spoken, once; the qualifications
-   * stay on screen, in the same order and the same words, for anyone reading
-   * the panel rather than listening to it.
-   *
-   * Sighted, the two halves had identical typographic weight in a 366px column,
-   * so nearly half the panel read as caveat prose with no visual cue about
-   * which part was the measurement. This element takes the same smaller,
-   * muted treatment `.probe__caveat` already uses for the panel's standing
-   * qualification, which is the app's existing vocabulary for exactly this.
-   *
-   * NOT a live region: a clause landing a moment after the result must not
-   * re-interrupt a reader, which is the same argument `setStatus` makes for
-   * silencing the progress counter. It is `hidden` while empty so that every
-   * non-stats message — which is every other caller — leaves the panel's
-   * height exactly where it was.
-   *
-   * No word of any clause changes here, and no clause moves relative to
-   * another; the segment order is the array in `finish()`, unaltered.
+   * Not a live region. A clause that lands a moment later must not be spoken
+   * again. The spoken line is the plain summary from `writeSummary`. The
+   * segment order here is the array in `finish()`, unaltered. Hidden while
+   * empty, so a loading line or an empty record does not grow the card.
    */
   private setDetail(text: string): void {
     this.detail.textContent = text;
-    this.detail.hidden = text.length === 0;
+    this.syncMeasure();
+  }
+
+  /** The precise min, mean, and max. Same disclosure as the method notes. */
+  private setReading(text: string): void {
+    this.reading.textContent = text;
+    this.syncMeasure();
+  }
+
+  /**
+   * The disclosure stays closed until a reader opens it. It is hidden while
+   * both paragraphs are empty, which is every message that is not a finished
+   * chart.
+   */
+  private syncMeasure(): void {
+    const notes = (this.detail.textContent ?? "").length > 0;
+    const reading = (this.reading.textContent ?? "").length > 0;
+    this.detail.hidden = !notes;
+    this.reading.hidden = !reading;
+    const show = notes || reading;
+    this.measure.hidden = !show;
+    if (!show) this.measure.open = false;
+  }
+
+  /** The plain line under the chart. Does not touch the scientific notes. */
+  private writeSummary(): void {
+    const scale = this.scale;
+    if (!scale || this.months.length === 0) return;
+    const line = historySummaryLine({
+      months: this.months,
+      gradients: this.values,
+      scale,
+      layerId: this.context?.layerId,
+      view: this.view,
+      missingFromNasa: this.gapMonths,
+    });
+    if (!line) return;
+    this.status.setAttribute("aria-live", "polite");
+    this.status.textContent = line;
+    this.setBusy(false);
   }
 
   /** Provide the full month range up front; values stream in via setValue. */
@@ -641,9 +673,9 @@ export class ProbePanel {
     // The denominator is the *distributed* record, not the calendar span —
     // monthRangeForLayer drops declared distribution gaps, so a full read prints
     // "M of M months" while months inside the span carry no composite at all.
-    const recordGapsClause = probeRecordGapsClause(
-      probeRecordGaps(this.context?.layerId, this.months)
-    );
+    const gaps = probeRecordGaps(this.context?.layerId, this.months);
+    this.gapMonths = gaps.months;
+    const recordGapsClause = probeRecordGapsClause(gaps);
     // The aerosol colormap's final bin is `≥ 0.900` and dust and smoke columns
     // routinely sit above it, so max — and, with no opposing cap, mean — are
     // one-sided bounds. Its min stays two-sided (the ramp closes at 0 and AOD
@@ -751,7 +783,8 @@ export class ProbePanel {
       aerosolAveragedCensoring,
       spatialSupportNote
     );
-    this.setStatus(reading);
+    this.writeSummary();
+    this.setReading(reading);
     this.setDetail(detail);
     // The lazily-loaded clauses land a moment later and each re-composes the
     // trailing half from the same base, so they extend the detail rather than
@@ -1258,6 +1291,7 @@ export class ProbePanel {
     this.view = view;
     this.reflectToggles();
     this.draw();
+    if (this.csv) this.writeSummary();
   }
 
   private reflectToggles(): void {
