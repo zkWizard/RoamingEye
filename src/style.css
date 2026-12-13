@@ -4762,7 +4762,10 @@ body.search-open .answer-card {
 }
 .probe__status {
   margin: 0;
+  min-width: 0;
+  flex: 1;
   font-size: 0.78rem;
+  line-height: 1.35;
   color: var(--muted);
 }
 /* While a record streams in, an orb turns beside "Checking past years…".

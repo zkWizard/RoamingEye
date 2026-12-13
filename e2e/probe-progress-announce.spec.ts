@@ -71,13 +71,16 @@ test("the per-month counter is written silently, the result is announced", async
   // do not. Poll the recording rather than the DOM: a poll that reads the text
   // and the attribute in two steps can pair one write's text with a later
   // write's politeness and prove nothing.
-  await expect(page.locator(".probe__status")).toHaveText(LOADING, {
-    timeout: 20_000,
-  });
+  await expect(page.locator(".probe__status")).toContainText(
+    "Checking past years",
+    {
+      timeout: 20_000,
+    }
+  );
 
   // The old counter rewrote the line once per month and a screen reader
-  // queued every one of them. The line now stays one sentence. Give the
-  // sampler a moment to tick, then confirm none of those ticks is announced.
+  // queued every one of them. Year updates stay silent. Give the sampler a
+  // moment to tick, then confirm none of those ticks is announced.
   await page.waitForTimeout(1500);
 
   const writes = await page.evaluate(

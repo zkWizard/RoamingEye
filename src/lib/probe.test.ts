@@ -42,6 +42,7 @@ import {
 import { LEGENDS, type GradientLegendSpec } from "./legend";
 import { LAYERS } from "./timeline";
 import { decodeViewState, encodeViewState } from "./viewState";
+import { historyRegionImageSize } from "./historyPace";
 import {
   latLonToRegionPixel,
   pointProbePixels,
@@ -264,7 +265,7 @@ describe("regional imagery resource cleanup", () => {
 });
 
 describe("drawn-region probe sampling", () => {
-  it("reports the adaptive grid and deduplicated source-pixel provenance", async () => {
+  it("reports the adaptive grid on a small picture of the box", async () => {
     const bounds = { south: 0, north: 1, west: 0, east: 1 };
     const result = await new ProbeSampler({
       width: 8,
@@ -272,11 +273,14 @@ describe("drawn-region probe sampling", () => {
     }).sampleRegion(LAYERS.ndvi, [], bounds);
 
     const grid = regionGridDimensions(bounds);
+    const image = historyRegionImageSize(grid.latitude, grid.longitude);
+    expect(result.sourceImageDimensions).toEqual(image);
+    expect(image.width).toBeLessThanOrEqual(64);
     expect(result.regionSampling).toEqual({
       latitudeGridSize: grid.latitude,
       longitudeGridSize: grid.longitude,
       candidatePointCount: grid.latitude * grid.longitude,
-      sourcePixelCount: 1,
+      sourcePixelCount: grid.latitude * grid.longitude,
     });
   });
 });

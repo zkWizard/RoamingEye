@@ -5,6 +5,7 @@ import {
   CHART_READING_LABELS,
   CHECKING_PAST_YEARS,
   chartAxisTicks,
+  historyProgressText,
   chartHoverText,
   drawBannerText,
   HISTORY_LOAD_FAILED,
@@ -20,6 +21,44 @@ describe("history chart words", () => {
     expect(CHART_READING_LABELS.anomaly).toBe("Compared to usual");
     expect(CHECKING_PAST_YEARS).toBe("Checking past years…");
     expect(HISTORY_LOAD_FAILED).toMatch(/history/i);
+  });
+
+  it("names the year the line has reached, and keeps going after a gap", () => {
+    const months = [
+      { year: 2013, month: 1 },
+      { year: 2014, month: 1 },
+      { year: 2014, month: 2 },
+      { year: 2025, month: 12 },
+      { year: 2026, month: 1 },
+      { year: 2026, month: 7 },
+    ];
+    expect(
+      historyProgressText(
+        months,
+        months.map(() => false)
+      )
+    ).toBe("Checking past years…");
+    const stuck = [true, false, false, false, false, false];
+    expect(historyProgressText(months, stuck)).toBe(
+      "Checking past years, up to 2013. Later years are still loading."
+    );
+    const newestOpen = [false, false, false, false, true, false];
+    expect(historyProgressText(months, newestOpen)).toBe(
+      "Checking past years, 2026."
+    );
+    const throughLatest = [false, true, true, false, true, true];
+    expect(historyProgressText(months, throughLatest)).toBe(
+      "Checking past years, through 2026. Still checking 2025."
+    );
+    expect(historyProgressText(months, throughLatest)).not.toMatch(/2014/);
+    const gapBehind = [false, true, true, true, true, true];
+    expect(historyProgressText(months, gapBehind)).toBe(
+      "Checking past years, through 2026. Still checking 2013."
+    );
+    const done = months.map(() => true);
+    expect(historyProgressText(months, done)).toBe(
+      "Checking past years, through 2026."
+    );
   });
 
   it("turns a tight greenery range into percents, not a raw index", () => {
@@ -118,6 +157,8 @@ describe("history chart words", () => {
       ...Object.values(CHART_PLACE_LABELS),
       ...Object.values(CHART_READING_LABELS),
       CHECKING_PAST_YEARS,
+      historyProgressText([{ year: 2014 }, { year: 2026 }], [true, false]),
+      historyProgressText([{ year: 2026 }, { year: 2026 }], [true, true]),
       HISTORY_LOAD_FAILED,
       drawBannerText("ready", false),
       drawBannerText("ready", true),
