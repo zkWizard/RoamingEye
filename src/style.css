@@ -478,6 +478,13 @@ html.is-footage[data-theme="light"] .brand span {
   display: none;
 }
 
+/* On a phone, Share view lives in More. That menu can close on the tap,
+   so the label change has no box. This pill sits on the page, above the
+   menu, and is the confirmation a visitor actually sees. */
+body:has(#app.mobile-compact-ui) .share-toast {
+  top: 22%;
+}
+
 .draw-button__icon,
 .compare-button__icon,
 .share-button__icon {
@@ -10093,12 +10100,75 @@ body:has(.answer-card:not([hidden])) #today-earth-label {
   background: #c5d8e8;
 }
 
-#app.mobile-compact-ui .controls.is-today-earth {
-  grid-template-columns:
-    minmax(7.6rem, max-content) max-content minmax(0, 1fr)
-    auto;
+/* A phone Today's Earth row used to keep the open dock's five named
+   columns. The pill column stuck at 7.6rem, so "Satellite photo" became
+   "Satellite...", and the sentence under it landed in the play column
+   and ran off the screen. These rows stay inside the dock: the pill and
+   the date take their own words, and the sentence and the source name
+   use the full width and wrap. */
+#app.mobile-compact-ui .controls.is-today-earth.is-collapsed {
+  grid-template-columns: max-content max-content minmax(0, 1fr) auto;
   grid-template-areas: "layer month spacer fold";
   row-gap: 0;
+}
+
+#app.mobile-compact-ui
+  .controls.is-today-earth:not(.is-collapsed):not(.is-details-open) {
+  grid-template-columns: max-content max-content minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "layer month spacer info fold"
+    "keys keys keys keys keys"
+    "photo photo photo photo photo"
+    "cite cite cite cite cite";
+  row-gap: 0.15rem;
+}
+
+#app.mobile-compact-ui
+  .controls.is-today-earth.is-details-open:not(.is-collapsed) {
+  grid-template-columns: max-content max-content minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "layer month spacer info fold"
+    "keys keys keys keys keys"
+    "photo photo photo photo photo"
+    "title title title title title"
+    "caption caption caption caption caption"
+    "source source source source source"
+    "meta meta meta meta meta";
+  row-gap: 0.15rem;
+}
+
+#app.mobile-compact-ui .controls.is-today-earth .layer-selector__trigger {
+  width: max-content;
+  max-width: none;
+}
+
+#app.mobile-compact-ui .controls.is-today-earth .layer-selector__current {
+  overflow: visible;
+  text-overflow: unset;
+  min-width: max-content;
+}
+
+#app.mobile-compact-ui .controls.is-today-earth .timeline__readout {
+  min-width: max-content;
+}
+
+#app.mobile-compact-ui .controls.is-today-earth .legend__photo {
+  grid-area: photo;
+  min-width: 0;
+  margin: 0.05rem 0.15rem 0.1rem;
+  text-align: left;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+#app.mobile-compact-ui .controls.is-today-earth .legend__keys:not(:empty) {
+  grid-area: keys;
+  min-width: 0;
+}
+
+#app.mobile-compact-ui .controls.is-today-earth:not(.is-collapsed) #provenance {
+  max-width: 100%;
 }
 
 @media (max-width: 540px) {

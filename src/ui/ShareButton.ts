@@ -1,17 +1,21 @@
+import { shareCopyNotice } from "./shareCopyNotice";
+
 /**
  * "Share view" button. Asks the app for the current shareable URL (main.ts
  * owns the view state), writes it to the clipboard, and flashes a brief
- * confirmation on the button itself.
+ * confirmation. On a desktop that flash is the button's own label. On a
+ * phone the button lives in More, which can close before the words can be
+ * read, so the same words also appear in a toast on the page.
  *
  * The visible label is "Share view". WCAG 2.5.3 (label in name) requires
  * those words to be part of the accessible name, so the name is "Share view,
  * copy link to this view" rather than the tooltip alone. The name stays
  * pinned across the "Link copied!" flash: a copy flips no state, and swapping
  * only the visible label leaves the accessibility tree byte-identical. The
- * clipboard itself is silent. That leaves the flash as the only report, and
- * it is pixels only, so an optional `announce` gives it a voice. The prompt
- * fallback below stays silent on purpose: a modal prompt takes focus and
- * reads itself.
+ * clipboard itself is silent. The flash and the phone toast are pixels only
+ * (the toast is aria-hidden), so an optional `announce` gives the copy a
+ * voice. The prompt fallback below stays silent on purpose: a modal prompt
+ * takes focus and reads itself.
  */
 
 const LINK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
@@ -66,9 +70,13 @@ export class ShareButton {
     const original = "Share view";
     label.textContent = text;
     this.button.classList.add("share-button--copied");
-    // A picture-card Share press clicks this button while the phone menu
-    // is closed, so the label change has no box. The toast is that case.
-    if (this.button.getClientRects().length === 0) showShareToast(text);
+    const phoneMenu =
+      document.querySelector("#app.mobile-compact-ui") !== null &&
+      this.button.closest("#more-menu") !== null;
+    const onScreen = this.button.getClientRects().length > 0;
+    if (shareCopyNotice({ phoneMenu, onScreen }) === "toast") {
+      showShareToast(text);
+    }
     clearTimeout(this.resetTimer);
     this.resetTimer = setTimeout(() => {
       label.textContent = original;
