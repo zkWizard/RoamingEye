@@ -36,7 +36,9 @@ and #1462 landed while those frames were being taken. #1463 and
 #1464 landed after the last frame. The fourteenth pass, after #1465
 through #1471 had deployed, is in `docs/live-review-14/`. #1472 landed
 after the last frame. The fifteenth pass, after #1472 through #1482 had
-deployed, is in `docs/live-review-15/`.
+deployed, is in `docs/live-review-15/`. The sixteenth pass, after
+#1483, #1484, #1486, #1487, #1488, #1489, and #1490 had deployed, is in
+`docs/live-review-16/`.
 
 ## Landed on main during this pass
 
@@ -901,9 +903,58 @@ through #1482. Shots: `docs/live-review-15/`.
   `docs/live-review-15/phone-share.jpg`,
   `docs/live-review-15/phone-share-light.jpg`.
 
+## Live check, 15 December 2026 (sixteenth pass)
+
+Checked on https://roamingeye.org while it served `index-DH2yeeVS.js`
+(main `c8ed0cc3`, pages branch `Deploy c8ed0cc`), which includes #1489
+and #1490. The asset changed from `index-COtxGKNI.js`. Shots:
+`docs/live-review-16/`.
+
+- A laptop at 1440x900 opens on the Americas in November 2026 greenery,
+  dark and light, with a thin blue limb and a quiet night sky. A phone
+  at 390x844 opens on Africa. A wide Pacific hash on that phone snaps
+  back to the same whole Earth. The colour bar reads Barren, Some
+  plants, Lush green. The footer credit wraps "Open-Meteo", and the
+  info icon sits clear of those words. Shots:
+  `docs/live-review-16/desk-home.jpg`,
+  `docs/live-review-16/desk-home-light.jpg`,
+  `docs/live-review-16/phone-home.jpg`,
+  `docs/live-review-16/phone-home-light.jpg`,
+  `docs/live-review-16/desk-wide.jpg`,
+  `docs/live-review-16/phone-wide.jpg`.
+- An explicit wide view on a laptop (lat 0, lon -160, alt 2.6) holds
+  the Pacific, blue water, a thin limb, and the Pacific Ocean pill.
+  Shot: `docs/live-review-16/desk-wide.jpg`.
+- Japan at country zoom (lat 36.5, lon 138.2, alt 0.38) keeps that hash
+  on a laptop and a phone, dark and light. The sea is blue photograph
+  water, not the black page. The greenery on the land stays sharp. A
+  faint straight line still shows in the water, clearer on the phone.
+  Shots: `docs/live-review-16/desk-japan.jpg`,
+  `docs/live-review-16/desk-japan-light.jpg`,
+  `docs/live-review-16/phone-japan.jpg`,
+  `docs/live-review-16/phone-japan-light.jpg`.
+- Paris at the city search is a satellite photo of the streets and the
+  Seine. The dock says Satellite photo and the full credit "Esri,
+  Maxar, and others". On a phone the info icon sits on the dock's top
+  row and that credit is on the line under it, in dark and in light.
+  The neighbourhood names on the phone are still all capitals with a
+  black outline. Shots: `docs/live-review-16/desk-paris.jpg`,
+  `docs/live-review-16/phone-paris.jpg`,
+  `docs/live-review-16/phone-credit.jpg`,
+  `docs/live-review-16/phone-credit-light.jpg`.
+- Tokyo tilted with 3D on is the same satellite photo, and the
+  buildings are stacks of plain blue-grey blocks. The names are still
+  capitals, on the laptop and the phone. The phone credit is readable
+  there too. Shots: `docs/live-review-16/desk-tokyo.jpg`,
+  `docs/live-review-16/phone-tokyo.jpg`.
+
+The phone credit item stays checked under Done. The two city items below
+are still open.
+
 ## Open
 
-The fifteenth pass queue is clear. These two are from a later look at the same globe.
+The fifteenth pass queue is clear. The city items are still open. The
+sixteenth pass added the faint sea lines.
 
 - [ ] **City names are shouted in capitals and sit on the streets.**
       On a laptop, search for Paris and wait until the dock says
@@ -912,13 +963,27 @@ The fifteenth pass queue is clear. These two are from a later look at the same g
       of them cover the photograph. New York does the same. A phone at
       390 wide does it with slightly smaller type. Shots:
       `docs/live-review-15/desk-paris.jpg`,
-      `docs/live-review-15/desk-tokyo.jpg`.
+      `docs/live-review-15/desk-tokyo.jpg`,
+      `docs/live-review-16/desk-tokyo.jpg`,
+      `docs/live-review-16/phone-paris.jpg`,
+      `docs/live-review-16/phone-tokyo.jpg`.
 
 - [ ] **A tilted city is stacks of plain blocks.** Search for Tokyo or
       New York, wait for the satellite photo, then press 3D. The
       buildings are blue-grey boxes. They are not pictures of the real
-      walls and roofs. The ground photograph under them is fine. Shot:
-      `docs/live-review-15/desk-tokyo.jpg`.
+      walls and roofs. The ground photograph under them is fine. Shots:
+      `docs/live-review-15/desk-tokyo.jpg`,
+      `docs/live-review-16/desk-tokyo.jpg`,
+      `docs/live-review-16/phone-tokyo.jpg`.
+
+- [ ] **Faint straight lines show in the sea at country zoom.** Open
+      https://roamingeye.org/#lat=36.5&lon=138.2&alt=0.38 and wait until
+      the greenery tiles settle. On a phone, the water to the left of
+      Honshu has a faint vertical line. A laptop shows a fainter line
+      in the same sea. The water is blue, and the land stays sharp.
+      Shots: `docs/live-review-16/phone-japan.jpg`,
+      `docs/live-review-16/phone-japan-light.jpg`,
+      `docs/live-review-16/desk-japan.jpg`.
 
 ## Still open from the August queue
 
