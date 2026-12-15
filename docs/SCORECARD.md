@@ -40,6 +40,7 @@ It is not this table.
 | 2026-12-11 18:25 CT | 1.0s              | 221.7       | 39.7     | 6087       | 9/9     | 1        | 15                | 8/10. The winter north is ice, a city wall has windows, and a phone reaches the globe in 1.0s. Weather now says the wind is 9 days old, and Cyclones disagrees with Data status.                                         |
 | 2026-12-13 01:50 CT | 1.1s              | 222.1       | 39.9     | 6116       | 9/9     | 1        | 7                 | 7/10. The home globe and a minutes-old wind read as a real planet, and Cyclones matches Data status. A city search still sits on a flat colour, with a dark cut through Paris, and the phone north pole is a teal wedge. |
 | 2026-12-13 07:26 CT | 1.0s              | 221.9       | 39.4     | 6170       | 9/9     | 1        | 11                | 8/10. A city search shows the streets, and the phone north is ice and cloud. The info icon still sits on the last word of the phone photo credit.                                                                        |
+| 2026-12-14 23:44 CT | 1.3s              | 222.0       | 39.5     | 6174       | 9/9     | 1        | 7                 | 8/10. The phone credit is whole and the sea at country zoom is blue. A faint seam still crosses that water, and a city is still capitals on plain blocks.                                                                |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -292,3 +293,23 @@ the phone north has no teal wedge, Compare keeps the United States name
 whole, a drawn region finishes 320 months, and phone Share view is one
 "Link copied!" pill. The open phone satellite dock still covers the last
 word of "Esri, Maxar, and others".
+
+The 23:44 row: the 1.3s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 2.0s, 1.7s, 1.2s, 1.2s,
+2.1s, 1.2s, and 1.3s (`index-DH2yeeVS.js`, main `c8ed0cc3`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 1.4s. The median moved from 1.0s to
+1.3s, with two of the seven loads at 2.0s and 2.1s. Smoke was the local
+Chromium `@smoke` set, 9 passed. The unit count is `npm test` on this tree,
+6174 passed. Eager JS is 222.0 and the entry is 39.5, up from 221.9 and
+39.4 (`index-DH2yeeVS.js`, the same file the site was serving for those
+loads). Merged since the 07:26 row is 7 (#1483, #1484, #1486, #1487, #1488,
+#1489, and #1490). #1485 was closed without merging. The open pull request
+was #1299. This review was not open yet. Every frame is
+`index-DH2yeeVS.js` (main `c8ed0cc3`, pages branch `Deploy c8ed0cc`). The
+asset changed from `index-COtxGKNI.js`. The home globe has a thin blue
+limb, Japan at country zoom is blue water with sharp greenery, and the
+phone credit reads "Esri, Maxar, and others" on its own line. The score
+holds at 8. A faint straight seam still shows in that sea, clearer on a
+phone, and a tilted city is still capitals on plain blocks.
