@@ -940,7 +940,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **The phone photo credit hides its last word under the info icon.**
+- [x] **The phone photo credit hides its last word under the info icon.** (#1489)
       On a phone, Satellite photo keeps the info icon on the top row and
       puts "Esri, Maxar, and others" on the line under it. The words stay
       full size, in dark and light, at 360, 390, and 430px. The footer
