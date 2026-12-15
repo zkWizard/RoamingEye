@@ -5189,11 +5189,11 @@ const renderFrame = (): void => {
   for (const overlay of overlays)
     overlay.update?.(camera, window.innerHeight, gazePitch, cityAnchor);
   updateCityCartography();
-  // Up close the month is draped on the terrain, so the sphere must not
-  // cover it. The mesh stays in the scene for the orbital photo. Hover,
-  // probe, and region drawing use the ground pick, not this mesh. HD tiles
-  // are sphere patches and would hide the relief, so they step aside for
-  // the drape and return to whatever the toolbar asked.
+  // Up close the photograph is on the terrain mesh, so the sphere must not
+  // cover the sea. The sharp month stays in front of that mesh: one texture
+  // on a country-sized tile is a few kilometres per cell, and hiding the
+  // sharp tiles for it turns the greenery into blocks. The tiles fade with
+  // the data, then step aside for a satellite photo.
   const groundAim = aimLatLon();
   const scienceDraped =
     terrainGlobe?.update(
@@ -5208,12 +5208,28 @@ const renderFrame = (): void => {
   earth.material.depthWrite = !scienceDraped && !photoBase;
   terrainDrawn = scienceDraped || photoBase;
   compareShowing = compare.showing;
-  if (scienceDraped || photoBase) {
-    hdTiles.object.visible = false;
+  const globe = terrainGlobe;
+  const sharpCover = globe?.sharpMonthOpacity;
+  const keepSharp =
+    globe != null &&
+    sharpCover != null &&
+    sharpCover > 0 &&
+    overlayState.has("hd");
+  if (keepSharp) {
+    hdTiles.object.visible = true;
+    hdTiles.setCoverOpacity(sharpCover);
     hdHeldForDrape = true;
+    globe.object.renderOrder = -1;
+  } else if (scienceDraped || photoBase) {
+    hdTiles.object.visible = false;
+    hdTiles.setCoverOpacity(1);
+    hdHeldForDrape = true;
+    if (terrainGlobe) terrainGlobe.object.renderOrder = 0;
   } else if (hdHeldForDrape) {
     hdTiles.object.visible = overlayState.has("hd");
+    hdTiles.setCoverOpacity(1);
     hdHeldForDrape = false;
+    if (terrainGlobe) terrainGlobe.object.renderOrder = 0;
   }
   // Today's Earth is a sphere of tiles, same as the HD patches. Step it
   // aside for the terrain drape and for a month comparison, then put it

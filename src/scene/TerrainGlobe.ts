@@ -43,6 +43,7 @@ import {
   scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
   scienceShouldDrape,
+  sharpMonthOverTerrain,
   sphereStepsAside,
 } from "../lib/terrainView";
 import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
@@ -137,6 +138,11 @@ export class TerrainGlobe {
   readonly object: Group;
   /** This frame the science sphere should not draw; the mesh is carrying the month. */
   scienceDraped = false;
+  /**
+   * Opacity of the sharp month while it should stay in front of the mesh.
+   * Null leaves those tiles under the toolbar, the same as from orbit.
+   */
+  sharpMonthOpacity: number | null = null;
   /**
    * 1 while a data colour covers the view, 0 when the satellite photo does.
    * Coastlines follow this so they step aside on the plain photo.
@@ -453,11 +459,21 @@ export class TerrainGlobe {
       );
     }
 
-    // A faded month is deleted, not merely hidden: opacity 0 still downloads.
-    // The month waits until a photograph is drawn. Attaching it earlier makes
-    // the first mesh wait on every month tile, and the sea stays empty.
-    if (fade <= SCIENCE_FADE_OUT) this.holdBackScience();
-    else if (
+    // The sharp tiles are already the finest copy of this month. A mesh
+    // texture at this distance is coarser, so keep that copy up and do not
+    // spend the queue on a second one. A faded month is deleted, not merely
+    // hidden: opacity 0 still downloads. The draped copy waits until a
+    // photograph is drawn. Attaching it earlier makes the first mesh wait
+    // on every month tile, and the sea stays empty.
+    const sharpOver = sharpMonthOverTerrain({
+      sharpMonthOn: !holdScience,
+      photoGround: this.photoOnly || this.studyBase,
+      inBand,
+      monthOpacity: shown,
+    });
+    if (fade <= SCIENCE_FADE_OUT || (sharpOver != null && !comparing)) {
+      this.holdBackScience();
+    } else if (
       inBand &&
       !this.sampling &&
       fade >= SCIENCE_FADE_IN &&
@@ -538,8 +554,21 @@ export class TerrainGlobe {
       studyBase: this.studyBase,
       surfaceMeshes: this.surfaceMeshes,
     });
+    // The mesh has the photograph. The sharp month stays in front of it
+    // only once that mesh is actually drawn, so the sea is blue.
+    this.sharpMonthOpacity = this.scienceDraped ? sharpOver : null;
+    // The sharp tiles are the month on screen. Cover follows them, or the
+    // label switches to the photograph while the greenery is still drawn.
     this.dataCover =
-      this.photoOnly || this.studyBase ? 0 : draped ? (ready ? shown : 0) : 1;
+      this.photoOnly || this.studyBase
+        ? 0
+        : this.sharpMonthOpacity != null
+          ? this.sharpMonthOpacity
+          : draped
+            ? ready
+              ? shown
+              : 0
+            : 1;
     return this.scienceDraped;
   }
 
@@ -597,6 +626,7 @@ export class TerrainGlobe {
   private retireScience(): void {
     this.scienceReady = false;
     this.scienceDraped = false;
+    this.sharpMonthOpacity = null;
     this.scienceResolution = 0;
     if (this.science) this.science.opacity = 0;
   }

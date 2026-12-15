@@ -117,6 +117,8 @@ export class TiledImageryOverlay implements MapOverlay {
   private lastUpdate = 0;
   private failedWanted = new Set<string>();
   private coverageListener?: (coverage: VisibleTileCoverage) => void;
+  /** 1 from orbit. Lower while the month fades and the photograph shows through. */
+  private coverOpacity = 1;
 
   constructor(private readonly maxAnisotropy = 1) {
     this.object.name = "hd-tiles";
@@ -128,6 +130,16 @@ export class TiledImageryOverlay implements MapOverlay {
   ): void {
     this.coverageListener = listener;
     this.emitCoverage();
+  }
+
+  /** Fade the sharp month without hiding it, so the photograph shows through. */
+  setCoverOpacity(opacity: number): void {
+    const next = Math.min(1, Math.max(0, opacity));
+    if (next === this.coverOpacity) return;
+    this.coverOpacity = next;
+    for (const entry of this.shown.values()) {
+      (entry.mesh.material as MeshBasicMaterial).opacity = next;
+    }
   }
 
   ensureLoaded(): Promise<void> {
@@ -522,6 +534,7 @@ export class TiledImageryOverlay implements MapOverlay {
         map: texture,
         side: DoubleSide, // robust against patch winding orientation
         transparent: true, // PNG no-data shows the satellite globe below
+        opacity: this.coverOpacity,
         // Data tiles keep the colormap. Tone mapping is for the satellite mesh.
         toneMapped: false,
       })

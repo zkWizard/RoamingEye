@@ -3,6 +3,7 @@ import {
   scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
   scienceShouldDrape,
+  sharpMonthOverTerrain,
   sphereStepsAside,
   type ScienceDrapeInput,
 } from "./terrainView";
@@ -48,6 +49,32 @@ describe("scienceDrapeAfterPhoto", () => {
   it("waits until a photograph is drawn, so the sea is not left empty", () => {
     expect(scienceDrapeAfterPhoto(0)).toBe(false);
     expect(scienceDrapeAfterPhoto(1)).toBe(true);
+  });
+});
+
+describe("sharpMonthOverTerrain", () => {
+  const country = {
+    sharpMonthOn: true,
+    photoGround: false,
+    inBand: true,
+    monthOpacity: 1,
+  };
+
+  it("keeps the sharp month fully up at a country distance", () => {
+    expect(sharpMonthOverTerrain(country)).toBe(1);
+  });
+
+  it("fades the sharp month once the photograph should show through", () => {
+    expect(sharpMonthOverTerrain({ ...country, monthOpacity: 0.4 })).toBe(0.4);
+    expect(sharpMonthOverTerrain({ ...country, monthOpacity: 0 })).toBe(0);
+  });
+
+  it("leaves the tiles to the toolbar from orbit, in a photo, or when they are off", () => {
+    expect(sharpMonthOverTerrain({ ...country, inBand: false })).toBeNull();
+    expect(sharpMonthOverTerrain({ ...country, photoGround: true })).toBeNull();
+    expect(
+      sharpMonthOverTerrain({ ...country, sharpMonthOn: false })
+    ).toBeNull();
   });
 });
 
