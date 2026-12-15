@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-15. The phone satellite grid had no cite or info row, so the credit and the info icon landed on one line and the icon covered "others". The icon stays on the top row and the credit takes the line under it, still at 12.8px. A city frame pins the software renderer after the first second, so the shot has to be taken then.
+
 - 2026-12-13. A 1440-wide city screenshot does not return while SwiftShader is still drawing, so the loop has to stop from a timer once the photo is up. A phone frame returns on its own, and a second call into that page does not. The open phone satellite dock puts the info icon on the last word of the photo credit. Live review 15.
 - 2026-12-13. A city search kept the coarse terrain tile because one off-screen sibling still parsing held that parent up, so the fetched satellite photo was one stretched texel and Paris split light and dark along the tile edge. The shared download queue also arms its frame callback only once, and when that callback does not run the queue never starts again. Show the loaded tile under the camera, and start a queue that is waiting with nothing in flight. Pull request 1482.
 

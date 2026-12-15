@@ -8933,13 +8933,26 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
       "meta meta meta meta meta";
   }
 
-  /* The phone sheet's year row is its own track. A satellite photo has no
-     years, so that row leaves and the short bar does not keep its height. */
+  /* A satellite photo has no year bar. The info icon stays on the top row
+     and the credit takes the full line under it, so the icon cannot sit
+     on the last word. */
   #app.mobile-compact-ui
-    .controls:has(.legend.is-satellite):not(.is-collapsed) {
+    .controls:has(.legend.is-satellite):not(.is-collapsed):not(
+      .is-details-open
+    ) {
+    grid-template-columns: max-content minmax(0, 1fr) auto auto;
     grid-template-areas:
-      "layer play month spacer fold"
-      "meta meta meta meta meta";
+      "layer spacer info fold"
+      "keys keys keys keys"
+      "cite cite cite cite";
+  }
+
+  #app.mobile-compact-ui
+    .controls:has(.legend.is-satellite):not(.is-collapsed):not(.is-details-open)
+    .legend__keys:not(:empty) {
+    grid-area: keys;
+    grid-column: auto;
+    margin: 0.2rem 0.15rem 0;
   }
 
   #app.mobile-compact-ui

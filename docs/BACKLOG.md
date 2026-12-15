@@ -903,13 +903,7 @@ through #1482. Shots: `docs/live-review-15/`.
 
 ## Open
 
-- [ ] **The phone photo credit hides its last word under the info icon.**
-      Open Satellite photo on a phone. The dock says "Esri, Maxar, and
-      others", and the About icon sits on "others". The same overlap is
-      there on the light dock. The greenery footer credit is a different
-      line, and that icon does not cover it. Shots:
-      `docs/live-review-15/phone-paris.jpg`,
-      `docs/live-review-15/phone-paris-light.jpg`.
+The fifteenth pass queue is clear.
 
 ## Still open from the August queue
 
@@ -945,6 +939,12 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **The phone photo credit hides its last word under the info icon.**
+      On a phone, Satellite photo keeps the info icon on the top row and
+      puts "Esri, Maxar, and others" on the line under it. The words stay
+      full size, in dark and light, at 360, 390, and 430px. The footer
+      credit is unchanged. Shots: `docs/shots/phone-credit/`.
 
 - [x] **A city search says Satellite photo and the ground is a flat colour.** (#1482) Search Paris or Tokyo and the dock says Satellite photo. The ground is the satellite picture: streets, the Seine, and the Tokyo moat and palace gardens, not one olive fill. Paris is no longer split into a pale half and a near-black half. A phone search renders the same streets. Shots: `docs/city-search-ground-preview/`.
 
