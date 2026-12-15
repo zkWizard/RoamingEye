@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-15. The blue sea at country zoom hid the sharp month. Those tiles were already the finest greenery, and the mesh replaced them with one texture a few kilometres per cell, so Japan went blocky even after the fine tiles had loaded. The sharp month stays in front of the photograph. A country frame is lat 36.5, lon 138.2, alt 0.38, and the shot has to wait until the network is idle.
 - 2026-12-15. At country zoom the sea was the page background because the month was attached before any terrain mesh existed, so that first mesh waited on hundreds of vegetation tiles and never drew. The photograph has to be on screen before the month is added. A country frame is lat 36.5, lon 138.2, alt 0.38. A city screenshot still has to freeze the animation loop or it never returns.
 - 2026-12-15. The phone satellite grid had no cite or info row, so the credit and the info icon landed on one line and the icon covered "others". The icon stays on the top row and the credit takes the line under it, still at 12.8px. A city frame pins the software renderer after the first second, so the shot has to be taken then. Pull request 1489.
 

@@ -39,6 +39,7 @@ function waitForHdGate(): Promise<void> {
 export function lazyHdTiles(maxAnisotropy: number): MapOverlay & {
   setView(layer: LayerConfig, ym: YearMonth): void;
   onVisibleCoverageChange(listener: (coverage: Coverage) => void): void;
+  setCoverOpacity(opacity: number): void;
 } {
   const object = new Group();
   object.name = "hd-tiles";
@@ -47,6 +48,7 @@ export function lazyHdTiles(maxAnisotropy: number): MapOverlay & {
   let pending: Promise<TiledImageryOverlay> | undefined;
   let view: { layer: LayerConfig; ym: YearMonth } | undefined;
   let listener: ((coverage: Coverage) => void) | undefined;
+  let coverOpacity = 1;
 
   const load = (): Promise<TiledImageryOverlay> => {
     pending ??= waitForHdGate()
@@ -60,6 +62,7 @@ export function lazyHdTiles(maxAnisotropy: number): MapOverlay & {
         object.add(next.object);
         if (view) next.setView(view.layer, view.ym);
         if (listener) next.onVisibleCoverageChange(listener);
+        next.setCoverOpacity(coverOpacity);
         impl = next;
         return next;
       })
@@ -88,6 +91,10 @@ export function lazyHdTiles(maxAnisotropy: number): MapOverlay & {
     onVisibleCoverageChange(next) {
       listener = next;
       impl?.onVisibleCoverageChange(next);
+    },
+    setCoverOpacity(opacity) {
+      coverOpacity = opacity;
+      impl?.setCoverOpacity(opacity);
     },
     update(camera: PerspectiveCamera, viewportHeightPx: number) {
       if (!impl) return;

@@ -49,6 +49,32 @@ export function scienceDrapeAfterPhoto(surfaceMeshes: number): boolean {
 }
 
 /**
+ * Opacity of the sharp month tiles once the camera is inside the drape band.
+ *
+ * Those tiles are already the finest this layer publishes. A terrain tile
+ * paints the same month into one texture, and at a country distance that
+ * texture is a few kilometres per cell. Hiding the sharp tiles for it is
+ * what turns the greenery into blocks. While the sharp month is on, it stays
+ * in front of the mesh and fades with the data, so the photograph shows
+ * through the sea and, further in, through the land. Null means the toolbar
+ * owns the tiles: orbit, a satellite photo, or the sharp month turned off.
+ */
+export function sharpMonthOverTerrain(input: {
+  /** The visitor has the sharp month turned on. */
+  sharpMonthOn: boolean;
+  /** Satellite photo or a drawn close-up owns the ground. */
+  photoGround: boolean;
+  /** The camera is close enough that the mesh would take the month. */
+  inBand: boolean;
+  /** 1 while one data pixel is still at least one screen pixel. */
+  monthOpacity: number;
+}): number | null {
+  if (!input.sharpMonthOn || input.photoGround || !input.inBand) return null;
+  if (!(input.monthOpacity > 0)) return 0;
+  return Math.min(1, input.monthOpacity);
+}
+
+/**
  * Hide the science sphere so the satellite photo is the ground.
  *
  * A close view already does this once the drape is in range. A drawn
