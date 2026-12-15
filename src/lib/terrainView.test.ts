@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
   scienceShouldDrape,
   sphereStepsAside,
@@ -40,6 +41,13 @@ describe("scienceShouldDrape", () => {
   it("defers to the sphere while a comparison is showing or the drape is not ready", () => {
     expect(scienceShouldDrape({ ...ready, comparing: true })).toBe(false);
     expect(scienceShouldDrape({ ...ready, scienceReady: false })).toBe(false);
+  });
+});
+
+describe("scienceDrapeAfterPhoto", () => {
+  it("waits until a photograph is drawn, so the sea is not left empty", () => {
+    expect(scienceDrapeAfterPhoto(0)).toBe(false);
+    expect(scienceDrapeAfterPhoto(1)).toBe(true);
   });
 });
 

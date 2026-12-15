@@ -903,7 +903,22 @@ through #1482. Shots: `docs/live-review-15/`.
 
 ## Open
 
-The fifteenth pass queue is clear.
+The fifteenth pass queue is clear. These two are from a later look at the same globe.
+
+- [ ] **City names are shouted in capitals and sit on the streets.**
+      On a laptop, search for Paris and wait until the dock says
+      Satellite photo. Neighbourhood names such as the arrondissements
+      are all capitals, with a thick black outline, and about a dozen
+      of them cover the photograph. New York does the same. A phone at
+      390 wide does it with slightly smaller type. Shots:
+      `docs/live-review-15/desk-paris.jpg`,
+      `docs/live-review-15/desk-tokyo.jpg`.
+
+- [ ] **A tilted city is stacks of plain blocks.** Search for Tokyo or
+      New York, wait for the satellite photo, then press 3D. The
+      buildings are blue-grey boxes. They are not pictures of the real
+      walls and roofs. The ground photograph under them is fine. Shot:
+      `docs/live-review-15/desk-tokyo.jpg`.
 
 ## Still open from the August queue
 

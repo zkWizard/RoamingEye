@@ -39,6 +39,16 @@ export interface ScienceDrapeInput {
 }
 
 /**
+ * The month is a second picture painted on the terrain mesh. Attaching it
+ * before any mesh is drawn makes that first mesh wait for every month tile,
+ * and the sea stays the empty page colour. The photograph has to be on
+ * screen first.
+ */
+export function scienceDrapeAfterPhoto(surfaceMeshes: number): boolean {
+  return surfaceMeshes >= 1;
+}
+
+/**
  * Hide the science sphere so the satellite photo is the ground.
  *
  * A close view already does this once the drape is in range. A drawn
