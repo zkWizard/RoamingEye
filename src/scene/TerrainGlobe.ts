@@ -40,6 +40,7 @@ import {
   gibsNativeMetresPerPixel,
 } from "../lib/tiles";
 import {
+  scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
   scienceShouldDrape,
   sphereStepsAside,
@@ -453,8 +454,15 @@ export class TerrainGlobe {
     }
 
     // A faded month is deleted, not merely hidden: opacity 0 still downloads.
+    // The month waits until a photograph is drawn. Attaching it earlier makes
+    // the first mesh wait on every month tile, and the sea stays empty.
     if (fade <= SCIENCE_FADE_OUT) this.holdBackScience();
-    else if (inBand && !this.sampling && fade >= SCIENCE_FADE_IN) {
+    else if (
+      inBand &&
+      !this.sampling &&
+      fade >= SCIENCE_FADE_IN &&
+      scienceDrapeAfterPhoto(this.surfaceMeshes)
+    ) {
       this.scheduleSwap();
     }
 
