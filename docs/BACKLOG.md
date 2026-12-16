@@ -964,14 +964,7 @@ open. The sixteenth pass added the faint sea lines.
       `docs/live-review-16/desk-tokyo.jpg`,
       `docs/live-review-16/phone-tokyo.jpg`.
 
-- [ ] **Faint straight lines show in the sea at country zoom.** Open
-      https://roamingeye.org/#lat=36.5&lon=138.2&alt=0.38 and wait until
-      the greenery tiles settle. On a phone, the water to the left of
-      Honshu has a faint vertical line. A laptop shows a fainter line
-      in the same sea. The water is blue, and the land stays sharp.
-      Shots: `docs/live-review-16/phone-japan.jpg`,
-      `docs/live-review-16/phone-japan-light.jpg`,
-      `docs/live-review-16/desk-japan.jpg`.
+- [ ] **A faint straight line still crosses the Sea of Japan at country zoom (#lat=36.5&lon=138.2&alt=0.38), roughly where two photo tiles meet.**
 
 - [ ] **Pressing play jumps to the year 2000 while the note still says
       the newest month.** On Greenery, press the play button. The
@@ -1042,6 +1035,12 @@ in the second live pass.
       turn into a white blob. The day side, such as the United States
       at noon, stays the legend colour. A deeper night is still the
       settings switch. Shots: `docs/shots/earth-gap-2/`.
+
+- [x] **Faint straight lines show in the sea at country zoom.** The water
+      left of Honshu is one colour across the old tile join, on a phone
+      and on a laptop. Italy, Indonesia, and the Caribbean were checked
+      at the same zoom. The sea stays blue and the greenery stays sharp.
+      Shots: `docs/shots/sea-seams/`.
 
 - [x] **The phone photo credit hides its last word under the info icon.** (#1489)
       On a phone, Satellite photo keeps the info icon on the top row and

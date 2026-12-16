@@ -48,6 +48,7 @@ import {
 } from "../lib/terrainView";
 import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
 import { holdCoarseParent, queueNeedsPump } from "./terrainQueue";
+import { installSeaSeamFeather } from "./seaTileFeather";
 
 interface PumpableQueue {
   items?: unknown[];
@@ -204,6 +205,9 @@ export class TerrainGlobe {
       new XYZTilesOverlay({ url: BASE_IMAGERY_URL, levels: IMAGERY_LEVELS })
     );
     this.baseImagery = baseImagery;
+    // Esri compresses each slippy tile on its own, so open sea picks up a
+    // straight step on the join. The month stays sharp: only this photo is blended.
+    installSeaSeamFeather(baseImagery);
     const imageOverlays = new ImageOverlayPlugin({
       renderer,
       // Leaf terrain tiles stop at z15. Splitting them is what lets the Esri
