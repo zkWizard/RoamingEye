@@ -86,6 +86,17 @@ describe("layerForEventCategory", () => {
 });
 
 describe("searchEvents", () => {
+  it("does not treat France as Hurricane Frances", () => {
+    const frances = event({
+      id: "frances",
+      name: "Hurricane Frances (2004)",
+      aliases: ["hurricane frances", "frances"],
+      category: "storm",
+    });
+    expect(searchEvents([...INDEX, frances], "France")).toEqual([]);
+    expect(searchEvents([...INDEX, frances], "hurric")[0]?.id).toBe("ian");
+  });
+
   it("matches a storm by its name and puts the exact name first", () => {
     const hits = searchEvents(INDEX, "Hurricane Ian");
     expect(hits[0]?.id).toBe("ian");

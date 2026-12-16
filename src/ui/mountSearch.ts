@@ -76,6 +76,10 @@ export interface SearchHandlers {
   onAnswer?: (question: PlanetQuestion) => void;
   /** Hide the answer card when the next choice is a command or a place. */
   onClearAnswer?: () => void;
+  /** Hide the place card when the next choice is not a place. */
+  onClearPlaceCard?: () => void;
+  /** Fly the camera for a topic such as night, storms, or snow. */
+  onFlyView?: (lat: number, lon: number, distance: number) => void;
   /**
    * A live feed (fires, quakes, storms, wind, a satellite) should sit on
    * the satellite photo, not on a science colour.
@@ -89,7 +93,15 @@ export interface SearchHandlers {
 }
 
 /** Feeds whose marks should be the thing on screen. */
-const LIVE_FOCUS_OVERLAYS = new Set(["fires", "quakes", "cyclones", "weather"]);
+const LIVE_FOCUS_OVERLAYS = new Set([
+  "fires",
+  "quakes",
+  "cyclones",
+  "weather",
+  "volcanoes",
+]);
+
+let topicGeneration = 0;
 
 /** Mount the search field and return a way to focus it from a shortcut. */
 export function mountSearch(
@@ -182,9 +194,12 @@ export async function performSearchAction(
   handlers: SearchHandlers,
   announce?: (message: string) => void
 ): Promise<boolean> {
+  const generation = ++topicGeneration;
   if (data.type !== "answer") handlers.onClearAnswer?.();
+  if (data.type !== "place") handlers.onClearPlaceCard?.();
   switch (data.type) {
     case "place":
+      if (data.tilt3d) handlers.onTilt3d?.();
       handlers.onPlace({
         name: data.name,
         displayName: data.subtitle,
@@ -203,11 +218,14 @@ export async function performSearchAction(
       const month = data.month;
       const dated = typeof year === "number" && typeof month === "number";
       if (dated) handlers.onMonth(year, month);
-      if (!data.flyQuery) return true;
-      if (dated) handlers.onHoldMonth?.({ year, month });
-      const flew = await runFlyQuery(data.flyQuery, false, handlers);
-      if (!flew) handlers.onHoldMonth?.(null);
-      return flew;
+      if (data.flyQuery) {
+        if (dated) handlers.onHoldMonth?.({ year, month });
+        const flew = await runFlyQuery(data.flyQuery, false, handlers);
+        if (!flew) handlers.onHoldMonth?.(null);
+        return flew;
+      }
+      if (topicFlyAction(data)) await flyTopic(data, handlers, generation);
+      return true;
     }
     case "month":
       handlers.onMonth(data.year, data.month);
@@ -256,14 +274,23 @@ export async function performSearchAction(
       return true;
     case "overlay": {
       const focus = LIVE_FOCUS_OVERLAYS.has(data.overlayId);
-      if (focus) handlers.onLiveFocus?.();
+      // Storms keep the map that is already up. The satellite photo's
+      // glare note was the first thing a hurricane search said.
+      if (focus && data.focus !== "storm") handlers.onLiveFocus?.();
       handlers.onOverlay?.(data.overlayId);
-      if (!data.flyQuery) return true;
-      if (focus) handlers.onLiveFrame?.(true);
-      const flew = await runFlyQuery(data.flyQuery, false, handlers);
-      if (!flew) handlers.onLiveFrame?.(false);
-      return flew;
+      if (data.flyQuery) {
+        if (focus) handlers.onLiveFrame?.(true);
+        const flew = await runFlyQuery(data.flyQuery, false, handlers);
+        if (!flew) handlers.onLiveFrame?.(false);
+        return flew;
+      }
+      if (topicFlyAction(data)) await flyTopic(data, handlers, generation);
+      return true;
     }
+    case "night":
+      handlers.onLiveFocus?.();
+      await flyTopic(data, handlers, generation);
+      return true;
     case "tilt":
       handlers.onTilt?.();
       return true;
@@ -331,6 +358,24 @@ async function runOneStep(
   }
   if (stepMovesCamera(step)) await host.whenFlightDone();
   return null;
+}
+
+function topicFlyAction(data: SearchAction): boolean {
+  if (data.type === "night") return true;
+  if (data.type !== "overlay" && data.type !== "layer") return false;
+  if ("flyQuery" in data && data.flyQuery) return false;
+  return data.focus !== undefined || data.view !== undefined;
+}
+
+async function flyTopic(
+  data: SearchAction,
+  handlers: SearchHandlers,
+  generation: number
+): Promise<void> {
+  const { resolveTopicView } = await import("../lib/search/topicFocus");
+  const view = await resolveTopicView(data, new Date());
+  if (generation !== topicGeneration || !view) return;
+  handlers.onFlyView?.(view.lat, view.lon, view.distance);
 }
 
 function isLayerId(id: string): id is LayerId {

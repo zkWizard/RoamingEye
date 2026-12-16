@@ -11,6 +11,7 @@ import { pointBox } from "./outline";
 import { matchScore } from "./rank";
 import { eventSearchProvider } from "../eventSearch";
 import { matchCommandIntents } from "./intents";
+import { matchLandmarks } from "./landmarks";
 import { questionSearchHit, starterHits } from "./questions";
 import type { SearchHit, SearchProvider } from "./provider";
 
@@ -31,6 +32,14 @@ function placeProviders(): SearchProvider[] {
       );
     },
   }));
+}
+
+function landmarkProvider(): SearchProvider {
+  return {
+    id: "landmarks",
+    when: "instant",
+    search: (query) => matchLandmarks(query),
+  };
 }
 
 function storyProvider(): SearchProvider {
@@ -219,6 +228,7 @@ export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
     coordinateProvider(),
     dateProvider(),
     ...placeProviders(),
+    landmarkProvider(),
     commandProvider(),
     storyProvider(),
     layerProvider(),
