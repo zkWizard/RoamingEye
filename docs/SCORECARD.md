@@ -41,6 +41,7 @@ It is not this table.
 | 2026-12-13 01:50 CT | 1.1s              | 222.1       | 39.9     | 6116       | 9/9     | 1        | 7                 | 7/10. The home globe and a minutes-old wind read as a real planet, and Cyclones matches Data status. A city search still sits on a flat colour, with a dark cut through Paris, and the phone north pole is a teal wedge. |
 | 2026-12-13 07:26 CT | 1.0s              | 221.9       | 39.4     | 6170       | 9/9     | 1        | 11                | 8/10. A city search shows the streets, and the phone north is ice and cloud. The info icon still sits on the last word of the phone photo credit.                                                                        |
 | 2026-12-14 23:44 CT | 1.3s              | 222.0       | 39.5     | 6174       | 9/9     | 1        | 7                 | 8/10. The phone credit is whole and the sea at country zoom is blue. A faint seam still crosses that water, and a city is still capitals on plain blocks.                                                                |
+| 2026-12-16 17:10 CT | 1.1s              | 222.0       | 39.5     | 6191       | 9/9     | 2        | 4                 | 5/10. The globe is clear and a suggested earthquake question answers, but a phone search for a city spins for 37 seconds and then lists an Oregon wildfire.                                                              |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -313,3 +314,21 @@ limb, Japan at country zoom is blue water with sharp greenery, and the
 phone credit reads "Esri, Maxar, and others" on its own line. The score
 holds at 8. A faint straight seam still shows in that sea, clearer on a
 phone, and a tilted city is still capitals on plain blocks.
+
+The 17:10 row: the 1.1s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 1.6s, 1.0s, 1.1s, 1.1s,
+1.8s, 1.1s, and 1.0s (`index-ZwZ9xXGL.js`, main `7f893d29`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 1.2s. The median moved from 1.3s to
+1.1s. Smoke was the local Chromium `@smoke` set, 9 passed. The unit count
+is `npm test` on this tree, 6191 passed. Eager JS is 222.0 and the entry
+is 39.5, the same as the 23:44 row (`index-ZwZ9xXGL.js`, the same file the
+site was serving for those loads). Merged since the 23:44 row is 4 (#1491,
+#1492, #1493, and #1494). Open pull requests were #1299 and #1495. This
+review was not open yet. Every frame is `index-ZwZ9xXGL.js` (main
+`7f893d29`). The score drops from 8 to 5 because a normal visit is the
+weight: the globe is clear, share copies a link, and "Earthquakes today"
+answers, but a slow phone search for a city stays on "Searching…" for 37
+seconds and then lists an Oregon wildfire. The full walk is in
+`docs/live-review-17/README.md`.

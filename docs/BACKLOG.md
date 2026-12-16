@@ -38,7 +38,8 @@ through #1471 had deployed, is in `docs/live-review-14/`. #1472 landed
 after the last frame. The fifteenth pass, after #1472 through #1482 had
 deployed, is in `docs/live-review-15/`. The sixteenth pass, after
 #1483, #1484, #1486, #1487, #1488, #1489, and #1490 had deployed, is in
-`docs/live-review-16/`.
+`docs/live-review-16/`. The seventeenth pass, after #1492, #1493, and
+#1494 had deployed, is in `docs/live-review-17/`.
 
 ## Landed on main during this pass
 
@@ -951,15 +952,118 @@ and #1490. The asset changed from `index-COtxGKNI.js`. Shots:
 The phone credit item stays checked under Done. Neighbourhood names are
 done. The tilted-city blocks item below is still open.
 
+## Live check, 16 December 2026 (seventeenth pass)
+
+Checked on https://roamingeye.org while it served `index-ZwZ9xXGL.js`
+(main `7f893d29`), which includes #1492, #1493, and #1494. Desktop is
+1440x900 on a fast link. Phone is 390x844, software WebGL, a 4x CPU
+slowdown, and Chrome Slow 4G (150 ms, 1.6 Mbps down). The writeup and
+the ranked list are in `docs/live-review-17/README.md`. Shots:
+`docs/live-review-17/`.
+
+- The first globe is a real planet. The slow phone curtain hid at about
+  2.7 seconds with the words "Loading Earth…". The welcome then plays
+  an older month over Africa (Apr 2024 on a laptop, Jul 2024 on a
+  phone) while the note still says the newest data is Nov 2026. Shots:
+  `docs/live-review-17/desk-cold.jpg`,
+  `docs/live-review-17/phone-cold.jpg`.
+- Typing Austin on the slow phone shows "Searching…" for 37 seconds,
+  then two Oregon wildfires. On a laptop those rows appear in about 1
+  second, and Enter flies to that fire. Shots:
+  `docs/live-review-17/phone-search-wait.jpg`,
+  `docs/live-review-17/desk-austin.jpg`.
+- "where is it night right now" becomes "Go to It Night Right Now" and
+  the globe stays put. "volcanoes" lists parks. "hurricanes" is renamed
+  Cyclones. "Eiffel Tower" sits on a street address over Africa. France
+  flies there and adds no sentence. Shots:
+  `docs/live-review-17/desk-night.jpg`,
+  `docs/live-review-17/desk-volcanoes.jpg`,
+  `docs/live-review-17/desk-hurricanes.jpg`,
+  `docs/live-review-17/desk-eiffel.jpg`,
+  `docs/live-review-17/desk-france.jpg`.
+- Play reaches the year 2000 in about 3 seconds, and the newest-month
+  note stays. Two scrolls in land on unlabeled sand. Shots:
+  `docs/live-review-17/desk-play.jpg`,
+  `docs/live-review-17/phone-play.jpg`,
+  `docs/live-review-17/desk-zoom-hold.jpg`.
+- Share view does copy the link. The phone layer list uses plain names.
+  Tapping "Earthquakes today" answers and moves to Russia. The phone
+  picture under the dots is blocky. Shots:
+  `docs/live-review-17/desk-share-ok.jpg`,
+  `docs/live-review-17/phone-share-ok.jpg`,
+  `docs/live-review-17/phone-layer-menu.jpg`,
+  `docs/live-review-17/phone-ask-chip.jpg`.
+
+The sea line and the Great Lakes were not rechecked. The tilted-city
+item is still open. Pull request 1495 is parked.
+
 ## Open
 
-The fifteenth pass queue is clear. The tilted-city blocks item is still
-open. The sixteenth pass added the faint sea lines.
+The seventeenth pass is what a first visit actually trips. The
+tilted-city blocks item is still open. The faint sea line and the
+black Great Lakes were not rechecked.
+
+- [ ] **Search for a home town waits, then offers a wildfire.** Type
+      Austin. On a slow phone the list says "Searching…" for 37
+      seconds, then shows wildfires in Clackamas, Oregon. On a laptop
+      those rows appear in about 1 second, and Enter flies to that
+      fire instead of Austin, Texas. "Search all places" does list the
+      Texas city, plus a row that says "NDVI +15%". Shots:
+      `docs/live-review-17/phone-search-wait.jpg`,
+      `docs/live-review-17/desk-austin-list.jpg`,
+      `docs/live-review-17/desk-austin.jpg`.
+
+- [ ] **"Where is it night right now" becomes a fake place.** Type that
+      sentence and press Enter. The box says "Go to It Night Right Now"
+      and the globe stays on Africa. Shot:
+      `docs/live-review-17/desk-night.jpg`.
+
+- [ ] **"Volcanoes" does not show volcanoes.** The list is parks, a
+      sanctuary, and a 1961 path at Tristan da Cunha. The Volcanoes
+      switch in the side panel stays off. Shot:
+      `docs/live-review-17/desk-volcanoes.jpg`.
+
+- [ ] **"Hurricanes" is renamed Cyclones, and the note is about glare.**
+      The picture does show one storm, Bertrand. The search text
+      changes to Cyclones, and the corner says bright glare was filled
+      from Dec 14. Shot: `docs/live-review-17/desk-hurricanes.jpg`.
+
+- [ ] **The Eiffel Tower never gets a turn.** The row is a full street
+      address, and the globe stays on Africa. A second try showed no
+      row for 12 seconds. Shot: `docs/live-review-17/desk-eiffel.jpg`.
+
+- [ ] **A country search only flies there.** France arrives as November
+      greenery under a net of borders, with no sentence about the
+      country. The list also offers Hurricane Frances. Shot:
+      `docs/live-review-17/desk-france.jpg`.
+
+- [ ] **The first screen is a lesson about an old month.** The welcome
+      plays over Africa in 2024 while the note says the newest data is
+      Nov 2026. The three tries read like homework. On a phone the card
+      covers the lower half. Shots:
+      `docs/live-review-17/desk-cold.jpg`,
+      `docs/live-review-17/phone-cold.jpg`.
+
+- [ ] **Scrolling in leaves you in unlabeled sand.** Two scrolls switch
+      the dock to Satellite photo, hide the time bar, and show sand
+      with no place name. It is still a soft photo 12 seconds later.
+      Shots: `docs/live-review-17/desk-spin.jpg`,
+      `docs/live-review-17/desk-zoom-hold.jpg`.
+
+- [ ] **The controls assume a specialist.** The side panel, the footer
+      of office names, and the phone … menu (Find software, Picture
+      style, Copy picture link) sit on top of a first visit. The
+      earthquake sentence says "magnitude 4.5" and "USGS". Shots:
+      `docs/live-review-17/desk-cold.jpg`,
+      `docs/live-review-17/phone-share.jpg`,
+      `docs/live-review-17/phone-ask-chip.jpg`.
 
 - [ ] **A tilted city is stacks of plain blocks.** Search for Tokyo or
       New York, wait for the satellite photo, then press 3D. The
       buildings are blue-grey boxes. They are not pictures of the real
-      walls and roofs. The ground photograph under them is fine. Shots:
+      walls and roofs. The ground photograph under them is fine.
+      Pull request 1495 is parked. Its phone shot of Tokyo with
+      Greenery on was a black screen. Shots:
       `docs/live-review-15/desk-tokyo.jpg`,
       `docs/live-review-16/desk-tokyo.jpg`,
       `docs/live-review-16/phone-tokyo.jpg`.
@@ -967,11 +1071,12 @@ open. The sixteenth pass added the faint sea lines.
 - [ ] **A faint straight line still crosses the Sea of Japan at country zoom (#lat=36.5&lon=138.2&alt=0.38), roughly where two photo tiles meet.**
 
 - [ ] **Pressing play jumps to the year 2000 while the note still says
-      the newest month.** On Greenery, press the play button. The
-      slider and the caption jump back to May 2000, the start of the
-      record, and the green note under them still says the newest data
-      is Nov 2026, one month behind Dec 2026. The same note sits there
-      during the welcome story. Shots: `docs/shots/earth-gap-2/desk-play.jpg`,
+      the newest month.** On Greenery, press play. Within about 3
+      seconds the phone date is Apr 2000 and the laptop date is Dec 2000. The green note still says the newest data is Nov 2026, one
+      month behind Dec 2026. The same note sits there during the
+      welcome story. Shots: `docs/live-review-17/desk-play.jpg`,
+      `docs/live-review-17/phone-play.jpg`,
+      `docs/shots/earth-gap-2/desk-play.jpg`,
       `docs/shots/earth-gap-2/phone-play.jpg`.
 
 - [ ] **The Great Lakes are black at country zoom.** Open Greenery over
