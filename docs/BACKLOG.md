@@ -1120,7 +1120,7 @@ in the second live pass.
       month. Shots: `docs/shots/plain-controls/`,
       `docs/live-review-17/desk-play.jpg`,
       `docs/live-review-17/phone-play.jpg`.
-- [x] **The first half minute had a story and three searches, and nothing happening on Earth right now.** A small Explore row offers live highlights the app already knows: a storm, fires, and where sunrise is crossing. Tapping one flies there, turns on the photo and the matching layer, and leaves a one-line explanation. The globe also drifts slowly until you touch it, and a first-visit line says to drag. Hide removes the row. The row loads after the first picture. Shots: `docs/shots/first-visit/`.
+- [x] **The first half minute had a story and three searches, and nothing happening on Earth right now.** (#1498) A small Explore row offers live highlights the app already knows: a storm, fires, and where sunrise is crossing. Tapping one flies there, turns on the photo and the matching layer, and leaves a one-line explanation. The globe also drifts slowly until you touch it, and a first-visit line says to drag. Hide removes the row. The row loads after the first picture. Shots: `docs/shots/first-visit/`.
 
 - [x] **City names are shouted in capitals and sit on the streets.** (#1494)
       Neighbourhood names use mixed case, a thin halo, and a size that
