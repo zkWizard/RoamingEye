@@ -11,16 +11,25 @@ import {
   vector3ToLatLng,
 } from "../../lib/geo";
 import { tileIndex, tileKey } from "../osmBuildings/tileCoords";
-import { keepVisibleLabels, phoneControlBox } from "./collide";
+import {
+  boxesFromRects,
+  keepVisibleLabels,
+  phoneControlBox,
+  type ElementRect,
+} from "./collide";
 import {
   dedupeLabels,
   kindOpacity,
   labelBoxSize,
+  labelGap,
   labelLiftPx,
+  labelLimit,
+  labelScale,
   labelTileZoom,
   labelsFromFeatures,
   orderForCollision,
   type LabelKind,
+  type LabelScale,
   type LonLat,
   type MapLabel,
   type TileFeature,
@@ -67,6 +76,9 @@ export class CityLabelLayer {
   private readonly projected = new Vector3();
   private readonly cameraDir = new Vector3();
   private compact = false;
+  private chrome: { id: string; x: number; y: number; w: number; h: number }[] =
+    [];
+  private chromeAt = 0;
 
   update(view: CityLabelView | null): void {
     if (!view || view.viewportHeightPx < 10) {
@@ -190,14 +202,22 @@ export class CityLabelLayer {
       [];
     const placed = new Map<
       string,
-      { x: number; y: number; opacity: number; kind: LabelKind; name: string }
+      {
+        x: number;
+        y: number;
+        opacity: number;
+        kind: LabelKind;
+        scale: LabelScale;
+        name: string;
+      }
     >();
     const score = new Map<string, number>();
     for (const label of dedupeLabels(fresh, aim)) {
       const spot = this.screenPoint(label, view.camera, viewport);
       if (!spot) continue;
       const lift = labelLiftPx(label.kind, view.pitchDeg);
-      const size = labelBoxSize(label.name, label.kind, this.compact);
+      const scale = labelScale(label.kind, label.priority);
+      const size = labelBoxSize(label.name, label.kind, this.compact, scale);
       const x = Math.round(spot.x);
       const y = Math.round(spot.y - lift);
       const box = { id: label.id, x, y, w: size.w, h: size.h };
@@ -220,6 +240,7 @@ export class CityLabelLayer {
         y,
         opacity: kindOpacity(label.kind, mpp),
         kind: label.kind,
+        scale,
         name: label.name,
       });
     }
@@ -236,9 +257,9 @@ export class CityLabelLayer {
       keepVisibleLabels(
         orderedBoxes,
         viewport,
-        this.compact ? 10 : 16,
-        this.compact ? 8 : 12,
-        this.compact ? [phoneControlBox(width, height)] : []
+        labelGap(this.compact),
+        labelLimit(this.compact),
+        this.reserved(width, height)
       )
     );
     for (const [id, node] of this.nodes) {
@@ -252,7 +273,11 @@ export class CityLabelLayer {
       let node = this.nodes.get(id);
       if (!node) {
         node = document.createElement("span");
-        node.className = `city-cartography__label city-cartography__label--${spot.kind}`;
+        const scaleClass =
+          spot.kind === "neighbourhood"
+            ? ` city-cartography__label--${spot.scale}`
+            : "";
+        node.className = `city-cartography__label city-cartography__label--${spot.kind}${scaleClass}`;
         node.textContent = spot.name;
         root.appendChild(node);
         this.nodes.set(id, node);
@@ -260,6 +285,53 @@ export class CityLabelLayer {
       node.style.opacity = spot.opacity.toFixed(2);
       node.style.transform = `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`;
     }
+  }
+
+  /** Wordmark, search, panels, and the place card. Refreshed a few times a second. */
+  private reserved(
+    width: number,
+    height: number
+  ): { id: string; x: number; y: number; w: number; h: number }[] {
+    const now = performance.now();
+    if (now - this.chromeAt > 400) {
+      this.chromeAt = now;
+      this.chrome = this.readChrome();
+    }
+    return this.compact
+      ? [phoneControlBox(width, height), ...this.chrome]
+      : this.chrome;
+  }
+
+  private readChrome(): {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }[] {
+    if (typeof document === "undefined") return [];
+    const rects: ElementRect[] = [];
+    for (const id of CHROME) {
+      const el = document.querySelector(id);
+      if (!(el instanceof HTMLElement) || el.hidden) continue;
+      const style = getComputedStyle(el);
+      if (
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        style.opacity === "0"
+      ) {
+        continue;
+      }
+      const box = el.getBoundingClientRect();
+      rects.push({
+        id,
+        left: box.left,
+        top: box.top,
+        width: box.width,
+        height: box.height,
+      });
+    }
+    return boxesFromRects(rects, 8);
   }
 
   private screenPoint(
@@ -299,6 +371,18 @@ export class CityLabelLayer {
     return best ? { x: best.x, y: best.y } : null;
   }
 }
+
+const CHROME = [
+  ".brand",
+  "#search",
+  "#actions",
+  "#controls",
+  ".near-here",
+  ".place-insights",
+  ".tilt-dock",
+  ".answer-card",
+  ".layer-selector",
+] as const;
 
 const LAYERS = [
   "place",

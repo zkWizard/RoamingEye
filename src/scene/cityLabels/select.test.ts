@@ -4,10 +4,13 @@ import {
   kindOpacity,
   labelBoxSize,
   labelLiftPx,
+  labelLimit,
   labelName,
+  labelScale,
   labelTileZoom,
   labelsFromFeatures,
   orderForCollision,
+  presentName,
   type TileFeature,
 } from "./select";
 
@@ -22,6 +25,24 @@ function feature(
   };
 }
 
+describe("presentName", () => {
+  it("turns shouted capitals into mixed case", () => {
+    expect(presentName("SENTIER")).toBe("Sentier");
+    expect(presentName("9TH ARRONDISSEMENT")).toBe("9th Arrondissement");
+    expect(presentName("LA SEINE - BRAS DE LA MONNAIE")).toBe(
+      "La Seine - Bras de la Monnaie"
+    );
+    expect(presentName("RÉPUBLIQUE")).toBe("République");
+    expect(presentName("SAINT-GERMAIN")).toBe("Saint-Germain");
+  });
+
+  it("leaves a name that already has lowercase letters", () => {
+    expect(presentName("SoHo")).toBe("SoHo");
+    expect(presentName("Le Marais")).toBe("Le Marais");
+    expect(presentName("Hongō")).toBe("Hongō");
+  });
+});
+
 describe("labelName", () => {
   it("prefers an English name and trims it", () => {
     expect(labelName({ name: "  SoHo  ", name_en: "SoHo" })).toBe("SoHo");
@@ -35,6 +56,10 @@ describe("labelName", () => {
     expect(labelName({ name: "  " })).toBeNull();
     expect(labelName({ name: "495" })).toBeNull();
     expect(labelName({ name: "A".repeat(43) })).toBeNull();
+  });
+
+  it("stores a shouted source name in mixed case", () => {
+    expect(labelName({ name: "KAGURAZAKA" })).toBe("Kagurazaka");
   });
 });
 
@@ -159,6 +184,42 @@ describe("labelsFromFeatures", () => {
     expect(road?.samples.length).toBeGreaterThan(1);
   });
 
+  it("draws a district larger than a quarter, and a quarter larger than a block", () => {
+    const labels = labelsFromFeatures(
+      [
+        feature({
+          layer: "place",
+          properties: { class: "suburb", name: "Bunkyo", rank: 11 },
+        }),
+        feature({
+          layer: "place",
+          properties: { class: "quarter", name: "Le Marais", rank: 11 },
+        }),
+        feature({
+          layer: "place",
+          properties: { class: "neighbourhood", name: "Hongō", rank: 11 },
+        }),
+      ],
+      1,
+      2,
+      14
+    );
+    const byName = new Map(labels.map((label) => [label.name, label]));
+    const bunkyo = byName.get("Bunkyo");
+    const marais = byName.get("Le Marais");
+    const hongo = byName.get("Hongō");
+    expect(bunkyo && labelScale(bunkyo.kind, bunkyo.priority)).toBe("major");
+    expect(marais && labelScale(marais.kind, marais.priority)).toBe("local");
+    expect(hongo && labelScale(hongo.kind, hongo.priority)).toBe("small");
+    expect(bunkyo && marais && bunkyo.priority).toBeLessThan(
+      marais?.priority ?? 0
+    );
+    const major = labelBoxSize("Marais", "neighbourhood", false, "major");
+    const small = labelBoxSize("Marais", "neighbourhood", false, "small");
+    expect(major.w).toBeGreaterThan(small.w);
+    expect(major.h).toBeGreaterThan(small.h);
+  });
+
   it("hides secondary roads until the view is close", () => {
     const [road] = labelsFromFeatures(
       [
@@ -229,10 +290,39 @@ describe("orderForCollision", () => {
     );
     expect(
       orderForCollision(roads, false).filter((item) => item.kind === "road")
-    ).toHaveLength(4);
+    ).toHaveLength(2);
     expect(
       orderForCollision(roads, true).filter((item) => item.kind === "road")
-    ).toHaveLength(3);
+    ).toHaveLength(1);
+  });
+
+  it("keeps a few major districts and fewer small names", () => {
+    const majors = Array.from({ length: 8 }, (_, i) =>
+      label("neighbourhood", `District ${i}`, 4)
+    );
+    const small = Array.from({ length: 8 }, (_, i) =>
+      label("neighbourhood", `Block ${i}`, 48)
+    );
+    const desktop = orderForCollision([...majors, ...small], false).map(
+      (item) => item.name
+    );
+    expect(desktop.filter((name) => name.startsWith("District"))).toHaveLength(
+      3
+    );
+    expect(desktop.filter((name) => name.startsWith("Block"))).toHaveLength(2);
+    const phone = orderForCollision([...majors, ...small], true);
+    expect(phone).toHaveLength(3);
+    expect(
+      phone.filter((item) => item.name.startsWith("District"))
+    ).toHaveLength(2);
+  });
+
+  it("fills spare slots when a city has only districts", () => {
+    const majors = Array.from({ length: 8 }, (_, i) =>
+      label("neighbourhood", `District ${i}`, 4)
+    );
+    expect(orderForCollision(majors, false)).toHaveLength(5);
+    expect(orderForCollision(majors, true)).toHaveLength(3);
   });
 
   it("uses the score to keep a road in view over a higher priority one far away", () => {
@@ -277,6 +367,12 @@ describe("label metrics", () => {
       labelLiftPx("water", 58)
     );
     expect(labelLiftPx("road", 0)).toBeGreaterThan(0);
+  });
+
+  it("caps the count well under a dozen, and lower on a phone", () => {
+    expect(labelLimit(false)).toBe(7);
+    expect(labelLimit(true)).toBe(4);
+    expect(labelLimit(true)).toBeLessThan(labelLimit(false));
   });
 
   it("picks a coarser tile when the view is wider", () => {

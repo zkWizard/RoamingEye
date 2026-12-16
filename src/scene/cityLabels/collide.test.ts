@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  boxesFromRects,
   keepVisibleLabels,
   phoneControlBox,
   type LabelViewport,
@@ -67,5 +68,23 @@ describe("keepVisibleLabels", () => {
     expect(dock.x + dock.w / 2).toBeGreaterThan(360);
     expect(dock.y).toBeGreaterThan(560);
     expect(dock.y).toBeLessThan(640);
+  });
+
+  it("drops a label that sits on a measured card", () => {
+    const card = boxesFromRects([
+      { id: "near", left: 16, top: 80, width: 280, height: 160 },
+    ])[0];
+    const ids = keepVisibleLabels(
+      [
+        { id: "covered", x: card.x, y: card.y, w: 90, h: 20 },
+        { id: "open", x: 700, y: 400, w: 80, h: 20 },
+      ],
+      view,
+      8,
+      6,
+      [card]
+    );
+    expect(ids).toEqual(["open"]);
+    expect(card.w).toBeGreaterThan(280);
   });
 });

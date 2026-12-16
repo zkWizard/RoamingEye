@@ -24,6 +24,9 @@ export interface MapLabel {
   samples: LonLat[];
 }
 
+/** How large a neighbourhood name is drawn. Major districts lead. */
+export type LabelScale = "major" | "local" | "small";
+
 export interface TileFeature {
   layer: string;
   /** 1 point, 2 line, 3 polygon. OpenMapTiles / MVT. */
@@ -49,19 +52,22 @@ const KIND_ORDER: readonly LabelKind[] = [
   "road",
 ];
 
-const CAP: Record<LabelKind, number> = {
-  water: 6,
-  neighbourhood: 10,
-  park: 5,
-  road: 4,
+/** Per-kind cap before the screen limit. Neighbourhoods use a scale quota. */
+const CAP: Record<Exclude<LabelKind, "neighbourhood">, number> = {
+  water: 2,
+  park: 1,
+  road: 2,
 };
 
-const CAP_COMPACT: Record<LabelKind, number> = {
-  water: 4,
-  neighbourhood: 6,
-  park: 3,
-  road: 3,
+const CAP_COMPACT: Record<Exclude<LabelKind, "neighbourhood">, number> = {
+  water: 1,
+  park: 1,
+  road: 1,
 };
+
+/** Names on screen at once. A dozen capitals crowds the photograph. */
+const LIMIT = { desktop: 7, compact: 4 } as const;
+const GAP = { desktop: 20, compact: 14 } as const;
 
 interface ZoomWindow {
   far: number;
@@ -78,12 +84,28 @@ const WINDOWS: Record<LabelKind, ZoomWindow> = {
   water: { far: 260, full: 90, near: 0.2, gone: 0.08 },
 };
 
-const BOX = {
-  neighbourhood: { desktop: 13, compact: 11, em: 0.72, track: 0.08 },
-  road: { desktop: 12, compact: 10, em: 0.62, track: 0.04 },
-  park: { desktop: 12, compact: 10, em: 0.6, track: 0.02 },
-  water: { desktop: 13, compact: 11, em: 0.74, track: 0.11 },
+/** Pixel size by importance. CSS in cityLabels.css uses the same numbers. */
+const PLACE_PX: Record<LabelScale, { desktop: number; compact: number }> = {
+  major: { desktop: 16, compact: 14 },
+  local: { desktop: 13, compact: 12 },
+  small: { desktop: 11, compact: 11 },
+};
+
+const KIND_PX = {
+  road: { desktop: 12, compact: 11 },
+  park: { desktop: 12, compact: 11 },
+  water: { desktop: 14, compact: 12 },
 } as const;
+
+const METRICS = {
+  neighbourhood: { em: 0.6, track: 0.012, line: 1.55 },
+  road: { em: 0.58, track: 0.02, line: 3.2 },
+  park: { em: 0.58, track: 0.02, line: 1.55 },
+  water: { em: 0.62, track: 0.03, line: 1.6 },
+} as const;
+
+const SMALL_WORD =
+  /^(?:de|la|le|les|du|des|of|the|and|et|del|da|di|y|sur|au|aux)$/i;
 
 export function labelTileZoom(metresPerPixel: number): number {
   if (!(metresPerPixel > 0)) return 14;
@@ -102,18 +124,70 @@ export function kindOpacity(kind: LabelKind, metresPerPixel: number): number {
   return (metresPerPixel - w.gone) / (w.near - w.gone);
 }
 
+/** How many labels may share the picture, and the gap between their boxes. */
+export function labelLimit(compact: boolean): number {
+  return compact ? LIMIT.compact : LIMIT.desktop;
+}
+
+export function labelGap(compact: boolean): number {
+  return compact ? GAP.compact : GAP.desktop;
+}
+
+/**
+ * Major districts (suburb, borough, a local city) draw larger than a
+ * quarter, which draws larger than a small neighbourhood. Priority is
+ * banded the same way: 0-18 major, 20-38 local, 40-58 small.
+ */
+export function labelScale(kind: LabelKind, priority: number): LabelScale {
+  if (kind !== "neighbourhood") return "local";
+  if (priority < 20) return "major";
+  if (priority < 40) return "local";
+  return "small";
+}
+
+/**
+ * A name that arrives in capitals ("SENTIER") becomes mixed case.
+ * "SoHo" and "Le Marais" already have a lowercase letter, so they stay.
+ */
+export function presentName(name: string): string {
+  if (!isShouting(name)) return name;
+  const titled = name
+    .toLowerCase()
+    .replace(
+      /(^|[^\p{L}\p{N}])(\p{L})/gu,
+      (_match, sep: string, ch: string) => {
+        return sep + ch.toUpperCase();
+      }
+    );
+  return titled.replace(
+    /([ -])(\p{L}+)(?=[ -]|$)/gu,
+    (word, sep: string, bare: string) => {
+      return SMALL_WORD.test(bare) ? sep + bare.toLowerCase() : word;
+    }
+  );
+}
+
 /** Screen-pixel box used for collision. Matches the CSS sizes.
  *  Roads claim a taller lane so parallel downtown streets knock each other
- *  out and only a handful remain. */
+ *  out and only a handful remain. A major district claims a larger box
+ *  than a small neighbourhood. */
 export function labelBoxSize(
   name: string,
   kind: LabelKind,
-  compact: boolean
+  compact: boolean,
+  scale: LabelScale = "local"
 ): { w: number; h: number } {
-  const spec = BOX[kind];
-  const px = compact ? spec.compact : spec.desktop;
-  const w = Math.ceil(name.length * px * (spec.em + spec.track)) + 8;
-  const h = Math.ceil(px * (kind === "road" ? 3.4 : 1.6));
+  const spec = METRICS[kind];
+  const px =
+    kind === "neighbourhood"
+      ? compact
+        ? PLACE_PX[scale].compact
+        : PLACE_PX[scale].desktop
+      : compact
+        ? KIND_PX[kind].compact
+        : KIND_PX[kind].desktop;
+  const w = Math.ceil(name.length * px * (spec.em + spec.track)) + 10;
+  const h = Math.ceil(px * spec.line);
   return { w, h };
 }
 
@@ -138,7 +212,7 @@ export function labelName(
   ]) {
     const value = props[key];
     if (typeof value !== "string") continue;
-    const name = value.replace(/\s+/g, " ").trim();
+    const name = presentName(value.replace(/\s+/g, " ").trim());
     if (name.length === 0 || name.length > 42) continue;
     if (/^\d+$/.test(name)) continue;
     return name;
@@ -183,10 +257,10 @@ export function orderForCollision(
   compact: boolean,
   score: (label: MapLabel) => number = (label) => label.priority
 ): MapLabel[] {
-  const caps = compact ? CAP_COMPACT : CAP;
   const groups = new Map<LabelKind, MapLabel[]>();
   for (const kind of KIND_ORDER) groups.set(kind, []);
   for (const label of labels) groups.get(label.kind)?.push(label);
+  const caps = compact ? CAP_COMPACT : CAP;
   for (const [kind, list] of groups) {
     list.sort(
       (a, b) =>
@@ -194,7 +268,12 @@ export function orderForCollision(
         a.priority - b.priority ||
         a.name.localeCompare(b.name)
     );
-    groups.set(kind, list.slice(0, caps[kind]));
+    groups.set(
+      kind,
+      kind === "neighbourhood"
+        ? capPlaces(list, compact)
+        : list.slice(0, caps[kind])
+    );
   }
   const out: MapLabel[] = [];
   let index = 0;
@@ -247,12 +326,16 @@ function classify(
   if (layer === "place" && NEIGHBOURHOOD.has(cls)) {
     return {
       kind: "neighbourhood",
-      priority: rank,
+      priority: placePriority(cls, rank),
       maxMpp: rank > 18 ? 22 : Number.POSITIVE_INFINITY,
     };
   }
   if (layer === "place" && LOCAL_PLACE.has(cls) && rank >= 10 && rank <= 16) {
-    return { kind: "neighbourhood", priority: rank, maxMpp: 80 };
+    return {
+      kind: "neighbourhood",
+      priority: placePriority(cls, rank),
+      maxMpp: 80,
+    };
   }
   if (layer === "transportation_name" && ROAD.has(cls)) {
     if (SKIP_ROAD.test(name)) return null;
@@ -319,6 +402,75 @@ function samplesOf(
 
 function finiteRank(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) ? value : 12;
+}
+
+/** Suburb and borough lead. A quarter sits in the middle. A neighbourhood is small. */
+function placePriority(cls: string, rank: number): number {
+  const clamped = Math.min(18, Math.max(0, rank));
+  if (
+    cls === "suburb" ||
+    cls === "borough" ||
+    cls === "city" ||
+    cls === "town"
+  ) {
+    return clamped;
+  }
+  if (cls === "quarter") return 20 + clamped;
+  return 40 + clamped;
+}
+
+/**
+ * Desktop keeps three major districts and two smaller names. Spare slots
+ * fall through, so a city with only arrondissements still shows a handful.
+ * A phone keeps fewer of each.
+ */
+function capPlaces(list: readonly MapLabel[], compact: boolean): MapLabel[] {
+  const majorCap = compact ? 2 : 3;
+  const otherCap = compact ? 1 : 2;
+  const total = compact ? 3 : 5;
+  const majors: MapLabel[] = [];
+  const others: MapLabel[] = [];
+  for (const label of list) {
+    if (labelScale(label.kind, label.priority) === "major") majors.push(label);
+    else others.push(label);
+  }
+  const pickedMajors = majors.slice(
+    0,
+    majorCap + Math.max(0, otherCap - others.length)
+  );
+  const pickedOthers = others.slice(
+    0,
+    otherCap + Math.max(0, majorCap - majors.length)
+  );
+  const out: MapLabel[] = [];
+  let majorIndex = 0;
+  let otherIndex = 0;
+  while (
+    out.length < total &&
+    (majorIndex < pickedMajors.length || otherIndex < pickedOthers.length)
+  ) {
+    const major = pickedMajors[majorIndex];
+    if (major) {
+      out.push(major);
+      majorIndex += 1;
+    }
+    const other = pickedOthers[otherIndex];
+    if (other && out.length < total) {
+      out.push(other);
+      otherIndex += 1;
+    }
+  }
+  return out;
+}
+
+function isShouting(name: string): boolean {
+  let letters = 0;
+  for (const ch of name) {
+    if (ch.toLowerCase() === ch.toUpperCase()) continue;
+    letters += 1;
+    if (ch === ch.toLowerCase()) return false;
+  }
+  return letters >= 4;
 }
 
 function normalize(name: string): string {
