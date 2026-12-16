@@ -111,9 +111,9 @@ async function one(base, shot) {
   await page.addInitScript(
     ({ hold, holdAt }) => {
       try {
-        localStorage.setItem("roamingeye:stories-welcome", "done");
-        localStorage.setItem("roamingeye:time-hint", "done");
-        localStorage.setItem("roamingeye:theme", "dark");
+        window.localStorage.setItem("roamingeye:stories-welcome", "done");
+        window.localStorage.setItem("roamingeye:time-hint", "done");
+        window.localStorage.setItem("roamingeye:theme", "dark");
       } catch {
         // The theme attribute below still applies.
       }

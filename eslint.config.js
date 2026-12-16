@@ -25,6 +25,7 @@ export default tseslint.config(
         process: "readonly",
         fetch: "readonly",
         setTimeout: "readonly",
+        clearTimeout: "readonly",
         URL: "readonly",
         URLSearchParams: "readonly",
         Buffer: "readonly",
@@ -33,6 +34,18 @@ export default tseslint.config(
         createImageBitmap: "readonly",
         OffscreenCanvas: "readonly",
         btoa: "readonly",
+      },
+    },
+  },
+  // The tile cache worker runs in a service worker, not in Node.
+  {
+    files: ["public/sw.js"],
+    languageOptions: {
+      globals: {
+        self: "readonly",
+        caches: "readonly",
+        fetch: "readonly",
+        URL: "readonly",
       },
     },
   },
