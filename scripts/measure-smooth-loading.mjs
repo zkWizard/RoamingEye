@@ -98,8 +98,8 @@ function frameReport(samples) {
 
 async function arm(context) {
   await context.addInitScript(() => {
-    localStorage.setItem("roamingeye:stories-welcome", "done");
-    localStorage.setItem("roamingeye:time-hint", "done");
+    window.localStorage.setItem("roamingeye:stories-welcome", "done");
+    window.localStorage.setItem("roamingeye:time-hint", "done");
     const frames = [];
     let last = 0;
     let on = false;
@@ -119,9 +119,9 @@ async function arm(context) {
       if (on && last) frames.push(Math.round(now - last));
       if (on) last = now;
       if (frames.length > 1200) frames.splice(0, frames.length - 1200);
-      requestAnimationFrame(tick);
+      window.requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    window.requestAnimationFrame(tick);
   });
 }
 
@@ -129,7 +129,7 @@ async function readView(page) {
   return page.evaluate(() => {
     const status = document.getElementById("timeline-status");
     const loader = document.getElementById("loader");
-    const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
     const alt = Number(hash.get("alt"));
     const lat = Number(hash.get("lat"));
     const busy = [...document.querySelectorAll("[aria-busy='true']")].map(
@@ -409,7 +409,7 @@ async function journey(browser, url) {
       const view = await readView(page);
       if (/Loading imagery/i.test(view.status)) sawLoading = true;
       const hashLayer = await page.evaluate(() =>
-        new URLSearchParams(location.hash.replace(/^#/, "")).get("layer")
+        new URLSearchParams(window.location.hash.replace(/^#/, "")).get("layer")
       );
       const quiet = quietSince(tileTimes.slice(layerTiles), layerAt, 700, 1);
       const switched = hashLayer === "lst";
@@ -484,7 +484,7 @@ async function journey(browser, url) {
     await page.evaluate(() => window.__smoothFrames.start());
     const played = await page.evaluate(() => {
       const button = document.querySelector(".timeline__play");
-      if (!(button instanceof HTMLButtonElement)) return false;
+      if (!(button instanceof window.HTMLButtonElement)) return false;
       button.click();
       return true;
     });
@@ -506,7 +506,7 @@ async function journey(browser, url) {
     await page.evaluate(() => {
       const button = document.querySelector(".timeline__play");
       if (
-        button instanceof HTMLButtonElement &&
+        button instanceof window.HTMLButtonElement &&
         button.classList.contains("is-playing")
       ) {
         button.click();
@@ -616,7 +616,7 @@ async function phoneJourney(browser, url) {
   const wheel = (page, delta) =>
     page.evaluate((dy) => {
       document.querySelector("#globe")?.dispatchEvent(
-        new WheelEvent("wheel", {
+        new window.WheelEvent("wheel", {
           deltaY: dy,
           bubbles: true,
           cancelable: true,
@@ -707,7 +707,7 @@ async function phoneJourney(browser, url) {
     });
     await page.evaluate(() => {
       window.setInterval(() => {
-        console.error(`HASH ${location.hash}`);
+        console.error(`HASH ${window.location.hash}`);
       }, 400);
     });
     searchAt = Date.now();
@@ -860,7 +860,7 @@ async function phoneJourney(browser, url) {
       const view = await readView(page);
       if (/Loading imagery/i.test(view.status)) sawLoading = true;
       const hashLayer = await page.evaluate(() =>
-        new URLSearchParams(location.hash.replace(/^#/, "")).get("layer")
+        new URLSearchParams(window.location.hash.replace(/^#/, "")).get("layer")
       );
       const quiet = quietSince(tileTimes.slice(layerTiles), layerAt, 700, 1);
       const switched = hashLayer === "lst";
@@ -947,7 +947,7 @@ async function phoneJourney(browser, url) {
     await page.evaluate(() => window.__smoothFrames.start());
     const played = await page.evaluate(() => {
       const button = document.querySelector(".timeline__play");
-      if (!(button instanceof HTMLButtonElement)) return false;
+      if (!(button instanceof window.HTMLButtonElement)) return false;
       button.click();
       return true;
     });
