@@ -456,6 +456,14 @@ html.is-footage[data-theme="light"] .brand span {
   background: var(--fg);
 }
 
+/* Share is the one action a first visit should find without opening More. */
+.share-button:not(.share-button--copied),
+.share-button:not(.share-button--copied):hover {
+  color: #fff;
+  background: #1c6ae0;
+  font-weight: 700;
+}
+
 .share-toast {
   position: fixed;
   z-index: 40;
@@ -1279,6 +1287,13 @@ a:focus-visible {
   }
 }
 
+/* Play and the welcome already name the date. The freshness line would
+   argue with both, so it steps out without shifting the dock. */
+.controls.is-playing #timeline-status,
+#app:has(#intro:not([hidden])) #timeline-status {
+  visibility: hidden;
+}
+
 /* The meta line: status (and Retry) on the left; the citation and the details
    toggle on the right. The status gives way first when the line is short of
    room; its full text is also in its `title`. The citation never truncates. */
@@ -1581,7 +1596,7 @@ a:focus-visible {
   bottom: calc(100% + 0.5rem);
   left: 0;
   transform: translateY(6px);
-  width: min(40rem, calc(100vw - 2rem));
+  width: min(22rem, calc(100vw - 2rem));
   max-height: min(72vh, calc(100dvh - 8.5rem));
   overflow-y: auto;
   display: none;
@@ -1603,7 +1618,7 @@ a:focus-visible {
    which keeps each subtitle on one line, would cover them. */
 @media (max-width: 1200px) {
   .layer-selector__panel {
-    width: min(440px, calc(100vw - 2rem));
+    width: min(22rem, calc(100vw - 2rem));
   }
 }
 
@@ -1615,9 +1630,38 @@ a:focus-visible {
 }
 
 .layer-selector__list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.layer-selector__close {
+  display: block;
+  margin: 0 0 0.45rem auto;
+  min-height: 36px;
+  padding: 0.2rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #081018;
+  background: #f4f7fb;
+  cursor: pointer;
+}
+
+.layer-selector__more {
+  margin-top: 0.35rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--control-border);
+}
+
+.layer-selector__more summary {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--fg);
+  padding: 0.35rem 0.15rem;
+  cursor: pointer;
 }
 
 .layer-selector__advanced {
@@ -1717,7 +1761,9 @@ a:focus-visible {
   background: color-mix(in srgb, var(--fg) 12%, transparent);
 }
 
-.layer-selector__row:has(.layer-selector__option[aria-selected="true"])
+.layer-selector__row:has(
+    .layer-selector__option:is([aria-selected="true"], .is-selected)
+  )
   .layer-selector__about {
   color: var(--on-accent);
 }
@@ -1726,7 +1772,7 @@ a:focus-visible {
   background: var(--control-bg);
 }
 
-.layer-selector__option[aria-selected="true"] {
+.layer-selector__option:is([aria-selected="true"], .is-selected) {
   color: var(--on-accent);
   background: var(--accent);
   font-weight: 600;
@@ -1734,15 +1780,16 @@ a:focus-visible {
 
 /* --muted is tuned for the panel background and disappears on the accent fill,
    so the selected option's caption follows the option's own color instead. */
-.layer-selector__option[aria-selected="true"] .layer-selector__option-desc {
+.layer-selector__option:is([aria-selected="true"], .is-selected)
+  .layer-selector__option-desc {
   color: inherit;
   opacity: 0.92;
   font-weight: 400;
 }
 
 @media (max-width: 540px) {
-  .layer-selector__list {
-    grid-template-columns: 1fr;
+  .layer-selector__close {
+    min-height: 44px;
   }
 
   /* A floating card left a strip of globe down the right, and N, 3D, and
@@ -1762,7 +1809,10 @@ a:focus-visible {
        is not cut off against the search. */
     bottom: var(--phone-readout-gap, 8.25rem);
     width: auto;
-    max-height: calc(100dvh - var(--phone-readout-gap, 8.25rem) - 8.25rem);
+    max-height: min(
+      46dvh,
+      calc(100dvh - var(--phone-readout-gap, 8.25rem) - 8.25rem)
+    );
     border-radius: 20px 20px 0 0;
     transform: none;
     overscroll-behavior: contain;
@@ -4202,6 +4252,39 @@ body.search-open .answer-card {
   opacity: 1;
 }
 
+/* A close zoom can show bare ground. This name stays on screen so the
+   place is still obvious, and it does not take taps. */
+.close-place {
+  position: fixed;
+  left: 50%;
+  z-index: 6;
+  bottom: 12.5rem;
+  margin: 0;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.close-place[hidden] {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .close-place {
+    bottom: 10rem;
+    max-width: calc(100vw - 2rem);
+    text-align: center;
+  }
+}
+
 /* Touch devices have no hover: don't show a stuck readout. A keyboard is not
    a pointer, though: a tablet with one attached still matches `hover: none`,
    and the readout is that user's only way of knowing where the arrow keys have
@@ -6234,6 +6317,13 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     max-height: none;
   }
 
+  /* A tall phone sheet used to cover the globe. Keep a strip of it in view. */
+  @media (min-height: 700px) {
+    .toolbar:not(.is-collapsed) {
+      max-height: min(48vh, 440px);
+    }
+  }
+
   .toolbar.is-collapsed .toolbar__body {
     display: none;
   }
@@ -6690,9 +6780,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
    (100px) and, at 1280px wide, the right end of the timeline. Phones and short
    landscape windows keep their own sheet rules and are not part of this query.
 
-   11.5rem clears the compass row with a 1.25rem gap. From 900px to 1279px
-   the compass row sits at 10rem so it clears the timeline, and the card's
-   foot in that band is 14rem, the same gap. On the right, the two
+   11.5rem clears the compass row with a 1.25rem gap below 900px. From
+   900px up the row sits at 11.5rem, and the card's foot in that band is
+   15.5rem, the same gap. On the right, the two
    panels share the band between the action pill and a 10.5rem dock clearance
    (the timeline's top is 8rem up at 1440 and 9rem up at 1280, where the
    credits wrap). Near here takes about half of that band, capped at 20rem,
@@ -6960,23 +7050,26 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 }
 
-/* A phone held upright has room to show every example at once. Stacking
-   them keeps each label whole, in the thumb zone, with the planet still
-   open above the card. A short landscape screen stays on one scrolling row. */
-@media (max-width: 540px) and (min-height: 461px) {
+/* A phone keeps the examples on one short scrolling row so the card is a
+   thin bar above the dock, not a lesson covering the lower half. */
+@media (max-width: 540px) {
   .intro {
-    gap: 0.45rem;
-    padding: 0.65rem 0.7rem;
+    gap: 0.4rem;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .intro__caption {
+    font-size: 0.84rem;
   }
 
   .intro__examples {
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: wrap;
     overflow: visible;
   }
 
   .intro__example {
-    max-width: none;
-    white-space: normal;
+    max-width: 100%;
   }
 }
 
@@ -8452,7 +8545,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
   bottom: var(--tilt-dock-bottom);
-  z-index: 5;
+  z-index: 7;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -8489,25 +8582,29 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
   bottom: var(--tilt-dock-bottom);
-  z-index: 5;
+  z-index: 7;
 }
 
-/* From 900px to 1279px the centred timeline still runs under this row.
-   Orbit here covers the layer chip (measured at 1024, 1100 and 1180).
-   At 1280 the chip has moved clear, and phones park the row on the right,
-   so those stay at 7.5rem. 10rem lifts the row just above the timeline.
-   The legend column reads --tilt-dock-bottom, so it rises with the row.
-   Where the row stays at 7.5rem the place card ends 11.5rem from the
-   bottom: the row's top (7.5rem + 2.75rem) plus a 1.25rem gap. The same
-   gap above a 10rem row is 14rem, and only in this band. Short landscape
+/* From 900px up the row is long enough (Whole Earth plus Orbit here) to
+   run into the timeline. 11.5rem lifts it clear. Phones park the row on
+   the left and keep 7.5rem. The place card stops 15.5rem up in this band:
+   the row's top (11.5rem + 2.75rem) plus a 1.25rem gap. Short landscape
    windows already restack the dock and are left alone. */
-@media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
+@media (min-width: 900px) and (min-height: 461px) {
   #app {
-    --tilt-dock-bottom: 10rem;
+    --tilt-dock-bottom: 11.5rem;
   }
+}
 
+@media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
   .place-insights {
-    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 14rem);
+    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 15.5rem);
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 640px) {
+  .place-insights {
+    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 15.5rem);
   }
 }
 
@@ -8546,9 +8643,13 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (max-width: 540px) {
   #app.mobile-compact-ui .actions > #draw,
   #app.mobile-compact-ui .actions > #compare,
-  #app.mobile-compact-ui .actions > #share,
   #app.mobile-compact-ui .actions > .actions__sep {
     display: none !important;
+  }
+
+  #app.mobile-compact-ui .share-button {
+    height: 44px;
+    padding: 0 0.7rem;
   }
 
   #app.mobile-compact-ui .map-overlays-link,
@@ -8614,7 +8715,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   #app.mobile-compact-ui .search {
     top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem);
     left: clamp(0.75rem, 2vw, 1.25rem);
-    right: calc(clamp(0.75rem, 2vw, 1.25rem) + 44px + 0.4rem);
+    right: calc(clamp(0.75rem, 2vw, 1.25rem) + 11.25rem);
     width: auto;
   }
 
@@ -9391,7 +9492,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     height: 44px;
   }
 
-  .tilt-dock__orbit {
+  .tilt-dock__orbit,
+  .tilt-dock__earth {
     min-height: 44px;
     height: auto;
     max-width: 7.25rem;
@@ -9721,7 +9823,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   color: #fff;
 }
 
-.tilt-dock__orbit {
+.tilt-dock__orbit,
+.tilt-dock__earth {
   min-width: var(--tilt-dock-height);
   height: var(--tilt-dock-height);
   padding: 0 0.9rem;
@@ -9738,6 +9841,16 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   white-space: nowrap;
 }
 
+.tilt-dock__earth {
+  background: #1c6ae0;
+  color: #fff;
+}
+
+.tilt-dock__earth.is-on {
+  background: #fff;
+  color: #081018;
+}
+
 .tilt-dock__orbit[aria-pressed="true"] {
   background: #1c6ae0;
   color: #fff;
@@ -9745,7 +9858,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .tilt-dock__compass:focus-visible,
 .tilt-dock__3d:focus-visible,
-.tilt-dock__orbit:focus-visible {
+.tilt-dock__orbit:focus-visible,
+.tilt-dock__earth:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

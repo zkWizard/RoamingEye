@@ -33,9 +33,9 @@ describe("dataCurrencyNote", () => {
       { year: 2026, month: 6 },
       AUG_2026
     );
-    expect(note.text).toBe("Newest data: Jun 2026 · 2 months behind Aug 2026");
-    expect(note.detail).toContain("MOD13A3");
-    expect(note.detail).toContain("have not been published yet");
+    expect(note.text).toBe("Latest: Jun 2026. 2 months behind.");
+    expect(note.detail).not.toMatch(/MOD13A3|MODIS/);
+    expect(note.detail).toContain("not published yet");
   });
 
   it("singularises a one-month lag", () => {
@@ -44,7 +44,7 @@ describe("dataCurrencyNote", () => {
       { year: 2026, month: 7 },
       AUG_2026
     );
-    expect(note.text).toBe("Newest data: Jul 2026 · 1 month behind Aug 2026");
+    expect(note.text).toBe("Latest: Jul 2026. 1 month behind.");
   });
 
   it("reports the long reanalysis and land-model lags honestly", () => {
@@ -55,7 +55,7 @@ describe("dataCurrencyNote", () => {
       { year: 2026, month: 3 },
       AUG_2026
     );
-    expect(precip.text).toContain("5 months behind Aug 2026");
+    expect(precip.text).toContain("5 months behind");
   });
 
   it("counts an annual product in years, never in months", () => {
@@ -78,9 +78,10 @@ describe("dataCurrencyNote", () => {
       { year: 2024, month: 1 },
       AUG_2026
     );
-    expect(note.text).toBe("Newest data: 2024 · 2025 not published yet");
-    expect(note.detail).toContain("MCD12Q1");
-    expect(note.detail).toContain("2025 ended without a release");
+    expect(note.text).toBe("Latest year: 2024. 2025 not out yet.");
+    expect(note.detail).toContain("once a year");
+    expect(note.detail).toContain("2025");
+    expect(note.detail).not.toMatch(/MCD12Q1|MODIS|IGBP/);
     // The current year is withheld from the gap: it cannot be published yet.
     expect(note.text).not.toContain("2026");
   });
@@ -91,7 +92,7 @@ describe("dataCurrencyNote", () => {
       { year: 2022, month: 1 },
       AUG_2026
     );
-    expect(note.text).toBe("Newest data: 2022 · 2023–2025 not published yet");
+    expect(note.text).toBe("Latest year: 2022. 2023 to 2025 not out yet.");
   });
 
   it("stays on cadence alone while only the open year is missing", () => {
@@ -102,7 +103,7 @@ describe("dataCurrencyNote", () => {
       { year: 2025, month: 1 },
       AUG_2026
     );
-    expect(note.text).toBe("Newest data: 2025 · annual product");
+    expect(note.text).toBe("Latest year: 2025. One picture a year.");
     expect(note.text).not.toContain("not published");
   });
 
@@ -112,16 +113,14 @@ describe("dataCurrencyNote", () => {
       { year: 2027, month: 1 },
       AUG_2026
     );
-    expect(note.text).toBe("Newest data: 2027 · annual product");
+    expect(note.text).toBe("Latest year: 2027. One picture a year.");
   });
 
   it("keeps every resting line on one row at 390px", () => {
     // The status row's reserved height is what stops the bottom HUD from
-    // growing upward over the globe, so no branch may run longer than the
-    // longest line that already shipped — the monthly lag form, measured at
-    // 48 chars ("Newest data: Mar 2026 · 5 months behind Aug 2026"). The
-    // land-cover branches below come in at 42 and 47, so naming the gap
-    // never makes this row the one that wraps.
+    // growing upward over the globe, so no branch may run longer than 48
+    // characters. The monthly lag form is the long one. The land-cover
+    // lines stay under that, so naming the gap never wraps this row.
     const cases = [
       dataCurrencyNote(LAYERS.ndvi, { year: 2026, month: 3 }, AUG_2026),
       dataCurrencyNote(LAYERS.landcover, { year: 2024, month: 1 }, AUG_2026),
@@ -133,7 +132,7 @@ describe("dataCurrencyNote", () => {
 
   it("drops the lag clause when the record reaches the current month", () => {
     const note = dataCurrencyNote(LAYERS.ndvi, AUG_2026, AUG_2026);
-    expect(note.text).toBe("Newest data: Aug 2026");
+    expect(note.text).toBe("Latest: Aug 2026");
     expect(note.text).not.toContain("·");
   });
 
@@ -143,7 +142,7 @@ describe("dataCurrencyNote", () => {
       { year: 2026, month: 9 },
       AUG_2026
     );
-    expect(note.text).toBe("Newest data: Sep 2026");
+    expect(note.text).toBe("Latest: Sep 2026");
   });
 
   it("stays short enough to hold one line in the 390px status row", () => {

@@ -30,7 +30,7 @@ import {
  */
 export class PlateBoundariesOverlay implements MapOverlay {
   readonly id = "plates";
-  readonly label = "Plates";
+  readonly label = "Earth's plates";
   readonly detail = "Where Earth's plates meet";
   readonly icon = ICONS.plates;
   readonly object = new Group();

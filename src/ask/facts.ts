@@ -62,10 +62,10 @@ export function quakeCountSentence(
 ): string {
   const when = windowWords(window);
   if (count === 0) {
-    return `No earthquakes of magnitude 4.5 or larger ${when}.`;
+    return `No earthquakes of 4.5 or bigger ${when}.`;
   }
   const noun = count === 1 ? "earthquake" : "earthquakes";
-  const lead = `${count} ${noun} of magnitude 4.5 or larger ${when}.`;
+  const lead = `${count} ${noun} of 4.5 or bigger ${when}.`;
   // The dots are this count. When they wrap the Earth, the camera shows
   // the group that fits and the sentence names that group.
   if (shown == null || shown >= count || shown < 1 || !where) return lead;
@@ -79,14 +79,14 @@ export function quakeBiggestSentence(
 ): string {
   const when = windowWords(window);
   if (!quake) {
-    return `No earthquakes of magnitude 4.5 or larger ${when}.`;
+    return `No earthquakes of 4.5 or bigger ${when}.`;
   }
   const size = magnitudeWords(quake.magnitude);
   const where = quake.place?.trim();
   if (where) {
-    return `The biggest quake ${when} is magnitude ${size}, ${where}.`;
+    return `The biggest quake ${when} is a ${size}, ${where}.`;
   }
-  return `The biggest quake ${when} is magnitude ${size}.`;
+  return `The biggest quake ${when} is a ${size}.`;
 }
 
 export function fireCountSentence(

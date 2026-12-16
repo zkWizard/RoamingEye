@@ -25,7 +25,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["←", "→"], does: "Step a month back / forward (also ↓ / ↑)" },
       { keys: ["PgDn", "PgUp"], does: "Jump a year back / forward" },
       { keys: ["Home", "End"], does: "Jump to the oldest / newest month" },
-      { keys: ["Space"], does: "Play or pause the time-lapse" },
+      { keys: ["Space"], does: "Play or pause" },
     ],
   },
   {
@@ -35,7 +35,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["Scroll", "Pinch"], does: "Zoom in and out (also + / −)" },
       {
         keys: ["Click", "Enter"],
-        does: "Probe a point: chart its full record. Enter takes the point in the middle of the view",
+        does: "Chart this spot. Enter uses the middle of the view",
       },
       {
         keys: ["Hover"],
@@ -83,7 +83,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "General",
     items: [
-      { keys: ["P"], does: "Play or pause the time-lapse, from anywhere" },
+      { keys: ["P"], does: "Play or pause, from anywhere" },
       { keys: ["?"], does: "Open this overlay" },
       { keys: ["Esc"], does: "Close open panels, pickers, and this overlay" },
     ],

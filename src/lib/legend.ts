@@ -70,9 +70,9 @@ export const AEROSOL_SMOKE_STORY_READING =
 
 export const LEGENDS: Record<LayerId, LegendSpec> = {
   ndvi: {
-    measures: "Vegetation greenness (NDVI)",
-    minLabel: "lower NDVI",
-    maxLabel: "higher NDVI",
+    measures: "How green the plants are",
+    minLabel: "Bare",
+    maxLabel: "Lush",
     reading: "Darker green is where plants are thriving.",
     interpretationNote: vegetationIndexLegendNote("ndvi"),
     // Sampled from GIBS's own MODIS_L3_NDVI colormap: the document its WMTS
@@ -97,9 +97,9 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   evi: {
-    measures: "Vegetation greenness (EVI)",
-    minLabel: "lower EVI",
-    maxLabel: "higher EVI",
+    measures: "How dense the plant cover is",
+    minLabel: "Sparse",
+    maxLabel: "Dense",
     reading: "Darker green means lusher vegetation.",
     interpretationNote: vegetationIndexLegendNote("evi"),
     stops: [
@@ -111,7 +111,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   snow: {
-    measures: "Snow cover (monthly average)",
+    measures: "How much of the land is snow",
     minLabel: "0%",
     maxLabel: "100%",
     reading: "Yellow is a little snow. Red is full cover.",
@@ -138,7 +138,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   lst: {
-    measures: "Land surface temperature (day)",
+    measures: "How warm the ground is",
     minLabel: "cold",
     maxLabel: "hot",
     reading: "Purple is cold ground. Red is hot ground.",
@@ -181,7 +181,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   airtemp: {
-    measures: "Air temperature at 2 m",
+    measures: "How warm the air is",
     minLabel: "cold",
     maxLabel: "hot",
     reading: "Blue is cold air. Red is hot air.",
@@ -221,7 +221,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     // existing "Land surface temperature (day)" and stays under the widest
     // line the legend already renders, so it adds no wrap: and therefore no
     // upward HUD growth: at any viewport. "9 km" is also GIBS's own text.
-    measures: "Sea surface temperature (9 km)",
+    measures: "How warm the ocean is, in 9 km squares",
     minLabel: "polar",
     maxLabel: "tropical",
     reading: "Purple is cold water. Red is warm water.",
@@ -260,7 +260,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   precip: {
-    measures: "Rain rate",
+    measures: "How hard the rain is, as a rate",
     minLabel: "light",
     maxLabel: "heavy",
     reading:
@@ -285,7 +285,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   soil: {
-    measures: "Soil moisture (0-10 cm)",
+    measures: "How wet the top 0-10 cm of the soil is",
     minLabel: "dry",
     maxLabel: "saturated",
     reading: "Red is dry ground. Blue is wet ground.",
@@ -309,7 +309,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   aerosol: {
-    measures: "Aerosol optical thickness (550 nm)",
+    measures: "Dust and smoke in the air, at 550 nm",
     minLabel: "clear air",
     maxLabel: "thick haze",
     reading:
@@ -329,7 +329,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
   },
   landcover: {
     kind: "classes",
-    measures: "Land-cover class (IGBP)",
+    measures: "What kind of land this is",
     // The app's one categorical layer: its swatches are names, not a scale, so
     // it needs a guardrail at least as much as the gradient layers do (see
     // lib/landCoverLegendNote.ts).
@@ -342,7 +342,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     })),
   },
   terrain: {
-    measures: "Elevation (shaded relief)",
+    measures: "The shape of the land",
     minLabel: "lowlands",
     maxLabel: "high peaks",
     stops: [
@@ -396,6 +396,7 @@ const PLAIN_TICKS: Partial<
   evi: { min: "Sparse", mid: "Some plants", max: "Dense" },
   aerosol: { min: "Clear", mid: "Hazy", max: "Thick" },
   soil: { min: "Dry", mid: "Damp", max: "Soaked" },
+  precip: { min: "Drizzle", mid: "Steady rain", max: "A downpour" },
 };
 
 export interface LegendTicks {
@@ -607,7 +608,7 @@ export const OVERLAY_KEYS: Record<
     population: VOLCANO_OVERLAY_POPULATION,
   },
   plates: {
-    title: "Plates",
+    title: "Earth's plates",
     entries: [
       {
         color: "#e2a04a",

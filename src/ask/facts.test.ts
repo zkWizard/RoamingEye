@@ -49,22 +49,22 @@ describe("earthquake windows", () => {
     expect(quakesInWindow(events, NOW, "day")).toHaveLength(1);
     expect(quakesInWindow(events, NOW, "week")).toHaveLength(2);
     expect(quakeCountSentence(1, "day")).toBe(
-      "1 earthquake of magnitude 4.5 or larger in the last 24 hours."
+      "1 earthquake of 4.5 or bigger in the last 24 hours."
     );
     expect(quakeCountSentence(0, "week")).toBe(
-      "No earthquakes of magnitude 4.5 or larger in the last 7 days."
+      "No earthquakes of 4.5 or bigger in the last 7 days."
     );
     expect(quakeCountSentence(12, "day", 9, "in the Pacific")).toBe(
-      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours. Most of them are in the Pacific."
+      "12 earthquakes of 4.5 or bigger in the last 24 hours. Most of them are in the Pacific."
     );
     expect(quakeCountSentence(12, "day", 4, "around Japan")).toBe(
-      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours. The biggest group is around Japan."
+      "12 earthquakes of 4.5 or bigger in the last 24 hours. The biggest group is around Japan."
     );
     expect(quakeCountSentence(12, "day", 12, "in the Pacific")).toBe(
-      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours."
+      "12 earthquakes of 4.5 or bigger in the last 24 hours."
     );
     expect(quakeCountSentence(12, "day", 9)).toBe(
-      "12 earthquakes of magnitude 4.5 or larger in the last 24 hours."
+      "12 earthquakes of 4.5 or bigger in the last 24 hours."
     );
     expect(quakeCountSentence(12, "day", 9, "in the Pacific")).not.toContain(
       "Turn the globe"
@@ -75,7 +75,7 @@ describe("earthquake windows", () => {
     const week = quakesInWindow(events, NOW, "week");
     expect(biggestQuake(week)?.magnitude).toBe(6.4);
     expect(quakeBiggestSentence(biggestQuake(week), "week")).toBe(
-      "The biggest quake in the last 7 days is magnitude 6.4, 63 km SW of Kokopo, Papua New Guinea."
+      "The biggest quake in the last 7 days is a 6.4, 63 km SW of Kokopo, Papua New Guinea."
     );
   });
 });

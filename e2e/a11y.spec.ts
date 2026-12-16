@@ -305,9 +305,9 @@ test("the timeline says how current the layer is, and why it stops", async ({
   // Resting caption: the record end, and the lag that makes the newest month
   // trail the calendar. Its silence used to read as missing data.
   const status = page.locator("#timeline-status");
-  await expect(status).toHaveText(/^Newest data: \w{3} \d{4}( · .+)?$/);
+  await expect(status).toHaveText(/^Latest: \w{3} \d{4}/);
   await expect(status).toHaveAttribute("aria-live", "polite");
-  await expect(status).toHaveAttribute("title", /published|has published/);
+  await expect(status).toHaveAttribute("title", /published|not out yet/);
 
   // One line only — the row's reserved height is what stops the bottom HUD
   // from growing upward over the globe.

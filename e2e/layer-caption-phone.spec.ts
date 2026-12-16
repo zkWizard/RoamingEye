@@ -93,6 +93,7 @@ test.describe("phone", () => {
     await page.locator(".layer-selector__trigger").click();
     // Selecting by label must stay unambiguous now that a second line of text
     // lives inside the button.
+    await page.locator(".layer-selector__more > summary").click();
     const terrain = page.locator(".layer-selector__option", {
       hasText: "Land shape",
     });

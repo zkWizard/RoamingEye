@@ -110,6 +110,7 @@
            focus; the pointer has a cursor and needs no such mark. Decorative:
            the coordinates it stands on are read out in #hover-tooltip. -->
       <div id="globe-reticle" class="globe-reticle" aria-hidden="true"></div>
+      <p id="close-place" class="close-place" hidden></p>
 
       <header class="overlay overlay--top">
         <h1 class="brand">Roaming<span>Eye</span></h1>
@@ -202,7 +203,7 @@
                   <circle cx="12" cy="12" r="2.4" />
                 </svg>
               </span>
-              Picture style
+              How the picture looks
             </button>
             <button id="clip-link" type="button" class="clip-link">
               <span
@@ -240,7 +241,7 @@
                   <path d="M9 12h6M12 9v6" />
                 </svg>
               </span>
-              Find software
+              The code behind this
             </button>
             <!-- The footer's Data status link is hidden on a phone with the
                  rest of the project links, so the panel opens from here too.
@@ -329,17 +330,17 @@
           <div class="intro__top">
             <p
               class="intro__caption"
-              data-playing="Earth from satellites. Watch the green spread north, or try a place."
-              data-still="Earth from satellites. Try one of these."
+              data-playing="Earth right now. Try a place, or open Stories."
+              data-still="Earth right now. Try a place, or open Stories."
             ></p>
             <button
               id="intro-skip"
               type="button"
               class="intro__skip"
-              data-playing="Stop"
+              data-playing="Close"
               data-still="Close"
             >
-              Stop
+              Close
             </button>
           </div>
           <div class="intro__examples" role="group" aria-label="Try a search">
@@ -480,35 +481,35 @@
         </div>
         <p class="attribution">
           <span class="attribution__brief"
-            >Imagery &amp; data: NASA GIBS (daily true colour), Esri,
-            Open-Meteo, RainViewer, NHC, NIFC</span
+            >Pictures and maps from NASA and Esri. Weather, rain, storms, and
+            fires from public services.</span
           >
           <span class="attribution__long">
-            Imagery: NASA GIBS, including daily true colour · © Esri · Terrain:
-            AWS · Seismicity: USGS ·
+            Pictures: NASA, including a daily photo of the Earth · © Esri maps ·
+            Land shape: Amazon · Earthquakes: U.S. earthquake survey ·
             <a
               href="https://open-meteo.com/"
               target="_blank"
               rel="noopener"
               title="Weather data by Open-Meteo, CC BY 4.0. Wind, and the Near here temperature and local time."
-              >Open-Meteo</a
+              >Weather</a
             >
             ·
             <a href="https://celestrak.org/" target="_blank" rel="noopener"
-              >CelesTrak</a
+              >Satellites</a
             >
             ·
             <a href="https://www.nhc.noaa.gov/" target="_blank" rel="noopener"
-              >NHC</a
+              >Storms</a
             >
             ·
             <a
               href="https://data-nifc.opendata.arcgis.com/"
               target="_blank"
               rel="noopener"
-              title="U.S. fire perimeters from NIFC WFIGS"
-              >NIFC</a
-            >, Coastlines, borders &amp; places: Natural Earth, US Census · ©
+              title="U.S. fire maps from the national fire service"
+              >Fires</a
+            >, Coastlines, borders and places: Natural Earth, U.S. Census · ©
             OpenStreetMap,
             <a
               href="https://docs.overturemaps.org/attribution/"

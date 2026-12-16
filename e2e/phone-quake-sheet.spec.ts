@@ -49,7 +49,7 @@ async function askQuakes(page: Page): Promise<void> {
     .getByRole("option", { name: /How many earthquakes today/i })
     .click();
   await expect(page.locator(".answer-card__text")).toContainText(
-    "earthquakes of magnitude 4.5",
+    "earthquakes of 4.5 or bigger",
     { timeout: 20_000 }
   );
 }

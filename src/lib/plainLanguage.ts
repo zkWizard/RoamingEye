@@ -59,6 +59,27 @@ export function plainLayerSubtitle(id: LayerId): string {
 }
 
 /**
+ * The pictures a first visit can name. The rest sit behind More, so the
+ * open list is short enough to leave the globe in view.
+ */
+export const FRONT_LAYERS: readonly LayerId[] = [
+  "ndvi",
+  "precip",
+  "aerosol",
+  "snow",
+  "sst",
+  "lst",
+];
+
+export const MORE_LAYERS: readonly LayerId[] = [
+  "evi",
+  "airtemp",
+  "soil",
+  "landcover",
+  "terrain",
+];
+
+/**
  * The dock's source line. Each layer carries the words on `sourcePlain`,
  * so a new layer does not need a switch here. The GIBS layer id stays in
  * About this layer.

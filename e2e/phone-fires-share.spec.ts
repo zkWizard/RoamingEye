@@ -217,24 +217,15 @@ test.describe("phone share confirmation", () => {
       await page.goto("/");
       await awaitAppInteractive(page);
       await watchAnnouncements(page);
-      await page.locator("#more-button").click();
       const button = page.locator(".share-button");
       await expect(button).toBeVisible();
       await button.click();
 
-      const toast = page.locator(".share-toast");
-      await expect(toast).toBeVisible();
-      await expect(toast).toHaveText("Link copied!");
-      await expect(toast).toHaveAttribute("aria-hidden", "true");
-      await expect(page.locator("#more-menu")).toBeHidden();
-      await expect(page.locator("#more-button")).toHaveAttribute(
-        "aria-expanded",
-        "false"
-      );
+      await expect(page.locator(".share-toast")).toHaveCount(0);
       await expect(button.locator(".share-button__label")).toHaveText(
-        "Share view"
+        "Link copied!"
       );
-      const paint = await toast.evaluate((el) => {
+      const paint = await button.evaluate((el) => {
         const style = getComputedStyle(el);
         const rect = el.getBoundingClientRect();
         const previous = (el as HTMLElement).style.pointerEvents;
@@ -281,7 +272,8 @@ test.describe("phone share confirmation", () => {
       });
       expect(paint.onTop).toBe(true);
       expect(paint.visibleCopied).toBe(1);
-      expect(paint.top).toBeGreaterThanOrEqual(paint.chromeBottom + 8);
+      expect(paint.bottom - paint.top).toBeGreaterThanOrEqual(44);
+      expect(paint.top).toBeLessThan(140);
       expect(paint.left).toBeGreaterThanOrEqual(0);
       expect(paint.top).toBeGreaterThanOrEqual(0);
       expect(paint.right).toBeLessThanOrEqual(390 + 1);

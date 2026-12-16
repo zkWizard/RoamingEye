@@ -111,13 +111,13 @@ describe("LEGENDS", () => {
     // property: the note disclaims cover/biomass/condition, and it says a gap
     // in the layer is undrawn rather than low.
     expect(LEGENDS.ndvi).toMatchObject({
-      minLabel: "lower NDVI",
-      maxLabel: "higher NDVI",
+      minLabel: "Bare",
+      maxLabel: "Lush",
       interpretationNote: vegetationIndexLegendNote("ndvi"),
     });
     expect(LEGENDS.evi).toMatchObject({
-      minLabel: "lower EVI",
-      maxLabel: "higher EVI",
+      minLabel: "Sparse",
+      maxLabel: "Dense",
       interpretationNote: vegetationIndexLegendNote("evi"),
     });
     for (const index of ["ndvi", "evi"] as const) {
@@ -246,18 +246,14 @@ describe("OVERLAY_KEYS marker population", () => {
 
   it("names the seismicity selection the feed actually applies", () => {
     // Both filters, because either one alone understates what is missing.
-    expect(SEISMICITY_OVERLAY_POPULATION).toContain("magnitude 4.5");
+    expect(SEISMICITY_OVERLAY_POPULATION).toContain("4.5 or bigger");
     expect(SEISMICITY_OVERLAY_POPULATION).toContain("30 days");
-    expect(SEISMICITY_OVERLAY_POPULATION).toContain(
-      "not a complete earthquake catalog"
-    );
+    expect(SEISMICITY_OVERLAY_POPULATION).toContain("blank area");
   });
 
   it("names the volcano inventory rather than implying every vent", () => {
-    expect(VOLCANO_OVERLAY_POPULATION).toContain("Holocene inventory");
-    expect(VOLCANO_OVERLAY_POPULATION).toContain(
-      "not a complete record of every volcanic feature or vent"
-    );
+    expect(VOLCANO_OVERLAY_POPULATION).toContain("several thousand years");
+    expect(VOLCANO_OVERLAY_POPULATION).toContain("blank area");
   });
 
   it("reads an absent marker as unrecorded, never as an all-clear", () => {
@@ -267,7 +263,7 @@ describe("OVERLAY_KEYS marker population", () => {
       SEISMICITY_OVERLAY_POPULATION,
       VOLCANO_OVERLAY_POPULATION,
     ]) {
-      expect(note).toContain("an area with no marker is not established as");
+      expect(note.toLowerCase()).toContain("blank area");
       expect(note).not.toMatch(/hazard|risk|forecast|danger|safe/i);
     }
   });
@@ -346,11 +342,12 @@ describe("legendTicks", () => {
       mid: "16 °C",
       max: "32 °C",
     });
-    expect(legendTicks("precip")).toEqual({
-      min: "0.1 mm/h",
-      mid: "2.3 mm/h",
-      max: "53 mm/h",
+    expect(legendTicks("precip")).toMatchObject({
+      min: "Drizzle",
+      mid: "Steady rain",
+      max: "A downpour",
     });
+    expect(legendTicks("precip")?.detail?.min).toMatch(/mm/);
     expect(legendTicks("soil")).toEqual({
       min: "Dry",
       mid: "Damp",

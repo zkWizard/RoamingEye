@@ -69,7 +69,7 @@ export function magnitudePhrase(magnitude: number): string {
   const number = magnitude.toFixed(1);
   const band = magnitudeClass(magnitude);
   if (!band) return number;
-  return `${SIZE_WORD[band]}, magnitude ${number}`;
+  return `${SIZE_WORD[band]}, ${number}`;
 }
 
 function depthAmount(depthKm: number): string {
@@ -139,7 +139,7 @@ export function earthquakeCard(
   return {
     title: "Earthquake",
     fields: [
-      { label: "Magnitude", value: magnitudePhrase(quake.magnitude) },
+      { label: "Size", value: magnitudePhrase(quake.magnitude) },
       { label: "Depth", value: depthPhrase(quake.depthKm) },
       { label: "When", value: whenPhrase(quake.time, nowMs) },
       {

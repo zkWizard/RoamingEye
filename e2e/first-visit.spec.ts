@@ -6,9 +6,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 /**
- * The first 30 seconds: a short story plays on its own, three plain searches
- * are one tap away, and the time slider says what it does until it is used.
- * A shared link and a reduced-motion preference skip the autoplay.
+ * The first 30 seconds: a short welcome stays on the newest month, three
+ * plain searches are one tap away, and the time slider says what it does
+ * until it is used. A shared link skips the welcome. Nothing plays itself.
  */
 
 declare global {
@@ -78,7 +78,7 @@ function centreCovered(
   );
 }
 
-test("a first visit autoplays, and Stop keeps the slider hint until a scrub", async ({
+test("a first visit stays on the newest month, and Close keeps the slider hint", async ({
   page,
 }) => {
   await watchEvents(page);
@@ -87,8 +87,8 @@ test("a first visit autoplays, and Stop keeps the slider hint until a scrub", as
 
   const intro = page.locator("#intro");
   await expect(intro).toBeVisible();
-  await expect(intro.locator(".intro__caption")).toContainText(/green/i);
-  await expect(page.locator("#intro-skip")).toHaveText("Stop");
+  await expect(intro.locator(".intro__caption")).toContainText(/right now/i);
+  await expect(page.locator("#intro-skip")).toHaveText("Close");
   await expect(page.locator("#time-hint")).toHaveText(
     "Slide this bar to move through the years"
   );
@@ -98,15 +98,13 @@ test("a first visit autoplays, and Stop keeps the slider hint until a scrub", as
   const globe = await page.locator("#globe").boundingBox();
   expect(centreCovered(introBox!, globe!)).toBe(false);
 
-  await expect(page.locator(".timeline__play")).toHaveClass(/is-playing/, {
-    timeout: 15_000,
-  });
-  await expect.poll(() => events(page)).toContain("story_autoplay_start");
+  await expect(page.locator(".timeline__play")).not.toHaveClass(/is-playing/);
+  await expect(page.locator(".timeline__readout")).not.toContainText(/2000/);
+  expect(await events(page)).not.toContain("story_autoplay_start");
 
   await page.locator("#intro-skip").click();
   await expect(intro).toBeHidden();
   await expect(page.locator(".timeline__play")).not.toHaveClass(/is-playing/);
-  await expect.poll(() => events(page)).toContain("story_autoplay_skip");
   await expect(page.locator("#time-hint")).toBeVisible();
 
   await page.getByRole("button", { name: /Previous month/ }).click();
@@ -253,9 +251,7 @@ test("reduced motion shows a still invitation", async ({ page }) => {
   await page.goto("/");
   await awaitAppInteractive(page, 30_000, { keepIntro: true });
   await expect(page.locator("#intro")).toBeVisible();
-  await expect(page.locator(".intro__caption")).toContainText(
-    "Try one of these"
-  );
+  await expect(page.locator(".intro__caption")).toContainText("right now");
   await expect(page.locator("#intro-skip")).toHaveText("Close");
   await page.waitForTimeout(2500);
   await expect(page.locator(".timeline__play")).not.toHaveClass(/is-playing/);
@@ -271,7 +267,7 @@ test("a phone welcome keeps 44px targets off the middle of the globe", async ({
   await expect(page.locator("#intro")).toBeVisible();
 
   for (const name of [
-    "Stop",
+    "Close",
     "Houston vs Austin rainfall",
     "Watch the Arctic ice",
     "Then vs now: a fast-growing city",
@@ -292,7 +288,7 @@ test("a phone welcome keeps 44px targets off the middle of the globe", async ({
   expect(introBox!.y + introBox!.height).toBeLessThan(dock!.y);
 });
 
-test("a short phone keeps Stop on screen and off the actions", async ({
+test("a short phone keeps Close on screen and off the actions", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });

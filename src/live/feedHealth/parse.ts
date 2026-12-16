@@ -122,10 +122,10 @@ export function readHttpDate(header: string | null): number | null {
 
 export function quakeDetail(count: number): string {
   if (count <= 0) {
-    return "No magnitude 4.5 quake in the past hour. That is a normal quiet hour.";
+    return "No quake of 4.5 or bigger in the past hour. That is a normal quiet hour.";
   }
-  if (count === 1) return "One magnitude 4.5 or larger quake in the past hour.";
-  return `${Math.round(count)} magnitude 4.5 or larger quakes in the past hour.`;
+  if (count === 1) return "One quake of 4.5 or bigger in the past hour.";
+  return `${Math.round(count)} quakes of 4.5 or bigger in the past hour.`;
 }
 
 export function stormDetail(count: number): string {

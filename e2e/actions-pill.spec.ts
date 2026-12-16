@@ -183,7 +183,7 @@ const settle = (page: Page) =>
   );
 
 const MOBILE_PILL_WIDTH = 540;
-const PILL_ONLY = [".draw-button", ".compare-button", ".share-button"];
+const MOVED_TO_MENU = [".draw-button", ".compare-button"];
 
 async function sweep(page: Page, sizes: Size[], floor: number) {
   const failures: string[] = [];
@@ -195,7 +195,7 @@ async function sweep(page: Page, sizes: Size[], floor: number) {
     const compactPill = size.width <= MOBILE_PILL_WIDTH;
 
     for (const sel of SEGMENTS) {
-      if (compactPill && PILL_ONLY.includes(sel)) continue;
+      if (compactPill && MOVED_TO_MENU.includes(sel)) continue;
       const r = await reachable(page, sel);
       if (!r.centre) failures.push(`${at} ${sel}: centre is ${r.thief}`);
       else if (r.width < floor || r.height < floor)
@@ -217,7 +217,7 @@ async function sweep(page: Page, sizes: Size[], floor: number) {
     }
 
     await openMoreMenu(page);
-    const menuRows = compactPill ? [...PILL_ONLY, ...MENU_ROWS] : MENU_ROWS;
+    const menuRows = compactPill ? [...MOVED_TO_MENU, ...MENU_ROWS] : MENU_ROWS;
     for (const sel of menuRows) {
       const r = await reachable(page, sel);
       if (!r.centre) failures.push(`${at} ${sel}: centre is ${r.thief}`);

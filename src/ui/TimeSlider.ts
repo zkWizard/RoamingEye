@@ -4,7 +4,7 @@ import {
   indexToFraction,
   formatYm,
 } from "../lib/timeline";
-import { TimePlayer } from "../lib/timePlayer";
+import { recentReplayIndex, TimePlayer } from "../lib/timePlayer";
 import { ICONS } from "./icons";
 
 export interface TimeSliderOptions {
@@ -172,13 +172,15 @@ export class TimeSlider {
   }
 
   /**
-   * At the newest entry, a rain time-lapse starts on the first recent day
-   * rather than replaying every month back to 2000.
+   * At the newest entry, play starts on a recent point: the last two years,
+   * or the recent days for rain. It does not jump to the first month.
    */
   private rewindForReplay(): void {
-    if (!this.replayFrom || this.playing) return;
+    if (this.playing) return;
     if (this.index !== this.months.length - 1) return;
-    const from = this.replayFrom();
+    const from = this.replayFrom
+      ? this.replayFrom()
+      : recentReplayIndex(this.months.length, this.stepUnit);
     if (from >= 0 && from < this.index) this.update(from, true);
   }
 
@@ -260,9 +262,7 @@ export class TimeSlider {
    * slider's own value would read out only while the track held focus.
    */
   private reflectPlaying(playing: boolean): void {
-    const label = playing
-      ? "Pause the time-lapse (P)"
-      : "Play the time-lapse (P)";
+    const label = playing ? "Pause (P)" : "Play (P)";
     this.playBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
     this.playBtn.setAttribute("aria-label", label);
     this.playBtn.title = label;

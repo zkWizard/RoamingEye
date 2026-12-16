@@ -43,7 +43,11 @@ const announced = (page: Page) =>
 /** Pick a base layer through the listbox, by its visible label. */
 async function selectLayer(page: Page, label: string): Promise<void> {
   await page.click(".layer-selector__trigger");
-  await page.locator(".layer-selector__option", { hasText: label }).click();
+  const option = page.locator(".layer-selector__option", { hasText: label });
+  if (!(await option.isVisible())) {
+    await page.locator(".layer-selector__more > summary").click();
+  }
+  await option.click();
   await expect(page.locator(".layer-selector__current")).toHaveText(label);
 }
 

@@ -22,7 +22,7 @@ describe("feed parsers", () => {
     ).toEqual({ generatedMs: 1_700_000_000_000, count: 0 });
     expect(readUsgsHour({ metadata: { generated: "now" } })).toBeNull();
     expect(quakeDetail(0)).toMatch(/normal quiet hour/);
-    expect(quakeDetail(2)).toMatch(/2 magnitude/);
+    expect(quakeDetail(2)).toMatch(/2 quakes of 4.5/);
   });
 
   it("treats a bare Open-Meteo time as UTC", () => {

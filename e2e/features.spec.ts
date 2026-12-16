@@ -174,6 +174,7 @@ test("land-cover layer steps by year with a class-swatch legend", async ({
   page,
 }) => {
   await page.locator(".layer-selector__trigger").click();
+  await page.locator(".layer-selector__more > summary").click();
   await page
     .locator(".layer-selector__option", { hasText: "Land cover" })
     .click();
@@ -200,10 +201,10 @@ test("land-cover layer steps by year with a class-swatch legend", async ({
   // setTerrainTileCoverage). Assert after a settle so a late tile batch that
   // reintroduced the overwrite would fail here.
   const sourceNote = page.locator(".legend__source-note");
-  await expect(sourceNote).toContainText("MCD12Q1 v061");
   await expect(sourceNote).toContainText(
-    "Dataset id: MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual"
+    "NASA Terra and Aqua satellites, yearly"
   );
+  await expect(sourceNote).not.toContainText("Dataset id");
   await expect(sourceNote).toContainText("Colours name a class");
   await expect(sourceNote).toContainText("Barren still permits vegetation");
   await page.waitForTimeout(2000);
@@ -790,6 +791,7 @@ test("restores the last session; a URL hash still wins", async ({ page }) => {
   // Change the working context: lush vegetation, and coastlines explicitly off.
   // A science layer turns them on by itself, so the click is the choice.
   await page.locator(".layer-selector__trigger").click();
+  await page.locator(".layer-selector__more > summary").click();
   await page
     .locator(".layer-selector__option", { hasText: "Lush vegetation" })
     .click();
@@ -862,9 +864,7 @@ test(
 
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".layer-selector__current")).toHaveText(
-      "Lush vegetation"
-    );
+    await expect(page.locator(".layer-selector__current")).toHaveText("Rain");
   }
 );
 
@@ -899,6 +899,7 @@ test("comparison mode pins a month and sweeps a divider", async ({ page }) => {
 
   // Static layers have no time dimension — compare must refuse.
   await page.locator(".layer-selector__trigger").click();
+  await page.locator(".layer-selector__more > summary").click();
   await page
     .locator(".layer-selector__option", { hasText: "Land shape" })
     .click();

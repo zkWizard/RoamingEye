@@ -1,28 +1,12 @@
 import {
+  FRONT_LAYERS,
   layerAdvancedLine,
   layerMethodNote,
-  layerSections,
+  MORE_LAYERS,
   plainLayerName,
   plainLayerSubtitle,
 } from "../lib/plainLanguage";
-import {
-  LAYERS,
-  layersByCategory,
-  type LayerCategory,
-  type LayerId,
-} from "../lib/timeline";
-import { cuteIconBox, type CuteIconId } from "./cuteIcon";
-
-/** A picture beside each group name, so the list can be scanned by topic. */
-const CATEGORY_ICON: Record<LayerCategory, CuteIconId> = {
-  Vegetation: "leaf",
-  Temperature: "thermometer",
-  Water: "droplet",
-  Cryosphere: "snowflake",
-  Atmosphere: "cloud",
-  Land: "map",
-  Terrain: "mountain-peak",
-};
+import { LAYERS, layersByCategory, type LayerId } from "../lib/timeline";
 
 /**
  * A grouped dropdown for choosing the active data layer. A trigger button shows
@@ -76,89 +60,86 @@ export class LayerSelector {
     // A role=listbox is an ARIA input and must carry an accessible name
     // (WCAG 4.1.2): the first violation the axe gate caught.
     list.setAttribute("aria-label", "Data layer");
-    for (const { category, title: sectionTitle, ids } of layerSections()) {
-      const group = document.createElement("div");
-      group.className = "layer-selector__group";
-      const title = document.createElement("div");
-      title.className = "layer-selector__group-title";
-      title.append(
-        cuteIconBox(CATEGORY_ICON[category], 18),
-        document.createTextNode(sectionTitle)
-      );
-      group.appendChild(title);
-      for (const id of ids) {
-        const row = document.createElement("div");
-        row.className = "layer-selector__row";
-        const option = document.createElement("button");
-        option.type = "button";
-        option.className = "layer-selector__option";
-        option.setAttribute("role", "option");
-        const name = document.createElement("span");
-        name.className = "layer-selector__option-name";
-        name.textContent = plainLayerName(id);
-        // One plain sentence, the same string the desktop menu and the view
-        // cards use. The dataset, model, and composite method stay behind
-        // the info icon (the source page) and in the Advanced fold below,
-        // so a phone can still read them without a hover. The sentence stays
-        // inside the button rather than moving to aria-describedby, so it is
-        // announced with the choice and the visible text matches the name.
-        const description = document.createElement("span");
-        description.className = "layer-selector__option-desc";
-        description.textContent = plainLayerSubtitle(id);
-        option.append(name, description);
-        option.title = plainLayerSubtitle(id);
-        option.addEventListener("click", () => {
-          this.select(id);
-          this.close({ restoreFocus: true });
-          onChange(id);
-        });
-        this.options.set(id, option);
-        this.optionOrder.push(option);
-        const about = document.createElement("a");
-        about.className = "layer-selector__about";
-        about.href = `#sources/${id}`;
-        about.setAttribute("aria-label", `About ${plainLayerName(id)}`);
-        about.innerHTML =
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
-        about.addEventListener("click", () => {
-          this.close({ restoreFocus: false });
-        });
-        row.append(option, about);
-        group.appendChild(row);
-      }
-      list.appendChild(group);
-    }
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "layer-selector__close";
+    close.textContent = "Close";
+    close.addEventListener("click", () => this.close({ restoreFocus: true }));
+    this.panel.appendChild(close);
+    const addOption = (parent: HTMLElement, id: LayerId): void => {
+      const row = document.createElement("div");
+      row.className = "layer-selector__row";
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "layer-selector__option";
+      if (parent === list) option.setAttribute("role", "option");
+      const name = document.createElement("span");
+      name.className = "layer-selector__option-name";
+      name.textContent = plainLayerName(id);
+      const description = document.createElement("span");
+      description.className = "layer-selector__option-desc";
+      description.textContent = plainLayerSubtitle(id);
+      option.append(name, description);
+      option.title = plainLayerSubtitle(id);
+      option.addEventListener("click", () => {
+        this.select(id);
+        this.close({ restoreFocus: true });
+        onChange(id);
+      });
+      this.options.set(id, option);
+      this.optionOrder.push(option);
+      const about = document.createElement("a");
+      about.className = "layer-selector__about";
+      about.href = `#sources/${id}`;
+      about.setAttribute("aria-label", `About ${plainLayerName(id)}`);
+      about.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
+      about.addEventListener("click", () => {
+        this.close({ restoreFocus: false });
+      });
+      row.append(option, about);
+      parent.appendChild(row);
+    };
+    for (const id of FRONT_LAYERS) addOption(list, id);
     this.panel.appendChild(list);
+    const more = document.createElement("details");
+    more.className = "layer-selector__more";
+    const moreSummary = document.createElement("summary");
+    moreSummary.textContent = "More";
+    more.appendChild(moreSummary);
+    for (const id of MORE_LAYERS) addOption(more, id);
+    this.panel.appendChild(more);
     this.panel.appendChild(this.buildAdvanced());
     container.appendChild(this.panel);
 
     this.trigger.addEventListener("click", () => this.toggle());
     // Listbox keyboard support: arrows move focus (wrapping), Home/End jump;
     // Enter/Space activate natively (the options are buttons), Esc closes.
-    list.addEventListener("keydown", (e) => {
-      const current = this.optionOrder.indexOf(
+    this.panel.addEventListener("keydown", (e) => {
+      const choices = this.focusableOptions();
+      if (choices.length === 0) return;
+      const current = choices.indexOf(
         document.activeElement as HTMLButtonElement
       );
       let next: number;
       switch (e.key) {
         case "ArrowDown":
-          next = (current + 1) % this.optionOrder.length;
+          next = (current + 1) % choices.length;
           break;
         case "ArrowUp":
-          next =
-            (current - 1 + this.optionOrder.length) % this.optionOrder.length;
+          next = (current - 1 + choices.length) % choices.length;
           break;
         case "Home":
           next = 0;
           break;
         case "End":
-          next = this.optionOrder.length - 1;
+          next = choices.length - 1;
           break;
         default:
           return;
       }
       e.preventDefault();
-      this.optionOrder[next]?.focus();
+      choices[next]?.focus();
     });
     // A pointer press outside closes, but must NOT claim focus: the press is
     // on its way to focusing whatever was clicked.
@@ -177,10 +158,21 @@ export class LayerSelector {
     else this.open();
   }
 
+  /** Rows inside a closed More fold are not choices until it is opened. */
+  private focusableOptions(): HTMLButtonElement[] {
+    return this.optionOrder.filter((button) => {
+      const fold = button.closest("details");
+      return !(fold instanceof HTMLDetailsElement) || fold.open;
+    });
+  }
+
   private open(): void {
+    const selected = this.options.get(this.selected);
+    const fold = selected?.closest("details");
+    if (fold instanceof HTMLDetailsElement) fold.open = true;
     this.panel.classList.add("is-open");
     this.trigger.setAttribute("aria-expanded", "true");
-    this.options.get(this.selected)?.focus();
+    selected?.focus();
   }
 
   /**
@@ -225,7 +217,11 @@ export class LayerSelector {
     this.current.textContent = visible;
     this.syncName(visible);
     for (const [optionId, button] of this.options) {
-      button.setAttribute("aria-selected", String(optionId === id));
+      const on = optionId === id;
+      button.classList.toggle("is-selected", on);
+      if (button.getAttribute("role") === "option") {
+        button.setAttribute("aria-selected", String(on));
+      }
     }
     this.container.dataset.category = LAYERS[id].category;
   }

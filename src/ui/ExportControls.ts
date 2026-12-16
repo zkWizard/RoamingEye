@@ -41,8 +41,8 @@ export class ExportControls {
 
     const url = this.makeButton(
       URL_ICON,
-      "Copy picture link",
-      "Copy picture link: the web address of the satellite picture on screen"
+      "Copy this picture's link",
+      "Copy this picture's link: the web address of the picture on screen"
     );
     url.addEventListener("click", () => {
       void this.copy(url, actions.imageryUrl());
@@ -76,7 +76,7 @@ export class ExportControls {
         label.textContent = "Copied!";
         clearTimeout(this.resetTimer);
         this.resetTimer = setTimeout(() => {
-          label.textContent = "Copy picture link";
+          label.textContent = "Copy this picture's link";
         }, 1600);
       }
     } catch {

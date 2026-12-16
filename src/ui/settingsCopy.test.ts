@@ -9,7 +9,7 @@ describe("settings copy", () => {
     expect(SETTINGS_COPY.maps.label).toBe("Sunlight on the maps");
     expect(SETTINGS_COPY.sky.label).toBe("Sky glow");
     expect(SETTINGS_COPY.sharp.label).toBe("Clearer close-up");
-    expect(SETTINGS_COPY.picture.label).toBe("Picture style");
+    expect(SETTINGS_COPY.picture.label).toBe("How the picture looks");
     expect(SETTINGS_COPY.film.label).toBe("Film look");
   });
 

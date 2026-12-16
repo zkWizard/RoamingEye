@@ -5,7 +5,7 @@ import type {
   RegionIndex,
 } from "../lib/countryIndex";
 import { geodeticLatitude, globeLatitude } from "../lib/geo";
-import { describeGroundPoint } from "./HoverInspector";
+import { describeGroundPoint, groundPlaceName } from "./HoverInspector";
 
 /**
  * The center chip and the hover tooltip both name a unit-globe angle.
@@ -56,5 +56,25 @@ describe("describeGroundPoint", () => {
     expect(text).toBe("48.86°N, 2.35°E · France");
     expect(seen?.lat).toBeCloseTo(48.8566, 3);
     expect(seen?.lon).toBeCloseTo(2.3522, 4);
+  });
+});
+
+describe("groundPlaceName", () => {
+  it("names the province, then the country, then open ocean", () => {
+    const point = { lat: 0, lon: 0 };
+    expect(
+      groundPlaceName(
+        point,
+        { lookup: () => ({ name: "Tombouctou", country: "Mali" }) },
+        { lookup: () => "Mali" }
+      )
+    ).toBe("Tombouctou, Mali");
+    expect(
+      groundPlaceName(point, { lookup: () => null }, { lookup: () => "Mali" })
+    ).toBe("Mali");
+    expect(
+      groundPlaceName(point, { lookup: () => null }, { lookup: () => null })
+    ).toBe("Open ocean");
+    expect(groundPlaceName(point, undefined, undefined)).toBeNull();
   });
 });

@@ -54,7 +54,7 @@ export function dataCurrencyNote(
   recordEnd: YearMonth,
   today: YearMonth
 ): DataCurrencyNote {
-  const product = layer.dataset?.shortName ?? layer.wmsLayer;
+  const product = layer.sourcePlain;
 
   // Annual products are a year behind by construction, so a month count would
   // overstate a lag that is really just the cadence. Whole years are the unit
@@ -79,11 +79,10 @@ export function dataCurrencyNote(
     if (unreleased <= 0) {
       return {
         fresh: true,
-        text: `Newest data: ${recordEnd.year} · annual product`,
+        text: `Latest year: ${recordEnd.year}. One picture a year.`,
         detail:
-          `${product} publishes once a year, so the newest year on the ` +
-          `timeline is ${recordEnd.year}. Later years have not been ` +
-          `released yet.`,
+          `${product}. One picture covers the whole year, so the newest ` +
+          `year here is ${recordEnd.year}. Later years are not out yet.`,
       };
     }
 
@@ -92,15 +91,14 @@ export function dataCurrencyNote(
     const span =
       unreleased === 1
         ? `${newestClosed}`
-        : `${recordEnd.year + 1}–${newestClosed}`;
+        : `${recordEnd.year + 1} to ${newestClosed}`;
     return {
       fresh: false,
-      text: `Newest data: ${recordEnd.year} · ${span} not published yet`,
+      text: `Latest year: ${recordEnd.year}. ${span} not out yet.`,
       detail:
-        `${product} publishes once a year, and a product year is released ` +
-        `well after it closes: so the newest year on the timeline is ` +
-        `${recordEnd.year}, and ${span} ended without a release so far. ` +
-        `${today.year} cannot appear until the year itself closes.`,
+        `${product}. This comes out once a year, after the year ends, so ` +
+        `the newest year here is ${recordEnd.year}. ${span} has ended and ` +
+        `is not out yet. ${today.year} has to finish first.`,
     };
   }
 
@@ -114,19 +112,18 @@ export function dataCurrencyNote(
   if (lag <= 0 || compareYm(recordEnd, today) >= 0) {
     return {
       fresh: true,
-      text: `Newest data: ${label}`,
-      detail: `${product} has published through ${label}.`,
+      text: `Latest: ${label}`,
+      detail: `${product}. Pictures run through ${label}.`,
     };
   }
 
   const plural = lag === 1 ? "month" : "months";
   return {
     fresh: lag <= 1,
-    text: `Newest data: ${label} · ${lag} ${plural} behind ${formatYm(today)}`,
+    text: `Latest: ${label}. ${lag} ${plural} behind.`,
     detail:
-      `${product} composites are released after the month closes and ` +
-      `processing finishes, so the record ends at ${label}: ` +
-      `${lag} ${plural} behind ${formatYm(today)}. Later months have not ` +
-      `been published yet.`,
+      `${product}. A month comes out after it ends, so this record stops ` +
+      `at ${label}, ${lag} ${plural} behind ${formatYm(today)}. Later ` +
+      `months are not published yet.`,
   };
 }

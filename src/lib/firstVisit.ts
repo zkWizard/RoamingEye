@@ -4,7 +4,7 @@
  * view they asked for.
  */
 
-/** Story that plays itself on a first visit. Seasons on the default layer. */
+/** A story in the Stories list. A first visit no longer plays it on its own. */
 export const WELCOME_STORY_ID = "sahel-monsoon-2024";
 
 /** Set once the visitor moves the timeline themselves. */

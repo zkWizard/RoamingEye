@@ -300,7 +300,7 @@ async function answerQuakes(
   host: PlanetAnswerHost,
   still: () => boolean
 ): Promise<void> {
-  say(host, "Checking the USGS feed…", "");
+  say(host, "Checking recent earthquakes…", "");
   let feed: { events: readonly QuakeFact[]; generatedAt: number | null };
   try {
     feed = await host.quakes();
@@ -308,12 +308,16 @@ async function answerQuakes(
     console.warn("RoamingEye: earthquake answer failed", error);
     if (!still()) return;
     host.restoreQuakes();
-    say(host, "The USGS feed did not load.", "USGS");
+    say(host, "The earthquake list did not load.", "U.S. earthquake survey");
     return;
   }
   if (!still()) return;
   const windowed = quakesInWindow(feed.events, host.now(), question.window);
-  const source = `${sourceAge("USGS", host.now(), feed.generatedAt)}. Magnitude 4.5 and up.`;
+  const source = sourceAge(
+    "U.S. earthquake survey",
+    host.now(),
+    feed.generatedAt
+  );
   const big = biggestQuake(windowed);
   const focus = question.kind === "quake-biggest" ? big : null;
   const view = measureQuakeView(host.layer());

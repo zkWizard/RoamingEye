@@ -308,7 +308,7 @@ export async function loadEarthquakeFeed(options?: {
  * States the selection only: no hazard, risk, or forecast reading.
  */
 export const SEISMICITY_OVERLAY_POPULATION =
-  "Earthquakes of magnitude 4.5 and larger over the last 30 days, not a complete earthquake catalog: an area with no marker is not established as seismically quiet.";
+  "Quakes of 4.5 or bigger from the last 30 days. A blank area is not a promise of quiet ground.";
 
 /**
  * Compact, source-faithful text for inspecting a rendered earthquake marker.

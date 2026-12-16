@@ -90,7 +90,7 @@ export function lazyPlateBoundaries(): MapOverlay & {
   return lazyMapOverlay(
     {
       id: "plates",
-      label: "Plates",
+      label: "Earth's plates",
       detail: "Where Earth's plates meet",
       icon: ICONS.plates,
     },

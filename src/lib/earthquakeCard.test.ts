@@ -28,7 +28,7 @@ describe("earthquake card", () => {
     const card = earthquakeCard(quake(), NOW, null);
     expect(card.title).toBe("Earthquake");
     expect(card.fields).toEqual([
-      { label: "Magnitude", value: "Moderate, magnitude 5.4" },
+      { label: "Size", value: "Moderate, 5.4" },
       { label: "Depth", value: "Shallow, 35 km deep" },
       { label: "When", value: "3 hours ago" },
       {
@@ -74,9 +74,9 @@ describe("earthquake card", () => {
   });
 
   it("states depth and time in plain words, with no clock code", () => {
-    expect(magnitudePhrase(6)).toBe("Strong, magnitude 6.0");
-    expect(magnitudePhrase(7.2)).toBe("Major, magnitude 7.2");
-    expect(magnitudePhrase(4.6)).toBe("Light, magnitude 4.6");
+    expect(magnitudePhrase(6)).toBe("Strong, 6.0");
+    expect(magnitudePhrase(7.2)).toBe("Major, 7.2");
+    expect(magnitudePhrase(4.6)).toBe("Light, 4.6");
     expect(depthPhrase(0)).toBe("At the surface");
     expect(depthPhrase(12)).toBe("Shallow, 12 km deep");
     expect(depthPhrase(0.4)).toBe("Shallow, less than 1 km deep");

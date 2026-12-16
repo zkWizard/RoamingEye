@@ -1,5 +1,5 @@
 import { doiResolverUrl } from "../lib/doiLink";
-import { layerMethodNote } from "../lib/plainLanguage";
+import { plainLayerSubtitle } from "../lib/plainLanguage";
 import { LAYERS, type LayerId } from "../lib/timeline";
 import {
   AEROSOL_SMOKE_STORY_READING,
@@ -244,7 +244,7 @@ export class Legend {
       swatchCss(spec)
     );
     this.measures.textContent = spec.measures;
-    this.caption.textContent = layerMethodNote(LAYERS[id].description);
+    this.caption.textContent = plainLayerSubtitle(id);
     this.more.open = false;
     this.more.hidden = true;
     this.moreBody.textContent = "";
@@ -350,7 +350,7 @@ export class Legend {
       ? `Color scale from ${ticks.min} to ${ticks.max}`
       : `Color scale from ${spec.minLabel} to ${spec.maxLabel}`;
     const precise = ticks?.detail
-      ? ` The scientific scale runs from ${ticks.detail.min} to ${ticks.detail.max}.`
+      ? ` The numbers behind the colours run from ${ticks.detail.min} to ${ticks.detail.max}.`
       : "";
     const spoken = reading
       ? `${scaleLabel}.${precise} ${reading}`
@@ -408,10 +408,9 @@ export class Legend {
     source.setAttribute("aria-label", "ASTER GDEM V003 dataset DOI");
     this.sourceNote.replaceChildren();
     this.sourceNote.append(
-      "Source: NASA GIBS rendering ",
+      "Source: NASA elevation model. ",
       source,
-      `. ${context.accessibleNotice} ${this.terrainCoverageNotice}`,
-      ` Dataset id: ${LAYERS.terrain.wmsLayer}.`
+      `. ${context.accessibleNotice} ${this.terrainCoverageNotice}`
     );
     this.appendSourcesLink();
   }
@@ -421,15 +420,12 @@ export class Legend {
     source.href = doiResolverUrl(provenance.doi);
     source.target = "_blank";
     source.rel = "noreferrer";
-    source.textContent = provenance.label;
-    source.setAttribute("aria-label", `${provenance.label} dataset DOI`);
-    // The guardrail follows the citation when the layer has one; a layer
-    // without one still states its source rather than staying silent.
+    const plain = LAYERS[this.activeLayer].sourcePlain;
+    source.textContent = plain;
+    source.setAttribute("aria-label", `${plain}, dataset page`);
     this.sourceNote.append(
-      "Source: ",
       source,
-      provenance.note ? `. ${provenance.note}` : ".",
-      ` Dataset id: ${provenance.datasetId}.`
+      provenance.note ? `. ${provenance.note}` : "."
     );
     this.appendSourcesLink();
   }
