@@ -36,7 +36,7 @@ export const CROWN_BAND = 0.11;
 export const CROWN_SHADE = 0.7;
 
 /** Cool lift on a tower shaft. A short row stays at white (no change). */
-export const SHAFT_COOL = { r: 0.82, g: 0.92, b: 1.14 } as const;
+export const SHAFT_COOL = { r: 0.92, g: 0.96, b: 1.05 } as const;
 
 /** Roof finishes. A hip is slate or clay. A flat cap is a terrace. */
 export const ROOF_SLATE = { r: 0.9, g: 0.94, b: 1.02 } as const;
@@ -44,18 +44,18 @@ export const ROOF_CLAY = { r: 1.16, g: 0.98, b: 0.82 } as const;
 export const ROOF_GRAVEL = { r: 1.06, g: 1.04, b: 0.98 } as const;
 export const ROOF_MEMBRANE = { r: 0.76, g: 0.78, b: 0.82 } as const;
 export const ROOF_PLANTED = { r: 0.74, g: 0.98, b: 0.72 } as const;
-export const ROOF_MECHANICAL = { r: 0.66, g: 0.7, b: 0.78 } as const;
+export const ROOF_MECHANICAL = { r: 0.7, g: 0.7, b: 0.68 } as const;
 
 /**
  * Haze as a share of the loaded half-width. The neighbourhood you are
  * looking at stays sharp. The rim eases into the photo before the
  * footprints stop, so the city does not end in a hard line.
  */
-export const HAZE_START = 0.58;
-export const HAZE_END = 0.94;
+export const HAZE_START = 0.42;
+export const HAZE_END = 0.88;
 
 /** How far a distant block moves toward the soft photo tone. */
-export const HAZE_TAKE = 0.34;
+export const HAZE_TAKE = 0.7;
 
 /**
  * Marker written onto a footprint whose picture is water. It is not a

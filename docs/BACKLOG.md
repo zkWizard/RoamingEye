@@ -956,14 +956,6 @@ done. The tilted-city blocks item below is still open.
 The fifteenth pass queue is clear. The tilted-city blocks item is still
 open. The sixteenth pass added the faint sea lines.
 
-- [ ] **A tilted city is stacks of plain blocks.** Search for Tokyo or
-      New York, wait for the satellite photo, then press 3D. The
-      buildings are blue-grey boxes. They are not pictures of the real
-      walls and roofs. The ground photograph under them is fine. Shots:
-      `docs/live-review-15/desk-tokyo.jpg`,
-      `docs/live-review-16/desk-tokyo.jpg`,
-      `docs/live-review-16/phone-tokyo.jpg`.
-
 - [ ] **Faint straight lines show in the sea at country zoom.** Open
       https://roamingeye.org/#lat=36.5&lon=138.2&alt=0.38 and wait until
       the greenery tiles settle. On a phone, the water to the left of
@@ -1023,6 +1015,8 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A tilted city is stacks of plain blocks.** (#1495) Roofs take their colour from the satellite picture under the footprint. Walls read as brick, concrete, or glass, darker where they meet the ground, and the far blocks fade out instead of ending in one cut. The ground stays the 512 picture, sharpened once the camera is pitched, because a 1024 picture never finished and left the ground one colour. Shots: `docs/shots/city-3d/`.
 
 - [x] **City names are shouted in capitals and sit on the streets.** (#1494)
       Neighbourhood names use mixed case, a thin halo, and a size that

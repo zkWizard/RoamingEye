@@ -58,9 +58,15 @@ function touchTexture(
 ): void {
   if (!texture) return;
   const aniso = Math.max(1, maxAnisotropy);
+  if (texture.anisotropy >= aniso) return;
   texture.anisotropy = aniso;
   texture.magFilter = LinearFilter;
-  // Without anisotropy, mipmaps pick the steep-axis derivative and streak
-  // the slope. A GPU that cannot filter anisotropically stays on the base mip.
-  texture.minFilter = aniso > 1 ? LinearMipmapLinearFilter : LinearFilter;
+  // Anisotropic filtering needs a mip chain. Without it the tilted ground
+  // picks the steep-axis derivative and the street streaks. A GPU that
+  // cannot filter anisotropically stays on the base mip.
+  if (aniso > 1) {
+    texture.generateMipmaps = true;
+    texture.minFilter = LinearMipmapLinearFilter;
+  }
+  texture.needsUpdate = true;
 }

@@ -3,7 +3,7 @@ import { facadeKind } from "./buildingFacade";
 import { buildingTint, parseHexColour, parseOsmColour } from "./buildingTint";
 
 describe("buildingTint", () => {
-  it("keeps stone quiet and glass cooler than the wall", () => {
+  it("keeps brick warm and glass cooler than the wall", () => {
     const found: {
       brick?: ReturnType<typeof buildingTint>;
       glass?: ReturnType<typeof buildingTint>;
@@ -19,9 +19,10 @@ describe("buildingTint", () => {
     expect(found.glass).toBeDefined();
     const brick = found.brick!;
     const glass = found.glass!;
-    expect(brick.r - brick.b).toBeGreaterThan(0);
-    expect(brick.r - brick.b).toBeLessThan(0.08);
-    expect(Math.abs(brick.r - brick.g)).toBeLessThan(0.05);
+    expect(brick.r - brick.b).toBeGreaterThan(0.18);
+    expect(brick.r - brick.b).toBeLessThan(0.5);
+    expect(brick.r).toBeGreaterThan(brick.g);
+    expect(brick.r).toBeLessThan(0.86);
     expect(glass.b).toBeGreaterThan(glass.r + 0.05);
   });
 

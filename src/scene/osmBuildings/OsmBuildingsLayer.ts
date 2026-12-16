@@ -1,4 +1,14 @@
-import { Group, Mesh, ShaderMaterial, Vector2 } from "three";
+import {
+  CanvasTexture,
+  Group,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  ShaderMaterial,
+  SRGBColorSpace,
+  Vector2,
+  Vector4,
+} from "three";
 import {
   baseRawMetres,
   extrudeMetres,
@@ -22,6 +32,7 @@ import {
   rgbaFromBitmap,
   type RgbaImage,
 } from "./roofShade";
+import { ROOF_DETAIL_STEPS, roofChildTiles } from "./roofProject";
 import { createNightGround } from "./cityGround";
 import {
   buildStreetGeometry,
@@ -91,6 +102,9 @@ export class OsmBuildingsLayer {
   private readonly inflight = new Set<string>();
   /** One roof sample at a time, so a city landing does not read nine images. */
   private shadeChain: Promise<void> = Promise.resolve();
+  /** Roof pictures, one tile at a time, so they do not crowd out the ground. */
+  private roofChain: Promise<void> = Promise.resolve();
+  private readonly roofTextures = new Map<string, CanvasTexture>();
   /** Null after the archive has already failed, so a city does not retry it. */
   private archivePromise: Promise<PmArchive | null> | null = null;
   private readonly material = createBuildingMaterial();
@@ -155,7 +169,10 @@ export class OsmBuildingsLayer {
       if (!wanted.has(key)) this.dropTile(key);
     }
     for (const key of this.pending.keys()) {
-      if (!wanted.has(key)) this.pending.delete(key);
+      if (!wanted.has(key)) {
+        this.pending.delete(key);
+        if (!this.inflight.has(key)) this.releaseRoof(key);
+      }
     }
     const ranked = [...wanted].sort(
       (a, b) => tileRing(a, cx, cy) - tileRing(b, cx, cy)
@@ -181,6 +198,7 @@ export class OsmBuildingsLayer {
 
   dispose(): void {
     for (const key of [...this.tiles.keys()]) this.dropTile(key);
+    for (const key of [...this.roofTextures.keys()]) this.releaseRoof(key);
     this.pending.clear();
     this.nightGround.geometry.dispose();
     this.nightGroundMaterial.dispose();
@@ -203,6 +221,7 @@ export class OsmBuildingsLayer {
   }
 
   private dropTile(key: string): void {
+    this.releaseRoof(key);
     const entry = this.tiles.get(key);
     if (!entry) return;
     if (entry.mesh) {
@@ -230,6 +249,7 @@ export class OsmBuildingsLayer {
   private async loadTile(key: string): Promise<void> {
     const [z, x, y] = key.split("/").map(Number);
     this.inflight.add(key);
+    this.enqueueRoofMap(key, z, x, y);
     try {
       const shadePromise = this.loadShade(z, x, y);
       const loaded = await this.fetchFootprints(z, x, y);
@@ -252,6 +272,7 @@ export class OsmBuildingsLayer {
       /* empty tile or a dropped request */
     } finally {
       this.inflight.delete(key);
+      if (!this.tiles.has(key) && !this.pending.has(key)) this.releaseRoof(key);
     }
   }
 
@@ -306,12 +327,23 @@ export class OsmBuildingsLayer {
     const streets = this.buildStreets(parsed.roads, center, scale, ground);
     if (!geometry && !streets) {
       this.pending.delete(key);
+      this.releaseRoof(key);
       return;
     }
     let mesh: Mesh | null = null;
     let fade: { value: number } | null = null;
     if (geometry) {
       const material = this.materialForMesh();
+      const clip = tileClipMetres(x, y, z);
+      const box = material.uniforms.uRoofBox?.value;
+      if (box instanceof Vector4) {
+        box.set(
+          clip.minE,
+          clip.minN,
+          clip.maxE - clip.minE,
+          clip.maxN - clip.minN
+        );
+      }
       // Neighbouring tiles share a thin strip. One of them wins the depth
       // test so the overlap does not flicker.
       const parity = (x + y) & 1;
@@ -335,6 +367,7 @@ export class OsmBuildingsLayer {
       tx: x,
       ty: y,
     });
+    if (mesh) this.applyRoof(mesh, this.roofTextures.get(key));
     this.pending.delete(key);
     this.root.updateMatrixWorld(true);
   }
@@ -381,6 +414,139 @@ export class OsmBuildingsLayer {
       paintRoofShades(entry.parts, shade, x, y, z);
       writeRoofAttribute(entry.mesh.geometry, entry.parts);
     });
+  }
+
+  /**
+   * The roof picture for this square, queued behind the tiles already
+   * asked for. The centre of the city is enqueued first.
+   */
+  private enqueueRoofMap(key: string, z: number, x: number, y: number): void {
+    const job = this.roofChain.then(async () => {
+      await yieldFrame();
+      if (!this.wantsRoof(key)) return;
+      const texture = await this.loadRoofMap(z, x, y);
+      if (!texture) return;
+      if (!this.wantsRoof(key)) {
+        texture.dispose();
+        return;
+      }
+      const previous = this.roofTextures.get(key);
+      this.roofTextures.set(key, texture);
+      if (previous && previous !== texture) previous.dispose();
+      const entry = this.tiles.get(key);
+      if (entry?.mesh) this.applyRoof(entry.mesh, texture);
+    });
+    this.roofChain = job.then(
+      () => undefined,
+      () => undefined
+    );
+  }
+
+  private wantsRoof(key: string): boolean {
+    return (
+      this.inflight.has(key) || this.pending.has(key) || this.tiles.has(key)
+    );
+  }
+
+  private applyRoof(mesh: Mesh, texture: CanvasTexture | undefined): void {
+    if (!texture) return;
+    const material = mesh.material;
+    if (!(material instanceof ShaderMaterial)) return;
+    material.uniforms.uRoofMap.value = texture;
+    material.uniforms.uHasRoofMap.value = 1;
+  }
+
+  private releaseRoof(key: string): void {
+    const texture = this.roofTextures.get(key);
+    if (!texture) return;
+    this.roofTextures.delete(key);
+    texture.dispose();
+  }
+
+  private async fetchBitmap(
+    z: number,
+    x: number,
+    y: number
+  ): Promise<ImageBitmap | null> {
+    try {
+      const res = await fetch(imageryTileUrl(z, x, y), {
+        cache: "force-cache",
+      });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return await createImageBitmap(blob);
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * A 2 by 2 of the next zoom, drawn into one picture. A missing child
+   * falls back to the building tile itself, stretched over the same box.
+   */
+  private async loadRoofMap(
+    z: number,
+    x: number,
+    y: number
+  ): Promise<CanvasTexture | null> {
+    const n = 2 ** ROOF_DETAIL_STEPS;
+    const children = roofChildTiles(z, x, y, ROOF_DETAIL_STEPS);
+    const loaded: { dx: number; dy: number; bitmap: ImageBitmap }[] = [];
+    try {
+      const results = await Promise.all(
+        children.map(async (child) => {
+          const bitmap = await this.fetchBitmap(child.z, child.x, child.y);
+          if (!bitmap) return null;
+          return {
+            dx: child.x - x * n,
+            dy: child.y - y * n,
+            bitmap,
+          };
+        })
+      );
+      for (const item of results) {
+        if (item) loaded.push(item);
+      }
+      if (loaded.length !== children.length) {
+        for (const item of loaded) item.bitmap.close();
+        loaded.length = 0;
+        const coarse = await this.fetchBitmap(z, x, y);
+        if (!coarse) return null;
+        return this.textureFromBitmaps([{ dx: 0, dy: 0, bitmap: coarse }], 1);
+      }
+      return this.textureFromBitmaps(loaded, n);
+    } catch {
+      for (const item of loaded) item.bitmap.close();
+      return null;
+    }
+  }
+
+  private textureFromBitmaps(
+    parts: { dx: number; dy: number; bitmap: ImageBitmap }[],
+    n: number
+  ): CanvasTexture | null {
+    const cell = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = n * cell;
+    canvas.height = n * cell;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      for (const part of parts) part.bitmap.close();
+      return null;
+    }
+    for (const part of parts) {
+      ctx.drawImage(part.bitmap, part.dx * cell, part.dy * cell, cell, cell);
+      part.bitmap.close();
+    }
+    const texture = new CanvasTexture(canvas);
+    // The same colour space as the ground picture, so a flat roof matches it.
+    texture.colorSpace = SRGBColorSpace;
+    texture.magFilter = LinearFilter;
+    texture.minFilter = LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = 8;
+    texture.needsUpdate = true;
+    return texture;
   }
 
   /** The satellite tile for this square. A miss leaves the plain roof shade. */

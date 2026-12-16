@@ -117,9 +117,9 @@ describe("horizon haze", () => {
     expect(horizonHaze(0, paris.half)).toBe(0);
     expect(horizonHaze(paris.half * 0.3, paris.half)).toBe(0);
     expect(horizonHaze(paris.half, paris.half)).toBe(1);
-    const mid = horizonHaze(paris.half * 0.78, paris.half);
-    expect(mid).toBeGreaterThan(0.15);
-    expect(mid).toBeLessThan(0.85);
+    const mid = horizonHaze(paris.half * 0.65, paris.half);
+    expect(mid).toBeGreaterThan(0.35);
+    expect(mid).toBeLessThan(0.7);
     expect(horizonHaze(10, 0)).toBe(0);
     expect(horizonHaze(Number.NaN, paris.half)).toBe(0);
   });
@@ -136,7 +136,8 @@ describe("horizon haze", () => {
     expect(Math.abs(luma(half) - luma(wall))).toBeLessThan(
       Math.abs(luma(far) - luma(wall))
     );
-    expect(HAZE_TAKE).toBeLessThan(0.6);
+    expect(HAZE_TAKE).toBeGreaterThan(0.55);
+    expect(HAZE_TAKE).toBeLessThan(0.85);
   });
 });
 
@@ -153,9 +154,9 @@ describe("water roofs", () => {
     expect(glsl).toContain("TOWER_LO = 52.00");
     expect(glsl).toContain("CROWN_SHADE = 0.70");
     expect(glsl).toContain("ROOF_CLAY = vec3(1.16, 0.98, 0.82)");
-    expect(glsl).toContain("ROOF_MECHANICAL = vec3(0.66, 0.70, 0.78)");
-    expect(glsl).toContain("HAZE_TAKE = 0.34");
+    expect(glsl).toContain("ROOF_MECHANICAL = vec3(0.70, 0.70, 0.68)");
+    expect(glsl).toContain("HAZE_TAKE = 0.70");
     expect(glsl).toContain("WATER_B = 0.03");
-    expect(glsl).toContain("HAZE_EDGE0 = 1.16");
+    expect(glsl).toContain("HAZE_EDGE0 = 1.00");
   });
 });

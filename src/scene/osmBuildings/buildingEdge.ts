@@ -35,8 +35,8 @@ export function loadedHalfMetres(
  * Share of that half-width that stays solid, then the share that is gone.
  * The slope is long on purpose. A short band reads as a circle.
  */
-export const EDGE_SOLID = 0.5;
-export const EDGE_GONE = 0.97;
+export const EDGE_SOLID = 0.42;
+export const EDGE_GONE = 0.88;
 
 export function buildingEdgeRange(
   latDeg: number,

@@ -46,7 +46,7 @@ export const BLOCK_MAX = 1.26;
  * a limestone row stays with the picture. The rest is the facade under
  * the sun, which keeps a lit face and a shaded face apart.
  */
-export const PHOTO_TAKE = 0.64;
+export const PHOTO_TAKE = 0.36;
 
 /**
  * Lift for a byte sample. Blue leads a little, so a grey roof does not

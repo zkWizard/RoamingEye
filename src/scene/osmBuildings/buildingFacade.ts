@@ -32,13 +32,13 @@ export const LIT_WINDOW_CHANCE = [0.11, 0.18, 0.28] as const;
 export type FacadeKind = 0 | 1 | 2;
 
 /**
- * Stone, concrete, glass. Stone stays a quiet limestone so a Paris row
- * matches the satellite photo instead of turning pink.
+ * Brick, concrete, glass. They stay apart at city distance, where a
+ * window is smaller than a pixel. The roof carries the photograph.
  */
 const WALLS: readonly FacadeRgb[] = [
-  { r: 0.6, g: 0.58, b: 0.55 },
-  { r: 0.66, g: 0.66, b: 0.64 },
-  { r: 0.5, g: 0.56, b: 0.62 },
+  { r: 0.72, g: 0.5, b: 0.38 },
+  { r: 0.73, g: 0.71, b: 0.66 },
+  { r: 0.46, g: 0.56, b: 0.66 },
 ];
 
 /**
@@ -86,7 +86,7 @@ export const PLINTH_FULL_PX = 4.2;
  * Contact shadow. The foot is darker, and the shade is gone by the time
  * a few storeys are up, so a block sits on the photograph.
  */
-export const BASE_AO_GROUND = 0.72;
+export const BASE_AO_GROUND = 0.66;
 export const BASE_AO_HEIGHT_M = 14;
 export const CONTACT_AO = 0.86;
 export const CONTACT_HEIGHT_M = 1.8;
