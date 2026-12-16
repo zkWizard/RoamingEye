@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-16. The bright night sea is the colour map's empty water, not the terrain shader. Covering those clear pixels on the science sphere with the same day factor darkens the night sea and leaves the day photograph alone. A night frame is lat 22, lon 105, alt 2.15.
 - 2026-12-16. A view of Europe at 18:00 UTC is already all night, so the day/night line only shows when the frame holds day land and night land together (lat 12, lon -30, alt 2.2). The seas stay the bright photograph because the colour map leaves water empty, and a red test on the terrain shader never reached those pixels. One browser per shot still applies. Night side of the colour maps.
 - 2026-12-15. A desktop city on SwiftShader locks the main thread before a 12s timer can stop the loop, and cancelling that queued frame leaves the screenshot waiting for a present. Skip the next draw once the photo is up, about 7s, and a phone city frame still returns on its own. The page-background sea is gone and the phone credit is on its own line. Live review 16.
 - 2026-12-15. The blue sea at country zoom hid the sharp month. Those tiles were already the finest greenery, and the mesh replaced them with one texture a few kilometres per cell, so Japan went blocky even after the fine tiles had loaded. The sharp month stays in front of the photograph. A country frame is lat 36.5, lon 138.2, alt 0.38, and the shot has to wait until the network is idle.

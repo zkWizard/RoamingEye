@@ -985,18 +985,6 @@ sixteenth pass added the faint sea lines.
       `docs/live-review-16/phone-japan-light.jpg`,
       `docs/live-review-16/desk-japan.jpg`.
 
-- [ ] **The night seas stay a bright daytime blue.** Open Greenery and
-      look at the night side, for example lat 22, lon 105, altitude
-      2.15, while the sun is over the Americas. The land is dark and
-      the cities glow, but the ocean beside India stays the same bright
-      blue as the day side. The day/night line is easy to see from
-      Brazil to Africa (lat 12, lon -30, altitude 2.2) and weak on the
-      water. A wide view of the night Pacific (lat 8, lon 175, altitude
-      2.1) is mostly that same bright blue, because that water sits
-      near sunrise. Shots: `docs/shots/earth-gap-2/after-desk-night.jpg`,
-      `docs/shots/earth-gap-2/after-desk-line.jpg`,
-      `docs/shots/earth-gap-2/after-desk-pacific.jpg`.
-
 - [ ] **Pressing play jumps to the year 2000 while the note still says
       the newest month.** On Greenery, press the play button. The
       slider and the caption jump back to May 2000, the start of the
@@ -1052,7 +1040,9 @@ in the second live pass.
       default globe now keeps a light night on colour maps, so Asia at
       local midnight is dark green instead of the daytime legend
       colour, and city lights show when the whole night side is in
-      view. They fade out once you are close enough that a light would
+      view. Empty water on that map is filled with the same sun, so the
+      night sea goes dark with the land and the day photograph stays.
+      They fade out once you are close enough that a light would
       turn into a white blob. The day side, such as the United States
       at noon, stays the legend colour. A deeper night is still the
       settings switch. Shots: `docs/shots/earth-gap-2/`.
