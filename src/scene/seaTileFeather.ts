@@ -10,16 +10,17 @@ import {
 } from "three";
 
 /**
- * Open-sea columns blended across one slippy-tile edge.
- * Eight pixels covers one JPEG block, which is where a tile join rings.
+ * Open-sea pixels eased across one slippy-tile edge.
+ * Sixteen pixels is wider than one JPEG block. The shift is capped so a
+ * tile that is simply a different brightness cannot repaint the join.
  */
-export const SEA_FEATHER_PX = 8;
+export const SEA_FEATHER_PX = 16;
 
-/**
- * A step smaller than this is already invisible on the water, so the
- * original pixels stay.
- */
-const SEA_JUMP = 4;
+/** Largest change applied to one channel. Keeps the photograph's colour. */
+const MAX_SHIFT = 4;
+
+/** Box width along the join. One JPEG block is eight pixels. */
+const BLUR_ALONG = 8;
 
 type Rgb = [number, number, number];
 
@@ -49,10 +50,20 @@ export interface SeaTileEdge {
 }
 
 /**
- * Ease one open-sea edge toward the colour just inland of the join.
- * The outermost pixels of both tiles become that shared colour, and the
- * original picture returns `SEA_FEATHER_PX` inland. Reads `home` and writes
- * `out`, so a later edge still sees the unblended tile.
+ * Per-pixel colour delta from every edge of one tile. A corner adds
+ * both neighbours' corrections instead of letting the second edge win.
+ */
+export interface SeaFeatherAccum {
+  shift: Float32Array;
+}
+
+/**
+ * Move each open-sea pixel halfway toward the neighbour's low-frequency
+ * colour at the same distance from the join, fading that out over `span`.
+ * The edge colour is left alone when the two edges already agree, so a
+ * brighter pixel just inland is not painted back onto the join. Reads
+ * `home`. Writes `out`, or adds the delta into `accum` when another edge
+ * still has to run.
  */
 export function featherSeaEdge(
   home: Uint8ClampedArray,
@@ -63,113 +74,163 @@ export function featherSeaEdge(
   axis: "x" | "y",
   width: number,
   height: number,
-  span = SEA_FEATHER_PX
+  span = SEA_FEATHER_PX,
+  accum?: SeaFeatherAccum
 ): void {
   if (span < 1 || neighbor.width < 1 || neighbor.height < 1) return;
   const along = axis === "x" ? height : width;
   const homeAcross = axis === "x" ? width : height;
   const neighborAcross = axis === "x" ? neighbor.width : neighbor.height;
-  if (homeAcross <= span || neighborAcross <= span) return;
-  const homeInland = homeEdge + homeStep * span;
-  const neighborInland = neighbor.edge + neighbor.step * span;
-  if (
-    homeInland < 0 ||
-    homeInland >= homeAcross ||
-    neighborInland < 0 ||
-    neighborInland >= neighborAcross
-  ) {
-    return;
-  }
+  const used = Math.min(
+    span,
+    Math.floor((homeAcross - 1) / 2),
+    Math.floor((neighborAcross - 1) / 2)
+  );
+  if (used < 2) return;
+
+  const homeBlur = blurAlong(
+    home,
+    width,
+    axis,
+    homeEdge,
+    homeStep,
+    along,
+    used
+  );
+  const neighborBlur = blurAlong(
+    neighbor.pixels,
+    neighbor.width,
+    neighbor.axis,
+    neighbor.edge,
+    neighbor.step,
+    along,
+    used
+  );
 
   for (let t = 0; t < along; t += 1) {
-    if (
-      !bandIsSea(home, width, height, axis, t, homeEdge, homeStep, span) ||
-      !bandIsSea(
-        neighbor.pixels,
-        neighbor.width,
-        neighbor.height,
-        neighbor.axis,
-        t,
-        neighbor.edge,
-        neighbor.step,
-        span
-      )
-    ) {
-      continue;
-    }
-    const homeSide = sample(home, width, axis, homeEdge, t);
-    const otherSide = sample(
-      neighbor.pixels,
-      neighbor.width,
-      neighbor.axis,
-      neighbor.edge,
-      t
-    );
-    const homeFar = sample(home, width, axis, homeInland, t);
-    const otherFar = sample(
-      neighbor.pixels,
-      neighbor.width,
-      neighbor.axis,
-      neighborInland,
-      t
-    );
-    if (
-      channelJump(homeSide, otherSide) < SEA_JUMP &&
-      channelJump(homeFar, otherFar) < SEA_JUMP
-    ) {
-      continue;
-    }
-    const shared: Rgb = [
-      Math.round((homeFar[0] + otherFar[0]) / 2),
-      Math.round((homeFar[1] + otherFar[1]) / 2),
-      Math.round((homeFar[2] + otherFar[2]) / 2),
-    ];
-    for (let k = 0; k < span; k += 1) {
+    for (let k = 0; k < used; k += 1) {
+      const slot = k * along + t;
+      if (homeBlur.sea[slot] !== 1 || neighborBlur.sea[slot] !== 1) continue;
+      const fade = 1 - smooth(k / used);
+      if (fade <= 0) continue;
       const at = homeEdge + homeStep * k;
-      const keep = smooth(k / span);
       const current = sample(home, width, axis, at, t);
-      const mixed = mixRgb(shared, current, keep);
-      write(out, width, axis, at, t, mixed);
+      const base = slot * 3;
+      const delta: Rgb = [
+        clampShift(
+          (((neighborBlur.rgb[base] ?? 0) - (homeBlur.rgb[base] ?? 0)) / 2) *
+            fade
+        ),
+        clampShift(
+          (((neighborBlur.rgb[base + 1] ?? 0) - (homeBlur.rgb[base + 1] ?? 0)) /
+            2) *
+            fade
+        ),
+        clampShift(
+          (((neighborBlur.rgb[base + 2] ?? 0) - (homeBlur.rgb[base + 2] ?? 0)) /
+            2) *
+            fade
+        ),
+      ];
+      if (accum) {
+        const colorAt = pixelIndex(width, axis, at, t) * 3;
+        accum.shift[colorAt] = (accum.shift[colorAt] ?? 0) + delta[0];
+        accum.shift[colorAt + 1] = (accum.shift[colorAt + 1] ?? 0) + delta[1];
+        accum.shift[colorAt + 2] = (accum.shift[colorAt + 2] ?? 0) + delta[2];
+      } else {
+        write(out, width, axis, at, t, addShift(current, delta));
+      }
     }
   }
 }
 
-function bandIsSea(
+interface BlurredEdge {
+  rgb: Float32Array;
+  sea: Uint8Array;
+}
+
+/**
+ * Sea colour averaged along the join. Inland pixels are not mixed in,
+ * so a matched edge stays matched.
+ */
+function blurAlong(
   pixels: Uint8ClampedArray,
   width: number,
-  height: number,
   axis: "x" | "y",
-  along: number,
   edge: number,
   step: number,
-  span: number
-): boolean {
-  const across = axis === "x" ? width : height;
-  const inland = edge + step * span;
-  if (inland < 0 || inland >= across) return false;
-  if (!seaAt(pixels, width, axis, inland, along)) return false;
-  for (let k = 0; k < span; k += 1) {
+  along: number,
+  used: number
+): BlurredEdge {
+  const rgb = new Float32Array(used * along * 3);
+  const sea = new Uint8Array(used * along);
+  const sumR = new Float64Array(along + 1);
+  const sumG = new Float64Array(along + 1);
+  const sumB = new Float64Array(along + 1);
+  const sumN = new Float64Array(along + 1);
+  for (let k = 0; k < used; k += 1) {
     const at = edge + step * k;
-    if (at < 0 || at >= across) return false;
-    if (!seaAt(pixels, width, axis, at, along)) return false;
+    for (let t = 0; t < along; t += 1) {
+      const o = offset(width, axis, at, t);
+      const r = pixels[o] ?? 0;
+      const g = pixels[o + 1] ?? 0;
+      const b = pixels[o + 2] ?? 0;
+      const ok = isOpenSeaPixel(r, g, b, pixels[o + 3] ?? 0);
+      sumR[t + 1] = (sumR[t] ?? 0) + (ok ? r : 0);
+      sumG[t + 1] = (sumG[t] ?? 0) + (ok ? g : 0);
+      sumB[t + 1] = (sumB[t] ?? 0) + (ok ? b : 0);
+      sumN[t + 1] = (sumN[t] ?? 0) + (ok ? 1 : 0);
+    }
+    for (let t = 0; t < along; t += 1) {
+      const o = offset(width, axis, at, t);
+      if (
+        !isOpenSeaPixel(
+          pixels[o] ?? 0,
+          pixels[o + 1] ?? 0,
+          pixels[o + 2] ?? 0,
+          pixels[o + 3] ?? 0
+        )
+      ) {
+        continue;
+      }
+      const start = Math.max(0, t - BLUR_ALONG);
+      const end = Math.min(along - 1, t + BLUR_ALONG);
+      const count = (sumN[end + 1] ?? 0) - (sumN[start] ?? 0);
+      const slot = k * along + t;
+      sea[slot] = 1;
+      const base = slot * 3;
+      if (count < 1) {
+        rgb[base] = pixels[o] ?? 0;
+        rgb[base + 1] = pixels[o + 1] ?? 0;
+        rgb[base + 2] = pixels[o + 2] ?? 0;
+      } else {
+        rgb[base] = ((sumR[end + 1] ?? 0) - (sumR[start] ?? 0)) / count;
+        rgb[base + 1] = ((sumG[end + 1] ?? 0) - (sumG[start] ?? 0)) / count;
+        rgb[base + 2] = ((sumB[end + 1] ?? 0) - (sumB[start] ?? 0)) / count;
+      }
+    }
   }
-  return true;
+  return { rgb, sea };
 }
 
-function seaAt(
-  pixels: Uint8ClampedArray,
-  width: number,
-  axis: "x" | "y",
-  across: number,
-  along: number
-): boolean {
-  const o = offset(width, axis, across, along);
-  return isOpenSeaPixel(
-    pixels[o] ?? 0,
-    pixels[o + 1] ?? 0,
-    pixels[o + 2] ?? 0,
-    pixels[o + 3] ?? 0
-  );
+/** Add every edge delta onto `out`, which starts as a copy of `home`. */
+export function resolveSeaFeather(
+  home: Uint8ClampedArray,
+  out: Uint8ClampedArray,
+  accum: SeaFeatherAccum
+): void {
+  const pixels = home.length / 4;
+  for (let i = 0; i < pixels; i += 1) {
+    const colorAt = i * 3;
+    const dr = accum.shift[colorAt] ?? 0;
+    const dg = accum.shift[colorAt + 1] ?? 0;
+    const db = accum.shift[colorAt + 2] ?? 0;
+    if (dr === 0 && dg === 0 && db === 0) continue;
+    const byte = i * 4;
+    out[byte] = clampByte((home[byte] ?? 0) + dr);
+    out[byte + 1] = clampByte((home[byte + 1] ?? 0) + dg);
+    out[byte + 2] = clampByte((home[byte + 2] ?? 0) + db);
+  }
 }
 
 function sample(
@@ -208,21 +269,29 @@ function offset(
     : (across * width + along) * 4;
 }
 
-function channelJump(a: Rgb, b: Rgb): number {
-  return Math.max(
-    Math.abs(a[0] - b[0]),
-    Math.abs(a[1] - b[1]),
-    Math.abs(a[2] - b[2])
-  );
+function addShift(original: Rgb, delta: Rgb): Rgb {
+  return [
+    clampByte(original[0] + delta[0]),
+    clampByte(original[1] + delta[1]),
+    clampByte(original[2] + delta[2]),
+  ];
 }
 
-function mixRgb(shared: Rgb, original: Rgb, keep: number): Rgb {
-  const t = keep;
-  return [
-    Math.round(shared[0] * (1 - t) + original[0] * t),
-    Math.round(shared[1] * (1 - t) + original[1] * t),
-    Math.round(shared[2] * (1 - t) + original[2] * t),
-  ];
+function pixelIndex(
+  width: number,
+  axis: "x" | "y",
+  across: number,
+  along: number
+): number {
+  return axis === "x" ? along * width + across : across * width + along;
+}
+
+function clampByte(value: number): number {
+  return Math.min(255, Math.max(0, Math.round(value)));
+}
+
+function clampShift(value: number): number {
+  return Math.min(MAX_SHIFT, Math.max(-MAX_SHIFT, value));
 }
 
 function smooth(u: number): number {
@@ -344,7 +413,10 @@ async function softenSeaTile(
     if (!home) return texture;
     const width = home.width;
     const height = home.height;
-    const horizontal = new Uint8ClampedArray(home.pixels);
+    const out = new Uint8ClampedArray(home.pixels);
+    const accum: SeaFeatherAccum = {
+      shift: new Float32Array(width * height * 3),
+    };
     const west = images.get("west");
     const east = images.get("east");
     const north = images.get("north");
@@ -354,7 +426,7 @@ async function softenSeaTile(
       if (pixels && pixels.width === width && pixels.height === height) {
         featherSeaEdge(
           home.pixels,
-          horizontal,
+          out,
           {
             pixels: pixels.pixels,
             width,
@@ -367,7 +439,9 @@ async function softenSeaTile(
           1,
           "x",
           width,
-          height
+          height,
+          SEA_FEATHER_PX,
+          accum
         );
       }
     }
@@ -376,7 +450,7 @@ async function softenSeaTile(
       if (pixels && pixels.width === width && pixels.height === height) {
         featherSeaEdge(
           home.pixels,
-          horizontal,
+          out,
           {
             pixels: pixels.pixels,
             width,
@@ -389,20 +463,18 @@ async function softenSeaTile(
           -1,
           "x",
           width,
-          height
+          height,
+          SEA_FEATHER_PX,
+          accum
         );
       }
     }
-    // Vertical passes read the original tile and then put the side columns
-    // back, so a corner keeps the colour that matches the tile beside it.
-    let out = horizontal;
     if (north) {
       const pixels = await readPixels(north.image);
       if (pixels && pixels.width === width && pixels.height === height) {
-        const band = new Uint8ClampedArray(out);
         featherSeaEdge(
           home.pixels,
-          band,
+          out,
           {
             pixels: pixels.pixels,
             width,
@@ -415,19 +487,18 @@ async function softenSeaTile(
           -1,
           "y",
           width,
-          height
+          height,
+          SEA_FEATHER_PX,
+          accum
         );
-        restoreSideColumns(band, horizontal, width, height, SEA_FEATHER_PX);
-        out = band;
       }
     }
     if (south) {
       const pixels = await readPixels(south.image);
       if (pixels && pixels.width === width && pixels.height === height) {
-        const band = new Uint8ClampedArray(out);
         featherSeaEdge(
           home.pixels,
-          band,
+          out,
           {
             pixels: pixels.pixels,
             width,
@@ -440,31 +511,17 @@ async function softenSeaTile(
           1,
           "y",
           width,
-          height
+          height,
+          SEA_FEATHER_PX,
+          accum
         );
-        restoreSideColumns(band, horizontal, width, height, SEA_FEATHER_PX);
-        out = band;
       }
     }
+    resolveSeaFeather(home.pixels, out, accum);
     if (sameBytes(home.pixels, out)) return texture;
     return canvasTexture(out, width, height, texture);
   } finally {
     for (const key of locked) source.release(...key);
-  }
-}
-
-function restoreSideColumns(
-  target: Uint8ClampedArray,
-  sides: Uint8ClampedArray,
-  width: number,
-  height: number,
-  margin: number
-): void {
-  for (let y = 0; y < height; y += 1) {
-    const row = y * width * 4;
-    target.set(sides.subarray(row, row + margin * 4), row);
-    const end = row + width * 4;
-    target.set(sides.subarray(end - margin * 4, end), end - margin * 4);
   }
 }
 
