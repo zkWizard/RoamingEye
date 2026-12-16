@@ -10,6 +10,7 @@ import {
   NIGHT_CITY_GAIN,
   NIGHT_CITY_TEXEL_FADE_HI,
   NIGHT_FLOOR,
+  OCEAN_ALBEDO,
   SCIENCE_NIGHT_FLOOR,
   TERMINATOR_HI,
   TERMINATOR_LO,
@@ -44,6 +45,27 @@ describe("displayRgb", () => {
     expect(
       displayRgb(albedo, "flat", { nDotL: -1, glint: 1, nDotH: 1 })
     ).toEqual(albedo);
+  });
+
+  it("keeps empty night water blue and darker than the day photo", () => {
+    const encode = (c: number) =>
+      c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+    const night = displayRgb(OCEAN_ALBEDO, "shaded", { nDotL: -1, glint: 0 });
+    const day = displayRgb(OCEAN_ALBEDO, "shaded", { nDotL: 1, glint: 0 });
+    const blue = Math.round(encode(night.b) * 255);
+    expect(blue).toBeGreaterThan(18);
+    expect(blue).toBeLessThan(55);
+    expect(night.b).toBeGreaterThan(night.g);
+    expect(night.b).toBeLessThan(day.b * 0.25);
+    const dayFactor = (nDotL: number) => {
+      const t = Math.min(
+        1,
+        Math.max(0, (nDotL - TERMINATOR_LO) / (TERMINATOR_HI - TERMINATOR_LO))
+      );
+      return t * t * (3 - 2 * t);
+    };
+    expect(1 - dayFactor(-1)).toBe(1);
+    expect(1 - dayFactor(1)).toBe(0);
   });
 
   it("darkens the night side to the ocean night floor", () => {
@@ -263,6 +285,7 @@ describe("realLightGlsl", () => {
     expect(source).toContain(String(SCIENCE_NIGHT_FLOOR));
     expect(source).toContain(String(MAP_NIGHT_FLOOR));
     expect(source).toContain("reNightCityLights");
+    expect(source).toContain("reDayFactor");
     expect(source).toContain(String(NIGHT_CITY_DAY_CUTOFF));
     expect(source).toContain(String(NIGHT_CITY_CORE_LO));
     expect(source).toContain(NIGHT_CITY_GAIN.toFixed(2));

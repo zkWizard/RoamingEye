@@ -9,7 +9,7 @@ import {
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
 } from "three";
-import { realLightGlsl } from "../lib/realLight";
+import { OCEAN_ALBEDO, realLightGlsl } from "../lib/realLight";
 
 /**
  * Terminator, twilight, and ocean glint, injected into materials the globe
@@ -160,9 +160,19 @@ if (uPhotoFlat > 0.5) {
 
 const SCIENCE_LIGHT = /* glsl */ `
 if (uRealLight > 0.5) {
-  vec3 nightLights = reNightCityLights(vNightWorld, uHasNight);
-  float nightFloor = uScienceLight > 0.5 ? RE_SCIENCE_FLOOR : RE_MAP_NIGHT_FLOOR;
-  outgoingLight = reShade(diffuseColor.rgb, uSunScience, 0.0, 0.0, nightFloor, 1.0, nightLights, normal, vViewPosition);
+  if (diffuseColor.a < 0.02) {
+    // The colour map leaves water empty, so the bright daytime photo shows
+    // through. Cover that hole with the same sun. Day stays clear so the
+    // photograph is unchanged. Night becomes the dark sea.
+    vec3 sea = reShade(vec3(${OCEAN_ALBEDO.r}, ${OCEAN_ALBEDO.g}, ${OCEAN_ALBEDO.b}), uSunScience, 0.0, 0.0, RE_NIGHT_FLOOR, 0.0, vec3(0.0), normal, vViewPosition);
+    float day = reDayFactor(normal, uSunScience);
+    outgoingLight = sea;
+    diffuseColor.a = 1.0 - day;
+  } else {
+    vec3 nightLights = reNightCityLights(vNightWorld, uHasNight);
+    float nightFloor = uScienceLight > 0.5 ? RE_SCIENCE_FLOOR : RE_MAP_NIGHT_FLOOR;
+    outgoingLight = reShade(diffuseColor.rgb, uSunScience, 0.0, 0.0, nightFloor, 1.0, nightLights, normal, vViewPosition);
+  }
 }
 #include <opaque_fragment>
 `;

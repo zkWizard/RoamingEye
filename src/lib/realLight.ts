@@ -35,6 +35,12 @@ export const SCIENCE_NIGHT_FLOOR = 0.045;
  */
 export const MAP_NIGHT_FLOOR = 0.14;
 /**
+ * Linear colour of open ocean where a colour map leaves the water empty.
+ * Night multiplies this by the ocean floor. Day keeps the satellite photo,
+ * so this colour is only seen once the sun is down.
+ */
+export const OCEAN_ALBEDO: RgbUnit = { r: 0.01, g: 0.07, b: 0.12 };
+/**
  * Soft terminator, in ndotl. About fifteen degrees of solar zenith, so the
  * edge is a gradient rather than a cut. Below the low edge is night; above
  * the high edge is day.
@@ -234,6 +240,11 @@ const float RE_NIGHT_FLOOR = ${NIGHT_FLOOR};
 const float RE_SCIENCE_FLOOR = ${SCIENCE_NIGHT_FLOOR};
 const float RE_MAP_NIGHT_FLOOR = ${MAP_NIGHT_FLOOR};
 const float RE_CITY_DAY_CUTOFF = ${NIGHT_CITY_DAY_CUTOFF};
+float reDayFactor(vec3 nrm, vec3 sunWorld) {
+  vec3 sunV = normalize((viewMatrix * vec4(sunWorld, 0.0)).xyz);
+  float ndl = dot(normalize(nrm), sunV);
+  return smoothstep(${TERMINATOR_LO}, ${TERMINATOR_HI}, ndl);
+}
 vec3 reNightCityLights(vec3 worldPos, float hasNight) {
   if (hasNight < 0.5 || ${NIGHT_CITY_GAIN.toFixed(2)} <= 0.0) return vec3(0.0);
   vec3 p = normalize(worldPos);
