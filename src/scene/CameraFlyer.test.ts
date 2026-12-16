@@ -1,7 +1,12 @@
 import { describe, it, expect } from "vitest";
 import { PerspectiveCamera } from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { CameraFlyer, type CameraKeyframe } from "./CameraFlyer";
+import {
+  CameraFlyer,
+  flightDurationSeconds,
+  flightFrameSeconds,
+  type CameraKeyframe,
+} from "./CameraFlyer";
 import { latLngToVector3, vector3ToLatLng } from "../lib/geo";
 
 const stubControls = (): OrbitControls =>
@@ -32,6 +37,37 @@ describe("CameraFlyer reduced-motion (instant) mode", () => {
     expect(flyer.isFlying).toBe(true);
     flyer.update(0.6);
     expect(flyer.isFlying).toBe(false);
+  });
+});
+
+describe("CameraFlyer flight length", () => {
+  it("gives a long move more than a moment, and still lands", () => {
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, 0, 3.2);
+    const flyer = new CameraFlyer(camera, stubControls(), false);
+    flyer.flyTo(48.86, 2.35, 1.05);
+    flyer.update(1.4);
+    expect(flyer.isFlying).toBe(true);
+    for (let i = 0; i < 40; i++) flyer.update(0.1);
+    expect(flyer.isFlying).toBe(false);
+  });
+});
+
+describe("flightFrameSeconds", () => {
+  it("keeps a stalled fly-to to one frame and lets a path catch up", () => {
+    expect(flightFrameSeconds(0.25, false)).toBeCloseTo(0.1);
+    expect(flightFrameSeconds(0.25, true)).toBeCloseTo(0.25);
+    expect(flightFrameSeconds(-1, false)).toBe(0);
+  });
+});
+
+describe("flightDurationSeconds", () => {
+  it("gives a city jump more time than a nudge, and stays bounded", () => {
+    expect(flightDurationSeconds(0.05)).toBeLessThan(
+      flightDurationSeconds(1.6)
+    );
+    expect(flightDurationSeconds(4)).toBe(2.6);
+    expect(flightDurationSeconds(0)).toBe(0.9);
   });
 });
 

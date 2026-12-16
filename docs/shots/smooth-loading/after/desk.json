@@ -1,0 +1,358 @@
+{
+  "profile": "desk",
+  "moments": {
+    "cold": {
+      "curtainMs": 722,
+      "sharpMs": 5028,
+      "frames": {
+        "n": 44,
+        "medianMs": 17,
+        "over100": 7,
+        "over250": 3,
+        "maxMs": 1867
+      },
+      "series": [
+        {
+          "t": 352,
+          "curtain": true,
+          "quality": "",
+          "status": "Loading imagery…"
+        },
+        {
+          "t": 1046,
+          "curtain": false,
+          "quality": "prime",
+          "status": "Newest data: Jul 2026 · 5 months behind Dec 2026"
+        },
+        {
+          "t": 3393,
+          "curtain": false,
+          "quality": "prime",
+          "status": "Loading imagery…"
+        },
+        {
+          "t": 3798,
+          "curtain": false,
+          "quality": "prime",
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 4211,
+          "curtain": false,
+          "quality": "prime",
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 4615,
+          "curtain": false,
+          "quality": "prime",
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 5028,
+          "curtain": false,
+          "quality": "sharp",
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        }
+      ],
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": 2.2,
+        "lat": 0,
+        "readout": "Nov 2026"
+      }
+    },
+    "city": {
+      "landedMs": 11808,
+      "photoMs": 13516,
+      "photoTimedOut": false,
+      "tiles": 263,
+      "frames": {
+        "n": 38,
+        "medianMs": 375,
+        "over100": 32,
+        "over250": 27,
+        "maxMs": 983
+      },
+      "series": [
+        {
+          "t": 269,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 680,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 1092,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 1497,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 1902,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 2306,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 2712,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 3118,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 4084,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 4489,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 4897,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 5908,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 6751,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 7713,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 8126,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 8543,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 8954,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 9364,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 9784,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 10691,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 11187,
+          "alt": 2.2,
+          "lat": 0,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 11808,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 12310,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 13325,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        },
+        {
+          "t": 14603,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Newest data: Nov 2026 · 1 month behind Dec 2026"
+        }
+      ],
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": -0.005054,
+        "lat": 48.66733,
+        "readout": "Nov 2026"
+      }
+    },
+    "zoomIn": {
+      "ms": 1623,
+      "tiles": 92,
+      "frames": {
+        "n": 6,
+        "medianMs": 334,
+        "over100": 5,
+        "over250": 4,
+        "maxMs": 683
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": -0.005054,
+        "lat": 48.66733,
+        "readout": "Nov 2026"
+      }
+    },
+    "zoomOut": {
+      "ms": null,
+      "tiles": 440,
+      "frames": {
+        "n": 84,
+        "medianMs": 292,
+        "over100": 61,
+        "over250": 48,
+        "maxMs": 88580
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": 0.27,
+        "lat": 48.67,
+        "readout": "Nov 2026"
+      }
+    },
+    "layer": {
+      "ms": 126214,
+      "timedOut": true,
+      "sawLoading": true,
+      "tiles": 25,
+      "frames": {
+        "n": 8,
+        "medianMs": 209,
+        "over100": 4,
+        "over250": 4,
+        "maxMs": 124728
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "prime",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": 0.27,
+        "lat": 48.67,
+        "readout": "Nov 2026"
+      }
+    },
+    "live": {
+      "ms": null,
+      "frames": {
+        "n": 123,
+        "medianMs": 200,
+        "over100": 105,
+        "over250": 22,
+        "maxMs": 550
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": 0.27,
+        "lat": 48.67,
+        "readout": "Nov 2026"
+      }
+    },
+    "play": {
+      "ms": 4031,
+      "clicked": true,
+      "from": "Nov 2026",
+      "to": "Nov 2000",
+      "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+      "frames": {
+        "n": 19,
+        "medianMs": 217,
+        "over100": 16,
+        "over250": 3,
+        "maxMs": 383
+      }
+    },
+    "return": {
+      "ms": 5990,
+      "tiles": 100,
+      "frames": {
+        "n": 27,
+        "medianMs": 183,
+        "over100": 19,
+        "over250": 6,
+        "maxMs": 800
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": 3.5,
+        "lat": 48.67,
+        "readout": "Nov 2000"
+      }
+    }
+  }
+}

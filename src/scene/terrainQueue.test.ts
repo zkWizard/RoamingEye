@@ -3,6 +3,7 @@ import {
   holdCoarseParent,
   offscreenSiblingBlocksRefine,
   queueNeedsPump,
+  shouldStreamTiles,
   showLoadedCityTile,
 } from "./terrainQueue";
 
@@ -17,6 +18,33 @@ describe("queueNeedsPump", () => {
 
   it("leaves an empty queue alone", () => {
     expect(queueNeedsPump({ waiting: 0, running: 0 })).toBe(false);
+  });
+});
+
+describe("shouldStreamTiles", () => {
+  it("keeps refining while the camera holds still", () => {
+    expect(
+      shouldStreamTiles({ frameMove: 0, sinceLastMs: 0, nearTarget: false })
+    ).toBe(true);
+  });
+
+  it("does not ask for a new zoom on every frame of a flight", () => {
+    expect(
+      shouldStreamTiles({ frameMove: 0.02, sinceLastMs: 16, nearTarget: false })
+    ).toBe(false);
+  });
+
+  it("refines just before the landing, and not while the camera is still crossing", () => {
+    expect(
+      shouldStreamTiles({ frameMove: 0.02, sinceLastMs: 120, nearTarget: true })
+    ).toBe(true);
+    expect(
+      shouldStreamTiles({
+        frameMove: 0.05,
+        sinceLastMs: 650,
+        nearTarget: false,
+      })
+    ).toBe(false);
   });
 });
 

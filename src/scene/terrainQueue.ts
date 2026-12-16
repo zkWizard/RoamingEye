@@ -64,3 +64,18 @@ export function showLoadedCityTile(input: {
 export function queueNeedsPump(queue: QueueLoad): boolean {
   return queue.waiting > 0 && queue.running <= 0;
 }
+
+/**
+ * True when this frame should refine the mesh. A settled view always does.
+ * A fast flight does not: parsing every altitude sits ahead of the city.
+ * Once the camera is close to the altitude it is heading for, it refines
+ * on the way in so the photo is not waiting until the camera has stopped.
+ */
+export function shouldStreamTiles(input: {
+  frameMove: number;
+  sinceLastMs: number;
+  nearTarget: boolean;
+}): boolean {
+  if (!(input.frameMove > 0.004)) return true;
+  return input.nearTarget && input.sinceLastMs >= 120;
+}

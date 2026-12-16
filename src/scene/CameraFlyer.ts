@@ -139,7 +139,7 @@ export class CameraFlyer {
     lat: number,
     lon: number,
     distance: number,
-    duration = 1.4,
+    duration?: number,
     gaze?: FlightGaze,
     onDone?: () => void,
     easing?: FlightEasing
@@ -171,7 +171,8 @@ export class CameraFlyer {
       this.finishInstant();
       return;
     }
-    this.duration = duration;
+    const span = this.startPos.distanceTo(this.endPos);
+    this.duration = duration ?? flightDurationSeconds(span);
     this.elapsed = 0;
     this.mode = "tween";
     this.active = true;
@@ -620,6 +621,31 @@ function invertCruise(y: number): number {
     else hi = mid;
   }
   return (lo + hi) / 2;
+}
+
+/**
+ * How long a straight flight should take, from the straight-line gap
+ * between the start and the landing (globe units). A short hop stays
+ * quick. Orbit to a city takes long enough for the photo to start,
+ * and never so long that the trip feels stuck.
+ */
+export function flightDurationSeconds(span: number): number {
+  if (!(span > 0)) return 0.9;
+  return Math.min(2.6, Math.max(0.9, 0.85 + span * 0.95));
+}
+
+/**
+ * Seconds of a fly-to to apply this frame.
+ * A path may use a stalled slice, up to a quarter of a second, so a tour
+ * does not fall behind. A straight flight steps at most a tenth of a
+ * second, so one hitch does not skip ahead and a slow machine still arrives.
+ */
+export function flightFrameSeconds(delta: number, onPath: boolean): number {
+  const safe = Math.min(0.25, Math.max(0, delta));
+  if (onPath) return safe;
+  // A tenth of a second keeps one hitch from leaping, and a slow
+  // machine still finishes the flight instead of creeping.
+  return Math.min(safe, 0.1);
 }
 
 /** Map flight progress in 0..1 to how far the camera has moved. */

@@ -6834,6 +6834,30 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 }
 
+/* A close photo that is still arriving. Hidden until the wait is real. */
+.focus-hint {
+  position: fixed;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(92vw, 18rem);
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--panel-bg-strong);
+  color: var(--fg);
+  font-size: 0.82rem;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.focus-hint[hidden] {
+  display: none;
+}
+
 /* --- Error toast (uncaught failures, bottom-center) --------------------------- */
 /* The live-region root is always rendered so screen readers can observe the
    message arriving; it carries only placement and paints nothing while empty.

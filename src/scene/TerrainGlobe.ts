@@ -16,6 +16,7 @@ import {
 import {
   metresAboveEllipsoid,
   minimumCameraDistance,
+  nadirMetresPerPixel,
   obliqueMetresPerPixel,
   TERRAIN_SURFACE_SCALE,
   photoOverlayResolution,
@@ -32,6 +33,7 @@ import {
   sharpenTerrainObject,
 } from "./terrainTextureSharpen";
 import { vector3ToLatLng } from "../lib/geo";
+import { flightTileUrls } from "../lib/flightTiles";
 import { imageryRequestPriority } from "../lib/imageryPriority";
 import { fetchTileWithFallback } from "../lib/tileFallback";
 import {
@@ -47,7 +49,11 @@ import {
   sphereStepsAside,
 } from "../lib/terrainView";
 import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
-import { holdCoarseParent, queueNeedsPump } from "./terrainQueue";
+import {
+  holdCoarseParent,
+  queueNeedsPump,
+  shouldStreamTiles,
+} from "./terrainQueue";
 import { installSeaSeamFeather } from "./seaTileFeather";
 
 interface PumpableQueue {
@@ -182,8 +188,22 @@ export class TerrainGlobe {
   private scienceResolution = 0;
   /** Resolution the current view needs. Raised as the camera backs out. */
   private overlayResolution = 256;
-  /** Camera distance the last time the stream decision ran. */
-  private lastStreamDistance = 0;
+  /** Distance on the previous frame, so a flight is not treated as settled. */
+  private prevDistance = 0;
+  /** When the mesh last refined. A moving camera does not refine every frame. */
+  private lastStreamAt = 0;
+  /** Where the current flight is going, so tiles can start before it lands. */
+  private flightAim: { lat: number; lon: number; distance: number } | null =
+    null;
+  private readonly prefetchQueue: string[] = [];
+  private prefetchActive = 0;
+  private readonly prefetched = new Set<string>();
+  private previewPrefetchKey = "";
+  /** Previous science overlay, fading out while the new month fades in. */
+  private fading: XYZTilesOverlay | null = null;
+  private fadeStarted = 0;
+  private focusEl: HTMLParagraphElement | null = null;
+  private focusSince = 0;
   /**
    * Day and night shading, installed when the sun chunk loads. Re-applied to
    * every tile: 3d-tiles-renderer builds a fresh material per model.
@@ -264,6 +284,11 @@ export class TerrainGlobe {
     this.terrain = terrain;
     this.imageOverlays = imageOverlays;
     this.object = group;
+    void import("../boot/tileCache")
+      .then(({ enableTileCache }) => enableTileCache())
+      .catch(() => {
+        // The HTTP cache still holds tiles fetched during this visit.
+      });
     // The sun chunk starts once this group is on the scene. Nothing here is
     // referenced from the entry chunk.
     requestAnimationFrame(() => {
@@ -348,6 +373,16 @@ export class TerrainGlobe {
   setStudyBase(on: boolean): void {
     this.studyBase = on;
     if (on) this.dataCover = 0;
+  }
+
+  /**
+   * Start the destination photo while the camera is still on the way.
+   * The mesh does not parse every altitude in between. The bytes wait in
+   * the cache for the frame that actually draws them.
+   */
+  primeFlight(lat: number, lon: number, distance: number): void {
+    this.flightAim = { lat, lon, distance };
+    this.prefetchAhead(lat, lon, distance);
   }
 
   /** Remember the month to drape. The overlay is built only once the camera is close. */
@@ -509,13 +544,29 @@ export class TerrainGlobe {
           : TILES_PROCESSED_ORBIT;
       this.tiles.setResolutionFromRenderer(this.camera, this.renderer);
       this.camera.updateMatrixWorld();
+      const aimLatNow = groundLat ?? lat;
+      const aimLonNow = groundLon ?? vector3ToLatLng(this.camera.position).lon;
+      this.prefetchAhead(aimLatNow, aimLonNow, previewDistance);
       // A search flight passes every altitude on the way down. Updating on
-      // those frames queues a tile for each one, and those parses sit ahead
-      // of the city, so the landing stays a smear. Skip a frame that jumped
-      // and stream once the camera is holding still.
-      const rushed = Math.abs(distance - this.lastStreamDistance) > 0.004;
-      this.lastStreamDistance = distance;
-      if (!rushed) {
+      // every one of those frames queues a tile for each, and those parses
+      // sit ahead of the city. Refine on the way, just not every frame, and
+      // drop tiles the camera has already left.
+      const frameMove = Math.abs(distance - this.prevDistance);
+      this.prevDistance = distance;
+      const nearTarget =
+        (this.flightAim != null &&
+          Math.abs(distance - this.flightAim.distance) < 0.1) ||
+        (previewDistance != null &&
+          Math.abs(distance - previewDistance) < 0.06);
+      const now = performance.now();
+      if (
+        shouldStreamTiles({
+          frameMove,
+          sinceLastMs: now - this.lastStreamAt,
+          nearTarget,
+        })
+      ) {
+        this.lastStreamAt = now;
         this.tiles.update();
         // The shared download queue arms a frame callback once, then will
         // not arm another while that flag stays set. The callback can sit
@@ -528,8 +579,16 @@ export class TerrainGlobe {
         // busy with the altitude it left. Queued tiles are dropped by the
         // renderer; in-flight ones are aborted here once they are no
         // longer on screen.
-        if (previewDistance != null) this.cancelStaleDownloads();
+        if (frameMove > 0.004) this.cancelStaleDownloads();
       }
+      if (
+        this.flightAim &&
+        frameMove <= 0.004 &&
+        Math.abs(distance - this.flightAim.distance) < 0.08
+      ) {
+        this.flightAim = null;
+      }
+      this.syncFocusHint(lodMpp);
     }
 
     const camLl = vector3ToLatLng(this.camera.position);
@@ -546,7 +605,7 @@ export class TerrainGlobe {
     const ready = this.scienceReady && this.scienceKey === this.desired?.key;
     const draped = !comparing && inBand;
     const cover = draped && ready ? shown : 0;
-    if (this.science) this.science.opacity = this.photoOnly ? 0 : cover;
+    this.applyScienceOpacity(this.photoOnly ? 0 : cover);
     // The shell steps aside only once a terrain tile is actually drawn.
     // Marking the drape ready when the tiling scheme exists, before any
     // mesh, left the close view as stars and borders. A drawn close-up
@@ -578,6 +637,8 @@ export class TerrainGlobe {
 
   dispose(): void {
     this.generation++;
+    this.focusEl?.remove();
+    this.focusEl = null;
     this.buildings?.dispose();
     this.buildings = null;
     this.tiles.dispose();
@@ -650,6 +711,10 @@ export class TerrainGlobe {
     this.scienceKey = "";
     this.scienceReady = false;
     if (overlay) this.deleteQuietly(overlay);
+    if (this.fading) {
+      this.deleteQuietly(this.fading);
+      this.fading = null;
+    }
   }
 
   /**
@@ -912,7 +977,13 @@ export class TerrainGlobe {
     this.scienceKey = job.key;
     this.scienceResolution = resolution;
     this.scienceReady = true;
-    if (previous && previous !== next) this.deleteQuietly(previous);
+    if (this.fading && this.fading !== next) this.deleteQuietly(this.fading);
+    if (previous && previous !== next) {
+      this.fading = previous;
+      this.fadeStarted = performance.now();
+    } else {
+      this.fading = null;
+    }
   }
 
   /**
@@ -961,6 +1032,125 @@ export class TerrainGlobe {
    * covers the null tile controller; this covers a throw so a swap cannot
    * take the render loop down with it.
    */
+  private queueTilePrefetch(urls: readonly string[]): void {
+    for (const url of urls) {
+      if (this.prefetched.has(url)) continue;
+      this.prefetched.add(url);
+      this.prefetchQueue.push(url);
+    }
+    if (this.prefetched.size > 500) this.prefetched.clear();
+    this.pumpPrefetch();
+  }
+
+  private pumpPrefetch(): void {
+    while (this.prefetchActive < 6 && this.prefetchQueue.length > 0) {
+      const url = this.prefetchQueue.shift();
+      if (!url) return;
+      this.prefetchActive += 1;
+      void fetch(url, { cache: "force-cache" })
+        .catch(() => {
+          // A missed prefetch is just a slower tile later. The globe still asks.
+        })
+        .finally(() => {
+          this.prefetchActive -= 1;
+          this.pumpPrefetch();
+        });
+    }
+  }
+
+  private prefetchAhead(
+    lat: number,
+    lon: number,
+    previewDistance: number | null
+  ): void {
+    const aim = this.flightAim;
+    const distance = aim?.distance ?? previewDistance;
+    if (distance == null) return;
+    const useLat = aim?.lat ?? lat;
+    const useLon = aim?.lon ?? lon;
+    const altitudeM = Math.max(1, metresAboveEllipsoid(distance, useLat));
+    const height = Math.max(1, this.bufferSize.y || 900);
+    const mpp = nadirMetresPerPixel(altitudeM, height, this.camera.fov);
+    // A moving camera must not ask again every frame. One list per
+    // destination and coarse zoom is enough for the cache.
+    const key = `${useLat.toFixed(1)}:${useLon.toFixed(1)}:${Math.round(Math.log2(Math.max(1, mpp)))}`;
+    if (key === this.previewPrefetchKey) return;
+    this.previewPrefetchKey = key;
+    this.queueTilePrefetch(flightTileUrls(useLat, useLon, mpp));
+  }
+
+  /** Fade a new month in over the one already on screen, instead of popping. */
+  private applyScienceOpacity(cover: number): void {
+    if (cover <= SCIENCE_FADE_OUT) {
+      if (this.fading) {
+        this.deleteQuietly(this.fading);
+        this.fading = null;
+      }
+      if (this.science) this.science.opacity = 0;
+      return;
+    }
+    if (this.fading && this.science) {
+      const elapsed = performance.now() - this.fadeStarted;
+      const t = Math.min(1, elapsed / 480);
+      // The month already on screen stays up until the new picture has
+      // something to draw. Removing it at the first frame opens a blank.
+      this.science.opacity = cover * t;
+      this.fading.opacity = cover;
+      const drawn = this.overlayHasPicture(this.science);
+      if (t >= 1 && (drawn || elapsed > 6000)) {
+        this.deleteQuietly(this.fading);
+        this.fading = null;
+        this.science.opacity = cover;
+      }
+      return;
+    }
+    if (this.science) this.science.opacity = cover;
+  }
+
+  /** True once the new month has painted at least one tile. */
+  private overlayHasPicture(overlay: XYZTilesOverlay): boolean {
+    const plugin = this.imageOverlays as unknown as {
+      overlayInfo?: Map<
+        XYZTilesOverlay,
+        { tileInfo?: Map<unknown, { target?: unknown }> }
+      >;
+    };
+    const info = plugin.overlayInfo?.get(overlay);
+    if (!info?.tileInfo) return false;
+    for (const tile of info.tileInfo.values()) {
+      if (tile.target) return true;
+    }
+    return false;
+  }
+
+  /**
+   * A short line when a close photo is actually taking a moment.
+   * A fast tile never shows it. The words stay off the search and the panel.
+   */
+  private syncFocusHint(metresPerPixel: number): void {
+    const tiles = this.tiles as unknown as { loadingTiles?: { size: number } };
+    const waiting =
+      metresPerPixel > 0 &&
+      metresPerPixel < 500 &&
+      (tiles.loadingTiles?.size ?? 0) > 0;
+    if (!waiting) {
+      this.focusSince = 0;
+      if (this.focusEl) this.focusEl.hidden = true;
+      return;
+    }
+    if (this.focusSince === 0) this.focusSince = performance.now();
+    if (performance.now() - this.focusSince < 700) return;
+    if (!this.focusEl) {
+      const el = document.createElement("p");
+      el.className = "focus-hint";
+      el.textContent = "Sharpening this photo…";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+      this.focusEl = el;
+    }
+    this.focusEl.hidden = false;
+  }
+
   private deleteQuietly(overlay: XYZTilesOverlay): void {
     try {
       this.imageOverlays.deleteOverlay(overlay);
