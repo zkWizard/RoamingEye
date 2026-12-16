@@ -456,12 +456,18 @@ html.is-footage[data-theme="light"] .brand span {
   background: var(--fg);
 }
 
-/* Share is the one action a first visit should find without opening More. */
-.share-button:not(.share-button--copied),
+/* Share stays beside Draw region and Compare. The word is the accent.
+   The solid blue fill only arrives on hover, so the pill does not
+   compete with the search field. */
+.share-button:not(.share-button--copied) {
+  color: var(--accent);
+  background: transparent;
+  font-weight: 600;
+}
+
 .share-button:not(.share-button--copied):hover {
   color: #fff;
   background: #1c6ae0;
-  font-weight: 700;
 }
 
 .share-toast {
@@ -490,7 +496,7 @@ html.is-footage[data-theme="light"] .brand span {
    the only "Link copied!". It sits under the search row and the More
    button (that row is the wordmark offset, plus a 44px control). */
 body:has(#app.mobile-compact-ui) .share-toast {
-  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 12px);
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 44px + 8px);
 }
 
 .draw-button__icon,
@@ -8652,6 +8658,52 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     padding: 0 0.7rem;
   }
 
+  /* On the phone bar Share is an icon. The words stay in the button for
+     the accessible name, and they return for the "Link copied!" flash. */
+  #app.mobile-compact-ui
+    .actions
+    > #share
+    .share-button:not(.share-button--copied) {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  #app.mobile-compact-ui
+    .actions
+    > #share
+    .share-button:not(.share-button--copied)
+    .share-button__icon {
+    display: flex;
+  }
+
+  #app.mobile-compact-ui
+    .actions
+    > #share
+    .share-button:not(.share-button--copied)
+    .share-button__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #app.mobile-compact-ui .actions > #share .share-button--copied {
+    width: auto;
+    padding: 0 0.7rem;
+  }
+
+  #app.mobile-compact-ui
+    .actions
+    > #share
+    .share-button--copied
+    .share-button__icon {
+    display: none;
+  }
+
   #app.mobile-compact-ui .map-overlays-link,
   #app.mobile-compact-ui #map-overlays-divider {
     display: flex;
@@ -8713,9 +8765,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   #app.mobile-compact-ui .search {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem);
+    /* Under the wordmark row. Share is an icon up there, so this field
+       uses the whole width. */
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem);
     left: clamp(0.75rem, 2vw, 1.25rem);
-    right: calc(clamp(0.75rem, 2vw, 1.25rem) + 11.25rem);
+    right: clamp(0.75rem, 2vw, 1.25rem);
     width: auto;
   }
 
@@ -8731,7 +8785,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   #app.mobile-compact-ui .actions {
     left: auto;
     width: auto;
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem);
+    top: clamp(0.75rem, 2vw, 1.25rem);
     right: clamp(0.75rem, 2vw, 1.25rem);
   }
 
@@ -8750,7 +8804,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
      the pill and that sheet, and let the rest scroll. */
   #app.mobile-compact-ui .actions__menu {
     position: fixed;
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 8px);
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 52px + 8px);
     right: clamp(0.75rem, 2vw, 1.25rem);
     /* The dock height, not the hidden "slide" hint. A hint with
        visibility:hidden still has a box, and reserving it left a gap. */
@@ -9506,7 +9560,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   /* Opening the map sheet sets --toolbar-height to the sheet's full height.
      N, 3D, and Orbit here add that height and land on the search field.
      The sheet already covers the globe, so the column waits until it closes. */
-  body:has(#toolbar.toolbar:not(.is-collapsed)) .tilt-dock {
+  body:has(#toolbar.toolbar:not(.is-collapsed)) .tilt-dock,
+  body:has(.layer-selector__panel.is-open) .tilt-dock {
     display: none;
   }
 
@@ -9841,14 +9896,13 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   white-space: nowrap;
 }
 
-.tilt-dock__earth {
-  background: #1c6ae0;
-  color: #fff;
+.tilt-dock__earth:hover {
+  background: rgba(20, 28, 42, 0.92);
 }
 
 .tilt-dock__earth.is-on {
-  background: #fff;
-  color: #081018;
+  background: #1c6ae0;
+  color: #fff;
 }
 
 .tilt-dock__orbit[aria-pressed="true"] {
