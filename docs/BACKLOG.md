@@ -1048,7 +1048,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **The night side of a colour map was as bright as noon.** The
+- [x] **The night side of a colour map was as bright as noon.** (#1492) The
       default globe now keeps a light night on colour maps, so Asia at
       local midnight is dark green instead of the daytime legend
       colour, and city lights show when the whole night side is in
