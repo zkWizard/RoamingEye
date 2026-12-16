@@ -1036,11 +1036,11 @@ in the second live pass.
       at noon, stays the legend colour. A deeper night is still the
       settings switch. Shots: `docs/shots/earth-gap-2/`.
 
-- [x] **Faint straight lines show in the sea at country zoom.** (#1493) The water
-      left of Honshu is one colour across the old tile join, on a phone
-      and on a laptop. Italy, Indonesia, and the Caribbean were checked
-      at the same zoom. The sea stays blue and the greenery stays sharp.
-      Shots: `docs/shots/sea-seams/`.
+- [x] **Faint straight lines show in the sea at country zoom.** (#1493) The hard
+      brightness step the first blend painted across the Sea of Japan is gone.
+      Open water beside the join stays close to the photograph, on a phone and
+      on a laptop, and the vertical line left of Honshu is smaller. The sea
+      stays blue and the greenery stays sharp. Shots: `docs/shots/sea-seams/`.
 
 - [x] **The phone photo credit hides its last word under the info icon.** (#1489)
       On a phone, Satellite photo keeps the info icon on the top row and

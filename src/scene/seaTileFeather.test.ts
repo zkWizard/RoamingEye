@@ -67,10 +67,9 @@ describe("isOpenSeaPixel", () => {
 });
 
 describe("featherSeaEdge", () => {
-  const width = 24;
-  const height = 6;
-
-  it("makes the shared sea column one colour and leaves the interior", () => {
+  const width = 160;
+  const height = 8;
+  it("pulls the shared sea column closer and leaves the interior", () => {
     const west = tile(width, height, () => SEA_DARK);
     const east = tile(width, height, () => SEA);
     const westOut = new Uint8ClampedArray(west);
@@ -96,7 +95,6 @@ describe("featherSeaEdge", () => {
       height
     );
     const y = 3;
-    expect(at(westOut, width, width - 1, y)).toEqual(at(eastOut, width, 0, y));
     expect(at(westOut, width, width - 1 - SEA_FEATHER_PX, y)).toEqual(SEA_DARK);
     expect(at(eastOut, width, SEA_FEATHER_PX, y)).toEqual(SEA);
     const raw = Math.abs(SEA[2] - SEA_DARK[2]);
@@ -104,8 +102,65 @@ describe("featherSeaEdge", () => {
       (at(westOut, width, width - 1, y)[2] ?? 0) -
         (at(eastOut, width, 0, y)[2] ?? 0)
     );
-    expect(joined).toBe(0);
     expect(joined).toBeLessThan(raw);
+    expect(joined).toBeGreaterThan(0);
+    let steepest = 0;
+    for (let k = 0; k < SEA_FEATHER_PX; k += 1) {
+      const here = at(westOut, width, width - 1 - k, y)[2] ?? 0;
+      const next = at(westOut, width, width - 2 - k, y)[2] ?? 0;
+      steepest = Math.max(steepest, Math.abs(here - next));
+    }
+    expect(steepest).toBeLessThan(raw / 4);
+  });
+
+  it("pulls a bright band beside a matched edge back to the body colour", () => {
+    const bright: [number, number, number] = [40, 110, 150];
+    const west = tile(width, height, (x) => {
+      const fromEdge = width - 1 - x;
+      return fromEdge >= 2 && fromEdge <= 10 ? bright : SEA;
+    });
+    const east = tile(width, height, () => SEA);
+    const westOut = new Uint8ClampedArray(west);
+    featherSeaEdge(
+      west,
+      westOut,
+      edge(east, width, height, "west"),
+      width - 1,
+      -1,
+      "x",
+      width,
+      height
+    );
+    const y = 3;
+    expect(at(westOut, width, width - 1, y)).toEqual(SEA);
+    const band = at(westOut, width, width - 1 - 4, y)[2] ?? 0;
+    expect(band).toBeLessThan(bright[2]);
+    expect(band).toBeGreaterThan(bright[2] - 6);
+  });
+
+  it("does not paint a matched edge with the colour inland of the join", () => {
+    const bright: [number, number, number] = [40, 110, 150];
+    const west = tile(width, height, (x) => {
+      const fromEdge = width - 1 - x;
+      return fromEdge >= 8 ? bright : SEA;
+    });
+    const east = tile(width, height, () => SEA);
+    const westOut = new Uint8ClampedArray(west);
+    featherSeaEdge(
+      west,
+      westOut,
+      edge(east, width, height, "west"),
+      width - 1,
+      -1,
+      "x",
+      width,
+      height
+    );
+    const y = 3;
+    expect(at(westOut, width, width - 1, y)).toEqual(SEA);
+    const inland = at(westOut, width, width - 1 - 8, y)[2] ?? 0;
+    expect(inland).toBeLessThan(bright[2]);
+    expect(inland).toBeGreaterThan(bright[2] - 6);
   });
 
   it("leaves a land row on the join untouched", () => {
@@ -144,7 +199,7 @@ describe("featherSeaEdge", () => {
   });
 
   it("feathers a horizontal sea join the same way", () => {
-    const tall = 20;
+    const tall = 160;
     const south = tile(width, tall, () => SEA_DARK);
     const north = tile(width, tall, () => SEA);
     const southOut = new Uint8ClampedArray(south);
@@ -184,7 +239,12 @@ describe("featherSeaEdge", () => {
       tall
     );
     const x = 12;
-    expect(at(southOut, width, x, 0)).toEqual(at(northOut, width, x, tall - 1));
+    const raw = Math.abs(SEA[2] - SEA_DARK[2]);
+    const joined = Math.abs(
+      (at(southOut, width, x, 0)[2] ?? 0) -
+        (at(northOut, width, x, tall - 1)[2] ?? 0)
+    );
+    expect(joined).toBeLessThan(raw);
     expect(at(southOut, width, x, SEA_FEATHER_PX)).toEqual(SEA_DARK);
   });
 });
