@@ -10419,6 +10419,7 @@ html[data-tour-cinema="1"]
     .near-here,
     .probe,
     .answer-card,
+    .searched-place,
     .entity-card,
     .place-compare,
     .look-picker,
@@ -10447,6 +10448,7 @@ html:not([data-tour-cinema])
     .near-here,
     .probe,
     .answer-card,
+    .searched-place,
     .entity-card,
     .place-compare,
     .look-picker,
@@ -10683,4 +10685,183 @@ html[data-tour-cinema="1"]
 .reader-sheet__cancel[hidden],
 .reader-sheet__link[hidden] {
   display: none;
+}
+
+/* A searched place. The name shows at once. The rest fills in.
+   On a phone it sits under the search field and leaves most of the globe. */
+.searched-place {
+  position: fixed;
+  z-index: 8;
+  top: max(4.75rem, var(--top-stack-floor, 0px));
+  left: 1rem;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: min(52dvh, 28rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 0.8rem 0.7rem;
+  color: var(--fg);
+  background: rgb(13, 15, 20);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+:root[data-theme="light"] .searched-place {
+  background: rgb(255, 255, 255);
+}
+
+.searched-place[hidden],
+body.search-open .searched-place,
+body.searched-place-open .near-here {
+  display: none;
+}
+
+body:has(.place-insights.is-open) .searched-place {
+  left: auto;
+  right: 1rem;
+}
+
+.searched-place__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.searched-place__photo {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border-radius: 10px;
+  flex: none;
+  background: rgb(20, 24, 32);
+}
+
+.searched-place__photo[hidden] {
+  display: none;
+}
+
+.searched-place__titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.searched-place__name {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.searched-place__description,
+.searched-place__time,
+.searched-place__weather,
+.searched-place__today,
+.searched-place__sun,
+.searched-place__facts,
+.searched-place__quiet {
+  margin: 0.35rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.searched-place__description {
+  color: var(--muted);
+}
+
+.searched-place__time,
+.searched-place__weather {
+  font-weight: 650;
+}
+
+.searched-place__close {
+  flex: none;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  min-height: 32px;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.searched-place__close:focus:not(:focus-visible),
+.searched-place__event:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.searched-place__nearby-title {
+  margin: 0.75rem 0 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.searched-place__nearby {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.searched-place__event {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  padding: 0.4rem 0.55rem;
+  cursor: pointer;
+}
+
+.searched-place__kind {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 3.2rem;
+}
+
+.searched-place__event-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.searched-place__event-title {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.searched-place__event-detail {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+@media (max-width: 540px) {
+  .searched-place {
+    top: calc(0.75rem + 1.65rem + 3.6rem);
+    left: 0.55rem;
+    right: 0.55rem;
+    width: auto;
+    max-height: min(16.5rem, 36dvh);
+  }
+
+  body:has(.place-insights.is-open) .searched-place {
+    left: 0.55rem;
+    right: 0.55rem;
+  }
+
+  .searched-place__close,
+  .searched-place__event {
+    min-height: 44px;
+  }
 }

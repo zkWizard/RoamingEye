@@ -34,10 +34,8 @@ describe("hotspotsFromJson", () => {
     expect(hotspots.map((hotspot) => hotspot.id)).toEqual(["checked", "sahel"]);
     expect(hotspots[1].headline).toBeNull();
     expect(hotspots[1].verified).toBe(false);
-    expect(hotspotSubtitle(hotspots[1])).toBe("Vegetation (NDVI)");
-    expect(hotspotSubtitle(hotspots[0])).toBe(
-      "Vegetation (NDVI) NDVI +1% since 2005"
-    );
+    expect(hotspotSubtitle(hotspots[1])).toBe("Greenery");
+    expect(hotspotSubtitle(hotspots[0])).toBe("Greenery, +1% since 2005");
   });
 
   it("publishes no measured change in the shipped file", () => {

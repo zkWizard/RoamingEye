@@ -141,11 +141,11 @@ describe("starterHits", () => {
   it("leads with a short plain list", () => {
     const hits = starterHits();
     expect(hits.map((hit) => hit.title)).toEqual([
+      "Hurricanes",
       "Earthquakes today",
-      "Rain in Tokyo",
-      "Where is the space station",
-      "Fires burning now",
-      "Mount Fuji",
+      "Where is it night",
+      "Tallest mountains",
+      "Snow right now",
     ]);
     expect(hits.map((hit) => hit.group)).toEqual([
       "Try these",
@@ -159,12 +159,18 @@ describe("starterHits", () => {
       expect(hit.subtitle ?? "").not.toMatch(/USGS|Open-Meteo|ISS/);
     }
     expect(hits[0]?.data).toMatchObject({
+      type: "overlay",
+      overlayId: "cyclones",
+      focus: "storm",
+    });
+    expect(hits[1]?.data).toMatchObject({
       type: "answer",
       question: { kind: "quake-count", window: "day" },
     });
     expect(hits[4]?.data).toMatchObject({
-      type: "fly-query",
-      query: "Mount Fuji",
+      type: "layer",
+      layerId: "snow",
+      focus: "snow",
     });
   });
 });
@@ -182,6 +188,14 @@ describe("question rows", () => {
       type: "overlay",
       overlayId: "weather",
     });
+  });
+
+  it("counts earthquakes today without taking the week overlay", () => {
+    expect(questionSearchHit("earthquakes today")?.data).toMatchObject({
+      type: "answer",
+      question: { kind: "quake-count", window: "day" },
+    });
+    expect(questionSearchHit("earthquakes this week")).toBeNull();
   });
 
   it("keeps where is the ISS on the follow command", () => {

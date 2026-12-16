@@ -182,11 +182,12 @@ function normalize(value: string): string {
  * "australian", and "quito" does not match "mosquito".
  */
 function tokenIn(hay: string, token: string): boolean {
-  return hay
-    .split(" ")
-    .some((word) =>
-      token.length <= 3 ? word === token : word.startsWith(token)
-    );
+  return hay.split(" ").some((word) => {
+    if (word === token) return true;
+    // "hurric" is still a hurricane. "france" is not "frances".
+    if (token.length <= 3 || !word.startsWith(token)) return false;
+    return word.length - token.length >= 2;
+  });
 }
 
 /**

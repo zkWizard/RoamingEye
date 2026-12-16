@@ -1,4 +1,5 @@
-import { LAYERS } from "../timeline";
+import { plainLayerName } from "../plainLanguage";
+import { LAYERS, type LayerId } from "../timeline";
 import { matchScore } from "./rank";
 import type { SearchHit, SearchProvider } from "./provider";
 
@@ -85,9 +86,10 @@ export function hotspotsFromJson(json: unknown): ChangeHotspot[] {
 
 /** What the row says under the place. A number appears only when it was checked. */
 export function hotspotSubtitle(hotspot: ChangeHotspot): string {
-  const layer = LAYERS[hotspot.layerId as keyof typeof LAYERS].label;
+  const layer = plainLayerName(hotspot.layerId as LayerId);
   if (hotspot.verified && hotspot.headline) {
-    return `${layer} ${hotspot.headline} since ${hotspot.sinceYear}`;
+    const change = hotspot.headline.replace(/^NDVI\s+/i, "");
+    return `${layer}, ${change} since ${hotspot.sinceYear}`;
   }
   return layer;
 }

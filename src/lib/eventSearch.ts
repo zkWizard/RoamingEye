@@ -15,6 +15,7 @@ export function eventSearchProvider(): SearchProvider {
   return {
     id: "events",
     when: "instant",
+    defer: true,
     async search(query) {
       const events = await loadEventIndex();
       return searchEvents(events, query).map(toHit);

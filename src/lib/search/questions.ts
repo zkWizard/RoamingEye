@@ -1,6 +1,8 @@
 import { parsePlaceCompare, parseThenNow } from "../thenNow";
 import { stripAskLead } from "./ask";
 import type { SearchHit } from "./provider";
+import { EVEREST, HURRICANE_BASIN } from "./topicFly";
+import { pointBox } from "./outline";
 
 /**
  * Plain questions for the command bar. Pattern matching only:
@@ -108,6 +110,10 @@ function parseCore(text: string): AnswerableQuestion | null {
     );
   if (count) {
     return { kind: "quake-count", window: dayOrWeek(count[1], "day") };
+  }
+
+  if (/^(?:earthquakes|earthquake|quakes|quake) today$/.test(text)) {
+    return { kind: "quake-count", window: "day" };
   }
 
   const biggest =
@@ -266,59 +272,65 @@ function questionSubtitle(question: PlanetQuestion): string {
  * Stories and places that changed still follow these in the empty field.
  */
 export function starterHits(): SearchHit[] {
-  const specs = [
+  return [
     {
-      query: "how many earthquakes today",
+      id: "starter:hurricanes",
+      group: "Try these",
+      title: "Hurricanes",
+      subtitle: "Storms on the ocean right now",
+      score: 50,
+      data: {
+        type: "overlay",
+        overlayId: "cyclones",
+        focus: "storm",
+        view: HURRICANE_BASIN,
+      },
+    },
+    {
+      id: "starter:quakes-today",
+      group: "Try these",
       title: "Earthquakes today",
       subtitle: "How many in the last day",
-      score: 50,
-    },
-    {
-      query: "is it raining in Tokyo",
-      title: "Rain in Tokyo",
-      subtitle: "Is it raining there now",
       score: 40,
+      data: {
+        type: "answer",
+        question: { kind: "quake-count", window: "day" },
+      },
     },
     {
-      query: "where is the space station now",
-      title: "Where is the space station",
-      subtitle: "Find it and name the place",
+      id: "starter:night",
+      group: "Try these",
+      title: "Where is it night",
+      subtitle: "The side of Earth in the dark",
       score: 30,
+      data: { type: "night" },
     },
-  ] as const;
-  const hits: SearchHit[] = [];
-  for (const spec of specs) {
-    const hit = questionSearchHit(spec.query);
-    if (!hit || hit.data.type !== "answer") continue;
-    if (hit.data.question.kind === "unknown") continue;
-    hits.push({
-      ...hit,
-      id: `starter:${hit.id}`,
-      group: "Try these",
-      title: spec.title,
-      subtitle: spec.subtitle,
-      score: spec.score,
-    });
-  }
-  hits.push(
     {
-      id: "starter:fires",
+      id: "starter:everest",
       group: "Try these",
-      title: "Fires burning now",
-      subtitle: "Hot spots on the globe",
+      title: "Tallest mountains",
+      subtitle: "Mount Everest, up close",
       score: 20,
-      data: { type: "overlay", overlayId: "fires" },
+      data: {
+        type: "place",
+        name: EVEREST.name,
+        subtitle: "The tallest mountain",
+        lat: EVEREST.lat,
+        lon: EVEREST.lon,
+        boundingBox: pointBox(EVEREST.lat, EVEREST.lon, 0.08),
+        geometry: null,
+        tilt3d: true,
+      },
     },
     {
-      id: "starter:fuji",
+      id: "starter:snow",
       group: "Try these",
-      title: "Mount Fuji",
-      subtitle: "A volcano, up close",
+      title: "Snow right now",
+      subtitle: "A snowy place this month",
       score: 10,
-      data: { type: "fly-query", query: "Mount Fuji" },
-    }
-  );
-  return hits;
+      data: { type: "layer", layerId: "snow", focus: "snow" },
+    },
+  ];
 }
 
 function questionId(question: AnswerableQuestion): string {

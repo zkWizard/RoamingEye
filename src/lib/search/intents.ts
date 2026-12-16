@@ -11,9 +11,11 @@ import {
   stripAskLead,
   type AskClock,
 } from "./ask";
+import { pointBox } from "./outline";
 import type { SearchAction, SearchHit } from "./provider";
 import { readPlanetQuestion } from "./questions";
 import { issSearchHit, normalizeSatelliteQuery } from "./satellites";
+import { EVEREST, HURRICANE_BASIN, VOLCANO_BELT } from "./topicFly";
 
 const GROUP = "Commands";
 const SCORE_EXACT = 1200;
@@ -39,6 +41,8 @@ export type IntentAction = Extract<
   | { type: "orbit" }
   | { type: "layer" }
   | { type: "satellite" }
+  | { type: "night" }
+  | { type: "place" }
 >;
 
 interface IntentEntry {
@@ -181,7 +185,7 @@ const STATIC_ENTRIES: IntentEntry[] = [
     chipLabel: "Active fires",
     title: "Active fires",
     subtitle: "Hot spots and US fire outlines",
-    action: { type: "overlay", overlayId: "fires" },
+    action: { type: "overlay", overlayId: "fires", focus: "fires" },
   },
   {
     id: "overlay:quakes",
@@ -201,10 +205,66 @@ const STATIC_ENTRIES: IntentEntry[] = [
       "typhoons",
       "typhoon",
     ],
-    chipLabel: "Cyclones",
-    title: "Cyclones",
-    subtitle: "Active tropical storms",
-    action: { type: "overlay", overlayId: "cyclones" },
+    chipLabel: "Hurricanes",
+    title: "Hurricanes",
+    subtitle: "Storms on the ocean right now",
+    action: {
+      type: "overlay",
+      overlayId: "cyclones",
+      focus: "storm",
+      view: HURRICANE_BASIN,
+    },
+  },
+  {
+    id: "overlay:volcanoes",
+    phrases: ["volcanoes", "volcano", "show volcanoes", "show volcano"],
+    chipLabel: "Volcanoes",
+    title: "Volcanoes",
+    subtitle: "Mountains that can erupt",
+    action: { type: "overlay", overlayId: "volcanoes", view: VOLCANO_BELT },
+  },
+  {
+    id: "night:side",
+    phrases: [
+      "where is it night",
+      "where is it night right now",
+      "where is it night now",
+      "where is night",
+      "where is night right now",
+      "night right now",
+      "night now",
+      "where is it dark",
+      "where is it dark right now",
+    ],
+    chipLabel: "Where is it night",
+    title: "Where is it night",
+    subtitle: "The side of Earth in the dark",
+    action: { type: "night" },
+  },
+  {
+    id: "layer:snow:now",
+    phrases: ["snow right now", "snow now", "where is the snow"],
+    chipLabel: "Snow right now",
+    title: "Snow right now",
+    subtitle: "A snowy place this month",
+    action: { type: "layer", layerId: "snow", focus: "snow" },
+  },
+  {
+    id: "place:everest",
+    phrases: ["tallest mountains", "tallest mountain", "highest mountain"],
+    chipLabel: "Tallest mountains",
+    title: "Tallest mountains",
+    subtitle: "Mount Everest, up close",
+    action: {
+      type: "place",
+      name: EVEREST.name,
+      subtitle: "The tallest mountain",
+      lat: EVEREST.lat,
+      lon: EVEREST.lon,
+      boundingBox: pointBox(EVEREST.lat, EVEREST.lon, 0.08),
+      geometry: null,
+      tilt3d: true,
+    },
   },
   {
     id: "overlay:radar",
@@ -366,6 +426,11 @@ export function parseIntent(
   const placed = parsePlacedAsk(text, clock);
   if (placed) return placed;
 
+  // "where is it night right now" is the dark side, not a place called
+  // "It Night Right Now", and not the green night look.
+  const full = PHRASE_TO_ENTRY.get(normalized);
+  if (full && normalized !== text) return entryToHit(full, SCORE_EXACT);
+
   const exact = PHRASE_TO_ENTRY.get(text);
   if (exact) return entryToHit(exact, SCORE_EXACT);
 
@@ -417,9 +482,18 @@ function prefixCommandHits(normalized: string): SearchHit[] {
       }
     }
   }
+  const issPhrases = [
+    "where is the iss",
+    "the iss",
+    "iss",
+    "space station",
+    "the space station",
+    "where is the space station",
+  ];
   if (
-    issSearchHit("where is the iss") &&
-    normalizeCommandQuery("where is the iss").startsWith(normalized)
+    issPhrases.some(
+      (phrase) => phrase.startsWith(normalized) && phrase !== normalized
+    )
   ) {
     const iss = issEntryHit("where is the ISS");
     if (iss) hits.push({ ...iss, group: GROUP, score: SCORE_PREFIX });
@@ -440,11 +514,18 @@ export function matchCommandIntents(
 ): SearchHit[] {
   if (readPlanetQuestion(query)) return [];
   const exact = parseIntent(query, clock);
-  if (exact) return [exact];
-
-  const normalized = stripAskLead(normalizeCommandQuery(query)).text;
-  if (normalized.length < 2) return [];
-  return prefixCommandHits(normalized);
+  const normalized = normalizeCommandQuery(query);
+  const stripped = stripAskLead(normalized).text;
+  const prefixes = prefixCommandHits(normalized);
+  if (stripped !== normalized) {
+    for (const hit of prefixCommandHits(stripped)) {
+      if (!prefixes.some((row) => row.id === hit.id)) prefixes.push(hit);
+    }
+  }
+  const extra = prefixes.filter((hit) => hit.id !== exact?.id);
+  if (exact) return [exact, ...extra];
+  if (normalized.length < 2 && stripped.length < 2) return [];
+  return extra;
 }
 
 const UNHANDLED_LEAD =

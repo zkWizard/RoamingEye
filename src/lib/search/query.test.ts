@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { SearchHit, SearchProvider } from "./provider";
-import { enterTarget, groupHits, omitCityStateTwins } from "./query";
+import {
+  enterTarget,
+  groupHits,
+  omitCityStateTwins,
+  partitionHits,
+} from "./query";
 
 function hit(group: string, title: string, score: number): SearchHit {
   return {
@@ -95,5 +100,61 @@ describe("enterTarget", () => {
     const world = [{ kind: "explicit" as const, provider: explicit }];
     expect(enterTarget(world, -1)).toBe("explicit");
     expect(enterTarget([], -1)).toBeNull();
+  });
+
+  it("sends Austin to the world list instead of a same-named fire", () => {
+    const rows = [
+      {
+        kind: "hit" as const,
+        hit: {
+          ...hit("Events", "Wildfire AUSTIN, Clackamas, Oregon (2026)", 600),
+          data: { type: "event" as const, eventId: "austin-fire" },
+        },
+      },
+      { kind: "explicit" as const, provider: explicit },
+    ];
+    expect(enterTarget(rows, -1, "Austin")).toBe("explicit");
+    const split = partitionHits(
+      [rows[0].hit!, place("Cities", "Austin", 30.27, -97.74)],
+      "Austin"
+    );
+    expect(split.primary.map((item) => item.title)).toEqual(["Austin"]);
+    expect(split.secondary.map((item) => item.group)).toEqual(["Events"]);
+  });
+
+  it("turns volcanoes on even when a park is listed first", () => {
+    const park = place(
+      "All places",
+      "Hawaiʻi Volcanoes National Park",
+      19.4,
+      -155.3
+    );
+    const command = {
+      ...hit("Commands", "Volcanoes", 1200),
+      data: { type: "overlay" as const, overlayId: "volcanoes" },
+    };
+    const rows = [
+      { kind: "hit" as const, hit: park },
+      { kind: "hit" as const, hit: command },
+    ];
+    expect(enterTarget(rows, -1, "volcanoes")).toBe(1);
+  });
+
+  it("keeps France ahead of Hurricane Frances", () => {
+    const rows = [
+      {
+        kind: "hit" as const,
+        hit: place("Countries", "France", 46.2, 2.2),
+      },
+      {
+        kind: "hit" as const,
+        hit: {
+          ...hit("Events", "Hurricane Frances (2004)", 500),
+          data: { type: "event" as const, eventId: "frances" },
+        },
+      },
+      { kind: "explicit" as const, provider: explicit },
+    ];
+    expect(enterTarget(rows, -1, "France")).toBe(0);
   });
 });

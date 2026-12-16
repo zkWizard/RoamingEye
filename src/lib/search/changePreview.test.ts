@@ -10,13 +10,13 @@ describe("describeChangePreview", () => {
   it("computes the percent from the two annual means", () => {
     // 0.50 → 0.56 is +12% of the start value. The year is the one sampled.
     const preview = describeChangePreview(ndvi, 2005, 0.5, 0.56);
-    expect(preview?.text).toBe("NDVI +12% since 2005");
+    expect(preview?.text).toBe("12% greener since 2005");
     expect(preview?.values).toEqual([0.5, 0.56]);
   });
 
   it("uses the place panel's minus sign for a drop", () => {
     const preview = describeChangePreview(ndvi, 2010, 0.5, 0.4);
-    expect(preview?.text).toBe("NDVI −20% since 2010");
+    expect(preview?.text).toBe("20% less green since 2010");
   });
 
   it("hides a metric the place panel would hide", () => {

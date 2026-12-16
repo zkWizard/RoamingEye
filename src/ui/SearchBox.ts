@@ -4,6 +4,7 @@ import {
   enterTarget,
   groupHits,
   omitCityStateTwins,
+  partitionHits,
 } from "../lib/search/query";
 import { askHint, commandChipLabel, isCommandHit } from "../lib/search/intents";
 import { starterHits } from "../lib/search/questions";
@@ -169,7 +170,7 @@ export class SearchBox {
   }
 
   private commitEnter(): void {
-    const target = enterTarget(this.rows, this.activeIndex);
+    const target = enterTarget(this.rows, this.activeIndex, this.query);
     if (target === null) return;
     if (target === "explicit") {
       const highlighted =
@@ -270,14 +271,34 @@ export class SearchBox {
   private async run(query: string): Promise<void> {
     const generation = ++this.generation;
     this.armSlow(generation);
+    const instant = this.providers.filter(
+      (provider) => provider.when === "instant"
+    );
+    const soon = instant.filter((provider) => !provider.defer);
+    const later = instant.filter((provider) => provider.defer);
+    const explicit = this.providers.filter(
+      (provider) => provider.when === "explicit"
+    );
     try {
-      const hits = await collectInstant(this.providers, query);
+      const hits = await collectInstant(soon, query);
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
-      const explicit = this.providers.filter(
-        (provider) => provider.when === "explicit"
-      );
+      const committed = this.submitOnArrival;
       this.renderList(hits, explicit, query);
+      // Enter already chose a place or a command. Do not wait for the
+      // event file, and do not paint those rows over the flight.
+      if (committed || generation !== this.generation || later.length === 0) {
+        return;
+      }
+      const extra = (
+        await Promise.all(
+          later.map((provider) =>
+            Promise.resolve(provider.search(query)).catch(() => [])
+          )
+        )
+      ).flat();
+      if (generation !== this.generation || this.submitOnArrival) return;
+      this.renderList([...hits, ...extra], explicit, query);
     } catch (err) {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
@@ -328,22 +349,21 @@ export class SearchBox {
     this.rows = [];
 
     const shown = omitCityStateTwins(hits);
-    for (const group of groupHits(shown)) {
-      const header = document.createElement("li");
-      header.className = "search__group";
-      header.setAttribute("role", "presentation");
-      header.textContent = group.group;
-      this.results.appendChild(header);
-      for (const hit of group.hits) this.appendRow({ kind: "hit", hit });
-    }
+    const parts = partitionHits(shown, query);
     const hint =
-      mode === "matches" && shown.length === 0 ? askHint(query) : null;
+      mode === "matches" &&
+      parts.primary.length === 0 &&
+      parts.secondary.length === 0
+        ? askHint(query)
+        : null;
+    this.appendHitGroups(parts.primary);
     // A sentence that missed still offers the same starters as an empty field.
     // They are rows, so a tap and the arrow keys share one list.
     if (hint) this.appendStarterRows();
     for (const provider of explicit) {
       this.appendRow({ kind: "explicit", provider }, query);
     }
+    this.appendHitGroups(parts.secondary);
 
     this.setActive(-1);
     // Chips used to repeat the same commands as the rows, in a wrapping
@@ -366,12 +386,23 @@ export class SearchBox {
 
     if (!this.submitOnArrival) return;
     this.submitOnArrival = false;
-    const target = enterTarget(this.rows, -1);
+    const target = enterTarget(this.rows, -1, query);
     if (target === "explicit") {
       const row = this.rows.find((item) => item.kind === "explicit");
       if (row?.provider) void this.runExplicit(row.provider, query);
     } else if (typeof target === "number") {
       this.activate(target);
+    }
+  }
+
+  private appendHitGroups(hits: readonly SearchHit[]): void {
+    for (const group of groupHits(hits)) {
+      const header = document.createElement("li");
+      header.className = "search__group";
+      header.setAttribute("role", "presentation");
+      header.textContent = group.group;
+      this.results.appendChild(header);
+      for (const hit of group.hits) this.appendRow({ kind: "hit", hit });
     }
   }
 

@@ -36,6 +36,8 @@ export type SearchAction =
       /** [south, north, west, east]. west > east crosses the date line. */
       boundingBox: [number, number, number, number] | null;
       geometry: GeoGeometry | null;
+      /** Pitch the view when the flight lands. */
+      tilt3d?: boolean;
     }
   | {
       type: "layer";
@@ -45,6 +47,9 @@ export type SearchAction =
       /** Month to show. The flight keeps this month instead of the newest one. */
       year?: number;
       month?: number;
+      /** Fly to a seasonal example after the layer is on. */
+      focus?: "snow";
+      view?: { lat: number; lon: number; distance: number };
     }
   | { type: "month"; year: number; month: number }
   | { type: "story"; storyId: string }
@@ -79,7 +84,15 @@ export type SearchAction =
     }
   | { type: "look"; lookId: LookId }
   | { type: "finish"; on: boolean }
-  | { type: "overlay"; overlayId: string; flyQuery?: string }
+  | {
+      type: "overlay";
+      overlayId: string;
+      flyQuery?: string;
+      /** Fly to a live storm, or to a fire season, after the marks are on. */
+      focus?: "storm" | "fires";
+      view?: { lat: number; lon: number; distance: number };
+    }
+  | { type: "night" }
   | { type: "tilt" }
   | { type: "fly-query"; query: string; tilt3d?: boolean }
   | { type: "orbit"; query?: string }
@@ -97,6 +110,11 @@ export type SearchAction =
 export interface SearchProvider {
   readonly id: string;
   readonly when: "instant" | "explicit";
+  /**
+   * Instant, but slow (the event file). The box paints other rows first
+   * and does not make Enter wait for this one.
+   */
+  readonly defer?: boolean;
   /** Row label for an explicit provider. Ignored for instant providers. */
   label?(query: string): string;
   search(query: string): readonly SearchHit[] | Promise<readonly SearchHit[]>;

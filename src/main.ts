@@ -3092,11 +3092,49 @@ let presentEvent = (event: EarthEvent): void => {
   seekEvent(event);
 };
 
+let placeCardModule: Promise<
+  typeof import("./place/placeCardController")
+> | null = null;
+
+function showSearchedPlace(result: {
+  name: string;
+  lat: number;
+  lon: number;
+}): void {
+  placeCardModule ??= import("./place/placeCardController");
+  void placeCardModule.then((card) =>
+    card.openPlaceCard(
+      { name: result.name, lat: result.lat, lon: result.lon },
+      {
+        showOnGlobe(kind, lat, lon) {
+          showPhotoBase();
+          const overlay =
+            kind === "quake"
+              ? "quakes"
+              : kind === "fire"
+                ? "fires"
+                : "cyclones";
+          toolbar?.press(overlay, true);
+          endFlight();
+          dismissPlaceCompare();
+          flyToView(globeLatitude(lat), lon, 0.34);
+        },
+      }
+    )
+  );
+}
+
+function clearSearchedPlace(): void {
+  if (!placeCardModule) return;
+  void placeCardModule.then((card) => card.closePlaceCard());
+}
+
 if (searchEl) {
   void import("./ui/mountSearch").then(
     ({ mountSearch, runHashActions }) => {
       const handlers: SearchHandlers = {
         onPlace: (result) => {
+          showSearchedPlace(result);
           const frameLive = frameNextLivePlace;
           frameNextLivePlace = false;
           dismissPlaceCompare();
@@ -3407,6 +3445,12 @@ if (searchEl) {
         onArmOrbit: () => armOrbitAfterFlight(),
         onHoldMonth: (month) => {
           heldSearchMonth = month;
+        },
+        onClearPlaceCard: () => clearSearchedPlace(),
+        onFlyView: (lat, lon, distance) => {
+          dismissPlaceCompare();
+          endFlight();
+          flyToView(globeLatitude(lat), lon, distance);
         },
       };
       const mounted = mountSearch(

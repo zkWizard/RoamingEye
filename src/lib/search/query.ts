@@ -63,24 +63,88 @@ export function groupHits(hits: readonly SearchHit[]): HitGroup[] {
   }));
 }
 
+const DATA_GROUPS = new Set(["Events", "Changes", "Stories"]);
+
+function commandBeatsPlace(hit: SearchHit, query: string): boolean {
+  const type = hit.data.type;
+  const command =
+    type === "overlay" ||
+    type === "layer" ||
+    type === "night" ||
+    type === "answer" ||
+    type === "satellite" ||
+    type === "look" ||
+    type === "tilt" ||
+    type === "orbit" ||
+    type === "finish";
+  if (!command) return false;
+  const q = fold(query).trim();
+  if (q.length < 2) return false;
+  const title = fold(hit.title);
+  return title === q || title.startsWith(q) || q.startsWith(title);
+}
+
+/**
+ * A fire, a storm, or a story that only shares a word with the query.
+ * "Austin" is not the wildfire in Oregon, and "France" is not Frances.
+ * An event whose name starts with the query is the thing they typed.
+ */
+export function isSecondaryHit(hit: SearchHit, query: string): boolean {
+  const dataRow =
+    hit.data.type === "event" ||
+    hit.data.type === "hotspot" ||
+    DATA_GROUPS.has(hit.group);
+  if (!dataRow) return false;
+  const q = fold(query).trim();
+  if (q.length < 2) return false;
+  const title = fold(hit.title);
+  if (title === q || title.startsWith(q)) return false;
+  return true;
+}
+
+/** Places and commands first. Name collisions from the event file follow. */
+export function partitionHits(
+  hits: readonly SearchHit[],
+  query: string
+): { primary: SearchHit[]; secondary: SearchHit[] } {
+  const primary: SearchHit[] = [];
+  const secondary: SearchHit[] = [];
+  for (const hit of hits) {
+    if (isSecondaryHit(hit, query)) secondary.push(hit);
+    else primary.push(hit);
+  }
+  return { primary, secondary };
+}
+
 /**
  * What Enter does.
  *
- * A highlighted row wins. With nothing highlighted, the top instant hit wins
- * — the explicit "Search all places" row is not the top. Enter runs that
- * provider only when the query has no instant hit.
+ * A highlighted row wins. Otherwise a place, a landmark, or a command wins.
+ * A data row that only borrowed the name does not. Enter asks the world
+ * geocoder when nothing better is ready, so a home town is not a wildfire.
  */
 export function enterTarget(
   rows: readonly ResultRow[],
-  activeIndex: number
+  activeIndex: number,
+  query = ""
 ): number | "explicit" | null {
   if (rows.length === 0) return null;
   if (activeIndex >= 0 && activeIndex < rows.length) {
     return rows[activeIndex].kind === "explicit" ? "explicit" : activeIndex;
   }
+  const command = rows.findIndex((row) => {
+    if (row.kind !== "hit" || !row.hit) return false;
+    if (isSecondaryHit(row.hit, query)) return false;
+    return commandBeatsPlace(row.hit, query);
+  });
+  if (command >= 0) return command;
+  const primary = rows.findIndex(
+    (row) => row.kind === "hit" && row.hit && !isSecondaryHit(row.hit, query)
+  );
+  if (primary >= 0) return primary;
+  if (rows.some((row) => row.kind === "explicit")) return "explicit";
   const firstHit = rows.findIndex((row) => row.kind === "hit");
   if (firstHit >= 0) return firstHit;
-  if (rows.some((row) => row.kind === "explicit")) return "explicit";
   return null;
 }
 

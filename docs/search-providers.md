@@ -15,6 +15,9 @@ interface SearchProvider {
   when: "instant" | "explicit";
   /** Label of an explicit provider's row. Ignored for instant providers. */
   label?(query: string): string;
+  /** An instant provider that must not hold the list. Places and commands
+      paint first. These rows arrive later, and a committed Enter stays. */
+  defer?: boolean;
   search(query: string): readonly SearchHit[] | Promise<readonly SearchHit[]>;
 }
 
@@ -32,7 +35,7 @@ interface SearchHit {
 
 Instant providers are queried together on each change of the field (two characters or more). Their hits are grouped by `group`, in the order the providers returned them, and sorted by `score` inside a group. Higher scores sort first. An explicit provider is not queried while typing: the box shows `label(query)` as a row under the instant hits. Nominatim is that row ("Search all places"), which is how autocomplete stays off the public geocoder.
 
-Enter takes the highlighted row. With nothing highlighted, it takes the first instant hit. It runs the explicit provider only when the query has no instant hit, or when that provider's own row is highlighted.
+Enter takes the highlighted row. With nothing highlighted, a command whose name matches the query wins, then the first real place, then the explicit provider. A fire, a change, or a story that only shares a word with the query does not take Enter, and those rows are listed after "Search all places".
 
 An empty, focused field asks each provider for `suggest()` instead of `search()`. Recent searches, stories, and change places use that. A provider with no `suggest` adds nothing. `suggest` follows the instant rule: no network.
 
@@ -44,7 +47,7 @@ The built-in list, in order: coordinates, dates, cities, countries, states, volc
 
 ## Example: an events provider
 
-An events index that already lives in memory is an instant provider. The box will group it under "Events" without any other change, once `applyHit` knows what to do with `data`.
+An events index that already lives in memory is an instant provider. The live file is large, so that provider sets `defer` and the box does not wait for it. The box will group the rows under "Events" once `applyHit` knows what to do with `data`.
 
 ```ts
 import type { SearchHit, SearchProvider } from "./provider";
