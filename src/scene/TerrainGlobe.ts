@@ -18,7 +18,6 @@ import {
   minimumCameraDistance,
   obliqueMetresPerPixel,
   TERRAIN_SURFACE_SCALE,
-  photoOverlayResolution,
   scienceOverlayResolution,
   studyBaseErrorTarget,
   studyPhotoResolution,
@@ -31,6 +30,7 @@ import {
   sharpenTerrainMaterial,
   sharpenTerrainObject,
 } from "./terrainTextureSharpen";
+import { tiltedPhotoResolution } from "./tiltedGround";
 import { vector3ToLatLng } from "../lib/geo";
 import { imageryRequestPriority } from "../lib/imageryPriority";
 import { fetchTileWithFallback } from "../lib/tileFallback";
@@ -411,8 +411,12 @@ export class TerrainGlobe {
     this.applyPhotoResolution(
       this.studyBase
         ? studyPhotoResolution(obliqueMpp)
-        : photoOverlayResolution(obliqueMpp)
+        : tiltedPhotoResolution(obliqueMpp, pitchDeg)
     );
+    // Imagery often replaces the mesh texture after the model event.
+    // A search tilt never goes through the pointer path that sharpened
+    // those later pictures, so a pitched frame refreshes them here.
+    if (pitchDeg >= 5) this.resharpenTextures();
     // A wide city view composites many tiles. The shared queue of 10 leaves
     // the ones on screen unfinished, so the mesh stays the flat base colour
     // after the image bytes have already arrived.

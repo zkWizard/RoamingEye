@@ -1,4 +1,13 @@
-import { FrontSide, ShaderMaterial, Vector2, Vector3 } from "three";
+import {
+  DataTexture,
+  FrontSide,
+  LinearFilter,
+  RGBAFormat,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  Vector4,
+} from "three";
 import { facadeGlslConstants } from "./buildingFacade";
 import { cityLightGlsl } from "./buildingLight";
 import { buildingSunDirection } from "./buildingSun";
@@ -13,9 +22,9 @@ import {
 
 /**
  * One material for every footprint. Face shading, window grids, a roof
- * taken from the satellite picture, and night lights come from the
- * fragment shader, so a tile is still a single draw and nothing is
- * downloaded.
+ * projected from the satellite picture, and night lights come from the
+ * fragment shader, so a tile is still a single draw. The picture itself
+ * is a texture the layer attaches once 3D is on.
  *
  * `uHeightScale` matches the terrain displacement. Ground height is stored
  * unscaled on the vertex (`aBase`) and applied here, so a zoom that changes
@@ -26,7 +35,23 @@ import {
  * turns warm.
  *
  * `aFacade` is (wall height in metres, seed 0..1, material kind).
+ * `uRoofBox` is (min east, min north, span east, span north) in the
+ * tile's metres. `uRoofMap` is the picture over that box. North is v = 1.
  */
+let roofPlaceholder: DataTexture | null = null;
+
+function roofPlaceholderTexture(): DataTexture {
+  if (roofPlaceholder) return roofPlaceholder;
+  const data = new Uint8Array([170, 166, 160, 255]);
+  const texture = new DataTexture(data, 1, 1, RGBAFormat);
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  roofPlaceholder = texture;
+  return texture;
+}
+
 export function createBuildingMaterial(): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: {
@@ -39,6 +64,9 @@ export function createBuildingMaterial(): ShaderMaterial {
       uAim: { value: new Vector2() },
       uEdge0: { value: 1e6 },
       uEdge1: { value: 1e6 },
+      uRoofMap: { value: roofPlaceholderTexture() },
+      uHasRoofMap: { value: 0 },
+      uRoofBox: { value: new Vector4(-500, -500, 1000, 1000) },
     },
     side: FrontSide,
     polygonOffset: true,
@@ -91,6 +119,9 @@ uniform float uFade;
 uniform vec2 uAim;
 uniform float uEdge0;
 uniform float uEdge1;
+uniform sampler2D uRoofMap;
+uniform float uHasRoofMap;
+uniform vec4 uRoofBox;
 uniform mat4 modelViewMatrix;
 varying vec3 vColor;
 varying vec3 vRoof;
@@ -173,8 +204,11 @@ void main() {
   vec3 photo = clamp(vRoof * PHOTO_LIFT + vec3(PHOTO_ADD), 0.0, 1.0);
   float srcLuma = max(dot(vColor, SHADE_LUMA), 0.2);
   float sunLit = clamp(dot(color, SHADE_LUMA) / srcLuma, SUN_KEEP_LO, SUN_KEEP_HI);
+  // Glass keeps its own colour. Brick and concrete take a little of the
+  // picture so a row sits in the block, without becoming the roof.
+  float photoTake = PHOTO_TAKE * mix(1.0, 0.50, step(1.5, vFacade.z));
   float take = hasSample;
-  color = mix(color, photo * sunLit, PHOTO_TAKE * take);
+  color = mix(color, photo * sunLit, photoTake * take);
   float nightOnly = night * (1.0 - take);
   color *= mix(1.0, ${NIGHT_UNSAMPLED.toFixed(2)}, nightOnly);
   color *= mix(vec3(1.0), vec3(0.80, 0.86, 0.98), nightOnly);
@@ -204,6 +238,11 @@ void main() {
   vec3 grade = mix(SHADE_GRADE, SUN_GRADE, day);
   grade = mix(grade, vec3(1.0), overview);
   color *= grade;
+  // A glass shaft picks up a little sky toward the top. The foot stays
+  // in the contact shadow below, so the tower is not one blue slab.
+  float glassAmt = smoothstep(1.45, 1.85, vFacade.z);
+  float rise = clamp(vExtrude / max(vFacade.x, 6.0), 0.0, 1.0);
+  color += vec3(0.025, 0.055, 0.09) * glassAmt * rise * (1.0 - roof) * (0.4 + 0.6 * day);
 
   float wallPx = max(fwidth(vExtrude), 1e-3);
   float floorPx = FLOOR_H / wallPx;
@@ -301,9 +340,10 @@ void main() {
     }
   }
 
-  // The cap is the wall colour, a touch lighter and warmer. A flat roof
-  // keeps one sun (Tokyo's towers). A hip varies by which way it faces.
-  // A slow sun sweep and, up close, a little grain stop the slab being one colour.
+  // The cap. The satellite picture is projected onto the roof in this
+  // tile's east-north frame, so the roof matches the ground under it.
+  // A flat roof keeps that picture. A slope still takes the sun. With
+  // no picture yet, the centroid sample stands in, then a terrace tint.
   float slope = 1.0 - smoothstep(0.68, 0.94, nrm.z);
   float facing = clamp((ndl - 0.2) * 1.8, 0.0, 1.0);
   float roofSpan = mix(0.58, 1.42, facing);
@@ -319,9 +359,16 @@ void main() {
   else if (flatCap < 0.45 && vFacade.x < 28.0) terrace = vFacade.y < 0.46 ? ROOF_SLATE : ROOF_CLAY;
   else if (vFacade.y > 0.84 && vFacade.x < 55.0) terrace = ROOF_PLANTED;
   else if (vFacade.y > 0.48) terrace = ROOF_MEMBRANE;
-  vec3 roofCol = color * vec3(${roofLiftGlsl()}) * roofSun;
-  roofCol *= terrace;
-  roofCol *= max(0.55, 1.0 + grain * roofDetail + sweep);
+  vec2 roofUv = (vLocal.xy - uRoofBox.xy) / max(uRoofBox.zw, vec2(1.0));
+  vec3 mapped = texture2D(uRoofMap, clamp(roofUv, 0.0, 1.0)).rgb;
+  float useMap = uHasRoofMap;
+  vec3 pictured = mix(photo, mapped, useMap);
+  float hasPic = max(hasSample, useMap);
+  vec3 roofCol = mix(color * terrace, pictured, hasPic);
+  roofCol *= mix(vec3(${roofLiftGlsl()}), vec3(1.0), useMap);
+  roofCol *= roofSun;
+  float grit = grain * roofDetail * (1.0 - useMap) + sweep * mix(1.0, 0.22, useMap);
+  roofCol *= max(0.72, 1.0 + grit);
   color = mix(color, roofCol, roof);
   vec3 shaft = mix(vec3(1.0), SHAFT_COOL, towerAmt);
   color *= mix(shaft, vec3(1.0), roof);

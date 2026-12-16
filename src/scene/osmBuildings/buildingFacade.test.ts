@@ -11,6 +11,7 @@ import {
   facadeGlslConstants,
   facadeKind,
   facadeSeedUnit,
+  facadeWallRgb,
   glassColor,
   plinthAmount,
   roofVariation,
@@ -31,12 +32,37 @@ describe("facade materials", () => {
     expect(glsl).toContain("BAY_FADE_PX = 2.80");
     expect(glsl).toContain("BAY_FULL_PX = 4.40");
     expect(glsl).toContain("PLINTH_M = 3.20");
-    expect(glsl).toContain("AO_GROUND = 0.72");
+    expect(glsl).toContain("AO_GROUND = 0.66");
     expect(glsl).toContain("TONE_LO = 0.86");
     expect(glsl).toContain("TONE_HI = 1.12");
     expect(glsl).toContain("ROOF_GRAIN = 0.12");
     expect(glsl).toContain("ALIAS_LO = 0.20");
     expect(glsl).toContain(`GLASS_B2 = ${GLASS_RGB[2].b.toFixed(2)}`);
+  });
+
+  it("keeps brick warmer than glass, with concrete between them", () => {
+    const sum = { r: [0, 0, 0], g: [0, 0, 0], b: [0, 0, 0], n: [0, 0, 0] };
+    for (let seed = 0; seed < 240; seed++) {
+      for (const height of [10, 40, 160]) {
+        const kind = facadeKind(height, seed);
+        const color = facadeWallRgb(height, seed, null);
+        sum.r[kind] += color.r;
+        sum.g[kind] += color.g;
+        sum.b[kind] += color.b;
+        sum.n[kind] += 1;
+      }
+    }
+    const mean = (kind: number) => ({
+      r: sum.r[kind] / sum.n[kind],
+      b: sum.b[kind] / sum.n[kind],
+    });
+    const brick = mean(0);
+    const concrete = mean(1);
+    const glass = mean(2);
+    expect(brick.r - brick.b).toBeGreaterThan(glass.r - glass.b + 0.15);
+    expect(concrete.r - concrete.b).toBeGreaterThan(glass.r - glass.b);
+    expect(concrete.r - concrete.b).toBeLessThan(brick.r - brick.b);
+    expect(glass.b).toBeGreaterThan(glass.r);
   });
 
   it("gives low blocks more brick and towers more glass", () => {

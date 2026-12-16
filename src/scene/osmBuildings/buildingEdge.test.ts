@@ -32,16 +32,20 @@ describe("building edge fade", () => {
     const centreCorner = (tile / 2) * Math.SQRT2;
     expect(centreCorner).toBeLessThan(half * EDGE_SOLID);
     expect(EDGE_GONE).toBeLessThan(1);
-    expect(EDGE_SOLID).toBeGreaterThan(0.4);
-    expect(EDGE_SOLID).toBeLessThan(0.6);
+    expect(EDGE_SOLID).toBeGreaterThan(0.35);
+    expect(EDGE_SOLID).toBeLessThan(0.55);
   });
 
-  it("keeps the old tight disc solid and slopes past it", () => {
+  it("keeps the neighbourhood solid and is gone before the square corner", () => {
     const wide = buildingEdgeRange(48.86, 14, 2);
     const old = buildingEdgeRange(48.86, 14, 1);
+    const tile = tileSpanMetres(48.86, 14);
+    const centre = (tile / 2) * Math.SQRT2;
     expect(wide.half).toBeGreaterThan(old.half * 1.5);
     expect(wide.end - wide.start).toBeGreaterThan(wide.half * 0.4);
-    expect(buildingEdgeAlpha(old.end, wide.half)).toBeGreaterThan(0.9);
+    expect(buildingEdgeAlpha(centre, wide.half)).toBe(1);
+    expect(buildingEdgeAlpha(wide.half * 0.95, wide.half)).toBe(0);
+    expect(buildingEdgeAlpha(old.half * 0.5, wide.half)).toBeGreaterThan(0.95);
   });
 
   it("drops whole footprints on the rim and keeps the core solid", () => {
