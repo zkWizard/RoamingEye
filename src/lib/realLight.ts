@@ -15,14 +15,25 @@ export interface RgbUnit {
   b: number;
 }
 
-/** Night side brightness as a fraction of the day-side albedo. Satellite base. */
-export const NIGHT_FLOOR = 0.25;
+/**
+ * Night side brightness as a fraction of the day-side albedo. Satellite oceans.
+ * Low enough that the night water reads as night, still blue rather than a
+ * black hole.
+ */
+export const NIGHT_FLOOR = 0.1;
 /**
  * Linear night floor for a colormap. 0.045 encodes to about 17% of the day
  * side in sRGB, so the far night side reads as night. It is a multiply, so
  * the hue stays. The probe never uses it.
  */
 export const SCIENCE_NIGHT_FLOOR = 0.045;
+/**
+ * Night on a colour map when the deeper-night switch is off. The strong
+ * floor above turns a dark green into a black field, which is what a first
+ * visit used to show on the night side. This one leaves the green dark but
+ * still a green, so the day/night line reads and the land does not vanish.
+ */
+export const MAP_NIGHT_FLOOR = 0.14;
 /**
  * Soft terminator, in ndotl. About fifteen degrees of solar zenith, so the
  * edge is a gradient rather than a cut. Below the low edge is night; above
@@ -69,19 +80,20 @@ export const OCEAN_SHEEN_COLOR: RgbUnit = { r: 0.72, g: 0.86, b: 1 };
  */
 export const NIGHT_CITY_DAY_CUTOFF = 0.22;
 /**
- * Black Marble cores only. The 2016 composite's dim bloom is already above
- * ~0.25, and a threshold down there plus a large gain paints whole metros
- * as white disks. An oblique close view then magnifies each disk.
+ * Where the Black Marble bloom starts to count as a city. The dim halo is
+ * already above ~0.25. A low cut with a large gain paints a metro as a white
+ * disk once you tilt in close, so the gain stays small and the close-up fade
+ * removes the lights before a texel covers the street.
  */
-export const NIGHT_CITY_CORE_LO = 0.7;
-export const NIGHT_CITY_CORE_HI = 0.95;
+export const NIGHT_CITY_CORE_LO = 0.22;
+export const NIGHT_CITY_CORE_HI = 0.62;
 /**
- * Science colours do not draw city lights. The Black Marble map is 1024
- * wide, and a tilted close view stretched each city into a white disk on
- * top of the data. Night and day shading still runs; this gain stays 0 so
- * the disks cannot come back by accident.
+ * City lights on the wide night side. The 1024-wide Black Marble map turns
+ * into a white disk when one texel covers the street, so the shader fades
+ * the lights out once a texel spans more than a few pixels. The gain stays
+ * modest so a bright core is a glow, not a white plate.
  */
-export const NIGHT_CITY_GAIN = 0;
+export const NIGHT_CITY_GAIN = 1.6;
 /**
  * Screen pixels one texel of the 1024x512 night map may cover before it
  * fades. Past this, a tilted close shot would stretch a city into a blob.
@@ -220,6 +232,7 @@ export function realLightGlsl(): string {
   return /* glsl */ `
 const float RE_NIGHT_FLOOR = ${NIGHT_FLOOR};
 const float RE_SCIENCE_FLOOR = ${SCIENCE_NIGHT_FLOOR};
+const float RE_MAP_NIGHT_FLOOR = ${MAP_NIGHT_FLOOR};
 const float RE_CITY_DAY_CUTOFF = ${NIGHT_CITY_DAY_CUTOFF};
 vec3 reNightCityLights(vec3 worldPos, float hasNight) {
   if (hasNight < 0.5 || ${NIGHT_CITY_GAIN.toFixed(2)} <= 0.0) return vec3(0.0);

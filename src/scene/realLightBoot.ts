@@ -32,12 +32,10 @@ export interface LightChoice {
 /**
  * The satellite photo keeps day and night. Data layers stay the colormap.
  *
- * Greenery is the home layer. Shading it with the science night floor
- * (0.045) multiplies a dark forest green down to a black field for the
- * hours the Americas are in night, which is what a first visit shows.
- * `light=science` is the opt-in that brings that shade back. `light=flat`
- * is the older name for this default, and links that already say it
- * still parse.
+ * Greenery is the home layer. The globe always has a light night so the
+ * day/night line shows and the land stays a colour, not a black field.
+ * `light=science` is the deeper night. `light=flat` is the older name for
+ * this default, and links that already say it still parse.
  */
 export const DEFAULT_LIGHT: LightChoice = { real: true, science: false };
 
@@ -58,9 +56,8 @@ export function parseLightQuery(hash: string): LightChoice | null {
   }
   if (light === "off") return { real: false, science: false };
   if (light === "flat") return { real: true, science: false };
-  // Day and night on the data. Off by default: the night floor turns
-  // Greenery black. Older links used this same flag when the shade was
-  // the exception.
+  // Deeper night on the colour maps. Off is the lighter night the globe
+  // already draws. Older links used this flag when any shade was the exception.
   if (light === "science") return { real: true, science: true };
   return null;
 }
@@ -290,7 +287,7 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
     getScienceLight: () => choice.science,
   });
   maybeLoadNightLights = (): void => {
-    if (!choice.real || !choice.science) return;
+    if (!choice.real) return;
     void import("./nightLights")
       .then(({ loadNightLights }) => loadNightLights(sun))
       .catch((err: unknown) => {

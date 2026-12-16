@@ -16,7 +16,7 @@ export const SETTINGS_COPY = {
   },
   maps: {
     label: "Sunlight on the maps",
-    detail: "Colour maps follow the sun. Off keeps them evenly lit",
+    detail: "A darker night on colour maps. Off keeps that night lighter",
   },
   sky: {
     label: "Sky glow",

@@ -985,6 +985,34 @@ sixteenth pass added the faint sea lines.
       `docs/live-review-16/phone-japan-light.jpg`,
       `docs/live-review-16/desk-japan.jpg`.
 
+- [ ] **The night seas stay a bright daytime blue.** Open Greenery and
+      look at the night side, for example lat 22, lon 105, altitude
+      2.15, while the sun is over the Americas. The land is dark and
+      the cities glow, but the ocean beside India stays the same bright
+      blue as the day side. The day/night line is easy to see from
+      Brazil to Africa (lat 12, lon -30, altitude 2.2) and weak on the
+      water. A wide view of the night Pacific (lat 8, lon 175, altitude
+      2.1) is mostly that same bright blue, because that water sits
+      near sunrise. Shots: `docs/shots/earth-gap-2/after-desk-night.jpg`,
+      `docs/shots/earth-gap-2/after-desk-line.jpg`,
+      `docs/shots/earth-gap-2/after-desk-pacific.jpg`.
+
+- [ ] **Pressing play jumps to the year 2000 while the note still says
+      the newest month.** On Greenery, press the play button. The
+      slider and the caption jump back to May 2000, the start of the
+      record, and the green note under them still says the newest data
+      is Nov 2026, one month behind Dec 2026. The same note sits there
+      during the welcome story. Shots: `docs/shots/earth-gap-2/desk-play.jpg`,
+      `docs/shots/earth-gap-2/phone-play.jpg`.
+
+- [ ] **The Great Lakes are black at country zoom.** Open Greenery over
+      the United States (lat 39, lon -98, altitude 0.85 on a laptop,
+      0.7 on a phone) and wait for the tiles. The lakes are black
+      shapes with a pale jagged edge. The open ocean stays blue. This
+      is missing water colour, separate from the faint lines in the
+      sea. Shots: `docs/shots/earth-gap-2/before-desk-us.jpg`,
+      `docs/shots/earth-gap-2/before-phone-us.jpg`.
+
 ## Still open from the August queue
 
 Checked against `main` on 2026-12-08. These are lower than the open items
@@ -1019,6 +1047,15 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **The night side of a colour map was as bright as noon.** The
+      default globe now keeps a light night on colour maps, so Asia at
+      local midnight is dark green instead of the daytime legend
+      colour, and city lights show when the whole night side is in
+      view. They fade out once you are close enough that a light would
+      turn into a white blob. The day side, such as the United States
+      at noon, stays the legend colour. A deeper night is still the
+      settings switch. Shots: `docs/shots/earth-gap-2/`.
 
 - [x] **The phone photo credit hides its last word under the info icon.** (#1489)
       On a phone, Satellite photo keeps the info icon on the top row and
