@@ -6,7 +6,9 @@ import {
   displayRgb,
   NIGHT_CITY_CORE_LO,
   NIGHT_CITY_DAY_CUTOFF,
+  MAP_NIGHT_FLOOR,
   NIGHT_CITY_GAIN,
+  NIGHT_CITY_TEXEL_FADE_HI,
   NIGHT_FLOOR,
   SCIENCE_NIGHT_FLOOR,
   TERMINATOR_HI,
@@ -44,11 +46,31 @@ describe("displayRgb", () => {
     ).toEqual(albedo);
   });
 
-  it("darkens the night side to about a quarter of the albedo", () => {
+  it("darkens the night side to the ocean night floor", () => {
     const night = displayRgb(albedo, "shaded", { nDotL: -1, glint: 0 });
     expect(night.r).toBeCloseTo(albedo.r * NIGHT_FLOOR, 5);
     expect(night.g).toBeCloseTo(albedo.g * NIGHT_FLOOR, 5);
     expect(night.b).toBeCloseTo(albedo.b * NIGHT_FLOOR, 5);
+  });
+
+  it("keeps a colour map green at night, darker than day and not black", () => {
+    const green = unit(NDVI_GREEN);
+    const encode = (c: number) =>
+      c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055;
+    const night = displayRgb(green, "shaded", {
+      nDotL: -1,
+      nightFloor: MAP_NIGHT_FLOOR,
+      coolNight: true,
+    });
+    const day = displayRgb(green, "shaded", {
+      nDotL: 1,
+      nightFloor: MAP_NIGHT_FLOOR,
+      coolNight: true,
+    });
+    const shown = Math.round(encode(night.g) * 255);
+    expect(shown).toBeGreaterThan(36);
+    expect(shown).toBeLessThan(80);
+    expect(night.g).toBeLessThan(day.g * 0.5);
   });
 
   it("keeps the day side at the albedo when there is no glint", () => {
@@ -239,6 +261,7 @@ describe("realLightGlsl", () => {
     const source = realLightGlsl();
     expect(source).toContain(String(NIGHT_FLOOR));
     expect(source).toContain(String(SCIENCE_NIGHT_FLOOR));
+    expect(source).toContain(String(MAP_NIGHT_FLOOR));
     expect(source).toContain("reNightCityLights");
     expect(source).toContain(String(NIGHT_CITY_DAY_CUTOFF));
     expect(source).toContain(String(NIGHT_CITY_CORE_LO));
@@ -247,10 +270,15 @@ describe("realLightGlsl", () => {
     expect(source).toContain(String(LIMB_FLOOR_SCIENCE));
     expect(photoLimbGlsl()).toContain(String(LIMB_FLOOR_PHOTO));
     expect(photoLimbGlsl()).toContain("vPhotoWorld");
-    // A non-zero gain paints city lights over the data. Tilted close shots
-    // turned those into white disks, so the contribution stays off.
-    expect(NIGHT_CITY_GAIN).toBe(0);
-    expect(NIGHT_CITY_CORE_LO).toBeGreaterThan(0.4);
+    // A large gain on the dim bloom painted white disks. The core threshold
+    // stays high, the gain stays modest, and a close texel fades out.
+    expect(NIGHT_CITY_GAIN).toBeGreaterThan(0);
+    expect(NIGHT_CITY_GAIN).toBeLessThan(2.5);
+    expect(NIGHT_CITY_CORE_LO).toBeGreaterThan(0.15);
+    expect(NIGHT_CITY_CORE_LO).toBeLessThan(0.4);
+    expect(source).toContain(String(NIGHT_CITY_TEXEL_FADE_HI));
+    expect(MAP_NIGHT_FLOOR).toBeGreaterThan(SCIENCE_NIGHT_FLOOR);
+    expect(MAP_NIGHT_FLOOR).toBeLessThan(0.3);
   });
 
   it("still matches the overlay blend published by 3d-tiles-renderer", () => {
