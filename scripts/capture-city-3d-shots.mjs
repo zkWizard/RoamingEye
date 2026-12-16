@@ -64,22 +64,33 @@ function placeWindow() {
   run("xdotool", ["windowraise", win.id]);
 }
 
-function grabWindow(shot, file, layout) {
+function hostname(raw) {
+  try {
+    return new URL(raw).hostname;
+  } catch {
+    return "";
+  }
+}
+
+/** True when the host is that name, or a subdomain of it. */
+function hostIs(raw, domain) {
+  const host = hostname(raw);
+  return host === domain || host.endsWith(`.${domain}`);
+}
+
+function grabWindow(shot, file) {
   const win = findWindow();
   if (!win) throw new Error("no roamingeye window");
   // xwininfo's box is the real window. The page's screenX sits a few
   // pixels off on this desktop, so the viewport is the window with the
   // toolbar (the extra height) taken off the top and the extra width
   // left on the right, where the scrollbar lives.
-  // screenX/screenY on this desktop sit a little right and below the
-  // viewport. Too large a nudge pulls in the address bar.
   const phone = shot.width < 500;
-  const x = layout
-    ? Math.max(0, Math.round(layout.x) - 6)
-    : Math.max(0, win.x + (phone ? 10 : 0));
-  const y = layout
-    ? Math.max(0, Math.round(layout.y) - 4)
-    : Math.max(0, win.y + Math.max(0, win.h - shot.height) - (phone ? 17 : 0));
+  const x = Math.max(0, win.x + (phone ? 10 : 0));
+  const y = Math.max(
+    0,
+    win.y + Math.max(0, win.h - shot.height) - (phone ? 17 : 0)
+  );
   console.log("WINDOW", JSON.stringify(win), "grab", x, y);
   execFileSync(
     "ffmpeg",
@@ -134,23 +145,24 @@ async function one(shot) {
   let buildings = 0;
   const hosts = new Map();
   page.on("request", (req) => {
-    if (req.url().includes("arcgisonline.com")) esriReq += 1;
+    if (hostIs(req.url(), "arcgisonline.com")) esriReq += 1;
   });
   page.on("requestfailed", (req) => {
     const url = req.url();
     if (
-      url.includes("arcgis") ||
-      url.includes("overture") ||
-      url.includes("gibs")
+      hostIs(url, "arcgisonline.com") ||
+      hostIs(url, "arcgis.com") ||
+      hostIs(url, "overturemaps.org") ||
+      hostIs(url, "earthdata.nasa.gov")
     ) {
       console.log("FAIL", req.failure()?.errorText, url.slice(0, 100));
     }
   });
   page.on("response", (res) => {
     const url = res.url();
-    if (url.includes("arcgisonline.com")) esri += 1;
-    if (url.includes("gibs.earthdata.nasa.gov")) gibs += 1;
-    if (url.includes("overturemaps.org") || url.includes("openfreemap.org")) {
+    if (hostIs(url, "arcgisonline.com")) esri += 1;
+    if (hostIs(url, "gibs.earthdata.nasa.gov")) gibs += 1;
+    if (hostIs(url, "overturemaps.org") || hostIs(url, "openfreemap.org")) {
       buildings += 1;
     }
     try {
@@ -359,7 +371,7 @@ async function one(shot) {
       console.log("PHONE VIEW", esri, "asked", esriReq);
     }
     if (process.env.NOSHOT === "1") console.log("NOSHOT");
-    else grabWindow(shot, file, null);
+    else grabWindow(shot, file);
     console.log("SHOT", file);
   } finally {
     await Promise.race([browser.close().catch(() => {}), sleep(2000)]);
