@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-16. The faint sea line at country zoom is the Esri JPEG join showing through the transparent month, not the terrain normals. Open water blends eight pixels toward the colour just inland of that join, and a land row stays put so the coast and the greenery stay sharp. The frame is lat 36.5, lon 138.2, alt 0.38, and the shot waits until the network is idle.
 - 2026-12-16. Planetiler gives suburbs and neighbourhoods a grid rank, not a population rank, so the size has to follow the place class. A desktop Paris frame on SwiftShader still has to skip the next draw at about 7s, and a local preview paints less of the far ground than the live site in that window. Waiting past that, or reading the canvas after the draw, does not return.
 - 2026-12-16. The bright night sea is the colour map's empty water, not the terrain shader. Covering those clear pixels on the science sphere with the same day factor darkens the night sea and leaves the day photograph alone. A night frame is lat 22, lon 105, alt 2.15.
 - 2026-12-16. A view of Europe at 18:00 UTC is already all night, so the day/night line only shows when the frame holds day land and night land together (lat 12, lon -30, alt 2.2). The seas stay the bright photograph because the colour map leaves water empty, and a red test on the terrain shader never reached those pixels. One browser per shot still applies. Night side of the colour maps.
