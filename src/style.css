@@ -1528,13 +1528,15 @@ a:focus-visible {
 .overlay--top,
 .search,
 .actions,
-.stories {
+.stories,
+.explore {
   transition:
     opacity 0.2s ease,
     visibility 0s;
 }
 
-#app.dock-over-header :is(.overlay--top, .search, .actions, .stories) {
+#app.dock-over-header
+  :is(.overlay--top, .search, .actions, .stories, .explore) {
   opacity: 0;
   visibility: hidden;
   transition:
@@ -10867,5 +10869,183 @@ body:has(.place-insights.is-open) .searched-place {
   .searched-place__close,
   .searched-place__event {
     min-height: 44px;
+  }
+}
+
+/* Explore: a short row of live places. It sits under the header and
+   stays off the middle of the globe. Hide removes it. */
+.explore {
+  position: absolute;
+  z-index: 4;
+  top: 4.7rem;
+  left: 1rem;
+  /* The Draw region pill is about 394px and sits on this same line. */
+  right: 26.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  pointer-events: none;
+}
+
+.explore[hidden] {
+  display: none;
+}
+
+#app.is-welcome .explore {
+  left: 24.25rem;
+}
+
+.explore__row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.explore__label {
+  flex: none;
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.explore__chips {
+  display: flex;
+  gap: 0.4rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.explore__chips::-webkit-scrollbar {
+  display: none;
+}
+
+/* A chip that does not fit fades out, instead of ending mid-word.
+   A thin sliver is hidden outright: a fade still leaves the first letter. */
+.explore__chips.is-overflow {
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+}
+
+.explore__chips.is-sliver {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(100% - var(--explore-cut, 2rem) - 10px),
+    transparent calc(100% - var(--explore-cut, 2rem))
+  );
+}
+
+.explore__chip,
+.explore__hide {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  box-shadow: var(--surface-edge);
+  cursor: pointer;
+}
+
+.explore__chip {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.explore__chip:hover,
+.explore__hide:hover {
+  border-color: var(--control-border-hover);
+}
+
+.explore__chip[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.explore__chip:focus-visible,
+.explore__hide:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.explore__line {
+  margin: 0;
+  max-width: 100%;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  box-shadow: var(--surface-edge);
+  pointer-events: none;
+}
+
+.explore__line[hidden] {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .explore,
+  #app.is-welcome .explore {
+    top: 7.15rem;
+    left: 0.6rem;
+    right: 0.6rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.4rem;
+    row-gap: 0.35rem;
+  }
+
+  .explore__row {
+    display: contents;
+  }
+
+  .explore__chips {
+    grid-column: 1 / -1;
+  }
+
+  .explore__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .explore__hide {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .explore__line {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+@media (max-height: 460px) {
+  .explore,
+  #app.is-welcome .explore {
+    top: 3.5rem;
+    right: 12rem;
+    max-width: min(36rem, 70vw);
   }
 }
