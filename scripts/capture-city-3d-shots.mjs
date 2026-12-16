@@ -130,6 +130,7 @@ async function one(shot) {
   page.setDefaultTimeout(30000);
   let esri = 0;
   let esriReq = 0;
+  let gibs = 0;
   let buildings = 0;
   const hosts = new Map();
   page.on("request", (req) => {
@@ -148,6 +149,7 @@ async function one(shot) {
   page.on("response", (res) => {
     const url = res.url();
     if (url.includes("arcgisonline.com")) esri += 1;
+    if (url.includes("gibs.earthdata.nasa.gov")) gibs += 1;
     if (url.includes("overturemaps.org") || url.includes("openfreemap.org")) {
       buildings += 1;
     }
@@ -252,6 +254,24 @@ async function one(shot) {
         return null;
       });
     console.log("LAYOUT", JSON.stringify(layout));
+    let didResize = false;
+    if (phone) {
+      // Terrain waits for the first globe image, then the draw locks the
+      // page. Shrink in that gap: wide enough for the image to start,
+      // then 390 before the photo tiles lock the thread.
+      const waitStart = Date.now();
+      while (gibs < 1 && Date.now() - waitStart < 8000) await sleep(100);
+      await Promise.race([
+        page.setViewportSize({ width: shot.width, height: shot.height }),
+        sleep(2500),
+      ]).catch((err) => console.log("RESIZE", String(err).split("\n")[0]));
+      const width = await Promise.race([
+        page.evaluate(() => window.innerWidth),
+        sleep(1500).then(() => -1),
+      ]);
+      didResize = width === shot.width;
+      console.log("RESIZED early inner", width, "gibs", gibs, "esri", esri);
+    }
     if (phone) {
       const state = await Promise.race([
         page.evaluate(() => ({
@@ -269,9 +289,37 @@ async function one(shot) {
     }
     let quiet = 0;
     let last = -1;
+    let resized = !phone || didResize;
     const start = Date.now();
     while (Date.now() - start < holdAt) {
       await sleep(1000);
+      if (!resized && esri > 4) {
+        resized = true;
+        // The page stops answering once the city is drawing, so this has
+        // to land on the first tiles, while evaluate still returns.
+        await Promise.race([
+          page.setViewportSize({ width: shot.width, height: shot.height }),
+          sleep(2500),
+        ]).catch(() => {});
+        const win = findWindow();
+        if (win) {
+          run("xdotool", [
+            "windowsize",
+            win.id,
+            String(shot.width + 28),
+            String(shot.height + 112),
+          ]);
+          run("xdotool", ["windowmove", win.id, "8", "36"]);
+        }
+        const width = await Promise.race([
+          page.evaluate(() => {
+            document.title = `w${window.innerWidth}`;
+            return window.innerWidth;
+          }),
+          sleep(1500).then(() => -1),
+        ]);
+        console.log("RESIZED", esri, "asked", esriReq, "inner", width);
+      }
       const now = esri + buildings;
       if (now === last && now > 30 && Date.now() - start > 12000) quiet += 1;
       else quiet = 0;
@@ -301,11 +349,13 @@ async function one(shot) {
         .join(" ")
     );
     if (phone && process.env.NOSHOT !== "1") {
-      await Promise.race([
-        page.setViewportSize({ width: shot.width, height: shot.height }),
-        sleep(5000),
-      ]);
-      await sleep(4500);
+      if (!resized) {
+        await Promise.race([
+          page.setViewportSize({ width: shot.width, height: shot.height }),
+          sleep(4000),
+        ]);
+      }
+      await sleep(2000);
       console.log("PHONE VIEW", esri, "asked", esriReq);
     }
     if (process.env.NOSHOT === "1") console.log("NOSHOT");

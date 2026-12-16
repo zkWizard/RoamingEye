@@ -102,8 +102,12 @@ export class OsmBuildingsLayer {
   private readonly inflight = new Set<string>();
   /** One roof sample at a time, so a city landing does not read nine images. */
   private shadeChain: Promise<void> = Promise.resolve();
-  /** Roof pictures, one tile at a time, so they do not crowd out the ground. */
-  private roofChain: Promise<void> = Promise.resolve();
+  /** One roof picture in flight. It starts only once the blocks are up. */
+  private roofBusy = false;
+  /** Frames spent with every download finished and a tile still waiting. */
+  private roofHold = 0;
+  /** Roof pictures wait, so the ground tiles finish and every block can seat. */
+  private roofAfter = 0;
   private readonly roofTextures = new Map<string, CanvasTexture>();
   /** Null after the archive has already failed, so a city does not retry it. */
   private archivePromise: Promise<PmArchive | null> | null = null;
@@ -189,6 +193,10 @@ export class OsmBuildingsLayer {
       void this.loadTile(key);
     }
     for (const key of this.pending.keys()) this.materialize(key);
+    // Roof pictures share the photo connection with the ground. Asking for
+    // them before every block is seated left a hole where the ground, and
+    // then the blocks, never arrived.
+    this.pumpRoofs();
     this.tickFades();
     this.syncTileFade(view.lat, view.lon);
     // TilesGroup only recomputes child matrices when the terrain transform
@@ -249,25 +257,19 @@ export class OsmBuildingsLayer {
   private async loadTile(key: string): Promise<void> {
     const [z, x, y] = key.split("/").map(Number);
     this.inflight.add(key);
-    this.enqueueRoofMap(key, z, x, y);
     try {
       const shadePromise = this.loadShade(z, x, y);
       const loaded = await this.fetchFootprints(z, x, y);
       if (!loaded) return;
       if (!this.visible) return;
-      // One tile's parse and mesh per turn, so nine arrivals do not hitch.
-      await yieldFrame();
-      if (!this.visible) return;
       const parsed = await this.readOrFallback(loaded, x, y, z);
       if (!parsed || !this.visible) return;
-      const shade = await Promise.race([
-        shadePromise,
-        yieldFrame().then(() => null),
-      ]);
-      if (shade) paintRoofShades(parsed.parts, shade, x, y, z);
+      // Mesh as soon as the footprints arrive. Waiting a frame per tile,
+      // and for the roof sample, left the far side unbuilt when the city
+      // thread locked. The sample paints on afterwards.
       this.pending.set(key, parsed);
       this.materialize(key);
-      if (!shade) this.applyShadeLater(key, x, y, z, shadePromise);
+      this.applyShadeLater(key, x, y, z, shadePromise);
     } catch {
       /* empty tile or a dropped request */
     } finally {
@@ -382,7 +384,9 @@ export class OsmBuildingsLayer {
     material.uniforms.uHeightScale = this.material.uniforms.uHeightScale;
     material.uniforms.uEdge0 = this.material.uniforms.uEdge0;
     material.uniforms.uEdge1 = this.material.uniforms.uEdge1;
-    material.uniforms.uFade = { value: 0 };
+    // Start visible. A fade-in that is still at zero when the city locks
+    // leaves that tile as a hole, and the far tiles are the last to build.
+    material.uniforms.uFade = { value: 1 };
     material.uniforms.uAim = { value: new Vector2() };
     // Solid pixels only. A transparent neighbour tile is what left the
     // towers pale and see-through after the fade finished.
@@ -417,29 +421,45 @@ export class OsmBuildingsLayer {
   }
 
   /**
-   * The roof picture for this square, queued behind the tiles already
-   * asked for. The centre of the city is enqueued first.
+   * One roof picture at a time, and not while a block is still waiting on
+   * the ground. The centre tile is first because it was built first.
    */
-  private enqueueRoofMap(key: string, z: number, x: number, y: number): void {
-    const job = this.roofChain.then(async () => {
-      await yieldFrame();
-      if (!this.wantsRoof(key)) return;
-      const texture = await this.loadRoofMap(z, x, y);
-      if (!texture) return;
-      if (!this.wantsRoof(key)) {
-        texture.dispose();
-        return;
-      }
-      const previous = this.roofTextures.get(key);
-      this.roofTextures.set(key, texture);
-      if (previous && previous !== texture) previous.dispose();
-      const entry = this.tiles.get(key);
-      if (entry?.mesh) this.applyRoof(entry.mesh, texture);
-    });
-    this.roofChain = job.then(
-      () => undefined,
-      () => undefined
-    );
+  private pumpRoofs(): void {
+    // Other tiles are still downloading. A roof picture now would take the
+    // connection the ground needs, and those blocks never get seated.
+    if (this.roofAfter === 0) this.roofAfter = performance.now() + 12_000;
+    if (performance.now() < this.roofAfter) return;
+    if (this.roofBusy || this.inflight.size > 0) {
+      this.roofHold = 0;
+      return;
+    }
+    if (this.pending.size > 0) {
+      this.roofHold += 1;
+      if (this.roofHold < 90) return;
+    } else {
+      this.roofHold = 0;
+    }
+    for (const [key, entry] of this.tiles) {
+      if (!entry.mesh || this.roofTextures.has(key)) continue;
+      this.roofBusy = true;
+      const [z, x, y] = key.split("/").map(Number);
+      void this.loadRoofMap(z, x, y)
+        .then((texture) => {
+          if (!texture || !this.wantsRoof(key)) {
+            texture?.dispose();
+            return;
+          }
+          const previous = this.roofTextures.get(key);
+          this.roofTextures.set(key, texture);
+          if (previous && previous !== texture) previous.dispose();
+          const mesh = this.tiles.get(key)?.mesh;
+          if (mesh) this.applyRoof(mesh, texture);
+        })
+        .finally(() => {
+          this.roofBusy = false;
+        });
+      return;
+    }
   }
 
   private wantsRoof(key: string): boolean {
@@ -493,19 +513,16 @@ export class OsmBuildingsLayer {
     const children = roofChildTiles(z, x, y, ROOF_DETAIL_STEPS);
     const loaded: { dx: number; dy: number; bitmap: ImageBitmap }[] = [];
     try {
-      const results = await Promise.all(
-        children.map(async (child) => {
-          const bitmap = await this.fetchBitmap(child.z, child.x, child.y);
-          if (!bitmap) return null;
-          return {
-            dx: child.x - x * n,
-            dy: child.y - y * n,
-            bitmap,
-          };
-        })
-      );
-      for (const item of results) {
-        if (item) loaded.push(item);
+      // One picture at a time. Four at once kept the ground tiles waiting,
+      // and the blocks on those tiles never appeared.
+      for (const child of children) {
+        const bitmap = await this.fetchBitmap(child.z, child.x, child.y);
+        if (!bitmap) continue;
+        loaded.push({
+          dx: child.x - x * n,
+          dy: child.y - y * n,
+          bitmap,
+        });
       }
       if (loaded.length !== children.length) {
         for (const item of loaded) item.bitmap.close();

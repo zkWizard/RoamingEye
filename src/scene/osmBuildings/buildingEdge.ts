@@ -33,10 +33,12 @@ export function loadedHalfMetres(
 
 /**
  * Share of that half-width that stays solid, then the share that is gone.
- * The slope is long on purpose. A short band reads as a circle.
+ * Every loaded tile stays, including the corner tiles. Only the outer
+ * rim of those tiles thins out, so the city does not end in a hard line
+ * and the middle is not a hole.
  */
-export const EDGE_SOLID = 0.42;
-export const EDGE_GONE = 0.88;
+export const EDGE_SOLID = 1.16;
+export const EDGE_GONE = 1.42;
 
 export function buildingEdgeRange(
   latDeg: number,

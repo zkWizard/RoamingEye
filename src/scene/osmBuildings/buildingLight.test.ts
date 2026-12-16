@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   CANYON_GROUND,
   CROWN_SHADE,
+  HAZE_END,
+  HAZE_START,
   HAZE_TAKE,
   WATER_ROOF,
   canyonShade,
@@ -116,10 +118,14 @@ describe("horizon haze", () => {
     const paris = buildingEdgeRange(48.86, 14, 1);
     expect(horizonHaze(0, paris.half)).toBe(0);
     expect(horizonHaze(paris.half * 0.3, paris.half)).toBe(0);
-    expect(horizonHaze(paris.half, paris.half)).toBe(1);
-    const mid = horizonHaze(paris.half * 0.65, paris.half);
+    expect(horizonHaze(paris.half, paris.half)).toBe(0);
+    const mid = horizonHaze(
+      (paris.half * (HAZE_START + HAZE_END)) / 2,
+      paris.half
+    );
     expect(mid).toBeGreaterThan(0.35);
     expect(mid).toBeLessThan(0.7);
+    expect(horizonHaze(paris.half * HAZE_END, paris.half)).toBe(1);
     expect(horizonHaze(10, 0)).toBe(0);
     expect(horizonHaze(Number.NaN, paris.half)).toBe(0);
   });
@@ -155,7 +161,7 @@ describe("water roofs", () => {
     expect(glsl).toContain("CROWN_SHADE = 0.70");
     expect(glsl).toContain("ROOF_CLAY = vec3(1.16, 0.98, 0.82)");
     expect(glsl).toContain("ROOF_MECHANICAL = vec3(0.70, 0.70, 0.68)");
-    expect(glsl).toContain("HAZE_TAKE = 0.70");
+    expect(glsl).toContain("HAZE_TAKE = 0.60");
     expect(glsl).toContain("WATER_B = 0.03");
     expect(glsl).toContain("HAZE_EDGE0 = 1.00");
   });

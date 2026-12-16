@@ -347,7 +347,7 @@ void main() {
   float slope = 1.0 - smoothstep(0.68, 0.94, nrm.z);
   float facing = clamp((ndl - 0.2) * 1.8, 0.0, 1.0);
   float roofSpan = mix(0.58, 1.42, facing);
-  float roofSun = mix(1.0, roofSpan, slope * (1.0 - overview));
+  float roofSun = mix(0.94, roofSpan, slope * (1.0 - overview));
   float roofCell = hash12(floor(vLocal.xy * 0.05) + vec2(vFacade.y * 9.2, 1.7));
   float grain = (roofCell - 0.5) * ROOF_GRAIN;
   float sweep = sin(dot(vLocal.xy, sunH) * 0.065 + vFacade.y * 6.283185) * ROOF_SWEEP;
@@ -360,8 +360,17 @@ void main() {
   else if (vFacade.y > 0.84 && vFacade.x < 55.0) terrace = ROOF_PLANTED;
   else if (vFacade.y > 0.48) terrace = ROOF_MEMBRANE;
   vec2 roofUv = (vLocal.xy - uRoofBox.xy) / max(uRoofBox.zw, vec2(1.0));
-  vec3 mapped = texture2D(uRoofMap, clamp(roofUv, 0.0, 1.0)).rgb;
+  vec3 mapped = color;
   float useMap = uHasRoofMap;
+  // The sample is uniform, so a tile with no picture skips it. Sampling
+  // every block is what stalled the city before the far tiles were built.
+  // From the city frame a copied photo is the ground, so the block vanishes.
+  // Keep most of the wall tone there. Up close the roof is the picture.
+  if (useMap > 0.5) {
+    mapped = texture2D(uRoofMap, clamp(roofUv, 0.0, 1.0)).rgb;
+    float mapTake = mix(0.42, 1.0, 1.0 - overview);
+    mapped = mix(color, mapped, mapTake);
+  }
   vec3 pictured = mix(photo, mapped, useMap);
   float hasPic = max(hasSample, useMap);
   vec3 roofCol = mix(color * terrace, pictured, hasPic);

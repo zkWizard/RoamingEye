@@ -9369,6 +9369,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     max-width: 7.25rem;
   }
 
+  /* Orbit here is the lowest button. One extra row keeps it above the
+     Satellite photo pill, which starts at the left of the dock. */
+  body:has(.legend.is-satellite) .tilt-dock {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 3.4rem);
+  }
+
   /* The delay pill used to run through Orbit here on the right. The
      stack is on the left now, so the pill starts beside it. */
   .data-delay-stack {

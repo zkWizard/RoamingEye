@@ -51,11 +51,11 @@ export const ROOF_MECHANICAL = { r: 0.7, g: 0.7, b: 0.68 } as const;
  * looking at stays sharp. The rim eases into the photo before the
  * footprints stop, so the city does not end in a hard line.
  */
-export const HAZE_START = 0.42;
-export const HAZE_END = 0.88;
+export const HAZE_START = EDGE_SOLID;
+export const HAZE_END = EDGE_GONE;
 
 /** How far a distant block moves toward the soft photo tone. */
-export const HAZE_TAKE = 0.7;
+export const HAZE_TAKE = 0.6;
 
 /**
  * Marker written onto a footprint whose picture is water. It is not a
