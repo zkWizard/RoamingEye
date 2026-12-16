@@ -1,0 +1,101 @@
+{
+  "profile": "phone",
+  "split": true,
+  "moments": {
+    "cold": {
+      "curtainMs": 338,
+      "sharpMs": 7039,
+      "frames": {
+        "n": 74,
+        "medianMs": 17,
+        "over100": 17,
+        "over250": 5,
+        "maxMs": 467
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": 4.78,
+        "lat": 0,
+        "readout": "Nov 2026"
+      }
+    },
+    "city": {
+      "landedMs": null,
+      "photoMs": null,
+      "photoTimedOut": true,
+      "tiles": 94,
+      "lastSample": {
+        "t": 5501,
+        "alt": 4.78,
+        "lat": 0
+      },
+      "sampleCount": 13
+    },
+    "zoom": {
+      "error": "zoom hung"
+    },
+    "layer": {
+      "ms": 2682,
+      "timedOut": false,
+      "sawLoading": true,
+      "tiles": 1,
+      "frames": {
+        "n": 15,
+        "medianMs": 150,
+        "over100": 11,
+        "over250": 2,
+        "maxMs": 550
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "prime",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [],
+        "alt": 4.78,
+        "lat": 0,
+        "readout": "Nov 2026"
+      }
+    },
+    "live": {
+      "ms": 2821,
+      "frames": {
+        "n": 19,
+        "medianMs": 117,
+        "over100": 10,
+        "over250": 2,
+        "maxMs": 567
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "prime",
+        "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+        "busy": [
+          "EarthquakesLast 30 days (live)"
+        ],
+        "alt": 4.78,
+        "lat": 0,
+        "readout": "Nov 2026"
+      }
+    },
+    "play": {
+      "ms": 4052,
+      "clicked": true,
+      "from": "Jul 2026",
+      "to": "Apr 2000",
+      "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
+      "frames": {
+        "n": 60,
+        "medianMs": 17,
+        "over100": 10,
+        "over250": 1,
+        "maxMs": 317
+      }
+    },
+    "return": {
+      "error": "return hung"
+    }
+  }
+}

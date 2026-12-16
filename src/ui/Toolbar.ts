@@ -234,6 +234,11 @@ export class Toolbar {
     fold.appendChild(list);
     fold.addEventListener("toggle", () => {
       this.updateOverflow();
+      if (fold.open && group === "live") {
+        for (const overlay of overlays) {
+          if (overlay.group === "live") void overlay.ensureLoaded?.();
+        }
+      }
       if (group === "settings" && fold.open) revealSettingsFold(fold);
     });
     return fold;
