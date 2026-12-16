@@ -91,10 +91,7 @@ describe("welcome copy", () => {
     expect(block).toContain("Houston vs Austin rainfall");
     expect(block).toContain("Watch the Arctic ice");
     expect(block).toContain("Then vs now: a fast-growing city");
-    expect(block).toContain(
-      "Earth from satellites. Watch the green spread north, or try a place."
-    );
-    expect(block).toContain("Earth from satellites. Try one of these.");
+    expect(block).toContain("Earth right now. Try a place, or open Stories.");
     expect(html).toContain("Slide this bar to move through the years");
   });
 

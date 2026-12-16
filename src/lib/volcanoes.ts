@@ -135,7 +135,7 @@ export function volcanoMarkerPx(distance: number): number {
  * surface renders. States the selection only: no hazard or risk reading.
  */
 export const VOLCANO_OVERLAY_POPULATION =
-  "Bundled Smithsonian GVP Holocene inventory, not a complete record of every volcanic feature or vent: an area with no marker is not established as volcanically inactive.";
+  "Volcanoes that have erupted in the last several thousand years. A blank area is not a promise there is no volcano.";
 
 /**
  * Human-readable "most recent eruption" phrase, honest about the data:

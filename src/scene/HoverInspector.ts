@@ -57,6 +57,26 @@ export function describeGroundPoint(
 }
 
 /**
+ * The place under a point, once a lookup index is in. A province reads
+ * "Paris, France", a country reads as itself, and open water reads
+ * "Open ocean" only after the country index has loaded. Until then the
+ * caller keeps the label hidden rather than inventing a name.
+ */
+export function groundPlaceName(
+  point: { lat: number; lon: number },
+  admin1: RegionIndex<Admin1Region> | undefined,
+  country: CountryIndex | undefined
+): string | null {
+  if (!admin1 && !country) return null;
+  const place = { lat: geodeticLatitude(point.lat), lon: point.lon };
+  const region = admin1?.lookup(place.lat, place.lon);
+  if (region) return `${region.name}, ${region.country}`;
+  const name = country?.lookup(place.lat, place.lon);
+  if (name) return name;
+  return country ? "Open ocean" : null;
+}
+
+/**
  * Shows a small readout near the cursor for whatever point of the globe is
  * under it. Coordinates always, plus the country/territory once the lookup
  * index is available. Overlay point markers (cities, volcanoes) registered
@@ -100,6 +120,11 @@ export class HoverInspector {
 
   setAdmin1Index(index: RegionIndex<Admin1Region>): void {
     this.admin1Index = index;
+  }
+
+  /** Country or region at a globe point, or null until a lookup has loaded. */
+  placeName(point: { lat: number; lon: number }): string | null {
+    return groundPlaceName(point, this.admin1Index, this.countryIndex);
   }
 
   /**

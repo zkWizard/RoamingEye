@@ -6,9 +6,11 @@ import {
   type LayerId,
 } from "./timeline";
 import {
+  FRONT_LAYERS,
   layerAdvancedLine,
   layerMethodNote,
   layerSections,
+  MORE_LAYERS,
   plainCategoryName,
   plainLayerName,
   plainLayerSubtitle,
@@ -88,6 +90,20 @@ describe("plain section names", () => {
     ]);
     const land = layerSections().find((section) => section.title === "Land");
     expect(land?.ids).toEqual(["landcover", "terrain"]);
+  });
+
+  it("leads with six pictures and keeps the rest behind More", () => {
+    expect(FRONT_LAYERS).toEqual([
+      "ndvi",
+      "precip",
+      "aerosol",
+      "snow",
+      "sst",
+      "lst",
+    ]);
+    const seen = new Set<LayerId>([...FRONT_LAYERS, ...MORE_LAYERS]);
+    expect(seen.size).toBe(LAYER_ORDER.length);
+    for (const id of LAYER_ORDER) expect(seen.has(id)).toBe(true);
   });
 
   it("does not repeat a section heading as a layer name", () => {

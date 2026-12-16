@@ -20,7 +20,7 @@ test("the More menu stays clear of the timeline on a phone", async ({
   await awaitAppInteractive(page);
   await page.locator("#more-button").click();
   await expect(page.locator("#more-menu")).toBeVisible();
-  await expect(page.locator("#look-link")).toHaveText("Picture style");
+  await expect(page.locator("#look-link")).toHaveText("How the picture looks");
   await expect(
     page.getByRole("button", { name: /Save picture/ })
   ).toBeVisible();

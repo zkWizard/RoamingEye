@@ -16,17 +16,17 @@ const intro = (page: Page) => page.locator("#intro");
 const borders = (page: Page) =>
   page.locator('.toolbar__item[data-overlay="borders"]');
 
-test("a first visit plays a short introduction once", async ({ page }) => {
+test("a first visit offers a short welcome once", async ({ page }) => {
   // The suite boots as a returning visitor. This spec is the welcome.
   await showWelcome(page);
   await page.goto("/");
   await awaitAppInteractive(page, 30_000, { keepIntro: true });
   await expect(intro(page)).toBeVisible();
   await expect(card(page)).toBeHidden();
-  await expect(intro(page).locator(".intro__caption")).toContainText(/green/i);
-  await expect(page.locator(".timeline__play")).toHaveClass(/is-playing/, {
-    timeout: 15_000,
-  });
+  await expect(intro(page).locator(".intro__caption")).toContainText(
+    /right now/i
+  );
+  await expect(page.locator(".timeline__play")).not.toHaveClass(/is-playing/);
 
   await page.locator("#intro-skip").click();
   await expect(intro(page)).toBeHidden();

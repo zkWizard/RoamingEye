@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TimePlayer, type TimePlayerHost } from "./timePlayer";
+import {
+  recentReplayIndex,
+  TimePlayer,
+  type TimePlayerHost,
+} from "./timePlayer";
 
 /** A record of `length` entries whose images arrive when `loaded` says so. */
 function fakeHost(length: number, start: number) {
@@ -132,6 +136,12 @@ describe("TimePlayer", () => {
     vi.advanceTimersByTime(2000);
     expect(state.index).toBe(6);
     expect(player.playing).toBe(false);
+  });
+
+  it("starts a replay a short way back from the newest entry", () => {
+    expect(recentReplayIndex(100, "month")).toBe(75);
+    expect(recentReplayIndex(30, "year")).toBe(24);
+    expect(recentReplayIndex(10, "month")).toBe(0);
   });
 
   it("does nothing on a record with a single entry", () => {

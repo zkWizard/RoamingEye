@@ -74,6 +74,7 @@ import {
   type Theme,
 } from "./lib/theme";
 import { GlobeTextureManager } from "./textures/GlobeTextureManager";
+import { recentReplayIndex } from "./lib/timePlayer";
 import { TimeSlider } from "./ui/TimeSlider";
 import { dataCurrencyNote } from "./ui/dataCurrency";
 import { LayerSelector } from "./ui/LayerSelector";
@@ -134,7 +135,6 @@ import {
   phoneDockShowsScale,
   shouldOfferWelcome,
   TIME_HINT_KEY,
-  WELCOME_STORY_ID,
 } from "./lib/firstVisit";
 import type { ClipContext, ClipSubject } from "./ui/ClipRecorder";
 import { LEGENDS, legendTicks } from "./lib/legend";
@@ -598,18 +598,43 @@ if (tooltipEl) {
       .then(({ loadCountryIndex, loadAdmin1Index }) =>
         loadCountryIndex().then((index) => {
           hover.setCountryIndex(index);
+          if (zoomPhotoOn) syncClosePlace(true);
           // Admin-1 (province/state) is ~1.3 MB gzipped: load it only after the
           // small country index has landed, so it never competes with boot. The
           // hover upgrades in place: coords, then country, then province.
-          return loadAdmin1Index().then((admin1) =>
-            hover.setAdmin1Index(admin1)
-          );
+          return loadAdmin1Index().then((admin1) => {
+            hover.setAdmin1Index(admin1);
+            if (zoomPhotoOn) syncClosePlace(true);
+          });
         })
       )
       .catch((err) =>
         console.warn("RoamingEye: country index failed to load", err)
       );
   });
+}
+
+/**
+ * A close zoom can fade the month colours and show bare ground. Keep the
+ * time bar and the layer name, and put the place on screen so the view
+ * still says where it is.
+ */
+function syncClosePlace(on: boolean): void {
+  zoomPhotoOn = on;
+  const el = document.getElementById("close-place");
+  if (!el) return;
+  if (!on) {
+    el.hidden = true;
+    el.textContent = "";
+    return;
+  }
+  const name = inspector?.placeName(aimLatLon()) ?? null;
+  if (!name) {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  el.textContent = name;
 }
 
 // --- Temporal imagery pipeline ----------------------------------------------
@@ -678,6 +703,8 @@ let todayEarthHeard = false;
 let photoBase = false;
 /** Close zoom where the month has faded and the photo is what is on screen. */
 let satelliteDock = false;
+/** Close zoom is showing bare ground. The dock stays as it was. */
+let zoomPhotoOn = false;
 /** A drawn close-up is open, so the dock names that photo, not a city. */
 let studyDock = false;
 /** True when this command turned Today's Earth on, so leaving it can turn it off. */
@@ -852,6 +879,7 @@ function buildTimeline(): void {
       },
       onPlayingChange: (isPlaying) => {
         playing = isPlaying;
+        controlsEl?.classList.toggle("is-playing", isPlaying);
         if (isPlaying) playbackArmed = true;
         else if (playbackArmed) {
           playbackArmed = false;
@@ -2294,6 +2322,9 @@ canvas.addEventListener("blur", () => syncKeyboardAim(false));
 // search, or a drag begun while the canvas still holds keyboard focus, would
 // otherwise leave the readout naming a point that has left the middle of view.
 controls.addEventListener("change", () => syncKeyboardAim(true));
+controls.addEventListener("end", () => {
+  if (zoomPhotoOn) syncClosePlace(true);
+});
 
 // --- Keyboard globe navigation ------------------------------------------------
 // The canvas has declared `role="application"` since the first commit, which
@@ -2889,6 +2920,13 @@ requestAnimationFrame(() => {
         },
         onOrbit: () => toggleOrbit(),
         isOrbiting: () => orbitArmed,
+        onHome: () => {
+          const aim = aimLatLon();
+          if (orbitArmed) cancelOrbit(true);
+          gazePitch = 0;
+          gazeHeading = 0;
+          flyToView(aim.lat, aim.lon, 3.2, 1100, { pitch: 0, heading: 0 });
+        },
       });
     })
     .catch((err: unknown) => {
@@ -4209,7 +4247,7 @@ if (moreButtonEl && moreMenuEl) {
   const syncMobileActions = (): void => {
     if (!actionsEl) return;
     const on = mobileCompactMq?.matches ?? false;
-    const mounts = ["#draw", "#compare", "#share"]
+    const mounts = ["#draw", "#compare"]
       .map((sel) => document.querySelector<HTMLElement>(sel))
       .filter((el): el is HTMLElement => el !== null);
     const sep = actionsEl.querySelector<HTMLElement>(".actions__sep");
@@ -4442,7 +4480,12 @@ document
           length: months.length,
           index: currentIndex,
           restartFrom:
-            currentLayer === "precip" ? rainDailyStartIndex(months) : 0,
+            currentLayer === "precip"
+              ? rainDailyStartIndex(months)
+              : recentReplayIndex(
+                  months.length,
+                  LAYERS[currentLayer].cadence === "annual" ? "year" : "month"
+                ),
           still:
             LAYERS[currentLayer].static === true ||
             todayEarthOn ||
@@ -4817,16 +4860,11 @@ if (storiesEl) {
   const intro = document.querySelector<HTMLElement>("#intro");
   const introCaption = intro?.querySelector<HTMLElement>(".intro__caption");
   const introSkip = intro?.querySelector<HTMLButtonElement>("#intro-skip");
-  let welcomeAutoplayed = false;
   introSkip?.addEventListener("click", () => {
-    const skippedAutoplay = welcomeAutoplayed;
-    // The story rests near 16 degrees. On a phone that tilt folds the dock
-    // on every frame, so Stop lands the globe flat, the way a later visit does.
+    // Close lands the globe flat, the way a later visit does, on the
+    // newest published month.
     dismissIntro({ flattenPhone: true });
-    // The tour has already stepped into older months. Stopping it means
-    // "show me now": the newest published month.
     timeSlider?.seek(months.length - 1);
-    if (skippedAutoplay) track("story_autoplay_skip");
   });
   intro
     ?.querySelectorAll<HTMLButtonElement>(".intro__example")
@@ -4889,14 +4927,6 @@ if (storiesEl) {
       placeWelcome();
       if (introCaption.textContent)
         announcer.announce(introCaption.textContent);
-      if (!reduceMotion) {
-        welcomeAutoplayed = true;
-        track("story_autoplay_start");
-        void import("./lib/stories").then(({ storyById }) => {
-          const welcome = storyById(WELCOME_STORY_ID);
-          if (welcome && intro.hidden === false) runStory(welcome);
-        });
-      }
     } else {
       // A shared link or a return visit can already be zoomed in. The
       // welcome path asks again when the card closes.
@@ -5243,8 +5273,13 @@ const renderFrame = (): void => {
   const photoChanged = photo !== atlasPhoto;
   atlasPhoto = photo;
   const studyOpen = studyRegion.active;
-  const satellite =
-    studyOpen || (photo && !photoBase && !compare.showing && !todayEarthOn);
+  // A close zoom used to retitle the dock "Satellite photo" and hide the
+  // time bar. The picture can still go sharp. The controls stay put, and
+  // a place name (syncClosePlace) says where the ground is.
+  const zoomPhoto =
+    !studyOpen && photo && !photoBase && !compare.showing && !todayEarthOn;
+  if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
+  const satellite = studyOpen;
   if (satellite !== satelliteDock || studyOpen !== studyDock) {
     satelliteDock = satellite;
     studyDock = studyOpen;

@@ -40,7 +40,8 @@ for (const phone of PHONES) {
     expect(box!.left).toBeLessThanOrEqual(1);
     expect(box!.rightGap).toBeLessThanOrEqual(1);
     expect(Math.abs(box!.gapAboveDock)).toBeLessThanOrEqual(2);
-    expect(box!.height).toBeGreaterThan(phone.height * 0.45);
+    expect(box!.height).toBeGreaterThan(160);
+    expect(box!.height).toBeLessThan(phone.height * 0.55);
   });
 }
 
@@ -77,20 +78,22 @@ test("the phone layer list starts clear of the search bar", async ({
   });
   expect(place).not.toBeNull();
   expect(place!.gap).toBeGreaterThanOrEqual(40);
-  expect(place!.titles).toEqual([
-    "Vegetation",
-    "Temperature",
-    "Water",
-    "Snow & ice",
-    "Air",
-    "Land",
-  ]);
+  expect(place!.titles).toEqual([]);
+  await expect(page.locator(".layer-selector__close")).toBeVisible();
+  await expect(page.locator(".layer-selector__more > summary")).toHaveText(
+    "More"
+  );
   const optionNames = await page
     .locator(".layer-selector__option-name")
     .allTextContents();
-  for (const title of place!.titles) {
-    expect(optionNames.filter((name) => name.trim() === title)).toEqual([]);
-  }
+  expect(optionNames.map((name) => name.trim()).slice(0, 6)).toEqual([
+    "Greenery",
+    "Rain",
+    "Smoke & dust",
+    "Snow cover",
+    "Ocean temperature",
+    "Land temperature",
+  ]);
   expect(place!.about.map((item) => item.text)).toEqual(
     Array(place!.about.length).fill("")
   );
@@ -103,6 +106,7 @@ test("lower layer rows scroll clear of the timeline", async ({ page }) => {
   await page.goto("/");
   await awaitAppInteractive(page);
   await page.locator(".layer-selector__trigger").click();
+  await page.locator(".layer-selector__more > summary").click();
   const panel = page.locator(".layer-selector__panel.is-open");
   await expect(panel).toBeVisible();
 

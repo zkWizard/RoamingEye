@@ -27,7 +27,7 @@ export const SETTINGS_COPY = {
     detail: "A sharper picture when you move in close",
   },
   picture: {
-    label: "Picture style",
+    label: "How the picture looks",
     note: "Shows in the shared link, the saved picture, and the video.",
   },
   film: {

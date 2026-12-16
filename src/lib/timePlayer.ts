@@ -39,6 +39,20 @@ export interface TimePlayerOptions {
 /** ~4.5 entries a second: a year of months in under three seconds. */
 export const DEFAULT_FRAME_MS = 220;
 
+/**
+ * How far back Play starts when the bar is already on the newest entry.
+ * Two years of months, or five yearly pictures. A day-by-day layer passes
+ * its own start instead.
+ */
+export function recentReplayIndex(
+  length: number,
+  unit: "month" | "year" | "day"
+): number {
+  const last = Math.max(0, length - 1);
+  const back = unit === "year" ? 5 : 24;
+  return Math.max(0, last - back);
+}
+
 export class TimePlayer {
   private readonly frameMs: number;
   private readonly pollMs: number;

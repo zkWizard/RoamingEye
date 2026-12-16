@@ -10,6 +10,8 @@ export interface TiltUiHooks {
   /** Circle the place in view. A second call, or a grab, stops it. */
   onOrbit: () => void;
   isOrbiting: () => boolean;
+  /** Pull back until the whole planet is in view. */
+  onHome: () => void;
 }
 
 export function mountTiltUi(hooks: TiltUiHooks): void {
@@ -33,6 +35,13 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
   // The face of the button is the word "3D". The accessible name has to
   // include that word (WCAG 2.5.3), then say what the press does.
   tilt.setAttribute("aria-label", "3D, tilt the view");
+
+  const earth = document.createElement("button");
+  earth.type = "button";
+  earth.className = "tilt-dock__earth";
+  earth.textContent = "Whole Earth";
+  earth.title = "See the full planet";
+  earth.setAttribute("aria-label", "Whole Earth, see the full planet");
 
   const orbit = document.createElement("button");
   orbit.type = "button";
@@ -79,8 +88,14 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
     hooks.onOrbit();
     paint();
   });
+  earth.addEventListener("click", () => {
+    earth.classList.add("is-on");
+    window.setTimeout(() => earth.classList.remove("is-on"), 700);
+    hooks.onHome();
+    paint();
+  });
 
-  dock.append(compass, tilt, orbit);
+  dock.append(compass, tilt, earth, orbit);
   const corner = document.querySelector<HTMLElement>("#corner-stack");
   if (corner) {
     corner.append(dock);

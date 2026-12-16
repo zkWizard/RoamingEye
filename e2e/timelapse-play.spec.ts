@@ -8,8 +8,8 @@ import { awaitAppInteractive } from "./boot";
  * this it had no play button: every month had to be dragged or keyed to. The
  * guarantees held here are the ones a time-lapse is worth nothing without —
  * it moves, it stops when asked (by the button, by P anywhere, by Space on the
- * ruler, or by a hand taking the controls), it starts over from the first
- * month when played at the end, and it never runs ahead of the imagery: a
+ * ruler, or by a hand taking the controls), it starts a couple of years back
+ * when played at the newest month, and it never runs ahead of the imagery: a
  * month whose picture has not arrived is held until it has, so the date on
  * the dock is always the date on the globe.
  */
@@ -23,24 +23,15 @@ test("plays forward, and stops when asked", async ({ page }) => {
   await page.goto(START);
   await awaitAppInteractive(page);
   await expect(readout(page)).toHaveText("Jan 2024");
-  await expect(play(page)).toHaveAttribute(
-    "aria-label",
-    "Play the time-lapse (P)"
-  );
+  await expect(play(page)).toHaveAttribute("aria-label", "Play (P)");
 
   await play(page).click();
-  await expect(play(page)).toHaveAttribute(
-    "aria-label",
-    "Pause the time-lapse (P)"
-  );
+  await expect(play(page)).toHaveAttribute("aria-label", "Pause (P)");
   await expect(readout(page)).not.toHaveText("Jan 2024", { timeout: 20_000 });
 
   // P, from anywhere but a text field.
   await page.locator("body").press("p");
-  await expect(play(page)).toHaveAttribute(
-    "aria-label",
-    "Play the time-lapse (P)"
-  );
+  await expect(play(page)).toHaveAttribute("aria-label", "Play (P)");
   const held = await readout(page).textContent();
   await page.waitForTimeout(1500);
   await expect(readout(page)).toHaveText(held ?? "");
@@ -55,7 +46,7 @@ test("plays forward, and stops when asked", async ({ page }) => {
   await expect(play(page)).not.toHaveClass(/is-playing/);
 });
 
-test("played at the newest month, it starts over from the first", async ({
+test("played at the newest month, it starts a couple of years back", async ({
   page,
 }) => {
   await page.goto(START);
@@ -66,9 +57,9 @@ test("played at the newest month, it starts over from the first", async ({
   const newest = await readout(page).textContent();
 
   await play(page).click();
-  // The first NDVI composite: Mar 2000.
-  await expect(readout(page)).toHaveText("Mar 2000");
+  await expect(readout(page)).toHaveText(/202[4-6]/);
   await expect(readout(page)).not.toHaveText(newest ?? "");
+  await expect(readout(page)).not.toHaveText(/2000/);
   await play(page).click();
 });
 
