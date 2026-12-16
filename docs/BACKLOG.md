@@ -1024,7 +1024,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **City names are shouted in capitals and sit on the streets.**
+- [x] **City names are shouted in capitals and sit on the streets.** (#1494)
       Neighbourhood names use mixed case, a thin halo, and a size that
       follows the place: a district is larger than a quarter, which is
       larger than a small block. Rivers stay italic in a soft blue-white.
