@@ -1036,7 +1036,7 @@ in the second live pass.
       at noon, stays the legend colour. A deeper night is still the
       settings switch. Shots: `docs/shots/earth-gap-2/`.
 
-- [x] **Faint straight lines show in the sea at country zoom.** The water
+- [x] **Faint straight lines show in the sea at country zoom.** (#1493) The water
       left of Honshu is one colour across the old tile join, on a phone
       and on a laptop. Italy, Indonesia, and the Caribbean were checked
       at the same zoom. The sea stays blue and the greenery stays sharp.
