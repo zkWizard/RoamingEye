@@ -1016,7 +1016,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **A tilted city is stacks of plain blocks.** Roofs take their colour from the satellite picture under the footprint. Walls read as brick, concrete, or glass, darker where they meet the ground, and the far blocks fade out instead of ending in one cut. The ground stays the 512 picture, sharpened once the camera is pitched, because a 1024 picture never finished and left the ground one colour. Shots: `docs/shots/city-3d/`.
+- [x] **A tilted city is stacks of plain blocks.** (#1495) Roofs take their colour from the satellite picture under the footprint. Walls read as brick, concrete, or glass, darker where they meet the ground, and the far blocks fade out instead of ending in one cut. The ground stays the 512 picture, sharpened once the camera is pitched, because a 1024 picture never finished and left the ground one colour. Shots: `docs/shots/city-3d/`.
 
 - [x] **City names are shouted in capitals and sit on the streets.** (#1494)
       Neighbourhood names use mixed case, a thin halo, and a size that
