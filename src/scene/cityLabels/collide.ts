@@ -11,6 +11,33 @@ export interface ScreenBox {
   h: number;
 }
 
+export interface ElementRect {
+  id: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Turn a measured UI rectangle into a collision box, grown by `pad`. */
+export function boxesFromRects(
+  rects: readonly ElementRect[],
+  pad = 6
+): ScreenBox[] {
+  const out: ScreenBox[] = [];
+  for (const rect of rects) {
+    if (rect.width < 8 || rect.height < 8) continue;
+    out.push({
+      id: rect.id,
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      w: rect.width + pad * 2,
+      h: rect.height + pad * 2,
+    });
+  }
+  return out;
+}
+
 export interface LabelViewport {
   width: number;
   height: number;

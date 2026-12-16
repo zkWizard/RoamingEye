@@ -948,25 +948,13 @@ and #1490. The asset changed from `index-COtxGKNI.js`. Shots:
   there too. Shots: `docs/live-review-16/desk-tokyo.jpg`,
   `docs/live-review-16/phone-tokyo.jpg`.
 
-The phone credit item stays checked under Done. The two city items below
-are still open.
+The phone credit item stays checked under Done. Neighbourhood names are
+done. The tilted-city blocks item below is still open.
 
 ## Open
 
-The fifteenth pass queue is clear. The city items are still open. The
-sixteenth pass added the faint sea lines.
-
-- [ ] **City names are shouted in capitals and sit on the streets.**
-      On a laptop, search for Paris and wait until the dock says
-      Satellite photo. Neighbourhood names such as the arrondissements
-      are all capitals, with a thick black outline, and about a dozen
-      of them cover the photograph. New York does the same. A phone at
-      390 wide does it with slightly smaller type. Shots:
-      `docs/live-review-15/desk-paris.jpg`,
-      `docs/live-review-15/desk-tokyo.jpg`,
-      `docs/live-review-16/desk-tokyo.jpg`,
-      `docs/live-review-16/phone-paris.jpg`,
-      `docs/live-review-16/phone-tokyo.jpg`.
+The fifteenth pass queue is clear. The tilted-city blocks item is still
+open. The sixteenth pass added the faint sea lines.
 
 - [ ] **A tilted city is stacks of plain blocks.** Search for Tokyo or
       New York, wait for the satellite photo, then press 3D. The
@@ -1035,6 +1023,14 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **City names are shouted in capitals and sit on the streets.**
+      Neighbourhood names use mixed case, a thin halo, and a size that
+      follows the place: a district is larger than a quarter, which is
+      larger than a small block. Rivers stay italic in a soft blue-white.
+      A city shows a handful of names, clear of each other and of the
+      panels, on a laptop and on a phone. Country names on the wide globe
+      are unchanged. Shots: `docs/shots/city-labels/`.
 
 - [x] **The night side of a colour map was as bright as noon.** (#1492) The
       default globe now keeps a light night on colour maps, so Asia at
