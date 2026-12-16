@@ -2068,6 +2068,11 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
 
 /** NDC pan applied at draw time. 0 keeps the globe in the middle. */
 let phoneGlobeShift = 0;
+/**
+ * A highlight flew in close. The whole-Earth phone pan would slide that
+ * place off the screen, so the pan stays off until the view opens back up.
+ */
+let highlightClose = false;
 
 /**
  * Slide the round globe into the chrome band without cropping the frustum.
@@ -2200,7 +2205,10 @@ function applyPhoneGlobeShift(): void {
   // A followed station is a close view. The whole-Earth seat hides it
   // behind the answer card on a phone.
   const tracking = location.hash.includes("track=");
-  const seated = studyRegion.active || tracking ? 0 : phoneGlobeShift;
+  if (!flyer.isFlying && camera.position.length() >= 2.2)
+    highlightClose = false;
+  const seated =
+    studyRegion.active || tracking || highlightClose ? 0 : phoneGlobeShift;
   const y = (shotFraming ? 0 : seated) + shotPanY;
   const x = shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
@@ -2223,6 +2231,7 @@ function applyPhoneGlobeShift(): void {
  * never has this band, so that tilt stays on a desktop.
  */
 function fitMobileGlobeInChrome(flattenSkip = false): void {
+  if (highlightClose) return;
   syncRendererSize();
   const band = mobileGlobeChromeBand();
   if (!band) return;
@@ -2516,6 +2525,8 @@ controls.addEventListener("end", () => syncNearHere());
 // Satellites stay out of the entry chunk. The chunk loads when a link asks
 // to track one, when search asks, or the first time the map menu is touched.
 let liveFrame: (() => void) | undefined;
+/** Idle spin, filled in once the explore chunk loads. */
+let exploreFrame: ((dt: number) => void) | undefined;
 let releaseStationFollow = (): void => {};
 cameraHandoff.install({
   releaseFollow: () => releaseStationFollow(),
@@ -2758,6 +2769,52 @@ canvas.addEventListener(
 // thrown; a second finger makes it a pinch, which never throws. Moves and lifts
 // are heard on `window`, because a release can land on the HUD over the canvas.
 const momentum = new GlobeMomentum(camera, controls, canvas, !reduceMotion);
+// Highlights and the idle spin wait for the first picture, then load
+// in their own chunk so this script does not grow with them.
+afterFirstLoad.push(() => {
+  void import("./explore/boot")
+    .then(({ bootExplore }) => {
+      exploreFrame = bootExplore({
+        camera,
+        controls,
+        reduceMotion,
+        busy: () =>
+          flyer.isFlying ||
+          momentum.isCoasting ||
+          orbitArmed ||
+          poseIsTilted() ||
+          Boolean(storyCard?.activeId),
+        welcomeOpen: () => {
+          const intro = document.getElementById("intro");
+          return intro !== null && !intro.hidden;
+        },
+        showOverlay: (id) => {
+          const press = (): void => {
+            toolbar?.press(id, true);
+          };
+          if (id.startsWith("sat-")) {
+            void ensureLiveSatellites().then(press);
+            return;
+          }
+          press();
+        },
+        open: (lat, lon, distance) => {
+          highlightClose = true;
+          const intro = document.getElementById("intro");
+          if ((intro && !intro.hidden) || storyCard?.activeId) {
+            dismissIntro({ flattenPhone: true });
+          }
+          gazePitch = 0;
+          gazeHeading = 0;
+          holdPlainEarth();
+          flyToView(lat, lon, distance, 1.6, { pitch: 0, heading: 0 });
+        },
+      });
+    })
+    .catch((err: unknown) => {
+      console.warn("RoamingEye: explore failed to load", err);
+    });
+});
 const globePointers = new Set<number>();
 const pinchPoints = new Map<number, { x: number; y: number }>();
 canvas.addEventListener("pointerdown", (e) => {
@@ -5197,6 +5254,7 @@ const renderFrame = (): void => {
   // A flight owns the camera. Otherwise a thrown globe coasts on from here.
   if (flyer.isFlying) momentum.stop();
   else momentum.tick(performance.now());
+  exploreFrame?.(delta);
   // OrbitControls only knows a spherical floor. Push back out to the ground
   // under this latitude, and pull the clip planes in so a street view is not
   // sliced off by the orbital near plane.
