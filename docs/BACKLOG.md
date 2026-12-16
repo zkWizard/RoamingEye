@@ -1070,15 +1070,6 @@ black Great Lakes were not rechecked.
 
 - [ ] **A faint straight line still crosses the Sea of Japan at country zoom (#lat=36.5&lon=138.2&alt=0.38), roughly where two photo tiles meet.**
 
-- [ ] **Pressing play jumps to the year 2000 while the note still says
-      the newest month.** On Greenery, press play. Within about 3
-      seconds the phone date is Apr 2000 and the laptop date is Dec 2000. The green note still says the newest data is Nov 2026, one
-      month behind Dec 2026. The same note sits there during the
-      welcome story. Shots: `docs/live-review-17/desk-play.jpg`,
-      `docs/live-review-17/phone-play.jpg`,
-      `docs/shots/earth-gap-2/desk-play.jpg`,
-      `docs/shots/earth-gap-2/phone-play.jpg`.
-
 - [ ] **The Great Lakes are black at country zoom.** Open Greenery over
       the United States (lat 39, lon -98, altitude 0.85 on a laptop,
       0.7 on a phone) and wait for the tiles. The lakes are black
@@ -1121,6 +1112,14 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Pressing play jumps to the year 2000 while the note still says
+      the newest month.** (#1497) Play at the newest month starts about
+      two years back and moves forward. The freshness note hides while
+      it plays, and during the welcome. The welcome stays on the newest
+      month. Shots: `docs/shots/plain-controls/`,
+      `docs/live-review-17/desk-play.jpg`,
+      `docs/live-review-17/phone-play.jpg`.
 
 - [x] **City names are shouted in capitals and sit on the streets.** (#1494)
       Neighbourhood names use mixed case, a thin halo, and a size that
