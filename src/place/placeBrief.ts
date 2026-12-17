@@ -1,4 +1,4 @@
-import { plainPlaceClock, weatherPhrase } from "../lib/nearHere";
+import { plainPlaceClock, weatherPhrase } from "./placeWords";
 
 /**
  * The short brief a searched place shows. Parsing and wording only.
@@ -637,17 +637,8 @@ function fireTitle(title: string | null): string {
 function stormKind(code: string | null): string {
   switch ((code ?? "").toUpperCase()) {
     case "HU":
-      return "Hurricane";
-    case "TS":
-      return "Tropical storm";
-    case "TD":
-      return "Tropical depression";
     case "TY":
-      return "Typhoon";
-    case "STS":
-      return "Subtropical storm";
-    case "STD":
-      return "Subtropical depression";
+      return "Hurricane";
     default:
       return "Storm";
   }

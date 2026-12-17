@@ -8,7 +8,7 @@ import type { SearchHit } from "./provider";
  * returns null so the place lists keep that query.
  */
 
-const GROUP = "Commands";
+const GROUP = "Show on the map";
 const SCORE = 1200;
 
 export interface AskClock {

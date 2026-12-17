@@ -1,8 +1,6 @@
 import { parsePlaceCompare, parseThenNow } from "../thenNow";
 import { stripAskLead } from "./ask";
 import type { SearchHit } from "./provider";
-import { EVEREST, HURRICANE_BASIN } from "./topicFly";
-import { pointBox } from "./outline";
 
 /**
  * Plain questions for the command bar. Pattern matching only:
@@ -38,6 +36,29 @@ export const QUESTION_EXAMPLES = [
 ] as const;
 
 const GROUP = "Answers";
+
+/** Wide views the starter rows and the command list share. */
+export const HURRICANE_BASIN = { lat: 22, lon: -72, distance: 1.55 };
+export const VOLCANO_BELT = { lat: -7.5, lon: 110.4, distance: 0.62 };
+export const EVEREST = {
+  name: "Mount Everest",
+  lat: 27.9881,
+  lon: 86.925,
+} as const;
+
+function pointBox(
+  lat: number,
+  lon: number,
+  pad: number
+): [number, number, number, number] {
+  const south = Math.max(-90, lat - pad);
+  const north = Math.min(90, lat + pad);
+  let west = lon - pad;
+  let east = lon + pad;
+  if (west < -180) west += 360;
+  if (east > 180) east -= 360;
+  return [south, north, west, east];
+}
 const SCORE = 1400;
 
 const QUESTION_LEAD = /^(?:how|what|whats|when|why|is it|does|which|can you)\b/;

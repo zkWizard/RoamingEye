@@ -1,4 +1,3 @@
-import { pointBox } from "./outline";
 import type { SearchHit } from "./provider";
 import { matchScore } from "./rank";
 
@@ -12,6 +11,20 @@ interface Landmark {
   subtitle: string;
   lat: number;
   lon: number;
+}
+
+function pointBox(
+  lat: number,
+  lon: number,
+  pad: number
+): [number, number, number, number] {
+  const south = Math.max(-90, lat - pad);
+  const north = Math.min(90, lat + pad);
+  let west = lon - pad;
+  let east = lon + pad;
+  if (west < -180) west += 360;
+  if (east > 180) east -= 360;
+  return [south, north, west, east];
 }
 
 const LANDMARKS: readonly Landmark[] = [
@@ -173,5 +186,7 @@ export function matchLandmarks(query: string): SearchHit[] {
       },
     });
   }
-  return hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+  return hits.sort(
+    (a, b) => b.score - a.score || a.title.localeCompare(b.title)
+  );
 }

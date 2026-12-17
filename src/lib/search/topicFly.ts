@@ -1,34 +1,12 @@
+import { flyToDistance } from "../placeFrame";
 import { subsolarPoint } from "../solar";
 
-/**
- * Where a topic search should look. Distances are camera distances from
- * the centre of the Earth, in the same units as a place flight.
- */
+/** Where a topic search should look. Distances are from the centre of Earth. */
 export interface TopicView {
   lat: number;
   lon: number;
   distance: number;
 }
-
-/** A wide view of the tropical Atlantic when no storm is on the map. */
-export const HURRICANE_BASIN: TopicView = {
-  lat: 22,
-  lon: -72,
-  distance: 1.55,
-};
-
-/** Java and the islands around it, where many volcanoes sit close together. */
-export const VOLCANO_BELT: TopicView = {
-  lat: -7.5,
-  lon: 110.4,
-  distance: 0.62,
-};
-
-export const EVEREST = {
-  name: "Mount Everest",
-  lat: 27.9881,
-  lon: 86.925,
-} as const;
 
 /** The middle of the night side, opposite the sun. */
 export function nightSideView(date: Date): TopicView {
@@ -67,26 +45,66 @@ export interface StormPoint {
   lat: number;
   lon: number;
   intensityKnots: number | null;
+  /** Track and the pale cone, so the frame can hold the whole storm. */
+  samples?: readonly { lat: number; lon: number }[];
 }
 
-/** The strongest named storm, close enough to read its path. */
-export function strongestStormView(
+export interface StormFrame {
+  view: TopicView;
+  /** Strongest storm first, then any others in the same view. */
+  names: string[];
+}
+
+/** Storms farther apart than this are different oceans. Frame the strongest. */
+const CLUSTER_DEG = 50;
+/** Pad so nearby land and the cloud field sit inside the frame. */
+const PAD_DEG = 5;
+const MIN_SPAN_DEG = 28;
+/** Closer than this the ocean fills the screen and the swirl is gone. */
+const MIN_STORM_DISTANCE = 1.4;
+const MAX_STORM_DISTANCE = 2.15;
+
+/**
+ * A wide view of the active storms. Several storms in one ocean share
+ * the frame. Storms an ocean apart keep the strongest one.
+ */
+export function stormSearchView(
   storms: readonly StormPoint[]
-): TopicView | null {
-  let best: StormPoint | null = null;
-  for (const storm of storms) {
-    if (!Number.isFinite(storm.lat) || !Number.isFinite(storm.lon)) continue;
-    if (Math.abs(storm.lat) > 90 || Math.abs(storm.lon) > 180) continue;
-    if (!best) {
-      best = storm;
-      continue;
+): StormFrame | null {
+  const usable = storms.filter(isUsableStorm);
+  if (usable.length === 0) return null;
+  const lead = usable.reduce((best, storm) =>
+    windOf(storm) > windOf(best) ? storm : best
+  );
+  const framed = usable.filter(
+    (storm) => separationDeg(storm, lead) <= CLUSTER_DEG
+  );
+  const group = framed.length > 0 ? framed : [lead];
+  const samples: { lat: number; lon: number }[] = [];
+  for (const storm of group) {
+    samples.push({ lat: storm.lat, lon: storm.lon });
+    for (const sample of storm.samples ?? []) {
+      if (isUsableSample(sample)) samples.push(sample);
     }
-    const knots = storm.intensityKnots ?? -1;
-    const bestKnots = best.intensityKnots ?? -1;
-    if (knots > bestKnots) best = storm;
   }
-  if (!best) return null;
-  return { lat: best.lat, lon: best.lon, distance: 0.48 };
+  const box = frameBox(samples);
+  const names = [
+    lead.name,
+    ...group.filter((storm) => storm !== lead).map((storm) => storm.name),
+  ];
+  return {
+    view: {
+      lat: round2((box[0] + box[1]) / 2),
+      lon: round2(midLon(box[2], box[3])),
+      distance: round2(
+        Math.min(
+          MAX_STORM_DISTANCE,
+          Math.max(MIN_STORM_DISTANCE, flyToDistance(box))
+        )
+      ),
+    },
+    names,
+  };
 }
 
 function wrapMonth(month: number): number {
@@ -96,4 +114,89 @@ function wrapMonth(month: number): number {
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function isUsableStorm(storm: StormPoint): boolean {
+  return isUsableSample(storm);
+}
+
+function isUsableSample(sample: { lat: number; lon: number }): boolean {
+  return (
+    Number.isFinite(sample.lat) &&
+    Number.isFinite(sample.lon) &&
+    Math.abs(sample.lat) <= 90 &&
+    Math.abs(sample.lon) <= 180
+  );
+}
+
+function windOf(storm: StormPoint): number {
+  return storm.intensityKnots ?? -1;
+}
+
+function separationDeg(a: StormPoint, b: StormPoint): number {
+  const p1 = (a.lat * Math.PI) / 180;
+  const p2 = (b.lat * Math.PI) / 180;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(p1) * Math.cos(p2) * Math.sin(dLon / 2) ** 2;
+  return (2 * Math.asin(Math.min(1, Math.sqrt(h))) * 180) / Math.PI;
+}
+
+function wrapLon(lon: number): number {
+  const wrapped = ((((lon + 180) % 360) + 360) % 360) - 180;
+  return wrapped === -180 ? 180 : wrapped;
+}
+
+/** West edge and eastward span of the short arc that holds every longitude. */
+function lonArc(lons: readonly number[]): { start: number; span: number } {
+  const wrapped = lons.map(wrapLon);
+  const min = Math.min(...wrapped);
+  const max = Math.max(...wrapped);
+  if (max - min <= 180) return { start: min, span: max - min };
+  const sorted = [...wrapped].sort((a, b) => a - b);
+  let gap = -1;
+  let at = 0;
+  for (let i = 0; i < sorted.length; i += 1) {
+    const next = i + 1 < sorted.length ? sorted[i + 1]! : sorted[0]! + 360;
+    const size = next - sorted[i]!;
+    if (size > gap) {
+      gap = size;
+      at = i;
+    }
+  }
+  const start = sorted[(at + 1) % sorted.length]!;
+  const end = sorted[at]!;
+  const span = end >= start ? end - start : end + 360 - start;
+  return { start, span };
+}
+
+function midLon(west: number, east: number): number {
+  const span = east >= west ? east - west : east + 360 - west;
+  return wrapLon(west + span / 2);
+}
+
+/** South, north, west, east. Wide enough for the swirl, the path, and land. */
+function frameBox(
+  samples: readonly { lat: number; lon: number }[]
+): [number, number, number, number] {
+  const lats = samples.map((sample) => sample.lat);
+  let south = Math.min(...lats) - PAD_DEG;
+  let north = Math.max(...lats) + PAD_DEG;
+  if (north - south < MIN_SPAN_DEG) {
+    const mid = (south + north) / 2;
+    south = mid - MIN_SPAN_DEG / 2;
+    north = mid + MIN_SPAN_DEG / 2;
+  }
+  south = Math.max(-75, south);
+  north = Math.min(75, north);
+  let { start, span } = lonArc(samples.map((sample) => sample.lon));
+  start -= PAD_DEG;
+  span += PAD_DEG * 2;
+  if (span < MIN_SPAN_DEG) {
+    start -= (MIN_SPAN_DEG - span) / 2;
+    span = MIN_SPAN_DEG;
+  }
+  return [south, north, wrapLon(start), wrapLon(start + span)];
 }

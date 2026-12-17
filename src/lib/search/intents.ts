@@ -13,11 +13,15 @@ import {
 } from "./ask";
 import { pointBox } from "./outline";
 import type { SearchAction, SearchHit } from "./provider";
-import { readPlanetQuestion } from "./questions";
+import {
+  EVEREST,
+  HURRICANE_BASIN,
+  readPlanetQuestion,
+  VOLCANO_BELT,
+} from "./questions";
 import { issSearchHit, normalizeSatelliteQuery } from "./satellites";
-import { EVEREST, HURRICANE_BASIN, VOLCANO_BELT } from "./topicFly";
 
-const GROUP = "Commands";
+const GROUP = "Show on the map";
 const SCORE_EXACT = 1200;
 const SCORE_PREFIX = 850;
 

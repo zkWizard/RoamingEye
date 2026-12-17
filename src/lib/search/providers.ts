@@ -7,7 +7,6 @@ import { parseCoordinateQuery } from "./coordinates";
 import { parseDateQuery } from "./dates";
 import { loadPlaceCatalog, matchPlaces } from "./catalog";
 import { hotspotProvider } from "./hotspots";
-import { pointBox } from "./outline";
 import { matchScore } from "./rank";
 import { eventSearchProvider } from "../eventSearch";
 import { matchCommandIntents } from "./intents";
@@ -178,6 +177,20 @@ function coordinateProvider(): SearchProvider {
       ];
     },
   };
+}
+
+function pointBox(
+  lat: number,
+  lon: number,
+  pad = 0.4
+): [number, number, number, number] {
+  const south = Math.max(-90, lat - pad);
+  const north = Math.min(90, lat + pad);
+  let west = lon - pad;
+  let east = lon + pad;
+  if (west < -180) west += 360;
+  if (east > 180) east -= 360;
+  return [south, north, west, east];
 }
 
 let nominatimAbort: AbortController | undefined;
