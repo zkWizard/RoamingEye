@@ -67,6 +67,16 @@ test("the first-visit card and the row leave Skip tappable", async ({
   await expect(explore).toBeVisible();
   await expect(skip).toBeVisible();
   await expect(page.locator(".intro__examples")).toBeHidden();
+  for (const name of [
+    "Houston vs Austin rainfall",
+    "Watch the Arctic ice",
+    "Then vs now: a fast-growing city",
+  ]) {
+    await expect(page.getByRole("button", { name })).toBeHidden();
+  }
+  const introBox = await page.locator("#intro").boundingBox();
+  expect(introBox).not.toBeNull();
+  expect(introBox!.height).toBeLessThan(88);
   const chipBox = await page.locator(".explore__chip").first().boundingBox();
   const hideBox = await page.locator(".explore__hide").boundingBox();
   expect(chipBox).not.toBeNull();

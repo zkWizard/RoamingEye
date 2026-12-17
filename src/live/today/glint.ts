@@ -52,10 +52,14 @@ export function calmTrueColor(
   width: number,
   height: number,
   onGlobeCols: number,
-  onGlobeRows: number
+  onGlobeRows: number,
+  preserveClouds = false
 ): TrueColorCalm {
   const cols = Math.max(0, Math.min(width, onGlobeCols));
   const rows = Math.max(0, Math.min(height, onGlobeRows));
+  // A storm highlight keeps the swirl. The grey-ocean paint below
+  // turns those clouds into flat blue.
+  if (preserveClouds) return { filled: 0 };
   const priorOk =
     prior != null && prior.length >= today.length && width > 0 && height > 0;
   let filled = 0;

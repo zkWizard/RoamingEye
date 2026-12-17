@@ -44,7 +44,13 @@ export interface ExploreHost {
   welcomeOpen(): boolean;
   showOverlay(id: string): void;
   /** `plainEarth` false leaves the shaded map, so the day/night line stays. */
-  open(lat: number, lon: number, distance: number, plainEarth: boolean): void;
+  open(
+    lat: number,
+    lon: number,
+    distance: number,
+    plainEarth: boolean,
+    keepClouds: boolean
+  ): void;
 }
 
 interface Namer {
@@ -252,7 +258,8 @@ function mountRow(
           highlight.lat,
           highlight.lon,
           highlight.distance,
-          highlight.id !== "sunrise"
+          highlight.id !== "sunrise",
+          highlight.id === "storm"
         );
       });
       chips.append(button);
@@ -428,10 +435,15 @@ export function mountExplore(
     showOverlay: (id) => {
       pressOverlay(id, true);
     },
-    open: (lat, lon, distance, plainEarth) => {
+    open: (lat, lon, distance, plainEarth, keepClouds) => {
       if (introOpen() || storyOpen()) dismiss({ flattenPhone: true });
-      pressOverlay("today-earth", plainEarth);
-      fly(lat, lon, distance, 1.6, { pitch: 0, heading: 0 });
+      // Set the cloud flag before the photo turns on, so the first
+      // tiles keep the swirl instead of painting it flat blue.
+      void import("../live/today/cloudDetail").then(({ keepCloudDetail }) => {
+        keepCloudDetail(keepClouds);
+        pressOverlay("today-earth", plainEarth);
+        fly(lat, lon, distance, 1.6, { pitch: 0, heading: 0 });
+      });
     },
   });
 }

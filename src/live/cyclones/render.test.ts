@@ -4,6 +4,7 @@ import { geodeticLatitude, latLngToVector3 } from "../../lib/geo";
 import fixture from "./fixtures/irma-2017.snapshot.json";
 import {
   coneFillGeometry,
+  headingArrow,
   ribbonFromCenterline,
   triangulateRing,
   unwrapRing,
@@ -116,6 +117,35 @@ describe("cyclone cone fill", () => {
     expect(covers(-81, 27)).toBe(true);
     expect(covers(-83, 25)).toBe(true);
     expect(covers(-79, 30)).toBe(true);
+  });
+
+  it("points a short arrow along a short track when the forecast is blank", () => {
+    const arrow = headingArrow(
+      [
+        [67.9, -21.5],
+        [68.9, -20.7],
+      ],
+      0,
+      0
+    );
+    expect(arrow).not.toBeNull();
+    const tip = arrow!.head[1]!;
+    expect(tip[0]).toBeGreaterThan(68.9);
+    expect(tip[1]).toBeGreaterThan(-20.7);
+  });
+
+  it("uses a real forecast heading instead of the track", () => {
+    const arrow = headingArrow(
+      [
+        [0, 0],
+        [1, 0],
+      ],
+      0,
+      12
+    );
+    const tip = arrow!.head[1]!;
+    expect(tip[1]).toBeGreaterThan(1.5);
+    expect(tip[0]).toBeCloseTo(1, 1);
   });
 
   it("triangulates a triangle as itself", () => {
