@@ -27,10 +27,10 @@ const shots = (
         { id: "tokyo", view: "phone", width: 390, height: 844 },
         { id: "hurricanes", view: "desktop", width: 1440, height: 900 },
       ]
-).filter((shot) => only === "all" || only === shot.id)
+)
+  .filter((shot) => only === "all" || only === shot.id)
   .filter(
-    (shot) =>
-      !process.env.FRAME_VIEW || process.env.FRAME_VIEW === shot.view
+    (shot) => !process.env.FRAME_VIEW || process.env.FRAME_VIEW === shot.view
   );
 
 async function boot(page) {
@@ -105,7 +105,7 @@ async function savePng(page, file) {
 
 async function hashView(page) {
   const raw = await Promise.race([
-    page.evaluate(() => location.hash),
+    page.evaluate(() => window.location.hash),
     new Promise((resolve) => setTimeout(() => resolve(""), 1500)),
   ]);
   const params = new URLSearchParams(String(raw).replace(/^#/, ""));
@@ -229,9 +229,7 @@ async function run(shot) {
         const view = await waitForView(
           page,
           (camera) =>
-            Number.isFinite(camera.alt) &&
-            camera.alt > 0.4 &&
-            camera.alt < 1.5,
+            Number.isFinite(camera.alt) && camera.alt > 0.4 && camera.alt < 1.5,
           18_000
         );
         console.log("STORM VIEW", shot.view, view.raw);
@@ -252,7 +250,7 @@ async function run(shot) {
         : `${outDir}/${phase}-${shot.id}-${shot.view}.png`;
     await savePng(page, file);
     const hash = await Promise.race([
-      page.evaluate(() => location.hash),
+      page.evaluate(() => window.location.hash),
       new Promise((resolve) => setTimeout(() => resolve(""), 1500)),
     ]);
     console.log("SHOT", file, hash);
