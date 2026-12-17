@@ -29,8 +29,9 @@ describe("stormDistance", () => {
       { lat: 14, lon: 80 },
       { lat: -6, lon: 92 },
     ]);
-    expect(tiny).toBeGreaterThan(1.9);
-    expect(wide).toBeGreaterThanOrEqual(tiny);
+    expect(tiny).toBeGreaterThan(1.65);
+    expect(tiny).toBeLessThan(1.8);
+    expect(wide).toBeGreaterThan(tiny);
     expect(wide).toBeLessThan(2.2);
   });
 });

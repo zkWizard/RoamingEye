@@ -37,9 +37,11 @@ import { loadCycloneBundle } from "./fallback";
 import { cyclonesDataUrl } from "./parse";
 import {
   coneFillGeometry,
+  headingArrow,
   linePositionsFromLonLat,
   loopPositionsFromRing,
   ribbonFromCenterline,
+  triangleOnGlobe,
 } from "./render";
 import type { CycloneStorm, CyclonesBundle } from "./types";
 
@@ -49,8 +51,9 @@ const TRACK_EDGE = 0x2c1c0e;
 const CONE_FILL = 0xfff4d8;
 const CONE_EDGE = 0xfff6d4;
 const CONE_EDGE_DARK = 0x3a2412;
-const TRACK_EDGE_HALF = 0.012;
-const TRACK_CORE_HALF = 0.0068;
+const TRACK_EDGE_HALF = 0.016;
+const TRACK_CORE_HALF = 0.01;
+const ARROW_SHAFT_HALF = 0.005;
 const CONE_EDGE_DARK_HALF = 0.006;
 const CONE_EDGE_HALF = 0.0036;
 /** Hide a label once the storm turns past the limb. */
@@ -317,6 +320,42 @@ export class CyclonesOverlay implements MapOverlay {
         core.indices,
         surfaceMaterial(TRACK_CORE, 1, true),
         5
+      );
+    }
+    this.addHeadingArrow(storm);
+  }
+
+  /** A short gold arrow so the forecast heading reads at a wide frame. */
+  private addHeadingArrow(storm: CycloneStorm): void {
+    const track = storm.track?.coordinates;
+    if (!track) return;
+    const arrow = headingArrow(
+      track,
+      storm.movementDirDeg,
+      storm.movementSpeedMph
+    );
+    if (!arrow) return;
+    const radius = this.radius * 1.012;
+    const shaft = ribbonFromCenterline(
+      linePositionsFromLonLat(arrow.shaft, radius),
+      radius,
+      ARROW_SHAFT_HALF
+    );
+    if (shaft) {
+      this.addMesh(
+        shaft.positions,
+        shaft.indices,
+        surfaceMaterial(TRACK_CORE, 1, true),
+        6
+      );
+    }
+    const head = triangleOnGlobe(arrow.head, radius);
+    if (head) {
+      this.addMesh(
+        head.positions,
+        head.indices,
+        surfaceMaterial(TRACK_CORE, 1, true),
+        6
       );
     }
   }

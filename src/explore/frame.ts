@@ -93,16 +93,22 @@ export function farthestDeg(
 }
 
 /**
- * Wide enough to show the gold path and the cloud swirl, and at least
- * a regional view so nearby land is in the picture.
+ * A short storm sits close enough that the cloud swirl fills the frame.
+ * The wide floor hid that swirl in a field of blue. A storm whose
+ * track already spans a region stays back so the whole path fits,
+ * still under the phone's whole-Earth snap.
  */
+const STORM_SWIRL_DISTANCE = 1.72;
+
 export function stormDistance(
   lat: number,
   lon: number,
   points: readonly LonLat[]
 ): number {
   const radius = farthestDeg(lat, lon, points);
-  return cameraDistanceForSpan(Math.max(28, radius * 2 * 1.25));
+  const wide = cameraDistanceForSpan(Math.max(28, radius * 2 * 1.25));
+  if (radius >= 8) return wide;
+  return Math.min(wide, STORM_SWIRL_DISTANCE);
 }
 
 /** Hot spots in the middle, the country around them. */
