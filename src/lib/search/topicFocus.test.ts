@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveTopicView, wantsTopicFly } from "./topicFocus";
-import { HURRICANE_BASIN } from "./topicFly";
+import { HURRICANE_BASIN } from "./questions";
 
 describe("resolveTopicView", () => {
   const now = new Date("2026-12-16T18:00:00Z");
@@ -14,18 +14,38 @@ describe("resolveTopicView", () => {
         view: HURRICANE_BASIN,
       },
       now,
-      async () => [{ name: "Bea", lat: 18, lon: -60, intensityKnots: 80 }]
+      async () => [
+        {
+          name: "Bea",
+          lat: 18,
+          lon: -60,
+          intensityKnots: 80,
+          classification: "HU",
+          movementDirDeg: 270,
+          movementSpeedMph: 10,
+        },
+      ],
+      async () => [{ name: "Barbados", lat: 13.1, lon: -59.6 }]
     );
-    expect(view).toEqual({ lat: 18, lon: -60, distance: 0.48 });
+    expect(view?.distance).toBeGreaterThanOrEqual(1.4);
+    expect(view?.lat).toBeLessThan(18);
+    expect(view?.lat).toBeGreaterThan(10);
+    expect(view?.card?.title).toBe("Bea");
+    expect(view?.card?.note).toBe("Storms on the ocean right now");
+    expect(view?.card?.lines.join(" ")).toMatch(/Hurricane/);
+    expect(view?.card?.lines.join(" ")).toMatch(/Barbados/);
   });
 
   it("uses the wide basin when no storm is active", async () => {
     const view = await resolveTopicView(
       { type: "overlay", overlayId: "cyclones", focus: "storm" },
       now,
+      async () => [],
       async () => []
     );
-    expect(view).toEqual(HURRICANE_BASIN);
+    expect(view?.lat).toBe(HURRICANE_BASIN.lat);
+    expect(view?.lon).toBe(HURRICANE_BASIN.lon);
+    expect(view?.card?.note).toBe("Storms on the ocean right now");
   });
 
   it("does not replace a named place such as fires in California", () => {

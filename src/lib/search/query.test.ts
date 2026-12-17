@@ -130,7 +130,7 @@ describe("enterTarget", () => {
       -155.3
     );
     const command = {
-      ...hit("Commands", "Volcanoes", 1200),
+      ...hit("Show on the map", "Volcanoes", 1200),
       data: { type: "overlay" as const, overlayId: "volcanoes" },
     };
     const rows = [

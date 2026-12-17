@@ -76,10 +76,13 @@ export interface SearchHandlers {
   onAnswer?: (question: PlanetQuestion) => void;
   /** Hide the answer card when the next choice is a command or a place. */
   onClearAnswer?: () => void;
-  /** Hide the place card when the next choice is not a place. */
-  onClearPlaceCard?: () => void;
   /** Fly the camera for a topic such as night, storms, or snow. */
   onFlyView?: (lat: number, lon: number, distance: number) => void;
+  /**
+   * Pin a plain storm note over the satellite glare line.
+   * Null clears it.
+   */
+  onStormNote?: (note: string | null) => void;
   /**
    * A live feed (fires, quakes, storms, wind, a satellite) should sit on
    * the satellite photo, not on a science colour.
@@ -102,6 +105,56 @@ const LIVE_FOCUS_OVERLAYS = new Set([
 ]);
 
 let topicGeneration = 0;
+let stormCardOn = false;
+let placeCardOn = false;
+
+const NEARBY_OVERLAY = {
+  quake: "quakes",
+  fire: "fires",
+  storm: "cyclones",
+} as const;
+
+function openSearchedPlace(
+  data: {
+    name: string;
+    lat: number;
+    lon: number;
+  },
+  handlers: SearchHandlers
+): void {
+  placeCardOn = true;
+  void import("../place/placeCardController").then((card) => {
+    card.openPlaceCard(
+      { name: data.name, lat: data.lat, lon: data.lon },
+      {
+        showOnGlobe(kind, lat, lon) {
+          handlers.onLiveFocus?.();
+          handlers.onOverlay?.(NEARBY_OVERLAY[kind]);
+          handlers.onFlyView?.(lat, lon, 0.34);
+        },
+      }
+    );
+  });
+}
+
+function closeSearchedPlace(): void {
+  if (!placeCardOn) return;
+  placeCardOn = false;
+  void import("../place/placeCardController").then((card) => {
+    card.closePlaceCard();
+  });
+}
+
+function isStormSearch(data: SearchAction): boolean {
+  return data.type === "overlay" && data.focus === "storm";
+}
+
+function dismissStormCard(handlers: SearchHandlers): void {
+  if (!stormCardOn) return;
+  stormCardOn = false;
+  handlers.onStormNote?.(null);
+  void import("./stormSearchCard").then((mod) => mod.hideStormSearchCard());
+}
 
 /** Mount the search field and return a way to focus it from a shortcut. */
 export function mountSearch(
@@ -195,11 +248,13 @@ export async function performSearchAction(
   announce?: (message: string) => void
 ): Promise<boolean> {
   const generation = ++topicGeneration;
+  if (!isStormSearch(data)) dismissStormCard(handlers);
   if (data.type !== "answer") handlers.onClearAnswer?.();
-  if (data.type !== "place") handlers.onClearPlaceCard?.();
+  if (data.type !== "place") closeSearchedPlace();
   switch (data.type) {
     case "place":
       if (data.tilt3d) handlers.onTilt3d?.();
+      openSearchedPlace(data, handlers);
       handlers.onPlace({
         name: data.name,
         displayName: data.subtitle,
@@ -373,9 +428,17 @@ async function flyTopic(
   generation: number
 ): Promise<void> {
   const { resolveTopicView } = await import("../lib/search/topicFocus");
-  const view = await resolveTopicView(data, new Date());
-  if (generation !== topicGeneration || !view) return;
-  handlers.onFlyView?.(view.lat, view.lon, view.distance);
+  const arrival = await resolveTopicView(data, new Date());
+  if (generation !== topicGeneration || !arrival) return;
+  if (arrival.card) {
+    stormCardOn = true;
+    handlers.onLiveFocus?.();
+    handlers.onStormNote?.(arrival.card.note);
+    const { showStormSearchCard } = await import("./stormSearchCard");
+    if (generation !== topicGeneration) return;
+    showStormSearchCard(arrival.card);
+  }
+  handlers.onFlyView?.(arrival.lat, arrival.lon, arrival.distance);
 }
 
 function isLayerId(id: string): id is LayerId {

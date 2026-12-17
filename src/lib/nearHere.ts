@@ -492,14 +492,14 @@ function usablePoint(lat: number | null, lon: number | null): lat is number {
 }
 
 const STORM_WORDS: Record<string, string> = {
-  TD: "Tropical depression",
-  STD: "Subtropical depression",
-  TS: "Tropical storm",
+  TD: "Forming storm",
+  STD: "Forming storm",
+  TS: "Storm",
   HU: "Hurricane",
-  STS: "Subtropical storm",
-  PTC: "Post-tropical cyclone",
-  TY: "Typhoon",
-  PC: "Potential tropical cyclone",
+  STS: "Storm",
+  PTC: "Fading storm",
+  TY: "Hurricane",
+  PC: "Forming storm",
 };
 
 /**
@@ -650,7 +650,7 @@ function pushStorms(out: NearCandidate[], value: unknown): void {
       id: `storm:${id}`,
       kind: "cyclone",
       title: name,
-      detail: STORM_WORDS[code] ?? "Tropical cyclone",
+      detail: STORM_WORDS[code] ?? "Storm",
       lat,
       lon,
     });

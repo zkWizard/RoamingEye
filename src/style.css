@@ -10712,7 +10712,8 @@ html[data-tour-cinema="1"]
 
 .searched-place[hidden],
 body.search-open .searched-place,
-body.searched-place-open .near-here {
+body.searched-place-open .near-here,
+body.searched-place-open .today-earth-label {
   display: none;
 }
 
@@ -10847,17 +10848,20 @@ body:has(.place-insights.is-open) .searched-place {
 }
 
 @media (max-width: 540px) {
+  /* Same dock slot as Near here, clear of the N / 3D / Orbit stack,
+     so the place the camera flew to stays in the middle of the globe. */
   .searched-place {
-    top: calc(0.75rem + 1.65rem + 3.6rem);
-    left: 0.55rem;
-    right: 0.55rem;
+    top: auto;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    max-height: min(16.5rem, 36dvh);
+    max-height: min(14rem, 40dvh);
   }
 
   body:has(.place-insights.is-open) .searched-place {
-    left: 0.55rem;
-    right: 0.55rem;
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
   }
 
   .searched-place__close,

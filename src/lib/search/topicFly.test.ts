@@ -4,7 +4,7 @@ import {
   fireShowcase,
   nightSideView,
   snowShowcase,
-  strongestStormView,
+  stormSearchView,
 } from "./topicFly";
 
 describe("nightSideView", () => {
@@ -37,16 +37,49 @@ describe("seasonal showcases", () => {
   });
 });
 
-describe("strongestStormView", () => {
-  it("picks the storm with the strongest wind", () => {
-    const view = strongestStormView([
+describe("stormSearchView", () => {
+  it("frames the strongest storm wide enough to see land and the swirl", () => {
+    const framed = stormSearchView([
       { name: "Ada", lat: 15, lon: -40, intensityKnots: 35 },
       { name: "Bea", lat: 20, lon: -70, intensityKnots: 90 },
     ]);
-    expect(view).toEqual({ lat: 20, lon: -70, distance: 0.48 });
+    expect(framed?.names[0]).toBe("Bea");
+    expect(framed?.names).toContain("Ada");
+    expect(framed?.view.distance).toBeGreaterThanOrEqual(1.4);
+    expect(framed?.view.distance).toBeLessThanOrEqual(2.15);
+    expect(framed?.view.lat).toBeGreaterThan(10);
+    expect(framed?.view.lat).toBeLessThan(30);
+    expect(framed?.view.lon).toBeLessThan(-30);
+    expect(framed?.view.lon).toBeGreaterThan(-80);
+  });
+
+  it("leaves a storm in another ocean out of the frame", () => {
+    const framed = stormSearchView([
+      { name: "Bea", lat: 20, lon: -70, intensityKnots: 90 },
+      { name: "Cara", lat: 15, lon: 140, intensityKnots: 40 },
+    ]);
+    expect(framed?.names).toEqual(["Bea"]);
+  });
+
+  it("holds the track and the cone, not only the centre", () => {
+    const framed = stormSearchView([
+      {
+        name: "Bea",
+        lat: 20,
+        lon: -70,
+        intensityKnots: 90,
+        samples: [
+          { lat: 18, lon: -75 },
+          { lat: 28, lon: -60 },
+        ],
+      },
+    ]);
+    expect(framed?.view.lat).toBeGreaterThan(18);
+    expect(framed?.view.lat).toBeLessThan(28);
+    expect(framed?.view.distance).toBeGreaterThanOrEqual(1.4);
   });
 
   it("returns null when nothing is out there", () => {
-    expect(strongestStormView([])).toBeNull();
+    expect(stormSearchView([])).toBeNull();
   });
 });
