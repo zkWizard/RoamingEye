@@ -494,7 +494,10 @@ function safePhoto(url: string | null): string | null {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== "https:") return null;
-    if (!parsed.hostname.endsWith("wikimedia.org")) return null;
+    const host = parsed.hostname;
+    if (host !== "wikimedia.org" && !host.endsWith(".wikimedia.org")) {
+      return null;
+    }
     return url;
   } catch {
     return null;
