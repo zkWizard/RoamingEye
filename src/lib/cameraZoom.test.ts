@@ -26,6 +26,8 @@ import {
   terrainErrorTarget,
   terrainHeightScale,
   wheelAltitudeFactor,
+  flightDurationSeconds,
+  flightFrameSeconds,
 } from "./cameraZoom";
 import { phoneGlobeClearAim, phoneGlobePixelRadius } from "./phoneGlobePlace";
 
@@ -166,6 +168,70 @@ describe("eased altitude zoom", () => {
     const step = easedAltitudeDistance(1.06, 1.02, surface, 0);
     expect(step.distance).toBe(1.06);
     expect(step.settled).toBe(false);
+  });
+
+  it("leaves street altitude on the first zoom-out frame", () => {
+    const street = surface + 250 / 6_378_137;
+    const wide = surface + 0.4;
+    const step = easedAltitudeDistance(street, wide, surface, 1 / 60);
+    expect(step.distance - surface).toBeGreaterThan((street - surface) * 8);
+  });
+});
+
+describe("flightDurationSeconds", () => {
+  it("gives a city jump more time than a nudge, and stays bounded", () => {
+    expect(flightDurationSeconds(0.05)).toBeLessThan(
+      flightDurationSeconds(1.6)
+    );
+    expect(flightDurationSeconds(4)).toBe(2.6);
+    expect(flightDurationSeconds(0)).toBe(0.9);
+  });
+});
+
+describe("flightFrameSeconds", () => {
+  it("keeps a stalled fly-to to one frame and lets a path catch up", () => {
+    expect(flightFrameSeconds(0.25, false)).toBeCloseTo(0.1);
+    expect(flightFrameSeconds(0.25, true)).toBeCloseTo(0.25);
+    expect(flightFrameSeconds(-1, false)).toBe(0);
+  });
+
+  it("keeps early slow frames smooth and still lands by about three seconds", () => {
+    const duration = 2.6;
+    let elapsed = 0;
+    let wall = 0;
+    const early: number[] = [];
+    while (elapsed < duration - 1e-6 && wall < 6) {
+      const step = flightFrameSeconds(0.4, { elapsed, duration, wall });
+      if (wall < 1.2) early.push(step);
+      elapsed += step;
+      wall += 0.4;
+    }
+    expect(early.length).toBeGreaterThan(0);
+    for (const step of early) expect(step).toBeCloseTo(0.1);
+    expect(elapsed).toBeGreaterThanOrEqual(duration - 1e-6);
+    expect(wall).toBeLessThanOrEqual(3);
+  });
+
+  it("does not stretch a fast machine out to the wall-clock cap", () => {
+    const duration = 2.6;
+    let elapsed = 0;
+    let wall = 0;
+    while (elapsed < duration - 1e-6 && wall < 6) {
+      const step = flightFrameSeconds(0.016, { elapsed, duration, wall });
+      elapsed += step;
+      wall += 0.016;
+    }
+    expect(wall).toBeLessThan(2.9);
+    expect(wall).toBeGreaterThan(2.4);
+  });
+
+  it("skips ahead once the real clock is past the budget", () => {
+    const step = flightFrameSeconds(0.4, {
+      t0: performance.now() - 2600,
+      elapsed: 0.4,
+      duration: 2.6,
+    });
+    expect(step).toBeGreaterThan(1);
   });
 });
 

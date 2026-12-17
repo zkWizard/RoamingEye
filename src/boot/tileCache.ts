@@ -14,6 +14,32 @@ export const TILE_CACHE_HOSTS = [
   "elevation-tiles-prod.s3.amazonaws.com",
 ] as const;
 
+/** Oldest tiles past this count leave the cache first. */
+export const TILE_CACHE_MAX_COUNT = 280;
+/** Oldest tiles past this many bytes leave the cache first. */
+export const TILE_CACHE_MAX_BYTES = 50 * 1024 * 1024;
+
+/**
+ * How many oldest entries to drop so the cache fits the count and the
+ * byte cap. Index 0 is the oldest.
+ */
+export function tileCacheDropCount(
+  entries: readonly { bytes: number }[],
+  maxCount = TILE_CACHE_MAX_COUNT,
+  maxBytes = TILE_CACHE_MAX_BYTES
+): number {
+  let count = entries.length;
+  let bytes = 0;
+  for (const entry of entries) bytes += Math.max(0, entry.bytes);
+  let drop = 0;
+  while (drop < entries.length && (count > maxCount || bytes > maxBytes)) {
+    bytes -= Math.max(0, entries[drop]?.bytes ?? 0);
+    count -= 1;
+    drop += 1;
+  }
+  return drop;
+}
+
 /** True for a tile image this app is willing to keep. */
 export function isCachedTileUrl(raw: string): boolean {
   let url: URL;

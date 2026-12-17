@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
+  afterSharpPicture,
+  afterSharpVisit,
   describeDomainsUrl,
   isObservableDay,
   isObservableMonth,
@@ -386,5 +388,68 @@ describe("refreshDataLatest (per-product families)", () => {
       `TIME=${open.year}-${String(open.month).padStart(2, "0")}-01/`
     );
     expect(compareYm(floor, DATA_LATEST)).toBeLessThan(0);
+  });
+});
+
+afterEach(() => {
+  delete (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__;
+  delete (globalThis as { location?: unknown }).location;
+  vi.useRealTimers();
+});
+
+describe("afterSharpPicture", () => {
+  it("continues immediately when no prime photo is in flight", async () => {
+    await expect(afterSharpPicture()).resolves.toBeUndefined();
+    (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ = "sharp";
+    await expect(afterSharpPicture()).resolves.toBeUndefined();
+  });
+
+  it("waits out a prime photo and continues once it is sharp", async () => {
+    vi.useFakeTimers();
+    (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ = "prime";
+    let settled = false;
+    const pending = afterSharpPicture().then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(199);
+    expect(settled).toBe(false);
+    (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ = "sharp";
+    await vi.advanceTimersByTimeAsync(200);
+    await pending;
+    expect(settled).toBe(true);
+  });
+
+  it("holds a street visit and continues once the camera is higher", async () => {
+    vi.useFakeTimers();
+    (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ = "sharp";
+    (globalThis as { location?: { hash: string } }).location = {
+      hash: "#lat=48.86&lon=2.35&alt=-0.005",
+    };
+    let settled = false;
+    const pending = afterSharpVisit().then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(settled).toBe(false);
+    (globalThis as { location?: { hash: string } }).location = {
+      hash: "#lat=48.86&lon=2.35&alt=0.4",
+    };
+    await vi.advanceTimersByTimeAsync(250);
+    await pending;
+    expect(settled).toBe(true);
+    delete (globalThis as { location?: unknown }).location;
+  });
+
+  it("continues if the sharp photo never arrives", async () => {
+    vi.useFakeTimers();
+    (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ = "prime";
+    const pending = afterSharpPicture(1000);
+    await vi.advanceTimersByTimeAsync(999);
+    let settled = false;
+    void pending.then(() => {
+      settled = true;
+    });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
   });
 });

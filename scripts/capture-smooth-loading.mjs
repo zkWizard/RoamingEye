@@ -13,10 +13,13 @@ import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 
-const PHASE = process.env.SMOOTH_PHASE === "after" ? "after" : "before";
+const PHASE = process.env.SMOOTH_PHASE ?? "before";
 const PORT = Number(process.env.SMOOTH_PORT ?? 4193);
 const ONLY = process.env.SMOOTH_ONLY ?? "";
-const OUT = `docs/shots/smooth-loading/${PHASE}`;
+const R2 = PHASE === "r2";
+const OUT = R2
+  ? "docs/shots/smooth-loading"
+  : `docs/shots/smooth-loading/${PHASE}`;
 
 const PARIS = "#lat=48.86&lon=2.35&alt=0.08&layer=ndvi";
 
@@ -152,7 +155,7 @@ async function one(base, shot) {
       await page.waitForTimeout(shot.settle ?? 6000);
     }
     console.log("SETTLED", shot.name, held ? "held" : "open");
-    const file = `${OUT}/${shot.name}.jpg`;
+    const file = `${OUT}/${R2 ? "r2-" : ""}${shot.name}.jpg`;
     const client = await page.context().newCDPSession(page);
     const shotResult = await Promise.race([
       client.send("Page.captureScreenshot", {

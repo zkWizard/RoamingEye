@@ -12,6 +12,31 @@ import {
   type ThumbDecision,
 } from "./thumbnailFallback";
 
+const SHARP_WAIT_MS = 8000;
+
+function globeQuality(): string | undefined {
+  return (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__;
+}
+
+/** Same wait as the freshness probe: the card pictures stay off that download. */
+function afterSharpPicture(limitMs = SHARP_WAIT_MS): Promise<void> {
+  // Quality is still unset when this chunk arrives, which is before the
+  // small photo. Waiting only for "prime" let the eight pictures start early.
+  if (globeQuality() === "sharp") return Promise.resolve();
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const tick = (): void => {
+      const quality = globeQuality();
+      if (quality === "sharp" || Date.now() - started >= limitMs) {
+        resolve();
+        return;
+      }
+      setTimeout(tick, 200);
+    };
+    tick();
+  });
+}
+
 export interface PictureCardHandlers {
   onView?: (card: ViewCard) => void;
   onThenNow?: (card: ViewCard) => void;
@@ -139,9 +164,13 @@ function mountCard(
   // loading=lazy. A lazy image created detached (or clipped by this
   // scrollport, or by the phone sheet's display:none) has its GetMap
   // aborted, and the abort is a permanent error: a different card each
-  // time, depending on which request was still in flight. Eight small
-  // previews are cheap enough to load directly.
-  paintThumbnail(box, img, thumbnail(card.thumbnailLayer));
+  // time, depending on which request was still in flight. The pictures
+  // also wait until the first sharp globe photo is up, so eight previews
+  // do not share that download.
+  void afterSharpPicture().then(() => {
+    if (!box.isConnected) return;
+    paintThumbnail(box, img, thumbnail(card.thumbnailLayer));
+  });
   return article;
 }
 

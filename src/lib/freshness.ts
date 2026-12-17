@@ -226,9 +226,86 @@ export function isObservableDay(day: YearMonth, now: Date): boolean {
  * same conservative outcome as an unreachable probe, and the direction to
  * fail in: the baseline is a curated, verified month.
  */
+const SHARP_WAIT_MS = 8000;
+
+function globeQuality(): string | undefined {
+  return (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__;
+}
+
+/**
+ * The probe shares the connection with the first sharp globe photo.
+ * Wait until that photo is up. A miss still continues, so a failed
+ * upgrade cannot stall the timeline. The layer cards wait the same way.
+ */
+export function afterSharpPicture(limitMs = SHARP_WAIT_MS): Promise<void> {
+  if (globeQuality() !== "prime") return Promise.resolve();
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const tick = (): void => {
+      const quality = globeQuality();
+      if (quality === "sharp" || Date.now() - started >= limitMs) {
+        resolve();
+        return;
+      }
+      setTimeout(tick, 200);
+    };
+    tick();
+  });
+}
+
+function hashAltitude(): number | null {
+  const hash = (globalThis as { location?: { hash?: string } }).location?.hash;
+  if (!hash) return null;
+  const alt = Number(new URLSearchParams(hash.replace(/^#/, "")).get("alt"));
+  return Number.isFinite(alt) ? alt : null;
+}
+
+/**
+ * After the sharp photo, a close visit still needs the connection.
+ * The probe waits that visit out so it does not start a second photo
+ * while the city picture is loading. No visit, and it goes on.
+ */
+export function afterSharpVisit(
+  limitMs = 25000,
+  graceMs = 6000
+): Promise<void> {
+  return afterSharpPicture().then(() => {
+    // Node tests have no page. A browser always has location.
+    if ((globalThis as { location?: unknown }).location == null) {
+      return Promise.resolve();
+    }
+    return new Promise<void>((resolve) => {
+      const started = Date.now();
+      let sawClose = false;
+      const tick = (): void => {
+        const alt = hashAltitude();
+        const close = alt != null && alt < 0.1;
+        if (close) sawClose = true;
+        const elapsed = Date.now() - started;
+        // A search right after the photo aims the camera down. Wait
+        // through that visit so the probe does not start a second photo.
+        if (!sawClose && elapsed < graceMs) {
+          setTimeout(tick, 250);
+          return;
+        }
+        if (!close || elapsed >= limitMs) {
+          resolve();
+          return;
+        }
+        setTimeout(tick, 250);
+      };
+      tick();
+    });
+  });
+}
+
 export async function refreshDataLatest(
   now: Date = new Date()
 ): Promise<boolean> {
+  // A newer month restarts the globe photo. Wait until the one already
+  // in flight has been shown, and until a street visit is done, or the
+  // phone downloads that photo twice while the city picture is loading.
+  await afterSharpVisit();
   const global = DATA_LATEST;
   /** The month this family falls back to, and must beat to move anything. */
   const floorFor = (family: FreshnessFamily): YearMonth =>

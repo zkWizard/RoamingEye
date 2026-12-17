@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { flightDurationSeconds } from "../lib/cameraZoom";
 import { latLngToVector3 } from "../lib/geo";
 
 /**
@@ -67,8 +68,10 @@ export interface FlyPathOptions {
 export class CameraFlyer {
   private active = false;
   private mode: "idle" | "tween" | "path" = "idle";
-  private elapsed = 0;
-  private duration = 1.4;
+  elapsed = 0;
+  duration = 1.4;
+  /** performance.now() when this straight flight started. */
+  t0 = 0;
   private readonly startPos = new Vector3();
   private readonly endPos = new Vector3();
   private startPitch = 0;
@@ -174,6 +177,7 @@ export class CameraFlyer {
     const span = this.startPos.distanceTo(this.endPos);
     this.duration = duration ?? flightDurationSeconds(span);
     this.elapsed = 0;
+    this.t0 = performance.now();
     this.mode = "tween";
     this.active = true;
     this.controls.enabled = false; // drive the camera until it lands or is grabbed
@@ -621,31 +625,6 @@ function invertCruise(y: number): number {
     else hi = mid;
   }
   return (lo + hi) / 2;
-}
-
-/**
- * How long a straight flight should take, from the straight-line gap
- * between the start and the landing (globe units). A short hop stays
- * quick. Orbit to a city takes long enough for the photo to start,
- * and never so long that the trip feels stuck.
- */
-export function flightDurationSeconds(span: number): number {
-  if (!(span > 0)) return 0.9;
-  return Math.min(2.6, Math.max(0.9, 0.85 + span * 0.95));
-}
-
-/**
- * Seconds of a fly-to to apply this frame.
- * A path may use a stalled slice, up to a quarter of a second, so a tour
- * does not fall behind. A straight flight steps at most a tenth of a
- * second, so one hitch does not skip ahead and a slow machine still arrives.
- */
-export function flightFrameSeconds(delta: number, onPath: boolean): number {
-  const safe = Math.min(0.25, Math.max(0, delta));
-  if (onPath) return safe;
-  // A tenth of a second keeps one hitch from leaping, and a slow
-  // machine still finishes the flight instead of creeping.
-  return Math.min(safe, 0.1);
 }
 
 /** Map flight progress in 0..1 to how far the camera has moved. */

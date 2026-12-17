@@ -158,7 +158,9 @@ export function easedAltitudeDistance(
   }
   const agl = Math.max(current - surfaceRadius, 0);
   const targetAgl = Math.max(target - surfaceRadius, 0);
-  const alpha = 1 - Math.exp(-rate * Math.min(deltaSeconds, 0.05));
+  // A tenth of a second per frame. A longer slice would skip the glide,
+  // and a shorter one leaves a zoom sitting still when a frame is slow.
+  const alpha = 1 - Math.exp(-rate * Math.min(deltaSeconds, 0.1));
   const next = agl + (targetAgl - agl) * alpha;
   const span = Math.max(Math.abs(targetAgl - agl), 1e-8);
   const settled = Math.abs(next - targetAgl) <= Math.max(span * 0.012, 1e-7);
@@ -447,4 +449,60 @@ export function storyStripBandBottom(
   const edge = reserved > 0 ? dockTop - reserved - Math.max(0, gap) : cardTop;
   if (edge > 0 && edge < dockTop) return edge;
   return dockTop;
+}
+
+/**
+ * How long a straight flight should take, from the straight-line gap
+ * between the start and the landing (globe units). A short hop stays
+ * quick. Orbit to a city takes long enough for the photo to start,
+ * and never so long that the trip feels stuck.
+ */
+export function flightDurationSeconds(span: number): number {
+  if (!(span > 0)) return 0.9;
+  return Math.min(2.6, Math.max(0.9, 0.85 + span * 0.95));
+}
+
+/**
+ * Seconds of a fly-to to apply this frame.
+ * A path may use a stalled slice, up to a quarter of a second.
+ * A straight flight steps at most a tenth of a second, so one hitch
+ * does not skip ahead. If slow frames would stretch the trip past
+ * about three seconds (or past a longer duration the caller asked
+ * for), later frames skip ahead and the camera still lands on time.
+ */
+export function flightFrameSeconds(
+  delta: number,
+  onPathOrPace:
+    | boolean
+    | {
+        isOnPath?: boolean;
+        /** performance.now() when the straight flight started. */
+        t0?: number;
+        elapsed?: number;
+        duration?: number;
+        /** Wall seconds already spent. Tests pass this. The page uses t0. */
+        wall?: number;
+      }
+    | null = false
+): number {
+  const raw = Math.max(0, delta);
+  const safe = Math.min(0.25, raw);
+  const pace =
+    typeof onPathOrPace === "object" && onPathOrPace ? onPathOrPace : null;
+  const onPath = pace ? Boolean(pace.isOnPath) : Boolean(onPathOrPace);
+  if (onPath) return safe;
+  const step = Math.min(safe, 0.1);
+  const duration = pace?.duration ?? 0;
+  if (!(duration > 0)) return step;
+  const elapsed = Math.max(0, pace?.elapsed ?? 0);
+  const left = duration - elapsed;
+  if (!(left > step)) return Math.max(0, left);
+  const wall =
+    pace?.wall ?? Math.max(0, (performance.now() - (pace?.t0 ?? 0)) / 1000);
+  const budget = Math.max(3, duration);
+  if (wall + raw * 2 >= budget) return left;
+  if (wall < budget * 0.4) return step;
+  const target = duration * Math.min(1, (wall + raw) / budget);
+  const jump = target - elapsed;
+  return Math.min(left, Math.max(step, jump));
 }
