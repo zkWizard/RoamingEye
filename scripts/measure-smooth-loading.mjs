@@ -26,6 +26,15 @@ function log(line) {
   console.error(line);
 }
 
+/** The USGS quake host, compared as a parsed hostname. */
+function isUsgsFeed(url) {
+  try {
+    return new URL(url).hostname === "earthquake.usgs.gov";
+  } catch {
+    return false;
+  }
+}
+
 function startPreview(port) {
   if (!existsSync("dist/index.html")) {
     log("smooth: no dist/index.html, running npm run build");
@@ -211,7 +220,7 @@ async function journey(browser, url) {
     if (/arcgisonline\.com\/.*\/tile\/|gibs.*\.(png|jpg|jpeg)/i.test(req)) {
       tileTimes.push(Date.now());
     }
-    if (/earthquake\.usgs\.gov/i.test(req)) usgsTimes.push(Date.now());
+    if (isUsgsFeed(req)) usgsTimes.push(Date.now());
   });
   const result = { profile: PROFILE, moments: {} };
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -585,7 +594,7 @@ async function phoneSession(browser) {
     if (/arcgisonline\.com\/.*\/tile\/|gibs.*\.(png|jpg|jpeg)/i.test(req)) {
       tileTimes.push(Date.now());
     }
-    if (/earthquake\.usgs\.gov/i.test(req)) usgsTimes.push(Date.now());
+    if (isUsgsFeed(req)) usgsTimes.push(Date.now());
   });
   return { context, page, tileTimes, usgsTimes };
 }
