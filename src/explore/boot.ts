@@ -6,7 +6,14 @@
  */
 
 import { classificationLabel, cyclonesDataUrl } from "../live/cyclones/parse";
+import type { CycloneStorm } from "../live/cyclones/types";
 import { LOOK_HINT } from "./copy";
+import {
+  fireDistance,
+  stormDistance,
+  sunriseDistance,
+  type LonLat,
+} from "./frame";
 import {
   buildHighlights,
   type Highlight,
@@ -36,7 +43,8 @@ export interface ExploreHost {
   /** The welcome card is up, so the story still has the picture. */
   welcomeOpen(): boolean;
   showOverlay(id: string): void;
-  open(lat: number, lon: number, distance: number): void;
+  /** `plainEarth` false leaves the shaded map, so the day/night line stays. */
+  open(lat: number, lon: number, distance: number, plainEarth: boolean): void;
 }
 
 interface Namer {
@@ -77,6 +85,17 @@ async function loadNamer(): Promise<Namer> {
   }
 }
 
+function stormPoints(storm: CycloneStorm): LonLat[] {
+  const points: LonLat[] = [];
+  for (const pair of storm.track?.coordinates ?? []) {
+    points.push({ lon: pair[0], lat: pair[1] });
+  }
+  for (const ring of storm.cone?.coordinates ?? []) {
+    for (const pair of ring) points.push({ lon: pair[0], lat: pair[1] });
+  }
+  return points;
+}
+
 async function loadStorm(nameAt: Namer): Promise<HighlightInput["storm"]> {
   const { loadCycloneBundle } = await import("../live/cyclones/fallback");
   const bundle = await loadCycloneBundle(cyclonesDataUrl());
@@ -89,6 +108,7 @@ async function loadStorm(nameAt: Namer): Promise<HighlightInput["storm"]> {
     lon: storm.lon,
     name: storm.name,
     kind: classificationLabel(storm.classification),
+    distance: stormDistance(storm.lat, storm.lon, stormPoints(storm)),
   };
 }
 
@@ -98,7 +118,13 @@ async function loadFire(nameAt: Namer): Promise<HighlightInput["fire"]> {
   const pick = pickFire(loaded.detections, loaded.perimeters);
   if (!pick) return null;
   const named = nameAt(pick.lat, pick.lon);
-  return { ...named, lat: pick.lat, lon: pick.lon, name: pick.name };
+  return {
+    ...named,
+    lat: pick.lat,
+    lon: pick.lon,
+    name: pick.name,
+    distance: fireDistance(pick.count > 0 ? 12 : 8),
+  };
 }
 
 function mountRow(
@@ -147,8 +173,10 @@ function mountRow(
   // A tapped highlight keeps the place in frame. A grab of the Earth
   // lets the idle turn start again.
   let held = false;
+  let hintTimer = 0;
 
   const retireHint = (): void => {
+    window.clearTimeout(hintTimer);
     if (!hintOn) return;
     hintOn = false;
     writeKey(LOOK_HINT_KEY);
@@ -163,6 +191,12 @@ function mountRow(
     line.dataset.kind = live ? "live" : "hint";
     line.textContent = text;
     line.hidden = text.length === 0;
+    window.clearTimeout(hintTimer);
+    // On a phone the hint is a toast. It leaves on its own so it does
+    // not sit on the globe. A desktop keeps the line until a touch.
+    if (!live && text && window.matchMedia("(max-width: 540px)").matches) {
+      hintTimer = window.setTimeout(retireHint, 12_000);
+    }
   };
 
   hide.addEventListener("click", () => {
@@ -212,7 +246,14 @@ function mountRow(
         button.setAttribute("aria-pressed", "true");
         setLine(highlight.line, true);
         if (highlight.overlayId) host.showOverlay(highlight.overlayId);
-        host.open(highlight.lat, highlight.lon, highlight.distance);
+        // Storms and fires want the daily photo. Sunrise does not:
+        // that photo is flat, so the day/night line would disappear.
+        host.open(
+          highlight.lat,
+          highlight.lon,
+          highlight.distance,
+          highlight.id !== "sunrise"
+        );
       });
       chips.append(button);
     }
@@ -276,7 +317,8 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
     holding = () => row.holding();
     const input: HighlightInput = {};
     const publish = (): void => {
-      input.sunrise = sunriseAim(new Date());
+      const dawn = sunriseAim(new Date());
+      input.sunrise = dawn ? { ...dawn, distance: sunriseDistance() } : null;
       row.setHighlights(buildHighlights(input));
     };
     publish();
@@ -305,14 +347,91 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
     window.addEventListener("keydown", () => row.retireHint());
   }
 
-  return (dt) => {
+  // The turn runs on its own clock so the first script does not have to
+  // keep a handle. That handle was enough to push the entry over 39.5.
+  let last = performance.now();
+  const frame = (now: number): void => {
     const radians = idleSpinRadians({
-      dtSec: dt,
-      idleForMs: performance.now() - lastTouch,
+      dtSec: (now - last) / 1000,
+      idleForMs: now - lastTouch,
       reduceMotion: host.reduceMotion,
       busy: host.busy() || host.welcomeOpen() || holding(),
     });
-    if (radians === 0) return;
-    turnCamera(host.camera, host.controls, radians);
+    last = now;
+    if (radians !== 0) turnCamera(host.camera, host.controls, radians);
+    requestAnimationFrame(frame);
   };
+  requestAnimationFrame(frame);
+  return () => {};
+}
+
+function storyOpen(): boolean {
+  const card = document.querySelector(".stories__card");
+  return card instanceof HTMLElement && !card.hidden;
+}
+
+function introOpen(): boolean {
+  const intro = document.getElementById("intro");
+  return intro !== null && !intro.hidden;
+}
+
+/** The orbit button lives in the tilt dock and says when circling is on. */
+function orbiting(): boolean {
+  const button = document.querySelector(".tilt-dock__orbit");
+  return button?.getAttribute("aria-pressed") === "true";
+}
+
+/** Press a map switch the toolbar already drew. The id is its data attribute. */
+function pressOverlay(id: string, on: boolean): void {
+  const button = document.querySelector<HTMLButtonElement>(
+    `[data-overlay="${id}"]`
+  );
+  if (!button) return;
+  if ((button.getAttribute("aria-pressed") === "true") === on) return;
+  button.click();
+}
+
+/**
+ * The first script already has a call that runs after the picture.
+ * It passes handles in order so that call stays a few names long.
+ * `g` is the short export on that call.
+ */
+export function mountExplore(
+  camera: TurnableCamera,
+  controls: TurnableControls,
+  flyer: { isFlying: boolean },
+  momentum: { isCoasting: boolean },
+  tilted: () => boolean,
+  dismiss: (options?: { flattenPhone?: boolean }) => void,
+  fly: (
+    lat: number,
+    lon: number,
+    distance: number,
+    duration?: number,
+    gaze?: { pitch: number; heading: number }
+  ) => void
+): (dt: number) => void {
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+  return bootExplore({
+    camera,
+    controls,
+    reduceMotion,
+    busy: () =>
+      flyer.isFlying ||
+      momentum.isCoasting ||
+      tilted() ||
+      orbiting() ||
+      storyOpen(),
+    welcomeOpen: introOpen,
+    showOverlay: (id) => {
+      pressOverlay(id, true);
+    },
+    open: (lat, lon, distance, plainEarth) => {
+      if (introOpen() || storyOpen()) dismiss({ flattenPhone: true });
+      pressOverlay("today-earth", plainEarth);
+      fly(lat, lon, distance, 1.6, { pitch: 0, heading: 0 });
+    },
+  });
 }

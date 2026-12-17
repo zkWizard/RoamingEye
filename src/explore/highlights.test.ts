@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildHighlights, HIGHLIGHT_DISTANCE } from "./highlights";
+import { cameraDistanceForSpan } from "./frame";
+import { buildHighlights } from "./highlights";
 
 const base = {
   place: "Australia",
@@ -34,7 +35,9 @@ describe("buildHighlights", () => {
     expect(chips[1]?.overlayId).toBe("fires");
     expect(chips[2]?.overlayId).toBe("sat-stations");
     expect(chips[3]?.overlayId).toBeNull();
-    expect(chips[0]?.distance).toBe(HIGHLIGHT_DISTANCE.storm);
+    expect(chips[0]?.distance).toBe(cameraDistanceForSpan(28));
+    expect(chips[1]?.distance).toBe(cameraDistanceForSpan(20));
+    expect(chips[3]?.distance).toBe(cameraDistanceForSpan(30));
     expect(chips.map((chip) => chip.title).join(" ")).not.toMatch(/\u2014/);
   });
 

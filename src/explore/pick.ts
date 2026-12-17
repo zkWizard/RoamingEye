@@ -35,8 +35,8 @@ function finitePoint(lat: number, lon: number): boolean {
 }
 
 /** The strongest storm with a real position. Knots break a tie. */
-export function leadStorm(storms: readonly StormSeed[]): StormSeed | null {
-  let best: StormSeed | null = null;
+export function leadStorm<T extends StormSeed>(storms: readonly T[]): T | null {
+  let best: T | null = null;
   let bestKnots = -1;
   for (const storm of storms) {
     if (!finitePoint(storm.lat, storm.lon)) continue;
