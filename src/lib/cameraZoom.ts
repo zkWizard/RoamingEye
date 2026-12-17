@@ -462,6 +462,48 @@ export function flightDurationSeconds(span: number): number {
   return Math.min(2.6, Math.max(0.9, 0.85 + span * 0.95));
 }
 
+/** performance.now() when the current straight flight was asked for. */
+let straightFlightAt = 0;
+
+export interface FlightTarget {
+  lat: number;
+  lon: number;
+  distance: number;
+}
+
+/** Where the camera is flying, so terrain can fetch that city on the way. */
+let flightTarget: FlightTarget | null = null;
+
+export function currentFlightTarget(): FlightTarget | null {
+  return flightTarget;
+}
+
+export function clearFlightTarget(): void {
+  flightTarget = null;
+}
+
+type FlightPoint = { x: number; y: number; z: number };
+
+/**
+ * Start a straight flight. The clock and the destination live in this
+ * module so the first script only makes the call. An explicit duration
+ * is kept. Otherwise the gap between the two points sets the length.
+ */
+export function beginStraightFlight(
+  from: FlightPoint,
+  to: FlightPoint,
+  chosen: number | undefined,
+  lat: number,
+  lon: number,
+  distance: number
+): number {
+  straightFlightAt = performance.now();
+  flightTarget = { lat, lon, distance };
+  if (typeof chosen === "number") return chosen;
+  const span = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+  return flightDurationSeconds(span);
+}
+
 /**
  * Seconds of a fly-to to apply this frame.
  * A path may use a stalled slice, up to a quarter of a second.
@@ -476,11 +518,11 @@ export function flightFrameSeconds(
     | boolean
     | {
         isOnPath?: boolean;
-        /** performance.now() when the straight flight started. */
+        /** performance.now() when the straight flight started. Tests pass this. */
         t0?: number;
         elapsed?: number;
         duration?: number;
-        /** Wall seconds already spent. Tests pass this. The page uses t0. */
+        /** Wall seconds already spent. Tests pass this. The page uses the clock above. */
         wall?: number;
       }
     | null = false
@@ -497,8 +539,8 @@ export function flightFrameSeconds(
   const elapsed = Math.max(0, pace?.elapsed ?? 0);
   const left = duration - elapsed;
   if (!(left > step)) return Math.max(0, left);
-  const wall =
-    pace?.wall ?? Math.max(0, (performance.now() - (pace?.t0 ?? 0)) / 1000);
+  const started = pace?.t0 != null ? pace.t0 : straightFlightAt;
+  const wall = pace?.wall ?? Math.max(0, (performance.now() - started) / 1000);
   const budget = Math.max(3, duration);
   if (wall + raw * 2 >= budget) return left;
   if (wall < budget * 0.4) return step;

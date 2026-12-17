@@ -140,7 +140,7 @@ async function readView(page) {
     );
     return {
       curtain: loader ? !loader.classList.contains("is-hidden") : false,
-      quality: window.__GLOBE_QUALITY__ ?? "",
+      quality: window.__Q__ ?? "",
       status: status?.textContent?.trim() ?? "",
       busy,
       alt: Number.isFinite(alt) ? alt : null,

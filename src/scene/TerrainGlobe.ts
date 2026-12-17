@@ -14,6 +14,8 @@ import {
   XYZTilesOverlay,
 } from "3d-tiles-renderer/plugins";
 import {
+  clearFlightTarget,
+  currentFlightTarget,
   metresAboveEllipsoid,
   minimumCameraDistance,
   nadirMetresPerPixel,
@@ -198,9 +200,6 @@ export class TerrainGlobe {
   /** performance.now() deadline while a zoom out is still letting the camera move. */
   private zoomOutHold = 0;
   private cacheArmed = false;
-  /** Where the current flight is going, so tiles can start before it lands. */
-  private flightAim: { lat: number; lon: number; distance: number } | null =
-    null;
   private readonly prefetchQueue: string[] = [];
   private prefetchActive = 0;
   private readonly prefetched = new Set<string>();
@@ -290,9 +289,7 @@ export class TerrainGlobe {
     this.terrain = terrain;
     this.imageOverlays = imageOverlays;
     this.object = group;
-    const alreadySharp =
-      (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ ===
-      "sharp";
+    const alreadySharp = (globalThis as { __Q__?: string }).__Q__ === "sharp";
     if (alreadySharp) this.armAfterSharp();
   }
 
@@ -367,16 +364,6 @@ export class TerrainGlobe {
     if (on) this.dataCover = 0;
   }
 
-  /**
-   * Start the destination photo while the camera is still on the way.
-   * The mesh does not parse every altitude in between. The bytes wait in
-   * the cache for the frame that actually draws them.
-   */
-  primeFlight(lat: number, lon: number, distance: number): void {
-    this.flightAim = { lat, lon, distance };
-    this.prefetchAhead(lat, lon, distance);
-  }
-
   /** Remember the month to drape. The overlay is built only once the camera is close. */
   setScience(layer: LayerConfig, ym: YearMonth): void {
     if (!layer.wmts) {
@@ -423,8 +410,7 @@ export class TerrainGlobe {
   ): boolean {
     if (
       !this.picturesReady &&
-      (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ ===
-        "sharp"
+      (globalThis as { __Q__?: string }).__Q__ === "sharp"
     ) {
       this.armAfterSharp();
     }
@@ -562,7 +548,10 @@ export class TerrainGlobe {
       cache.unloadPercent = limits.unloadPercent;
       cache.maxSize = limits.maxSize;
       cache.maxBytesSize = limits.maxBytes;
-      if (!holdingZoom) {
+      const flightAim = currentFlightTarget();
+      if (flightAim) {
+        this.prefetchAhead(flightAim.lat, flightAim.lon, flightAim.distance);
+      } else if (!holdingZoom) {
         this.prefetchAhead(aimLatNow, aimLonNow, previewDistance);
       }
       // A search flight passes every altitude on the way down. Updating on
@@ -574,10 +563,9 @@ export class TerrainGlobe {
       const gliding = previewDistance != null;
       // The first sharp photo still owns the connection. A flight that
       // has already been aimed can fetch the city; a cold view waits.
-      const holdForPicture = !this.picturesReady && this.flightAim == null;
+      const holdForPicture = !this.picturesReady && flightAim == null;
       const nearTarget =
-        (this.flightAim != null &&
-          Math.abs(distance - this.flightAim.distance) < 0.1) ||
+        (flightAim != null && Math.abs(distance - flightAim.distance) < 0.1) ||
         (previewDistance != null &&
           Math.abs(distance - previewDistance) < 0.06);
       const now = performance.now();
@@ -613,11 +601,11 @@ export class TerrainGlobe {
         this.cancelStaleDownloads();
       }
       if (
-        this.flightAim &&
+        flightAim &&
         frameMove <= 0.004 &&
-        Math.abs(distance - this.flightAim.distance) < 0.08
+        Math.abs(distance - flightAim.distance) < 0.08
       ) {
-        this.flightAim = null;
+        clearFlightTarget();
       }
       this.syncFocusHint(lodMpp);
     }
@@ -1123,7 +1111,7 @@ export class TerrainGlobe {
     previewDistance: number | null
   ): void {
     if (!this.picturesReady) return;
-    const aim = this.flightAim;
+    const aim = currentFlightTarget();
     const distance = aim?.distance ?? previewDistance;
     if (distance == null) return;
     const useLat = aim?.lat ?? lat;

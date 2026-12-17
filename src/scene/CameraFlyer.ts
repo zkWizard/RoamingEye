@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { flightDurationSeconds } from "../lib/cameraZoom";
+import { beginStraightFlight } from "../lib/cameraZoom";
 import { latLngToVector3 } from "../lib/geo";
 
 /**
@@ -70,8 +70,6 @@ export class CameraFlyer {
   private mode: "idle" | "tween" | "path" = "idle";
   elapsed = 0;
   duration = 1.4;
-  /** performance.now() when this straight flight started. */
-  t0 = 0;
   private readonly startPos = new Vector3();
   private readonly endPos = new Vector3();
   private startPitch = 0;
@@ -166,6 +164,15 @@ export class CameraFlyer {
       this.gazing = false;
       this.gazeFresh = false;
     }
+    // The length, the clock, and the city the mesh should fetch.
+    this.duration = beginStraightFlight(
+      this.startPos,
+      this.endPos,
+      duration,
+      lat,
+      lon,
+      distance
+    );
     if (this.instant) {
       // Reduced motion: land at the destination in a single step.
       this.camera.position.copy(this.endPos);
@@ -174,10 +181,7 @@ export class CameraFlyer {
       this.finishInstant();
       return;
     }
-    const span = this.startPos.distanceTo(this.endPos);
-    this.duration = duration ?? flightDurationSeconds(span);
     this.elapsed = 0;
-    this.t0 = performance.now();
     this.mode = "tween";
     this.active = true;
     this.controls.enabled = false; // drive the camera until it lands or is grabbed
