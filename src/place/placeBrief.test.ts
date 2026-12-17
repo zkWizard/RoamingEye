@@ -78,17 +78,23 @@ describe("wikipedia and wikidata", () => {
       coordinates: { lat: 48.85, lon: 2.35 },
     });
     expect(wiki?.description).toBe("Capital and largest city of France.");
-    expect(wiki?.photo).toContain("wikimedia.org");
+    expect(wiki?.photo).toBe("https://upload.wikimedia.org/paris.jpg");
     expect(wiki?.wikibase).toBe("Q90");
     expect(wiki?.disambiguation).toBe(false);
   });
 
   it("rejects a photo that is not from Wikipedia", () => {
-    const wiki = parseWikiSummary({
-      title: "Paris",
-      thumbnail: { source: "https://example.com/paris.jpg" },
-    });
-    expect(wiki?.photo).toBeNull();
+    for (const source of [
+      "https://example.com/paris.jpg",
+      "https://notwikimedia.org/paris.jpg",
+      "https://upload.wikimedia.org.evil.com/paris.jpg",
+    ]) {
+      const wiki = parseWikiSummary({
+        title: "Paris",
+        thumbnail: { source },
+      });
+      expect(wiki?.photo).toBeNull();
+    }
   });
 
   it("notices when the article is a different place", () => {

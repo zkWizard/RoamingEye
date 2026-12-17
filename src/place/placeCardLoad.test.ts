@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { loadPlaceBrief } from "./placeCardLoad";
 
+function hostIs(url: string, host: string): boolean {
+  try {
+    return new URL(url).hostname === host;
+  } catch {
+    return false;
+  }
+}
+
 describe("loadPlaceBrief", () => {
   it("shows the name first and fills the sky without waiting on a failed photo", async () => {
     const updates: string[] = [];
@@ -10,7 +18,7 @@ describe("loadPlaceBrief", () => {
         signal: new AbortController().signal,
         now: Date.parse("2026-12-16T15:00:00Z"),
         async fetchJson(url) {
-          if (url.includes("open-meteo.com")) {
+          if (hostIs(url, "api.open-meteo.com")) {
             return {
               utc_offset_seconds: 3600,
               current: { temperature_2m: 8, weather_code: 1 },
@@ -31,7 +39,7 @@ describe("loadPlaceBrief", () => {
               coordinates: { lat: 48.86, lon: 2.35 },
             };
           }
-          if (url.includes("wikidata.org")) {
+          if (hostIs(url, "www.wikidata.org")) {
             return {
               entities: {
                 Q90: {
@@ -53,7 +61,7 @@ describe("loadPlaceBrief", () => {
               },
             };
           }
-          if (url.includes("earthquake.usgs.gov")) {
+          if (hostIs(url, "earthquake.usgs.gov")) {
             return { features: [] };
           }
           if (url.includes("eonet")) return { events: [] };
