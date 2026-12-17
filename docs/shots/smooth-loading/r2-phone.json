@@ -1,0 +1,99 @@
+{
+  "profile": "phone",
+  "split": true,
+  "moments": {
+    "cold": {
+      "curtainMs": 274,
+      "sharpMs": 4798,
+      "frames": {
+        "n": 81,
+        "medianMs": 17,
+        "over100": 12,
+        "over250": 1,
+        "maxMs": 333
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Jul 2026. 5 months behind.",
+        "busy": [],
+        "alt": 4.78,
+        "lat": 0,
+        "readout": "Jul 2026"
+      }
+    },
+    "city": {
+      "landedMs": null,
+      "photoMs": null,
+      "photoTimedOut": true,
+      "tiles": 45,
+      "lastSample": {
+        "t": 3278,
+        "alt": 4.78,
+        "lat": 0
+      },
+      "sampleCount": 7
+    },
+    "zoom": {
+      "error": "zoom hung"
+    },
+    "layer": {
+      "ms": 3295,
+      "timedOut": false,
+      "sawLoading": true,
+      "tiles": 0,
+      "frames": {
+        "n": 25,
+        "medianMs": 117,
+        "over100": 14,
+        "over250": 3,
+        "maxMs": 350
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Jul 2026. 5 months behind.",
+        "busy": [],
+        "alt": 4.78,
+        "lat": 0,
+        "readout": "Jul 2026"
+      }
+    },
+    "live": {
+      "ms": 1838,
+      "frames": {
+        "n": 15,
+        "medianMs": 100,
+        "over100": 6,
+        "over250": 2,
+        "maxMs": 300
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "prime",
+        "status": "Latest: Jul 2026. 5 months behind.",
+        "busy": ["EarthquakesLast 30 days (live)"],
+        "alt": 4.78,
+        "lat": 0,
+        "readout": "Jul 2026"
+      }
+    },
+    "play": {
+      "ms": 4051,
+      "clicked": true,
+      "from": "Jul 2026",
+      "to": "Sep 2024",
+      "status": "Latest: Jul 2026. 5 months behind.",
+      "frames": {
+        "n": 67,
+        "medianMs": 17,
+        "over100": 13,
+        "over250": 0,
+        "maxMs": 250
+      }
+    },
+    "return": {
+      "error": "return hung"
+    }
+  }
+}

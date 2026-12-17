@@ -1,0 +1,256 @@
+{
+  "profile": "desk",
+  "moments": {
+    "cold": {
+      "curtainMs": 633,
+      "sharpMs": 3657,
+      "frames": {
+        "n": 24,
+        "medianMs": 25,
+        "over100": 6,
+        "over250": 3,
+        "maxMs": 1933
+      },
+      "series": [
+        {
+          "t": 381,
+          "curtain": true,
+          "quality": "",
+          "status": "Loading imagery…"
+        },
+        {
+          "t": 1097,
+          "curtain": false,
+          "quality": "prime",
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 3445,
+          "curtain": false,
+          "quality": "prime",
+          "status": "Latest: Jul 2026. 5 months behind."
+        }
+      ],
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Jul 2026. 5 months behind.",
+        "busy": [],
+        "alt": 0,
+        "lat": 0,
+        "readout": "Jul 2026"
+      }
+    },
+    "city": {
+      "landedMs": 5179,
+      "photoMs": 11992,
+      "photoTimedOut": false,
+      "tiles": 187,
+      "frames": {
+        "n": 47,
+        "medianMs": 17,
+        "over100": 20,
+        "over250": 19,
+        "maxMs": 1167
+      },
+      "series": [
+        {
+          "t": 1882,
+          "alt": 0,
+          "lat": 0,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 2287,
+          "alt": 0,
+          "lat": 0,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 2690,
+          "alt": 0,
+          "lat": 0,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 3119,
+          "alt": 0,
+          "lat": 0,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 3995,
+          "alt": 0,
+          "lat": 0,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 4948,
+          "alt": 0,
+          "lat": 0,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 5395,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 5951,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 8633,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 9395,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 11299,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Latest: Jul 2026. 5 months behind."
+        },
+        {
+          "t": 11930,
+          "alt": -0.005054,
+          "lat": 48.66733,
+          "status": "Latest: Jul 2026. 5 months behind."
+        }
+      ],
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Jul 2026. 5 months behind.",
+        "busy": [],
+        "alt": -0.005054,
+        "lat": 48.66733,
+        "readout": "Jul 2026"
+      }
+    },
+    "zoomIn": {
+      "ms": 3682,
+      "tiles": 98,
+      "frames": {
+        "n": 13,
+        "medianMs": 267,
+        "over100": 8,
+        "over250": 7,
+        "maxMs": 1017
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Jul 2026. 5 months behind.",
+        "busy": [],
+        "alt": -0.005054,
+        "lat": 48.66733,
+        "readout": "Jul 2026"
+      }
+    },
+    "zoomOut": {
+      "ms": 6566,
+      "tiles": 115,
+      "frames": {
+        "n": 27,
+        "medianMs": 17,
+        "over100": 6,
+        "over250": 6,
+        "maxMs": 1450
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Nov 2026. 1 month behind.",
+        "busy": [],
+        "alt": 0.22,
+        "lat": 48.67,
+        "readout": "Nov 2026"
+      }
+    },
+    "layer": {
+      "ms": 108103,
+      "timedOut": true,
+      "sawLoading": true,
+      "tiles": 20,
+      "frames": {
+        "n": 16,
+        "medianMs": 17,
+        "over100": 3,
+        "over250": 3,
+        "maxMs": 102996
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "prime",
+        "status": "Latest: Nov 2026. 1 month behind.",
+        "busy": [],
+        "alt": 0.27,
+        "lat": 48.67,
+        "readout": "Nov 2026"
+      }
+    },
+    "live": {
+      "ms": null,
+      "frames": {
+        "n": 113,
+        "medianMs": 233,
+        "over100": 99,
+        "over250": 23,
+        "maxMs": 417
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Nov 2026. 1 month behind.",
+        "busy": [],
+        "alt": 0.27,
+        "lat": 48.67,
+        "readout": "Nov 2026"
+      }
+    },
+    "play": {
+      "ms": 4017,
+      "clicked": true,
+      "from": "Nov 2026",
+      "to": "Feb 2025",
+      "status": "Latest: Nov 2026. 1 month behind.",
+      "frames": {
+        "n": 15,
+        "medianMs": 217,
+        "over100": 12,
+        "over250": 5,
+        "maxMs": 417
+      }
+    },
+    "return": {
+      "ms": 6393,
+      "tiles": 106,
+      "frames": {
+        "n": 22,
+        "medianMs": 250,
+        "over100": 18,
+        "over250": 10,
+        "maxMs": 917
+      },
+      "notes": {
+        "curtain": false,
+        "quality": "sharp",
+        "status": "Latest: Nov 2026. 1 month behind.",
+        "busy": [],
+        "alt": 3.5,
+        "lat": 48.67,
+        "readout": "Feb 2025"
+      }
+    }
+  }
+}

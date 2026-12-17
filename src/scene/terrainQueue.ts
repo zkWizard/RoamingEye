@@ -71,11 +71,36 @@ export function queueNeedsPump(queue: QueueLoad): boolean {
  * Once the camera is close to the altitude it is heading for, it refines
  * on the way in so the photo is not waiting until the camera has stopped.
  */
+/** Cache settings while the camera is leaving a close view, and the normal ones. */
+export function zoomCacheLimits(input: {
+  holding: boolean;
+  itemCount: number;
+}): { unloadPercent: number; maxSize: number; maxBytes: number } {
+  if (!input.holding) {
+    return {
+      unloadPercent: 0.05,
+      maxSize: 8000,
+      maxBytes: 0.4 * 1024 * 1024 * 1024,
+    };
+  }
+  // A zoom out used to drop hundreds of street tiles in one frame, and the
+  // picture sat still until that finished. Keep the cache full and drop
+  // only a couple of tiles so the camera can move first.
+  return {
+    unloadPercent: 0.0004,
+    maxSize: Math.max(1, input.itemCount),
+    maxBytes: Number.POSITIVE_INFINITY,
+  };
+}
+
 export function shouldStreamTiles(input: {
   frameMove: number;
   sinceLastMs: number;
   nearTarget: boolean;
+  /** A wheel zoom is still gliding. The camera moves before the mesh refines. */
+  gliding?: boolean;
 }): boolean {
+  if (input.gliding) return false;
   if (!(input.frameMove > 0.004)) return true;
   return input.nearTarget && input.sinceLastMs >= 120;
 }

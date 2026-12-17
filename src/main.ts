@@ -104,7 +104,6 @@ import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
 import {
   CameraFlyer,
-  flightFrameSeconds,
   type FlightEasing,
   type FlightGaze,
 } from "./scene/CameraFlyer";
@@ -162,6 +161,7 @@ import {
   storyStripBandBottom,
   pinchAltitudeFactor,
   wheelAltitudeFactor,
+  flightFrameSeconds,
 } from "./lib/cameraZoom";
 import {
   groundPickRadius,
@@ -5171,7 +5171,7 @@ const renderFrame = (): void => {
   // tour. A quarter-second is enough for a slow machine and short of a shot.
   const delta = Math.min(Math.max(0, timer.getDelta()), 0.25);
   restoreNadirCamera();
-  flyer.update(flightFrameSeconds(delta, flyer.isOnPath));
+  flyer.update(flightFrameSeconds(delta, flyer));
   const flown = flyer.takeGaze();
   if (flown) {
     gazePitch = clampPitch(flown.pitch);

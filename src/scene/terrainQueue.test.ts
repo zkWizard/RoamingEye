@@ -5,6 +5,7 @@ import {
   queueNeedsPump,
   shouldStreamTiles,
   showLoadedCityTile,
+  zoomCacheLimits,
 } from "./terrainQueue";
 
 describe("queueNeedsPump", () => {
@@ -31,6 +32,26 @@ describe("shouldStreamTiles", () => {
   it("does not ask for a new zoom on every frame of a flight", () => {
     expect(
       shouldStreamTiles({ frameMove: 0.02, sinceLastMs: 16, nearTarget: false })
+    ).toBe(false);
+  });
+
+  it("does not empty the tile cache on the frame a zoom out starts", () => {
+    const held = zoomCacheLimits({ holding: true, itemCount: 240 });
+    const normal = zoomCacheLimits({ holding: false, itemCount: 240 });
+    expect(held.maxSize).toBe(240);
+    expect(held.unloadPercent).toBeLessThan(normal.unloadPercent);
+    expect(held.maxBytes).toBe(Number.POSITIVE_INFINITY);
+    expect(normal.maxSize).toBe(8000);
+  });
+
+  it("does not refine while a zoom is still gliding", () => {
+    expect(
+      shouldStreamTiles({
+        frameMove: 0,
+        sinceLastMs: 1000,
+        nearTarget: true,
+        gliding: true,
+      })
     ).toBe(false);
   });
 

@@ -72,9 +72,7 @@
         "curtain": false,
         "quality": "prime",
         "status": "Newest data: Nov 2026 · 1 month behind Dec 2026",
-        "busy": [
-          "EarthquakesLast 30 days (live)"
-        ],
+        "busy": ["EarthquakesLast 30 days (live)"],
         "alt": 4.78,
         "lat": 0,
         "readout": "Nov 2026"

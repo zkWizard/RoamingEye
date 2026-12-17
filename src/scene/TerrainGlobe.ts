@@ -53,6 +53,7 @@ import {
   holdCoarseParent,
   queueNeedsPump,
   shouldStreamTiles,
+  zoomCacheLimits,
 } from "./terrainQueue";
 import { installSeaSeamFeather } from "./seaTileFeather";
 
@@ -192,6 +193,11 @@ export class TerrainGlobe {
   private prevDistance = 0;
   /** When the mesh last refined. A moving camera does not refine every frame. */
   private lastStreamAt = 0;
+  /** Tile prefetch and the service worker wait until the first sharp picture. */
+  private picturesReady = false;
+  /** performance.now() deadline while a zoom out is still letting the camera move. */
+  private zoomOutHold = 0;
+  private cacheArmed = false;
   /** Where the current flight is going, so tiles can start before it lands. */
   private flightAim: { lat: number; lon: number; distance: number } | null =
     null;
@@ -284,24 +290,10 @@ export class TerrainGlobe {
     this.terrain = terrain;
     this.imageOverlays = imageOverlays;
     this.object = group;
-    void import("../boot/tileCache")
-      .then(({ enableTileCache }) => enableTileCache())
-      .catch(() => {
-        // The HTTP cache still holds tiles fetched during this visit.
-      });
-    // The sun chunk starts once this group is on the scene. Nothing here is
-    // referenced from the entry chunk.
-    requestAnimationFrame(() => {
-      const parent = this.object.parent;
-      if (!parent) return;
-      void import("./realLightBoot")
-        .then(({ bootFromScene }) => {
-          bootFromScene(parent as Scene, this);
-        })
-        .catch((err: unknown) => {
-          console.warn("RoamingEye: sun lighting failed to load", err);
-        });
-    });
+    const alreadySharp =
+      (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ ===
+      "sharp";
+    if (alreadySharp) this.armAfterSharp();
   }
 
   /**
@@ -429,6 +421,13 @@ export class TerrainGlobe {
     groundLat?: number,
     groundLon?: number
   ): boolean {
+    if (
+      !this.picturesReady &&
+      (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__ ===
+        "sharp"
+    ) {
+      this.armAfterSharp();
+    }
     const distance = this.camera.position.length();
     const { lat } = vector3ToLatLng(this.camera.position);
     const altitudeM = Math.max(1, metresAboveEllipsoid(distance, lat));
@@ -546,13 +545,36 @@ export class TerrainGlobe {
       this.camera.updateMatrixWorld();
       const aimLatNow = groundLat ?? lat;
       const aimLonNow = groundLon ?? vector3ToLatLng(this.camera.position).lon;
-      this.prefetchAhead(aimLatNow, aimLonNow, previewDistance);
+      const zoomingOut =
+        previewDistance != null && previewDistance > distance + 0.01;
+      if (zoomingOut) this.zoomOutHold = performance.now() + 3500;
+      const holdingZoom = performance.now() < this.zoomOutHold;
+      const cache = this.tiles.lruCache as unknown as {
+        itemSet?: { size: number };
+        unloadPercent: number;
+        maxSize: number;
+        maxBytesSize: number;
+      };
+      const limits = zoomCacheLimits({
+        holding: holdingZoom,
+        itemCount: cache.itemSet?.size ?? 1,
+      });
+      cache.unloadPercent = limits.unloadPercent;
+      cache.maxSize = limits.maxSize;
+      cache.maxBytesSize = limits.maxBytes;
+      if (!holdingZoom) {
+        this.prefetchAhead(aimLatNow, aimLonNow, previewDistance);
+      }
       // A search flight passes every altitude on the way down. Updating on
       // every one of those frames queues a tile for each, and those parses
       // sit ahead of the city. Refine on the way, just not every frame, and
       // drop tiles the camera has already left.
       const frameMove = Math.abs(distance - this.prevDistance);
       this.prevDistance = distance;
+      const gliding = previewDistance != null;
+      // The first sharp photo still owns the connection. A flight that
+      // has already been aimed can fetch the city; a cold view waits.
+      const holdForPicture = !this.picturesReady && this.flightAim == null;
       const nearTarget =
         (this.flightAim != null &&
           Math.abs(distance - this.flightAim.distance) < 0.1) ||
@@ -560,10 +582,12 @@ export class TerrainGlobe {
           Math.abs(distance - previewDistance) < 0.06);
       const now = performance.now();
       if (
+        !holdForPicture &&
         shouldStreamTiles({
           frameMove,
           sinceLastMs: now - this.lastStreamAt,
           nearTarget,
+          gliding,
         })
       ) {
         this.lastStreamAt = now;
@@ -580,6 +604,13 @@ export class TerrainGlobe {
         // renderer; in-flight ones are aborted here once they are no
         // longer on screen.
         if (frameMove > 0.004) this.cancelStaleDownloads();
+      } else if (
+        gliding &&
+        previewDistance != null &&
+        previewDistance > distance + 0.002
+      ) {
+        // A zoom out must not wait on the street tiles it is leaving.
+        this.cancelStaleDownloads();
       }
       if (
         this.flightAim &&
@@ -1058,11 +1089,40 @@ export class TerrainGlobe {
     }
   }
 
+  /**
+   * The first sharp globe picture is up. Tile prefetch and the service
+   * worker start here, so they do not compete with that first download.
+   */
+  armAfterSharp(): void {
+    this.picturesReady = true;
+    // The sun and the night-light photo wait until the sharp globe photo
+    // is up. Nothing here is referenced from the entry chunk.
+    requestAnimationFrame(() => {
+      const parent = this.object.parent;
+      if (!parent) return;
+      void import("./realLightBoot")
+        .then(({ bootFromScene }) => {
+          bootFromScene(parent as Scene, this);
+        })
+        .catch((err: unknown) => {
+          console.warn("RoamingEye: sun lighting failed to load", err);
+        });
+    });
+    if (this.cacheArmed) return;
+    this.cacheArmed = true;
+    void import("../boot/tileCache")
+      .then(({ enableTileCache }) => enableTileCache())
+      .catch(() => {
+        // The HTTP cache still holds tiles fetched during this visit.
+      });
+  }
+
   private prefetchAhead(
     lat: number,
     lon: number,
     previewDistance: number | null
   ): void {
+    if (!this.picturesReady) return;
     const aim = this.flightAim;
     const distance = aim?.distance ?? previewDistance;
     if (distance == null) return;
