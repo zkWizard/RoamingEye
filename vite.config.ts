@@ -119,7 +119,13 @@ export default defineConfig({
           "countryIndex-",
           "panelFocus-",
         ];
-        return deps.filter((dep) => !later.some((name) => dep.includes(name)));
+        return deps.filter((dep) => {
+          if (later.some((name) => dep.includes(name))) return false;
+          // Storms, fires, and the ocean name are fetched after the picture.
+          // Listing them on the first script is what grew that file.
+          // "load-" would also match preload-helper, so the slash stays.
+          return !/\/(?:fallback|ocean|load)-[^/]+\.js$/.test(dep);
+        });
       },
     },
     // three.js alone minifies past vite's 500 kB default; 600 keeps the

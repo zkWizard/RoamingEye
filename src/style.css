@@ -11000,22 +11000,10 @@ body:has(.place-insights.is-open) .searched-place {
 @media (max-width: 540px) {
   .explore,
   #app.is-welcome .explore {
-    top: 7.15rem;
-    left: 0.6rem;
-    right: 0.6rem;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: 0.4rem;
-    row-gap: 0.35rem;
-  }
-
-  .explore__row {
-    display: contents;
-  }
-
-  .explore__chips {
-    grid-column: 1 / -1;
+    /* One row, directly under the search field. */
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 0.4rem);
+    left: 0.55rem;
+    right: 0.55rem;
   }
 
   .explore__label {
@@ -11030,14 +11018,34 @@ body:has(.place-insights.is-open) .searched-place {
     border: 0;
   }
 
-  .explore__hide {
-    grid-column: 2;
-    grid-row: 2;
+  .explore__chips {
+    flex: 1 1 auto;
   }
 
+  /* The drag line is a small toast near the bottom, not a second row.
+     After a tap the storms card sits there, so the sentence moves up. */
   .explore__line {
-    grid-column: 1;
-    grid-row: 2;
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.7rem);
+    z-index: 5;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    transform: translateX(-50%);
+    text-align: center;
+  }
+
+  .explore__line[data-kind="live"] {
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 8rem);
+  }
+
+  /* The welcome card's three story buttons stay off while this row is up. */
+  #app:has(#explore:not([hidden])) .intro__examples {
+    display: none;
+  }
+
+  #app:has(#explore:not([hidden])) .stories {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 0.4rem + 52px);
   }
 }
 

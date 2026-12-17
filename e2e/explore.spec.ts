@@ -66,6 +66,12 @@ test("the first-visit card and the row leave Skip tappable", async ({
   const skip = page.locator("#intro-skip");
   await expect(explore).toBeVisible();
   await expect(skip).toBeVisible();
+  await expect(page.locator(".intro__examples")).toBeHidden();
+  const chipBox = await page.locator(".explore__chip").first().boundingBox();
+  const hideBox = await page.locator(".explore__hide").boundingBox();
+  expect(chipBox).not.toBeNull();
+  expect(hideBox).not.toBeNull();
+  expect(Math.abs((chipBox?.y ?? 0) - (hideBox?.y ?? 0))).toBeLessThan(16);
   const skipBox = await skip.boundingBox();
   expect(skipBox).not.toBeNull();
   const hit = await page.evaluate(() => {
