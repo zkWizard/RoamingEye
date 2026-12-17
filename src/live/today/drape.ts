@@ -4,6 +4,7 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  LinearFilter,
   Mesh,
   MeshBasicMaterial,
   SRGBColorSpace,
@@ -32,6 +33,7 @@ import {
 import { loadAbortableBitmap } from "../../lib/textures";
 import { GLOBE_RADIUS } from "../../overlays/types";
 import { DataDelayNotice } from "../../ui/DataDelayNotice";
+import { cloudDetailKept, onCloudDetail } from "./cloudDetail";
 import { setLiveDetail } from "../satellites/menu";
 import {
   recallToday,
@@ -146,6 +148,10 @@ export class TodayEarthDrape {
     this.object.name = "today-earth";
     this.object.renderOrder = 1;
     this.label = ensureLabel();
+    onCloudDetail(() => {
+      if (!this.product || !this.iso) return;
+      void this.apply({ product: this.product, iso: this.iso });
+    });
   }
 
   /**
@@ -197,7 +203,11 @@ export class TodayEarthDrape {
         viewportHeightPx,
       },
       0,
-      this.product.wmts.maxLevel
+      // Finer than this, the storm tile is thrown out for the budget and
+      // the stand-in is a blur. Level 4 still has the cloud swirl.
+      cloudDetailKept()
+        ? Math.min(4, this.product.wmts.maxLevel)
+        : this.product.wmts.maxLevel
     );
     this.reconcile(wanted);
   }
@@ -569,9 +579,13 @@ export class TodayEarthDrape {
       // pixels are discarded so a hole does not darken what is behind it.
       alphaTest: 0.02,
       depthWrite: true,
+      polygonOffset: cloudDetailKept(),
+      polygonOffsetFactor: cloudDetailKept() ? -tile.level : 0,
+      polygonOffsetUnits: cloudDetailKept() ? -tile.level : 0,
     });
     applyPolarShade(material, this.polarBases.get(textureKey) ?? null);
     const mesh = new Mesh(geometry, material);
+    if (cloudDetailKept()) mesh.renderOrder = tile.level;
     this.shown.set(akey, { mesh, textureKey, provisional });
     this.object.add(mesh);
   }
@@ -709,6 +723,9 @@ export class TodayEarthDrape {
   }
 
   private evict(): void {
+    // The storm highlight is a handful of tiles. Dropping them puts a
+    // blurry stand-in over the swirl.
+    if (cloudDetailKept()) return;
     let bytes = this.textures.size * TILE_TEXTURE_BYTES;
     if (bytes <= this.budgetBytes) return;
     const inUse = new Set<string>();
@@ -768,6 +785,19 @@ export class TodayEarthDrape {
     const bitmap = await loadTodayBitmap(url, this.abort.signal);
     let prior: ImageBitmap | null = null;
     let archives: ImageBitmap[] = [];
+    if (cloudDetailKept()) {
+      try {
+        return textureFromPunchedBitmap(
+          bitmap,
+          null,
+          [],
+          tile,
+          this.maxAnisotropy
+        );
+      } finally {
+        bitmap.close();
+      }
+    }
     try {
       const [priorBitmap, archiveBitmaps] = await Promise.all([
         this.loadPriorBitmap(tile),
@@ -857,6 +887,31 @@ function textureFromPunchedBitmap(
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Today's Earth could not read a tile");
   ctx.drawImage(bitmap, 0, 0);
+  // A storm highlight keeps the photograph. The gap and glare passes
+  // turn this swirl into flat blue. Read the pixels only after the
+  // texture is built, so the canvas stays the sharp photo.
+  if (cloudDetailKept()) {
+    const globe = onGlobePixelSize(tile, canvas.width, canvas.height);
+    const texture = new CanvasTexture(canvas);
+    texture.anisotropy = anisotropy;
+    texture.colorSpace = SRGBColorSpace;
+    texture.generateMipmaps = false;
+    texture.minFilter = LinearFilter;
+    texture.magFilter = LinearFilter;
+    texture.needsUpdate = true;
+    return {
+      texture,
+      gaps: 0,
+      filled: 0,
+      polarBase: null,
+      dailyPixels: new Uint8ClampedArray(0),
+      polarPixels: null,
+      width: canvas.width,
+      height: canvas.height,
+      cols: globe.cols,
+      rows: globe.rows,
+    };
+  }
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const globe = onGlobePixelSize(tile, canvas.width, canvas.height);
   let priorData: Uint8ClampedArray | null = null;
@@ -878,7 +933,8 @@ function textureFromPunchedBitmap(
     canvas.width,
     canvas.height,
     globe.cols,
-    globe.rows
+    globe.rows,
+    cloudDetailKept()
   );
   const gaps = prepareTrueColorTile(
     image.data,

@@ -1220,8 +1220,17 @@ afterFirstLoad.push(() => {
   // the small first image is up, so they do not share its connection.
   releaseHdTiles();
   void import("./ui/panelFocus");
-  void import("./ui/cuteIcon").then(({ decorateCuteIcons }) => {
+  void import("./ui/cuteIcon").then(({ decorateCuteIcons, g }) => {
     decorateCuteIcons();
+    void g(
+      camera,
+      controls,
+      flyer,
+      momentum,
+      poseIsTilted,
+      dismissIntro,
+      flyToView
+    );
   });
   void loadCompare();
   void loadShare();
@@ -2196,7 +2205,11 @@ function applyPhoneGlobeShift(): void {
   // A followed station is a close view. The whole-Earth seat hides it
   // behind the answer card on a phone.
   const tracking = location.hash.includes("track=");
-  const seated = studyRegion.active || tracking ? 0 : phoneGlobeShift;
+  // Inside 2.2 radii the picture is a place, not the whole Earth. The
+  // pan that seats the globe between the header and the dock would slide
+  // that place off a phone.
+  const close = camera.position.length() < 2.2;
+  const seated = studyRegion.active || tracking || close ? 0 : phoneGlobeShift;
   const y = (shotFraming ? 0 : seated) + shotPanY;
   const x = shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
@@ -2219,6 +2232,9 @@ function applyPhoneGlobeShift(): void {
  * never has this band, so that tilt stays on a desktop.
  */
 function fitMobileGlobeInChrome(flattenSkip = false): void {
+  // A flight in progress already has a destination. Fitting the whole
+  // Earth here would send a highlight back to the ocean.
+  if (flyer.isFlying) return;
   syncRendererSize();
   const band = mobileGlobeChromeBand();
   if (!band) return;

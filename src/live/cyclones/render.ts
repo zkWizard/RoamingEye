@@ -52,6 +52,112 @@ export function loopPositionsFromRing(
   return linePositionsFromLonLat(closed, radius);
 }
 
+/** How far the heading mark reaches past the eye, in degrees. */
+const ARROW_LENGTH_DEG = 2.4;
+const ARROW_HEAD_DEG = 1;
+const ARROW_HEAD_HALF_DEG = 0.4;
+
+export interface HeadingArrow {
+  shaft: Position[];
+  head: Position[];
+}
+
+/**
+ * A short arrow along the forecast heading. A recorded direction is
+ * used when the storm is actually moving. Otherwise the last leg of
+ * the track points the way. The shaft starts at the eye so the mark
+ * clears the icon.
+ */
+export function headingArrow(
+  coordinates: readonly Position[],
+  headingDeg: number | null,
+  speedMph: number | null
+): HeadingArrow | null {
+  if (coordinates.length === 0) return null;
+  const eye = coordinates[coordinates.length - 1]!;
+  const heading = forecastHeading(coordinates, headingDeg, speedMph);
+  if (heading == null) return null;
+  const neck = movePoint(eye, ARROW_LENGTH_DEG - ARROW_HEAD_DEG, heading);
+  const tip = movePoint(eye, ARROW_LENGTH_DEG, heading);
+  const left = movePoint(neck, ARROW_HEAD_HALF_DEG, heading - 90);
+  const right = movePoint(neck, ARROW_HEAD_HALF_DEG, heading + 90);
+  return { shaft: [eye, neck], head: [left, tip, right] };
+}
+
+function forecastHeading(
+  coordinates: readonly Position[],
+  headingDeg: number | null,
+  speedMph: number | null
+): number | null {
+  if (
+    headingDeg != null &&
+    speedMph != null &&
+    speedMph > 0 &&
+    headingDeg >= 0 &&
+    headingDeg <= 360
+  ) {
+    return headingDeg;
+  }
+  const eye = coordinates[coordinates.length - 1]!;
+  for (let index = coordinates.length - 2; index >= 0; index -= 1) {
+    const from = coordinates[index]!;
+    if (from[0] === eye[0] && from[1] === eye[1]) continue;
+    return bearingDeg(from, eye);
+  }
+  return null;
+}
+
+function bearingDeg(from: Position, to: Position): number {
+  const rad = Math.PI / 180;
+  const lat1 = from[1] * rad;
+  const lat2 = to[1] * rad;
+  const dLon = (to[0] - from[0]) * rad;
+  const y = Math.sin(dLon) * Math.cos(lat2);
+  const x =
+    Math.cos(lat1) * Math.sin(lat2) -
+    Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+
+function movePoint(
+  from: Position,
+  distanceDeg: number,
+  bearing: number
+): Position {
+  const rad = Math.PI / 180;
+  const delta = distanceDeg * rad;
+  const theta = bearing * rad;
+  const lat1 = from[1] * rad;
+  const lon1 = from[0] * rad;
+  const lat2 = Math.asin(
+    Math.sin(lat1) * Math.cos(delta) +
+      Math.cos(lat1) * Math.sin(delta) * Math.cos(theta)
+  );
+  const lon2 =
+    lon1 +
+    Math.atan2(
+      Math.sin(theta) * Math.sin(delta) * Math.cos(lat1),
+      Math.cos(delta) - Math.sin(lat1) * Math.sin(lat2)
+    );
+  let lon = ((lon2 / rad + 540) % 360) - 180;
+  if (Object.is(lon, -0)) lon = 0;
+  return [lon, lat2 / rad];
+}
+
+/** A triangle for the arrow head, lying on the globe. */
+export function triangleOnGlobe(
+  ring: readonly Position[],
+  radius: number
+): MeshBuffers | null {
+  if (ring.length !== 3) return null;
+  const positions = new Float32Array(9);
+  ring.forEach((position, index) => {
+    const point = geodeticLatLngToVector3(position[1], position[0], radius);
+    positions.set([point.x, point.y, point.z], index * 3);
+  });
+  return { positions, indices: new Uint32Array([0, 1, 2]) };
+}
+
 export interface MeshBuffers {
   positions: Float32Array;
   indices: Uint32Array;

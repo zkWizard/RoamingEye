@@ -1,0 +1,100 @@
+import { test, expect } from "@playwright/test";
+import { awaitAppInteractive, showWelcome } from "./boot";
+
+/**
+ * The explore row is a strip of tappable highlights. It must not cover
+ * the middle of the globe, and Hide must take it away.
+ */
+
+function centreInside(
+  cover: { x: number; y: number; width: number; height: number } | null,
+  target: { x: number; y: number; width: number; height: number } | null
+): boolean {
+  if (!cover || !target) return false;
+  const cx = target.x + target.width / 2;
+  const cy = target.y + target.height / 2;
+  return (
+    cover.x <= cx &&
+    cx <= cover.x + cover.width &&
+    cover.y <= cy &&
+    cy <= cover.y + cover.height
+  );
+}
+
+test("a visit offers sunrise, and Hide puts the row away", async ({ page }) => {
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const explore = page.locator("#explore");
+  await expect(explore).toBeVisible();
+  await expect(
+    explore.getByRole("button", { name: /Sunrise is sweeping/ })
+  ).toBeVisible();
+  await expect(explore.locator(".explore__line")).toHaveText(
+    "Drag the Earth to look around."
+  );
+
+  const exploreBox = await explore.boundingBox();
+  const globe = await page.locator("#globe").boundingBox();
+  expect(centreInside(exploreBox, globe)).toBe(false);
+
+  await explore.getByRole("button", { name: "Hide highlights" }).click();
+  await expect(explore).toBeHidden();
+});
+
+test("a highlight flies there and says what you are seeing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const chip = page.getByRole("button", { name: /Sunrise is sweeping/ });
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(page.locator(".explore__line")).toHaveText(
+    "Day is on one side of this line and night is on the other."
+  );
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the first-visit card and the row leave Skip tappable", async ({
+  page,
+}) => {
+  await showWelcome(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  const explore = page.locator("#explore");
+  const skip = page.locator("#intro-skip");
+  await expect(explore).toBeVisible();
+  await expect(skip).toBeVisible();
+  await expect(page.locator(".intro__examples")).toBeHidden();
+  for (const name of [
+    "Houston vs Austin rainfall",
+    "Watch the Arctic ice",
+    "Then vs now: a fast-growing city",
+  ]) {
+    await expect(page.getByRole("button", { name })).toBeHidden();
+  }
+  const introBox = await page.locator("#intro").boundingBox();
+  expect(introBox).not.toBeNull();
+  expect(introBox!.height).toBeLessThan(88);
+  const chipBox = await page.locator(".explore__chip").first().boundingBox();
+  const hideBox = await page.locator(".explore__hide").boundingBox();
+  expect(chipBox).not.toBeNull();
+  expect(hideBox).not.toBeNull();
+  expect(Math.abs((chipBox?.y ?? 0) - (hideBox?.y ?? 0))).toBeLessThan(16);
+  const skipBox = await skip.boundingBox();
+  expect(skipBox).not.toBeNull();
+  const hit = await page.evaluate(() => {
+    const button = document.querySelector("#intro-skip");
+    if (!button) return "";
+    const box = button.getBoundingClientRect();
+    const top = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2
+    );
+    return top instanceof Element ? top.id : "";
+  });
+  expect(hit).toBe("intro-skip");
+  const globe = await page.locator("#globe").boundingBox();
+  expect(centreInside(await explore.boundingBox(), globe)).toBe(false);
+});
