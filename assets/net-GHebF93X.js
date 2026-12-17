@@ -1,0 +1,1 @@
+export{Rt as fetchJson}from"./records-UOtNtBCL.js";

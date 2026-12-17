@@ -1,0 +1,1 @@
+export{f as poseForQuakeAnswer}from"./quakeFrame-C3Lmw4ed.js";

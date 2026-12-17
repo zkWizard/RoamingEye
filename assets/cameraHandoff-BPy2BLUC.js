@@ -1,0 +1,1 @@
+function e(){let e=0,t=!1,n=!1,r=!1,i=()=>{},a=()=>{};return{install(e){i=e.releaseFollow,a=e.endStory},claimFlight(){(t||n)&&(e+=1),t=!1,n=!1,i()},beginFollow(){return t=!0,e},finishFollow(n){return n===e&&t},followEngaged(){t=!1,n=!0,r&&(r=!1,a())},followReleased(){t=!1,n=!1},cancelPending(){t=!1},setStoryPlaying(e){r=e}}}var t=e();export{t};
