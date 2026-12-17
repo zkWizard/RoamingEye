@@ -12,6 +12,7 @@ const execFileAsync = promisify(execFile);
 const port = process.env.FRAME_PORT ?? "5173";
 const base = `http://127.0.0.1:${port}/`;
 const outDir = "docs/shots/first-visit";
+const prefix = process.env.PREFIX ?? "";
 const only = (process.env.ONLY ?? "all")
   .split(",")
   .map((part) => part.trim())
@@ -25,19 +26,43 @@ const glArgs = [
 ];
 
 const shots = [
-  { name: "before-desk", width: 1440, height: 900, hide: true, tap: false },
-  { name: "before-phone", width: 390, height: 844, hide: true, tap: false },
-  { name: "after-desk", width: 1440, height: 900, hide: false, tap: false },
-  { name: "after-phone", width: 390, height: 844, hide: false, tap: false },
   {
-    name: "after-desk-highlight",
+    name: `${prefix}before-desk`,
+    width: 1440,
+    height: 900,
+    hide: true,
+    tap: false,
+  },
+  {
+    name: `${prefix}before-phone`,
+    width: 390,
+    height: 844,
+    hide: true,
+    tap: false,
+  },
+  {
+    name: `${prefix}after-desk`,
+    width: 1440,
+    height: 900,
+    hide: false,
+    tap: false,
+  },
+  {
+    name: `${prefix}after-phone`,
+    width: 390,
+    height: 844,
+    hide: false,
+    tap: false,
+  },
+  {
+    name: `${prefix}after-desk-highlight`,
     width: 1440,
     height: 900,
     hide: false,
     tap: true,
   },
   {
-    name: "after-phone-highlight",
+    name: `${prefix}after-phone-highlight`,
     width: 390,
     height: 844,
     hide: false,
@@ -126,7 +151,7 @@ for (const shot of shots) {
           ? live.first()
           : page.locator(".explore__chip").first();
       await chip.click({ timeout: 15_000 });
-      await page.waitForTimeout(10_000);
+      await page.waitForTimeout(16_000);
     }
     const note = await page.evaluate(() => {
       const row = document.querySelector("#explore");

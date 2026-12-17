@@ -11021,6 +11021,27 @@ body:has(.place-insights.is-open) .searched-place {
   display: none;
 }
 
+/* While the Explore row is up, the welcome is one line. The three
+   story buttons wait until that row is hidden, on a phone and on a desk. */
+#app:has(#explore:not([hidden])) .intro__examples {
+  display: none;
+}
+
+#app:has(#explore:not([hidden])) .intro__top {
+  align-items: center;
+}
+
+#app:has(#explore:not([hidden])) .intro__caption {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#app:has(#explore:not([hidden])) .intro {
+  gap: 0;
+  padding: 0.35rem 0.7rem;
+}
+
 @media (max-width: 540px) {
   .explore,
   #app.is-welcome .explore {
@@ -11061,11 +11082,6 @@ body:has(.place-insights.is-open) .searched-place {
 
   .explore__line[data-kind="live"] {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 8rem);
-  }
-
-  /* The welcome card's three story buttons stay off while this row is up. */
-  #app:has(#explore:not([hidden])) .intro__examples {
-    display: none;
   }
 
   #app:has(#explore:not([hidden])) .stories {
