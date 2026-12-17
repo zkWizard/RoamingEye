@@ -229,7 +229,7 @@ export function isObservableDay(day: YearMonth, now: Date): boolean {
 const SHARP_WAIT_MS = 8000;
 
 function globeQuality(): string | undefined {
-  return (globalThis as { __GLOBE_QUALITY__?: string }).__GLOBE_QUALITY__;
+  return (globalThis as { __Q__?: string }).__Q__;
 }
 
 /**

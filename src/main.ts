@@ -197,8 +197,11 @@ declare global {
     __RENDER_ACTIVE__?: boolean;
     /** GPU-resource counters for the soak e2e's leak canary. */
     __RENDERER_STATS__?: () => { textures: number; geometries: number };
-    /** "prime" until the settled composite replaces the small first image. */
-    __GLOBE_QUALITY__?: "prime" | "sharp";
+    /**
+     * "prime" until the settled composite replaces the small first image.
+     * The short name is the one the first script can afford.
+     */
+    __Q__?: "prime" | "sharp";
   }
 }
 
@@ -762,7 +765,7 @@ const textures = new GlobeTextureManager(
     preview: { width: 1024, height: 512 }, // prefetched for every month → instant, crisp scrub
     sharp: { width: 2048, height: 1024 }, // loaded for the settled month (final refinement)
     onDisplayed: (quality) => {
-      window.__GLOBE_QUALITY__ = quality;
+      window.__Q__ = quality;
     },
     onLoadingChange: (loading) => {
       imageryReady = !loading;
@@ -2645,7 +2648,6 @@ function flyToView(
   orbitWhenFlightLands = false;
   restoreNadirCamera();
   flyer.armGaze(gazePitch, gazeHeading);
-  terrainGlobe?.primeFlight(lat, lon, distance);
   flyer.flyTo(
     lat,
     lon,

@@ -26,6 +26,9 @@ import {
   terrainErrorTarget,
   terrainHeightScale,
   wheelAltitudeFactor,
+  beginStraightFlight,
+  clearFlightTarget,
+  currentFlightTarget,
   flightDurationSeconds,
   flightFrameSeconds,
 } from "./cameraZoom";
@@ -175,6 +178,36 @@ describe("eased altitude zoom", () => {
     const wide = surface + 0.4;
     const step = easedAltitudeDistance(street, wide, surface, 1 / 60);
     expect(step.distance - surface).toBeGreaterThan((street - surface) * 8);
+  });
+});
+
+describe("beginStraightFlight", () => {
+  it("keeps an explicit length and remembers the city", () => {
+    const duration = beginStraightFlight(
+      { x: 0, y: 0, z: 2 },
+      { x: 1, y: 0, z: 0 },
+      1.7,
+      10,
+      20,
+      1.5
+    );
+    expect(duration).toBe(1.7);
+    expect(currentFlightTarget()).toEqual({ lat: 10, lon: 20, distance: 1.5 });
+    clearFlightTarget();
+    expect(currentFlightTarget()).toBeNull();
+  });
+
+  it("uses the clock it stamped when the frame does not pass one", () => {
+    const duration = beginStraightFlight(
+      { x: 0, y: 0, z: 2 },
+      { x: 0, y: 0, z: 1 },
+      undefined,
+      0,
+      0,
+      1
+    );
+    const step = flightFrameSeconds(0.4, { elapsed: 0, duration });
+    expect(step).toBeCloseTo(0.1);
   });
 });
 
