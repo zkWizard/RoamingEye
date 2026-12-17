@@ -1,3 +1,5 @@
+import type { TurnableCamera, TurnableControls } from "../explore/idleSpin";
+
 /**
  * Lazy Cute Icons. The drawings and the spring player live in their own
  * chunk (`src/vendor/cute-icons`). This module only remembers which slot
@@ -61,6 +63,31 @@ export function cuteIconBox(id: CuteIconId, size: number): HTMLSpanElement {
   slot.className = "cute-icon cute-icon--box";
   mountCuteIcon(slot, id, size);
   return slot;
+}
+
+/**
+ * Mount the Explore row. This lives here because the first script already
+ * imports this module after the picture. A second import would add the
+ * row's files to that script. The name is one letter for the same reason.
+ */
+export function g(
+  camera: TurnableCamera,
+  controls: TurnableControls,
+  flyer: { isFlying: boolean },
+  momentum: { isCoasting: boolean },
+  tilted: () => boolean,
+  dismiss: (options?: { flattenPhone?: boolean }) => void,
+  fly: (
+    lat: number,
+    lon: number,
+    distance: number,
+    duration?: number,
+    gaze?: { pitch: number; heading: number }
+  ) => void
+): Promise<(dt: number) => void> {
+  return import("../explore/boot").then((m) =>
+    m.mountExplore(camera, controls, flyer, momentum, tilted, dismiss, fly)
+  );
 }
 
 /** Replace fallback drawings already marked in the page (`data-cute-icon`). */

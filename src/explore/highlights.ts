@@ -13,13 +13,7 @@ import {
   sunriseLine,
   sunriseTitle,
 } from "./copy";
-
-export const HIGHLIGHT_DISTANCE = {
-  storm: 1.55,
-  fire: 1.4,
-  station: 1.7,
-  sunrise: 1.9,
-} as const;
+import { cameraDistanceForSpan } from "./frame";
 
 export type HighlightId = "storm" | "fire" | "station" | "sunrise";
 
@@ -29,7 +23,10 @@ export interface Highlight {
   line: string;
   lat: number;
   lon: number;
-  /** Null turns on the plain Earth and leaves the other overlays alone. */
+  /**
+   * Null leaves the shaded map alone. Sunrise needs that map, because
+   * the daily photo is drawn flat and hides the day/night line.
+   */
   overlayId: "cyclones" | "fires" | "sat-stations" | null;
   distance: number;
 }
@@ -42,10 +39,21 @@ export interface NamedPlace {
 }
 
 export interface HighlightInput {
-  storm?: (NamedPlace & { name: string; kind: string }) | null;
-  fire?: (NamedPlace & { name: string | null }) | null;
-  station?: NamedPlace | null;
-  sunrise?: { place: string; lat: number; lon: number } | null;
+  storm?:
+    (NamedPlace & { name: string; kind: string; distance?: number }) | null;
+  fire?: (NamedPlace & { name: string | null; distance?: number }) | null;
+  station?: (NamedPlace & { distance?: number }) | null;
+  sunrise?: {
+    place: string;
+    lat: number;
+    lon: number;
+    distance?: number;
+  } | null;
+}
+
+function viewDistance(given: number | undefined, spanDeg: number): number {
+  if (given !== undefined && Number.isFinite(given) && given > 1) return given;
+  return cameraDistanceForSpan(spanDeg);
 }
 
 function finite(lat: number, lon: number): boolean {
@@ -64,7 +72,7 @@ export function buildHighlights(input: HighlightInput): Highlight[] {
       lat: storm.lat,
       lon: storm.lon,
       overlayId: "cyclones",
-      distance: HIGHLIGHT_DISTANCE.storm,
+      distance: viewDistance(storm.distance, 28),
     });
   }
   const fire = input.fire;
@@ -76,7 +84,7 @@ export function buildHighlights(input: HighlightInput): Highlight[] {
       lat: fire.lat,
       lon: fire.lon,
       overlayId: "fires",
-      distance: HIGHLIGHT_DISTANCE.fire,
+      distance: viewDistance(fire.distance, 20),
     });
   }
   const station = input.station;
@@ -88,7 +96,7 @@ export function buildHighlights(input: HighlightInput): Highlight[] {
       lat: station.lat,
       lon: station.lon,
       overlayId: "sat-stations",
-      distance: HIGHLIGHT_DISTANCE.station,
+      distance: viewDistance(station.distance, 18),
     });
   }
   const sunrise = input.sunrise;
@@ -100,7 +108,7 @@ export function buildHighlights(input: HighlightInput): Highlight[] {
       lat: sunrise.lat,
       lon: sunrise.lon,
       overlayId: null,
-      distance: HIGHLIGHT_DISTANCE.sunrise,
+      distance: viewDistance(sunrise.distance, 30),
     });
   }
   return chips;
