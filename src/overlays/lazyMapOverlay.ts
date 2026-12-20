@@ -116,6 +116,22 @@ export function lazyVolcanoes(): MapOverlay & {
   ) as MapOverlay & { hoverSource?: HoverPointSource };
 }
 
+/** Warm and cool ocean currents. Off until the visitor turns the layer on. */
+export function lazyOceanCurrents(): MapOverlay {
+  return lazyMapOverlay(
+    {
+      id: "currents",
+      label: "Ocean currents",
+      detail: "Warm and cool flows on the sea",
+      icon: ICONS.currents,
+    },
+    () =>
+      import("../currents/OceanCurrentsOverlay").then(
+        (mod) => new mod.OceanCurrentsOverlay()
+      )
+  );
+}
+
 /** Time-zone boundaries. Off until the visitor turns the layer on. */
 export function lazyTimeZones(): MapOverlay & Hoverable {
   return lazyMapOverlay(

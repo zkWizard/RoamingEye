@@ -1,0 +1,217 @@
+.ocean-currents {
+  position: fixed;
+  z-index: 6;
+  left: 1rem;
+  bottom: calc(var(--tilt-dock-bottom, 7.5rem) + 3.5rem);
+  width: min(18.25rem, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  pointer-events: none;
+  color: var(--fg);
+}
+
+.ocean-currents[hidden] {
+  display: none;
+}
+
+.ocean-currents__legend,
+.ocean-currents__panel,
+.ocean-currents__card {
+  pointer-events: auto;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  backdrop-filter: blur(16px);
+}
+
+.ocean-currents__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.ocean-currents__swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ocean-currents__dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.ocean-currents__dot--warm {
+  background: #ff6a3d;
+  color: #ff6a3d;
+}
+
+.ocean-currents__dot--cool {
+  background: #3ec8ff;
+  color: #3ec8ff;
+}
+
+.ocean-currents__panel {
+  padding: 0.55rem 0.6rem 0.6rem;
+}
+
+.ocean-currents__filters {
+  display: flex;
+  gap: 0.3rem;
+  margin-bottom: 0.45rem;
+}
+
+.ocean-currents__filter {
+  flex: 1;
+  min-height: 32px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ocean-currents__filter[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ocean-currents__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 11.5rem;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ocean-currents__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 32px;
+  padding: 0.2rem 0.45rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ocean-currents__item:hover,
+.ocean-currents__item[aria-current="true"] {
+  background: var(--control-bg);
+}
+
+.ocean-currents__card {
+  padding: 0.7rem 0.8rem 0.8rem;
+}
+
+.ocean-currents__card[hidden] {
+  display: none;
+}
+
+.ocean-currents__card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ocean-currents__card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ocean-currents__badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  margin-top: 0.3rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.ocean-currents__badge--warm {
+  color: #3a1408;
+  background: #ffb089;
+}
+
+.ocean-currents__badge--cool {
+  color: #062433;
+  background: #9ae7ff;
+}
+
+.ocean-currents__close {
+  min-height: 32px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.ocean-currents__weather,
+.ocean-currents__fact {
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.ocean-currents__fact {
+  color: var(--muted);
+}
+
+@media (max-width: 540px), (max-height: 460px) {
+  .ocean-currents {
+    top: auto;
+    left: 8.1rem;
+    right: 0.55rem;
+    width: auto;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+  }
+
+  .ocean-currents__list {
+    max-height: 7.2rem;
+  }
+
+  .ocean-currents__filter,
+  .ocean-currents__item,
+  .ocean-currents__close {
+    min-height: 40px;
+  }
+
+  /* The open map sheet owns the bottom of a phone. Keep the currents
+     card off Close and the overlay list until that sheet folds. */
+  #app:has(#toolbar.toolbar:not(.is-collapsed)) .ocean-currents {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

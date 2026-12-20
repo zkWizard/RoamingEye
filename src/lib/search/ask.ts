@@ -513,7 +513,7 @@ export function parsePlacedAsk(
 }
 
 const FLY_BLOCK =
-  /\b(?:rain|rainfall|radar|wind|fires|fire|wildfires|wildfire|earthquakes|earthquake|quakes|quake|cyclones|cyclone|hurricanes|hurricane|typhoons|typhoon|monsoon|weather|tilt|orbit|night|volcanoes|volcano|snow)\b/;
+  /\b(?:rain|rainfall|radar|wind|fires|fire|wildfires|wildfire|earthquakes|earthquake|quakes|quake|cyclones|cyclone|hurricanes|hurricane|typhoons|typhoon|monsoon|weather|tilt|orbit|night|volcanoes|volcano|snow|currents|current)\b/;
 
 /** A leftover after "show me" that should fly, such as "Paris" or "New York". */
 export function flyableAskRemainder(text: string): string | null {
