@@ -328,13 +328,9 @@ const ACTIONS: readonly CuratedAction[] = [
       subtitle: "Compare two capital cities",
       score: 900,
       data: {
-        type: "place-compare",
+        type: "compare-places",
         placeA: "Paris",
         placeB: "Tokyo",
-        layerId: "ndvi",
-        year: null,
-        month: null,
-        defaultMonth: 8,
         query: "Paris vs Tokyo",
       },
     },
@@ -352,13 +348,9 @@ const ACTIONS: readonly CuratedAction[] = [
       subtitle: "Compare two large cities",
       score: 880,
       data: {
-        type: "place-compare",
+        type: "compare-places",
         placeA: "London",
         placeB: "New York",
-        layerId: "ndvi",
-        year: null,
-        month: null,
-        defaultMonth: 8,
         query: "London vs New York",
       },
     },
@@ -376,13 +368,9 @@ const ACTIONS: readonly CuratedAction[] = [
       subtitle: "Compare a desert city and a harbour city",
       score: 860,
       data: {
-        type: "place-compare",
+        type: "compare-places",
         placeA: "Cairo",
         placeB: "Sydney",
-        layerId: "ndvi",
-        year: null,
-        month: null,
-        defaultMonth: 8,
         query: "Cairo vs Sydney",
       },
     },
@@ -608,6 +596,10 @@ export function mergeSmartHits(
       merged.push(
         localHit?.subtitle ? { ...hit, subtitle: localHit.subtitle } : hit
       );
+      return;
+    }
+    const key = `${hit.data.type}:${fold(hit.title)}`;
+    if (merged.some((row) => `${row.data.type}:${fold(row.title)}` === key)) {
       return;
     }
     merged.push(hit);
