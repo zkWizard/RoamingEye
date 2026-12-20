@@ -98,6 +98,11 @@ export function openComparePlaces(
       "#aurora-panel:not([hidden]) .aurora-panel__close"
     )
     ?.click();
+  document
+    .querySelector<HTMLButtonElement>(
+      ".guess-where:not([hidden]) .guess-where__close"
+    )
+    ?.click();
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {
