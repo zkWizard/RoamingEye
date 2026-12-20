@@ -1112,7 +1112,7 @@ in the second live pass.
       now open a Country Card with the flag, region, capital, local
       time, population, languages, money, and a short everyday fact.
       Fly to capital, Next country, and Random country sit on the card.
-      The fact list stays in a lazy chunk. Shot:
+      The fact list stays in a lazy chunk. (#1521) Shot:
       `docs/live-review-17/desk-france.jpg`.
 
 - [x] **Surprise me flies to a curated Earth wonder.** A Surprise me
