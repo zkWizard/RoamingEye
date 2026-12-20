@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { awaitAppInteractive } from "./boot";
-import { globePoint } from "./globe";
+import { globePoint, openHistoryChart } from "./globe";
 import { chooseFromMoreMenu, openMoreMenu } from "./actions";
 
 /**
@@ -102,6 +102,7 @@ test("layer picker open is axe-clean", async ({ page }) => {
 test("probe panel with a chart is axe-clean", async ({ page }) => {
   const pt = await globePoint(page);
   await page.mouse.click(pt.x, pt.y);
+  await openHistoryChart(page);
   await expect(page.locator("#probe-panel")).toHaveClass(/is-open/);
   await scan(page, "probe-panel");
 });

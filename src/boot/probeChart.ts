@@ -3,7 +3,12 @@ import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { GroundHit } from "../lib/groundPick";
 import type { Bounds } from "../lib/imagery";
 import { isAbortError } from "../lib/net";
-import { formatLatLng, geodeticLatitude, globePlaceAim } from "../lib/geo";
+import {
+  formatLatLng,
+  geodeticLatitude,
+  globeLatitude,
+  globePlaceAim,
+} from "../lib/geo";
 import { bboxOutline, lookupPlace, type GeoResult } from "../lib/geocoding";
 import {
   geometryBounds,
@@ -28,7 +33,11 @@ import {
 } from "../lib/chartPlain";
 import type { ProbeShare, SharedPlace, ViewState } from "../lib/viewState";
 import { record } from "../analytics";
-import { markerTapClaimed } from "../overlays/inspectTap";
+import {
+  markerTapClaimed,
+  welcomeInspectBlocked,
+} from "../overlays/inspectTap";
+import { createGlobeTapTracker } from "../place/globeTap";
 import type { ProbeSampler } from "../probe/ProbeSampler";
 import type { Announcer } from "../ui/Announcer";
 import type { LocationHighlight } from "../scene/LocationHighlight";
@@ -77,6 +86,7 @@ export interface ProbeHost {
   clearSharedSearch(): void;
   readonly foldHudForOverlay: (() => void) | null;
   flyToView(lat: number, lon: number, distance: number): void;
+  cameraDistance(): number;
   adoptSearchResult(result: GeoResult, fromUser: boolean): void;
   runPlaceInsights(result: GeoResult): void;
   resultFromSharedPlace(
@@ -1404,20 +1414,26 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
   }
 
   // A click is a pointer that barely travels; anything longer is a rotate/zoom.
-  let probeDownX = 0;
-  let probeDownY = 0;
+  const tap = createGlobeTapTracker();
   let probeSuppressed = false;
   host.canvas.addEventListener("pointerdown", (e) => {
-    probeDownX = e.clientX;
-    probeDownY = e.clientY;
+    tap.down(e.clientX, e.clientY, e.button);
     probeSuppressed = drawer?.active ?? false; // that gesture belongs to the drawer
   });
+  host.canvas.addEventListener("pointermove", (e) => {
+    tap.move(e.clientX, e.clientY);
+  });
+  host.canvas.addEventListener("pointercancel", () => {
+    tap.cancel();
+  });
   host.canvas.addEventListener("pointerup", (e) => {
+    const clean = tap.up(e.clientX, e.clientY, e.button);
+    if (!clean) return;
     if (markerTapClaimed(e)) return;
     if (probeSuppressed) return;
+    if (welcomeInspectBlocked()) return;
     // A live card (active fires) already answered this tap.
     if (e.defaultPrevented) return;
-    if (Math.hypot(e.clientX - probeDownX, e.clientY - probeDownY) > 6) return;
     const rect = host.canvas.getBoundingClientRect();
     const hit = host.pickViewGround(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -1425,8 +1441,36 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     );
     if (!hit) return;
     host.clearSharedSearch();
-    record("probe");
-    runProbe(hit.place.lat, hit.place.lon);
+    const lat = hit.place.lat;
+    const lon = hit.place.lon;
+    void import("../place/whatsHereController").then((card) => {
+      card.openWhatsHere(
+        { lat, lon },
+        {
+          lookCloser(nextLat, nextLon) {
+            host.flyToView(
+              globeLatitude(nextLat),
+              nextLon,
+              card.lookCloserDistance(host.cameraDistance())
+            );
+          },
+          compareOverTime(nextLat, nextLon) {
+            card.closeWhatsHere();
+            host.flyToView(
+              globeLatitude(nextLat),
+              nextLon,
+              card.lookCloserDistance(host.cameraDistance())
+            );
+            void openCompareSplit();
+          },
+          seeHistoryChart(nextLat, nextLon) {
+            card.closeWhatsHere();
+            record("probe");
+            runProbe(nextLat, nextLon);
+          },
+        }
+      );
+    });
   });
 
   // The keyboard equivalent of that click. A pointer names its own target;
@@ -1472,4 +1516,17 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
   });
 
   return drawerReady;
+}
+
+async function openCompareSplit(): Promise<void> {
+  for (let i = 0; i < 24; i += 1) {
+    const button = document.querySelector<HTMLButtonElement>(".compare-button");
+    if (button) {
+      if (button.getAttribute("aria-pressed") !== "true") button.click();
+      return;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 150);
+    });
+  }
 }

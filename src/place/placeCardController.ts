@@ -30,6 +30,9 @@ export function openPlaceCard(place: PlaceTarget, host: PlaceCardHost): void {
       host.showOnGlobe(kind, lat, lon);
     },
   });
+  void import("./whatsHereController").then((mod) => {
+    mod.closeWhatsHere();
+  });
   card.open(place.name);
   const key = placeCacheKey(place.name, place.lat, place.lon);
   const now = Date.now();

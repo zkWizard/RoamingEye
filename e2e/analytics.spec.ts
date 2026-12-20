@@ -45,6 +45,7 @@ test("activation events reach a mock provider", async ({ page }) => {
   await awaitAppInteractive(page);
 
   await page.locator("#globe").click({ position: { x: 480, y: 400 } });
+  await page.getByRole("button", { name: "See history chart" }).click();
   await page.locator(".search__input").fill("Quito");
   await expect(page.locator(".search__result-name").first()).toHaveText(
     "Quito",

@@ -4177,6 +4177,7 @@ if (probeEl) {
         return foldHudForOverlay;
       },
       flyToView,
+      cameraDistance: () => camera.position.length(),
       adoptSearchResult,
       runPlaceInsights,
       resultFromSharedPlace,

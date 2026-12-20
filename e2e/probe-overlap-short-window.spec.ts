@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
+import { openHistoryChart } from "./globe";
 
 /**
  * A window that is short but not narrow can still work the panel while a probe
@@ -86,6 +87,7 @@ async function probeAPoint(page: import("@playwright/test").Page) {
     )
     .toBe("globe");
   await page.locator("#globe").click({ position: aim });
+  await openHistoryChart(page);
   await expect(page.locator(".probe")).toHaveClass(/is-open/, {
     timeout: 20_000,
   });
