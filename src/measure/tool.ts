@@ -1,6 +1,7 @@
 import type { Scene } from "three";
 import type { LatLng } from "../lib/geo";
 import { summarizeMeasure } from "../lib/measure";
+import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { MeasureArc } from "./arc";
 
 export interface MeasureHost {
@@ -87,6 +88,7 @@ export class MeasureTool {
   }
 
   enter(): void {
+    dismissComparePlaces();
     this.active = true;
     this.root.hidden = false;
     this.syncButton(true);
