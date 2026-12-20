@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. Northern Lights landed on the same phone row as Happening now and Wonders, and the three pills still cleared each other after the Measure rebase. The desk Northern Lights button stayed left of Tours, and Measure still framed New York to London. The entry stayed at 41.5 kB gzip.
 - 2026-12-20. The phone Wonders switch still sat where a short More button used to end, so it covered My Places and Share view once Measure kept a labelled button in that pill. Wonders now sits on the Happening now row. Two live Explore chips had also pushed Hide onto Draw at 1440, so the desk strip stops before the actions pill and extra chips scroll. The entry stayed at 41.4 kB gzip.
 - 2026-12-20. Then vs Now and Measure both sit in the actions pill, so the wide empty Explore row covered Measure and a real click did nothing. The desk row now hugs its chips, and below 1320px the row drops under the pill with the Measure card under that row. The entry stayed at 40.9 kB gzip.
 - 2026-12-20. A country search used to fly with no sentence about the place. The Country Card now opens from search, Explore, and More. A phone sheet sat on the timeline until it rose and the action row stayed on one line. After Guess Where landed, the phone card had to sit under the lowered Explore row. After Ocean currents landed, the currents card shares the lower left, so it hides while the Country Card is open. The fact list stays in a lazy chunk, and the entry stayed at 41.8 kB gzip. Pull request 1521.
