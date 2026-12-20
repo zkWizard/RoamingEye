@@ -14761,6 +14761,14 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
     );
   }
 
+  /* The Measure card sits under Explore. Keep the country sheet below it. */
+  body:has(.measure-ui:not([hidden])) .country-explorer {
+    max-height: min(
+      12rem,
+      calc(100dvh - var(--phone-readout-gap, 12.8rem) - 26.2rem)
+    );
+  }
+
   .country-explorer__lead,
   .country-explorer__search-label {
     display: none;
