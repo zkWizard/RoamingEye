@@ -36,6 +36,8 @@ export const CINEMA_CHROME_SELECTORS = [
   ".wonder-card",
   "#my-places",
   ".postcard",
+  ".then-now-picker",
+  ".then-now-banner",
   ".hover-tooltip",
   ".close-place",
   ".globe-reticle",

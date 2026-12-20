@@ -71,6 +71,8 @@ export type SearchAction =
       laterYear: number | null;
       laterMonth: number;
     }
+  | { type: "then-now-picker" }
+  | { type: "then-now-preset"; presetId: string }
   | {
       type: "place-compare";
       placeA: string;

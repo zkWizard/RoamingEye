@@ -1,0 +1,116 @@
+import {
+  applyThenNowPreset,
+  nextThenNowPreset,
+  THEN_NOW_PRESETS,
+  thenNowPresetById,
+  type ThenNowPreset,
+  type ThenNowPresetHost,
+} from "../lib/thenNowPresets";
+import { renderThenNowBanner, renderThenNowPicker } from "./thenNowMarkup";
+
+export interface ThenNowUiHost extends ThenNowPresetHost {
+  announce(message: string): void;
+}
+
+let hostRef: ThenNowUiHost | undefined;
+let pickerEl: HTMLElement | undefined;
+let bannerEl: HTMLElement | undefined;
+let activeId: string | null = null;
+
+function ensureUi(): void {
+  if (pickerEl && bannerEl) return;
+  const picker = document.createElement("aside");
+  picker.className = "then-now-picker";
+  picker.hidden = true;
+  picker.setAttribute("aria-label", "Then vs Now stories");
+  const banner = document.createElement("aside");
+  banner.className = "then-now-banner";
+  banner.hidden = true;
+  banner.setAttribute("aria-label", "Then vs Now story");
+  document.body.append(picker, banner);
+  pickerEl = picker;
+  bannerEl = banner;
+
+  picker.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("[data-close-picker]")) {
+      hidePicker();
+      return;
+    }
+    const item = target.closest("[data-preset-id]");
+    if (!(item instanceof HTMLElement)) return;
+    const id = item.dataset.presetId;
+    if (id) openPreset(id);
+  });
+
+  banner.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (target.closest("[data-close-banner]")) {
+      hideBanner();
+      return;
+    }
+    if (target.closest("[data-next-story]") && activeId) {
+      openPreset(nextThenNowPreset(activeId).id);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (pickerEl && !pickerEl.hidden) {
+      hidePicker();
+      return;
+    }
+    if (bannerEl && !bannerEl.hidden) hideBanner();
+  });
+}
+
+function paintPicker(): void {
+  if (!pickerEl) return;
+  pickerEl.innerHTML = renderThenNowPicker(THEN_NOW_PRESETS, activeId);
+}
+
+function paintBanner(preset: ThenNowPreset): void {
+  if (!bannerEl) return;
+  bannerEl.innerHTML = renderThenNowBanner(preset);
+}
+
+function hidePicker(): void {
+  if (!pickerEl) return;
+  pickerEl.hidden = true;
+}
+
+function hideBanner(): void {
+  if (!bannerEl) return;
+  bannerEl.hidden = true;
+}
+
+function openPreset(id: string): void {
+  if (!hostRef) return;
+  const preset = thenNowPresetById(id);
+  if (!preset) return;
+  const opened = applyThenNowPreset(preset, hostRef);
+  if (!opened) return;
+  activeId = preset.id;
+  ensureUi();
+  hidePicker();
+  paintBanner(preset);
+  if (bannerEl) bannerEl.hidden = false;
+}
+
+/**
+ * Load point for Then vs Now. Preset data and this UI stay out of the
+ * first script until someone opens the picker or a story.
+ */
+export function openThenNowUi(host: ThenNowUiHost, presetId?: string): void {
+  hostRef = host;
+  ensureUi();
+  if (presetId) {
+    openPreset(presetId);
+    return;
+  }
+  hideBanner();
+  paintPicker();
+  if (pickerEl) pickerEl.hidden = false;
+}
