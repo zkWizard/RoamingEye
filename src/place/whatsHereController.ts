@@ -1,4 +1,5 @@
 import { WhatsHereCard } from "../ui/WhatsHereCard";
+import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { loadWhatsHere, type WhatsHereSpot } from "./whatsHereLoad";
 import {
   clockAt,
@@ -32,6 +33,7 @@ export function openWhatsHere(
   abort = controller;
   host = nextHost;
   spot = next;
+  dismissComparePlaces();
   void import("./placeCardController").then((mod) => {
     mod.closePlaceCard();
   });
