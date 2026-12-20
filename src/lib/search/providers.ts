@@ -15,6 +15,7 @@ import { matchLandmarks } from "./landmarks";
 import { questionSearchHit, starterHits } from "./questions";
 import { matchSmartSuggest } from "./smartSuggest";
 import { parseWhereToGoQuery, whereToGoSubtitle } from "../../whereToGo/query";
+import { extremesSearchProvider } from "../../extremes/search";
 import type { SearchHit, SearchProvider } from "./provider";
 
 const PLACE_GROUPS = [
@@ -282,6 +283,7 @@ export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
     ...placeProviders(),
     landmarkProvider(),
     commandProvider(),
+    extremesSearchProvider(),
     storyProvider(),
     layerProvider(),
     hotspotProvider(),

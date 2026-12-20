@@ -621,6 +621,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .map-overlays-link,
 .stories-link,
+.extremes-link,
 .postcard-link,
 .where-to-go-link,
 .look-link,
@@ -653,6 +654,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .map-overlays-link:hover,
 .stories-link:hover,
+.extremes-link:hover,
 .postcard-link:hover,
 .where-to-go-link:hover,
 .look-link:hover,
@@ -670,6 +672,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
    drawn outside the row. */
 .map-overlays-link:focus-visible,
 .stories-link:focus-visible,
+.extremes-link:focus-visible,
 .postcard-link:focus-visible,
 .where-to-go-link:focus-visible,
 .look-link:focus-visible,
@@ -6293,6 +6296,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (pointer: coarse) {
   .map-overlays-link,
   .stories-link,
+  .extremes-link,
   .postcard-link,
   .where-to-go-link,
   .look-link,
