@@ -33,6 +33,7 @@ export function openPlaceCard(place: PlaceTarget, host: PlaceCardHost): void {
   void import("./whatsHereController").then((mod) => {
     mod.closeWhatsHere();
   });
+  window.dispatchEvent(new Event("roamingeye:close-my-places"));
   card.open(place.name);
   const key = placeCacheKey(place.name, place.lat, place.lon);
   const now = Date.now();

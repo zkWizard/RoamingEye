@@ -35,6 +35,7 @@ export function openWhatsHere(
   void import("./placeCardController").then((mod) => {
     mod.closePlaceCard();
   });
+  window.dispatchEvent(new Event("roamingeye:close-my-places"));
   card ??= new WhatsHereCard({
     lookCloser() {
       if (spot && host) host.lookCloser(spot.lat, spot.lon);

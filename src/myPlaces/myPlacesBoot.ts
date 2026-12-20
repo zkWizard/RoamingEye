@@ -53,4 +53,10 @@ export function mountMyPlaces(host: MyPlacesHost): void {
       handle.saveCurrent(label);
     });
   });
+
+  window.addEventListener("roamingeye:close-my-places", () => {
+    void drawer?.then((handle) => {
+      handle.close();
+    });
+  });
 }
