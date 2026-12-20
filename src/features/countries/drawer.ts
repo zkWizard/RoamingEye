@@ -42,6 +42,7 @@ function closeSiblingDrawers(): void {
   document.querySelector<HTMLButtonElement>(".extremes__close")?.click();
   document.querySelector<HTMLButtonElement>(".aurora-panel__close")?.click();
   document.querySelector<HTMLButtonElement>(".guess-where__close")?.click();
+  document.querySelector<HTMLButtonElement>(".ocean-currents__close")?.click();
 }
 
 export function mountCountryExplorerDrawer(

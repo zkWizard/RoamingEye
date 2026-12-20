@@ -14542,7 +14542,8 @@ body.search-open .aurora-panel {
   outline-offset: 2px;
 }
 
-body:has(#country-explorer:not([hidden])) .near-here {
+body:has(#country-explorer:not([hidden])) .near-here,
+body:has(#country-explorer:not([hidden])) .ocean-currents {
   visibility: hidden;
   pointer-events: none;
 }

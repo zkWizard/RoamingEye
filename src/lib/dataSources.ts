@@ -1309,6 +1309,29 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
     menuIds: [],
   },
   {
+    id: "currents",
+    name: "Ocean currents",
+    shows: "Major warm and cool flows on the sea.",
+    group: "places",
+    provider: "Schematic paths drawn for this globe",
+    providerUrl: "https://oceanservice.noaa.gov/education/tutorial_currents/",
+    satelliteIds: [],
+    instrument: "A teaching map of named currents, not a live speed chart.",
+    productId: "Major ocean current paths",
+    dataset: "Named warm and cool ocean currents",
+    resolution: "Lines that follow each current's usual path.",
+    update:
+      "Bundled with the app. The lines show the usual path, not today's speed.",
+    licence: "Public domain teaching summary, with NOAA as a reference.",
+    licenceUrl: "https://oceanservice.noaa.gov/education/tutorial_currents/",
+    citation:
+      "NOAA Ocean Service, ocean currents tutorial. Paths on this globe are a simplified drawing.",
+    citationUrl: "https://oceanservice.noaa.gov/education/tutorial_currents/",
+    feedIds: [],
+    overlayIds: ["currents"],
+    menuIds: [],
+  },
+  {
     id: "search",
     name: "Place search",
     shows:

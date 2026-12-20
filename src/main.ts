@@ -91,6 +91,7 @@ import {
   lazyCities,
   lazyEarthquakes,
   lazyPlateBoundaries,
+  lazyOceanCurrents,
   lazyTimeZones,
   lazyVolcanoes,
 } from "./overlays/lazyMapOverlay";
@@ -466,6 +467,7 @@ const overlays: MapOverlay[] = [
   volcanoesOverlay,
   earthquakesOverlay,
   lazyTimeZones(),
+  lazyOceanCurrents(),
   liveToday,
   liveWeather,
   liveCyclones,
@@ -4404,6 +4406,20 @@ if (hudCollapseEl && controlsEl) {
     if (event.matches) applyCollapsed(true);
   });
 }
+
+window.addEventListener("roamingeye:fly-view", (event) => {
+  const detail = (
+    event as CustomEvent<{ lat?: number; lon?: number; distance?: number }>
+  ).detail;
+  if (
+    typeof detail?.lat !== "number" ||
+    typeof detail?.lon !== "number" ||
+    typeof detail?.distance !== "number"
+  ) {
+    return;
+  }
+  flyToView(globeLatitude(detail.lat), detail.lon, detail.distance);
+});
 
 if (providersPageEl && providersLinkEl) {
   lazyPanel(providersPageEl, providersLinkEl, "the data sources", () =>

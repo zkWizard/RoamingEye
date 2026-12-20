@@ -472,6 +472,25 @@ const ACTIONS: readonly CuratedAction[] = [
       },
     },
   },
+  {
+    id: "show-currents",
+    title: "Ocean currents",
+    subtitle: "Warm and cool flows on the sea",
+    aliases: ["ocean currents", "currents", "gulf stream"],
+    category: "weather",
+    hit: {
+      id: "smart:show-currents",
+      group: "Live weather",
+      title: "Ocean currents",
+      subtitle: "Warm and cool flows on the sea",
+      score: 930,
+      data: {
+        type: "overlay",
+        overlayId: "currents",
+        view: { lat: 28, lon: -45, distance: 2.05 },
+      },
+    },
+  },
 ];
 
 const STARTER_ORDER = [
