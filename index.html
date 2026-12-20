@@ -118,6 +118,36 @@
 
       <div id="search" class="search"></div>
 
+      <button
+        id="discover-open"
+        type="button"
+        class="discover-open"
+        aria-expanded="false"
+        aria-controls="discover-panel"
+        aria-label="Discover things to try on Earth"
+      >
+        Discover
+      </button>
+      <div
+        id="discover-panel"
+        class="discover-panel"
+        hidden
+        role="dialog"
+        aria-labelledby="discover-title"
+      >
+        <div class="discover-panel__head">
+          <h2 id="discover-title" class="discover-panel__title">Discover</h2>
+          <button
+            id="discover-close"
+            type="button"
+            class="discover-panel__close"
+          >
+            Close
+          </button>
+        </div>
+        <div id="discover-menu" class="discover-panel__menu"></div>
+      </div>
+
       <!-- Everyday jump to a curated wonder. The deck and card load on click. -->
       <button
         id="surprise-me"
@@ -156,18 +186,45 @@
       <button
         id="guess-where"
         type="button"
-        class="guess-where-button"
+        class="guess-where-button is-parked"
         aria-label="Guess Where, a five round globe game"
+        aria-hidden="true"
+        tabindex="-1"
       >
         Guess Where
       </button>
 
       <button
+        id="wonders-toggle"
+        type="button"
+        class="wonders-toggle is-parked"
+        aria-pressed="false"
+        aria-label="Wonders, show famous places"
+        aria-hidden="true"
+        tabindex="-1"
+      >
+        Wonders
+      </button>
+      <button
+        id="northern-lights-open"
+        type="button"
+        class="northern-lights-open is-parked"
+        aria-pressed="false"
+        aria-label="Northern Lights, live aurora forecast"
+        aria-hidden="true"
+        tabindex="-1"
+      >
+        Northern Lights
+      </button>
+
+      <button
         id="day-night-toggle"
-        class="day-night-toggle"
+        class="day-night-toggle is-parked"
         type="button"
         aria-pressed="false"
         title="Watch sunlight move around Earth"
+        aria-hidden="true"
+        tabindex="-1"
       >
         Day &amp; Night
       </button>

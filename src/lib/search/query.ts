@@ -80,7 +80,9 @@ function commandBeatsPlace(hit: SearchHit, query: string): boolean {
     type === "finish" ||
     type === "world-clocks" ||
     type === "extremes" ||
-    type === "measure";
+    type === "measure" ||
+    type === "chrome" ||
+    type === "day-night";
   if (!command) return false;
   const q = fold(query).trim();
   if (q.length < 2) return false;

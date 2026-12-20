@@ -56,6 +56,8 @@ export const CINEMA_CHROME_SELECTORS = [
   ".extremes-pill",
   ".northern-lights-open",
   ".aurora-panel",
+  ".discover-open",
+  ".discover-panel",
   ".hover-tooltip",
   ".close-place",
   ".globe-reticle",

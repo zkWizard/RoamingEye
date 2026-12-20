@@ -50,18 +50,22 @@ function ensureUi(): void {
     },
   });
   if (!button) {
-    button = document.createElement("button");
+    button =
+      document.querySelector<HTMLButtonElement>("#northern-lights-open") ??
+      document.createElement("button");
     button.type = "button";
     button.id = "northern-lights-open";
-    button.className = "northern-lights-open";
-    button.textContent = "Northern Lights";
+    button.classList.add("northern-lights-open");
+    if (!button.textContent) button.textContent = "Northern Lights";
     button.setAttribute("aria-label", "Northern Lights, live aurora forecast");
-    button.setAttribute("aria-pressed", "false");
+    if (!button.hasAttribute("aria-pressed")) {
+      button.setAttribute("aria-pressed", "false");
+    }
     button.addEventListener("click", () => {
       if (open) closeAurora();
       else void openAurora();
     });
-    document.getElementById("app")?.append(button);
+    if (!button.isConnected) document.getElementById("app")?.append(button);
   }
 }
 
