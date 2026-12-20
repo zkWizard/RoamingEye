@@ -12637,6 +12637,8 @@ html[data-cinema="1"]
     .extremes-pill,
     .northern-lights-open,
     .aurora-panel,
+    .day-night-toggle,
+    .day-night-strip,
     .hover-tooltip,
     .close-place,
     .globe-reticle
@@ -12702,6 +12704,8 @@ html:not([data-cinema])
     .extremes-pill,
     .northern-lights-open,
     .aurora-panel,
+    .day-night-toggle,
+    .day-night-strip,
     .hover-tooltip,
     .close-place,
     .globe-reticle
@@ -14220,6 +14224,10 @@ body.search-open .aurora-panel {
     top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
     left: calc(clamp(0.75rem, 2vw, 1.25rem) + 8.7rem);
     right: auto;
+    /* Day and Night sits on the right of this row. Leave that tap clear. */
+    max-width: calc(
+      100vw - clamp(0.75rem, 2vw, 1.25rem) - 8.7rem - 7.6rem - 0.4rem
+    );
     height: 36px;
     padding: 0 0.7rem;
     font-size: 0.78rem;
@@ -14883,12 +14891,14 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
 body:has(.then-now-picker:not([hidden])) .day-night-strip,
 body:has(.then-now-banner:not([hidden])) .day-night-strip,
 body:has(#app.is-comparing) .day-night-strip,
-body:has(#world-clocks:not([hidden])) .day-night-strip {
+body:has(#world-clocks:not([hidden])) .day-night-strip,
+body:has(#aurora-panel:not([hidden])) .day-night-strip {
   display: none;
 }
 
-/* World clocks sits on the Day and Night tap on a laptop. */
-body:has(#world-clocks:not([hidden])) .day-night-toggle {
+/* World clocks and Northern Lights sit on the Day and Night tap. */
+body:has(#world-clocks:not([hidden])) .day-night-toggle,
+body:has(#aurora-panel:not([hidden])) .day-night-toggle {
   visibility: hidden;
   pointer-events: none;
 }
