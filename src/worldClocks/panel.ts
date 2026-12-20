@@ -15,6 +15,7 @@ import {
 } from "./clock";
 import { COPIED_INVITE } from "./copy";
 import { formatInviteTimes } from "./invite";
+import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { renderClocksPanel, type ClockRowView } from "./markup";
 import { meetingHint, meetingLabel, meetingTone } from "./meeting";
 import {
@@ -58,6 +59,7 @@ function writeStored(list: readonly ClockCity[]): void {
 }
 
 function closeOtherDrawers(): void {
+  dismissComparePlaces();
   const places = document.getElementById("my-places");
   if (places) places.hidden = true;
   document
