@@ -48,6 +48,7 @@ export type IntentAction = Extract<
   | { type: "satellite" }
   | { type: "night" }
   | { type: "place" }
+  | { type: "world-clocks" }
 >;
 
 interface IntentEntry {
@@ -295,6 +296,22 @@ const STATIC_ENTRIES: IntentEntry[] = [
     subtitle: "Live rain radar and wind",
     action: { type: "overlay", overlayId: "weather" },
   },
+  {
+    id: "world-clocks",
+    phrases: [
+      "world clocks",
+      "world clock",
+      "meeting time",
+      "meeting times",
+      "find a meeting time",
+      "time zones",
+      "time zone",
+    ],
+    chipLabel: "World clocks",
+    title: "World clocks",
+    subtitle: "See local times and find a time to meet",
+    action: { type: "world-clocks" },
+  },
 ];
 
 /** Flat phrase index, longest phrases first for deterministic first match. */
@@ -399,6 +416,30 @@ function issEntryHit(query: string): SearchHit | null {
   };
 }
 
+function titleCasePlace(query: string): string {
+  return query.replace(
+    /(^|\s)([a-z])/g,
+    (_match, space: string, letter: string) => space + letter.toUpperCase()
+  );
+}
+
+/** "time in Tokyo" opens the clocks with that city, not a flight. */
+function parseTimeInCity(normalized: string): SearchHit | null {
+  const match = normalized.match(/^(?:what time is it in|time in)\s+(.+)$/);
+  if (!match) return null;
+  const city = match[1].trim();
+  if (city.length < 2) return null;
+  const place = titleCasePlace(city);
+  return {
+    id: `world-clocks:${city}`,
+    group: GROUP,
+    title: `Time in ${place}`,
+    subtitle: "See the local time and compare cities",
+    score: SCORE_EXACT,
+    data: { type: "world-clocks", city },
+  };
+}
+
 function flyHit(query: string, tilt3d: boolean): SearchHit {
   const place = placeTitle(query);
   const title = tilt3d ? `Go to ${place} in 3D` : `Go to ${place}`;
@@ -443,6 +484,13 @@ export function parseIntent(
 
   const fly = parseFlyTo(text);
   if (fly) return flyHit(fly.query, fly.tilt3d);
+
+  const timeIn = parseTimeInCity(text);
+  if (timeIn) return timeIn;
+  if (normalized !== text) {
+    const fullTime = parseTimeInCity(normalized);
+    if (fullTime) return fullTime;
+  }
 
   const placed = parsePlacedAsk(text, clock);
   if (placed) return placed;
@@ -544,7 +592,26 @@ export function matchCommandIntents(
     }
   }
   const extra = prefixes.filter((hit) => hit.id !== exact?.id);
+  const timePrefix =
+    /^(?:what time is it in|time in)\s+/.test(stripped) ||
+    stripped === "time in" ||
+    stripped === "what time is it in";
+  const timeHit = parseTimeInCity(stripped);
   if (exact) return [exact, ...extra];
+  if (timeHit) return [timeHit, ...extra];
+  if (timePrefix) {
+    return [
+      {
+        id: "world-clocks",
+        group: GROUP,
+        title: "World clocks",
+        subtitle: "See local times and find a time to meet",
+        score: SCORE_PREFIX,
+        data: { type: "world-clocks" },
+      },
+      ...extra,
+    ];
+  }
   if (normalized.length < 2 && stripped.length < 2) return [];
   return extra;
 }

@@ -74,6 +74,14 @@ describe("parseIntent", () => {
     { query: "cinema mode", kind: "cinema" },
     { query: "screensaver", kind: "cinema" },
     { query: "full screen globe", kind: "cinema" },
+    { query: "world clocks", kind: "world-clocks" },
+    { query: "meeting time", kind: "world-clocks" },
+    { query: "time zones", kind: "world-clocks" },
+    {
+      query: "time in Tokyo",
+      kind: "world-clocks",
+      detail: { city: "tokyo" },
+    },
     { query: "orbit here", kind: "orbit", detail: { query: undefined } },
     {
       query: "orbit Everest",

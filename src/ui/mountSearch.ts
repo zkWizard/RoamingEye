@@ -82,6 +82,8 @@ export interface SearchHandlers {
   onClearAnswer?: () => void;
   /** Fly the camera for a topic such as night, storms, or snow. */
   onFlyView?: (lat: number, lon: number, distance: number) => void;
+  /** Open world clocks, optionally with a city from "time in Tokyo". */
+  onWorldClocks?: (city?: string) => void;
   /**
    * Pin a plain storm note over the satellite glare line.
    * Null clears it.
@@ -383,6 +385,10 @@ export async function performSearchAction(
     case "answer":
       if (!handlers.onAnswer) return false;
       handlers.onAnswer(data.question);
+      return true;
+    case "world-clocks":
+      if (!handlers.onWorldClocks) return false;
+      handlers.onWorldClocks(data.city);
       return true;
   }
 }

@@ -128,6 +128,7 @@ export default defineConfig({
           "whereToGo",
           "features/wonders",
           "wonders-",
+          "worldClocks",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
