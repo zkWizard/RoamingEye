@@ -1,4 +1,5 @@
 import type { PerspectiveCamera, Scene } from "three";
+import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { globeLatitude, vector3ToLatLng } from "../lib/geo";
 import { GUESS_PLACES } from "./bank";
 import { GuessCard, shareText } from "./card";
@@ -49,6 +50,7 @@ let listening = false;
  */
 export async function openGuessWhere(host: GuessWhereHost): Promise<void> {
   hostRef = host;
+  dismissComparePlaces();
   overlay ??= new GuessOverlay();
   if (!overlay.object.parent) host.scene.add(overlay.object);
   card ??= new GuessCard({
