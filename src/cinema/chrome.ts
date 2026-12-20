@@ -50,6 +50,8 @@ export const CINEMA_CHROME_SELECTORS = [
   ".world-clocks",
   ".extremes",
   ".extremes-pill",
+  ".northern-lights-open",
+  ".aurora-panel",
   ".hover-tooltip",
   ".close-place",
   ".globe-reticle",

@@ -70,6 +70,11 @@ describe("parseIntent", () => {
       kind: "overlay",
       detail: { overlayId: "cyclones" },
     },
+    {
+      query: "northern lights",
+      kind: "overlay",
+      detail: { overlayId: "aurora" },
+    },
     { query: "tilt", kind: "tilt" },
     { query: "cinema mode", kind: "cinema" },
     { query: "screensaver", kind: "cinema" },

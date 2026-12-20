@@ -130,6 +130,7 @@ export default defineConfig({
           "wonders-",
           "worldClocks",
           "extremes",
+          "aurora",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
