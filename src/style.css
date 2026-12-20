@@ -232,7 +232,7 @@ body {
    chrome, but it cannot win that overlap on its own: `.controls` carries a
    `backdrop-filter`, which makes a stacking context, so the panel's
    `z-index: 6` is spent *inside* the HUD and the overlay's own `z-index: 2`
-   is what actually competes with `.search` (4-5) and `.export` (4). The
+   is what actually competes with `.search` (4-7) and `.export` (4). The
    result was that at 667x375 the export buttons painted over the right-hand
    column and four layer options could not be tapped at their centre.
 
@@ -2546,9 +2546,10 @@ a:focus-visible {
 
 /* An open popup hangs over the actions pill, which sits at the same
    z-index; only while it is open does the whole field rise above them, so the
-   rows it draws are the rows the pointer actually hits. */
+   rows it draws are the rows the pointer actually hits. The Measure card sits
+   at 6, so the open field rises above that card too. */
 .search.is-open {
-  z-index: 5;
+  z-index: 7;
 }
 
 .search__field {
@@ -9060,10 +9061,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   /* The suggestions list drops over N and 3D. An open field and the tilt
      column both sit at z-index 5, and the column comes later in the DOM,
      so a tap on the lower right of a row hit the compass. Lift the open
-     field above the column. Closed, the field returns to 4 and the
+     field above the column. The Measure card sits at 6, so the open field
+     rises above that card too. Closed, the field returns to 4 and the
      buttons stay where they were. */
   #app.mobile-compact-ui .search.is-open {
-    z-index: 6;
+    z-index: 7;
   }
 
   #app.mobile-compact-ui .actions {

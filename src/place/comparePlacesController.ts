@@ -108,6 +108,9 @@ export function openComparePlaces(
       "#country-explorer:not([hidden]) [data-close-countries]"
     )
     ?.click();
+  document
+    .querySelector<HTMLButtonElement>('.measure-button[aria-pressed="true"]')
+    ?.click();
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {
