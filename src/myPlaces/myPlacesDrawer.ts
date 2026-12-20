@@ -100,6 +100,9 @@ export function mountMyPlacesDrawer(
     root.hidden = false;
     trigger?.setAttribute("aria-expanded", "true");
     root.querySelector<HTMLButtonElement>("[data-close-drawer]")?.focus();
+    void import("../ui/comparePlacesBridge").then((mod) => {
+      mod.dismissComparePlaces();
+    });
     void import("../place/whatsHereController").then((mod) => {
       mod.closeWhatsHere();
     });

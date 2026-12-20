@@ -111,6 +111,12 @@ export function openComparePlaces(
   document
     .querySelector<HTMLButtonElement>('.measure-button[aria-pressed="true"]')
     ?.click();
+  document
+    .querySelector<HTMLButtonElement>(
+      ".whats-here:not([hidden]) .searched-place__close"
+    )
+    ?.click();
+  window.dispatchEvent(new Event("roamingeye:close-my-places"));
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {
