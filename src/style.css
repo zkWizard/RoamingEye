@@ -11315,7 +11315,7 @@ body:has(.place-insights.is-open) .searched-place {
   top: 4.7rem;
   left: 1rem;
   /* The view actions pill sits on this same line, now with Then vs now, Save, My Places, and ISS Live. */
-  right: 52rem;
+  right: 56rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -11387,12 +11387,12 @@ body.search-open .explore {
   }
 }
 
-/* The labelled pill is about 53rem wide. Once the row shares that line,
+/* The labelled pill is wider with ISS Live. Once the row shares that line,
    stop the Explore strip before the pill so Hide cannot cover Draw or
    Measure. Extra chips scroll, and Hide stays at the end of the row. */
 @media (min-width: 1321px) {
   .explore {
-    right: 55rem;
+    right: 58rem;
   }
 
   .explore__row {
