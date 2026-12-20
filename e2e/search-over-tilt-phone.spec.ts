@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * On a phone the search field sits to the right of Surprise me, so the
+ * On a phone the search field sits to the left of Discover, so the
  * starter list drops under that field. N stays on the left of the globe
  * and should still take a tap while the list is open. Escape closes the
  * list, and Orbit here stays beside the globe.

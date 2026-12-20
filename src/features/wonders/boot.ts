@@ -12,7 +12,7 @@ export function mountWondersLayer(host: WonderLayerHost): void {
     toggle = document.createElement("button");
     toggle.type = "button";
     toggle.id = "wonders-toggle";
-    toggle.className = "wonders-toggle";
+    toggle.className = "wonders-toggle is-parked";
     toggle.textContent = WONDERS_COPY.toggle;
     toggle.setAttribute("aria-pressed", "false");
     toggle.setAttribute("aria-label", WONDERS_COPY.toggleOff);

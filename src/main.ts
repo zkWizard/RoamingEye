@@ -5947,6 +5947,10 @@ renderer.setAnimationLoop(renderFrame);
 window.__RENDER_ACTIVE__ = true;
 if (initialView.camera) requestAnimationFrame(() => applyGaze());
 
+void import("./ui/discoverBoot").then(({ bootDiscover }) => {
+  bootDiscover();
+});
+
 void import("./ui/dayNightBoot").then(({ bootDayNight }) => {
   bootDayNight({
     flyTo: (lat, lon, distance) => {

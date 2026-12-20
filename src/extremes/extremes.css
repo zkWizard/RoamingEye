@@ -80,6 +80,8 @@
   background: var(--control-bg);
   color: var(--fg);
   cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .extremes__chip.is-on {
@@ -277,6 +279,7 @@ body.extremes-open .tilt-dock {
   .extremes__chips {
     flex-wrap: nowrap;
     overflow-x: auto;
+    white-space: nowrap;
   }
 
   .extremes__story {

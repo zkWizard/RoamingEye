@@ -450,6 +450,11 @@ export async function performSearchAction(
       const { startMeasureSearch } = await import("../measure/boot");
       return startMeasureSearch(data.from, data.to);
     }
+    case "chrome": {
+      const { openDiscoverControl } = await import("./discoverBoot");
+      await openDiscoverControl(data.control);
+      return true;
+    }
   }
 }
 

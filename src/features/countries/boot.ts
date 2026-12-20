@@ -17,7 +17,7 @@ function loadDrawer(): Promise<CountryExplorerHandle> {
 function placeExploreChip(): void {
   const row = document.querySelector("#explore .explore__row");
   if (!row || document.getElementById("explore-countries")) return;
-  const hide = row.querySelector(".explore__hide");
+  const chips = row.querySelector(".explore__chips");
   const chip = document.createElement("button");
   chip.type = "button";
   chip.id = "explore-countries";
@@ -27,7 +27,7 @@ function placeExploreChip(): void {
   chip.addEventListener("click", () => {
     void loadDrawer().then((handle) => handle.toggle());
   });
-  if (hide) row.insertBefore(chip, hide);
+  if (chips) chips.append(chip);
   else row.append(chip);
 }
 

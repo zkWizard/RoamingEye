@@ -12800,6 +12800,8 @@ html[data-cinema="1"]
     .aurora-panel,
     .day-night-toggle,
     .day-night-strip,
+    .discover-open,
+    .discover-panel,
     .hover-tooltip,
     .close-place,
     .globe-reticle,
@@ -12869,6 +12871,8 @@ html:not([data-cinema])
     .aurora-panel,
     .day-night-toggle,
     .day-night-strip,
+    .discover-open,
+    .discover-panel,
     .hover-tooltip,
     .close-place,
     .globe-reticle,
@@ -15720,5 +15724,334 @@ body.compare-places-open .ocean-currents {
 
   #app:has(#today-earth-label:not([hidden])) .astronaut-card {
     top: calc(8.85rem + 5.4rem + 40px + 0.6rem);
+  }
+}
+
+/* Discover keeps extra experiences one tap away, so the globe stays clear. */
+.is-parked {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.discover-open {
+  position: absolute;
+  z-index: 4;
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 0.95rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--fg);
+  background: var(--panel-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  cursor: pointer;
+}
+
+.discover-open:hover,
+.discover-open[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+
+.discover-open:focus-visible,
+.discover-panel__close:focus-visible,
+.discover-panel__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.discover-panel {
+  position: absolute;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-height: min(28rem, calc(100dvh - 8rem));
+  overflow: auto;
+  padding: 0.7rem 0.7rem 0.65rem;
+  color: var(--fg);
+  background: rgb(13, 15, 20);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+:root[data-theme="light"] .discover-panel {
+  background: rgb(255, 255, 255);
+}
+
+.discover-panel[hidden] {
+  display: none;
+}
+
+.discover-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.discover-panel__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.discover-panel__close {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  min-height: 32px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.discover-panel__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.discover-panel__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.discover-panel__item[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+.discover-panel__label {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.discover-panel__hint {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+@media (min-width: 541px) {
+  .discover-open {
+    top: clamp(0.75rem, 2vw, 1.25rem);
+    left: 15.6rem;
+  }
+
+  .discover-panel {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 52px + 48px + 56px);
+    left: 15.6rem;
+    max-height: min(26rem, calc(100dvh - 12.5rem));
+  }
+
+  /* Day and Night now opens from Discover, so the live card sits under Explore. */
+  body:has(.day-night-toggle) .astronaut-card,
+  .astronaut-card {
+    top: 8.6rem;
+  }
+
+  #app:has(#today-earth-label:not([hidden])) .astronaut-card {
+    top: 10.4rem;
+  }
+}
+
+@media (min-width: 541px) and (max-width: 1359px) {
+  .discover-open,
+  .discover-panel {
+    left: 15.2rem;
+  }
+}
+
+@media (max-width: 540px) {
+  .surprise-me,
+  .tours-open,
+  .happening-now {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .discover-open {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem);
+    right: clamp(0.75rem, 2vw, 1.25rem);
+    left: auto;
+    height: 36px;
+    padding: 0 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  #app.mobile-compact-ui .search,
+  .search {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem);
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    right: calc(clamp(0.75rem, 2vw, 1.25rem) + 6.5rem);
+    width: auto;
+  }
+
+  .discover-panel {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.5rem);
+    left: 0.55rem;
+    right: 0.55rem;
+    width: auto;
+    max-height: min(52dvh, 26rem);
+  }
+
+  .explore,
+  #app.is-welcome .explore,
+  #app:has(#today-earth-label:not([hidden])) .explore {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem);
+  }
+
+  #app:has(#explore:not([hidden])) .today-earth-label {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.45rem
+    );
+  }
+
+  .measure-ui {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.55rem);
+  }
+
+  #app:has(#explore:not([hidden])) .measure-ui {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+    );
+  }
+
+  .day-night-strip,
+  #app.mobile-compact-ui .day-night-strip {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.4rem
+    );
+  }
+
+  #app:not(:has(#explore:not([hidden]))) .day-night-strip,
+  #app.mobile-compact-ui:not(:has(#explore:not([hidden]))) .day-night-strip {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem);
+  }
+
+  .compare-places,
+  #app:has(#today-earth-label:not([hidden])) .compare-places {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.4rem
+    );
+  }
+
+  body:has(#explore:not([hidden])) .whats-here.searched-place {
+    max-height: min(
+      30rem,
+      calc(
+        100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
+          (
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
+              0.55rem
+          )
+      )
+    );
+  }
+
+  .world-clocks,
+  body:has(#explore:not([hidden])) .world-clocks,
+  body:has(#today-earth-label:not([hidden])) .world-clocks {
+    max-height: min(
+      52dvh,
+      calc(100dvh - 8.4rem - var(--phone-readout-gap, 10.5rem))
+    );
+  }
+
+  body.search-open .discover-open,
+  body.search-open .discover-panel {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  #app.mobile-compact-ui.is-comparing .search {
+    right: calc(clamp(0.75rem, 2vw, 1.25rem) + 6.5rem);
+  }
+
+  #app.mobile-compact-ui.is-comparing .compare-done {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 0.2rem);
+    right: calc(clamp(0.75rem, 2vw, 1.25rem) + 44px + 0.35rem);
+  }
+
+  .then-now-banner,
+  .then-now-picker {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+  }
+
+  body:has(.then-now-banner:not([hidden])) .tilt-dock,
+  body:has(.then-now-picker:not([hidden])) .tilt-dock,
+  body:has(#app.is-comparing) .tilt-dock {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+#app.is-guess-where .discover-open,
+#app.is-guess-where .discover-panel {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.search-open .discover-panel {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Below 1320px Explore drops under the actions pill. Keep left cards
+   under Hide so Countries, Compare, and the station stay clear. */
+@media (min-width: 541px) and (max-width: 1320px) {
+  .country-explorer,
+  .compare-places,
+  .astronaut-card,
+  body:has(.day-night-toggle) .astronaut-card {
+    top: 11.4rem;
+  }
+
+  .compare-places {
+    max-height: calc(100dvh - 11.4rem - 11.5rem);
+  }
+
+  #app:has(#today-earth-label:not([hidden])) .astronaut-card,
+  #app:has(#today-earth-label:not([hidden])) .compare-places {
+    top: 13.4rem;
   }
 }

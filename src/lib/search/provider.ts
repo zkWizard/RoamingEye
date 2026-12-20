@@ -114,7 +114,23 @@ export type SearchAction =
   | { type: "answer"; question: PlanetQuestion }
   | { type: "world-clocks"; city?: string }
   | { type: "extremes"; extremeId?: string }
-  | { type: "measure"; from: string; to: string };
+  | { type: "measure"; from: string; to: string }
+  | {
+      type: "chrome";
+      control:
+        | "surprise"
+        | "happening"
+        | "tours"
+        | "wonders"
+        | "lights"
+        | "guess"
+        | "daynight"
+        | "countries"
+        | "station"
+        | "extremes"
+        | "wheretogo"
+        | "clocks";
+    };
 
 /**
  * A source of search rows.

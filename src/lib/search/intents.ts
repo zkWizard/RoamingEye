@@ -45,7 +45,10 @@ export type IntentAction = Extract<
   | { type: "place" }
   | { type: "world-clocks" }
   | { type: "extremes" }
+  | { type: "chrome"; control: ChromeControl }
 >;
+
+type ChromeControl = Extract<SearchAction, { type: "chrome" }>["control"];
 
 interface IntentEntry {
   readonly id: string;
@@ -351,6 +354,99 @@ const STATIC_ENTRIES: IntentEntry[] = [
     subtitle: "Where the aurora is visible tonight",
     suggest: true,
     action: { type: "overlay", overlayId: "aurora" },
+  },
+  {
+    id: "chrome:surprise",
+    phrases: ["surprise me", "surprise", "random wonder", "random place"],
+    chipLabel: "Surprise me",
+    title: "Surprise me",
+    subtitle: "Fly to a famous place on Earth",
+    suggest: true,
+    action: { type: "chrome", control: "surprise" },
+  },
+  {
+    id: "chrome:happening",
+    phrases: ["happening now", "what is happening", "live events"],
+    chipLabel: "Happening now",
+    title: "Happening now",
+    subtitle: "Quakes, storms, fires, and the station",
+    suggest: true,
+    action: { type: "chrome", control: "happening" },
+  },
+  {
+    id: "chrome:tours",
+    phrases: ["tours", "guided tours", "guided tour", "take a tour"],
+    chipLabel: "Tours",
+    title: "Tours",
+    subtitle: "Take a guided trip around Earth",
+    action: { type: "chrome", control: "tours" },
+  },
+  {
+    id: "chrome:wonders",
+    phrases: ["wonders", "show wonders", "famous places", "landmarks"],
+    chipLabel: "Wonders",
+    title: "Wonders",
+    subtitle: "See famous places on the globe",
+    suggest: true,
+    action: { type: "chrome", control: "wonders" },
+  },
+  {
+    id: "chrome:guess",
+    phrases: ["guess where", "globe game", "where is this"],
+    chipLabel: "Guess Where",
+    title: "Guess Where",
+    subtitle: "Play a short globe game",
+    action: { type: "chrome", control: "guess" },
+  },
+  {
+    id: "chrome:countries",
+    phrases: ["countries", "country explorer", "country facts"],
+    chipLabel: "Countries",
+    title: "Countries",
+    subtitle: "Open a country fact card",
+    action: { type: "chrome", control: "countries" },
+  },
+  {
+    id: "chrome:station",
+    phrases: [
+      "space station live",
+      "astronaut view",
+      "iss live",
+      "live space station",
+    ],
+    chipLabel: "Space Station",
+    title: "Space Station",
+    subtitle: "See the station live",
+    action: { type: "chrome", control: "station" },
+  },
+  {
+    id: "chrome:extremes",
+    phrases: [
+      "earth's extremes",
+      "earths extremes",
+      "extremes",
+      "record holding places",
+    ],
+    chipLabel: "Earth's Extremes",
+    title: "Earth's Extremes",
+    subtitle: "Visit record holding places",
+    action: { type: "chrome", control: "extremes" },
+  },
+  {
+    id: "chrome:wheretogo",
+    phrases: ["where should i go", "where to go", "where should we go"],
+    chipLabel: "Where should I go",
+    title: "Where should I go",
+    subtitle: "Find a place that fits the month",
+    action: { type: "chrome", control: "wheretogo" },
+  },
+  {
+    id: "chrome:lights",
+    phrases: ["northern lights view", "aurora view", "lights view"],
+    chipLabel: "Northern Lights view",
+    title: "Northern Lights view",
+    subtitle: "Open the live aurora view",
+    action: { type: "chrome", control: "lights" },
   },
 ];
 
