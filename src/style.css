@@ -14994,8 +14994,10 @@ body.day-night-open .explore__line {
 
 @media (max-width: 540px) {
   .day-night-toggle {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.3rem);
-    left: clamp(0.75rem, 2vw, 1.25rem);
+    /* Happening now sits under the search field. Keep this tap on that row. */
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+    left: auto;
+    right: clamp(0.75rem, 2vw, 1.25rem);
     min-height: 44px;
   }
 
@@ -15022,27 +15024,24 @@ body.day-night-open .explore__line {
 }
 
 #app.mobile-compact-ui .day-night-toggle {
-  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.3rem);
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+  left: auto;
+  right: clamp(0.75rem, 2vw, 1.25rem);
 }
 
 #app.mobile-compact-ui .day-night-strip {
   bottom: calc(var(--phone-readout-gap, 10.5rem) + 13.2rem);
 }
 
-/* Phone Explore chips sit under the search field. The tap goes under them. */
+/* Phone Explore chips sit under Happening now. The tap stays on that row,
+   to the right of the Happening now pill, so the chips stay clear. */
 @media (max-width: 540px) {
   #app:has(#explore:not([hidden])) .day-night-toggle,
-  #app.mobile-compact-ui:has(#explore:not([hidden])) .day-night-toggle {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
-    );
-  }
-
-  /* The one-line welcome sits under those chips. Keep the tap under that line. */
+  #app.mobile-compact-ui:has(#explore:not([hidden])) .day-night-toggle,
   #app:has(#explore:not([hidden])):has(#intro:not([hidden])) .day-night-toggle,
   #app.mobile-compact-ui:has(#explore:not([hidden])):has(#intro:not([hidden]))
     .day-night-toggle {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 52px + 2.6rem
-    );
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+    left: auto;
+    right: clamp(0.75rem, 2vw, 1.25rem);
   }
