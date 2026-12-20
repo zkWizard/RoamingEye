@@ -262,7 +262,17 @@ export async function performSearchAction(
   switch (data.type) {
     case "place":
       if (data.tilt3d) handlers.onTilt3d?.();
-      openSearchedPlace(data, handlers);
+      if (data.subtitle === "Country") {
+        closeSearchedPlace();
+        void import("../features/countries/boot").then(
+          async ({ openCountryByName }) => {
+            const opened = await openCountryByName(data.name);
+            if (!opened) openSearchedPlace(data, handlers);
+          }
+        );
+      } else {
+        openSearchedPlace(data, handlers);
+      }
       handlers.onPlace({
         name: data.name,
         displayName: data.subtitle,

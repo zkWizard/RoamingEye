@@ -1032,11 +1032,6 @@ black Great Lakes were not rechecked.
       address, and the globe stays on Africa. A second try showed no
       row for 12 seconds. Shot: `docs/live-review-17/desk-eiffel.jpg`.
 
-- [ ] **A country search only flies there.** France arrives as November
-      greenery under a net of borders, with no sentence about the
-      country. The list also offers Hurricane Frances. Shot:
-      `docs/live-review-17/desk-france.jpg`.
-
 - [ ] **The first screen is a lesson about an old month.** The welcome
       plays over Africa in 2024 while the note says the newest data is
       Nov 2026. The three tries read like homework. On a phone the card
@@ -1112,6 +1107,13 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **A country search only flies there.** Search, Explore, and More
+      now open a Country Card with the flag, region, capital, local
+      time, population, languages, money, and a short everyday fact.
+      Fly to capital, Next country, and Random country sit on the card.
+      The fact list stays in a lazy chunk. (#1521) Shot:
+      `docs/live-review-17/desk-france.jpg`.
 
 - [x] **Cinema mode hides the controls and glides across Earth views.**
       One tap in More, or a search for cinema mode, screensaver, or

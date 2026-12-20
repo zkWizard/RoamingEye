@@ -1281,6 +1281,21 @@ afterFirstLoad.push(() => {
       announce: (message) => announcer.announce(message),
     });
   });
+  void import("./features/countries/boot").then(({ mountCountryExplorer }) => {
+    mountCountryExplorer({
+      flyTo: (lat, lon, distance) => {
+        flyToView(globeLatitude(lat), lon, distance, 1.6, {
+          pitch: 0,
+          heading: 0,
+        });
+      },
+      dismissWelcome: () => {
+        const intro = document.querySelector<HTMLElement>("#intro");
+        if (intro && !intro.hidden) dismissIntro();
+      },
+      announce: (message) => announcer.announce(message),
+    });
+  });
   void import("./features/wonders/boot").then(({ mountWondersLayer }) => {
     mountWondersLayer({
       camera,

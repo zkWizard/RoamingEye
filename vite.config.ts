@@ -125,6 +125,7 @@ export default defineConfig({
           "happeningNow",
           "cinema",
           "postcard",
+          "countries",
           "whereToGo",
           "features/wonders",
           "wonders-",
