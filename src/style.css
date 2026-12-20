@@ -8939,13 +8939,30 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (max-width: 540px) {
   #app.mobile-compact-ui .actions > #draw,
   #app.mobile-compact-ui .actions > #compare,
-  #app.mobile-compact-ui .actions > .actions__sep {
+  #app.mobile-compact-ui .actions > .actions__sep,
+  #app.mobile-compact-ui .iss-live-button {
     display: none !important;
   }
 
   #app.mobile-compact-ui .actions > #measure .measure-button {
+    width: 44px;
+    min-width: 44px;
     height: 44px;
-    padding: 0 0.7rem;
+    padding: 0;
+    justify-content: center;
+  }
+
+  #app.mobile-compact-ui .measure-button__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #app.mobile-compact-ui .measure-button__icon {
+    display: flex;
   }
 
   #app.mobile-compact-ui .share-button,
@@ -11314,8 +11331,8 @@ body:has(.place-insights.is-open) .searched-place {
   z-index: 4;
   top: 4.7rem;
   left: 1rem;
-  /* The view actions pill sits on this same line, now with Then vs now, Save, My Places, and ISS Live. */
-  right: 56rem;
+  /* The view actions pill sits on this same line, now with Measure, Then vs now, Save, My Places, and ISS Live. */
+  right: 62rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -11392,7 +11409,7 @@ body.search-open .explore {
    Measure. Extra chips scroll, and Hide stays at the end of the row. */
 @media (min-width: 1321px) {
   .explore {
-    right: 58rem;
+    right: 62rem;
   }
 
   .explore__row {
@@ -13485,6 +13502,14 @@ html:not([data-cinema])
 .wonders-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* The wordmark is wider than 11.6rem, so Wonders sat on "Eye". From
+   1360px up there is room between the wordmark and Guess Where. */
+@media (min-width: 1360px) {
+  .wonders-toggle {
+    left: 15.5rem;
+  }
 }
 
 .wonders-pins {
@@ -15660,9 +15685,19 @@ body.compare-places-open .ocean-currents {
     min-height: 40px;
   }
 
-  /* Keep N, 3D, Whole Earth, and Orbit here above the live card. */
+  /* Keep N, 3D, Whole Earth, and Orbit here above the live card.
+     The left stack would meet Guess Where, so the dock sits on the right. */
   body:has(.astronaut-card:not([hidden])) .tilt-dock {
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 12.4rem);
+    left: auto;
+    right: max(0.45rem, env(safe-area-inset-right, 0px));
+    align-items: flex-end;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 14.8rem);
+  }
+
+  /* That lift puts the dock on the Explore chips. The live card is the
+     view while it is open, so the chips wait until the card closes. */
+  body:has(.astronaut-card:not([hidden])) .explore {
+    display: none;
   }
 }
 
