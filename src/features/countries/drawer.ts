@@ -1,3 +1,4 @@
+import { dismissComparePlaces } from "../../ui/comparePlacesBridge";
 import { COUNTRIES } from "./data";
 import {
   countryById,
@@ -43,6 +44,7 @@ function closeSiblingDrawers(): void {
   document.querySelector<HTMLButtonElement>(".aurora-panel__close")?.click();
   document.querySelector<HTMLButtonElement>(".guess-where__close")?.click();
   document.querySelector<HTMLButtonElement>(".ocean-currents__close")?.click();
+  dismissComparePlaces();
 }
 
 export function mountCountryExplorerDrawer(

@@ -103,6 +103,11 @@ export function openComparePlaces(
       ".guess-where:not([hidden]) .guess-where__close"
     )
     ?.click();
+  document
+    .querySelector<HTMLButtonElement>(
+      "#country-explorer:not([hidden]) [data-close-countries]"
+    )
+    ?.click();
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {
