@@ -71,6 +71,14 @@ describe("parseIntent", () => {
       detail: { overlayId: "cyclones" },
     },
     { query: "tilt", kind: "tilt" },
+    { query: "world clocks", kind: "world-clocks" },
+    { query: "meeting time", kind: "world-clocks" },
+    { query: "time zones", kind: "world-clocks" },
+    {
+      query: "time in Tokyo",
+      kind: "world-clocks",
+      detail: { city: "tokyo" },
+    },
     { query: "orbit here", kind: "orbit", detail: { query: undefined } },
     {
       query: "orbit Everest",

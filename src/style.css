@@ -13176,3 +13176,391 @@ body.guided-tour-open .wonder-card {
     width: min(20rem, calc(100vw - 2rem));
   }
 }
+
+/* World clocks sit under Explore on a laptop, and as a sheet above the
+   phone dock. The top pills, Surprise me, and Happening now stay clear. */
+.world-clocks {
+  position: fixed;
+  z-index: 8;
+  top: 8.6rem;
+  left: 1rem;
+  width: min(24.5rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 24.2rem);
+  pointer-events: auto;
+}
+
+body:has(#explore:not([hidden])) .world-clocks {
+  top: 8.15rem;
+  max-height: calc(100dvh - 23.6rem);
+}
+
+body:has(#today-earth-label:not([hidden])) .world-clocks {
+  top: 12.6rem;
+  max-height: calc(100dvh - 28rem);
+}
+
+.world-clocks[hidden] {
+  display: none;
+}
+
+.world-clocks__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  max-height: inherit;
+  overflow: hidden;
+  padding: 0.85rem 0.9rem 0.95rem;
+  color: var(--fg);
+  background: rgb(13, 15, 20);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+.world-clocks__scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+:root[data-theme="light"] .world-clocks__panel {
+  background: rgb(255, 255, 255);
+}
+
+.world-clocks__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.world-clocks__head-actions {
+  display: flex;
+  flex: none;
+  gap: 0.35rem;
+}
+
+.world-clocks__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.world-clocks__lead,
+.world-clocks__when,
+.world-clocks__hint,
+.world-clocks__empty,
+.world-clocks__meta {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.world-clocks__close,
+.world-clocks__add,
+.world-clocks__reset,
+.world-clocks__copy,
+.world-clocks__fly,
+.world-clocks__remove,
+.world-clocks__pick {
+  font: inherit;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.world-clocks__close,
+.world-clocks__remove {
+  min-height: 28px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  font-size: 0.72rem;
+}
+
+.world-clocks__list,
+.world-clocks__picker-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.world-clocks__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "city time actions"
+    "meta meta actions";
+  gap: 0.08rem 0.4rem;
+  align-items: center;
+  padding: 0.28rem 0.45rem;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--control-bg);
+}
+
+.world-clocks__city {
+  grid-area: city;
+}
+
+.world-clocks__meta {
+  grid-area: meta;
+}
+
+.world-clocks__time {
+  grid-area: time;
+}
+
+.world-clocks__row-actions {
+  grid-area: actions;
+}
+
+.world-clocks__city {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.world-clocks__meta {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.world-clocks__period,
+.world-clocks__day {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.2rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(78, 161, 255, 0.16);
+  color: var(--accent);
+}
+
+.world-clocks__time {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  justify-self: end;
+}
+
+.world-clocks__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.world-clocks__fly,
+.world-clocks__copy,
+.world-clocks__add {
+  min-height: 28px;
+  padding: 0.15rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.world-clocks__reset {
+  min-height: 32px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.world-clocks__picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.world-clocks__picker-label,
+.world-clocks__slider-label {
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.world-clocks__find {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.35rem 0.65rem;
+  font: inherit;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+
+.world-clocks__picker-list {
+  max-height: 9.5rem;
+  overflow: auto;
+}
+
+.world-clocks__pick {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.3rem 0.55rem;
+  text-align: left;
+  border-radius: 10px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+}
+
+.world-clocks__meeting {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  flex: none;
+  padding-top: 0.1rem;
+}
+
+.world-clocks__meeting-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.world-clocks__slider {
+  width: 100%;
+}
+
+.world-clocks__tone {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.world-clocks__tone--great {
+  color: #3ddc84;
+}
+
+.world-clocks__tone--stretch {
+  color: #ffd166;
+}
+
+.world-clocks__tone--late {
+  color: #ff8b7a;
+}
+
+:root[data-theme="light"] .world-clocks__tone--great {
+  color: #1a7f37;
+}
+
+:root[data-theme="light"] .world-clocks__tone--stretch {
+  color: #7a5b00;
+}
+
+:root[data-theme="light"] .world-clocks__tone--late {
+  color: #b42318;
+}
+
+.world-clocks__meeting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.world-clocks__close:focus-visible,
+.world-clocks__add:focus-visible,
+.world-clocks__reset:focus-visible,
+.world-clocks__copy:focus-visible,
+.world-clocks__fly:focus-visible,
+.world-clocks__remove:focus-visible,
+.world-clocks__pick:focus-visible,
+.world-clocks__find:focus-visible,
+.world-clocks__slider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 540px) {
+  .world-clocks__head {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .world-clocks__lead {
+    display: none;
+  }
+
+  .world-clocks__panel {
+    gap: 0.4rem;
+    padding: 0.6rem 0.7rem 0.65rem;
+  }
+
+  .world-clocks__scroll {
+    gap: 0.35rem;
+  }
+
+  .world-clocks__list {
+    gap: 0.22rem;
+  }
+
+  .world-clocks__row {
+    padding: 0.1rem 0.38rem;
+  }
+
+  .world-clocks__period,
+  .world-clocks__day {
+    min-height: 1.05rem;
+    padding: 0.02rem 0.38rem;
+  }
+
+  .world-clocks__time {
+    font-size: 0.95rem;
+  }
+
+  .world-clocks__meeting {
+    gap: 0.08rem;
+  }
+
+  .world-clocks__meeting-title {
+    font-size: 0.86rem;
+  }
+
+  .world-clocks,
+  body:has(#explore:not([hidden])) .world-clocks,
+  body:has(#today-earth-label:not([hidden])) .world-clocks {
+    top: auto;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
+    width: auto;
+    max-height: min(
+      47dvh,
+      calc(100dvh - 12.35rem - var(--phone-readout-gap, 10.5rem))
+    );
+  }
+
+  .world-clocks__close,
+  .world-clocks__add,
+  .world-clocks__reset,
+  .world-clocks__copy,
+  .world-clocks__pick,
+  .world-clocks__find {
+    min-height: 44px;
+  }
+
+  .world-clocks__fly,
+  .world-clocks__remove {
+    min-height: 28px;
+  }
+}
