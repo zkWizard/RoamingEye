@@ -2608,6 +2608,60 @@ function restoreSavedSpot(spot: {
   scheduleHashSync();
 }
 
+function postcardLayerName(): string {
+  if (todayEarthOn && !photoBase) return "Today's Earth";
+  if (photoBase || satelliteDock) return "Satellite photo";
+  return plainLayerName(currentLayer);
+}
+
+function postcardDateLabel(): string {
+  if (todayEarthOn && todayEarthDay) return todayEarthDay;
+  const ym = months[currentIndex];
+  return ym ? formatTimelineLabel(LAYERS[currentLayer], ym) : "";
+}
+
+function postcardDateStamp(): string {
+  if (todayEarthOn && todayEarthDay) return todayEarthDay;
+  const ym = months[currentIndex];
+  if (!ym) return "view";
+  const month = String(ym.month).padStart(2, "0");
+  if (ym.day !== undefined) {
+    return `${ym.year}-${month}-${String(ym.day).padStart(2, "0")}`;
+  }
+  return `${ym.year}-${month}`;
+}
+
+let postcardChunk:
+  Promise<typeof import("./postcard/postcardBoot")> | undefined;
+function loadPostcard(): Promise<typeof import("./postcard/postcardBoot")> {
+  postcardChunk ??= import("./postcard/postcardBoot");
+  return postcardChunk;
+}
+
+document.querySelector("#postcard-link")?.addEventListener("click", () => {
+  void loadPostcard()
+    .then(({ openPostcard }) => {
+      openPostcard({
+        captureGlobe: () => {
+          if (!canvas) return null;
+          drawScene();
+          return canvas;
+        },
+        searchedPlace: () => sharedPlace?.name ?? null,
+        regionName: () => inspector?.placeName(aimLatLon()) ?? null,
+        aim: aimLatLon,
+        layerName: postcardLayerName,
+        dateLabel: postcardDateLabel,
+        dateStamp: postcardDateStamp,
+        announce: (message) => announcer.announce(message),
+        fail: (message) => errorToast.show(message),
+      });
+    })
+    .catch(() => {
+      errorToast.show("Couldn't open the postcard. Try again.");
+    });
+});
+
 const shareEl = document.querySelector<HTMLElement>("#share");
 let shareReady: Promise<void> | undefined;
 function loadShare(): Promise<void> {
@@ -4493,6 +4547,7 @@ if (moreButtonEl && moreMenuEl) {
   const mountMoreTools = (): void => {
     mountThemeToggle();
     mountExport();
+    void loadPostcard();
   };
   moreButtonEl.addEventListener("pointerdown", mountMoreTools);
   moreButtonEl.addEventListener("focus", mountMoreTools);
