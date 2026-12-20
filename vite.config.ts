@@ -125,6 +125,8 @@ export default defineConfig({
           "happeningNow",
           "postcard",
           "whereToGo",
+          "features/wonders",
+          "wonders-",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
