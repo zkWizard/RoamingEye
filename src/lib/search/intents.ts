@@ -241,6 +241,24 @@ const STATIC_ENTRIES: IntentEntry[] = [
     action: { type: "overlay", overlayId: "volcanoes", view: VOLCANO_BELT },
   },
   {
+    id: "overlay:currents",
+    phrases: [
+      "ocean currents",
+      "ocean current",
+      "currents",
+      "gulf stream",
+      "show ocean currents",
+    ],
+    chipLabel: "Ocean currents",
+    title: "Ocean currents",
+    subtitle: "Warm and cool flows on the sea",
+    action: {
+      type: "overlay",
+      overlayId: "currents",
+      view: { lat: 28, lon: -45, distance: 2.05 },
+    },
+  },
+  {
     id: "night:side",
     phrases: [
       "where is it night",

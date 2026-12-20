@@ -71,6 +71,16 @@ describe("parseIntent", () => {
       detail: { overlayId: "cyclones" },
     },
     {
+      query: "ocean currents",
+      kind: "overlay",
+      detail: { overlayId: "currents" },
+    },
+    {
+      query: "gulf stream",
+      kind: "overlay",
+      detail: { overlayId: "currents" },
+    },
+    {
       query: "northern lights",
       kind: "overlay",
       detail: { overlayId: "aurora" },
