@@ -83,6 +83,11 @@ export function openComparePlaces(
       "#where-to-go:not([hidden]) [data-close-finder]"
     )
     ?.click();
+  document
+    .querySelector<HTMLButtonElement>(
+      "#world-clocks:not([hidden]) [data-close-clocks]"
+    )
+    ?.click();
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {
