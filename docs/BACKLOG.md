@@ -1003,19 +1003,6 @@ The seventeenth pass is what a first visit actually trips. The
 tilted-city blocks item is still open. The faint sea line and the
 black Great Lakes were not rechecked.
 
-- [x] **Search for a home town waits, then offers a wildfire.** Type
-      Austin. On a slow phone the list says "Searching…" for 37
-      seconds, then shows wildfires in Clackamas, Oregon. On a laptop
-      those rows appear in about 1 second, and Enter flies to that
-      fire instead of Austin, Texas. "Search all places" does list the
-      Texas city, plus a row that says "NDVI +15%". Shots:
-      `docs/live-review-17/phone-search-wait.jpg`,
-      `docs/live-review-17/desk-austin-list.jpg`,
-      `docs/live-review-17/desk-austin.jpg`.
-      Live Review 18 still listed the Oregon fires first. A city-like
-      name with no local match now asks the world geocoder, and Austin,
-      Texas ranks above those fires.
-
 - [ ] **"Where is it night right now" becomes a fake place.** Type that
       sentence and press Enter. The box says "Go to It Night Right Now"
       and the globe stays on Africa. Shot:
@@ -1110,6 +1097,19 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Search for a home town waits, then offers a wildfire.** Type
+      Austin. On a slow phone the list says "Searching…" for 37
+      seconds, then shows wildfires in Clackamas, Oregon. On a laptop
+      those rows appear in about 1 second, and Enter flies to that
+      fire instead of Austin, Texas. "Search all places" does list the
+      Texas city, plus a row that says "NDVI +15%". (#1524) Shots:
+      `docs/live-review-17/phone-search-wait.jpg`,
+      `docs/live-review-17/desk-austin-list.jpg`,
+      `docs/live-review-17/desk-austin.jpg`.
+      Live Review 18 still listed the Oregon fires first. When those
+      fire rows are the only local match, the box now asks the world
+      geocoder, and Austin, Texas ranks above those fires.
 
 - [x] **A country search only flies there.** Search, Explore, and More
       now open a Country Card with the flag, region, capital, local
