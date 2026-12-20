@@ -11,14 +11,8 @@ import {
   stripAskLead,
   type AskClock,
 } from "./ask";
-import { pointBox } from "./outline";
 import type { SearchAction, SearchHit } from "./provider";
-import {
-  EVEREST,
-  HURRICANE_BASIN,
-  readPlanetQuestion,
-  VOLCANO_BELT,
-} from "./questions";
+import { HURRICANE_BASIN, readPlanetQuestion, VOLCANO_BELT } from "./questions";
 import { issSearchHit, normalizeSatelliteQuery } from "./satellites";
 
 const GROUP = "Show on the map";
@@ -48,6 +42,7 @@ export type IntentAction = Extract<
   | { type: "night" }
   | { type: "place" }
   | { type: "world-clocks" }
+  | { type: "extremes" }
 >;
 
 interface IntentEntry {
@@ -273,21 +268,12 @@ const STATIC_ENTRIES: IntentEntry[] = [
     action: { type: "layer", layerId: "snow", focus: "snow" },
   },
   {
-    id: "place:everest",
+    id: "extremes:everest",
     phrases: ["tallest mountains", "tallest mountain", "highest mountain"],
-    chipLabel: "Tallest mountains",
-    title: "Tallest mountains",
-    subtitle: "Mount Everest, up close",
-    action: {
-      type: "place",
-      name: EVEREST.name,
-      subtitle: "The tallest mountain",
-      lat: EVEREST.lat,
-      lon: EVEREST.lon,
-      boundingBox: pointBox(EVEREST.lat, EVEREST.lon, 0.08),
-      geometry: null,
-      tilt3d: true,
-    },
+    chipLabel: "Highest mountain",
+    title: "Highest mountain",
+    subtitle: "Open Earth's Extremes at Mount Everest",
+    action: { type: "extremes", extremeId: "everest" },
   },
   {
     id: "overlay:radar",

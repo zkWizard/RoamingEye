@@ -31,7 +31,7 @@ interface SearchHit {
 }
 ```
 
-`data` is opaque to the box. `SearchAction` today is a place, a layer, a month, a story, or a change hotspot (`src/lib/search/provider.ts`). Extend that union for a new kind of result, and handle it in `applyHit`.
+`data` is opaque to the box. `SearchAction` today is a place, a layer, a month, a story, a change hotspot, or Earth's Extremes (`src/lib/search/provider.ts`). Extend that union for a new kind of result, and handle it in `applyHit`.
 
 Instant providers are queried together on each change of the field (two characters or more). Their hits are grouped by `group`, in the order the providers returned them, and sorted by `score` inside a group. Higher scores sort first. An explicit provider is not queried while typing: the box shows `label(query)` as a row under the instant hits. Nominatim is that row ("Search all places"), which is how autocomplete stays off the public geocoder.
 
