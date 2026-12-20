@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. Guided tours have to stay out of the first script, and a phone already has Surprise me beside search. The first tour bar sat on the timeline and the phone compass, so it now sits above those rows. A regional stop around 1.4 radii is what the software renderer can still screenshot. Guided tours.
 - 2026-12-20. A phone whole-Earth fit still ran after Surprise me started a flight, so the camera snapped back to lat 0 until the fit skipped while a flight was in progress and the Wonder Card waited until landing. A close phone wonder screenshot also hung SwiftShader, so the shot has to be taken as soon as the card appears.
 - 2026-12-20. The first saved-spot flight still showed the old hash after 3.5 seconds, because the camera sync waits 400 ms and a SwiftShader fly is slower than that. Five seconds later the link was Tokyo. The drawer itself is a lazy chunk, and the entry stayed at 39.8 kB gzip. My Places.
 - 2026-12-20. On a phone the search field sits under the wordmark, and the Explore chips were still placed as if the field were on the top row, so they covered "Ask the planet". On a desk the Explore label sat on the Satellite date under the wordmark. The chips now start below the field, and the desk row drops under that date while it is showing. Pull request 1498.
