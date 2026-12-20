@@ -3860,6 +3860,34 @@ surpriseBtn?.addEventListener("click", () => {
     });
 });
 
+const guessWhereBtn = document.querySelector<HTMLButtonElement>("#guess-where");
+guessWhereBtn?.addEventListener("click", () => {
+  guessWhereBtn.disabled = true;
+  void import("./guessWhere/boot")
+    .then(({ openGuessWhere }) =>
+      openGuessWhere({
+        canvas,
+        scene,
+        camera,
+        pick: (ndcX, ndcY) => pickViewGround(ndcX, ndcY)?.place ?? null,
+        flyTo: (lat, lon, distance, duration) => {
+          flyToView(lat, lon, distance, duration, { pitch: 0, heading: 0 });
+        },
+        whenFlightDone,
+        dismissWelcome: () => {
+          const intro = document.querySelector<HTMLElement>("#intro");
+          if (intro && !intro.hidden) dismissIntro();
+        },
+        showPhoto: () => showPhotoBase(),
+        announce: (message) => announcer.announce(message),
+      })
+    )
+    .catch((err) => console.warn("RoamingEye: Guess Where failed to load", err))
+    .finally(() => {
+      guessWhereBtn.disabled = false;
+    });
+});
+
 // "/" focuses search unless the user is already typing or the shortcuts
 // overlay is up. Ctrl/Cmd+K focuses it from anywhere, including a text field.
 document.addEventListener("keydown", (e) => {
