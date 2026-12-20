@@ -1113,6 +1113,12 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Surprise me flies to a curated Earth wonder.** A Surprise me
+      button sits next to search on a laptop and on the phone search
+      row. The lazy deck holds 40 places, shuffles without repeating
+      until the cycle ends, flies there with a tilt, and opens a compact
+      Wonder Card with Another surprise, Share this spot, and Close.
+
 - [x] **Pressing play jumps to the year 2000 while the note still says
       the newest month.** (#1497) Play at the newest month starts about
       two years back and moves forward. The freshness note hides while
