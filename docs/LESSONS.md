@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. Lint failed because Prettier wanted the long phone Day and Night `calc()` offsets wrapped. The layout is unchanged. The entry stayed at 42.0 kB gzip.
 - 2026-12-20. The Country Card phone sheet rose over the Measure card, so the trip totals disappeared while both were open. The sheet now shortens while Measure is showing and stays below the card. The entry stayed at 41.9 kB gzip.
 - 2026-12-20. Ocean currents put a phone list under the Measure card, and the Warm and Cool legend sat on the trip totals. The currents list now shortens while Measure is open so both stay readable. The overlay toolbar count is 21. The entry stayed at 41.9 kB gzip.
 - 2026-12-20. Guess Where moved the phone Explore chips down a row, so the Measure card had to drop with them. Cinema and a Guess Where round also hide the Measure card, and Measure ignores globe taps while either one owns the globe. The entry stayed at 41.7 kB gzip.
