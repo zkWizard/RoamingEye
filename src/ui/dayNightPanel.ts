@@ -207,7 +207,8 @@ export function openDayNight(): void {
     liveTimer = window.setInterval(liveTick, 1000);
   }
   host?.onOpen?.();
-  const view = terminatorView(new Date());
+  const phone = window.matchMedia("(max-width: 540px)").matches;
+  const view = terminatorView(new Date(), phone ? 3.15 : 2.05);
   host?.flyTo(view.lat, view.lon, view.distance);
 }
 
