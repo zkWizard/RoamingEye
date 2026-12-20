@@ -13586,9 +13586,11 @@ html:not([data-cinema])
 
 @media (max-width: 540px) {
   .wonders-toggle {
-    top: clamp(0.75rem, 2vw, 1.25rem);
+    /* Measure keeps a labelled button in the phone pill, so the pill
+       reaches the old Wonders spot. Sit Wonders on the Happening now row. */
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
     left: auto;
-    right: 3.5rem;
+    right: clamp(0.75rem, 2vw, 1.25rem);
     height: 36px;
     padding: 0 0.7rem;
     font-size: 0.78rem;
