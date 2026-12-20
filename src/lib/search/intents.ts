@@ -281,6 +281,21 @@ const STATIC_ENTRIES: IntentEntry[] = [
     subtitle: "See local times and find a time to meet",
     action: { type: "world-clocks" },
   },
+  {
+    id: "overlay:aurora",
+    phrases: [
+      "northern lights",
+      "southern lights",
+      "aurora",
+      "aurora borealis",
+      "live aurora",
+    ],
+    chipLabel: "Northern Lights",
+    title: "Northern Lights",
+    subtitle: "Where the aurora is visible tonight",
+    suggest: true,
+    action: { type: "overlay", overlayId: "aurora" },
+  },
 ];
 
 /** Flat phrase index, longest phrases first for deterministic first match. */
