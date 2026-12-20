@@ -14829,3 +14829,219 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
     min-height: 44px;
   }
 }
+
+/* Day and Night: one tap, then a compact sun strip. */
+.day-night-toggle {
+  position: absolute;
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.1rem);
+  left: clamp(0.75rem, 2vw, 1.25rem);
+  z-index: 4;
+  pointer-events: auto;
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--panel-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  box-shadow: var(--surface-edge);
+  backdrop-filter: var(--material-blur);
+  cursor: pointer;
+}
+
+.day-night-toggle[aria-pressed="true"] {
+  border-color: rgba(255, 176, 84, 0.7);
+  background: rgba(72, 38, 12, 0.82);
+  color: #ffe7c2;
+}
+
+.day-night-strip {
+  position: absolute;
+  left: 50%;
+  bottom: 13.4rem;
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: auto;
+  width: min(34rem, calc(100vw - 2rem));
+  padding: 0.7rem 0.8rem 0.75rem;
+  border-radius: 16px;
+  border: 1px solid var(--control-border);
+  background: var(--panel-bg-strong);
+  color: var(--fg);
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  backdrop-filter: var(--material-blur);
+}
+
+.day-night-strip[hidden] {
+  display: none;
+}
+
+body.day-night-open .time-hint,
+body.day-night-open .explore__line {
+  display: none;
+}
+
+/* Desk only. These offsets must not win on a phone, where Explore sits
+   under the search field and the welcome is a line under those chips. */
+@media (min-width: 541px) {
+  /* The welcome card sits under the wordmark. Keep the tap below it. */
+  #app:has(#intro:not([hidden])) .day-night-toggle {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 8.4rem);
+  }
+
+  /* After the welcome, Explore uses the left corner, including the drag line. */
+  #app:has(#explore:not([hidden])):not(:has(#intro:not([hidden])))
+    .day-night-toggle {
+    top: calc(4.7rem + 5.4rem);
+  }
+
+  #app:has(#today-earth-label:not([hidden])):has(#explore:not([hidden])):not(
+      :has(#intro:not([hidden]))
+    )
+    .day-night-toggle {
+    top: calc(8.85rem + 5.4rem);
+  }
+}
+
+.day-night-strip__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.day-night-strip__clocks {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.day-night-strip__utc {
+  font-weight: 650;
+  font-size: 0.98rem;
+}
+
+.day-night-strip__local,
+.day-night-strip__offset,
+.day-night-strip__hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.day-night-strip__offset {
+  margin: 0.15rem 0 0;
+  white-space: nowrap;
+}
+
+.day-night-strip__close,
+.day-night-strip__play,
+.day-night-strip__now,
+.day-night-strip__city {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+}
+
+.day-night-strip__close {
+  min-height: 36px;
+  padding: 0.25rem 0.7rem;
+}
+
+.day-night-strip__slide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-top: 0.55rem;
+}
+
+.day-night-strip__range {
+  width: 100%;
+  accent-color: #f0a14a;
+}
+
+.day-night-strip__actions {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.day-night-strip__play,
+.day-night-strip__now {
+  min-height: 36px;
+  padding: 0.3rem 0.8rem;
+  font-weight: 600;
+}
+
+.day-night-strip__cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.55rem;
+}
+
+.day-night-strip__city {
+  min-height: 36px;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 540px) {
+  .day-night-toggle {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.3rem);
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    min-height: 44px;
+  }
+
+  .day-night-strip {
+    left: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    bottom: 17.4rem;
+    transform: none;
+    padding: 0.65rem 0.7rem 0.7rem;
+  }
+
+  .day-night-strip__close,
+  .day-night-strip__play,
+  .day-night-strip__now,
+  .day-night-strip__city {
+    min-height: 44px;
+  }
+
+  .day-night-strip__cities {
+    flex-wrap: wrap;
+  }
+}
+
+#app.mobile-compact-ui .day-night-toggle {
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.3rem);
+}
+
+#app.mobile-compact-ui .day-night-strip {
+  bottom: 17.6rem;
+}
+
+/* Phone Explore chips sit under the search field. The tap goes under them. */
+@media (max-width: 540px) {
+  #app:has(#explore:not([hidden])) .day-night-toggle,
+  #app.mobile-compact-ui:has(#explore:not([hidden])) .day-night-toggle {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+    );
+  }
+
+  /* The one-line welcome sits under those chips. Keep the tap under that line. */
+  #app:has(#explore:not([hidden])):has(#intro:not([hidden])) .day-night-toggle,
+  #app.mobile-compact-ui:has(#explore:not([hidden])):has(#intro:not([hidden]))
+    .day-night-toggle {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 52px + 2.6rem
+    );
+  }

@@ -100,6 +100,7 @@ export type SearchAction =
       month?: number;
       mood?: "warm" | "mild" | "snow" | "dry" | "cool";
     }
+  | { type: "day-night"; focusSunset?: boolean }
   | { type: "tilt" }
   | { type: "fly-query"; query: string; tilt3d?: boolean }
   | { type: "orbit"; query?: string }

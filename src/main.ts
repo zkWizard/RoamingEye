@@ -3702,6 +3702,13 @@ if (searchEl) {
             void openWorldClocks(city);
           });
         },
+        onDayNight: () => {
+          void import("./ui/dayNightBoot").then(
+            ({ openDayNightFromSearch }) => {
+              openDayNightFromSearch();
+            }
+          );
+        },
       };
       const mounted = mountSearch(
         searchEl,
@@ -5858,6 +5865,17 @@ if (currentLook !== "natural" || cinematicOn) installLooks();
 renderer.setAnimationLoop(renderFrame);
 window.__RENDER_ACTIVE__ = true;
 if (initialView.camera) requestAnimationFrame(() => applyGaze());
+
+void import("./ui/dayNightBoot").then(({ bootDayNight }) => {
+  bootDayNight({
+    flyTo: (lat, lon, distance) => {
+      flyToView(globeLatitude(lat), lon, distance);
+    },
+    onOpen: () => {
+      dismissIntro();
+    },
+  });
+});
 
 // Stars, the scattering limb, and filmic grading load after this first frame.
 requestAnimationFrame(() => {

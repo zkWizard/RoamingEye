@@ -41,6 +41,7 @@ export type IntentAction = Extract<
   | { type: "layer" }
   | { type: "satellite" }
   | { type: "night" }
+  | { type: "day-night" }
   | { type: "place" }
   | { type: "world-clocks" }
   | { type: "extremes" }
@@ -275,6 +276,26 @@ const STATIC_ENTRIES: IntentEntry[] = [
     title: "Where is it night",
     subtitle: "The side of Earth in the dark",
     action: { type: "night" },
+  },
+  {
+    id: "day-night:live",
+    phrases: [
+      "day and night",
+      "day night",
+      "day & night",
+      "where is it sunset",
+      "where is it sunset right now",
+      "where is sunset",
+      "where is sunset right now",
+      "sunset right now",
+      "sunset now",
+      "where is the sun setting",
+      "where is the sun setting right now",
+    ],
+    chipLabel: "Day and night",
+    title: "Day and night",
+    subtitle: "Watch sunlight and city lights move around Earth",
+    action: { type: "day-night", focusSunset: true },
   },
   {
     id: "layer:snow:now",

@@ -6,6 +6,14 @@ import { questionSearchHit } from "./questions";
 import { eventSearchProvider } from "../eventSearch";
 
 describe("searches a visitor actually types", () => {
+  it("opens day and night from a plain sunset search", () => {
+    const sunset = parseIntent("where is it sunset right now");
+    expect(sunset?.data).toMatchObject({ type: "day-night" });
+    expect(sunset?.title).toBe("Day and night");
+    const mode = parseIntent("day and night");
+    expect(mode?.data).toMatchObject({ type: "day-night" });
+  });
+
   it("treats where is it night right now as the dark side", () => {
     const hit = parseIntent("where is it night right now");
     expect(hit?.data.type).toBe("night");

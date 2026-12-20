@@ -9,7 +9,7 @@ import {
   type WebGLProgramParametersWithUniforms,
   type WebGLRenderer,
 } from "three";
-import { OCEAN_ALBEDO, realLightGlsl } from "../lib/realLight";
+import { OCEAN_ALBEDO, TWILIGHT_GAIN, realLightGlsl } from "../lib/realLight";
 
 /**
  * Terminator, twilight, and ocean glint, injected into materials the globe
@@ -28,6 +28,7 @@ export interface RealEarthUniforms {
   uNightEmissive: { value: number };
   uHasNight: { value: number };
   uNightMap: { value: Texture };
+  uTwilightGain: { value: number };
 }
 
 const PATCHED = "realEarth";
@@ -46,6 +47,7 @@ export function createRealEarthUniforms(): RealEarthUniforms {
     uNightEmissive: { value: 0 },
     uHasNight: { value: 0 },
     uNightMap: { value: blackNightMap() },
+    uTwilightGain: { value: TWILIGHT_GAIN },
   };
 }
 
@@ -72,6 +74,7 @@ function declare(
   shader.uniforms.uNightEmissive = uniforms.uNightEmissive;
   shader.uniforms.uHasNight = uniforms.uHasNight;
   shader.uniforms.uNightMap = uniforms.uNightMap;
+  shader.uniforms.uTwilightGain = uniforms.uTwilightGain;
   const header = /* glsl */ `
 uniform vec3 uSunImagery;
 uniform vec3 uSunScience;
@@ -81,6 +84,7 @@ uniform float uScienceLight;
 uniform float uNightEmissive;
 uniform float uHasNight;
 uniform sampler2D uNightMap;
+uniform float uTwilightGain;
 ${extra}
 ${realLightGlsl()}
 `;
@@ -137,6 +141,7 @@ vec3 imagery = mix(reBase, reImageryStraight, clamp(reImageryCover, 0.0, 1.0));
 if (reImageryCover <= 0.0 && reScienceCover <= 0.0) {
   imagery = diffuseColor.rgb;
 }
+vec3 nightLights = reNightCityLights(vNightWorld, uHasNight);
 if (uPhotoFlat > 0.5) {
   vec3 outc = imagery;
   if (reScienceCover > 0.001) {
@@ -145,7 +150,7 @@ if (uPhotoFlat > 0.5) {
   }
   outgoingLight = outc;
 } else if (uRealLight > 0.5) {
-  vec3 lit = reShade(imagery, uSunImagery, 1.0, uNightEmissive, RE_NIGHT_FLOOR, 0.0, vec3(0.0), normal, vViewPosition);
+  vec3 lit = reShade(imagery, uSunImagery, 1.0, uNightEmissive, RE_NIGHT_FLOOR, 0.0, nightLights, normal, vViewPosition);
   vec3 outc = lit;
     if (reScienceCover > 0.001) {
     vec3 sci = reScienceStraight / max(reScienceCover, 0.001);
@@ -194,6 +199,7 @@ export function patchTerrainMaterial(
       shader,
       uniforms,
       /* glsl */ `
+varying vec3 vNightWorld;
 vec3 reBase;
 vec3 reImageryStraight;
 float reImageryCover;
@@ -201,6 +207,15 @@ vec3 reScienceStraight;
 float reScienceCover;
 `
     );
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nvarying vec3 vNightWorld;"
+      )
+      .replace(
+        "#include <project_vertex>",
+        "#include <project_vertex>\n\tvNightWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;"
+      );
     if (!shader.fragmentShader.includes("void main() {")) return;
     shader.fragmentShader = shader.fragmentShader.replace(
       "void main() {",
