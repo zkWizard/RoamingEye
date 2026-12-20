@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. Two live Explore chips pushed Hide onto Draw at 1440, because the row could grow under the actions pill. The desk strip now stops before that pill, extra chips scroll, and Hide stays at the end. Below 1320px the row still drops under the pill. The entry stayed at 41.1 kB gzip.
 - 2026-12-20. Then vs Now and Measure both sit in the actions pill, so the wide empty Explore row covered Measure and a real click did nothing. The desk row now hugs its chips, and below 1320px the row drops under the pill with the Measure card under that row. The entry stayed at 40.9 kB gzip.
 - 2026-12-20. A country search used to fly with no sentence about the place. The Country Card now opens from search, Explore, and More. A phone sheet sat on the timeline until it rose and the action row stayed on one line. After Guess Where landed, the phone card had to sit under the lowered Explore row. After Ocean currents landed, the currents card shares the lower left, so it hides while the Country Card is open. The fact list stays in a lazy chunk, and the entry stayed at 41.8 kB gzip. Pull request 1521.
 

@@ -11244,6 +11244,24 @@ body.search-open .explore {
   }
 }
 
+/* The labelled pill is about 53rem wide. Once the row shares that line,
+   stop the Explore strip before the pill so Hide cannot cover Draw or
+   Measure. Extra chips scroll, and Hide stays at the end of the row. */
+@media (min-width: 1321px) {
+  .explore {
+    right: 55rem;
+  }
+
+  .explore__row {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .explore__chips {
+    flex: 1 1 auto;
+  }
+}
+
 .explore__label {
   flex: none;
   margin: 0;
