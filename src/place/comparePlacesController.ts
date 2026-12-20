@@ -88,6 +88,11 @@ export function openComparePlaces(
       "#world-clocks:not([hidden]) [data-close-clocks]"
     )
     ?.click();
+  document
+    .querySelector<HTMLButtonElement>(
+      ".extremes:not([hidden]) .extremes__close"
+    )
+    ?.click();
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {

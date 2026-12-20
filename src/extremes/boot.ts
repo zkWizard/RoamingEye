@@ -1,4 +1,5 @@
 import type { PerspectiveCamera } from "three";
+import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import "./extremes.css";
 import { EARTH_EXTREMES, extremeById, type EarthExtreme } from "./data";
 import { ExtremeMarker } from "./marker";
@@ -46,6 +47,7 @@ export async function openExtremes(
   extremeId?: string
 ): Promise<void> {
   hostRef = host;
+  dismissComparePlaces();
   panel ??= new ExtremePanel({
     onPick: (id) => {
       void goTo(id);
