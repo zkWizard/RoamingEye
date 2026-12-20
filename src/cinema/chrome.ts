@@ -41,6 +41,8 @@ export const CINEMA_CHROME_SELECTORS = [
   ".tours-open",
   ".guided-tours",
   ".tour-bar",
+  ".where-to-go",
+  ".where-to-go-pins",
   ".hover-tooltip",
   ".close-place",
   ".globe-reticle",

@@ -3,6 +3,7 @@
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
 - 2026-12-20. Cinema mode hid the usual chrome, but the daily satellite date pill stayed on screen until that label was added to the hide list. Pausing before the first flight landed froze the camera on the whole Earth, so the shots wait until the vista arrives. The player is a lazy chunk, and the entry stayed at 40.4 kB gzip.
+- 2026-12-20. A phone month row with sideways scroll shrank to nothing inside the finder sheet, because a flex child can collapse. The row now keeps its height, and the sheet stays under Explore and above the timeline. The catalog is a lazy chunk, and the entry stayed at 40.3 kB gzip.
 - 2026-12-20. Guided tours have to stay out of the first script, and a phone already has Surprise me beside search. The first tour bar sat on the timeline and the phone compass, so it now sits above those rows. A regional stop around 1.4 radii is what the software renderer can still screenshot. Guided tours.
 - 2026-12-20. The Then vs Now banner sat on the laptop timeline when it was pinned above the dock, and the Compare date chips disappeared under it. The banner now sits under the Explore row on a desk, and the phone banner stays above the timeline. After Happening now landed, the phone Then chip sat under that pill until Compare started the split below Happening now and Explore. The preset list and picker stay in lazy chunks, and the entry is 40.7 kB gzip.
 

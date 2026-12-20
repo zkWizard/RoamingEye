@@ -3272,6 +3272,23 @@ let presentEvent = (event: EarthEvent): void => {
   seekEvent(event);
 };
 
+void import("./whereToGo/boot").then(({ mountWhereToGo }) => {
+  mountWhereToGo({
+    flyTo: (lat, lon, distance) => {
+      flyToView(globeLatitude(lat), lon, distance, 1.6, {
+        pitch: 0,
+        heading: 0,
+      });
+    },
+    dismissWelcome: () => {
+      const intro = document.querySelector<HTMLElement>("#intro");
+      if (intro && !intro.hidden) dismissIntro();
+    },
+    announce: (message) => announcer.announce(message),
+    camera,
+  });
+});
+
 if (searchEl) {
   void import("./ui/mountSearch").then(
     ({ mountSearch, runHashActions }) => {

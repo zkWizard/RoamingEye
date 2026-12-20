@@ -125,6 +125,7 @@ export default defineConfig({
           "happeningNow",
           "cinema",
           "postcard",
+          "whereToGo",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
