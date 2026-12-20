@@ -1,6 +1,7 @@
 import { geocode } from "../geocoding";
 import { plainLayerName, plainLayerSubtitle } from "../plainLanguage";
 import { comparisonSearchProvider } from "../thenNowSearch";
+import { thenNowPresetSearchProvider } from "../thenNowPresetSearch";
 import { LAYER_ORDER, LAYERS, type LayerId } from "../timeline";
 import { STORIES } from "../stories";
 import { parseCoordinateQuery } from "./coordinates";
@@ -238,6 +239,7 @@ export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
   return [
     questionProvider(),
     comparisonSearchProvider(activeLayer),
+    thenNowPresetSearchProvider(),
     coordinateProvider(),
     dateProvider(),
     ...placeProviders(),

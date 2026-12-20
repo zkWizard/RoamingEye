@@ -402,6 +402,7 @@ html.is-footage[data-theme="light"] .brand span {
 
 .draw-button,
 .compare-button,
+.then-now-button,
 .share-button,
 .save-spot-button,
 .my-places-button,
@@ -428,6 +429,7 @@ html.is-footage[data-theme="light"] .brand span {
 
 .draw-button:hover,
 .compare-button:hover,
+.then-now-button:hover,
 .share-button:hover,
 .save-spot-button:hover,
 .my-places-button:hover,
@@ -439,6 +441,7 @@ html.is-footage[data-theme="light"] .brand span {
 
 .draw-button:focus-visible,
 .compare-button:focus-visible,
+.then-now-button:focus-visible,
 .share-button:focus-visible,
 .save-spot-button:focus-visible,
 .my-places-button:focus-visible,
@@ -508,6 +511,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .draw-button__icon,
 .compare-button__icon,
+.then-now-button__icon,
 .share-button__icon,
 .save-spot-button__icon,
 .my-places-button__icon {
@@ -518,6 +522,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .draw-button__icon svg,
 .compare-button__icon svg,
+.then-now-button__icon svg,
 .share-button__icon svg,
 .save-spot-button__icon svg,
 .my-places-button__icon svg {
@@ -720,6 +725,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button,
   .compare-button,
+  .then-now-button,
   .share-button,
   .save-spot-button,
   .my-places-button {
@@ -730,6 +736,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button__icon,
   .compare-button__icon,
+  .then-now-button__icon,
   .share-button__icon,
   .save-spot-button__icon,
   .my-places-button__icon {
@@ -749,6 +756,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button,
   .compare-button,
+  .then-now-button,
   .share-button,
   .save-spot-button,
   .my-places-button {
@@ -760,6 +768,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button__icon,
   .compare-button__icon,
+  .then-now-button__icon,
   .share-button__icon,
   .save-spot-button__icon,
   .my-places-button__icon {
@@ -768,6 +777,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button__label,
   .compare-button__label,
+  .then-now-button__label,
   .save-spot-button__label,
   .my-places-button__label,
   .share-button:not(.share-button--copied) .share-button__label {
@@ -8931,6 +8941,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
      Compare, and Draw region a step left of Map overlays. */
   #app.mobile-compact-ui .actions__menu .draw-button,
   #app.mobile-compact-ui .actions__menu .compare-button,
+  #app.mobile-compact-ui .actions__menu .then-now-button,
   #app.mobile-compact-ui .actions__menu .share-button {
     display: flex;
     align-items: center;
@@ -8945,6 +8956,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui .actions__menu .draw-button__icon,
   #app.mobile-compact-ui .actions__menu .compare-button__icon,
+  #app.mobile-compact-ui .actions__menu .then-now-button__icon,
   #app.mobile-compact-ui .actions__menu .share-button__icon {
     display: flex;
     flex: none;
@@ -11569,5 +11581,202 @@ body:has(.place-insights.is-open) .searched-place {
   .wonder-card {
     bottom: 5.4rem;
     width: min(20rem, calc(100vw - 2rem));
+  }
+}
+
+/* Then vs Now picker and story banner. The list stays off the search
+   field, the Explore row, and the timeline. */
+.then-now-picker,
+.then-now-banner {
+  position: fixed;
+  z-index: 8;
+  color: var(--fg);
+  pointer-events: auto;
+}
+
+.then-now-picker[hidden],
+.then-now-banner[hidden] {
+  display: none;
+}
+
+.then-now-picker {
+  top: 8.7rem;
+  right: 1rem;
+  width: min(22.5rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 16.5rem);
+}
+
+.then-now-picker__panel,
+.then-now-banner__panel {
+  background: rgb(13, 15, 20);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+:root[data-theme="light"] .then-now-picker__panel,
+:root[data-theme="light"] .then-now-banner__panel {
+  background: rgb(255, 255, 255);
+}
+
+.then-now-picker__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  overflow: hidden;
+}
+
+.then-now-picker__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.8rem 0.85rem 0.55rem;
+}
+
+.then-now-picker__title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.then-now-picker__lead {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.then-now-picker__close,
+.then-now-banner__close,
+.then-now-banner__next {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  min-height: 32px;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.then-now-picker__close,
+.then-now-banner__close {
+  flex: none;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+}
+
+.then-now-banner__next {
+  border: 0;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.then-now-picker__list {
+  overflow: auto;
+  padding: 0 0.55rem 0.65rem;
+}
+
+.then-now-picker__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0 0 0.3rem;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  text-align: left;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.then-now-picker__item.is-current,
+.then-now-picker__item:hover {
+  border-color: var(--accent);
+}
+
+.then-now-picker__name {
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+
+.then-now-picker__years {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.then-now-banner {
+  top: 8.8rem;
+  left: 1rem;
+  width: min(28rem, calc(100vw - 30rem));
+}
+
+#app:has(#today-earth-label:not([hidden])) .then-now-banner {
+  top: 12.6rem;
+}
+
+.then-now-banner__panel {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.7rem 0.65rem 0.9rem;
+}
+
+.then-now-banner__story {
+  flex: 1;
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.then-now-banner__actions {
+  display: flex;
+  flex: none;
+  gap: 0.35rem;
+}
+
+.then-now-picker__close:focus-visible,
+.then-now-picker__item:focus-visible,
+.then-now-banner__close:focus-visible,
+.then-now-banner__next:focus-visible,
+.then-now-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 540px) {
+  .then-now-picker {
+    top: auto;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+    width: auto;
+    max-height: min(22rem, calc(100vh - 16rem));
+  }
+
+  .then-now-banner {
+    top: auto;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+    width: auto;
+  }
+
+  .then-now-banner__panel {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .then-now-picker__close,
+  .then-now-banner__close,
+  .then-now-banner__next,
+  .then-now-picker__item {
+    min-height: 44px;
   }
 }
