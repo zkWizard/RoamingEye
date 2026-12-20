@@ -14892,13 +14892,15 @@ body:has(.then-now-picker:not([hidden])) .day-night-strip,
 body:has(.then-now-banner:not([hidden])) .day-night-strip,
 body:has(#app.is-comparing) .day-night-strip,
 body:has(#world-clocks:not([hidden])) .day-night-strip,
-body:has(#aurora-panel:not([hidden])) .day-night-strip {
+body:has(#aurora-panel:not([hidden])) .day-night-strip,
+body:has(.guess-where:not([hidden])) .day-night-strip {
   display: none;
 }
 
-/* World clocks and Northern Lights sit on the Day and Night tap. */
+/* World clocks, Northern Lights, and Guess Where sit on the Day and Night tap. */
 body:has(#world-clocks:not([hidden])) .day-night-toggle,
-body:has(#aurora-panel:not([hidden])) .day-night-toggle {
+body:has(#aurora-panel:not([hidden])) .day-night-toggle,
+#app.is-guess-where .day-night-toggle {
   visibility: hidden;
   pointer-events: none;
 }
@@ -15030,10 +15032,21 @@ body.day-night-open .explore__line {
     left: 0.6rem;
     right: 0.6rem;
     width: auto;
-    /* Sit above N, 3D, Whole Earth, and Orbit here. Those stay a left stack. */
-    bottom: calc(var(--phone-readout-gap, 10.5rem) + 13.2rem);
+    /* Guess Where pushed Explore down. Sit under those chips, above N and 3D. */
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px + 0.45rem +
+        36px + 0.45rem + 44px + 0.4rem
+    );
+    bottom: auto;
     transform: none;
-    padding: 0.55rem 0.65rem 0.6rem;
+    padding: 0.45rem 0.6rem 0.5rem;
+  }
+
+  #app:not(:has(#explore:not([hidden]))) .day-night-strip {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.45rem +
+        0.4rem
+    );
   }
 
   .day-night-strip__close,
@@ -15044,7 +15057,8 @@ body.day-night-open .explore__line {
   }
 
   .day-night-strip__cities {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
 }
 
@@ -15054,8 +15068,21 @@ body.day-night-open .explore__line {
   right: clamp(0.75rem, 2vw, 1.25rem);
 }
 
-#app.mobile-compact-ui .day-night-strip {
-  bottom: calc(var(--phone-readout-gap, 10.5rem) + 13.2rem);
+@media (max-width: 540px) {
+  #app.mobile-compact-ui .day-night-strip {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px + 0.45rem +
+        36px + 0.45rem + 44px + 0.4rem
+    );
+    bottom: auto;
+  }
+
+  #app.mobile-compact-ui:not(:has(#explore:not([hidden]))) .day-night-strip {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.45rem +
+        0.4rem
+    );
+  }
 }
 
 /* Phone Explore chips sit under Happening now. The tap stays on that row,
