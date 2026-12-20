@@ -11082,6 +11082,45 @@ body:has(.place-insights.is-open) .searched-place {
   color: var(--accent);
 }
 
+.whats-here__kicker {
+  margin: 0 0 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.whats-here__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0;
+}
+
+.whats-here__action {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.whats-here__coords {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.whats-here__action:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .searched-place__close:focus:not(:focus-visible),
 .searched-place__event:focus:not(:focus-visible) {
   outline: none;
@@ -11159,8 +11198,13 @@ body:has(.place-insights.is-open) .searched-place {
   }
 
   .searched-place__close,
-  .searched-place__event {
+  .searched-place__event,
+  .whats-here__action {
     min-height: 44px;
+  }
+
+  .whats-here.searched-place {
+    max-height: min(30rem, 68dvh);
   }
 }
 

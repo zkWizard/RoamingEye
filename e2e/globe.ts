@@ -33,3 +33,10 @@ export async function globePoint(
   ).toBe("globe");
   return { x, y };
 }
+
+/** A globe click now opens What's here. The history chart is one more tap. */
+export async function openHistoryChart(page: Page): Promise<void> {
+  const card = page.locator(".whats-here");
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "See history chart" }).click();
+}

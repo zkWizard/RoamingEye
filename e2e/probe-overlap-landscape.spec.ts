@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
+import { openHistoryChart } from "./globe";
 
 /**
  * A phone held sideways can still work the panel while a probe is open.
@@ -81,6 +82,7 @@ async function probeAPoint(page: import("@playwright/test").Page) {
     )
     .toBe("globe");
   await page.locator("#globe").click({ position: aim });
+  await openHistoryChart(page);
   await expect(page.locator(".probe")).toHaveClass(/is-open/, {
     timeout: 20_000,
   });

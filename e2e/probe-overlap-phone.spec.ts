@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
+import { openHistoryChart } from "./globe";
 
 /**
  * On a phone held upright the probe dialog and the bottom HUD want the same
@@ -69,6 +70,7 @@ async function probeAPoint(page: import("@playwright/test").Page) {
       y: Math.round(size.height * 0.3),
     },
   });
+  await openHistoryChart(page);
   await expect(page.locator(".probe")).toHaveClass(/is-open/, {
     timeout: 20_000,
   });

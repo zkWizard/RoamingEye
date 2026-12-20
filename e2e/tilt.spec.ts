@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
-import { globePoint } from "./globe";
+import { globePoint, openHistoryChart } from "./globe";
 
 /**
  * A tilted camera still looks at the ground point in the link. A click has to
@@ -44,6 +44,7 @@ test("a tilt link pitches the view and a click probes the near ground", async ({
 
   const pt = await globePoint(page);
   await page.mouse.click(pt.x, pt.y);
+  await openHistoryChart(page);
   await expect(page.locator("#probe-panel")).toHaveClass(/is-open/);
   await expect
     .poll(async () => {

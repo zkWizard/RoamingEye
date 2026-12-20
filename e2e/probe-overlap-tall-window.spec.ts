@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
+import { openHistoryChart } from "./globe";
 
 /**
  * A tall window wider than a phone can still change the layer while a probe is
@@ -73,6 +74,7 @@ async function probeAPoint(page: import("@playwright/test").Page) {
     )
     .toBe("globe");
   await page.locator("#globe").click({ position: aim });
+  await openHistoryChart(page);
   await expect(page.locator(".probe")).toHaveClass(/is-open/, {
     timeout: 20_000,
   });

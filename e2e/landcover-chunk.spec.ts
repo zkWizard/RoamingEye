@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { awaitAppInteractive, awaitHashSettled } from "./boot";
-import { globePoint } from "./globe";
+import { globePoint, openHistoryChart } from "./globe";
 
 /**
  * A land-cover read runs two requests at once: the rendered-pixel sample, and
@@ -28,6 +28,7 @@ const status = (page: Page) => page.locator(".probe__status");
 async function probeGlobe(page: Page, dx = 0, dy = 0): Promise<void> {
   const pt = await globePoint(page);
   await page.mouse.click(pt.x + dx, pt.y + dy);
+  await openHistoryChart(page);
 }
 
 test("a failed land-cover chunk names reload, and probing again re-requests it", async ({
