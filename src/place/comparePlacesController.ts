@@ -78,6 +78,11 @@ export function openComparePlaces(
 ): void {
   hostRef = host;
   dismissPlaceCompare();
+  document
+    .querySelector<HTMLButtonElement>(
+      "#where-to-go:not([hidden]) [data-close-finder]"
+    )
+    ?.click();
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {

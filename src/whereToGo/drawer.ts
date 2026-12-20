@@ -15,6 +15,7 @@ import {
   moodLabel,
   type MoodId,
 } from "./moods";
+import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { WhereToGoPins } from "./pins";
 
 export interface WhereToGoHost {
@@ -83,6 +84,7 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
     document
       .querySelector("#my-places-button")
       ?.setAttribute("aria-expanded", "false");
+    dismissComparePlaces();
   };
 
   const close = (): void => {
