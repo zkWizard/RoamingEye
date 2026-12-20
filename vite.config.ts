@@ -122,6 +122,7 @@ export default defineConfig({
           "surprise-",
           "happeningNow",
           "postcard",
+          "countries",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
