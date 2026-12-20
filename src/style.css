@@ -15395,6 +15395,11 @@ body.compare-places-open .near-here {
   display: none;
 }
 
+body.compare-places-open .ocean-currents {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 @media (max-width: 540px) {
   body.compare-places-open .wonders-panel,
   body.compare-places-open .wonders-visit {
