@@ -120,6 +120,8 @@ export default defineConfig({
           "panelFocus-",
           "myPlaces",
           "surprise-",
+          "openTours-",
+          "haloLines-",
           "happeningNow",
           "postcard",
         ];
