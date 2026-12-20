@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import {
+  matchSmartSuggest,
+  mergeSmartHits,
+  SMART_CATEGORIES,
+  starterSuggestions,
+  suggestionsForCategory,
+} from "./smartSuggest";
+import type { SearchHit } from "./provider";
+
+describe("starterSuggestions", () => {
+  it("offers a short list of everyday places and ideas", () => {
+    const hits = starterSuggestions();
+    expect(hits.length).toBeGreaterThanOrEqual(4);
+    expect(hits.length).toBeLessThanOrEqual(6);
+    expect(hits.map((hit) => hit.title)).toEqual([
+      "Tokyo",
+      "Grand Canyon",
+      "Iceland aurora",
+      "Paris vs Tokyo",
+      "Mount Fuji",
+      "London",
+    ]);
+    expect(hits[0]?.subtitle).toBe("Capital of Japan");
+    expect(hits[1]?.subtitle).toBe("Natural wonder in Arizona, USA");
+  });
+});
+
+describe("suggestionsForCategory", () => {
+  it("lists the five quick categories", () => {
+    expect(SMART_CATEGORIES.map((category) => category.label)).toEqual([
+      "Cities",
+      "Natural wonders",
+      "Volcanoes",
+      "Live weather",
+      "Compare",
+    ]);
+  });
+
+  it("fills city rows from the local list", () => {
+    const hits = suggestionsForCategory("cities");
+    expect(hits.map((hit) => hit.title)).toContain("Tokyo");
+    expect(hits.every((hit) => hit.group === "Cities")).toBe(true);
+    expect(hits.find((hit) => hit.title === "Tokyo")?.subtitle).toBe(
+      "Capital of Japan"
+    );
+  });
+
+  it("fills wonder, volcano, weather, and compare rows", () => {
+    expect(suggestionsForCategory("wonders").map((hit) => hit.title)).toContain(
+      "Grand Canyon"
+    );
+    expect(
+      suggestionsForCategory("volcanoes").some(
+        (hit) =>
+          hit.data.type === "overlay" && hit.data.overlayId === "volcanoes"
+      )
+    ).toBe(true);
+    expect(
+      suggestionsForCategory("weather").some(
+        (hit) => hit.data.type === "overlay" && hit.data.overlayId === "weather"
+      )
+    ).toBe(true);
+    expect(
+      suggestionsForCategory("compare").some(
+        (hit) => hit.data.type === "place-compare"
+      )
+    ).toBe(true);
+  });
+});
+
+describe("matchSmartSuggest", () => {
+  it("finds a city, a wonder, and a country from a few letters", () => {
+    expect(matchSmartSuggest("tok")[0]?.title).toBe("Tokyo");
+    expect(matchSmartSuggest("tok")[0]?.subtitle).toBe("Capital of Japan");
+    expect(matchSmartSuggest("canyon")[0]?.title).toBe("Grand Canyon");
+    expect(matchSmartSuggest("jap").some((hit) => hit.title === "Japan")).toBe(
+      true
+    );
+  });
+
+  it("finds a compare idea and a weather idea", () => {
+    expect(
+      matchSmartSuggest("paris vs").some(
+        (hit) => hit.title === "Paris vs Tokyo"
+      )
+    ).toBe(true);
+    expect(
+      matchSmartSuggest("live weather").some(
+        (hit) => hit.title === "Weather now"
+      )
+    ).toBe(true);
+  });
+
+  it("stays quiet for a single letter", () => {
+    expect(matchSmartSuggest("t")).toEqual([]);
+  });
+
+  it("keeps the words free of a dash used as a pause", () => {
+    for (const hit of [
+      ...starterSuggestions(),
+      ...matchSmartSuggest("mount"),
+    ]) {
+      expect(hit.title).not.toContain("\u2014");
+      expect(hit.subtitle ?? "").not.toContain("\u2014");
+    }
+  });
+});
+
+describe("mergeSmartHits", () => {
+  it("keeps a local-only row and paints the curated context on a catalog city", () => {
+    const local = matchSmartSuggest("tokyo");
+    const catalog: SearchHit = {
+      id: "Cities:Tokyo",
+      group: "Cities",
+      title: "Tokyo",
+      subtitle: "Japan",
+      score: 1000,
+      data: {
+        type: "place",
+        name: "Tokyo",
+        subtitle: "Japan",
+        lat: 35.687,
+        lon: 139.7495,
+        boundingBox: [35.5, 35.9, 139.5, 140],
+        geometry: null,
+      },
+    };
+    const merged = mergeSmartHits(local, [catalog, ...local]);
+    const tokyo = merged.filter((hit) => hit.title === "Tokyo");
+    expect(tokyo).toHaveLength(1);
+    expect(tokyo[0]?.subtitle).toBe("Capital of Japan");
+    expect(tokyo[0]?.id).toBe("Cities:Tokyo");
+  });
+});

@@ -13,6 +13,7 @@ import { eventSearchProvider } from "../eventSearch";
 import { matchCommandIntents } from "./intents";
 import { matchLandmarks } from "./landmarks";
 import { questionSearchHit, starterHits } from "./questions";
+import { matchSmartSuggest } from "./smartSuggest";
 import type { SearchHit, SearchProvider } from "./provider";
 
 const PLACE_GROUPS = [
@@ -39,6 +40,14 @@ function landmarkProvider(): SearchProvider {
     id: "landmarks",
     when: "instant",
     search: (query) => matchLandmarks(query),
+  };
+}
+
+function smartSuggestProvider(): SearchProvider {
+  return {
+    id: "smart",
+    when: "instant",
+    search: (query) => matchSmartSuggest(query),
   };
 }
 
@@ -242,6 +251,7 @@ export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
     thenNowPresetSearchProvider(),
     coordinateProvider(),
     dateProvider(),
+    smartSuggestProvider(),
     ...placeProviders(),
     landmarkProvider(),
     commandProvider(),

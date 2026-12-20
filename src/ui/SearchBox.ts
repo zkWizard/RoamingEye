@@ -1,13 +1,21 @@
 import {
   collectInstant,
-  collectSuggestions,
   enterTarget,
   groupHits,
   omitCityStateTwins,
   partitionHits,
 } from "../lib/search/query";
-import { askHint, commandChipLabel, isCommandHit } from "../lib/search/intents";
+import { askHint } from "../lib/search/intents";
 import { starterHits } from "../lib/search/questions";
+import { isSearchDismissKey, nextOptionIndex } from "../lib/search/keyboard";
+import {
+  matchSmartSuggest,
+  mergeSmartHits,
+  SMART_CATEGORIES,
+  starterSuggestions,
+  suggestionsForCategory,
+  type SmartCategoryId,
+} from "../lib/search/smartSuggest";
 import type { SearchHit, SearchProvider } from "../lib/search/provider";
 import type { ResultRow } from "../lib/search/query";
 import { sparklinePoints } from "../lib/search/sparkline";
@@ -53,6 +61,8 @@ export class SearchBox {
   private activeHitId: string | null = null;
   private generation = 0;
   private query = "";
+  /** Category chip chosen on an empty field. Null shows the starter list. */
+  private activeCategory: SmartCategoryId | null = null;
   /** Enter arrived before the rows did: take the top hit once they land. */
   private submitOnArrival = false;
   private pendingAnnounce: ReturnType<typeof setTimeout> | undefined;
@@ -100,6 +110,7 @@ export class SearchBox {
 
     this.input.addEventListener("input", () => this.onInput());
     this.input.addEventListener("focus", () => this.onFocus());
+    this.input.addEventListener("click", () => this.onFocus());
     this.input.addEventListener("keydown", (e) => this.onKeydown(e));
     document.addEventListener("pointerdown", (e) => {
       if (!container.contains(e.target as Node)) this.closeResults();
@@ -118,7 +129,7 @@ export class SearchBox {
    * nothing is highlighted yet: and Escape clears the field.
    */
   private onKeydown(e: KeyboardEvent): void {
-    if (e.key === "Escape") {
+    if (isSearchDismissKey(e.key)) {
       this.clear();
       return;
     }
@@ -131,30 +142,13 @@ export class SearchBox {
       return;
     }
 
-    let next: number;
-    switch (e.key) {
-      case "ArrowDown":
-        next = this.activeIndex < 0 ? 0 : (this.activeIndex + 1) % count;
-        break;
-      case "ArrowUp":
-        next =
-          this.activeIndex < 0
-            ? count - 1
-            : (this.activeIndex - 1 + count) % count;
-        break;
-      case "Home":
-        next = 0;
-        break;
-      case "End":
-        next = count - 1;
-        break;
-      case "Enter":
-        e.preventDefault();
-        this.commitEnter();
-        return;
-      default:
-        return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      this.commitEnter();
+      return;
     }
+    const next = nextOptionIndex(this.activeIndex, count, e.key);
+    if (next === null) return;
     e.preventDefault();
     this.setActive(next);
   }
@@ -200,6 +194,7 @@ export class SearchBox {
     const query = this.input.value.trim();
     this.query = query;
     this.submitOnArrival = false;
+    this.activeCategory = null;
     clearTimeout(this.debounceTimer);
     clearTimeout(this.suggestTimer);
     this.suggestTimer = undefined;
@@ -211,10 +206,21 @@ export class SearchBox {
       else this.closeResults();
       return;
     }
+    this.paintLocalMatches(query);
     this.debounceTimer = setTimeout(() => void this.run(query), DEBOUNCE_MS);
   }
 
-  /** Stories, recent searches, and change places. No geocoder. */
+  /** Instant curated rows, before the place files or the event list answer. */
+  private paintLocalMatches(query: string): void {
+    const local = matchSmartSuggest(query);
+    if (local.length === 0) return;
+    const explicit = this.providers.filter(
+      (provider) => provider.when === "explicit"
+    );
+    this.renderList(local, explicit, query);
+  }
+
+  /** Category chips, recent rows, and a short starter list. No geocoder. */
   private async showSuggestions(): Promise<void> {
     const pending = this.input.value.trim();
     if (pending.length >= 2) {
@@ -224,7 +230,12 @@ export class SearchBox {
     const generation = ++this.generation;
     clearTimeout(this.pendingTimer);
     try {
-      const hits = await collectSuggestions(this.providers);
+      const recent = this.providers.find(
+        (provider) => provider.id === "recent"
+      );
+      const recentHits = recent?.suggest
+        ? await Promise.resolve(recent.suggest())
+        : [];
       if (generation !== this.generation) return;
       const typed = this.input.value.trim();
       // The field was filled while the suggestion lists were loading. A
@@ -238,11 +249,10 @@ export class SearchBox {
         this.closeResults();
         return;
       }
-      if (hits.length === 0) {
-        this.closeResults();
-        return;
-      }
-      this.renderList(hits, [], "", "suggestions");
+      const hits = this.activeCategory
+        ? suggestionsForCategory(this.activeCategory)
+        : [...recentHits, ...starterSuggestions()];
+      this.renderStarter(hits);
       this.watchTypedOverSuggestions(generation);
     } catch (err) {
       if (generation !== this.generation) return;
@@ -270,7 +280,8 @@ export class SearchBox {
 
   private async run(query: string): Promise<void> {
     const generation = ++this.generation;
-    this.armSlow(generation);
+    const local = matchSmartSuggest(query);
+    if (local.length === 0) this.armSlow(generation);
     const instant = this.providers.filter(
       (provider) => provider.when === "instant"
     );
@@ -284,7 +295,11 @@ export class SearchBox {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
       const committed = this.submitOnArrival;
-      this.renderList(hits, explicit, query);
+      this.renderList(
+        mergeSmartHits(matchSmartSuggest(query), hits),
+        explicit,
+        query
+      );
       // Enter already chose a place or a command. Do not wait for the
       // event file, and do not paint those rows over the flight.
       if (committed || generation !== this.generation || later.length === 0) {
@@ -298,7 +313,11 @@ export class SearchBox {
         )
       ).flat();
       if (generation !== this.generation || this.submitOnArrival) return;
-      this.renderList([...hits, ...extra], explicit, query);
+      this.renderList(
+        mergeSmartHits(matchSmartSuggest(query), [...hits, ...extra]),
+        explicit,
+        query
+      );
     } catch (err) {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
@@ -366,9 +385,8 @@ export class SearchBox {
     this.appendHitGroups(parts.secondary);
 
     this.setActive(-1);
-    // Chips used to repeat the same commands as the rows, in a wrapping
-    // strip. The rows are the suggestion.
-    this.renderChips([]);
+    if (mode === "suggestions") this.renderCategoryChips();
+    else this.renderChips();
     this.showHint(hint);
     this.setOpen(this.rows.length > 0 || hint !== null);
     // Suggestions open because the field took focus, including a tab stop on
@@ -490,26 +508,50 @@ export class SearchBox {
     for (const hit of starterHits()) this.appendRow({ kind: "hit", hit });
   }
 
-  private renderChips(hits: readonly SearchHit[]): void {
-    const commands = hits.filter((hit) => isCommandHit(hit));
-    this.chips.replaceChildren();
-    if (commands.length === 0) {
-      this.chips.hidden = true;
+  /** Empty-field list with the category chips above the rows. */
+  private renderStarter(hits: readonly SearchHit[]): void {
+    this.renderList(hits, [], "", "suggestions");
+    if (this.activeCategory) {
+      const label = SMART_CATEGORIES.find(
+        (category) => category.id === this.activeCategory
+      )?.label;
+      this.showHint(label ? `${label} to try` : null);
       return;
     }
+    this.showHint("Pick a topic, or try one of these");
+  }
+
+  private renderCategoryChips(): void {
+    this.chips.replaceChildren();
     this.chips.hidden = false;
-    for (const hit of commands.slice(0, 8)) {
+    this.chips.setAttribute("role", "toolbar");
+    this.chips.setAttribute("aria-label", "Search topics");
+    for (const category of SMART_CATEGORIES) {
       const chip = document.createElement("button");
       chip.type = "button";
       chip.className = "search__chip";
-      chip.textContent = commandChipLabel(hit);
+      chip.textContent = category.label;
+      chip.setAttribute(
+        "aria-pressed",
+        String(this.activeCategory === category.id)
+      );
+      chip.addEventListener("mousedown", (event) => {
+        event.preventDefault();
+      });
       chip.addEventListener("click", () => {
-        this.input.value = hit.title;
-        this.closeResults();
-        this.onSelect(hit);
+        this.activeCategory =
+          this.activeCategory === category.id ? null : category.id;
+        void this.showSuggestions();
       });
       this.chips.append(chip);
     }
+  }
+
+  private renderChips(): void {
+    this.chips.replaceChildren();
+    this.chips.hidden = true;
+    this.chips.removeAttribute("role");
+    this.chips.removeAttribute("aria-label");
   }
 
   private renderMessage(text: string, speak = true, keepSubmit = false): void {
@@ -646,6 +688,7 @@ export class SearchBox {
     this.activeIndex = -1;
     this.input.removeAttribute("aria-activedescendant");
     this.setOpen(false);
+    this.activeCategory = null;
     if (this.activeHitId !== null) {
       this.activeHitId = null;
       this.onActive(null);
@@ -655,6 +698,7 @@ export class SearchBox {
   private clear(): void {
     this.input.value = "";
     this.query = "";
+    this.activeCategory = null;
     this.closeResults();
   }
 }
