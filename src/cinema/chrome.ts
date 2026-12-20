@@ -11,6 +11,8 @@ export const CINEMA_CHROME_SELECTORS = [
   ".happening-now-drawer",
   ".actions",
   ".measure-ui",
+  ".guess-where-button",
+  ".guess-where",
   "#explore",
   ".toolbar",
   ".controls",

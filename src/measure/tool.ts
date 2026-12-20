@@ -164,18 +164,22 @@ export class MeasureTool {
     }
   }
 
-  private cinemaOn(): boolean {
-    return document.documentElement.dataset.cinema === "1";
+  private chromeBusy(): boolean {
+    return (
+      document.documentElement.dataset.cinema === "1" ||
+      document.getElementById("app")?.classList.contains("is-guess-where") ===
+        true
+    );
   }
 
   private onDown(event: PointerEvent): void {
-    if (!this.active || this.cinemaOn() || event.button !== 0) return;
+    if (!this.active || this.chromeBusy() || event.button !== 0) return;
     this.down = { x: event.clientX, y: event.clientY };
     this.dragged = false;
   }
 
   private onMove(event: PointerEvent): void {
-    if (!this.active || this.cinemaOn() || !this.down) return;
+    if (!this.active || this.chromeBusy() || !this.down) return;
     if (
       Math.hypot(event.clientX - this.down.x, event.clientY - this.down.y) > 8
     ) {
@@ -184,7 +188,7 @@ export class MeasureTool {
   }
 
   private onUp(event: PointerEvent): void {
-    if (!this.active || this.cinemaOn()) return;
+    if (!this.active || this.chromeBusy()) return;
     const start = this.down;
     const moved = this.dragged;
     this.down = null;
@@ -201,7 +205,7 @@ export class MeasureTool {
   }
 
   private onCanvasKey(event: KeyboardEvent): void {
-    if (!this.active || this.cinemaOn()) return;
+    if (!this.active || this.chromeBusy()) return;
     if (event.key !== "Enter" && event.key !== " ") return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const hit = this.host.pick(0, 0);
@@ -212,7 +216,7 @@ export class MeasureTool {
   }
 
   private onDocKey(event: KeyboardEvent): void {
-    if (!this.active || this.cinemaOn() || event.key !== "Escape") return;
+    if (!this.active || this.chromeBusy() || event.key !== "Escape") return;
     event.preventDefault();
     this.exit();
   }

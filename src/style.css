@@ -4921,11 +4921,11 @@ body.search-open .answer-card {
     width: min(22.5rem, calc(100vw - 1.2rem));
   }
 
-  /* Explore chips sit under Happening now. Keep the Measure pill below them. */
+  /* Explore chips sit under Happening now and Guess Where. Keep Measure below them. */
   #app:has(#explore:not([hidden])) .measure-ui {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 44px + 0.55rem
+        0.45rem + 36px + 0.45rem + 44px + 0.55rem
     );
   }
 
@@ -12593,6 +12593,8 @@ html[data-cinema="1"]
     .happening-now-drawer,
     .actions,
     .measure-ui,
+    .guess-where-button,
+    .guess-where,
     #explore,
     .toolbar,
     .controls,
@@ -12656,6 +12658,8 @@ html:not([data-cinema])
     .happening-now-drawer,
     .actions,
     .measure-ui,
+    .guess-where-button,
+    .guess-where,
     #explore,
     .toolbar,
     .controls,
@@ -12821,6 +12825,8 @@ html:not([data-cinema])
       .happening-now,
       .actions,
       .measure-ui,
+      .guess-where-button,
+      .guess-where,
       #explore,
       .toolbar,
       .controls,
@@ -12837,6 +12843,8 @@ html:not([data-cinema])
       .happening-now,
       .actions,
       .measure-ui,
+      .guess-where-button,
+      .guess-where,
       #explore,
       .toolbar,
       .controls,
@@ -14284,7 +14292,9 @@ body.search-open .aurora-panel {
 #app.is-guess-where .northern-lights-open,
 #app.is-guess-where .wonders-toggle,
 #app.is-guess-where .explore,
-#app.is-guess-where .today-earth-label {
+#app.is-guess-where .today-earth-label,
+#app.is-guess-where .measure-ui,
+#app.is-guess-where .measure-button {
   visibility: hidden;
   pointer-events: none;
 }
