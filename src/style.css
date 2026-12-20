@@ -11121,6 +11121,19 @@ body:has(.place-insights.is-open) .searched-place {
   outline: none;
 }
 
+/* The Explore chips sit on the same top-left line as this card.
+   Drop the card under that row so both stay tappable. */
+@media (min-width: 541px) {
+  body:has(#explore:not([hidden])) .whats-here.searched-place {
+    top: calc(4.7rem + 44px + 0.6rem);
+  }
+
+  body:has(#explore:not([hidden]) .explore__line:not([hidden]))
+    .whats-here.searched-place {
+    top: calc(4.7rem + 44px + 0.35rem + 2.4rem + 0.6rem);
+  }
+}
+
 .searched-place__close:focus:not(:focus-visible),
 .searched-place__event:focus:not(:focus-visible) {
   outline: none;
@@ -11205,6 +11218,42 @@ body:has(.place-insights.is-open) .searched-place {
 
   .whats-here.searched-place {
     max-height: min(30rem, 68dvh);
+    padding: 0.55rem 0.7rem 0.5rem;
+  }
+
+  .whats-here .searched-place__description,
+  .whats-here .searched-place__time,
+  .whats-here .searched-place__weather,
+  .whats-here .searched-place__sun {
+    margin-top: 0.2rem;
+  }
+
+  .whats-here .whats-here__actions {
+    margin-top: 0.45rem;
+    gap: 0.3rem;
+  }
+
+  .whats-here .whats-here__coords {
+    margin-top: 0.3rem;
+  }
+
+  /* The phone line is a toast in the same bottom slot as the card. */
+  body.searched-place-open .explore__line {
+    display: none;
+  }
+
+  /* Keep the taller What's here card under the Explore chips. */
+  body:has(#explore:not([hidden])) .whats-here.searched-place {
+    max-height: min(
+      30rem,
+      calc(
+        100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
+          (
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
+              0.55rem
+          )
+      )
+    );
   }
 }
 

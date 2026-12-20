@@ -2,7 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-20. A globe click used to open the science chart, so the first paint of a tapped spot named water until the country index arrived. The card now stays on "This spot" until land or ocean is known. Honolulu is missing from the city list, so ocean copy uses a short island list. The card stays in its own chunk, and the entry is 39.6 kB gzip.
+- 2026-12-20. After the Explore row landed, the What's here card sat on the same top-left line and covered the chips. On a desk the card now starts under that row. On a phone the card stays short enough to leave the chips clear. The card stays in its own chunk, and the entry is 39.6 kB gzip.
 
 - 2026-12-20. Lint failed because Prettier wanted the long phone Day and Night `calc()` offsets wrapped. The layout is unchanged. The entry stayed at 42.0 kB gzip.
 - 2026-12-20. The Country Card phone sheet rose over the Measure card, so the trip totals disappeared while both were open. The sheet now shortens while Measure is showing and stays below the card. The entry stayed at 41.9 kB gzip.
