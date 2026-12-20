@@ -11611,7 +11611,7 @@ body.search-open .explore {
   }
 
   #app.mobile-compact-ui .search {
-    left: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.4rem);
+    left: calc(clamp(0.75rem, 2vw, 1.25rem) + 12.1rem);
   }
 
   .wonder-card {
@@ -11635,9 +11635,9 @@ body.search-open .explore {
   }
 }
 
-/* Happening now: live pulse button and drawer. Desktop sits left of
-   Surprise me. A phone puts the pill under the search row, and the
-   drawer is a bottom sheet that leaves the search field clear. */
+/* Happening now sits left of Surprise me on a laptop. Tours sits left of
+   that pill. A phone keeps Tours beside Surprise me, and Happening now
+   drops under the search row. */
 .happening-now {
   position: absolute;
   top: clamp(0.75rem, 2vw, 1.25rem);
@@ -11657,6 +11657,28 @@ body.search-open .explore {
   white-space: nowrap;
   color: var(--fg);
   background: var(--panel-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  cursor: pointer;
+}
+
+.tours-open {
+  position: absolute;
+  top: clamp(0.75rem, 2vw, 1.25rem);
+  right: calc(
+    clamp(0.75rem, 2vw, 1.25rem) + min(320px, 70vw) + 0.5rem + 8.15rem + 9.3rem
+  );
+  z-index: 4;
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
   border: 1px solid var(--control-border);
   border-radius: 999px;
   box-shadow: var(--surface-edge), var(--surface-shadow);
@@ -11830,13 +11852,20 @@ body.search-open .explore {
 }
 
 .happening-now:hover,
-.happening-now[aria-expanded="true"] {
+.happening-now[aria-expanded="true"],
+.tours-open:hover {
   border-color: var(--control-border-hover);
 }
 
-.happening-now:focus-visible {
+.happening-now:focus-visible,
+.tours-open:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+.tours-open:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 .happening-now__dot {
@@ -12052,6 +12081,207 @@ body.search-open .explore {
   outline-offset: 2px;
 }
 
+.guided-tours {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--scrim);
+}
+
+.guided-tours[hidden] {
+  display: none;
+}
+
+.guided-tours__panel {
+  width: min(40rem, 100%);
+  max-height: min(36rem, calc(100vh - 2rem));
+  overflow: auto;
+  padding: 1rem 1rem 1.1rem;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+.guided-tours__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.guided-tours__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 750;
+}
+
+.guided-tours__lead {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.guided-tours__close {
+  margin-left: auto;
+  flex: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.guided-tours__list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.guided-tours__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28rem;
+  min-height: 7.2rem;
+  padding: 0.75rem 0.8rem;
+  text-align: left;
+  font: inherit;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.guided-tours__card:hover {
+  border-color: var(--control-border-hover);
+}
+
+.guided-tours__badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.4rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #06101f;
+  background: var(--tour-accent, var(--accent));
+}
+
+.guided-tours__name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.guided-tours__sub {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.guided-tours__count {
+  margin-top: auto;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.guided-tours__close:focus-visible,
+.guided-tours__card:focus-visible,
+.tour-bar__button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tour-bar {
+  position: fixed;
+  z-index: 8;
+  left: 50%;
+  /* Sit above the timeline dock and the compass row. */
+  bottom: 16.6rem;
+  transform: translateX(-50%);
+  width: min(34rem, calc(100vw - 18rem));
+  padding: 0.7rem 0.8rem 0.75rem;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+.tour-bar[hidden] {
+  display: none;
+}
+
+.tour-bar__top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.tour-bar__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 750;
+}
+
+.tour-bar__progress {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.tour-bar__story {
+  margin: 0.4rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.tour-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.tour-bar__button {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.tour-bar__button[data-role="next"],
+.tour-bar__button[data-role="auto"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+body.guided-tour-open .wonder-card {
+  display: none;
+}
+
 @media (max-width: 540px) {
   .then-now-picker {
     top: auto;
@@ -12106,6 +12336,56 @@ body.search-open .explore {
   .happening-now__fly {
     min-height: 44px;
   }
+
+  .tours-open {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem);
+    left: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.4rem);
+    right: auto;
+    height: 36px;
+    padding: 0 0.65rem;
+    font-size: 0.78rem;
+  }
+
+  .guided-tours {
+    align-items: flex-end;
+    padding: 0.55rem;
+    padding-bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.4rem);
+  }
+
+  .guided-tours__panel {
+    max-height: min(32rem, calc(100vh - 9rem));
+  }
+
+  .guided-tours__list {
+    grid-template-columns: 1fr;
+  }
+
+  .guided-tours__close,
+  .guided-tours__card,
+  .tour-bar__button {
+    min-height: 44px;
+  }
+
+  .tour-bar {
+    left: max(0.55rem, env(safe-area-inset-left, 0px));
+    right: max(0.55rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    transform: none;
+    /* Phone compass buttons stack in a tall column above the timeline. */
+    bottom: 25.2rem;
+    padding: 0.55rem 0.7rem 0.6rem;
+  }
+
+  .tour-bar__story {
+    font-size: 0.82rem;
+  }
+}
+
+@media (max-height: 500px) {
+  .tour-bar {
+    bottom: 5.2rem;
+    width: min(28rem, calc(100vw - 2rem));
+  }
 }
 
 /* --- Cinema mode -------------------------------------------------------------
@@ -12147,6 +12427,9 @@ html[data-cinema="1"]
     .postcard,
     .then-now-picker,
     .then-now-banner,
+    .tours-open,
+    .guided-tours,
+    .tour-bar,
     .hover-tooltip,
     .close-place,
     .globe-reticle
@@ -12195,6 +12478,9 @@ html:not([data-cinema])
     .postcard,
     .then-now-picker,
     .then-now-banner,
+    .tours-open,
+    .guided-tours,
+    .tour-bar,
     .hover-tooltip,
     .close-place,
     .globe-reticle
