@@ -14882,8 +14882,15 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
    story, or compare split is open, and leave the sunlight on. */
 body:has(.then-now-picker:not([hidden])) .day-night-strip,
 body:has(.then-now-banner:not([hidden])) .day-night-strip,
-body:has(#app.is-comparing) .day-night-strip {
+body:has(#app.is-comparing) .day-night-strip,
+body:has(#world-clocks:not([hidden])) .day-night-strip {
   display: none;
+}
+
+/* World clocks sits on the Day and Night tap on a laptop. */
+body:has(#world-clocks:not([hidden])) .day-night-toggle {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 body.day-night-open .time-hint,
