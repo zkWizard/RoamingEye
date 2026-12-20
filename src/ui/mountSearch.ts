@@ -86,6 +86,8 @@ export interface SearchHandlers {
   onFlyView?: (lat: number, lon: number, distance: number) => void;
   /** Open world clocks, optionally with a city from "time in Tokyo". */
   onWorldClocks?: (city?: string) => void;
+  /** Open live Day and Night mode. */
+  onDayNight?: () => void;
   /**
    * Pin a plain storm note over the satellite glare line.
    * Null clears it.
@@ -382,6 +384,10 @@ export async function performSearchAction(
           detail: { month: data.month, mood: data.mood },
         })
       );
+      return true;
+    case "day-night":
+      if (!handlers.onDayNight) return false;
+      handlers.onDayNight();
       return true;
     case "tilt":
       handlers.onTilt?.();

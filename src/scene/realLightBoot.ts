@@ -14,6 +14,7 @@ import {
 import { decodeViewState } from "../lib/viewState";
 import { parseSession, SESSION_STORAGE_KEY } from "../lib/sessionState";
 import type { IlluminationQuery, MonthRef } from "../lib/solar";
+import { sunClockNow } from "../lib/sunClock";
 import { orderSettingsList, SETTINGS_COPY } from "../ui/settingsCopy";
 import { attachSun, type TerrainLightTarget } from "./Sun";
 
@@ -268,7 +269,7 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
     const { layerId, month } = activeMonth();
     const layer = LAYERS[layerId];
     return clockForLayer({
-      now: new Date(),
+      now: sunClockNow(),
       month,
       staticLayer: layer.static === true,
       annual: layer.cadence === "annual",
@@ -295,4 +296,14 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
       });
   };
   maybeLoadNightLights();
+
+  window.addEventListener("roamingeye:day-night", (event) => {
+    const on = (event as CustomEvent<{ on?: boolean }>).detail?.on === true;
+    if (!on) return;
+    if (!choice.real) {
+      choice = { ...choice, real: true };
+      persist();
+    }
+    maybeLoadNightLights();
+  });
 }

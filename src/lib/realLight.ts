@@ -279,7 +279,7 @@ vec3 reShade(vec3 albedo, vec3 sunWorld, float glintOn, float emissive, float ni
   float limbFloor = mix(${LIMB_FLOOR_SCIENCE}, ${LIMB_FLOOR_PHOTO}, photo);
   float limbShade = mix(limbFloor, 1.0, pow(ndv, ${LIMB_SHADE_POWER}));
   vec3 color = albedo * shade * tint * limbShade;
-  color += vec3(${TWILIGHT_COLOR.r}, ${TWILIGHT_COLOR.g}, ${TWILIGHT_COLOR.b}) * tw * ${TWILIGHT_GAIN} * twScale;
+  color += vec3(${TWILIGHT_COLOR.r}, ${TWILIGHT_COLOR.g}, ${TWILIGHT_COLOR.b}) * tw * uTwilightGain * twScale;
   float luma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
   float blue = albedo.b - max(albedo.r, albedo.g);
   float water = (1.0 - smoothstep(${WATER_LUMA_LO}, ${WATER_LUMA_HI}, luma))
