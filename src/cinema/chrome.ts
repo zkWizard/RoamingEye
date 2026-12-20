@@ -35,6 +35,7 @@ export const CINEMA_CHROME_SELECTORS = [
   "#compare-divider",
   ".wonder-card",
   "#my-places",
+  ".postcard",
   ".hover-tooltip",
   ".close-place",
   ".globe-reticle",
