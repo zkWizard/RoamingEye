@@ -15,7 +15,8 @@ Newest first. One or two lines on what slowed a run down, or what the brief miss
 - 2026-12-20. Then vs Now and Measure both sit in the actions pill, so the wide empty Explore row covered Measure and a real click did nothing. The desk row now hugs its chips, and below 1320px the row drops under the pill with the Measure card under that row. The entry stayed at 40.9 kB gzip.
 - 2026-12-20. A country search used to fly with no sentence about the place. The Country Card now opens from search, Explore, and More. A phone sheet sat on the timeline until it rose and the action row stayed on one line. After Guess Where landed, the phone card had to sit under the lowered Explore row. After Ocean currents landed, the currents card shares the lower left, so it hides while the Country Card is open. The fact list stays in a lazy chunk, and the entry stayed at 41.8 kB gzip. Pull request 1521.
 
-- 2026-12-20. After Where should I go landed, the finder and the Compare places card both sat on the left, so opening one now closes the other. World clocks and Earth's Extremes sit on that same left side, so opening either one or the card closes the other. The phone Wonders list also covered the compare card, so that list hides while the card is open. Compare places.
+- 2026-12-20. After Where should I go landed, the finder and the Compare places card both sat on the left, so opening one now closes the other. World clocks, Earth's Extremes, and Northern Lights sit on that same left side, so opening any of those or the card closes the other. The phone Wonders list also covered the compare card, so that list hides while the card is open. Compare places.
+
 
 
 
