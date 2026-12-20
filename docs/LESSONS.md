@@ -3,8 +3,8 @@
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
 - 2026-12-20. Cinema mode hid the usual chrome, but the daily satellite date pill stayed on screen until that label was added to the hide list. Pausing before the first flight landed froze the camera on the whole Earth, so the shots wait until the vista arrives. The player is a lazy chunk, and the entry stayed at 40.4 kB gzip.
+- 2026-12-20. After Happening now landed, the phone starter list covered the right edge of that pill. Hiding the pill while the list is open kept the two from sharing pixels. The starter list had also sorted Tokyo last because every row shared one score, and a taller phone popup sat on the Greenery timeline. Giving the starters a falling score, and capping the phone list above the dock, kept the six ideas in order and clear of the time bar. Smart search.
 - 2026-12-20. Share view copies a link and is not a menu, and the top bar already holds Save spot and My Places, so Save postcard sits in More. The modal and the canvas compositor stay in a lazy chunk so the first script does not grow.
-
 - 2026-12-20. The Happening now drawer loaded live quakes, fires, and the station, and a quiet storm day stayed off the All list so it did not sit above real rows. A weeks-old station snapshot would put the ISS over the wrong ocean, so a stale element set is treated as unavailable. The drawer is a lazy chunk, and the entry stayed at 40.2 kB gzip.
 - 2026-12-20. A phone whole-Earth fit still ran after Surprise me started a flight, so the camera snapped back to lat 0 until the fit skipped while a flight was in progress and the Wonder Card waited until landing. A close phone wonder screenshot also hung SwiftShader, so the shot has to be taken as soon as the card appears.
 

@@ -228,7 +228,7 @@ test("/ and Ctrl+K focus the search field", async ({ page }) => {
   await expect(input).toBeFocused();
 });
 
-test("an empty field suggests stories and unchecked change places", async ({
+test("an empty field suggests topics and a few places to try", async ({
   page,
 }) => {
   const input = page.locator(".search__input");
@@ -236,15 +236,19 @@ test("an empty field suggests stories and unchecked change places", async ({
   await page.locator("#globe").focus();
   await page.keyboard.press("/");
   await expect(
-    page.locator(".search__group", { hasText: "Stories" })
+    page.locator(".search__chip", { hasText: "Cities" })
   ).toBeVisible({ timeout: 15_000 });
   await expect(
-    page.locator(".search__group", { hasText: "Changes" })
+    page.locator(".search__result-name").filter({ hasText: /^Tokyo$/ })
   ).toBeVisible();
-  const sahel = page.locator(".search__result", { hasText: "Sahel" }).last();
-  await expect(sahel).toBeVisible();
-  // The offline file did not measure a trend, so the row must not invent one.
-  await expect(sahel).not.toContainText("%");
+  await expect(
+    page.locator(".search__result", { hasText: "Grand Canyon" })
+  ).toContainText("Natural wonder in Arizona, USA");
+
+  await page.locator(".search__chip", { hasText: "Compare" }).click();
+  await expect(
+    page.locator(".search__result-name", { hasText: "Paris vs Tokyo" })
+  ).toBeVisible();
 
   await input.fill("Quito");
   await expect(page.locator(".search__result-name").first()).toHaveText(
