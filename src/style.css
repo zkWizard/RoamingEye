@@ -621,6 +621,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .map-overlays-link,
 .stories-link,
+.cinema-link,
 .extremes-link,
 .postcard-link,
 .where-to-go-link,
@@ -654,6 +655,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .map-overlays-link:hover,
 .stories-link:hover,
+.cinema-link:hover,
 .extremes-link:hover,
 .postcard-link:hover,
 .where-to-go-link:hover,
@@ -672,6 +674,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
    drawn outside the row. */
 .map-overlays-link:focus-visible,
 .stories-link:focus-visible,
+.cinema-link:focus-visible,
 .extremes-link:focus-visible,
 .postcard-link:focus-visible,
 .where-to-go-link:focus-visible,
@@ -6296,6 +6299,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (pointer: coarse) {
   .map-overlays-link,
   .stories-link,
+  .cinema-link,
   .extremes-link,
   .postcard-link,
   .where-to-go-link,
@@ -10565,6 +10569,7 @@ html[data-tour-cinema="1"]
     .study-chip,
     .weather-readout,
     .data-delay-stack,
+    .today-earth-label,
     .time-hint,
     #compare-divider
   ) {
@@ -10594,6 +10599,7 @@ html:not([data-tour-cinema])
     .study-chip,
     .weather-readout,
     .data-delay-stack,
+    .today-earth-label,
     .time-hint,
     #compare-divider
   ) {
@@ -12387,6 +12393,271 @@ body.guided-tour-open .wonder-card {
   .tour-bar {
     bottom: 5.2rem;
     width: min(28rem, calc(100vw - 2rem));
+  }
+}
+
+/* --- Cinema mode -------------------------------------------------------------
+   One tap hides the usual chrome so the globe fills the window. A caption
+   pill and a small control pill stay, and Escape puts everything back. */
+html[data-cinema="1"]
+  :is(
+    .overlay--top,
+    .search,
+    .surprise-me,
+    .happening-now,
+    .happening-now-drawer,
+    .actions,
+    #explore,
+    .toolbar,
+    .controls,
+    .overlay--bottom,
+    .attribution,
+    .intro,
+    .stories,
+    .tilt-dock,
+    .legend-stack,
+    .place-insights,
+    .near-here,
+    .probe,
+    .answer-card,
+    .searched-place,
+    .entity-card,
+    .place-compare,
+    .look-picker,
+    .study-chip,
+    .weather-readout,
+    .data-delay-stack,
+    .today-earth-label,
+    .time-hint,
+    #compare-divider,
+    .wonder-card,
+    #my-places,
+    .postcard,
+    .then-now-picker,
+    .then-now-banner,
+    .tours-open,
+    .guided-tours,
+    .tour-bar,
+    .where-to-go,
+    .where-to-go-pins,
+    .wonders-toggle,
+    .wonders-pins,
+    .wonders-panel,
+    .wonders-visit,
+    .world-clocks,
+    .extremes,
+    .extremes-pill,
+    .northern-lights-open,
+    .aurora-panel,
+    .hover-tooltip,
+    .close-place,
+    .globe-reticle
+  ) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0.45s;
+}
+
+html:not([data-cinema])
+  :is(
+    .overlay--top,
+    .search,
+    .surprise-me,
+    .happening-now,
+    .happening-now-drawer,
+    .actions,
+    #explore,
+    .toolbar,
+    .controls,
+    .overlay--bottom,
+    .attribution,
+    .intro,
+    .stories,
+    .tilt-dock,
+    .legend-stack,
+    .place-insights,
+    .near-here,
+    .probe,
+    .answer-card,
+    .searched-place,
+    .entity-card,
+    .place-compare,
+    .look-picker,
+    .study-chip,
+    .weather-readout,
+    .data-delay-stack,
+    .today-earth-label,
+    .time-hint,
+    #compare-divider,
+    .wonder-card,
+    #my-places,
+    .postcard,
+    .then-now-picker,
+    .then-now-banner,
+    .tours-open,
+    .guided-tours,
+    .tour-bar,
+    .where-to-go,
+    .where-to-go-pins,
+    .wonders-toggle,
+    .wonders-pins,
+    .wonders-panel,
+    .wonders-visit,
+    .world-clocks,
+    .extremes,
+    .extremes-pill,
+    .northern-lights-open,
+    .aurora-panel,
+    .hover-tooltip,
+    .close-place,
+    .globe-reticle
+  ) {
+  transition:
+    opacity 0.45s ease,
+    visibility 0s linear 0s;
+}
+
+.cinema-caption {
+  position: fixed;
+  left: max(0.85rem, env(safe-area-inset-left));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 8;
+  max-width: min(28rem, calc(100vw - 1.7rem));
+  padding: 0.7rem 0.95rem 0.75rem;
+  border-radius: 18px;
+  background: rgba(8, 10, 16, 0.62);
+  color: #f4f7fb;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
+.cinema-caption[hidden],
+.cinema-controls[hidden] {
+  display: none;
+}
+
+.cinema-caption__place {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 620;
+  letter-spacing: 0.01em;
+}
+
+.cinema-caption__region {
+  margin: 0.12rem 0 0;
+  color: rgba(244, 247, 251, 0.72);
+  font-size: 0.78rem;
+}
+
+.cinema-caption__line {
+  margin: 0.35rem 0 0;
+  color: rgba(244, 247, 251, 0.9);
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.cinema-controls {
+  position: fixed;
+  left: 50%;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 9;
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.28rem;
+  border-radius: 999px;
+  background: rgba(8, 10, 16, 0.42);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(14px);
+  transform: translateX(-50%);
+  opacity: 0.28;
+  transition: opacity 0.35s ease;
+}
+
+.cinema-controls.is-awake,
+.cinema-controls:hover,
+.cinema-controls:focus-within {
+  opacity: 1;
+}
+
+.cinema-controls__button {
+  min-width: 3.4rem;
+  min-height: 2.4rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f4f7fb;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.cinema-controls__button:hover,
+.cinema-controls__button:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.cinema-controls__button:focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: 1px;
+}
+
+@media (max-width: 540px) {
+  .cinema-caption {
+    left: 0.7rem;
+    right: 0.7rem;
+    bottom: calc(4.6rem + env(safe-area-inset-bottom));
+    max-width: none;
+  }
+
+  .cinema-controls {
+    width: calc(100vw - 1.4rem);
+    justify-content: space-between;
+  }
+
+  .cinema-controls__button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-cinema="1"]
+    :is(
+      .overlay--top,
+      .search,
+      .surprise-me,
+      .happening-now,
+      .actions,
+      #explore,
+      .toolbar,
+      .controls,
+      .overlay--bottom,
+      .attribution,
+      .intro,
+      .stories
+    ),
+  html:not([data-cinema])
+    :is(
+      .overlay--top,
+      .search,
+      .surprise-me,
+      .happening-now,
+      .actions,
+      #explore,
+      .toolbar,
+      .controls,
+      .overlay--bottom,
+      .attribution,
+      .intro,
+      .stories
+    ),
+  .cinema-controls {
+    transition: none;
   }
 }
 

@@ -123,6 +123,7 @@ export default defineConfig({
           "openTours-",
           "haloLines-",
           "happeningNow",
+          "cinema",
           "postcard",
           "whereToGo",
           "features/wonders",

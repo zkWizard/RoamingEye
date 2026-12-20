@@ -69,6 +69,8 @@ export interface SearchHandlers {
   onTilt3d?: () => void;
   /** Circle the place already in view. */
   onOrbit?: () => void;
+  /** Hide the controls and watch a curated Earth playlist. */
+  onCinema?: () => void;
   /** The next fly-to should circle that place once the camera arrives. */
   onArmOrbit?: () => void;
   /**
@@ -382,6 +384,10 @@ export async function performSearchAction(
         return true;
       }
       return runOrbitQuery(data.query, handlers, announce);
+    case "cinema":
+      if (!handlers.onCinema) return false;
+      handlers.onCinema();
+      return true;
     case "answer":
       if (!handlers.onAnswer) return false;
       handlers.onAnswer(data.question);

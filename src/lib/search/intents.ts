@@ -37,6 +37,7 @@ export type IntentAction = Extract<
   | { type: "tilt" }
   | { type: "fly-query" }
   | { type: "orbit" }
+  | { type: "cinema" }
   | { type: "layer" }
   | { type: "satellite" }
   | { type: "night" }
@@ -162,6 +163,22 @@ const STATIC_ENTRIES: IntentEntry[] = [
     subtitle: "Slowly circle this place",
     suggest: true,
     action: { type: "orbit" },
+  },
+  {
+    id: "cinema",
+    phrases: [
+      "cinema mode",
+      "cinema",
+      "screensaver",
+      "screen saver",
+      "full screen globe",
+      "fullscreen globe",
+    ],
+    chipLabel: "Cinema mode",
+    title: "Cinema mode",
+    subtitle: "Hide the controls and watch Earth glide by",
+    suggest: true,
+    action: { type: "cinema" },
   },
   {
     id: "overlay:weather",
