@@ -124,6 +124,7 @@ export default defineConfig({
           "haloLines-",
           "happeningNow",
           "postcard",
+          "whereToGo",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;

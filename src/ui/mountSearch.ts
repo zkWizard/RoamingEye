@@ -356,6 +356,13 @@ export async function performSearchAction(
       handlers.onLiveFocus?.();
       await flyTopic(data, handlers, generation);
       return true;
+    case "where-to-go":
+      window.dispatchEvent(
+        new CustomEvent("roamingeye-where-to-go", {
+          detail: { month: data.month, mood: data.mood },
+        })
+      );
+      return true;
     case "tilt":
       handlers.onTilt?.();
       return true;
