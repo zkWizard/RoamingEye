@@ -81,4 +81,9 @@ describe("terminatorView", () => {
     expect(view.lat).toBeCloseTo(sunset!.city.lat, 1);
     expect(view.lon).toBeCloseTo(sunset!.city.lon, 1);
   });
+
+  it("keeps a farther opening distance for a narrow screen", () => {
+    const view = terminatorView(new Date("2026-11-15T16:30:00Z"), 3.15);
+    expect(view.distance).toBe(3.15);
+  });
 });

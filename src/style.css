@@ -15003,9 +15003,10 @@ body.day-night-open .explore__line {
     left: 0.6rem;
     right: 0.6rem;
     width: auto;
-    bottom: 17.4rem;
+    /* Sit above N, 3D, Whole Earth, and Orbit here. Those stay a left stack. */
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 13.2rem);
     transform: none;
-    padding: 0.65rem 0.7rem 0.7rem;
+    padding: 0.55rem 0.65rem 0.6rem;
   }
 
   .day-night-strip__close,
@@ -15025,7 +15026,7 @@ body.day-night-open .explore__line {
 }
 
 #app.mobile-compact-ui .day-night-strip {
-  bottom: 17.6rem;
+  bottom: calc(var(--phone-readout-gap, 10.5rem) + 13.2rem);
 }
 
 /* Phone Explore chips sit under the search field. The tap goes under them. */

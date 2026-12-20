@@ -183,7 +183,10 @@ export function pickSunCities(
  * A wide view of the evening line, aimed at a city near sunset so the
  * golden band and the night-side city lights share the frame.
  */
-export function terminatorView(date: Date): {
+export function terminatorView(
+  date: Date,
+  distance = 2.05
+): {
   lat: number;
   lon: number;
   distance: number;
@@ -193,7 +196,7 @@ export function terminatorView(date: Date): {
     return {
       lat: Math.round(sunset.city.lat * 100) / 100,
       lon: Math.round(sunset.city.lon * 100) / 100,
-      distance: 2.05,
+      distance,
     };
   }
   const sun = subsolarPoint(date);
@@ -204,6 +207,6 @@ export function terminatorView(date: Date): {
   return {
     lat: Math.round(lat * 100) / 100,
     lon: Math.round(lon * 100) / 100,
-    distance: 2.2,
+    distance: Math.max(distance, 2.2),
   };
 }
