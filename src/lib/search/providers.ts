@@ -16,6 +16,7 @@ import { questionSearchHit, starterHits } from "./questions";
 import { matchSmartSuggest } from "./smartSuggest";
 import { parseWhereToGoQuery, whereToGoSubtitle } from "../../whereToGo/query";
 import { extremesSearchProvider } from "../../extremes/search";
+import { describeMeasureQuery, parseMeasureQuery } from "../measureSearch";
 import type { SearchHit, SearchProvider } from "./provider";
 
 const PLACE_GROUPS = [
@@ -95,6 +96,28 @@ function questionProvider(): SearchProvider {
     search: (query) => {
       const hit = questionSearchHit(query);
       return hit ? [hit] : [];
+    },
+  };
+}
+
+function measureProvider(): SearchProvider {
+  return {
+    id: "measure",
+    when: "instant",
+    search(query) {
+      const parsed = parseMeasureQuery(query);
+      if (!parsed) return [];
+      const described = describeMeasureQuery(parsed);
+      return [
+        {
+          id: `measure:${parsed.from}:${parsed.to}`,
+          group: "Measure",
+          title: described.title,
+          subtitle: described.subtitle,
+          score: 1300,
+          data: { type: "measure", from: parsed.from, to: parsed.to },
+        },
+      ];
     },
   };
 }
@@ -273,6 +296,7 @@ function nominatimProvider(): SearchProvider {
 export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
   void loadPlaceCatalog();
   return [
+    measureProvider(),
     questionProvider(),
     whereToGoProvider(),
     comparisonSearchProvider(activeLayer),

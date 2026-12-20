@@ -406,6 +406,10 @@ export async function performSearchAction(
       if (!handlers.onWorldClocks) return false;
       handlers.onWorldClocks(data.city);
       return true;
+    case "measure": {
+      const { startMeasureSearch } = await import("../measure/boot");
+      return startMeasureSearch(data.from, data.to);
+    }
   }
 }
 

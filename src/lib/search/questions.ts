@@ -1,4 +1,5 @@
 import { parsePlaceCompare, parseThenNow } from "../thenNow";
+import { parseMeasureQuery } from "../measureSearch";
 import { stripAskLead } from "./ask";
 import type { SearchHit } from "./provider";
 
@@ -243,6 +244,7 @@ export function isUnansweredQuestion(query: string): boolean {
   ) {
     return false;
   }
+  if (parseMeasureQuery(query) || parseMeasureQuery(normalized)) return false;
   return true;
 }
 

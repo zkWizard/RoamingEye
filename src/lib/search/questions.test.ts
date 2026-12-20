@@ -134,6 +134,7 @@ describe("unanswered questions", () => {
     expect(isUnansweredQuestion("Paris")).toBe(false);
     expect(isUnansweredQuestion("night vision")).toBe(false);
     expect(isUnansweredQuestion("make the ocean glow")).toBe(false);
+    expect(isUnansweredQuestion("how far is Paris from Sydney")).toBe(false);
   });
 });
 
