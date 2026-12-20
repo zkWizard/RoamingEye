@@ -7,6 +7,10 @@ import {
 import { geocode, type GeoResult } from "../lib/geocoding";
 import type { GeoGeometry } from "../lib/geojson";
 import type { PlaceComparePick, ThenNowPick } from "../lib/openComparisons";
+import {
+  isComparePlacesTrigger,
+  parseEverydayPlaces,
+} from "../lib/comparePlacesQuery";
 import { parsePlaceCompare } from "../lib/thenNow";
 import type { LookId } from "../fx/looks";
 import { isLookId } from "../fx/looks";
@@ -56,6 +60,11 @@ export interface SearchHandlers {
   /** Open Earth's Extremes, optionally at one record. */
   onExtremes?: (extremeId?: string) => void;
   onPlaceCompare: (pick: PlaceComparePick) => void;
+  onComparePlaces: (pick: {
+    placeA: string | null;
+    placeB: string | null;
+    query?: string;
+  }) => void;
   /** A chosen hit, before the branch that flies or opens it. */
   onSearch?: () => void;
   /** The layer on the globe, so "Houston vs Austin" keeps the map the user is on. */
@@ -224,6 +233,19 @@ function restoreSharedCompare(handlers: SearchHandlers): void {
   if (params.get("story")) return;
   const query = params.get("q");
   if (!query) return;
+  if (isComparePlacesTrigger(query)) {
+    handlers.onComparePlaces({ placeA: null, placeB: null, query });
+    return;
+  }
+  const everyday = parseEverydayPlaces(query);
+  if (everyday) {
+    handlers.onComparePlaces({
+      placeA: everyday.placeA,
+      placeB: everyday.placeB,
+      query,
+    });
+    return;
+  }
   const parsed = parsePlaceCompare(query, handlers.layer?.());
   if (!parsed) return;
   const t = params.get("t")?.match(/^(\d{4})-(\d{2})$/);
@@ -261,6 +283,11 @@ export async function performSearchAction(
   if (!isStormSearch(data)) dismissStormCard(handlers);
   if (data.type !== "answer") handlers.onClearAnswer?.();
   if (data.type !== "place") closeSearchedPlace();
+  if (data.type !== "compare-places") {
+    void import("./comparePlacesBridge").then((bridge) => {
+      bridge.dismissComparePlaces();
+    });
+  }
   switch (data.type) {
     case "place":
       if (data.tilt3d) handlers.onTilt3d?.();
@@ -349,6 +376,13 @@ export async function performSearchAction(
         year: data.year,
         month: data.month,
         defaultMonth: data.defaultMonth,
+        query: data.query,
+      });
+      return true;
+    case "compare-places":
+      handlers.onComparePlaces({
+        placeA: data.placeA,
+        placeB: data.placeB,
         query: data.query,
       });
       return true;

@@ -133,6 +133,8 @@ export default defineConfig({
           "extremes",
           "aurora",
           "guessWhere",
+          "comparePlaces",
+          "ComparePlacesCard",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;

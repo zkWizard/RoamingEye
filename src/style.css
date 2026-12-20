@@ -15207,3 +15207,279 @@ body.day-night-open .explore__line {
     right: clamp(0.75rem, 2vw, 1.25rem);
   }
 }
+
+/* Compare places: everyday side-by-side card. It sits under Explore and
+   above the timeline, and stays off the search field. */
+.compare-places {
+  position: fixed;
+  z-index: 7;
+  top: 9.5rem;
+  left: 1rem;
+  width: min(40rem, calc(100vw - 23.5rem));
+  max-height: calc(100dvh - 9.5rem - 11.5rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.8rem 0.85rem 0.9rem;
+  color: var(--fg);
+  background: rgb(13, 15, 20);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  pointer-events: auto;
+}
+
+.compare-places[hidden] {
+  display: none;
+}
+
+:root[data-theme="light"] .compare-places {
+  background: rgb(255, 255, 255);
+}
+
+#app:has(#today-earth-label:not([hidden])) .compare-places {
+  top: 13.4rem;
+  max-height: calc(100dvh - 13.4rem - 11.5rem);
+}
+
+.compare-places__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.compare-places__title {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.compare-places__close,
+.compare-places__fly,
+.compare-places__both,
+.compare-places__swap,
+.compare-places__go {
+  font: inherit;
+  font-weight: 650;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.compare-places__close {
+  min-height: 32px;
+  padding: 0.2rem 0.7rem;
+}
+
+.compare-places__status,
+.compare-places__difference,
+.compare-places__travel {
+  margin: 0.55rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.compare-places__difference,
+.compare-places__travel {
+  font-weight: 650;
+}
+
+.compare-places__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.7rem;
+}
+
+.compare-places__side {
+  min-width: 0;
+  padding: 0.65rem 0.7rem 0.7rem;
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+}
+
+.compare-places__who {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.compare-places__name {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.compare-places__region,
+.compare-places__time,
+.compare-places__weather,
+.compare-places__sun,
+.compare-places__population {
+  margin: 0.28rem 0 0;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.compare-places__region {
+  color: var(--muted);
+}
+
+.compare-places__time,
+.compare-places__weather {
+  font-weight: 650;
+}
+
+.compare-places__fly {
+  margin-top: 0;
+  min-height: 32px;
+  padding: 0.2rem 0.7rem;
+  flex: 0 0 auto;
+}
+
+.compare-places__pick,
+.compare-places__chooser label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  margin-top: 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.compare-places__input {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.3rem 0.55rem;
+  font: inherit;
+  font-size: 0.86rem;
+  color: var(--fg);
+  background: var(--panel-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 10px;
+}
+
+.compare-places__toolbar,
+.compare-places__chooser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.compare-places__chooser {
+  flex-direction: column;
+}
+
+.compare-places__both,
+.compare-places__swap,
+.compare-places__go {
+  min-height: 36px;
+  padding: 0.3rem 0.8rem;
+}
+
+body.compare-places-open .searched-place,
+body.compare-places-open .near-here {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  body.compare-places-open .wonders-panel,
+  body.compare-places-open .wonders-visit {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .compare-places,
+  #app:has(#today-earth-label:not([hidden])) .compare-places {
+    display: flex;
+    flex-direction: column;
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + 44px + 0.4rem
+    );
+    bottom: calc(var(--phone-readout-gap, 14.4rem) + 0.7rem);
+    left: 0.55rem;
+    right: 0.55rem;
+    width: auto;
+    max-height: none;
+    padding: 0.35rem 0.45rem 0.4rem;
+  }
+
+  .compare-places__head {
+    min-height: 32px;
+  }
+
+  .compare-places__pair {
+    grid-template-columns: 1fr;
+    gap: 0.22rem;
+    margin-top: 0.22rem;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .compare-places__side {
+    padding: 0.28rem 0.4rem 0.3rem;
+  }
+
+  .compare-places__name {
+    font-size: 0.94rem;
+  }
+
+  .compare-places__region,
+  .compare-places__time,
+  .compare-places__weather,
+  .compare-places__sun,
+  .compare-places__population {
+    margin-top: 0.04rem;
+    font-size: 0.74rem;
+    line-height: 1.2;
+  }
+
+  .compare-places__fly {
+    margin-top: 0;
+    min-height: 32px;
+    padding: 0.1rem 0.55rem;
+  }
+
+  .compare-places__pick {
+    margin-top: 0.1rem;
+    font-size: 0.7rem;
+  }
+
+  .compare-places__pick input {
+    display: none;
+  }
+
+  .compare-places__pick:focus-within input {
+    display: block;
+  }
+
+  .compare-places__status,
+  .compare-places__difference,
+  .compare-places__travel {
+    margin-top: 0.2rem;
+    font-size: 0.76rem;
+  }
+
+  .compare-places__toolbar {
+    margin-top: 0.28rem;
+    flex: 0 0 auto;
+  }
+
+  .compare-places__close,
+  .compare-places__both,
+  .compare-places__swap,
+  .compare-places__go,
+  .compare-places__input {
+    min-height: 36px;
+  }
+}

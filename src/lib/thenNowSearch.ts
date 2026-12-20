@@ -1,7 +1,20 @@
+import {
+  isComparePlacesTrigger,
+  parseEverydayPlaces,
+} from "./comparePlacesQuery";
 import { describePlaceCompare } from "./placeCompare";
 import type { SearchHit, SearchProvider } from "./search/provider";
 import type { LayerId } from "./timeline";
 import { describeThenNow, parsePlaceCompare, parseThenNow } from "./thenNow";
+
+const COMPARE_PLACES_HIT: SearchHit = {
+  id: "compare-places",
+  group: "Compare",
+  title: "Compare places",
+  subtitle: "See two cities side by side",
+  score: 900,
+  data: { type: "compare-places", placeA: null, placeB: null },
+};
 
 /**
  * Plain-language comparisons as an instant provider. Parsing is local, so
@@ -14,7 +27,28 @@ export function comparisonSearchProvider(
   return {
     id: "comparisons",
     when: "instant",
+    suggest() {
+      return [COMPARE_PLACES_HIT];
+    },
     search(query) {
+      const everyday = parseEverydayPlaces(query);
+      if (everyday) {
+        return [
+          {
+            id: `everyday:${query.trim()}`,
+            group: "Compare",
+            title: `${everyday.placeA} vs ${everyday.placeB}`,
+            subtitle: "Time, weather, and distance right now",
+            score: 1100,
+            data: {
+              type: "compare-places",
+              placeA: everyday.placeA,
+              placeB: everyday.placeB,
+              query: query.trim(),
+            },
+          },
+        ];
+      }
       const places = parsePlaceCompare(query, activeLayer?.());
       if (places) {
         const described = describePlaceCompare(places);
@@ -39,7 +73,17 @@ export function comparisonSearchProvider(
         ];
       }
       const parsed = parseThenNow(query);
-      if (!parsed) return [];
+      if (!parsed) {
+        const typed = query.trim().toLowerCase();
+        if (
+          isComparePlacesTrigger(query) ||
+          typed === "compare" ||
+          typed.startsWith("compare ")
+        ) {
+          return [COMPARE_PLACES_HIT];
+        }
+        return [];
+      }
       const described = describeThenNow(parsed);
       return [
         {

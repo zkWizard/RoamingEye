@@ -3569,6 +3569,20 @@ if (searchEl) {
             (err) => console.warn("RoamingEye: comparison failed to load", err)
           );
         },
+        onComparePlaces: (pick) => {
+          void import("./place/comparePlacesController").then(
+            ({ openComparePlaces }) => {
+              openComparePlaces(
+                pick.placeA,
+                pick.placeB,
+                comparePlacesHost(),
+                pick.query
+              );
+            },
+            (err) =>
+              console.warn("RoamingEye: compare places failed to load", err)
+          );
+        },
         layer: () => currentLayer,
         onSearch: () => record("search"),
         onClearAnswer: () => {
@@ -4093,6 +4107,37 @@ function comparisonHost() {
       sharedQuery = query;
     },
     scheduleHashSync: () => scheduleHashSync(),
+  };
+}
+
+function comparePlacesHost() {
+  return {
+    announce: (message: string) => announcer.announce(message),
+    noteQuery: (query: string) => {
+      sharedQuery = query;
+      scheduleHashSync();
+    },
+    fly: (lat: number, lon: number, distance: number) => {
+      endFlight();
+      flyToView(globeLatitude(lat), lon, distance);
+    },
+    frameBoth: (
+      a: { lat: number; lon: number },
+      b: { lat: number; lon: number }
+    ) => {
+      void import("./lib/placeFrame").then(({ framePair }) => {
+        const w = Math.max(1, window.innerWidth);
+        const h = Math.max(1, window.innerHeight);
+        const pose = framePair(a, b, {
+          fovDeg: 45,
+          aspect: w / h,
+          occlude: { top: 0.18, right: 0.22, bottom: 0.22, left: 0.04 },
+          padding: 0.06,
+        });
+        endFlight();
+        flyToView(globeLatitude(pose.lat), pose.lon, pose.distance);
+      });
+    },
   };
 }
 
@@ -5364,6 +5409,17 @@ if (storiesEl) {
     ?.addEventListener("click", () => {
       dismissIntro();
       withCard((card) => card.show(0));
+    });
+  document
+    .querySelector<HTMLElement>("#compare-places-link")
+    ?.addEventListener("click", () => {
+      dismissIntro();
+      void import("./place/comparePlacesController").then(
+        ({ openComparePlaces }) => {
+          openComparePlaces(null, null, comparePlacesHost());
+        },
+        (err) => console.warn("RoamingEye: compare places failed to load", err)
+      );
     });
 
   const intro = document.querySelector<HTMLElement>("#intro");
