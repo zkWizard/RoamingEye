@@ -1238,6 +1238,16 @@ afterFirstLoad.push(() => {
   });
   void loadCompare();
   void loadShare();
+  void import("./myPlaces/myPlacesBoot").then(({ mountMyPlaces }) => {
+    mountMyPlaces({
+      capture: captureSavedSpotView,
+      restore: restoreSavedSpot,
+      flyTo: (lat, lon, alt) => flyToView(lat, lon, EARTH_RADIUS + alt),
+      shareBase: () => `${location.origin}${location.pathname}`,
+      placeName: () => sharedPlace?.name ?? null,
+      announce: (message) => announcer.announce(message),
+    });
+  });
   // The freshness probe runs only after the curtain, so its code stays out
   // of the first script.
   void import("./lib/freshness")
@@ -2500,6 +2510,66 @@ function adoptFollowGround(
  * goes on the clipboard and into every CSV export's provenance header. */
 function currentShareUrl(): string {
   return `${location.origin}${location.pathname}#${encodeViewState(currentViewState())}`;
+}
+
+function captureSavedSpotView() {
+  const camera = currentViewState().camera;
+  if (!camera) return null;
+  return {
+    label: "Current view",
+    lat: camera.lat,
+    lon: camera.lon,
+    alt: camera.alt,
+    ...(camera.pitch !== undefined ? { pitch: camera.pitch } : {}),
+    ...(camera.hdg !== undefined ? { hdg: camera.hdg } : {}),
+    layer: currentLayer,
+    ...(todayEarthOn ? { todayEarth: true } : {}),
+    ...(photoBase ? { photoBase: true } : {}),
+    month: months[currentIndex],
+  };
+}
+
+function restoreSavedSpot(spot: {
+  lat: number;
+  lon: number;
+  alt: number;
+  pitch?: number;
+  hdg?: number;
+  layer?: string;
+  todayEarth?: boolean;
+  photoBase?: boolean;
+  month?: { year: number; month: number; day?: number };
+}): void {
+  if (
+    spot.layer &&
+    Object.hasOwn(LAYERS, spot.layer) &&
+    spot.layer !== currentLayer
+  ) {
+    switchLayer(spot.layer as LayerId);
+  }
+  if (spot.month) {
+    currentIndex = clampIndexToLayer(
+      months,
+      scrubberIndex(months, spot.month),
+      LAYERS[currentLayer]
+    );
+    buildTimeline();
+    refreshGlobe();
+  }
+  if (spot.todayEarth) {
+    if (!overlayState.has("today-earth")) {
+      toolbar?.press("today-earth", true);
+    }
+  } else if (!spot.photoBase) {
+    showThematicLayer();
+  }
+  if (spot.photoBase) showPhotoBase();
+  else clearPhotoBase();
+  flyToView(spot.lat, spot.lon, EARTH_RADIUS + spot.alt, undefined, {
+    pitch: spot.pitch ?? 0,
+    heading: spot.hdg ?? 0,
+  });
+  scheduleHashSync();
 }
 
 const shareEl = document.querySelector<HTMLElement>("#share");

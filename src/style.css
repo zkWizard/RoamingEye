@@ -403,6 +403,8 @@ html.is-footage[data-theme="light"] .brand span {
 .draw-button,
 .compare-button,
 .share-button,
+.save-spot-button,
+.my-places-button,
 .actions__more-button {
   display: inline-flex;
   align-items: center;
@@ -427,6 +429,9 @@ html.is-footage[data-theme="light"] .brand span {
 .draw-button:hover,
 .compare-button:hover,
 .share-button:hover,
+.save-spot-button:hover,
+.my-places-button:hover,
+.my-places-button[aria-expanded="true"],
 .actions__more-button:hover,
 .actions__more-button[aria-expanded="true"] {
   background: var(--control-bg);
@@ -435,6 +440,8 @@ html.is-footage[data-theme="light"] .brand span {
 .draw-button:focus-visible,
 .compare-button:focus-visible,
 .share-button:focus-visible,
+.save-spot-button:focus-visible,
+.my-places-button:focus-visible,
 .actions__more-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -501,7 +508,9 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .draw-button__icon,
 .compare-button__icon,
-.share-button__icon {
+.share-button__icon,
+.save-spot-button__icon,
+.my-places-button__icon {
   display: flex;
   width: 18px;
   height: 18px;
@@ -509,9 +518,38 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
 .draw-button__icon svg,
 .compare-button__icon svg,
-.share-button__icon svg {
+.share-button__icon svg,
+.save-spot-button__icon svg,
+.my-places-button__icon svg {
   width: 100%;
   height: 100%;
+}
+
+.save-spot-button--saved,
+.save-spot-button--saved:hover {
+  color: var(--bg);
+  background: var(--fg);
+}
+
+.my-places-button {
+  position: relative;
+}
+
+.my-places-button__badge {
+  min-width: 1.05rem;
+  height: 1.05rem;
+  padding: 0 0.22rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+}
+
+.my-places-button__badge[hidden] {
+  display: none;
 }
 
 .actions__more {
@@ -682,7 +720,9 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button,
   .compare-button,
-  .share-button {
+  .share-button,
+  .save-spot-button,
+  .my-places-button {
     flex: 1 1 auto;
     justify-content: center;
     padding: 0 0.5rem;
@@ -690,7 +730,9 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button__icon,
   .compare-button__icon,
-  .share-button__icon {
+  .share-button__icon,
+  .save-spot-button__icon,
+  .my-places-button__icon {
     display: none;
   }
 }
@@ -707,7 +749,9 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button,
   .compare-button,
-  .share-button {
+  .share-button,
+  .save-spot-button,
+  .my-places-button {
     flex: none;
     justify-content: center;
     width: 34px;
@@ -716,12 +760,16 @@ body:has(#app.mobile-compact-ui) .share-toast {
 
   .draw-button__icon,
   .compare-button__icon,
-  .share-button__icon {
+  .share-button__icon,
+  .save-spot-button__icon,
+  .my-places-button__icon {
     display: flex;
   }
 
   .draw-button__label,
   .compare-button__label,
+  .save-spot-button__label,
+  .my-places-button__label,
   .share-button:not(.share-button--copied) .share-button__label {
     position: absolute;
     width: 1px;
@@ -8679,9 +8727,34 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     display: none !important;
   }
 
-  #app.mobile-compact-ui .share-button {
+  #app.mobile-compact-ui .share-button,
+  #app.mobile-compact-ui .save-spot-button,
+  #app.mobile-compact-ui .my-places-button {
     height: 44px;
     padding: 0 0.7rem;
+  }
+
+  #app.mobile-compact-ui .save-spot-button,
+  #app.mobile-compact-ui .my-places-button {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  #app.mobile-compact-ui .save-spot-button__label,
+  #app.mobile-compact-ui .my-places-button__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #app.mobile-compact-ui .save-spot-button__icon,
+  #app.mobile-compact-ui .my-places-button__icon {
+    display: flex;
   }
 
   /* On the phone bar Share is an icon. The words stay in the button for
@@ -10800,7 +10873,8 @@ body:has(.place-insights.is-open) .searched-place {
   font-weight: 650;
 }
 
-.searched-place__close {
+.searched-place__close,
+.searched-place__save {
   flex: none;
   font: inherit;
   font-size: 0.78rem;
@@ -10812,6 +10886,11 @@ body:has(.place-insights.is-open) .searched-place {
   background: var(--control-bg);
   color: var(--fg);
   cursor: pointer;
+}
+
+.searched-place__save {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .searched-place__close:focus:not(:focus-visible),
@@ -10903,8 +10982,8 @@ body:has(.place-insights.is-open) .searched-place {
   z-index: 4;
   top: 4.7rem;
   left: 1rem;
-  /* The Draw region pill is about 394px and sits on this same line. */
-  right: 26.75rem;
+  /* The view actions pill sits on this same line, now with Save and My Places. */
+  right: 40rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -11109,5 +11188,206 @@ body:has(.place-insights.is-open) .searched-place {
     top: 3.5rem;
     right: 12rem;
     max-width: min(36rem, 70vw);
+  }
+}
+
+/* My Places: saved spots drawer. Desktop sits on the left so the search
+   field stays clear. A phone uses a bottom sheet under the search row. */
+.my-places {
+  position: fixed;
+  z-index: 8;
+  top: 8.6rem;
+  left: 1rem;
+  width: min(22.5rem, calc(100vw - 2rem));
+  max-height: min(34rem, calc(100dvh - 12rem));
+  pointer-events: auto;
+}
+
+.my-places[hidden] {
+  display: none;
+}
+
+.my-places__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  max-height: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.85rem 0.9rem 0.95rem;
+  color: var(--fg);
+  background: rgb(13, 15, 20);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+:root[data-theme="light"] .my-places__panel {
+  background: rgb(255, 255, 255);
+}
+
+.my-places__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.my-places__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.my-places__count,
+.my-places__empty-copy,
+.my-places__meta,
+.my-places__starter-detail {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.my-places__close,
+.my-places__tiny,
+.my-places__save,
+.my-places__starter,
+.my-places__open {
+  font: inherit;
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.my-places__close,
+.my-places__tiny {
+  min-height: 32px;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.my-places__save {
+  min-height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.my-places__empty-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.my-places__starters,
+.my-places__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-places__starter,
+.my-places__item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--control-bg);
+  text-align: left;
+}
+
+.my-places__starter-title,
+.my-places__name {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.my-places__open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.my-places__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.my-places__tag {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.my-places__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.my-places__tiny--danger {
+  color: #ffb4b4;
+}
+
+.my-places__rename {
+  width: 100%;
+  min-height: 36px;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--panel-bg-strong);
+  color: var(--fg);
+  font: inherit;
+}
+
+.my-places__close:focus-visible,
+.my-places__tiny:focus-visible,
+.my-places__save:focus-visible,
+.my-places__starter:focus-visible,
+.my-places__open:focus-visible,
+.my-places__rename:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 540px) {
+  .my-places {
+    top: auto;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
+    width: auto;
+    max-height: min(52dvh, 28rem);
+  }
+
+  .my-places__close,
+  .my-places__tiny,
+  .my-places__save,
+  .my-places__starter,
+  .searched-place__save {
+    min-height: 44px;
+  }
+
+  .my-places-button__badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
   }
 }

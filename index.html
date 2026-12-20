@@ -125,6 +125,55 @@
         <div id="draw"></div>
         <div id="compare" class="compare"></div>
         <span class="actions__sep" aria-hidden="true"></span>
+        <button
+          id="save-spot-button"
+          type="button"
+          class="save-spot-button"
+          aria-label="Save spot"
+          title="Save this view"
+        >
+          <span class="save-spot-button__icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"
+              />
+            </svg>
+          </span>
+          <span class="save-spot-button__label">Save spot</span>
+        </button>
+        <button
+          id="my-places-button"
+          type="button"
+          class="my-places-button"
+          aria-label="My Places"
+          aria-expanded="false"
+          aria-controls="my-places"
+          title="My Places"
+        >
+          <span class="my-places-button__icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M7 4h10v16l-5-3-5 3z" />
+            </svg>
+          </span>
+          <span class="my-places-button__label">My Places</span>
+          <span id="my-places-badge" class="my-places-button__badge" hidden
+            >0</span
+          >
+        </button>
         <div id="share" class="share"></div>
         <div class="actions__more">
           <button
