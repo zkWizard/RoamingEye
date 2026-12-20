@@ -2,6 +2,7 @@ import type { Scene } from "three";
 import type { LatLng } from "../lib/geo";
 import { summarizeMeasure } from "../lib/measure";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import { MeasureArc } from "./arc";
 
 export interface MeasureHost {
@@ -88,6 +89,8 @@ export class MeasureTool {
   }
 
   enter(): void {
+    registerExperience("measure", () => this.exit());
+    claimExperience("measure");
     dismissComparePlaces();
     this.active = true;
     this.root.hidden = false;

@@ -1003,7 +1003,7 @@ The seventeenth pass is what a first visit actually trips. The
 tilted-city blocks item is still open. The faint sea line and the
 black Great Lakes were not rechecked.
 
-- [ ] **Search for a home town waits, then offers a wildfire.** Type
+- [x] **Search for a home town waits, then offers a wildfire.** Type
       Austin. On a slow phone the list says "Searching…" for 37
       seconds, then shows wildfires in Clackamas, Oregon. On a laptop
       those rows appear in about 1 second, and Enter flies to that
@@ -1012,6 +1012,9 @@ black Great Lakes were not rechecked.
       `docs/live-review-17/phone-search-wait.jpg`,
       `docs/live-review-17/desk-austin-list.jpg`,
       `docs/live-review-17/desk-austin.jpg`.
+      Live Review 18 still listed the Oregon fires first. A city-like
+      name with no local match now asks the world geocoder, and Austin,
+      Texas ranks above those fires.
 
 - [ ] **"Where is it night right now" becomes a fake place.** Type that
       sentence and press Enter. The box says "Go to It Night Right Now"

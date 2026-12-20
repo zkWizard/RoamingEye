@@ -4,6 +4,8 @@ import {
   groupHits,
   omitCityStateTwins,
   partitionHits,
+  rankSearchHits,
+  shouldFetchWorldPlaces,
 } from "../lib/search/query";
 import { askHint } from "../lib/search/intents";
 import { starterHits } from "../lib/search/questions";
@@ -36,6 +38,9 @@ const SLOW_MS = 70;
  * types; an explicit provider (Nominatim) is one row, and runs only when that
  * row is chosen or Enter is pressed with no instant hit. The box never reads
  * a hit's `data`: the caller does. See `docs/search-providers.md`.
+ *
+ * A city-like name whose only local rows are a same-named fire or story
+ * also asks the world geocoder, so "Austin" can show Austin, Texas first.
  *
  * The popup is an ARIA 1.2 combobox. The rows are not focusable, so focus
  * stays on the input and `aria-activedescendant` points at the highlighted
@@ -295,26 +300,46 @@ export class SearchBox {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
       const committed = this.submitOnArrival;
-      this.renderList(
-        mergeSmartHits(matchSmartSuggest(query), hits),
-        explicit,
-        query
-      );
+      const localHits = mergeSmartHits(matchSmartSuggest(query), hits);
+      this.renderList(localHits, explicit, query);
       // Enter already chose a place or a command. Do not wait for the
       // event file, and do not paint those rows over the flight.
-      if (committed || generation !== this.generation || later.length === 0) {
+      if (committed || generation !== this.generation) {
         return;
       }
-      const extra = (
-        await Promise.all(
-          later.map((provider) =>
-            Promise.resolve(provider.search(query)).catch(() => [])
-          )
-        )
-      ).flat();
+      const extra =
+        later.length === 0
+          ? []
+          : (
+              await Promise.all(
+                later.map((provider) =>
+                  Promise.resolve(provider.search(query)).catch(() => [])
+                )
+              )
+            ).flat();
       if (generation !== this.generation || this.submitOnArrival) return;
+      const mergedLocal = mergeSmartHits(matchSmartSuggest(query), [
+        ...hits,
+        ...extra,
+      ]);
+      const world = explicit.find((provider) => provider.id === "nominatim");
+      let places: SearchHit[] = [];
+      if (world && shouldFetchWorldPlaces(query, mergedLocal)) {
+        this.armSlow(generation);
+        places = [
+          ...(await Promise.resolve(world.search(query)).catch(() => [])),
+        ];
+        if (generation !== this.generation || this.submitOnArrival) return;
+      } else if (later.length === 0) {
+        return;
+      }
+      clearTimeout(this.pendingTimer);
       this.renderList(
-        mergeSmartHits(matchSmartSuggest(query), [...hits, ...extra]),
+        mergeSmartHits(matchSmartSuggest(query), [
+          ...hits,
+          ...places,
+          ...extra,
+        ]),
         explicit,
         query
       );
@@ -367,7 +392,7 @@ export class SearchBox {
     this.options = [];
     this.rows = [];
 
-    const shown = omitCityStateTwins(hits);
+    const shown = rankSearchHits(omitCityStateTwins(hits), query);
     const parts = partitionHits(shown, query);
     const hint =
       mode === "matches" &&

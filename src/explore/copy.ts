@@ -98,6 +98,12 @@ export function sunriseTitle(place: string): string {
   return `Sunrise is sweeping across ${place}`;
 }
 
+/** Shorter chip text so a phone row can show the whole line. */
+export function sunriseChipTitle(place: string, phone: boolean): string {
+  if (!phone) return sunriseTitle(place);
+  return "Sunrise now";
+}
+
 export function sunriseLine(): string {
   return "Day is on one side of this line and night is on the other.";
 }

@@ -65,6 +65,22 @@ export function groupHits(hits: readonly SearchHit[]): HitGroup[] {
 
 const DATA_GROUPS = new Set(["Events", "Changes", "Stories"]);
 
+const PLACE_GROUPS = new Set([
+  "Cities",
+  "Countries",
+  "States",
+  "Landmarks",
+  "Natural wonders",
+  "All places",
+  "Volcanoes",
+  "Coordinates",
+]);
+
+const PLACE_QUERY = /^[\p{L}][\p{L}\s.'’,:-]{0,46}$/u;
+
+const PLACE_QUERY_BLOCK =
+  /\b(hurricane|cyclone|typhoon|wildfire|fire|storm|earthquake|quake|vs|versus|compare|show|where|what|when|why|how)\b/i;
+
 function commandBeatsPlace(hit: SearchHit, query: string): boolean {
   const type = hit.data.type;
   const command =
@@ -120,6 +136,65 @@ export function partitionHits(
     else primary.push(hit);
   }
   return { primary, secondary };
+}
+
+/** A city, country, landmark, or geocoded place, not a fire or a story. */
+export function isPlaceHit(hit: SearchHit): boolean {
+  return hit.data.type === "place" || PLACE_GROUPS.has(hit.group);
+}
+
+/**
+ * A short name a person would type to find a town, country, or landmark.
+ * Questions, storm names, and compare phrases stay on the local lists.
+ */
+export function looksLikePlaceQuery(query: string): boolean {
+  const trimmed = query.trim();
+  if (trimmed.length < 2 || trimmed.length > 48) return false;
+  if (!PLACE_QUERY.test(trimmed)) return false;
+  if (PLACE_QUERY_BLOCK.test(trimmed)) return false;
+  return trimmed.split(/\s+/).length <= 4;
+}
+
+/** True when a local city, country, or landmark already matches the typed name. */
+export function hasStrongPlaceMatch(
+  hits: readonly SearchHit[],
+  query: string
+): boolean {
+  const q = fold(query).trim();
+  if (q.length < 2) return false;
+  return hits.some((hit) => {
+    if (!isPlaceHit(hit)) return false;
+    const title = fold(hit.title);
+    return title === q || title.startsWith(q);
+  });
+}
+
+/**
+ * Fetch world places when the typed name looks like a town and the only
+ * local rows are a fire or a story that borrowed the name. An unknown
+ * spelling with no local row still waits for Search all places.
+ */
+export function shouldFetchWorldPlaces(
+  query: string,
+  hits: readonly SearchHit[]
+): boolean {
+  if (!looksLikePlaceQuery(query)) return false;
+  if (hasStrongPlaceMatch(hits, query)) return false;
+  const { primary, secondary } = partitionHits(hits, query);
+  // A command, a layer, or a Then vs Now row is already the thing they typed.
+  return primary.length === 0 && secondary.length > 0;
+}
+
+/**
+ * Keep the usual primary order, and leave a wildfire that only shares
+ * the name until after those rows.
+ */
+export function rankSearchHits(
+  hits: readonly SearchHit[],
+  query: string
+): SearchHit[] {
+  const { primary, secondary } = partitionHits(hits, query);
+  return [...primary, ...secondary];
 }
 
 /**

@@ -6,6 +6,7 @@ import {
   stationTitle,
   stormLine,
   stormTitle,
+  sunriseChipTitle,
   sunriseTitle,
   withArticle,
 } from "./copy";
@@ -45,6 +46,10 @@ describe("explore copy", () => {
       "The space station is over Brazil right now"
     );
     expect(sunriseTitle("Europe")).toBe("Sunrise is sweeping across Europe");
+    expect(sunriseChipTitle("the Americas", true)).toBe("Sunrise now");
+    expect(sunriseChipTitle("the Americas", false)).toBe(
+      "Sunrise is sweeping across the Americas"
+    );
     expect(LOOK_HINT).toBe("Drag the Earth to look around.");
   });
 

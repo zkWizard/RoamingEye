@@ -10,8 +10,8 @@ import {
   stationTitle,
   stormLine,
   stormTitle,
+  sunriseChipTitle,
   sunriseLine,
-  sunriseTitle,
 } from "./copy";
 import { cameraDistanceForSpan } from "./frame";
 
@@ -49,6 +49,8 @@ export interface HighlightInput {
     lon: number;
     distance?: number;
   } | null;
+  /** Phone chips use a shorter sunrise line so the row does not clip. */
+  phone?: boolean;
 }
 
 function viewDistance(given: number | undefined, spanDeg: number): number {
@@ -103,7 +105,7 @@ export function buildHighlights(input: HighlightInput): Highlight[] {
   if (sunrise && finite(sunrise.lat, sunrise.lon) && sunrise.place.trim()) {
     chips.push({
       id: "sunrise",
-      title: sunriseTitle(sunrise.place),
+      title: sunriseChipTitle(sunrise.place, input.phone === true),
       line: sunriseLine(),
       lat: sunrise.lat,
       lon: sunrise.lon,

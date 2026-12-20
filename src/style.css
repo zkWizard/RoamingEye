@@ -11480,6 +11480,14 @@ body.search-open .explore {
   white-space: nowrap;
 }
 
+@media (max-width: 540px) {
+  .explore__chip {
+    max-width: min(18.5rem, calc(100vw - 5.6rem));
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 .explore__chip:hover,
 .explore__hide:hover {
   border-color: var(--control-border-hover);
@@ -11497,7 +11505,8 @@ body.search-open .explore {
 
 .explore__line {
   margin: 0;
-  max-width: 100%;
+  width: max-content;
+  max-width: none;
   padding: 0.35rem 0.75rem;
   font-size: 0.84rem;
   font-weight: 600;
@@ -11508,6 +11517,7 @@ body.search-open .explore {
   border-radius: 999px;
   box-shadow: var(--surface-edge);
   pointer-events: none;
+  white-space: nowrap;
 }
 
 .explore__line[hidden] {

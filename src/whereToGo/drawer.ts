@@ -16,6 +16,7 @@ import {
   type MoodId,
 } from "./moods";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import { WhereToGoPins } from "./pins";
 
 export interface WhereToGoHost {
@@ -98,6 +99,8 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
   const open = (options?: WhereToGoOpenOptions): void => {
     if (options?.month) month = clampMonth(options.month);
     if (options?.mood) mood = options.mood;
+    registerExperience("wheretogo", close);
+    claimExperience("wheretogo");
     closeOthers();
     host.dismissWelcome();
     root.hidden = false;

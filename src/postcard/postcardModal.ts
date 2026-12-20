@@ -26,6 +26,7 @@ import {
 
 export interface PostcardViewFacts {
   title: string;
+  caption: string;
   layerName: string;
   dateLabel: string;
   dateStamp: string;
@@ -67,6 +68,7 @@ export class PostcardModal {
     this.state = reducePostcard(this.state, {
       type: "open",
       title: facts.title,
+      caption: facts.caption,
     });
     this.syncForm();
     this.root.classList.add("is-open");
@@ -290,7 +292,7 @@ function modalMarkup(): string {
           </label>
           <label class="postcard__field">
             <span>Caption</span>
-            <input id="postcard-caption" type="text" maxlength="${POSTCARD_CAPTION_MAX}" placeholder="Greetings from Tokyo!" />
+            <input id="postcard-caption" type="text" maxlength="${POSTCARD_CAPTION_MAX}" placeholder="Add a short note" />
           </label>
           <p class="postcard__status" role="status"></p>
           <div class="postcard__actions">

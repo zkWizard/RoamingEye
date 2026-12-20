@@ -13,6 +13,7 @@ import {
   type DayNightState,
 } from "../lib/dayNightState";
 import { setGoldenHour, setSunClock } from "../lib/sunClock";
+import { claimExperience, registerExperience } from "./experienceExclusive";
 
 /**
  * Compact Day and Night strip. Loaded only after the one-tap control or a
@@ -197,6 +198,8 @@ export function bindDayNightHost(next: DayNightHost): void {
 }
 
 export function openDayNight(): void {
+  registerExperience("daynight", closeDayNight);
+  claimExperience("daynight");
   ensureRoot();
   apply({ type: "open", now: new Date() });
   setGoldenHour(true);

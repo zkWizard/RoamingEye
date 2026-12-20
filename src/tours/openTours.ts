@@ -1,4 +1,5 @@
 import type { LayerId } from "../lib/timeline";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import {
   GUIDED_TOURS,
   guidedTourById,
@@ -53,6 +54,8 @@ let keysBound = false;
  */
 export async function openTours(host: TourHost): Promise<void> {
   hostRef = host;
+  registerExperience("tours", closeTours);
+  claimExperience("tours");
   path ??= new TourPath();
   if (!path.object.parent) host.attach(path.object);
   ensureUi();
@@ -237,6 +240,11 @@ function closeAll(): void {
   session = closeTourSession();
   path?.hide();
   paint();
+}
+
+export function closeTours(): void {
+  if (session.view === "closed") return;
+  closeAll();
 }
 
 function currentTour(): GuidedTour | undefined {

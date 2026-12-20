@@ -13,6 +13,7 @@ import {
   type SavedSpotDraft,
   type SpotStorage,
 } from "./savedSpots";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 
 export interface MyPlacesHost {
   capture(): SavedSpotDraft | null;
@@ -95,6 +96,8 @@ export function mountMyPlacesDrawer(
   };
 
   const open = (): void => {
+    registerExperience("places", close);
+    claimExperience("places");
     spots = loadSavedSpots(storage);
     paint();
     root.hidden = false;
