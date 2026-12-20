@@ -430,7 +430,8 @@ export function mountExplore(
       momentum.isCoasting ||
       tilted() ||
       orbiting() ||
-      storyOpen(),
+      storyOpen() ||
+      document.documentElement.dataset.cinema === "1",
     welcomeOpen: introOpen,
     showOverlay: (id) => {
       pressOverlay(id, true);

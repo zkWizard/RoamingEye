@@ -71,6 +71,9 @@ describe("parseIntent", () => {
       detail: { overlayId: "cyclones" },
     },
     { query: "tilt", kind: "tilt" },
+    { query: "cinema mode", kind: "cinema" },
+    { query: "screensaver", kind: "cinema" },
+    { query: "full screen globe", kind: "cinema" },
     { query: "orbit here", kind: "orbit", detail: { query: undefined } },
     {
       query: "orbit Everest",

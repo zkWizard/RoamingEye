@@ -121,6 +121,7 @@ export default defineConfig({
           "myPlaces",
           "surprise-",
           "happeningNow",
+          "cinema",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
