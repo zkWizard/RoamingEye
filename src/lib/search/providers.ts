@@ -14,6 +14,7 @@ import { matchCommandIntents } from "./intents";
 import { matchLandmarks } from "./landmarks";
 import { questionSearchHit, starterHits } from "./questions";
 import { matchSmartSuggest } from "./smartSuggest";
+import { parseWhereToGoQuery, whereToGoSubtitle } from "../../whereToGo/query";
 import type { SearchHit, SearchProvider } from "./provider";
 
 const PLACE_GROUPS = [
@@ -103,6 +104,31 @@ function commandProvider(): SearchProvider {
     when: "instant",
     suggest: () => starterHits(),
     search: (query) => matchCommandIntents(query),
+  };
+}
+
+function whereToGoProvider(): SearchProvider {
+  return {
+    id: "where-to-go",
+    when: "instant",
+    search(query) {
+      const parsed = parseWhereToGoQuery(query);
+      if (!parsed) return [];
+      return [
+        {
+          id: "where-to-go",
+          group: "Show on the map",
+          title: "Where should I go?",
+          subtitle: whereToGoSubtitle(parsed),
+          score: 1600,
+          data: {
+            type: "where-to-go",
+            month: parsed.month,
+            mood: parsed.mood,
+          },
+        },
+      ];
+    },
   };
 }
 
@@ -247,6 +273,7 @@ export function searchProviders(activeLayer?: () => LayerId): SearchProvider[] {
   void loadPlaceCatalog();
   return [
     questionProvider(),
+    whereToGoProvider(),
     comparisonSearchProvider(activeLayer),
     thenNowPresetSearchProvider(),
     coordinateProvider(),

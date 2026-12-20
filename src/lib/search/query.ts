@@ -71,6 +71,7 @@ function commandBeatsPlace(hit: SearchHit, query: string): boolean {
     type === "overlay" ||
     type === "layer" ||
     type === "night" ||
+    type === "where-to-go" ||
     type === "answer" ||
     type === "satellite" ||
     type === "look" ||
