@@ -34,6 +34,7 @@ export function openWhatsHere(
   host = nextHost;
   spot = next;
   dismissComparePlaces();
+  document.querySelector<HTMLButtonElement>(".astronaut-card__close")?.click();
   void import("./placeCardController").then((mod) => {
     mod.closePlaceCard();
   });

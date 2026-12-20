@@ -116,6 +116,7 @@ export function openComparePlaces(
       ".whats-here:not([hidden]) .searched-place__close"
     )
     ?.click();
+  document.querySelector<HTMLButtonElement>(".astronaut-card__close")?.click();
   window.dispatchEvent(new Event("roamingeye:close-my-places"));
   ensureCard();
   if (query) host.noteQuery?.(query);

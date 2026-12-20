@@ -11,6 +11,7 @@ import {
   type OrbitPhase,
 } from "./orbit";
 import { fixAt, readIssTelemetry } from "./telemetry";
+import { dismissComparePlaces } from "../../ui/comparePlacesBridge";
 
 const FOLLOW_DISTANCE = 2.35;
 const POLL_MS = 5000;
@@ -55,6 +56,12 @@ class IssLiveSession {
 
   async start(): Promise<void> {
     this.host.releaseStation();
+    dismissComparePlaces();
+    document
+      .querySelector<HTMLButtonElement>(
+        ".whats-here:not([hidden]) .searched-place__close"
+      )
+      ?.click();
     this.card.show({
       where: "Finding the space station",
       speedKmh: 27600,
