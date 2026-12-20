@@ -237,6 +237,12 @@ export function isUnansweredQuestion(query: string): boolean {
   if (STILL_TYPING.some((prefix) => prefix.startsWith(body))) return false;
   if (parseThenNow(body) || parsePlaceCompare(body)) return false;
   if (parseThenNow(normalized) || parsePlaceCompare(normalized)) return false;
+  if (
+    /^(?:what time is it in|time in)\b/.test(body) ||
+    /^(?:what time is it in|time in)\b/.test(normalized)
+  ) {
+    return false;
+  }
   return true;
 }
 

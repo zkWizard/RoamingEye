@@ -95,10 +95,16 @@ export type SearchAction =
       view?: { lat: number; lon: number; distance: number };
     }
   | { type: "night" }
+  | {
+      type: "where-to-go";
+      month?: number;
+      mood?: "warm" | "mild" | "snow" | "dry" | "cool";
+    }
   | { type: "tilt" }
   | { type: "fly-query"; query: string; tilt3d?: boolean }
   | { type: "orbit"; query?: string }
-  | { type: "answer"; question: PlanetQuestion };
+  | { type: "answer"; question: PlanetQuestion }
+  | { type: "world-clocks"; city?: string };
 
 /**
  * A source of search rows.

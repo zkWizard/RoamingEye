@@ -37,6 +37,8 @@ function closeSiblingDrawers(): void {
     .querySelector("#happening-now")
     ?.setAttribute("aria-expanded", "false");
   document.querySelector<HTMLButtonElement>(".near-here__close")?.click();
+  document.querySelector<HTMLButtonElement>("[data-close-clocks]")?.click();
+  document.querySelector<HTMLButtonElement>("[data-close-finder]")?.click();
 }
 
 export function mountCountryExplorerDrawer(
