@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. After Day and Night landed, the desk tap sat under the What's here card, and the phone sun strip opened on top of that card. The desk card now starts under the tap, and the strip steps aside while the card is open so the sunlight can stay on. The phone card also stays under the Explore chips after Guess Where moved that row down. The entry is 42.1 kB gzip.
+
 - 2026-12-20. After My Places landed, the saved-spots drawer and the What's here card used the same left slot on a desk and the same bottom slot on a phone. Opening one now closes the other, so the two never sit on top of each other. The card stays in its own chunk, and the entry is 39.9 kB gzip.
 
 - 2026-12-20. Lint failed because Prettier wanted the long phone Day and Night `calc()` offsets wrapped. The layout is unchanged. The entry stayed at 42.0 kB gzip.

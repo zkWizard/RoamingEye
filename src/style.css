@@ -11121,16 +11121,20 @@ body:has(.place-insights.is-open) .searched-place {
   outline: none;
 }
 
-/* The Explore chips sit on the same top-left line as this card.
-   Drop the card under that row so both stay tappable. */
+/* Day and Night sits on the left, under the header or under the Explore
+   chips. Drop the card under that tap so both stay tappable. */
 @media (min-width: 541px) {
+  body:has(.day-night-toggle) .whats-here.searched-place {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.1rem + 40px + 0.6rem);
+  }
+
   body:has(#explore:not([hidden])) .whats-here.searched-place {
-    top: calc(4.7rem + 44px + 0.6rem);
+    top: calc(4.7rem + 5.4rem + 40px + 0.6rem);
   }
 
   body:has(#explore:not([hidden]) .explore__line:not([hidden]))
     .whats-here.searched-place {
-    top: calc(4.7rem + 44px + 0.35rem + 2.4rem + 0.6rem);
+    top: calc(4.7rem + 5.4rem + 40px + 0.6rem);
   }
 }
 
@@ -11242,15 +11246,16 @@ body:has(.place-insights.is-open) .searched-place {
     display: none;
   }
 
-  /* Keep the taller What's here card under the Explore chips. */
+  /* Keep the taller What's here card under the Explore chips.
+     Those chips now sit under Surprise me, Happening now, and Guess Where. */
   body:has(#explore:not([hidden])) .whats-here.searched-place {
     max-height: min(
       30rem,
       calc(
         100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
-              0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+              0.45rem + 36px + 0.45rem + 44px + 0.55rem
           )
       )
     );
@@ -14990,7 +14995,8 @@ body:has(.guess-where:not([hidden])) .day-night-strip,
 body:has(#wonders-panel:not([hidden])) .day-night-strip,
 body:has(#wonders-visit:not([hidden])) .day-night-strip,
 body:has(#country-explorer:not([hidden])) .day-night-strip,
-body:has(.measure-ui:not([hidden])) .day-night-strip {
+body:has(.measure-ui:not([hidden])) .day-night-strip,
+body:has(.whats-here:not([hidden])) .day-night-strip {
   display: none;
 }
 
