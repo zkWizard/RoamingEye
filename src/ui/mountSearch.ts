@@ -53,6 +53,8 @@ export interface SearchHandlers {
   onThenNow: (pick: ThenNowPick) => void;
   onThenNowPicker?: () => void;
   onThenNowPreset?: (presetId: string) => void;
+  /** Open Earth's Extremes, optionally at one record. */
+  onExtremes?: (extremeId?: string) => void;
   onPlaceCompare: (pick: PlaceComparePick) => void;
   /** A chosen hit, before the branch that flies or opens it. */
   onSearch?: () => void;
@@ -326,6 +328,10 @@ export async function performSearchAction(
     case "then-now-picker":
       if (!handlers.onThenNowPicker) return false;
       handlers.onThenNowPicker();
+      return true;
+    case "extremes":
+      if (!handlers.onExtremes) return false;
+      handlers.onExtremes(data.extremeId);
       return true;
     case "then-now-preset":
       if (!handlers.onThenNowPreset) return false;

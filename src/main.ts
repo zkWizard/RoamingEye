@@ -3529,6 +3529,7 @@ if (searchEl) {
         },
         onThenNowPicker: () => openThenNowStories(),
         onThenNowPreset: (presetId) => openThenNowStories(presetId),
+        onExtremes: (extremeId) => openExtremesShowcase(extremeId),
         onPlaceCompare: (pick) => {
           void import("./lib/openComparisons").then(
             ({ openPlaceCompare }) => {
@@ -3764,6 +3765,35 @@ function openThenNowStories(presetId?: string): void {
 const thenNowBtn =
   document.querySelector<HTMLButtonElement>("#then-now-button");
 thenNowBtn?.addEventListener("click", () => openThenNowStories());
+
+function openExtremesShowcase(extremeId?: string): void {
+  if (!canvas) return;
+  const intro = document.querySelector<HTMLElement>("#intro");
+  if (intro && !intro.hidden) dismissIntro();
+  void import("./extremes/boot")
+    .then(({ openExtremes }) =>
+      openExtremes(
+        {
+          flyTo: (lat, lon, distance, gaze) => {
+            flyToView(globeLatitude(lat), lon, distance, undefined, gaze);
+          },
+          whenFlightDone,
+          showPhoto: () => showPhotoBase(),
+          announce: (message) => announcer.announce(message),
+          camera,
+          canvas,
+        },
+        extremeId
+      )
+    )
+    .catch((err) =>
+      console.warn("RoamingEye: Earth's Extremes failed to load", err)
+    );
+}
+
+document
+  .querySelector<HTMLElement>("#extremes-link")
+  ?.addEventListener("click", () => openExtremesShowcase());
 
 const surpriseBtn = document.querySelector<HTMLButtonElement>("#surprise-me");
 surpriseBtn?.addEventListener("click", () => {
