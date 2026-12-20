@@ -13568,3 +13568,210 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
     min-height: 28px;
   }
 }
+
+/* Northern Lights: a live aurora view. The open pill sits left of
+   Tours on a laptop. A phone puts it beside Happening now, and
+   the panel stays off the search field, the dock, and the timeline. */
+.northern-lights-open {
+  position: absolute;
+  top: clamp(0.75rem, 2vw, 1.25rem);
+  right: calc(
+    clamp(0.75rem, 2vw, 1.25rem) + min(320px, 70vw) + 0.5rem + 8.15rem +
+      9.3rem + 5.4rem
+  );
+  z-index: 4;
+  pointer-events: auto;
+  height: 40px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--fg);
+  background: var(--panel-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  cursor: pointer;
+}
+
+.northern-lights-open:hover,
+.northern-lights-open[aria-pressed="true"] {
+  border-color: #5ee0a0;
+}
+
+.northern-lights-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.aurora-panel {
+  position: absolute;
+  z-index: 5;
+  top: 5.4rem;
+  left: 1rem;
+  width: min(22.5rem, calc(100vw - 24rem));
+  max-height: calc(100vh - 5.4rem - 15.6rem);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 0.85rem 0.9rem 0.8rem;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+.aurora-panel[hidden] {
+  display: none;
+}
+
+.aurora-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.aurora-panel__kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7ddeb0;
+}
+
+.aurora-panel__title {
+  margin: 0.1rem 0 0;
+  font-size: 1.15rem;
+}
+
+.aurora-panel__close,
+.aurora-panel__mode,
+.aurora-panel__fly {
+  font: inherit;
+  font-weight: 650;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.aurora-panel__close,
+.aurora-panel__fly {
+  min-height: 36px;
+  padding: 0 0.75rem;
+}
+
+.aurora-panel__rating {
+  margin: 0.7rem 0 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.aurora-panel__summary,
+.aurora-panel__meta,
+.aurora-panel__preview-note,
+.aurora-panel__chance,
+.aurora-panel__place {
+  margin: 0;
+}
+
+.aurora-panel__summary {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.aurora-panel__meta,
+.aurora-panel__preview-note,
+.aurora-panel__chance {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.aurora-panel__toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0.55rem;
+}
+
+.aurora-panel__mode {
+  min-height: 36px;
+  padding: 0 0.7rem;
+  font-size: 0.8rem;
+}
+
+.aurora-panel__mode[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.aurora-panel__spots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+body.aurora-open .explore,
+body.aurora-open .tilt-dock {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.aurora-panel__spot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--control-border);
+}
+
+.aurora-panel__place {
+  font-weight: 700;
+}
+
+body.search-open .northern-lights-open,
+body.search-open .aurora-panel {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (max-width: 540px) {
+  .northern-lights-open {
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+    left: calc(clamp(0.75rem, 2vw, 1.25rem) + 8.7rem);
+    right: auto;
+    height: 36px;
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .aurora-panel {
+    top: auto;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
+    width: auto;
+    max-height: min(42.8dvh, 22.6rem);
+    padding: 0.7rem 0.75rem 0.65rem;
+  }
+
+  .aurora-panel__solar {
+    display: none;
+  }
+
+  .aurora-panel__close,
+  .aurora-panel__mode,
+  .aurora-panel__fly {
+    min-height: 44px;
+  }
+}
