@@ -431,7 +431,8 @@ export function mountExplore(
       tilted() ||
       orbiting() ||
       storyOpen() ||
-      document.documentElement.dataset.cinema === "1",
+      document.documentElement.dataset.cinema === "1" ||
+      document.body.classList.contains("iss-live-following"),
     welcomeOpen: introOpen,
     showOverlay: (id) => {
       pressOverlay(id, true);

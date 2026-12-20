@@ -1229,6 +1229,23 @@ afterFirstLoad.push(() => {
   // the small first image is up, so they do not share its connection.
   releaseHdTiles();
   void import("./ui/panelFocus");
+  void import("./live/iss/entry").then(({ mountIssLiveEntry }) => {
+    mountIssLiveEntry({
+      scene,
+      camera,
+      controls,
+      canvas,
+      instant: reduceMotion,
+      bindFrame: (hook) => {
+        issFrame = hook;
+      },
+      releaseStation: () => releaseStationFollow(),
+    });
+    releaseIssLive = () => {
+      if (!issFrame) return;
+      void import("./live/iss/boot").then(({ closeIssLive }) => closeIssLive());
+    };
+  });
   void import("./ui/cuteIcon").then(({ decorateCuteIcons, g }) => {
     decorateCuteIcons();
     void g(
@@ -2770,9 +2787,14 @@ controls.addEventListener("end", () => syncNearHere());
 // Satellites stay out of the entry chunk. The chunk loads when a link asks
 // to track one, when search asks, or the first time the map menu is touched.
 let liveFrame: (() => void) | undefined;
+let issFrame: (() => void) | undefined;
 let releaseStationFollow = (): void => {};
+let releaseIssLive = (): void => {};
 cameraHandoff.install({
-  releaseFollow: () => releaseStationFollow(),
+  releaseFollow: () => {
+    releaseStationFollow();
+    releaseIssLive();
+  },
   endStory: () => {
     if (storyCard?.activeId) storyCard.dismiss();
     else stopStoryMotion();
@@ -3758,6 +3780,7 @@ function openCinemaMode(): void {
           const intro = document.querySelector<HTMLElement>("#intro");
           if (intro && !intro.hidden) dismissIntro();
           storyCard?.dismiss();
+          releaseIssLive();
         },
         announce: (message) => announcer.announce(message),
         reduceMotion,
@@ -5738,6 +5761,7 @@ const renderFrame = (): void => {
   }
   // Follow moves the camera here, before OrbitControls reads that position.
   liveFrame?.();
+  issFrame?.();
   // A flight owns the camera. A wheel glide coasts only once the flight
   // has handed it back; the controls update below adopts the new altitude.
   if (flyer.isFlying) zoomTarget = null;

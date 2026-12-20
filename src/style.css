@@ -408,6 +408,7 @@ html.is-footage[data-theme="light"] .brand span {
 .share-button,
 .save-spot-button,
 .my-places-button,
+.iss-live-button,
 .actions__more-button {
   display: inline-flex;
   align-items: center;
@@ -437,6 +438,7 @@ html.is-footage[data-theme="light"] .brand span {
 .save-spot-button:hover,
 .my-places-button:hover,
 .my-places-button[aria-expanded="true"],
+.iss-live-button:hover,
 .actions__more-button:hover,
 .actions__more-button[aria-expanded="true"] {
   background: var(--control-bg);
@@ -449,6 +451,7 @@ html.is-footage[data-theme="light"] .brand span {
 .share-button:focus-visible,
 .save-spot-button:focus-visible,
 .my-places-button:focus-visible,
+.iss-live-button:focus-visible,
 .actions__more-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -520,7 +523,8 @@ body:has(#app.mobile-compact-ui) .share-toast {
 .then-now-button__icon,
 .share-button__icon,
 .save-spot-button__icon,
-.my-places-button__icon {
+.my-places-button__icon,
+.iss-live-button__icon {
   display: flex;
   width: 18px;
   height: 18px;
@@ -532,7 +536,8 @@ body:has(#app.mobile-compact-ui) .share-toast {
 .then-now-button__icon svg,
 .share-button__icon svg,
 .save-spot-button__icon svg,
-.my-places-button__icon svg {
+.my-places-button__icon svg,
+.iss-live-button__icon svg {
   width: 100%;
   height: 100%;
 }
@@ -627,6 +632,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 }
 
 .map-overlays-link,
+.iss-live-more,
 .stories-link,
 .countries-link,
 .cinema-link,
@@ -662,6 +668,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 }
 
 .map-overlays-link:hover,
+.iss-live-more:hover,
 .stories-link:hover,
 .countries-link:hover,
 .cinema-link:hover,
@@ -682,6 +689,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
 /* Inset, because the menu's own edge is 6px away and would clip an outline
    drawn outside the row. */
 .map-overlays-link:focus-visible,
+.iss-live-more:focus-visible,
 .stories-link:focus-visible,
 .countries-link:focus-visible,
 .cinema-link:focus-visible,
@@ -751,10 +759,15 @@ body:has(#app.mobile-compact-ui) .share-toast {
   .then-now-button,
   .share-button,
   .save-spot-button,
-  .my-places-button {
+  .my-places-button,
+  .iss-live-button {
     flex: 1 1 auto;
     justify-content: center;
     padding: 0 0.4rem;
+  }
+
+  .iss-live-button {
+    font-size: 0.74rem;
   }
 
   .draw-button__icon,
@@ -763,7 +776,8 @@ body:has(#app.mobile-compact-ui) .share-toast {
   .then-now-button__icon,
   .share-button__icon,
   .save-spot-button__icon,
-  .my-places-button__icon {
+  .my-places-button__icon,
+  .iss-live-button__icon {
     display: none;
   }
 }
@@ -784,11 +798,30 @@ body:has(#app.mobile-compact-ui) .share-toast {
   .then-now-button,
   .share-button,
   .save-spot-button,
-  .my-places-button {
+  .my-places-button,
+  .iss-live-button {
     flex: none;
     justify-content: center;
     width: 34px;
     padding: 0;
+  }
+
+  .iss-live-button__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .iss-live-button__icon {
+    display: flex;
+  }
+
+  .iss-live-button__icon svg {
+    width: 16px;
+    height: 16px;
   }
 
   .draw-button__icon,
@@ -797,7 +830,8 @@ body:has(#app.mobile-compact-ui) .share-toast {
   .then-now-button__icon,
   .share-button__icon,
   .save-spot-button__icon,
-  .my-places-button__icon {
+  .my-places-button__icon,
+  .iss-live-button__icon {
     display: flex;
   }
 
@@ -807,6 +841,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
   .then-now-button__label,
   .save-spot-button__label,
   .my-places-button__label,
+  .iss-live-button__label,
   .share-button:not(.share-button--copied) .share-button__label {
     position: absolute;
     width: 1px;
@@ -8915,13 +8950,15 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui .share-button,
   #app.mobile-compact-ui .save-spot-button,
-  #app.mobile-compact-ui .my-places-button {
+  #app.mobile-compact-ui .my-places-button,
+  #app.mobile-compact-ui .iss-live-button {
     height: 44px;
     padding: 0 0.7rem;
   }
 
   #app.mobile-compact-ui .save-spot-button,
-  #app.mobile-compact-ui .my-places-button {
+  #app.mobile-compact-ui .my-places-button,
+  #app.mobile-compact-ui .iss-live-button {
     width: 44px;
     min-width: 44px;
     padding: 0;
@@ -8929,7 +8966,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   #app.mobile-compact-ui .save-spot-button__label,
-  #app.mobile-compact-ui .my-places-button__label {
+  #app.mobile-compact-ui .my-places-button__label,
+  #app.mobile-compact-ui .iss-live-button__label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -8939,7 +8977,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   #app.mobile-compact-ui .save-spot-button__icon,
-  #app.mobile-compact-ui .my-places-button__icon {
+  #app.mobile-compact-ui .my-places-button__icon,
+  #app.mobile-compact-ui .iss-live-button__icon {
     display: flex;
   }
 
@@ -11275,8 +11314,8 @@ body:has(.place-insights.is-open) .searched-place {
   z-index: 4;
   top: 4.7rem;
   left: 1rem;
-  /* The view actions pill sits on this same line, now with Save and My Places. */
-  right: 40rem;
+  /* The view actions pill sits on this same line, now with Then vs now, Save, My Places, and ISS Live. */
+  right: 52rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -12746,7 +12785,8 @@ html[data-cinema="1"]
     .day-night-strip,
     .hover-tooltip,
     .close-place,
-    .globe-reticle
+    .globe-reticle,
+    .astronaut-card
   ) {
   opacity: 0;
   visibility: hidden;
@@ -12814,7 +12854,8 @@ html:not([data-cinema])
     .day-night-strip,
     .hover-tooltip,
     .close-place,
-    .globe-reticle
+    .globe-reticle,
+    .astronaut-card
   ) {
   transition:
     opacity 0.45s ease,
@@ -12943,7 +12984,8 @@ html:not([data-cinema])
       .overlay--bottom,
       .attribution,
       .intro,
-      .stories
+      .stories,
+      .astronaut-card
     ),
   html:not([data-cinema])
     :is(
@@ -12961,7 +13003,8 @@ html:not([data-cinema])
       .overlay--bottom,
       .attribution,
       .intro,
-      .stories
+      .stories,
+      .astronaut-card
     ),
   .cinema-controls {
     transition: none;
@@ -15496,5 +15539,139 @@ body.compare-places-open .ocean-currents {
   .compare-places__go,
   .compare-places__input {
     min-height: 36px;
+  }
+}
+
+/* Astronaut View: live space station card. Desktop sits under Explore.
+   Phone sits above the dock and leaves N, 3D, and Whole Earth clear. */
+.astronaut-card {
+  position: fixed;
+  z-index: 7;
+  left: 1rem;
+  top: 8.6rem;
+  width: min(19.5rem, calc(100vw - 2rem));
+  padding: 0.8rem 0.9rem 0.85rem;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 14px;
+  box-shadow: var(--surface-shadow);
+  backdrop-filter: blur(16px);
+}
+
+.astronaut-card[hidden] {
+  display: none;
+}
+
+.astronaut-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.astronaut-card__title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.astronaut-card__where {
+  margin: 0.45rem 0 0;
+  font-size: 0.92rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.astronaut-card__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.18rem 0.7rem;
+  margin: 0.55rem 0 0;
+}
+
+.astronaut-card__facts div {
+  display: contents;
+}
+
+.astronaut-card__facts dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.astronaut-card__facts dd {
+  margin: 0;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.astronaut-card__note {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.astronaut-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.astronaut-card__follow,
+.astronaut-card__snap,
+.astronaut-card__close {
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.astronaut-card__follow[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+
+.astronaut-card__close {
+  margin-left: auto;
+}
+
+@media (max-width: 540px), (max-height: 460px) {
+  .astronaut-card {
+    top: auto;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.5rem);
+    width: auto;
+    padding: 0.55rem 0.65rem 0.6rem;
+  }
+
+  .astronaut-card__follow,
+  .astronaut-card__snap,
+  .astronaut-card__close {
+    min-height: 40px;
+  }
+
+  /* Keep N, 3D, Whole Earth, and Orbit here above the live card. */
+  body:has(.astronaut-card:not([hidden])) .tilt-dock {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 12.4rem);
+  }
+}
+
+#app:has(#today-earth-label:not([hidden])) .astronaut-card {
+  top: 10.4rem;
+}
+
+@media (max-width: 540px) {
+  #app:has(#today-earth-label:not([hidden])) .astronaut-card {
+    top: auto;
   }
 }
