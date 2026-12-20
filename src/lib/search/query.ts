@@ -77,7 +77,8 @@ function commandBeatsPlace(hit: SearchHit, query: string): boolean {
     type === "look" ||
     type === "tilt" ||
     type === "orbit" ||
-    type === "finish";
+    type === "finish" ||
+    type === "world-clocks";
   if (!command) return false;
   const q = fold(query).trim();
   if (q.length < 2) return false;

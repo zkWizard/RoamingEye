@@ -1298,6 +1298,21 @@ afterFirstLoad.push(() => {
       announce: (message) => announcer.announce(message),
     });
   });
+  void import("./worldClocks/boot").then(({ mountWorldClocks }) => {
+    mountWorldClocks({
+      flyTo: (lat, lon) => {
+        flyToView(globeLatitude(lat), lon, 1.72, 1.6, {
+          pitch: 0,
+          heading: 0,
+        });
+      },
+      dismissWelcome: () => {
+        const intro = document.querySelector<HTMLElement>("#intro");
+        if (intro && !intro.hidden) dismissIntro();
+      },
+      announce: (message) => announcer.announce(message),
+    });
+  });
   // The freshness probe runs only after the curtain, so its code stays out
   // of the first script.
   void import("./lib/freshness")
@@ -3630,6 +3645,11 @@ if (searchEl) {
           dismissPlaceCompare();
           endFlight();
           flyToView(globeLatitude(lat), lon, distance);
+        },
+        onWorldClocks: (city) => {
+          void import("./worldClocks/boot").then(({ openWorldClocks }) => {
+            void openWorldClocks(city);
+          });
         },
       };
       const mounted = mountSearch(
