@@ -15004,14 +15004,16 @@ body:has(#wonders-panel:not([hidden])) .day-night-strip,
 body:has(#wonders-visit:not([hidden])) .day-night-strip,
 body:has(#country-explorer:not([hidden])) .day-night-strip,
 body:has(.measure-ui:not([hidden])) .day-night-strip,
-body:has(.whats-here:not([hidden])) .day-night-strip {
+body:has(.whats-here:not([hidden])) .day-night-strip,
+body.compare-places-open .day-night-strip {
   display: none;
 }
 
 /* World clocks, Northern Lights, and Guess Where sit on the Day and Night tap. */
 body:has(#world-clocks:not([hidden])) .day-night-toggle,
 body:has(#aurora-panel:not([hidden])) .day-night-toggle,
-#app.is-guess-where .day-night-toggle {
+#app.is-guess-where .day-night-toggle,
+body.compare-places-open .day-night-toggle {
   visibility: hidden;
   pointer-events: none;
 }
