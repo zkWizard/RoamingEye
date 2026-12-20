@@ -38,10 +38,11 @@ test(
     await expect(
       page.locator('.toolbar__item[data-overlay="real-light"]')
     ).toHaveCount(1);
-    // Six map details, Ocean currents, Today's Earth, Weather now, Cyclones,
-    // Active fires, six satellite classes, plus Clearer close-up, Day and
-    // night sunlight, Sunlight on the maps, and Sky glow in Settings.
-    await expect(items).toHaveCount(21);
+    // Six map details, Ocean currents, Space Station, Today's Earth, Weather
+    // now, Cyclones, Active fires, six satellite classes, plus Clearer
+    // close-up, Day and night sunlight, Sunlight on the maps, and Sky glow
+    // in Settings.
+    await expect(items).toHaveCount(22);
     await expect(
       page.locator('.toolbar__item[data-overlay="graticule"]')
     ).toHaveCount(0);

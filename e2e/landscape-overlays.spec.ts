@@ -35,10 +35,10 @@ const LANDSCAPE = [
 ];
 
 /**
- * Today's Earth, Weather now, Cyclones, Active fires, six satellite
- * classes, and the settings toggles including real light.
+ * Space Station, Today's Earth, Weather now, Cyclones, Active fires, six
+ * satellite classes, and the settings toggles including real light.
  */
-const OVERLAY_COUNT = 19;
+const OVERLAY_COUNT = 20;
 
 /* A control is reached when a tap aimed at it lands on it. The point aimed at
    is the centre of a LINE box rather than the centre of the union box
