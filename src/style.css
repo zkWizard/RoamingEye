@@ -15073,7 +15073,8 @@ body:has(#wonders-visit:not([hidden])) .day-night-strip,
 body:has(#country-explorer:not([hidden])) .day-night-strip,
 body:has(.measure-ui:not([hidden])) .day-night-strip,
 body:has(.whats-here:not([hidden])) .day-night-strip,
-body.compare-places-open .day-night-strip {
+body.compare-places-open .day-night-strip,
+body:has(.astronaut-card:not([hidden])) .day-night-strip {
   display: none;
 }
 
@@ -15691,7 +15692,7 @@ body.compare-places-open .ocean-currents {
     left: auto;
     right: max(0.45rem, env(safe-area-inset-right, 0px));
     align-items: flex-end;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 14.8rem);
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 13.1rem);
   }
 
   /* That lift puts the dock on the Explore chips. The live card is the
@@ -15708,5 +15709,16 @@ body.compare-places-open .ocean-currents {
 @media (max-width: 540px) {
   #app:has(#today-earth-label:not([hidden])) .astronaut-card {
     top: auto;
+  }
+}
+
+/* Day and Night sits under Explore. Keep the live card below that tap. */
+@media (min-width: 541px) {
+  body:has(.day-night-toggle) .astronaut-card {
+    top: calc(4.7rem + 5.4rem + 40px + 0.6rem);
+  }
+
+  #app:has(#today-earth-label:not([hidden])) .astronaut-card {
+    top: calc(8.85rem + 5.4rem + 40px + 0.6rem);
   }
 }
