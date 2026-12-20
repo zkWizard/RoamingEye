@@ -209,6 +209,12 @@
     max-height: 7.2rem;
   }
 
+  /* The Measure card sits under Explore. Keep the currents list short
+     enough that its legend stays below that card. */
+  #app:has(.measure-ui:not([hidden])) .ocean-currents__list {
+    max-height: 4.6rem;
+  }
+
   .ocean-currents__filter,
   .ocean-currents__item,
   .ocean-currents__close {
