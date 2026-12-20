@@ -10,6 +10,7 @@ export const CINEMA_CHROME_SELECTORS = [
   ".happening-now",
   ".happening-now-drawer",
   ".actions",
+  ".measure-ui",
   "#explore",
   ".toolbar",
   ".controls",
