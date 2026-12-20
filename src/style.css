@@ -4913,15 +4913,19 @@ body.search-open .answer-card {
 
 @media (max-width: 540px) {
   .measure-ui {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 7.4rem);
+    /* Happening now sits under the search field. Keep Measure below that pill. */
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.55rem
+    );
     bottom: auto;
     width: min(22.5rem, calc(100vw - 1.2rem));
   }
 
-  /* Explore chips sit under the search field. Keep the Measure pill below them. */
+  /* Explore chips sit under Happening now. Keep the Measure pill below them. */
   #app:has(#explore:not([hidden])) .measure-ui {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + 44px + 0.55rem
     );
   }
 
