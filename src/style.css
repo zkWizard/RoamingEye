@@ -15040,8 +15040,8 @@ body.day-night-open .explore__line {
     width: auto;
     /* Guess Where pushed Explore down. Sit under those chips, above N and 3D. */
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px + 0.45rem +
-        36px + 0.45rem + 44px + 0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + 36px + 0.45rem + 44px + 0.4rem
     );
     bottom: auto;
     transform: none;
@@ -15050,8 +15050,8 @@ body.day-night-open .explore__line {
 
   #app:not(:has(#explore:not([hidden]))) .day-night-strip {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.45rem +
-        0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px +
+        0.45rem + 0.4rem
     );
   }
 
@@ -15079,16 +15079,16 @@ body.day-night-open .explore__line {
 @media (max-width: 540px) {
   #app.mobile-compact-ui .day-night-strip {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px + 0.45rem +
-        36px + 0.45rem + 44px + 0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + 36px + 0.45rem + 44px + 0.4rem
     );
     bottom: auto;
   }
 
   #app.mobile-compact-ui:not(:has(#explore:not([hidden]))) .day-night-strip {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.45rem +
-        0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px +
+        0.45rem + 0.4rem
     );
   }
 }
