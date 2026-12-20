@@ -1,4 +1,8 @@
 import { dismissComparePlaces } from "../../ui/comparePlacesBridge";
+import {
+  claimExperience,
+  registerExperience,
+} from "../../ui/experienceExclusive";
 import { COUNTRIES } from "./data";
 import {
   countryById,
@@ -124,6 +128,8 @@ export function mountCountryExplorerDrawer(
   };
 
   const open = (): void => {
+    registerExperience("countries", close);
+    claimExperience("countries");
     closeSiblingDrawers();
     root.hidden = false;
     trigger?.setAttribute("aria-expanded", "true");

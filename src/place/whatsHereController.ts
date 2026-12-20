@@ -1,5 +1,6 @@
 import { WhatsHereCard } from "../ui/WhatsHereCard";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import { loadWhatsHere, type WhatsHereSpot } from "./whatsHereLoad";
 import {
   clockAt,
@@ -33,6 +34,8 @@ export function openWhatsHere(
   abort = controller;
   host = nextHost;
   spot = next;
+  registerExperience("whatshere", closeWhatsHere);
+  claimExperience("whatshere");
   dismissComparePlaces();
   document.querySelector<HTMLButtonElement>(".astronaut-card__close")?.click();
   void import("./placeCardController").then((mod) => {

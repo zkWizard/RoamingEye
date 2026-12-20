@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  defaultPostcardCaption,
   defaultPostcardTitle,
   frameLabel,
   friendlyPostcardDate,
@@ -120,6 +121,58 @@ describe("defaultPostcardTitle", () => {
 
   it("falls back to Earth", () => {
     expect(defaultPostcardTitle({})).toBe("Earth");
+  });
+});
+
+describe("defaultPostcardCaption", () => {
+  const tokyo = { name: "Tokyo", lat: 35.687, lon: 139.7495 };
+  const cities = [tokyo, { name: "Paris", lat: 48.858, lon: 2.353 }];
+
+  it("greets Tokyo only when the camera is near Tokyo", () => {
+    expect(
+      defaultPostcardCaption({
+        lat: 35.69,
+        lon: 139.75,
+        regionName: "Tokyo, Japan",
+        oceanName: "Pacific Ocean",
+        cities,
+      })
+    ).toBe("Greetings from Tokyo!");
+  });
+
+  it("does not greet Tokyo over the Atlantic or the Pacific", () => {
+    expect(
+      defaultPostcardCaption({
+        lat: 30,
+        lon: -40,
+        searchedPlace: "Tokyo",
+        regionName: "Open ocean",
+        oceanName: "Atlantic Ocean",
+        cities,
+      })
+    ).toBe("View from the Atlantic Ocean");
+    expect(
+      defaultPostcardCaption({
+        lat: 0,
+        lon: -150,
+        searchedPlace: "Tokyo",
+        regionName: "Open ocean",
+        oceanName: "Pacific Ocean",
+        cities,
+      })
+    ).toBe("View from the Pacific Ocean");
+  });
+
+  it("falls back to a space view when no place or ocean is known", () => {
+    expect(
+      defaultPostcardCaption({
+        lat: 10,
+        lon: 10,
+        regionName: null,
+        oceanName: null,
+        cities: [],
+      })
+    ).toBe("View from space");
   });
 });
 

@@ -326,7 +326,12 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
     const publish = (): void => {
       const dawn = sunriseAim(new Date());
       input.sunrise = dawn ? { ...dawn, distance: sunriseDistance() } : null;
-      row.setHighlights(buildHighlights(input));
+      row.setHighlights(
+        buildHighlights({
+          ...input,
+          phone: window.matchMedia("(max-width: 540px)").matches,
+        })
+      );
     };
     publish();
     void loadNamer()

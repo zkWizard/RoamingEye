@@ -5,6 +5,10 @@
 
 import type { PerspectiveCamera } from "three";
 import {
+  claimExperience,
+  registerExperience,
+} from "../../ui/experienceExclusive";
+import {
   WONDER_CATEGORY_LABEL,
   WONDER_FILTERS,
   WONDERS_COPY,
@@ -159,6 +163,8 @@ export function mountWonderLayer(host: WonderLayerHost): WonderLayerHandle {
   };
 
   const open = (): void => {
+    registerExperience("wonders", close);
+    claimExperience("wonders");
     state = openWonderLayer(state);
     paint();
   };

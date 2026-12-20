@@ -4,8 +4,9 @@
  */
 
 import { oceanAt, seaAt } from "../ask/ocean";
+import { parseCityList, type City } from "../lib/cities";
 import { PostcardModal, type PostcardModalHost } from "./postcardModal";
-import { defaultPostcardTitle } from "./postcardMeta";
+import { defaultPostcardCaption, defaultPostcardTitle } from "./postcardMeta";
 
 export interface PostcardBootHost {
   captureGlobe: () => HTMLCanvasElement | null;
@@ -20,9 +21,19 @@ export interface PostcardBootHost {
 }
 
 let modal: PostcardModal | undefined;
+let cities: City[] = [];
+let citiesPromise: Promise<City[]> | undefined;
 
 function oceanName(lat: number, lon: number): string {
   return seaAt(lat, lon) ?? oceanAt(lat, lon);
+}
+
+function loadCities(): Promise<City[]> {
+  citiesPromise ??= fetch(`${import.meta.env.BASE_URL}data/cities.json`)
+    .then((response) => (response.ok ? response.json() : []))
+    .then((json) => parseCityList(json))
+    .catch(() => []);
+  return citiesPromise;
 }
 
 function modalHost(host: PostcardBootHost): PostcardModalHost {
@@ -30,11 +41,22 @@ function modalHost(host: PostcardBootHost): PostcardModalHost {
     captureGlobe: host.captureGlobe,
     facts: () => {
       const aim = host.aim();
+      const ocean = oceanName(aim.lat, aim.lon);
+      const region = host.regionName();
+      const searched = host.searchedPlace();
       return {
         title: defaultPostcardTitle({
-          searchedPlace: host.searchedPlace(),
-          regionName: host.regionName(),
-          oceanName: oceanName(aim.lat, aim.lon),
+          searchedPlace: searched,
+          regionName: region,
+          oceanName: ocean,
+        }),
+        caption: defaultPostcardCaption({
+          lat: aim.lat,
+          lon: aim.lon,
+          searchedPlace: searched,
+          regionName: region,
+          oceanName: ocean,
+          cities,
         }),
         layerName: host.layerName(),
         dateLabel: host.dateLabel(),
@@ -47,7 +69,8 @@ function modalHost(host: PostcardBootHost): PostcardModalHost {
 }
 
 /** Open the postcard preview, building the dialog on the first press. */
-export function openPostcard(host: PostcardBootHost): void {
+export async function openPostcard(host: PostcardBootHost): Promise<void> {
+  cities = await loadCities();
   modal ??= new PostcardModal(modalHost(host));
   modal.open();
 }

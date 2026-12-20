@@ -5,6 +5,8 @@ import {
   groupHits,
   omitCityStateTwins,
   partitionHits,
+  rankSearchHits,
+  shouldFetchWorldPlaces,
 } from "./query";
 
 function hit(group: string, title: string, score: number): SearchHit {
@@ -120,6 +122,46 @@ describe("enterTarget", () => {
     );
     expect(split.primary.map((item) => item.title)).toEqual(["Austin"]);
     expect(split.secondary.map((item) => item.group)).toEqual(["Events"]);
+  });
+
+  it("does not rank Austin wildfires above Austin, Texas", () => {
+    const fires = [
+      {
+        ...hit(
+          "Events",
+          "Wildfire Austin Non-Stat, Clackamas, Oregon (2026)",
+          600
+        ),
+        data: { type: "event" as const, eventId: "austin-fire-a" },
+      },
+      {
+        ...hit("Events", "Wildfire AUSTIN, Clackamas, Oregon (2026)", 599),
+        data: { type: "event" as const, eventId: "austin-fire-b" },
+      },
+    ];
+    const texas = {
+      ...place("All places", "Austin", 30.27, -97.74),
+      subtitle: "Austin, Travis County, Texas, United States",
+    };
+    const ranked = rankSearchHits([...fires, texas], "Austin");
+    expect(ranked[0]?.title).toBe("Austin");
+    expect(ranked[0]?.subtitle).toContain("Texas");
+    expect(ranked.slice(1).every((item) => item.group === "Events")).toBe(true);
+    expect(shouldFetchWorldPlaces("Austin", fires)).toBe(true);
+    expect(shouldFetchWorldPlaces("Austin", [texas, ...fires])).toBe(false);
+    expect(shouldFetchWorldPlaces("Austin", [])).toBe(false);
+    expect(shouldFetchWorldPlaces("Zzzq", [])).toBe(false);
+    expect(
+      shouldFetchWorldPlaces("Quito", [place("Cities", "Quito", 0, 0)])
+    ).toBe(false);
+  });
+
+  it("does not fetch world places when a Then vs Now row already matches", () => {
+    const preset = {
+      ...hit("Then vs Now", "Sahara dust and greening", 860),
+      data: { type: "then-now-preset" as const, presetId: "sahara" },
+    };
+    expect(shouldFetchWorldPlaces("Sahel", [preset])).toBe(false);
   });
 
   it("turns volcanoes on even when a park is listed first", () => {

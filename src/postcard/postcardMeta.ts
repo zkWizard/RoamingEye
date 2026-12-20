@@ -3,6 +3,8 @@
  * Kept free of the DOM so the unit tests can pin every string.
  */
 
+import { nearestCity } from "../lib/nearestCity";
+
 export const POSTCARD_FRAMES = ["dark", "light", "bleed"] as const;
 export type PostcardFrame = (typeof POSTCARD_FRAMES)[number];
 
@@ -106,6 +108,76 @@ export function defaultPostcardTitle(input: {
   const ocean = clipPostcardLine(input.oceanName ?? "", POSTCARD_TITLE_MAX);
   if (ocean) return ocean;
   return "Earth";
+}
+
+/** How close the camera must be before a city name belongs on the postcard. */
+export const POSTCARD_NEAR_CITY_KM = 60;
+
+export interface PostcardCaptionCity {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+function nearestCaptionCity(
+  lat: number,
+  lon: number,
+  cities: readonly PostcardCaptionCity[]
+): { name: string; distanceKm: number } | null {
+  const nearest = nearestCity(
+    lat,
+    lon,
+    cities.map((city) => ({
+      name: city.name,
+      lat: city.lat,
+      lon: city.lon,
+      country: null,
+    }))
+  );
+  if (!nearest) return null;
+  return { name: nearest.city.name, distanceKm: nearest.distanceKm };
+}
+
+function withThe(name: string): string {
+  if (/^(the |Atlantic|Pacific|Indian|Arctic|Southern)/i.test(name)) {
+    return name.startsWith("the ") ? name : `the ${name}`;
+  }
+  if (/(Ocean|Sea|Gulf|Bay|Strait)$/.test(name)) return `the ${name}`;
+  return name;
+}
+
+/**
+ * Caption for the view under the camera. A city greeting is used only
+ * when that city is genuinely nearby. Open water names the ocean, and
+ * a wide unlabeled view falls back to a plain Earth line.
+ */
+export function defaultPostcardCaption(input: {
+  lat: number;
+  lon: number;
+  searchedPlace?: string | null;
+  regionName?: string | null;
+  oceanName?: string | null;
+  cities?: readonly PostcardCaptionCity[];
+}): string {
+  const nearest = nearestCaptionCity(input.lat, input.lon, input.cities ?? []);
+  if (nearest && nearest.distanceKm <= POSTCARD_NEAR_CITY_KM) {
+    return clipPostcardLine(
+      `Greetings from ${nearest.name}!`,
+      POSTCARD_CAPTION_MAX
+    );
+  }
+  const region = clipPostcardLine(input.regionName ?? "", POSTCARD_TITLE_MAX);
+  const ocean = clipPostcardLine(input.oceanName ?? "", POSTCARD_TITLE_MAX);
+  if ((!region || region === "Open ocean") && ocean) {
+    return clipPostcardLine(
+      `View from ${withThe(ocean)}`,
+      POSTCARD_CAPTION_MAX
+    );
+  }
+  if (region && region !== "Open ocean") {
+    return clipPostcardLine(`Greetings from ${region}!`, POSTCARD_CAPTION_MAX);
+  }
+  return "View from space";
 }
 
 export function frameLabel(frame: PostcardFrame): string {

@@ -23,7 +23,7 @@ export interface PostcardState {
 }
 
 export type PostcardAction =
-  | { type: "open"; title: string }
+  | { type: "open"; title: string; caption?: string }
   | { type: "close" }
   | { type: "set-frame"; frame: PostcardFrame }
   | { type: "set-title"; title: string }
@@ -55,7 +55,7 @@ export function reducePostcard(
         open: true,
         frame: state.frame,
         title: clipPostcardLine(action.title, POSTCARD_TITLE_MAX) || "Earth",
-        caption: "",
+        caption: clipPostcardLine(action.caption ?? "", POSTCARD_CAPTION_MAX),
         status: "rendering",
         message: "",
       };

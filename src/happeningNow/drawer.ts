@@ -5,6 +5,7 @@
 
 import type { PulseFilter } from "./copy";
 import type { PulseItem, PulseSnapshot } from "./aggregate";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import { loadPulseSnapshot } from "./load";
 import { renderPulseDrawer } from "./markup";
 
@@ -83,6 +84,8 @@ export function mountHappeningNowDrawer(
   };
 
   const open = (): void => {
+    registerExperience("happening", close);
+    claimExperience("happening");
     closePlaces();
     root.hidden = false;
     trigger?.setAttribute("aria-expanded", "true");

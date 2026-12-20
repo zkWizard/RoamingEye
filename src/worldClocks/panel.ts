@@ -16,6 +16,7 @@ import {
 import { COPIED_INVITE } from "./copy";
 import { formatInviteTimes } from "./invite";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import { renderClocksPanel, type ClockRowView } from "./markup";
 import { meetingHint, meetingLabel, meetingTone } from "./meeting";
 import {
@@ -210,6 +211,8 @@ export function mountWorldClocksPanel(
 
   const open = (cityName?: string): void => {
     host.dismissWelcome();
+    registerExperience("clocks", close);
+    claimExperience("clocks");
     closeOtherDrawers();
     if (cityName) cities = addCityByName(cities, cityName);
     persist();

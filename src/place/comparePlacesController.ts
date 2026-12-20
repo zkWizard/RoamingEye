@@ -24,6 +24,7 @@ import {
   dismissComparePlaces,
   onDismissComparePlaces,
 } from "../ui/comparePlacesBridge";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import {
   parsePlaceFacts,
   parseWikiSummary,
@@ -77,6 +78,8 @@ export function openComparePlaces(
   query?: string
 ): void {
   hostRef = host;
+  registerExperience("compare", closeComparePlaces);
+  claimExperience("compare");
   dismissPlaceCompare();
   document
     .querySelector<HTMLButtonElement>(

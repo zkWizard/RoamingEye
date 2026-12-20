@@ -5,6 +5,7 @@
 
 import type { Scene } from "three";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
+import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import { buildForecast, type AuroraForecast } from "./forecast";
 import { mountAuroraGlow, type AuroraGlow } from "./glow";
 import { loadAuroraForecast } from "./load";
@@ -95,6 +96,8 @@ async function refresh(): Promise<void> {
 
 export async function openAurora(): Promise<void> {
   if (!hostRef) return;
+  registerExperience("lights", closeAurora);
+  claimExperience("lights");
   dismissComparePlaces();
   ensureUi();
   open = true;

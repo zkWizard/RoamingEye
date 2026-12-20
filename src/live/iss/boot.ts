@@ -12,6 +12,10 @@ import {
 } from "./orbit";
 import { fixAt, readIssTelemetry } from "./telemetry";
 import { dismissComparePlaces } from "../../ui/comparePlacesBridge";
+import {
+  claimExperience,
+  registerExperience,
+} from "../../ui/experienceExclusive";
 
 const FOLLOW_DISTANCE = 2.35;
 const POLL_MS = 5000;
@@ -238,6 +242,8 @@ class IssLiveSession {
 }
 
 export async function openIssLive(host: IssLiveHost): Promise<void> {
+  registerExperience("station", closeIssLive);
+  claimExperience("station");
   if (running) {
     running.close();
   }
