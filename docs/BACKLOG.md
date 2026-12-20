@@ -1118,6 +1118,7 @@ in the second live pass.
       row. The lazy deck holds 40 places, shuffles without repeating
       until the cycle ends, flies there with a tilt, and opens a compact
       Wonder Card with Another surprise, Share this spot, and Close.
+      (#1504)
 
 - [x] **Pressing play jumps to the year 2000 while the note still says
       the newest month.** (#1497) Play at the newest month starts about
