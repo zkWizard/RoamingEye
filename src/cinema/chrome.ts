@@ -29,6 +29,7 @@ export const CINEMA_CHROME_SELECTORS = [
   ".searched-place",
   ".entity-card",
   ".place-compare",
+  ".compare-places",
   ".look-picker",
   ".study-chip",
   ".weather-readout",
