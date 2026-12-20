@@ -93,6 +93,11 @@ export function openComparePlaces(
       ".extremes:not([hidden]) .extremes__close"
     )
     ?.click();
+  document
+    .querySelector<HTMLButtonElement>(
+      "#aurora-panel:not([hidden]) .aurora-panel__close"
+    )
+    ?.click();
   ensureCard();
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {
