@@ -84,6 +84,12 @@ export type SearchAction =
       /** The query that produced the row, for the share link. */
       query?: string;
     }
+  | {
+      type: "compare-places";
+      placeA: string | null;
+      placeB: string | null;
+      query?: string;
+    }
   | { type: "look"; lookId: LookId }
   | { type: "finish"; on: boolean }
   | {

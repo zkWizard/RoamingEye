@@ -15,6 +15,10 @@ Newest first. One or two lines on what slowed a run down, or what the brief miss
 - 2026-12-20. Then vs Now and Measure both sit in the actions pill, so the wide empty Explore row covered Measure and a real click did nothing. The desk row now hugs its chips, and below 1320px the row drops under the pill with the Measure card under that row. The entry stayed at 40.9 kB gzip.
 - 2026-12-20. A country search used to fly with no sentence about the place. The Country Card now opens from search, Explore, and More. A phone sheet sat on the timeline until it rose and the action row stayed on one line. After Guess Where landed, the phone card had to sit under the lowered Explore row. After Ocean currents landed, the currents card shares the lower left, so it hides while the Country Card is open. The fact list stays in a lazy chunk, and the entry stayed at 41.8 kB gzip. Pull request 1521.
 
+- 2026-12-20. Smart Search still sent the Paris vs Tokyo starter to the climate card, so that chip and the Compare list now open the everyday side-by-side card. A typed Paris vs Tokyo query was also listing the same title twice until the merge kept one row. Compare places.
+
+- 2026-12-20. A stacked Paris vs Tokyo card on a 390px phone ran into the timeline until the pick fields folded away and the two cities sat in a short column above the dock. The card and its helpers stay in a lazy chunk, and the entry stayed at 40.1 kB gzip. Compare places.
+
 - 2026-12-20. Guess Where puts its game card on the same lower left as the currents card, so the currents card now hides while a Guess Where round is open. The phone map sheet still hides that card too. Ocean currents.
 - 2026-12-20. The phone map sheet and the currents card shared the bottom of the screen, so the card now hides while that sheet is open. Framing Agulhas from farther out keeps the warm line and the cool Benguela current in the same picture. Ocean currents.
 
