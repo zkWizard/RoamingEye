@@ -79,9 +79,29 @@ test("the first-visit card and the row leave Skip tappable", async ({
   expect(introBox!.height).toBeLessThan(88);
   const chipBox = await page.locator(".explore__chip").first().boundingBox();
   const hideBox = await page.locator(".explore__hide").boundingBox();
+  const searchBox = await page.locator(".search__field").boundingBox();
   expect(chipBox).not.toBeNull();
   expect(hideBox).not.toBeNull();
+  expect(searchBox).not.toBeNull();
+  expect(chipBox!.y).toBeGreaterThanOrEqual(
+    searchBox!.y + searchBox!.height + 6
+  );
   expect(Math.abs((chipBox?.y ?? 0) - (hideBox?.y ?? 0))).toBeLessThan(16);
+  const searchHit = await page.evaluate(() => {
+    const field = document.querySelector(".search__field");
+    if (!field) return "";
+    const box = field.getBoundingClientRect();
+    const top = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2
+    );
+    return top instanceof Element
+      ? top.closest(".search__field")
+        ? "search"
+        : top.className
+      : "";
+  });
+  expect(searchHit).toBe("search");
   const skipBox = await skip.boundingBox();
   expect(skipBox).not.toBeNull();
   const hit = await page.evaluate(() => {
@@ -97,4 +117,26 @@ test("the first-visit card and the row leave Skip tappable", async ({
   expect(hit).toBe("intro-skip");
   const globe = await page.locator("#globe").boundingBox();
   expect(centreInside(await explore.boundingBox(), globe)).toBe(false);
+});
+
+test("the Explore label stays off the Satellite date on a desk", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#do=layer:today-earth");
+  await awaitAppInteractive(page);
+  await expect(page.locator("#explore")).toBeVisible();
+  const date = page.locator("#today-earth-label");
+  await expect(date).toBeVisible({ timeout: 30_000 });
+  await expect(date).toContainText("Satellite");
+  const dateBox = await date.boundingBox();
+  const labelBox = await page.locator(".explore__label").boundingBox();
+  expect(dateBox).not.toBeNull();
+  expect(labelBox).not.toBeNull();
+  const apart =
+    labelBox!.x >= dateBox!.x + dateBox!.width ||
+    labelBox!.x + labelBox!.width <= dateBox!.x ||
+    labelBox!.y >= dateBox!.y + dateBox!.height ||
+    labelBox!.y + labelBox!.height <= dateBox!.y;
+  expect(apart).toBe(true);
 });

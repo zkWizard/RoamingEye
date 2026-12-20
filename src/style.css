@@ -10916,6 +10916,11 @@ body:has(.place-insights.is-open) .searched-place {
   display: none;
 }
 
+/* The date line sits under the wordmark. Keep the Explore label off it. */
+#app:has(#today-earth-label:not([hidden])) .explore {
+  top: 8.85rem;
+}
+
 #app.is-welcome .explore {
   left: 24.25rem;
 }
@@ -11044,11 +11049,20 @@ body:has(.place-insights.is-open) .searched-place {
 
 @media (max-width: 540px) {
   .explore,
-  #app.is-welcome .explore {
-    /* One row, directly under the search field. */
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 0.4rem);
+  #app.is-welcome .explore,
+  #app:has(#today-earth-label:not([hidden])) .explore {
+    /* Under the search field, with a gap so the chips never cover it. */
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem);
     left: 0.55rem;
     right: 0.55rem;
+  }
+
+  /* The date line already sits under the search field. With the chips
+     under that field, the date line moves below the chip row. */
+  #app:has(#explore:not([hidden])) .today-earth-label {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.45rem
+    );
   }
 
   .explore__label {
@@ -11085,7 +11099,7 @@ body:has(.place-insights.is-open) .searched-place {
   }
 
   #app:has(#explore:not([hidden])) .stories {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 1.65rem + 44px + 0.4rem + 52px);
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 52px);
   }
 }
 

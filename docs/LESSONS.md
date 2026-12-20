@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. On a phone the search field sits under the wordmark, and the Explore chips were still placed as if the field were on the top row, so they covered "Ask the planet". On a desk the Explore label sat on the Satellite date under the wordmark. The chips now start below the field, and the desk row drops under that date while it is showing. Pull request 1498.
+
 - 2026-12-17. CodeQL treats hostname.endsWith("wikimedia.org") and a test url.includes("open-meteo.com") as high alerts, because a lookalike host can sit in front of that name. The photo check needs the exact host or a dotted suffix, and the test compares the parsed hostname.
 - 2026-12-17. The welcome's story buttons were hidden only under 540px, so the desk card still sat beside the Explore row, and the phone card stayed two lines over the globe. The glare paint also turned Bertrand's grey clouds into flat blue, so the storm highlight now keeps the raw daily photo and draws a short gold arrow along the track. Pull request 1498.
 - 2026-12-16. The freshness probe was answering while the first sharp photo was still downloading, and the timeline then asked for that photo again, so the phone waited on a second copy. The probe and the layer-card pictures now wait until that first photo is up. Pull request 1500.
