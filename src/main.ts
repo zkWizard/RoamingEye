@@ -1248,6 +1248,37 @@ afterFirstLoad.push(() => {
       announce: (message) => announcer.announce(message),
     });
   });
+  void import("./happeningNow/boot").then(({ mountHappeningNow }) => {
+    mountHappeningNow({
+      flyTo: (lat, lon, distance) => {
+        flyToView(globeLatitude(lat), lon, distance, 1.6, {
+          pitch: 0,
+          heading: 0,
+        });
+      },
+      showOverlay: (id) => {
+        const press = (): void => {
+          const button = document.querySelector<HTMLButtonElement>(
+            `[data-overlay="${id}"]`
+          );
+          if (!button) return;
+          if (button.getAttribute("aria-pressed") === "true") return;
+          button.click();
+        };
+        if (id === "sat-stations") {
+          void ensureLiveSatellites().then(press);
+          return;
+        }
+        press();
+      },
+      showPhoto: () => showPhotoBase(),
+      dismissWelcome: () => {
+        const intro = document.querySelector<HTMLElement>("#intro");
+        if (intro && !intro.hidden) dismissIntro();
+      },
+      announce: (message) => announcer.announce(message),
+    });
+  });
   // The freshness probe runs only after the curtain, so its code stays out
   // of the first script.
   void import("./lib/freshness")
