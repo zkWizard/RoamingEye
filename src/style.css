@@ -14878,6 +14878,14 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
   display: none;
 }
 
+/* Then vs Now sits on the phone strip. Hide the strip while that list,
+   story, or compare split is open, and leave the sunlight on. */
+body:has(.then-now-picker:not([hidden])) .day-night-strip,
+body:has(.then-now-banner:not([hidden])) .day-night-strip,
+body:has(#app.is-comparing) .day-night-strip {
+  display: none;
+}
+
 body.day-night-open .time-hint,
 body.day-night-open .explore__line {
   display: none;
