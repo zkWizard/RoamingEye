@@ -48,6 +48,8 @@ export const CINEMA_CHROME_SELECTORS = [
   ".wonders-panel",
   ".wonders-visit",
   ".world-clocks",
+  ".extremes",
+  ".extremes-pill",
   ".hover-tooltip",
   ".close-place",
   ".globe-reticle",

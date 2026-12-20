@@ -105,7 +105,8 @@ export type SearchAction =
   | { type: "orbit"; query?: string }
   | { type: "cinema" }
   | { type: "answer"; question: PlanetQuestion }
-  | { type: "world-clocks"; city?: string };
+  | { type: "world-clocks"; city?: string }
+  | { type: "extremes"; extremeId?: string };
 
 /**
  * A source of search rows.
