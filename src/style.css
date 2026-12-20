@@ -11023,6 +11023,17 @@ body.search-open .explore {
   pointer-events: none;
 }
 
+/* On a phone the Happening now pill sits under Surprise me, and the open
+   list drops over its right edge. Hide the pill and its drawer while the
+   list is up so the two never share the same pixels. */
+@media (max-width: 540px) {
+  body.search-open .happening-now,
+  body.search-open .happening-now-drawer {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 /* The date line sits under the wordmark. Keep the Explore label off it. */
 #app:has(#today-earth-label:not([hidden])) .explore {
   top: 8.85rem;
