@@ -2627,10 +2627,11 @@ a:focus-visible {
 
 .search__chips {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.3rem;
-  padding: 0.45rem 0.45rem 0.15rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.55rem 0.2rem;
 }
 
 .search__chips[hidden] {
@@ -2639,12 +2640,12 @@ a:focus-visible {
 
 .search__chip {
   font: inherit;
-  font-size: 0.88rem;
+  font-size: 0.78rem;
   font-weight: 650;
-  text-align: left;
-  min-height: 44px;
-  padding: 0.45rem 0.7rem;
-  border-radius: 10px;
+  text-align: center;
+  min-height: 36px;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
   border: 1px solid var(--control-border);
   background: var(--control-bg);
   color: var(--fg);
@@ -2653,6 +2654,11 @@ a:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.search__chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .search__chip:hover {
@@ -6349,8 +6355,18 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
      shared 50vh cap. */
   @media (min-height: 700px) {
     .search.is-open .search__results {
-      max-height: 24.5rem;
+      max-height: none;
     }
+  }
+
+  .search.is-open .search__popup {
+    max-height: calc(100dvh - 22.75rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .search__chip {
+    min-height: 44px;
   }
 }
 
@@ -10997,6 +11013,14 @@ body:has(.place-insights.is-open) .searched-place {
 
 .explore[hidden] {
   display: none;
+}
+
+/* The open search list sits where the Explore chips live on a phone, and
+   near them on a desk. Hide the row while the list is up so the two never
+   share the same pixels. */
+body.search-open .explore {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* The date line sits under the wordmark. Keep the Explore label off it. */

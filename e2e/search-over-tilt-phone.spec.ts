@@ -2,24 +2,20 @@ import { test, expect } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * On a phone the suggestions list drops over N and 3D. Those buttons share
- * z-index 5 with an open search field and come later in the DOM, so a tap
- * on the lower right of a row hit the compass. Measured at 390x844 with
- * touch: the list covers the N button at about (289, 535), and
- * elementFromPoint at its center returned .tilt-dock__needle.
- *
- * While the list is open that point belongs to the search field. Escape
- * closes the list, and Orbit here is beside the globe again.
+ * On a phone the search field sits to the right of Surprise me, so the
+ * starter list drops under that field. N stays on the left of the globe
+ * and should still take a tap while the list is open. Escape closes the
+ * list, and Orbit here stays beside the globe.
  */
 
-test.describe("search suggestions over the tilt column on a phone", () => {
+test.describe("search suggestions beside the tilt column on a phone", () => {
   test.use({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
   });
 
-  test("an open list owns the N button, then Orbit here comes back", async ({
+  test("an open list leaves N tappable, then Escape closes it", async ({
     page,
   }) => {
     await page.goto("/");
@@ -31,16 +27,18 @@ test.describe("search suggestions over the tilt column on a phone", () => {
 
     const owner = await page.evaluate(() => {
       const needle = document.querySelector(".tilt-dock__needle");
-      const search = document.querySelector(".search");
-      if (!needle || !search) return "missing";
+      if (!needle) return "missing";
       const rect = needle.getBoundingClientRect();
       const hit = document.elementFromPoint(
         rect.left + rect.width / 2,
         rect.top + rect.height / 2
       );
-      return hit && search.contains(hit) ? "search" : "other";
+      if (!hit) return "none";
+      if (hit.closest(".search")) return "search";
+      if (hit.closest(".tilt-dock")) return "tilt";
+      return "other";
     });
-    expect(owner).toBe("search");
+    expect(owner).toBe("tilt");
 
     await page.locator(".search__input").press("Escape");
     await expect(page.locator(".search")).not.toHaveClass(/is-open/);
