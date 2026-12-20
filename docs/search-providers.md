@@ -37,7 +37,7 @@ Instant providers are queried together on each change of the field (two characte
 
 Enter takes the highlighted row. With nothing highlighted, a command whose name matches the query wins, then the first real place, then the explicit provider. A fire, a change, or a story that only shares a word with the query does not take Enter, and those rows are listed after "Search all places".
 
-An empty, focused field asks each provider for `suggest()` instead of `search()`. Recent searches, stories, and change places use that. A provider with no `suggest` adds nothing. `suggest` follows the instant rule: no network.
+An empty, focused field shows topic chips and a short local starter list. Recent searches still appear above those starters. Typing asks instant providers, including the curated local list, and paints those local matches before slower files answer. `suggest` follows the instant rule: no network.
 
 ## Registering a provider
 
