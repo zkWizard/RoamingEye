@@ -1045,7 +1045,10 @@ installMarkerInspect({
   camera,
   scene,
   overlays: () => overlays,
-  quiet: () => regionDrawer?.active === true,
+  quiet: () =>
+    regionDrawer?.active === true ||
+    document.querySelector(".measure-button")?.getAttribute("aria-pressed") ===
+      "true",
   onInspect: (selection) => {
     if (!selection) {
       nearPin = null;
@@ -2189,6 +2192,13 @@ let phoneGlobeShift = 0;
  * A shorter view offset maps a squashed vertical field onto the full canvas
  * and the limb becomes an oval. The pan only moves the circle.
  */
+function measureModeOn(): boolean {
+  return (
+    document.querySelector(".measure-button")?.getAttribute("aria-pressed") ===
+    "true"
+  );
+}
+
 function syncMobileViewOffset(): void {
   const { width, height } = viewCssSize();
   const band = mobileGlobeChromeBand();
@@ -2222,6 +2232,7 @@ function liftPhoneGlobeClearOfOrbit(
     poseIsTilted() ||
     camera.position.length() < 2.2 ||
     answerNamesOn() ||
+    measureModeOn() ||
     location.hash.includes("track=")
   ) {
     return;
@@ -2233,6 +2244,7 @@ function liftPhoneGlobeClearOfOrbit(
       poseIsTilted() ||
       camera.position.length() < 2.2 ||
       answerNamesOn() ||
+      measureModeOn() ||
       location.hash.includes("track=")
     ) {
       return;
@@ -2365,7 +2377,8 @@ function fitMobileGlobeInChrome(flattenSkip = false): void {
     flyer.isFlying ||
     poseIsTilted() ||
     camera.position.length() < 2.2 ||
-    answerNamesOn()
+    answerNamesOn() ||
+    measureModeOn()
   ) {
     return;
   }
@@ -5847,6 +5860,22 @@ window.__RENDER_ACTIVE__ = true;
 if (initialView.camera) requestAnimationFrame(() => applyGaze());
 
 // Stars, the scattering limb, and filmic grading load after this first frame.
+requestAnimationFrame(() => {
+  void import("./measure/boot")
+    .then(({ bootMeasure }) => {
+      bootMeasure({
+        canvas,
+        scene,
+        pick: pickViewGround,
+        flyTo: (lat, lon, distance) =>
+          flyToView(globeLatitude(lat), lon, distance),
+        announce: (message) => announcer.announce(message),
+      });
+    })
+    .catch((err: unknown) => {
+      console.warn("RoamingEye: measure failed to load", err);
+    });
+});
 requestAnimationFrame(() => {
   void import("./scene/skyBoot")
     .then(({ bootSky }) => {

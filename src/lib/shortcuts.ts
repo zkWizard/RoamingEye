@@ -44,6 +44,16 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    title: "Measure: press the Measure button first",
+    items: [
+      {
+        keys: ["Click", "Enter"],
+        does: "Drop a stop on the globe. Two or more stops show the distance",
+      },
+      { keys: ["Esc"], does: "Leave Measure" },
+    ],
+  },
+  {
     title: "Draw region: press the Draw region button first",
     items: [
       {
