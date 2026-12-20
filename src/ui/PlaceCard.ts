@@ -53,7 +53,19 @@ export class PlaceCard {
     close.textContent = "Close";
     close.setAttribute("aria-label", "Close place card");
     close.addEventListener("click", () => this.close());
-    head.append(this.photoEl, titles, close);
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "searched-place__save";
+    save.textContent = "Save spot";
+    save.setAttribute("aria-label", "Save this place");
+    save.addEventListener("click", () => {
+      window.dispatchEvent(
+        new CustomEvent("roamingeye:save-place", {
+          detail: { label: this.nameEl.textContent || "Current view" },
+        })
+      );
+    });
+    head.append(this.photoEl, titles, save, close);
 
     this.timeEl = line("searched-place__time");
     this.weatherEl = line("searched-place__weather");

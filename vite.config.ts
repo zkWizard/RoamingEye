@@ -118,6 +118,7 @@ export default defineConfig({
           "terrainContext-",
           "countryIndex-",
           "panelFocus-",
+          "myPlaces",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;

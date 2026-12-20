@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. The first saved-spot flight still showed the old hash after 3.5 seconds, because the camera sync waits 400 ms and a SwiftShader fly is slower than that. Five seconds later the link was Tokyo. The drawer itself is a lazy chunk, and the entry stayed at 39.8 kB gzip. My Places.
+
 - 2026-12-20. On a phone the search field sits under the wordmark, and the Explore chips were still placed as if the field were on the top row, so they covered "Ask the planet". On a desk the Explore label sat on the Satellite date under the wordmark. The chips now start below the field, and the desk row drops under that date while it is showing. Pull request 1498.
 
 - 2026-12-17. CodeQL treats hostname.endsWith("wikimedia.org") and a test url.includes("open-meteo.com") as high alerts, because a lookalike host can sit in front of that name. The photo check needs the exact host or a dotted suffix, and the test compares the parsed hostname.
