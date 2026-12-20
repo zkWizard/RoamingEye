@@ -1113,6 +1113,13 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Cinema mode hides the controls and glides across Earth views.**
+      One tap in More, or a search for cinema mode, screensaver, or
+      full screen globe, fills the window with the globe. Sixteen
+      curated views pause, then glide on, with a short caption and a
+      small Pause, Next, Previous, and Exit pill. Escape puts the
+      usual controls back. The player loads only when asked. (#1513)
+
 - [x] **Surprise me flies to a curated Earth wonder.** A Surprise me
       button sits next to search on a laptop and on the phone search
       row. The lazy deck holds 40 places, shuffles without repeating

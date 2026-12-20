@@ -3657,6 +3657,7 @@ if (searchEl) {
           commitTilt();
         },
         onOrbit: () => toggleOrbit(),
+        onCinema: () => openCinemaMode(),
         onArmOrbit: () => armOrbitAfterFlight(),
         onHoldMonth: (month) => {
           heldSearchMonth = month;
@@ -3692,6 +3693,33 @@ if (searchEl) {
     (err) => console.warn("RoamingEye: search failed to load", err)
   );
 }
+
+function openCinemaMode(): void {
+  void import("./cinema/boot")
+    .then(({ startCinema }) =>
+      startCinema({
+        flyTo: (lat, lon, distance, duration, gaze, onDone) => {
+          flyToView(globeLatitude(lat), lon, distance, duration, gaze, onDone);
+        },
+        holdCamera: () => endFlight(),
+        showPhoto: () => showPhotoBase(),
+        prepare: () => {
+          const intro = document.querySelector<HTMLElement>("#intro");
+          if (intro && !intro.hidden) dismissIntro();
+          storyCard?.dismiss();
+        },
+        announce: (message) => announcer.announce(message),
+        reduceMotion,
+      })
+    )
+    .catch((err) =>
+      console.warn("RoamingEye: cinema mode failed to load", err)
+    );
+}
+
+document.querySelector("#cinema-link")?.addEventListener("click", () => {
+  openCinemaMode();
+});
 
 function openGuidedTours(trigger?: HTMLButtonElement | null): void {
   if (trigger) trigger.disabled = true;
