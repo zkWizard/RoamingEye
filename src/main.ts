@@ -3274,6 +3274,23 @@ let presentEvent = (event: EarthEvent): void => {
   seekEvent(event);
 };
 
+void import("./whereToGo/boot").then(({ mountWhereToGo }) => {
+  mountWhereToGo({
+    flyTo: (lat, lon, distance) => {
+      flyToView(globeLatitude(lat), lon, distance, 1.6, {
+        pitch: 0,
+        heading: 0,
+      });
+    },
+    dismissWelcome: () => {
+      const intro = document.querySelector<HTMLElement>("#intro");
+      if (intro && !intro.hidden) dismissIntro();
+    },
+    announce: (message) => announcer.announce(message),
+    camera,
+  });
+});
+
 if (searchEl) {
   void import("./ui/mountSearch").then(
     ({ mountSearch, runHashActions }) => {
@@ -3618,6 +3635,54 @@ if (searchEl) {
     (err) => console.warn("RoamingEye: search failed to load", err)
   );
 }
+
+function openGuidedTours(trigger?: HTMLButtonElement | null): void {
+  if (trigger) trigger.disabled = true;
+  const intro = document.querySelector<HTMLElement>("#intro");
+  if (intro && !intro.hidden) dismissIntro();
+  storyCard?.dismiss();
+  void import("./tours/openTours")
+    .then(({ openTours }) =>
+      openTours({
+        attach: (object) => {
+          scene.add(object as Object3D);
+        },
+        flyTo: (lat, lon, distance, gaze) => {
+          flyToView(globeLatitude(lat), lon, distance, undefined, gaze);
+        },
+        whenFlightDone,
+        showPhoto: () => showPhotoBase(),
+        showLayer: (id) => {
+          showThematicLayer();
+          switchLayer(id);
+        },
+        pressOverlay: (id) => {
+          toolbar?.press(id, true);
+        },
+        dismissChrome: () => {
+          dismissIntro();
+          storyCard?.dismiss();
+          document
+            .querySelector<HTMLElement>(".wonder-card")
+            ?.setAttribute("hidden", "");
+          document.body.classList.remove("wonder-card-open");
+        },
+        announce: (message) => announcer.announce(message),
+      })
+    )
+    .catch((err) =>
+      console.warn("RoamingEye: guided tours failed to load", err)
+    )
+    .finally(() => {
+      if (trigger) trigger.disabled = false;
+    });
+}
+
+const toursBtn = document.querySelector<HTMLButtonElement>("#tours-open");
+toursBtn?.addEventListener("click", () => openGuidedTours(toursBtn));
+document
+  .querySelector<HTMLElement>("#tours-link")
+  ?.addEventListener("click", () => openGuidedTours());
 
 function thenNowHost() {
   const host = comparisonHost();

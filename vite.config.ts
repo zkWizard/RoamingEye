@@ -120,8 +120,11 @@ export default defineConfig({
           "panelFocus-",
           "myPlaces",
           "surprise-",
+          "openTours-",
+          "haloLines-",
           "happeningNow",
           "postcard",
+          "whereToGo",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
