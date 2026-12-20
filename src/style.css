@@ -11574,15 +11574,19 @@ body.search-open .explore {
   }
 
   /* The drag line is a small toast near the bottom, not a second row.
-     After a tap the storms card sits there, so the sentence moves up. */
+     After a tap the storms card sits there, so the sentence moves up.
+     N, 3D, Whole Earth, and Orbit here sit on the left, so the toast
+     stays in the open band to their right and never meets Orbit here. */
   .explore__line {
     position: fixed;
-    left: 50%;
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    right: 0.55rem;
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.7rem);
     z-index: 5;
     width: max-content;
-    max-width: calc(100vw - 2rem);
-    transform: translateX(-50%);
+    max-width: calc(100vw - 8.4rem);
+    margin-inline: auto;
+    transform: none;
     text-align: center;
   }
 

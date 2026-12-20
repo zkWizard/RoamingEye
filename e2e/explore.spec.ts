@@ -119,6 +119,26 @@ test("the first-visit card and the row leave Skip tappable", async ({
   expect(centreInside(await explore.boundingBox(), globe)).toBe(false);
 });
 
+test("the phone drag hint stays clear of Orbit here", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const hint = page.locator(".explore__line");
+  await expect(hint).toHaveText("Drag the Earth to look around.");
+  const orbit = page.getByRole("button", { name: /Orbit here/ });
+  await expect(orbit).toBeVisible();
+  const hintBox = await hint.boundingBox();
+  const orbitBox = await orbit.boundingBox();
+  expect(hintBox).not.toBeNull();
+  expect(orbitBox).not.toBeNull();
+  const apart =
+    hintBox!.x >= orbitBox!.x + orbitBox!.width + 6 ||
+    hintBox!.x + hintBox!.width <= orbitBox!.x - 6 ||
+    hintBox!.y >= orbitBox!.y + orbitBox!.height + 6 ||
+    hintBox!.y + hintBox!.height <= orbitBox!.y - 6;
+  expect(apart).toBe(true);
+});
+
 test("the Explore label stays off the Satellite date on a desk", async ({
   page,
 }) => {

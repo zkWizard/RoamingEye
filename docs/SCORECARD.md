@@ -42,6 +42,7 @@ It is not this table.
 | 2026-12-13 07:26 CT | 1.0s              | 221.9       | 39.4     | 6170       | 9/9     | 1        | 11                | 8/10. A city search shows the streets, and the phone north is ice and cloud. The info icon still sits on the last word of the phone photo credit.                                                                        |
 | 2026-12-14 23:44 CT | 1.3s              | 222.0       | 39.5     | 6174       | 9/9     | 1        | 7                 | 8/10. The phone credit is whole and the sea at country zoom is blue. A faint seam still crosses that water, and a city is still capitals on plain blocks.                                                                |
 | 2026-12-16 17:10 CT | 1.1s              | 222.0       | 39.5     | 6191       | 9/9     | 2        | 4                 | 5/10. The globe is clear and a suggested earthquake question answers, but a phone search for a city spins for 37 seconds and then lists an Oregon wildfire.                                                              |
+| 2026-12-20 06:52 CT | 2.4s              | 228.0       | 42.6     | 6664       | 9/9     | 2        | 27                | 6/10. Discover and the new everyday tries work, and a city question answers in plain words. Typing Austin still lists two Oregon wildfires first, and a first visit still opens on Jul 2026.                             |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -332,3 +333,35 @@ weight: the globe is clear, share copies a link, and "Earthquakes today"
 answers, but a slow phone search for a city stays on "Searching…" for 37
 seconds and then lists an Oregon wildfire. The full walk is in
 `docs/live-review-17/README.md`.
+
+The 06:52 row: the 2.4s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 3.0s, 1.9s, 2.4s, 2.4s,
+2.3s, 3.1s, and 4.0s (`index-DESOY7XV.js`, main `8ca856f8`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 2.6s. The median moved from 1.1s to
+2.4s. One unthrottled desktop load hid the curtain in 0.88s, and one
+unthrottled phone load hid it in 0.92s. Smoke was the local Chromium
+`@smoke` set, 9 passed. The unit count is `npm test` on this tree, 6664
+passed. Eager JS is 228.0 and the entry is 42.6 (`index-C8WcwLBo.js` on
+this tree after the phone hint move; the live file was
+`index-DESOY7XV.js`). Merged since the 17:10 row is 27 (#1496 through
+#1522). Open pull requests were #1299 and #1495. This review was not open
+yet. The live site served `index-DESOY7XV.js` (main `8ca856f8`, pages
+branch `Deploy 8ca856f`). The score rises from 5 to 6. A first visit now
+has Discover, Surprise me, Happening now, Tours, Wonders, Northern Lights,
+Guess Where, Day and Night, Countries, the Space Station view, Compare,
+Measure, a What's here card, Save postcard, and My Places, and
+"Earthquakes today" answers "19 earthquakes of 4.5 or bigger" with the
+U.S. earthquake survey named under the sentence. The phone search for
+Austin now returns in about half a second, then still lists two Oregon
+wildfires before Search all places, which does find Austin, Texas. After
+Close, several loads stayed on Jul 2026 while the note still said the
+newest data is Nov 2026. On a 390px phone the drag hint sat on Orbit here
+until this tree moved that pill into the open band to the right. On a
+laptop the same hint still wraps into a skinny stack beside Hide. The
+Explore chip "Sunrise is sweeping across the Americas" is cut on a phone.
+A Save postcard caption still says "Greetings from Tokyo!" over the
+Atlantic or Pacific. Opening several tries in one visit can leave cards
+stacked on the left. Fire tile requests from NASA GIBS failed in this
+pass, with no page errors.
