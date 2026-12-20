@@ -388,6 +388,8 @@ export class CompareControls {
       ".search",
       ".brand",
       ".tilt-dock",
+      ".happening-now",
+      ".explore",
     ]) {
       const el = document.querySelector(sel);
       if (el) watch.observe(el);
@@ -429,7 +431,13 @@ export class CompareControls {
         return box ? [box] : [];
       });
     const answer = read(".answer-card");
-    const above = some([".brand", ".search", ".actions"]);
+    const above = some([
+      ".brand",
+      ".search",
+      ".actions",
+      ".happening-now",
+      ".explore",
+    ]);
     if (answer && answer.top < window.innerHeight * 0.45) above.push(answer);
     const fit = fitCompareLine(
       window.innerWidth,

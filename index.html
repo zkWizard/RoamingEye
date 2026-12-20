@@ -146,7 +146,32 @@
            tap deeper, in the More menu (ActionMenu.ts). -->
       <nav id="actions" class="actions" aria-label="View actions">
         <div id="draw"></div>
-        <div id="compare" class="compare"></div>
+        <div id="compare" class="compare">
+          <button
+            id="then-now-button"
+            type="button"
+            class="then-now-button"
+            aria-label="Then vs Now, see how a place changed"
+            title="Then vs Now"
+          >
+            <span class="then-now-button__icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M4 12h7" />
+                <path d="M13 12h7" />
+                <path d="M8 8v8" />
+                <path d="M16 8v8" />
+              </svg>
+            </span>
+            <span class="then-now-button__label">Then vs now</span>
+          </button>
+        </div>
         <span class="actions__sep" aria-hidden="true"></span>
         <button
           id="save-spot-button"
