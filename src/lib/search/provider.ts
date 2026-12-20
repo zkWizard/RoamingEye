@@ -104,7 +104,8 @@ export type SearchAction =
   | { type: "fly-query"; query: string; tilt3d?: boolean }
   | { type: "orbit"; query?: string }
   | { type: "answer"; question: PlanetQuestion }
-  | { type: "world-clocks"; city?: string };
+  | { type: "world-clocks"; city?: string }
+  | { type: "extremes"; extremeId?: string };
 
 /**
  * A source of search rows.

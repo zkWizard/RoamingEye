@@ -197,6 +197,13 @@ function parseAction(value: unknown): SearchAction | null {
       geometry: null,
     };
   }
+  if (action.type === "extremes") {
+    const extremeId =
+      typeof action.extremeId === "string" && action.extremeId !== ""
+        ? action.extremeId.slice(0, 40)
+        : undefined;
+    return extremeId ? { type: "extremes", extremeId } : { type: "extremes" };
+  }
   return null;
 }
 
