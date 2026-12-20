@@ -16,7 +16,7 @@ describe("starterSuggestions", () => {
     expect(hits.map((hit) => hit.title)).toEqual([
       "Tokyo",
       "Grand Canyon",
-      "Iceland aurora",
+      "Northern Lights",
       "Paris vs Tokyo",
       "Mount Fuji",
       "London",

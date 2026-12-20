@@ -80,6 +80,11 @@ describe("parseIntent", () => {
       kind: "overlay",
       detail: { overlayId: "currents" },
     },
+    {
+      query: "northern lights",
+      kind: "overlay",
+      detail: { overlayId: "aurora" },
+    },
     { query: "tilt", kind: "tilt" },
     { query: "world clocks", kind: "world-clocks" },
     { query: "meeting time", kind: "world-clocks" },
