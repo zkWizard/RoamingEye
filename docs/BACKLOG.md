@@ -1118,7 +1118,7 @@ in the second live pass.
       full screen globe, fills the window with the globe. Sixteen
       curated views pause, then glide on, with a short caption and a
       small Pause, Next, Previous, and Exit pill. Escape puts the
-      usual controls back. The player loads only when asked.
+      usual controls back. The player loads only when asked. (#1513)
 
 - [x] **Surprise me flies to a curated Earth wonder.** A Surprise me
       button sits next to search on a laptop and on the phone search
