@@ -2265,7 +2265,12 @@ function fitMobileGlobeInChrome(flattenSkip = false): void {
   }
   // Phone boot frames the whole globe. A shared link or a pitched city
   // view is already aimed; pulling it back out would land on the ocean.
-  if (poseIsTilted() || camera.position.length() < 2.2 || answerNamesOn()) {
+  if (
+    flyer.isFlying ||
+    poseIsTilted() ||
+    camera.position.length() < 2.2 ||
+    answerNamesOn()
+  ) {
     return;
   }
   const { width, height } = viewCssSize();
@@ -3524,6 +3529,35 @@ if (searchEl) {
     (err) => console.warn("RoamingEye: search failed to load", err)
   );
 }
+
+const surpriseBtn = document.querySelector<HTMLButtonElement>("#surprise-me");
+surpriseBtn?.addEventListener("click", () => {
+  surpriseBtn.disabled = true;
+  void import("./wonders/surprise")
+    .then(({ openSurprise }) =>
+      openSurprise({
+        flyTo: (lat, lon, distance, gaze) => {
+          const intro = document.querySelector<HTMLElement>("#intro");
+          if (intro && !intro.hidden) dismissIntro();
+          flyToView(globeLatitude(lat), lon, distance, undefined, gaze);
+        },
+        whenFlightDone,
+        showPhoto: () => showPhotoBase(),
+        showLayer: (id) => {
+          showThematicLayer();
+          switchLayer(id);
+        },
+        shareUrl: currentShareUrl,
+        announce: (message) => announcer.announce(message),
+      })
+    )
+    .catch((err) =>
+      console.warn("RoamingEye: surprise deck failed to load", err)
+    )
+    .finally(() => {
+      surpriseBtn.disabled = false;
+    });
+});
 
 // "/" focuses search unless the user is already typing or the shortcuts
 // overlay is up. Ctrl/Cmd+K focuses it from anywhere, including a text field.

@@ -119,6 +119,7 @@ export default defineConfig({
           "countryIndex-",
           "panelFocus-",
           "myPlaces",
+          "surprise-",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;
