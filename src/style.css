@@ -14224,7 +14224,7 @@ body.search-open .aurora-panel {
     top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
     left: calc(clamp(0.75rem, 2vw, 1.25rem) + 8.7rem);
     right: auto;
-    /* Day and Night sits on the right of this row. Leave that tap clear. */
+    /* Wonders sits on the right of this row. Leave that tap clear. */
     max-width: calc(
       100vw - clamp(0.75rem, 2vw, 1.25rem) - 8.7rem - 7.6rem - 0.4rem
     );
@@ -14893,7 +14893,11 @@ body:has(.then-now-banner:not([hidden])) .day-night-strip,
 body:has(#app.is-comparing) .day-night-strip,
 body:has(#world-clocks:not([hidden])) .day-night-strip,
 body:has(#aurora-panel:not([hidden])) .day-night-strip,
-body:has(.guess-where:not([hidden])) .day-night-strip {
+body:has(.guess-where:not([hidden])) .day-night-strip,
+body:has(#wonders-panel:not([hidden])) .day-night-strip,
+body:has(#wonders-visit:not([hidden])) .day-night-strip,
+body:has(#country-explorer:not([hidden])) .day-night-strip,
+body:has(.measure-ui:not([hidden])) .day-night-strip {
   display: none;
 }
 
@@ -15021,8 +15025,10 @@ body.day-night-open .explore__line {
 
 @media (max-width: 540px) {
   .day-night-toggle {
-    /* Happening now sits under the search field. Keep this tap on that row. */
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+    /* Wonders now sits on the Happening now row. Keep this tap on the Guess Where row. */
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.45rem
+    );
     left: auto;
     right: clamp(0.75rem, 2vw, 1.25rem);
     min-height: 44px;
@@ -15063,7 +15069,9 @@ body.day-night-open .explore__line {
 }
 
 #app.mobile-compact-ui .day-night-toggle {
-  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+  top: calc(
+    clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.45rem
+  );
   left: auto;
   right: clamp(0.75rem, 2vw, 1.25rem);
 }
@@ -15085,15 +15093,17 @@ body.day-night-open .explore__line {
   }
 }
 
-/* Phone Explore chips sit under Happening now. The tap stays on that row,
-   to the right of the Happening now pill, so the chips stay clear. */
+/* Phone Explore chips sit under Guess Where. The tap stays on that row,
+   to the right of the Guess Where pill, so Wonders keeps the row above. */
 @media (max-width: 540px) {
   #app:has(#explore:not([hidden])) .day-night-toggle,
   #app.mobile-compact-ui:has(#explore:not([hidden])) .day-night-toggle,
   #app:has(#explore:not([hidden])):has(#intro:not([hidden])) .day-night-toggle,
   #app.mobile-compact-ui:has(#explore:not([hidden])):has(#intro:not([hidden]))
     .day-night-toggle {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.45rem
+    );
     left: auto;
     right: clamp(0.75rem, 2vw, 1.25rem);
   }
