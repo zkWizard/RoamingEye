@@ -51,6 +51,8 @@ export interface SearchHandlers {
   onEvent: (eventId: string) => void;
   onSatellite?: (noradId: number, name: string) => void;
   onThenNow: (pick: ThenNowPick) => void;
+  onThenNowPicker?: () => void;
+  onThenNowPreset?: (presetId: string) => void;
   onPlaceCompare: (pick: PlaceComparePick) => void;
   /** A chosen hit, before the branch that flies or opens it. */
   onSearch?: () => void;
@@ -308,6 +310,14 @@ export async function performSearchAction(
         laterYear: data.laterYear,
         laterMonth: data.laterMonth,
       });
+      return true;
+    case "then-now-picker":
+      if (!handlers.onThenNowPicker) return false;
+      handlers.onThenNowPicker();
+      return true;
+    case "then-now-preset":
+      if (!handlers.onThenNowPreset) return false;
+      handlers.onThenNowPreset(data.presetId);
       return true;
     case "place-compare":
       handlers.onPlaceCompare({

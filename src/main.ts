@@ -3463,6 +3463,8 @@ if (searchEl) {
             (err) => console.warn("RoamingEye: comparison failed to load", err)
           );
         },
+        onThenNowPicker: () => openThenNowStories(),
+        onThenNowPreset: (presetId) => openThenNowStories(presetId),
         onPlaceCompare: (pick) => {
           void import("./lib/openComparisons").then(
             ({ openPlaceCompare }) => {
@@ -3662,6 +3664,37 @@ toursBtn?.addEventListener("click", () => openGuidedTours(toursBtn));
 document
   .querySelector<HTMLElement>("#tours-link")
   ?.addEventListener("click", () => openGuidedTours());
+
+function thenNowHost() {
+  const host = comparisonHost();
+  return {
+    announce: host.announce,
+    months: host.months,
+    prepareLayer: host.prepareLayer,
+    seek: host.seek,
+    fly: host.fly,
+    endFlight: host.endFlight,
+    clearHighlight: host.clearHighlight,
+    hideStudy: host.hideStudy,
+    enableMonthCompare: host.enableMonthCompare,
+    clearSharedSearch: host.clearSharedSearch,
+    scheduleHashSync: host.scheduleHashSync,
+  };
+}
+
+function openThenNowStories(presetId?: string): void {
+  void import("./ui/thenNowPicker")
+    .then(({ openThenNowUi }) => {
+      openThenNowUi(thenNowHost(), presetId);
+    })
+    .catch((err) =>
+      console.warn("RoamingEye: Then vs Now failed to load", err)
+    );
+}
+
+const thenNowBtn =
+  document.querySelector<HTMLButtonElement>("#then-now-button");
+thenNowBtn?.addEventListener("click", () => openThenNowStories());
 
 const surpriseBtn = document.querySelector<HTMLButtonElement>("#surprise-me");
 surpriseBtn?.addEventListener("click", () => {

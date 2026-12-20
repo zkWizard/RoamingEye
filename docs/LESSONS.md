@@ -3,6 +3,8 @@
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
 - 2026-12-20. Guided tours have to stay out of the first script, and a phone already has Surprise me beside search. The first tour bar sat on the timeline and the phone compass, so it now sits above those rows. A regional stop around 1.4 radii is what the software renderer can still screenshot. Guided tours.
+- 2026-12-20. The Then vs Now banner sat on the laptop timeline when it was pinned above the dock, and the Compare date chips disappeared under it. The banner now sits under the Explore row on a desk, and the phone banner stays above the timeline. After Happening now landed, the phone Then chip sat under that pill until Compare started the split below Happening now and Explore. The preset list and picker stay in lazy chunks, and the entry is 40.7 kB gzip.
+
 - 2026-12-20. After Happening now landed, the phone starter list covered the right edge of that pill. Hiding the pill while the list is open kept the two from sharing pixels. The starter list had also sorted Tokyo last because every row shared one score, and a taller phone popup sat on the Greenery timeline. Giving the starters a falling score, and capping the phone list above the dock, kept the six ideas in order and clear of the time bar. Smart search.
 
 - 2026-12-20. Share view copies a link and is not a menu, and the top bar already holds Save spot and My Places, so Save postcard sits in More. The modal and the canvas compositor stay in a lazy chunk so the first script does not grow.
