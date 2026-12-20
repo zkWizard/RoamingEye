@@ -63,7 +63,7 @@ describe("suggestionsForCategory", () => {
     ).toBe(true);
     expect(
       suggestionsForCategory("compare").some(
-        (hit) => hit.data.type === "place-compare"
+        (hit) => hit.data.type === "compare-places"
       )
     ).toBe(true);
   });
@@ -131,5 +131,27 @@ describe("mergeSmartHits", () => {
     expect(tokyo).toHaveLength(1);
     expect(tokyo[0]?.subtitle).toBe("Capital of Japan");
     expect(tokyo[0]?.id).toBe("Cities:Tokyo");
+  });
+
+  it("keeps one Paris vs Tokyo row when both compare sources match", () => {
+    const local = matchSmartSuggest("Paris vs Tokyo");
+    const everyday: SearchHit = {
+      id: "everyday:Paris vs Tokyo",
+      group: "Compare",
+      title: "Paris vs Tokyo",
+      subtitle: "Time, weather, and distance right now",
+      score: 1100,
+      data: {
+        type: "compare-places",
+        placeA: "Paris",
+        placeB: "Tokyo",
+        query: "Paris vs Tokyo",
+      },
+    };
+    const merged = mergeSmartHits(local, [everyday, ...local]);
+    const rows = merged.filter((hit) => hit.title === "Paris vs Tokyo");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.data.type).toBe("compare-places");
+    expect(rows[0]?.id).toBe("everyday:Paris vs Tokyo");
   });
 });
