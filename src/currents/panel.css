@@ -15,6 +15,13 @@
   display: none;
 }
 
+/* Guess Where owns the lower left while a round is open. Keep the
+   currents card off that game card until the round closes. */
+#app.is-guess-where .ocean-currents {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .ocean-currents__legend,
 .ocean-currents__panel,
 .ocean-currents__card {
