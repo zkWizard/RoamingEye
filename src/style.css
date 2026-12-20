@@ -4918,6 +4918,13 @@ body.search-open .answer-card {
     width: min(22.5rem, calc(100vw - 1.2rem));
   }
 
+  /* Explore chips sit under the search field. Keep the Measure pill below them. */
+  #app:has(#explore:not([hidden])) .measure-ui {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+    );
+  }
+
   .measure-card {
     padding: 0.7rem 0.8rem 0.65rem;
   }
