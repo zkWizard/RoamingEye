@@ -2,17 +2,26 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-20. Then vs Now and Measure both sit in the actions pill, so the wide empty Explore row covered Measure and a real click did nothing. The desk row now hugs its chips, and below 1320px the row drops under the pill with the Measure card under that row. The entry stayed at 40.9 kB gzip.
 - 2026-12-20. A country search used to fly with no sentence about the place. The Country Card now opens from search, Explore, and More. A phone sheet sat on the timeline until it rose and the action row stayed on one line. After Guess Where landed, the phone card had to sit under the lowered Explore row. After Ocean currents landed, the currents card shares the lower left, so it hides while the Country Card is open. The fact list stays in a lazy chunk, and the entry stayed at 41.8 kB gzip. Pull request 1521.
+
 - 2026-12-20. Guess Where puts its game card on the same lower left as the currents card, so the currents card now hides while a Guess Where round is open. The phone map sheet still hides that card too. Ocean currents.
 - 2026-12-20. The phone map sheet and the currents card shared the bottom of the screen, so the card now hides while that sheet is open. Framing Agulhas from farther out keeps the warm line and the cool Benguela current in the same picture. Ocean currents.
+
 - 2026-12-20. Guess Where has to stay out of the first script, because the app chunk is already near its cap. The phone already stacks Surprise me and Happening now under search, so the new pill sits under those two and the Explore chips move down with it. A globe tap during a round has to stop the place chart, or the chart covers the guess pin. Opaque pins vanished under the transparent Earth photo, and a tube arc never drew on the phone globe. The pins and a bead arc now draw after the globe, and the result flight aims at the real place. After Northern Lights landed, the desk pill sits left of that button so the two no longer share pixels.
+
 - 2026-12-20. Cinema mode hid the usual chrome, but the daily satellite date pill stayed on screen until that label was added to the hide list. Pausing before the first flight landed froze the camera on the whole Earth, so the shots wait until the vista arrives. The player is a lazy chunk, and the entry stayed at 40.4 kB gzip.
+
 - 2026-12-20. The Northern Lights panel sat on the Greenery timeline on a laptop, and a phone panel that grew to show Fly there covered the oval. Capping the desk card above the dock, and keeping two complete phone spots above the time bar, left the glow and the viewing list on screen together. After Tours landed on the same top row, the open pill moved left of that button so the two no longer share pixels. The view is a lazy chunk, and the entry stayed at 40.5 kB gzip.
+
 - 2026-12-20. Earth's Extremes has to stay out of the first script, and "highest mountain" was already a command that flew to Everest, so that phrase now opens the showcase. The phone card first used an 8.5rem fallback and overflowed onto the timeline, so it now sits on the measured dock gap and drops the long list. The More row also needed the same flex rule as Stories, or the star sat above the label. The entry stayed lean because the dataset, card, and marker load on first open.
+
 - 2026-12-20. The world clocks panel sits on the page body, so the Explore rules that key off `#app` never moved it, and a taller phone sheet covered the chips. Compact rows and a sheet that stops under Explore kept Your time, New York, London, and Tokyo on screen with the meeting slider. The panel is a lazy chunk, and the entry stayed at 41.1 kB gzip.
 - 2026-12-20. Surprise me already flies to a curated wonder, so the new Wonders switch is a separate pins layer with filters, a list, and a visit card. The pins, list, and card stay in a lazy chunk, and a close phone wonder shot still has to be taken as soon as the card appears.
+
 - 2026-12-20. A phone month row with sideways scroll shrank to nothing inside the finder sheet, because a flex child can collapse. The row now keeps its height, and the sheet stays under Explore and above the timeline. The catalog is a lazy chunk, and the entry stayed at 40.3 kB gzip.
 - 2026-12-20. Guided tours have to stay out of the first script, and a phone already has Surprise me beside search. The first tour bar sat on the timeline and the phone compass, so it now sits above those rows. A regional stop around 1.4 radii is what the software renderer can still screenshot. Guided tours.
+
 - 2026-12-20. The Then vs Now banner sat on the laptop timeline when it was pinned above the dock, and the Compare date chips disappeared under it. The banner now sits under the Explore row on a desk, and the phone banner stays above the timeline. After Happening now landed, the phone Then chip sat under that pill until Compare started the split below Happening now and Explore. The preset list and picker stay in lazy chunks, and the entry is 40.7 kB gzip.
 - 2026-12-20. The search chips rebase conflicted on the provider imports. Keeping both the smart suggest import and the Measure query import left distance questions and the new chips working together. The entry stayed at 40.6 kB gzip.
 

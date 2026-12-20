@@ -11213,6 +11213,19 @@ body.search-open .explore {
   left: 24.25rem;
 }
 
+/* Below this width the labelled actions pill reaches the Explore Hide
+   chip. Drop the row under the pill, and keep the Measure card under
+   that row while Explore is showing. */
+@media (min-width: 541px) and (max-width: 1320px) {
+  .explore {
+    top: 7.7rem;
+  }
+
+  #app:has(#explore:not([hidden])) .measure-ui {
+    top: 11.2rem;
+  }
+}
+
 .explore__row {
   display: flex;
   align-items: center;
@@ -11220,6 +11233,15 @@ body.search-open .explore {
   width: 100%;
   min-width: 0;
   pointer-events: auto;
+}
+
+/* On a desk the row shares a line with the actions pill. Keep the hit
+   target on the chips so a wide empty row cannot cover Measure. */
+@media (min-width: 541px) {
+  .explore__row {
+    width: max-content;
+    max-width: 100%;
+  }
 }
 
 .explore__label {
