@@ -40,6 +40,7 @@ function closeSiblingDrawers(): void {
   document.querySelector<HTMLButtonElement>("[data-close-clocks]")?.click();
   document.querySelector<HTMLButtonElement>("[data-close-finder]")?.click();
   document.querySelector<HTMLButtonElement>(".extremes__close")?.click();
+  document.querySelector<HTMLButtonElement>(".aurora-panel__close")?.click();
 }
 
 export function mountCountryExplorerDrawer(
