@@ -1120,7 +1120,7 @@ in the second live pass.
       month. Shots: `docs/shots/plain-controls/`,
       `docs/live-review-17/desk-play.jpg`,
       `docs/live-review-17/phone-play.jpg`.
-- [x] **The first half minute had a story and three searches, and nothing happening on Earth right now.** (#1498) A small Explore row offers live highlights the app already knows: a storm, fires, and where sunrise is crossing. A storm flies close enough to show the cloud swirl, keeps those clouds in the daily photo, and draws a short gold arrow for the heading. Fires turn on the daily photo. Sunrise flies to the day and night line on the shaded map. The globe drifts slowly until you touch it. On a phone the chips are one row under search and the drag hint is a short toast. Hide removes the row. The row loads after the first picture. Shots: `docs/shots/first-visit/`.
+- [x] **The first half minute had a story and three searches, and nothing happening on Earth right now.** (#1498) A small Explore row offers live highlights the app already knows: a storm, fires, and where sunrise is crossing. A storm flies close enough to show the cloud swirl, keeps those clouds in the daily photo, and draws a short gold arrow for the heading. Fires turn on the daily photo. Sunrise flies to the day and night line on the shaded map. The globe drifts slowly until you touch it. On a phone the chips are one row under the search field, clear of "Ask the planet", and the drag hint is a short toast. On a desk the Explore label stays off the Satellite date. Hide removes the row. The row loads after the first picture. Shots: `docs/shots/first-visit/`.
 
 - [x] **City names are shouted in capitals and sit on the streets.** (#1494)
       Neighbourhood names use mixed case, a thin halo, and a size that
