@@ -147,9 +147,9 @@ describe("distribution gaps (declared per product)", () => {
   // were observed). Both are caught by re-deriving the gaps from the live
   // ranges. Covers every layer whose catalog declares its gaps: the MOD13A3
   // vegetation indices (two ranges, April 2025) and the daytime MODIS/Aqua
-  // SST composite (five ranges). Snow and air temperature also split upstream
-  // and do not declare their gaps yet, so they are out of scope here — an
-  // undeclared gap is their own product catalog's business.
+  // SST composite (five ranges). Snow also splits upstream. Air temperature
+  // advertised a split on 2026-08-11 and a single contiguous range on
+  // 2026-12-25. Those two layers are out of scope here.
   const GAP_DECLARING_LAYERS = [LAYERS.ndvi, LAYERS.evi, LAYERS.sst];
 
   /** Monthly ISO ranges ("2000-03-01/2025-03-01/P1M") as [start, end] months. */

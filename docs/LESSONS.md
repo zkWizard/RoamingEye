@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-25. Catalog check hid the climate-record-gaps assertion details on Node 20 because Vitest's reporter needs `Map.groupBy`. Live GIBS now advertises one continuous MERRA-2 air-temperature range, and IMERG precipitation as daily `P1D` ranges, so the monthly gap parser has to read first-of-month days from those daily ranges.
+
 - 2026-12-20. Austin is not in the 243 city list, so the Oregon wildfires were the only instant rows until Search all places. When those fire rows are the only local match, the box now asks the world geocoder and puts Austin, Texas first. Save postcard was still showing the Tokyo placeholder over open water, so the caption now follows the camera. Discover tries now close the card that was already open. The phone sunrise chip still ran under Hide after a shorter line, so that chip now says Sunrise now.
 - 2026-12-20. Live Review 18 found the phone drag hint sitting on Orbit here, because both sit on the same row above the dock. The hint now stays in the open band to the right of that left stack. A first walk of every new try on one page left cards stacked, so later shots reloaded each feature. Typing Austin still lists Oregon wildfires first.
 - 2026-12-20. After 22 features landed, the phone top stacked four rows of pills and Wonders sat on the wordmark at 1280. Discover now holds the extra experiences, the phone chrome is two rows, and Countries rides inside the Explore chips so Hide stays clear. Then vs Now hid the lower left buttons, and the phone extremes chips stay on one scrolling row. The entry stayed at 42.6 kB gzip.

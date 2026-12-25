@@ -89,7 +89,10 @@ same document, so it is not used for the latest complete day.
 
 When the NOAA-20 day is missing, the fallback is
 `MODIS_Terra_CorrectedReflectance_TrueColor` (MODIS on Terra, the same
-250 m matrix and JPEG format).
+250 m matrix and JPEG format). Checked against the same GetCapabilities
+document on 25 December 2026, NOAA-20 true colour still runs through the
+current day, and the MODIS Terra true colour fallback ends on
+2 December 2026. A Terra tile after that date answers HTTP 404.
 
 Cite NASA GIBS. The footer names NASA GIBS for imagery, including this
 daily true-colour view.
@@ -274,21 +277,22 @@ terrain layer) put the whole plate-tectonics narrative on one globe.
 The Weather now overlay draws animated wind from a global grid of 10 m wind
 and 2 m temperature. `GLOBAL_WIND_GRID` in `src/live/wind/field.ts` is a
 4 degree grid (46 by 90, 4,140 cells). The file visitors load is
-`public/data/wind/latest.bin` plus `latest.json`. The committed header is
-still the 2026-11-22 field (`dLat` 2.5, `nLat` 73, `nLon` 144).
+`public/data/wind/latest.bin` plus `latest.json`. The committed header,
+and the header the live site serves, is the 2026-12-02T15:45:00Z field
+(`dLat` 4, `nLat` 46, `nLon` 90).
 
-`.github/workflows/wind-field.yml` is written to build that file nightly
-with `scripts/build-wind-field.mjs` and commit it. As of 2 December 2026
-the workflow has never succeeded: nine scheduled runs, every one a failure
-or a cancellation. The latest,
-[run 46800618099](https://github.com/zkWizard/RoamingEye/actions/runs/46800618099),
-stopped on a connect timeout to `api.open-meteo.com` and never reached
-its `git push`. That push targets `main`, which the ruleset rejects. The
-change that opens a pull request instead is
-[#1277](https://github.com/zkWizard/RoamingEye/pull/1277). Until a run
-lands, the browser keeps the 2026-11-22 file. Open-Meteo is only called
-from the browser when that file is missing, and then only for a coarser
-10 degree grid.
+`.github/workflows/wind-field.yml` builds a fresh 4 degree grid nightly
+with `scripts/build-wind-field.mjs`, commits it on `bot/wind-field`, and
+force-pushes that branch. As of 25 December 2026 the latest scheduled
+run,
+[51797050145](https://github.com/zkWizard/RoamingEye/actions/runs/51797050145),
+wrote `2026-12-25T14:15:00Z` and pushed `bot/wind-field`, then failed
+when opening a pull request. GitHub Actions is not permitted to create
+or approve pull requests (`createPullRequest`; see
+[#1326](https://github.com/zkWizard/RoamingEye/issues/1326)). Until a
+run lands on `main`, the browser keeps the 2026-12-02 file. Open-Meteo
+is only called from the browser when that file is missing, and then only
+for a coarser 10 degree grid.
 
 Open-Meteo is keyless and CORS-open. The forecast data is
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit: Weather data
@@ -366,24 +370,27 @@ Tropical Cyclone Status JSON at
 `https://www.nhc.noaa.gov/CurrentStorms.json` (public domain, keyless, no
 login). Track and cone linework come from NOAA's ArcGIS FeatureServer
 `Active_Hurricanes_v1` on `services9.arcgis.com` (layer 2 is the forecast
-track, layer 4 is the error cone). The service is keyless. The browser
-does not call it. `scripts/build-cyclones-snapshot.mjs` does, server-side.
+track, layer 4 is the error cone). The service is keyless and CORS-open.
+The browser calls `Active_Hurricanes_v1` first
+(`src/live/cyclones/fallback.ts`). `/data/cyclones.json` is the fallback
+when that map does not answer. `scripts/build-cyclones-snapshot.mjs`
+also reads those ArcGIS layers, server-side, to write the snapshot.
 
 NHC does **not** send `Access-Control-Allow-Origin` on `CurrentStorms.json`,
-so browsers cannot call it directly.
-`.github/workflows/cyclones-snapshot.yml` is written to fetch the live NHC
-index and those ArcGIS layers and commit `public/data/cyclones.json`. The
-cron is `15 * * * *`. As of 2 December 2026 the workflow has never
-succeeded (three runs, all failures). GitHub has been starting it about
-once a day, not every hour: 2026-11-30 16:53Z, 2026-12-01 07:43Z, and
-2026-12-02 05:46Z. The latest run,
-[46819552853](https://github.com/zkWizard/RoamingEye/actions/runs/46819552853),
-wrote a snapshot and was rejected pushing to `main` (`GH013`: changes must
-be made through a pull request). The same pull request as the wind job,
-[#1277](https://github.com/zkWizard/RoamingEye/pull/1277), points both
-workflows at a bot branch. The file in the repo was generated
-`2026-11-30T03:31:47.802Z` and lists no storms. The app reads that snapshot
-on first enable.
+so browsers cannot call that status index directly.
+`.github/workflows/cyclones-snapshot.yml` fetches the live NHC index and
+those ArcGIS layers, commits `public/data/cyclones.json` on
+`bot/cyclones-snapshot`, and force-pushes that branch. The cron is
+`15 * * * *`. As of 25 December 2026 the latest run,
+[51823718752](https://github.com/zkWizard/RoamingEye/actions/runs/51823718752),
+wrote a snapshot with 0 active storms and pushed
+`bot/cyclones-snapshot`, then failed when opening a pull request.
+GitHub Actions is not permitted to create or approve pull requests
+(`createPullRequest`; see
+[#1326](https://github.com/zkWizard/RoamingEye/issues/1326)). The file
+in the repo was generated `2026-11-30T03:31:47.802Z` and lists no
+storms. The app uses that snapshot only if the live hurricane map does
+not answer.
 When no storms are active the file lists an empty `storms` array and the layer
 shows a friendly idle message instead of an error.
 
@@ -398,10 +405,10 @@ The Active fires overlay draws two things.
 **Hot spots, worldwide.** NASA GIBS publishes VIIRS thermal anomalies as
 Mapbox vector tiles (keyless, `Access-Control-Allow-Origin: *`). The layer
 identifiers were read from the EPSG:4326 WMTS GetCapabilities document on
-2 December 2026:
+25 December 2026:
 
-- `VIIRS_NOAA20_Thermal_Anomalies_375m_All` (time domain through 2026-12-02)
-- `VIIRS_NOAA21_Thermal_Anomalies_375m_All` (time domain through 2026-12-02)
+- `VIIRS_NOAA20_Thermal_Anomalies_375m_All` (time domain through 2026-12-25)
+- `VIIRS_NOAA21_Thermal_Anomalies_375m_All` (time domain through 2026-12-25)
 - `VIIRS_SNPP_Thermal_Anomalies_375m_All` (time domain ends 2026-11-02)
 
 Each title in that document is "Thermal Anomalies and Fires (375m, All,
@@ -468,7 +475,7 @@ The feed ids are fixed strings:
 | `gibs-true-color`  | Today's Earth day and product id. Tiles also try `gibs-a.earthdata.nasa.gov`                                                                        |
 | `gibs-fires`       | NOAA-20 and NOAA-21 detections. Suomi NPP is not requested. Tile hosts follow the same swap                                                         |
 | `wfigs-perimeters` | NIFC current perimeters, then the year-to-date service                                                                                              |
-| `nhc-cyclones`     | Same-origin snapshot, then NOAA Active Hurricanes on ArcGIS                                                                                         |
+| `nhc-cyclones`     | NOAA Active Hurricanes on ArcGIS, then the same-origin snapshot                                                                                     |
 | `open-meteo`       | Wind field and the place forecast. The nightly file is the 4 degree grid. A missing file uses the 10 degree grid, then a stale copy                 |
 | `rainviewer`       | RainViewer map manifest. There is one public API, so the stored manifest is the fallback                                                            |
 | `celestrak`        | Two-hour element cache, then `public/data/tle`. Starlink in that snapshot is a sample of 800                                                        |

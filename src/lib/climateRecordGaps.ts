@@ -14,21 +14,22 @@ import {
  * `climate.ts` decides `publicationStatus` from two bounds only: a month at or
  * after the layer's `start` and at or before the caller's `availableThrough` is
  * called `"published"`. That assumes the source record is *contiguous* between
- * those bounds. For 2 m air temperature it measurably is not.
+ * those bounds. When a product skips an interior month, this module is what
+ * keeps that month from being summarized as `"published"` with `no-data`
+ * coverage.
  *
  * GIBS advertises a layer's time dimension as one `<Value>` per contiguous
- * range. Read from WMTS GetCapabilities on 2026-08-11,
- * `MERRA2_2m_Air_Temperature_Monthly` advertises three:
+ * range. Read from WMTS GetCapabilities on 2026-12-25,
+ * `MERRA2_2m_Air_Temperature_Monthly` advertises one:
  *
- *   1980-01-01/2023-11-01/P1M
- *   2024-02-01/2024-04-01/P1M
- *   2024-06-01/2026-05-01/P1M
+ *   1980-01-01/2026-10-01/P1M
  *
- * so December 2023, January 2024 and May 2024 sit inside the advertised record
- * but were never distributed. Without this module those three months are
- * summarized as `"published"` with `no-data` coverage: the app asserts, in a
- * cited provenance object, that MERRA-2 published a month it did not, and
- * blames the resulting blank on a failed retrieval. The distinction matters:
+ * December 2023, January 2024 and May 2024 were omitted on 2026-08-11. Those
+ * three months now serve HTTP 200, so the air-temperature gap set is empty.
+ * Without this module a future omitted month would be summarized as
+ * `"published"` with `no-data` coverage: the app would assert, in a cited
+ * provenance object, that the source published a month it did not, and blame
+ * the resulting blank on a failed retrieval. The distinction matters:
  * "the source has no observation here" is a statement about the atmosphere;
  * "the source never distributed this month" is a statement about distribution.
  *
@@ -49,21 +50,19 @@ import {
  * Months the cited source of each climate metric never distributed, inside its
  * own advertised record. Ordered oldest → newest.
  *
- * Measured 2026-08-11 from GIBS WMTS GetCapabilities (EPSG:4326 / best).
- * `IMERG_Precipitation_Rate` has daily gaps, and none of them falls on a
- * month's first day, so the monthly addresses this app uses have an empty
- * gap set. `GLDAS_Underground_Soil_Moisture_Monthly` advertises one
- * contiguous range. Both gap sets are empty as measured, not merely unchecked.
+ * Measured 2026-12-25 from GIBS WMTS GetCapabilities (EPSG:4326 / best).
+ * `MERRA2_2m_Air_Temperature_Monthly` and
+ * `GLDAS_Underground_Soil_Moisture_Monthly` each advertise one contiguous
+ * monthly range. `IMERG_Precipitation_Rate` advertises daily `P1D` ranges
+ * with interior day gaps, and none of those gaps falls on a month's first
+ * day, so the monthly addresses this app uses have an empty gap set. All
+ * three gap sets are empty as measured, not merely unchecked.
  */
 export const CLIMATE_RECORD_GAPS: Record<
   ClimateMetricId,
   readonly YearMonth[]
 > = {
-  "air-temperature-2m": [
-    { year: 2023, month: 12 },
-    { year: 2024, month: 1 },
-    { year: 2024, month: 5 },
-  ],
+  "air-temperature-2m": [],
   "precipitation-rate": [],
   "soil-moisture": [],
 };

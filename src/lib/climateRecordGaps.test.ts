@@ -6,6 +6,7 @@ import {
   climateRecordGapMonths,
   formatClimateRecordGap,
   isUndistributedClimateMonth,
+  type ClimateRecordGap,
 } from "./climateRecordGaps";
 import { LAYERS, type YearMonth } from "./timeline";
 
@@ -22,59 +23,57 @@ function summaryOf(
   );
 }
 
-/** The three months MERRA2_2m_Air_Temperature_Monthly never distributed. */
-const AIR_TEMP_GAPS: YearMonth[] = [
+/** Months that were omitted on 2026-08-11 and backfilled by 2026-12-25. */
+const BACKFILLED_AIR_TEMP_MONTHS: YearMonth[] = [
   { year: 2023, month: 12 },
   { year: 2024, month: 1 },
   { year: 2024, month: 5 },
 ];
 
 describe("measured distribution gaps", () => {
-  it("pins exactly the three months GIBS omits for 2 m air temperature", () => {
-    expect(climateRecordGapMonths("air-temperature-2m")).toEqual(AIR_TEMP_GAPS);
+  it("pins no interior months for 2 m air temperature, as re-measured", () => {
+    expect(climateRecordGapMonths("air-temperature-2m")).toEqual([]);
+    expect(CLIMATE_RECORD_GAPS["air-temperature-2m"]).toEqual([]);
   });
 
-  it("declares the GLDAS metrics contiguous, as measured", () => {
+  it("declares the precipitation and soil-moisture records contiguous, as measured", () => {
     expect(CLIMATE_RECORD_GAPS["precipitation-rate"]).toEqual([]);
     expect(CLIMATE_RECORD_GAPS["soil-moisture"]).toEqual([]);
   });
 
-  it("keeps every pinned gap inside the layer's own advertised record", () => {
-    // A gap is interior by definition — outside the record it is simply
-    // "before-source-record" or "not-yet-published", which climate.ts already
-    // describes correctly.
-    for (const gap of AIR_TEMP_GAPS) {
+  it("treats the backfilled air-temperature months as distributed", () => {
+    for (const month of BACKFILLED_AIR_TEMP_MONTHS) {
       expect(
-        climateRecordGap(summaryOf("air-temperature-2m", gap))
-      ).toMatchObject({ status: "not-distributed-by-source" });
+        climateRecordGap(summaryOf("air-temperature-2m", month))
+      ).toMatchObject({ status: "within-distributed-record" });
     }
     expect(LAYERS.airtemp.start).toEqual({ year: 1980, month: 1 });
   });
 
   it("does not apply one metric's gaps to another", () => {
     expect(
-      isUndistributedClimateMonth("air-temperature-2m", AIR_TEMP_GAPS[0])
-    ).toBe(true);
+      isUndistributedClimateMonth(
+        "air-temperature-2m",
+        BACKFILLED_AIR_TEMP_MONTHS[0]
+      )
+    ).toBe(false);
     expect(
-      isUndistributedClimateMonth("precipitation-rate", AIR_TEMP_GAPS[0])
+      isUndistributedClimateMonth(
+        "precipitation-rate",
+        BACKFILLED_AIR_TEMP_MONTHS[0]
+      )
     ).toBe(false);
   });
 
   it("returns copies, so a caller cannot mutate the pinned set", () => {
-    const months = climateRecordGapMonths("air-temperature-2m");
-    months[0].month = 7;
-    expect(climateRecordGapMonths("air-temperature-2m")[0]).toEqual({
-      year: 2023,
-      month: 12,
-    });
+    const months = climateRecordGapMonths("precipitation-rate");
+    months.push({ year: 2024, month: 7 });
+    expect(climateRecordGapMonths("precipitation-rate")).toEqual([]);
   });
 });
 
 describe("refining a summary against its source's distribution", () => {
-  it("separates 'never distributed' from 'published but empty'", () => {
-    // The defect this module exists for: climate.ts calls the gap month
-    // "published", then coverage degrades to no-data, and the pair reads as a
-    // month the source published with nothing in it.
+  it("passes a distributed month through untouched", () => {
     const summary = summaryOf(
       "air-temperature-2m",
       { year: 2024, month: 1 },
@@ -87,9 +86,10 @@ describe("refining a summary against its source's distribution", () => {
     expect(gap).toMatchObject({
       kind: "climate-record-gap",
       isForecast: false,
-      status: "not-distributed-by-source",
-      publicationStatus: "not-distributed",
+      status: "within-distributed-record",
+      publicationStatus: "published",
       sourceLayer: "MERRA2_2m_Air_Temperature_Monthly",
+      bounds: null,
       reason: null,
     });
   });
@@ -99,44 +99,6 @@ describe("refining a summary against its source's distribution", () => {
       summaryOf("air-temperature-2m", { year: 2024, month: 5 })
     );
     expect(gap.source).toEqual(LAYERS.airtemp.dataset);
-  });
-
-  it("passes a distributed month through untouched", () => {
-    const gap = climateRecordGap(
-      summaryOf("air-temperature-2m", { year: 2024, month: 6 })
-    );
-    expect(gap).toMatchObject({
-      status: "within-distributed-record",
-      publicationStatus: "published",
-      bounds: null,
-      reason: null,
-    });
-  });
-
-  it("brackets a lone gap with its published neighbours", () => {
-    const gap = climateRecordGap(
-      summaryOf("air-temperature-2m", { year: 2024, month: 5 })
-    );
-    expect(gap.bounds).toEqual({
-      before: { year: 2024, month: 4 },
-      after: { year: 2024, month: 6 },
-    });
-  });
-
-  it("brackets a consecutive run as a whole, skipping the other gap months", () => {
-    // Dec 2023 and Jan 2024 are one two-month run: the neighbours are the
-    // months bounding the run, not the adjacent gap month.
-    for (const month of [
-      { year: 2023, month: 12 },
-      { year: 2024, month: 1 },
-    ]) {
-      expect(
-        climateRecordGap(summaryOf("air-temperature-2m", month)).bounds
-      ).toEqual({
-        before: { year: 2023, month: 11 },
-        after: { year: 2024, month: 2 },
-      });
-    }
   });
 
   it("declines to judge a month outside the record", () => {
@@ -185,11 +147,21 @@ describe("refining a summary against its source's distribution", () => {
 
 describe("formatting a gap verdict", () => {
   it("names the gap as a distribution fact and offers the neighbours", () => {
-    const text = formatClimateRecordGap(
-      climateRecordGap(
-        summaryOf("air-temperature-2m", { year: 2024, month: 5 })
-      )
-    );
+    const verdict: ClimateRecordGap = {
+      kind: "climate-record-gap",
+      isForecast: false,
+      source: LAYERS.airtemp.dataset!,
+      sourceLayer: "MERRA2_2m_Air_Temperature_Monthly",
+      dataMonth: { year: 2024, month: 5 },
+      status: "not-distributed-by-source",
+      bounds: {
+        before: { year: 2024, month: 4 },
+        after: { year: 2024, month: 6 },
+      },
+      publicationStatus: "not-distributed",
+      reason: null,
+    };
+    const text = formatClimateRecordGap(verdict);
     expect(text).toContain("May 2024 was never distributed");
     expect(text).toContain("not a missing observation");
     expect(text).toContain("Apr 2024 and Jun 2024");
