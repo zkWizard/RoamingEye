@@ -1110,11 +1110,11 @@ in the second live pass.
       time, Share this spot, and Save postcard. Surprise me and Discover
       wonders keep Another surprise, Share this spot, and See it over
       time on the card. Phone Discover now stops above N, Whole Earth,
-      and Orbit here. The entry stayed under 50 kB gzip.
+      and Orbit here. The entry stayed under 50 kB gzip. (#1542)
 
 - [x] **Phone Discover covers Whole Earth and Orbit here.** The Discover
       menu on a 390px phone now ends above N, Whole Earth, and Orbit
-      here.
+      here. (#1542)
 
 - [x] **Loop 3 HUD and aurora framing polish.** On a 1440 laptop, Hide
       sat on Draw after Countries joined Explore. From 1280px through
