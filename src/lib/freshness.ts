@@ -263,12 +263,11 @@ function hashAltitude(): number | null {
 /**
  * After the sharp photo, a close visit still needs the connection.
  * The probe waits that visit out so it does not start a second photo
- * while the city picture is loading. No visit, and it goes on.
+ * while the city picture is loading. A default globe view goes on at
+ * once: the old six second grace held the live newest month back, and
+ * a cold load sat on the compiled pin until that wait ended.
  */
-export function afterSharpVisit(
-  limitMs = 25000,
-  graceMs = 6000
-): Promise<void> {
+export function afterSharpVisit(limitMs = 25000, graceMs = 0): Promise<void> {
   return afterSharpPicture().then(() => {
     // Node tests have no page. A browser always has location.
     if ((globalThis as { location?: unknown }).location == null) {
@@ -305,6 +304,7 @@ export async function refreshDataLatest(
   // A newer month restarts the globe photo. Wait until the one already
   // in flight has been shown, and until a street visit is done, or the
   // phone downloads that photo twice while the city picture is loading.
+  // A default visit does not add an extra idle wait after the photo.
   await afterSharpVisit();
   const global = DATA_LATEST;
   /** The month this family falls back to, and must beat to move anything. */

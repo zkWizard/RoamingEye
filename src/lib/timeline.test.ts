@@ -22,6 +22,7 @@ import {
   type YearMonth,
 } from "./timeline";
 import { FRESHNESS_FAMILIES, isObservableMonth } from "./freshness";
+import { scrubberMonths } from "./rainTimeline";
 import { sourceTileLevel } from "./tiles";
 
 describe("coarse monthly tile caps", () => {
@@ -142,8 +143,8 @@ describe("clampIndexToLayer", () => {
   });
 
   it("snaps back to a covered month for a lagging layer", () => {
-    const idx = clampIndexToLayer(months, 59, LAYERS.soil); // GLDAS lags
-    expect(months[idx]).toEqual(LAYERS.soil.latest);
+    const idx = clampIndexToLayer(months, 59, LAYERS.sst); // monthly SST lags
+    expect(months[idx]).toEqual(LAYERS.sst.latest);
   });
 
   it("leaves earlier indices untouched", () => {
@@ -597,14 +598,33 @@ describe("compiled freshness baselines", () => {
   // DescribeDomains probe answers, and all it has if the probe fails. A
   // dynamic layer without one falls back to DATA_LATEST, which by
   // construction belongs to the *fastest*-publishing product — offering a
-  // lagging layer months its producer has not released. All ends verified
-  // against GIBS DescribeDomains on 2026-08-15.
+  // lagging layer months its producer has not released. Monthly ends
+  // verified against GIBS DescribeDomains on 2026-12-25.
   const dynamicLayers = FRESHNESS_FAMILIES.flatMap((f) => f.layers);
 
   it("gives every probed layer its own verified end", () => {
     for (const id of dynamicLayers) {
       expect(LAYERS[id].latest).toBeDefined();
     }
+  });
+
+  it("opens Greenery on the newest compiled month, November 2026", () => {
+    // Cold boot uses this pin until capabilities answer. July 2026 left
+    // the slider five months behind and then jumped.
+    expect(LAYERS.ndvi.latest).toEqual({ year: 2026, month: 11 });
+    expect(LAYERS.evi.latest).toEqual({ year: 2026, month: 11 });
+    const months = scrubberMonths(LAYERS.ndvi);
+    expect(months[months.length - 1]).toEqual({ year: 2026, month: 11 });
+    expect(months[0]).toEqual(LAYERS.ndvi.start);
+  });
+
+  it("pins the other monthly layers to their verified live ends", () => {
+    expect(LAYERS.lst.latest).toEqual({ year: 2026, month: 11 });
+    expect(LAYERS.snow.latest).toEqual({ year: 2026, month: 11 });
+    expect(LAYERS.airtemp.latest).toEqual({ year: 2026, month: 10 });
+    expect(LAYERS.aerosol.latest).toEqual({ year: 2026, month: 10 });
+    expect(LAYERS.soil.latest).toEqual({ year: 2026, month: 8 });
+    expect(LAYERS.sst.latest).toEqual({ year: 2026, month: 4 });
   });
 
   it("never claims a month past the global newest", () => {

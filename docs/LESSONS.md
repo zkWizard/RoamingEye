@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-25. Cold loads opened Greenery on the July 2026 pin and flashed "5 months behind" until the capabilities probe finished. That probe also waited six seconds after the sharp photo even on a default globe view. The compiled monthly pins now match the live GIBS ends, the lag line waits until capabilities settle, and a default visit no longer adds that idle wait.
 - 2026-12-25. Tokyo already dropped out of States once the prefecture point used the mainland, but mergeSmartHits still treated every same name as one place, so New York lost its state row. City labels also needed a fresh Near here box every frame, local fountain words, and short streams ranked behind a long river.
 - 2026-12-25. Live Review 19 found the laptop welcome card squeezing Explore into a 60px strip, so the chips vanished and Hide sat on Draw. The row now drops under that card. The laptop sunrise chip still said "Sunrise is sweeping across" and ran under Hide, so every sunrise chip now says Sunrise now. The welcome line also wrapped onto Close, so it now stops at "Try a place."
 - 2026-12-25. Discover drawers were already split out, so eager JS barely moved. The phone curtain still waited while the first script wired the rest of the page, because the image callback cannot run during that work. Starting the first image, drawing the globe, and waiting there cut a local Fast 4G phone load from 1.8s to 1.5s. An early provenance call crashed boot until that line waited for the comparison pin.
