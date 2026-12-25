@@ -27,8 +27,10 @@ function placeExploreChip(): void {
   chip.addEventListener("click", () => {
     void loadDrawer().then((handle) => handle.toggle());
   });
-  if (chips) chips.append(chip);
+  if (chips) chips.prepend(chip);
   else row.append(chip);
+  if (chips instanceof HTMLElement) chips.scrollLeft = 0;
+  window.dispatchEvent(new Event("resize"));
 }
 
 function watchExploreRow(): void {

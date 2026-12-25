@@ -119,6 +119,61 @@ test("the first-visit card and the row leave Skip tappable", async ({
   expect(centreInside(await explore.boundingBox(), globe)).toBe(false);
 });
 
+test("phone Hide stays clear of the Countries chip", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const explore = page.locator("#explore");
+  await expect(explore).toBeVisible();
+  const countries = page.locator("#explore-countries");
+  await expect(countries).toBeVisible({ timeout: 20_000 });
+  await expect(
+    explore.getByRole("button", { name: "Hide highlights" })
+  ).toBeVisible();
+  await expect
+    .poll(async () => page.locator(".explore__chip").count())
+    .toBeGreaterThan(2);
+  await expect(countries).toBeVisible();
+  const firstChip = await page.locator(".explore__chip").first().textContent();
+  expect(firstChip).toBe("Countries");
+  const overlap = await page.evaluate(() => {
+    const hide = document.querySelector(".explore__hide");
+    const chips = [...document.querySelectorAll<HTMLElement>(".explore__chip")];
+    if (!(hide instanceof HTMLElement)) return "missing-hide";
+    const hideBox = hide.getBoundingClientRect();
+    const chipsBox = document
+      .querySelector(".explore__chips")
+      ?.getBoundingClientRect();
+    if (!chipsBox) return "missing-chips";
+    if (chipsBox.right > hideBox.left + 1) return "chips-under-hide";
+    for (const chip of chips) {
+      const box = chip.getBoundingClientRect();
+      const visibleLeft = Math.max(box.left, chipsBox.left);
+      const visibleRight = Math.min(box.right, chipsBox.right);
+      if (visibleRight - visibleLeft < 8) continue;
+      const hit = !(
+        visibleRight <= hideBox.left + 1 ||
+        visibleLeft >= hideBox.right - 1 ||
+        box.bottom <= hideBox.top + 1 ||
+        box.top >= hideBox.bottom - 1
+      );
+      if (hit) return chip.textContent ?? "chip";
+    }
+    return "";
+  });
+  expect(overlap).toBe("");
+  await expect(countries).toBeVisible();
+  const countriesBox = await countries.boundingBox();
+  const hideBox = await page.locator(".explore__hide").boundingBox();
+  expect(countriesBox).not.toBeNull();
+  expect(hideBox).not.toBeNull();
+  expect(countriesBox!.x + countriesBox!.width).toBeLessThanOrEqual(
+    hideBox!.x + 1
+  );
+  expect(countriesBox!.width).toBeGreaterThan(70);
+  expect(countriesBox!.x).toBeGreaterThan(0);
+});
+
 test("the phone drag hint stays clear of Orbit here", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

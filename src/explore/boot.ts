@@ -271,31 +271,22 @@ function mountRow(
   };
 
   const fit = (): void => {
-    const box = chips.getBoundingClientRect();
-    let sliver = 0;
-    for (const chip of chips.children) {
-      if (!(chip instanceof HTMLElement)) continue;
-      const rect = chip.getBoundingClientRect();
-      const visible =
-        Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
-      if (visible > 1 && visible < rect.width - 2) sliver = visible;
-    }
-    // A few pixels of the next chip reads as a cut word. Hide that sliver.
-    // A real peek (most of a chip) stays, with a fade, so the row can scroll.
-    if (sliver > 1 && sliver < 48) {
-      chips.style.setProperty("--explore-cut", `${Math.ceil(sliver + 4)}px`);
-      chips.classList.add("is-sliver");
-      chips.classList.remove("is-overflow");
-      return;
-    }
+    // Keep a fade on overflow so a cut chip still reads as scrollable.
+    // Hiding a short leftover used to wipe Countries off the phone row.
     chips.classList.remove("is-sliver");
     chips.style.removeProperty("--explore-cut");
     chips.classList.toggle(
       "is-overflow",
       chips.scrollWidth > chips.clientWidth + 8
     );
+    if (chips.scrollLeft < 2) chips.scrollLeft = 0;
   };
   window.addEventListener("resize", fit);
+  const chipsWatch = new MutationObserver(() => {
+    fit();
+    requestAnimationFrame(fit);
+  });
+  chipsWatch.observe(chips, { childList: true });
 
   return {
     setHighlights: paint,
