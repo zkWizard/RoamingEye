@@ -133,6 +133,47 @@ describe("mergeSmartHits", () => {
     expect(tokyo[0]?.id).toBe("Cities:Tokyo");
   });
 
+  it("keeps a same-named state beside the city", () => {
+    const local = matchSmartSuggest("new york");
+    const city: SearchHit = {
+      id: "Cities:New York",
+      group: "Cities",
+      title: "New York",
+      subtitle: "United States of America",
+      score: 1000,
+      data: {
+        type: "place",
+        name: "New York",
+        subtitle: "United States of America",
+        lat: 40.72,
+        lon: -74.0,
+        boundingBox: [40.7, 40.74, -74.02, -73.98],
+        geometry: null,
+      },
+    };
+    const state: SearchHit = {
+      id: "States:New York",
+      group: "States",
+      title: "New York",
+      subtitle: "United States of America",
+      score: 1000,
+      data: {
+        type: "place",
+        name: "New York",
+        subtitle: "United States of America",
+        lat: 42.9,
+        lon: -75.5,
+        boundingBox: [40.5, 45.0, -79.8, -71.8],
+        geometry: null,
+      },
+    };
+    const merged = mergeSmartHits(local, [city, state, ...local]);
+    const york = merged.filter((hit) => hit.title === "New York");
+    expect(york.map((hit) => hit.group)).toEqual(["Cities", "States"]);
+    expect(york[0]?.subtitle).toBe("City in the United States");
+    expect(york[1]?.subtitle).toBe("United States of America");
+  });
+
   it("keeps one Paris vs Tokyo row when both compare sources match", () => {
     const local = matchSmartSuggest("Paris vs Tokyo");
     const everyday: SearchHit = {

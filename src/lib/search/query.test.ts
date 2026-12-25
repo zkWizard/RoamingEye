@@ -84,6 +84,16 @@ describe("omitCityStateTwins", () => {
     ]);
     expect(kept.map((hit) => hit.group)).toEqual(["Cities", "States"]);
   });
+
+  it("drops Tokyo the prefecture when the city is already listed", () => {
+    const kept = omitCityStateTwins([
+      place("Cities", "Tokyo", 35.687, 139.7495),
+      place("States", "Tokyo", 35.7, 139.4),
+    ]);
+    expect(kept.map((hit) => `${hit.group}:${hit.title}`)).toEqual([
+      "Cities:Tokyo",
+    ]);
+  });
 });
 
 describe("enterTarget", () => {

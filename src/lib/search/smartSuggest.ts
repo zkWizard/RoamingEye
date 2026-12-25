@@ -584,12 +584,16 @@ export function mergeSmartHits(
   found: readonly SearchHit[]
 ): SearchHit[] {
   const context = new Map<string, SearchHit>();
-  for (const hit of local) context.set(fold(hit.title), hit);
+  for (const hit of local) {
+    context.set(`${hit.group}:${fold(hit.title)}`, hit);
+  }
   const merged: SearchHit[] = [];
   const seenPlaces = new Set<string>();
   const push = (hit: SearchHit): void => {
     if (hit.data.type === "place") {
-      const key = fold(hit.title);
+      // Same name in Cities and States can be two places (New York). Only
+      // collapse a curated row onto the catalog row in the same group.
+      const key = `${hit.group}:${fold(hit.title)}`;
       if (seenPlaces.has(key)) return;
       seenPlaces.add(key);
       const localHit = context.get(key);

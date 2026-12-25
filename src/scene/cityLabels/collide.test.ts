@@ -70,6 +70,23 @@ describe("keepVisibleLabels", () => {
     expect(dock.y).toBeLessThan(640);
   });
 
+  it("drops a label that sits on the Near here card", () => {
+    const card = boxesFromRects([
+      { id: ".near-here", left: 16, top: 76, width: 288, height: 220 },
+    ])[0];
+    const ids = keepVisibleLabels(
+      [
+        { id: "clipped", x: 90, y: 160, w: 110, h: 18 },
+        { id: "open", x: 520, y: 400, w: 80, h: 18 },
+      ],
+      view,
+      8,
+      6,
+      [card]
+    );
+    expect(ids).toEqual(["open"]);
+  });
+
   it("drops a label that sits on a measured card", () => {
     const card = boxesFromRects([
       { id: "near", left: 16, top: 80, width: 280, height: 160 },
