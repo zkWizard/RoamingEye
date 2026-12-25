@@ -632,11 +632,14 @@ body:has(#app.mobile-compact-ui) .share-toast {
 }
 
 .map-overlays-link,
+.world-clocks-link,
+.tours-link,
 .iss-live-more,
 .stories-link,
 .countries-link,
 .cinema-link,
 .extremes-link,
+.compare-places-link,
 .postcard-link,
 .where-to-go-link,
 .look-link,
@@ -668,11 +671,14 @@ body:has(#app.mobile-compact-ui) .share-toast {
 }
 
 .map-overlays-link:hover,
+.world-clocks-link:hover,
+.tours-link:hover,
 .iss-live-more:hover,
 .stories-link:hover,
 .countries-link:hover,
 .cinema-link:hover,
 .extremes-link:hover,
+.compare-places-link:hover,
 .postcard-link:hover,
 .where-to-go-link:hover,
 .look-link:hover,
@@ -689,11 +695,14 @@ body:has(#app.mobile-compact-ui) .share-toast {
 /* Inset, because the menu's own edge is 6px away and would clip an outline
    drawn outside the row. */
 .map-overlays-link:focus-visible,
+.world-clocks-link:focus-visible,
+.tours-link:focus-visible,
 .iss-live-more:focus-visible,
 .stories-link:focus-visible,
 .countries-link:focus-visible,
 .cinema-link:focus-visible,
 .extremes-link:focus-visible,
+.compare-places-link:focus-visible,
 .postcard-link:focus-visible,
 .where-to-go-link:focus-visible,
 .look-link:focus-visible,
@@ -6470,10 +6479,14 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
    two 44px targets would also overlap each other. 26px already clears AA. */
 @media (pointer: coarse) {
   .map-overlays-link,
+  .world-clocks-link,
+  .tours-link,
+  .iss-live-more,
   .stories-link,
   .countries-link,
   .cinema-link,
   .extremes-link,
+  .compare-places-link,
   .postcard-link,
   .where-to-go-link,
   .look-link,
@@ -10608,18 +10621,21 @@ html[data-finish="cinematic"] *::after {
   max-width: min(16rem, 72vw);
   padding: 0.28rem 0.65rem;
   border-radius: 999px;
-  background: var(--panel-bg);
+  background: var(--panel-bg-strong);
   color: var(--fg);
   border: 1px solid var(--control-border);
   box-shadow: var(--surface-edge);
   font-size: 0.78rem;
+  font-weight: 650;
   line-height: 1.3;
   pointer-events: none;
 }
 
 .today-earth-label__note {
-  color: var(--muted);
+  color: var(--fg);
   font-size: 0.92em;
+  font-weight: 550;
+  opacity: 0.88;
 }
 
 .today-earth-label__note[hidden] {
@@ -11415,7 +11431,7 @@ body.search-open .explore {
    Measure. Extra chips scroll, and Hide stays at the end of the row. */
 @media (min-width: 1321px) {
   .explore {
-    right: 62rem;
+    right: 54rem;
   }
 
   .explore__row {
@@ -11424,7 +11440,7 @@ body.search-open .explore {
   }
 
   .explore__chips {
-    flex: 1 1 auto;
+    flex: 1 1 0;
   }
 }
 
@@ -11438,11 +11454,14 @@ body.search-open .explore {
 
 .explore__chips {
   display: flex;
+  flex: 1 1 0;
   gap: 0.4rem;
   min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
 }
 
 .explore__chips::-webkit-scrollbar {
@@ -11450,9 +11469,9 @@ body.search-open .explore {
 }
 
 /* A chip that does not fit fades out, instead of ending mid-word.
-   A thin sliver is hidden outright: a fade still leaves the first letter. */
+   Keep the fade short so Hide stays off the leftover peek. */
 .explore__chips.is-overflow {
-  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
 }
 
 .explore__chips.is-sliver {
@@ -11479,6 +11498,12 @@ body.search-open .explore {
   border-radius: 999px;
   box-shadow: var(--surface-edge);
   cursor: pointer;
+}
+
+.explore__hide {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
 }
 
 .explore__chip {
@@ -11585,8 +11610,12 @@ body.search-open .explore {
     border: 0;
   }
 
+  .explore__row {
+    gap: 0.55rem;
+  }
+
   .explore__chips {
-    flex: 1 1 auto;
+    flex: 1 1 0;
   }
 
   /* The drag line is a small toast near the bottom, not a second row.
@@ -12744,9 +12773,14 @@ body.guided-tour-open .wonder-card {
     right: max(0.55rem, env(safe-area-inset-right, 0px));
     width: auto;
     transform: none;
-    /* Phone compass buttons stack in a tall column above the timeline. */
-    bottom: 25.2rem;
+    /* Sit just above the timeline so the middle of the globe stays clear. */
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
     padding: 0.55rem 0.7rem 0.6rem;
+  }
+
+  body:has(.tour-bar:not([hidden])) .tilt-dock,
+  body:has(.tour-bar:not([hidden])) .corner-stack {
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 11.4rem);
   }
 
   .tour-bar__story {
@@ -14505,6 +14539,11 @@ body.search-open .aurora-panel {
   pointer-events: none;
 }
 
+#app.is-guess-where .measure-button,
+#app.is-guess-where #measure {
+  display: none;
+}
+
 .guess-where {
   position: fixed;
   z-index: 8;
@@ -15801,7 +15840,7 @@ body.compare-places-open .ocean-currents {
   gap: 0.45rem;
   width: min(22rem, calc(100vw - 1.5rem));
   max-height: min(28rem, calc(100dvh - 8rem));
-  overflow: auto;
+  overflow: hidden;
   padding: 0.7rem 0.7rem 0.65rem;
   color: var(--fg);
   background: rgb(13, 15, 20);
@@ -15823,6 +15862,12 @@ body.compare-places-open .ocean-currents {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 0.15rem;
+  background: inherit;
 }
 
 .discover-panel__title {
@@ -15848,16 +15893,29 @@ body.compare-places-open .ocean-currents {
   display: flex;
   flex-direction: column;
   gap: 0.28rem;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.discover-panel.is-more .discover-panel__menu {
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 1.8rem),
+    transparent 100%
+  );
 }
 
 .discover-panel__item {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.08rem;
+  gap: 0.04rem;
   width: 100%;
   min-height: 44px;
-  padding: 0.4rem 0.6rem;
+  padding: 0.32rem 0.6rem;
   border: 1px solid var(--control-border);
   border-radius: 12px;
   background: var(--control-bg);
@@ -15890,7 +15948,7 @@ body.compare-places-open .ocean-currents {
   .discover-panel {
     top: calc(clamp(0.75rem, 2vw, 1.25rem) + 52px + 48px + 56px);
     left: 15.6rem;
-    max-height: min(26rem, calc(100dvh - 12.5rem));
+    max-height: min(32rem, calc(100dvh - 11.5rem));
   }
 
   /* Day and Night now opens from Discover, so the live card sits under Explore. */
@@ -15951,7 +16009,10 @@ body.compare-places-open .ocean-currents {
     left: 0.55rem;
     right: 0.55rem;
     width: auto;
-    max-height: min(52dvh, 26rem);
+    max-height: min(
+      56dvh,
+      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 6.6rem)
+    );
   }
 
   .explore,
@@ -16047,8 +16108,15 @@ body.compare-places-open .ocean-currents {
 
 #app.is-guess-where .discover-open,
 #app.is-guess-where .discover-panel {
-  visibility: hidden;
+  display: none;
   pointer-events: none;
+}
+
+@media (max-width: 540px) {
+  #app.is-guess-where .search,
+  #app.mobile-compact-ui.is-guess-where .search {
+    right: clamp(0.75rem, 2vw, 1.25rem);
+  }
 }
 
 body.search-open .discover-panel {

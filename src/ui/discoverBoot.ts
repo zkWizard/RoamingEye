@@ -109,20 +109,35 @@ export function bootDiscover(): void {
   if (!trigger || !panel || !menu) return;
   discoverBooted = true;
 
+  const syncScrollCue = (): void => {
+    const more =
+      menu.scrollHeight > menu.clientHeight + 4 &&
+      menu.scrollTop + menu.clientHeight < menu.scrollHeight - 4;
+    panel.classList.toggle("is-more", more);
+  };
+
   const setOpen = (open: boolean): void => {
     panel.hidden = !open;
     trigger.setAttribute("aria-expanded", open ? "true" : "false");
     document.body.classList.toggle("is-discover-open", open);
     if (open) {
       paintMenu(menu);
+      menu.scrollTop = 0;
       void import("./discoverFeatures").then(({ prefetchDiscoverFeatures }) =>
         prefetchDiscoverFeatures()
       );
+      requestAnimationFrame(syncScrollCue);
+    } else {
+      panel.classList.remove("is-more");
     }
   };
 
   trigger.addEventListener("click", () => {
     setOpen(panel.hasAttribute("hidden"));
+  });
+  menu.addEventListener("scroll", syncScrollCue, { passive: true });
+  window.addEventListener("resize", () => {
+    if (!panel.hidden) syncScrollCue();
   });
   close?.addEventListener("click", () => setOpen(false));
 
