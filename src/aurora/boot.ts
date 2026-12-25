@@ -5,17 +5,22 @@
 
 import type { Scene } from "three";
 import type { AuroraForecast } from "./forecast";
+import { AURORA_OPEN_VIEW, auroraOpenGaze } from "./frame";
 import type { AuroraGlow } from "./glow";
 import type { AuroraPanel } from "./panel";
 
 export interface AuroraHost {
   scene: Scene;
-  flyTo(lat: number, lon: number, distance: number): void;
+  flyTo(
+    lat: number,
+    lon: number,
+    distance: number,
+    gaze?: { pitch: number; heading: number }
+  ): void;
   dismissWelcome(): void;
   announce(message: string): void;
 }
 
-const OPEN_VIEW = { lat: 72, lon: 18, distance: 1.85 };
 const SPOT_DISTANCE = 1.55;
 
 let hostRef: AuroraHost | null = null;
@@ -128,7 +133,12 @@ export async function openAurora(): Promise<void> {
   button?.setAttribute("aria-pressed", "true");
   glow?.setVisible(true);
   panel?.show();
-  hostRef.flyTo(OPEN_VIEW.lat, OPEN_VIEW.lon, OPEN_VIEW.distance);
+  hostRef.flyTo(
+    AURORA_OPEN_VIEW.lat,
+    AURORA_OPEN_VIEW.lon,
+    AURORA_OPEN_VIEW.distance,
+    auroraOpenGaze()
+  );
   hostRef.announce("Northern Lights view");
   window.cancelAnimationFrame(frame);
   frame = window.requestAnimationFrame(tick);
