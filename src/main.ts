@@ -220,8 +220,13 @@ const loaderSlowEl = document.querySelector<HTMLElement>("#loader-slow");
 let firstLoadDone = false;
 const afterFirstLoad: Array<() => void> = [];
 function whenFirstGlobe(run: () => void): void {
-  if (firstLoadDone) run();
-  else afterFirstLoad.push(run);
+  if (firstLoadDone) {
+    // The first image can land while this file is still starting. Running
+    // now would touch later bindings such as controls before they exist.
+    queueMicrotask(run);
+  } else {
+    afterFirstLoad.push(run);
+  }
 }
 
 // The boot curtain's orb: a dotted globe, searching, while the real one loads.
