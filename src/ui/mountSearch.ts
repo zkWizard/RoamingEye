@@ -293,12 +293,13 @@ export async function performSearchAction(
       if (data.tilt3d) handlers.onTilt3d?.();
       if (data.subtitle === "Country") {
         closeSearchedPlace();
-        void import("../features/countries/boot").then(
-          async ({ openCountryByName }) => {
-            const opened = await openCountryByName(data.name);
-            if (!opened) openSearchedPlace(data, handlers);
-          }
-        );
+        void import("./discoverFeatures").then(async ({ ensureCountries }) => {
+          await ensureCountries();
+          const { openCountryByName } =
+            await import("../features/countries/boot");
+          const opened = await openCountryByName(data.name);
+          if (!opened) openSearchedPlace(data, handlers);
+        });
       } else {
         openSearchedPlace(data, handlers);
       }
@@ -413,6 +414,9 @@ export async function performSearchAction(
       await flyTopic(data, handlers, generation);
       return true;
     case "where-to-go":
+      await import("./discoverFeatures").then(({ ensureWhereToGo }) =>
+        ensureWhereToGo()
+      );
       window.dispatchEvent(
         new CustomEvent("roamingeye-where-to-go", {
           detail: { month: data.month, mood: data.mood },

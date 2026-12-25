@@ -1,15 +1,12 @@
 /**
- * Northern Lights view. The button, panel, and glow load after the
- * first picture so the first script stays small.
+ * Northern Lights view. The button wires after the first picture, and
+ * the panel, glow, and forecast load on the first open.
  */
 
 import type { Scene } from "three";
-import { dismissComparePlaces } from "../ui/comparePlacesBridge";
-import { claimExperience, registerExperience } from "../ui/experienceExclusive";
-import { buildForecast, type AuroraForecast } from "./forecast";
-import { mountAuroraGlow, type AuroraGlow } from "./glow";
-import { loadAuroraForecast } from "./load";
-import { mountAuroraPanel, type AuroraPanel } from "./panel";
+import type { AuroraForecast } from "./forecast";
+import type { AuroraGlow } from "./glow";
+import type { AuroraPanel } from "./panel";
 
 export interface AuroraHost {
   scene: Scene;
@@ -29,6 +26,9 @@ let preview = false;
 let open = false;
 let frame = 0;
 let button: HTMLButtonElement | null = null;
+let uiReady: Promise<void> | undefined;
+let buildForecast: typeof import("./forecast").buildForecast | undefined;
+let loadAuroraForecast: typeof import("./load").loadAuroraForecast | undefined;
 
 function wantedFromUrl(): boolean {
   const params = new URLSearchParams(window.location.search);
@@ -36,42 +36,57 @@ function wantedFromUrl(): boolean {
   return window.location.hash.includes("aurora");
 }
 
-function ensureUi(): void {
-  if (!hostRef) return;
-  glow ??= mountAuroraGlow(hostRef.scene);
-  panel ??= mountAuroraPanel({
-    onClose: () => closeAurora(),
-    onPreview: (on) => {
-      preview = on;
-      paint();
-    },
-    onFly: (lat, lon, name) => {
-      hostRef?.flyTo(lat, lon, SPOT_DISTANCE);
-      hostRef?.announce(`Flying to ${name}`);
-    },
-  });
-  if (!button) {
-    button =
-      document.querySelector<HTMLButtonElement>("#northern-lights-open") ??
-      document.createElement("button");
-    button.type = "button";
-    button.id = "northern-lights-open";
-    button.classList.add("northern-lights-open");
-    if (!button.textContent) button.textContent = "Northern Lights";
-    button.setAttribute("aria-label", "Northern Lights, live aurora forecast");
-    if (!button.hasAttribute("aria-pressed")) {
-      button.setAttribute("aria-pressed", "false");
-    }
-    button.addEventListener("click", () => {
-      if (open) closeAurora();
-      else void openAurora();
-    });
-    if (!button.isConnected) document.getElementById("app")?.append(button);
+function wireButton(): void {
+  if (button) return;
+  button =
+    document.querySelector<HTMLButtonElement>("#northern-lights-open") ??
+    document.createElement("button");
+  button.type = "button";
+  button.id = "northern-lights-open";
+  button.classList.add("northern-lights-open");
+  if (!button.textContent) button.textContent = "Northern Lights";
+  button.setAttribute("aria-label", "Northern Lights, live aurora forecast");
+  if (!button.hasAttribute("aria-pressed")) {
+    button.setAttribute("aria-pressed", "false");
   }
+  button.addEventListener("click", () => {
+    if (open) closeAurora();
+    else void openAurora();
+  });
+  if (!button.isConnected) document.getElementById("app")?.append(button);
+}
+
+function ensureUi(): Promise<void> {
+  uiReady ??= Promise.all([
+    import("./glow"),
+    import("./panel"),
+    import("./forecast"),
+    import("./load"),
+    import("../ui/comparePlacesBridge"),
+    import("../ui/experienceExclusive"),
+  ]).then(([glowMod, panelMod, forecastMod, loadMod]) => {
+    if (!hostRef) return;
+    buildForecast = forecastMod.buildForecast;
+    loadAuroraForecast = loadMod.loadAuroraForecast;
+    glow ??= glowMod.mountAuroraGlow(hostRef.scene);
+    panel ??= panelMod.mountAuroraPanel({
+      onClose: () => closeAurora(),
+      onPreview: (on) => {
+        preview = on;
+        paint();
+      },
+      onFly: (lat, lon, name) => {
+        hostRef?.flyTo(lat, lon, SPOT_DISTANCE);
+        hostRef?.announce(`Flying to ${name}`);
+      },
+    });
+    wireButton();
+  });
+  return uiReady;
 }
 
 function paint(): void {
-  if (!live || !glow || !panel) return;
+  if (!live || !glow || !panel || !buildForecast) return;
   const shown = buildForecast({
     kp: live.kp,
     source: live.source,
@@ -90,16 +105,22 @@ function tick(now: number): void {
 
 async function refresh(): Promise<void> {
   panel?.setLoading(true);
+  if (!loadAuroraForecast) return;
   live = await loadAuroraForecast();
   paint();
 }
 
 export async function openAurora(): Promise<void> {
   if (!hostRef) return;
+  await ensureUi();
+  const [{ dismissComparePlaces }, { claimExperience, registerExperience }] =
+    await Promise.all([
+      import("../ui/comparePlacesBridge"),
+      import("../ui/experienceExclusive"),
+    ]);
   registerExperience("lights", closeAurora);
   claimExperience("lights");
   dismissComparePlaces();
-  ensureUi();
   open = true;
   preview = false;
   document.body.classList.add("aurora-open");
@@ -130,7 +151,7 @@ export function closeAurora(): void {
 
 export function mountAuroraView(host: AuroraHost): void {
   hostRef = host;
-  ensureUi();
+  wireButton();
   window.addEventListener("aurora-open", () => {
     void openAurora();
   });

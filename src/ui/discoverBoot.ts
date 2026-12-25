@@ -60,6 +60,8 @@ export async function openDiscoverControl(
 ): Promise<void> {
   const selector = discoverSelector(control);
   if (!selector) return;
+  const { ensureDiscoverFeature } = await import("./discoverFeatures");
+  await ensureDiscoverFeature(control);
   await pressSelector(selector);
 }
 
@@ -96,18 +98,27 @@ function paintMenu(menu: HTMLElement): void {
   }
 }
 
+let discoverBooted = false;
+
 export function bootDiscover(): void {
+  if (discoverBooted) return;
   const trigger = document.querySelector<HTMLButtonElement>("#discover-open");
   const panel = document.querySelector<HTMLElement>("#discover-panel");
   const menu = document.querySelector<HTMLElement>("#discover-menu");
   const close = document.querySelector<HTMLButtonElement>("#discover-close");
   if (!trigger || !panel || !menu) return;
+  discoverBooted = true;
 
   const setOpen = (open: boolean): void => {
     panel.hidden = !open;
     trigger.setAttribute("aria-expanded", open ? "true" : "false");
     document.body.classList.toggle("is-discover-open", open);
-    if (open) paintMenu(menu);
+    if (open) {
+      paintMenu(menu);
+      void import("./discoverFeatures").then(({ prefetchDiscoverFeatures }) =>
+        prefetchDiscoverFeatures()
+      );
+    }
   };
 
   trigger.addEventListener("click", () => {
