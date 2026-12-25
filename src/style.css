@@ -11400,7 +11400,8 @@ body.searched-place-open .today-earth-label {
   }
 
   /* The phone line is a toast in the same bottom slot as the card. */
-  body.searched-place-open .explore__line {
+  body.searched-place-open .explore__line,
+  body.searched-place-open .explore__next {
     display: none;
   }
 
@@ -11635,6 +11636,39 @@ body.search-open .explore {
   display: none;
 }
 
+.explore__next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  pointer-events: auto;
+}
+
+.explore__next[hidden] {
+  display: none;
+}
+
+.explore__follow {
+  min-height: 36px;
+  padding: 0.28rem 0.7rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.explore__follow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tour-bar__button[hidden] {
+  display: none;
+}
+
 /* While the Explore row is up, the welcome is one line. The three
    story buttons wait until that row is hidden, on a phone and on a desk. */
 #app:has(#explore:not([hidden])) .intro__examples {
@@ -11678,6 +11712,14 @@ body.search-open .explore {
     );
   }
 
+  #app:has(#explore:not([hidden]) .explore__next:not([hidden]))
+    .today-earth-label {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + 36px + 0.45rem + 44px + 0.45rem + 44px + 0.4rem
+    );
+  }
+
   .explore__label {
     position: absolute;
     width: 1px;
@@ -11717,6 +11759,24 @@ body.search-open .explore {
 
   .explore__line[data-kind="live"] {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 8rem);
+    white-space: normal;
+    max-width: calc(100vw - 8.4rem);
+  }
+
+  /* Keep the follow-up taps under the chips. Overlay cards sit on the
+     lower globe, so a bottom row would hide behind Fires and storms. */
+  .explore__next {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    justify-content: flex-start;
+    z-index: 6;
+  }
+
+  .explore__follow {
+    min-height: 44px;
   }
 
   #app:has(#explore:not([hidden])) .stories {
@@ -15227,7 +15287,8 @@ body.compare-places-open .day-night-toggle {
 }
 
 body.day-night-open .time-hint,
-body.day-night-open .explore__line {
+body.day-night-open .explore__line,
+body.day-night-open .explore__next {
   display: none;
 }
 

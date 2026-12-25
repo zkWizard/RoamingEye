@@ -5,6 +5,8 @@
  * this row: asking for it would fetch a satellite group on every visit.
  */
 
+import { record, track } from "../analytics";
+import { shareOrCopy } from "../lib/shareLink";
 import { classificationLabel, cyclonesDataUrl } from "../live/cyclones/parse";
 import type { CycloneStorm } from "../live/cyclones/types";
 import { LOOK_HINT } from "./copy";
@@ -171,8 +173,21 @@ function mountRow(
   line.setAttribute("aria-live", "polite");
   line.hidden = true;
 
+  const next = document.createElement("div");
+  next.className = "explore__next";
+  next.hidden = true;
+  const overTime = document.createElement("button");
+  overTime.type = "button";
+  overTime.className = "explore__follow";
+  overTime.textContent = "See it over time";
+  const shareSpot = document.createElement("button");
+  shareSpot.type = "button";
+  shareSpot.className = "explore__follow";
+  shareSpot.textContent = "Share this spot";
+  next.append(overTime, shareSpot);
+
   row.append(label, chips, hide);
-  root.append(row, line);
+  root.append(row, line, next);
   document.getElementById("app")?.append(root);
 
   let hintOn = lookHintWanted(readKey(LOOK_HINT_KEY));
@@ -197,6 +212,7 @@ function mountRow(
     line.dataset.kind = live ? "live" : "hint";
     line.textContent = text;
     line.hidden = text.length === 0;
+    if (!live) next.hidden = true;
     window.clearTimeout(hintTimer);
     // On a phone the hint is a toast. It leaves on its own so it does
     // not sit on the globe. A desktop keeps the line until a touch.
@@ -204,6 +220,22 @@ function mountRow(
       hintTimer = window.setTimeout(retireHint, 12_000);
     }
   };
+
+  overTime.addEventListener("click", () => {
+    onTouch();
+    const compare =
+      document.querySelector<HTMLButtonElement>(".compare-button");
+    if (compare && compare.getAttribute("aria-pressed") !== "true") {
+      compare.click();
+    }
+  });
+  shareSpot.addEventListener("click", () => {
+    onTouch();
+    void shareOrCopy(location.href, "Share this spot").then((result) => {
+      if (result === "cancelled") return;
+      record("share");
+    });
+  });
 
   hide.addEventListener("click", () => {
     onTouch();
@@ -251,6 +283,9 @@ function mountRow(
         }
         button.setAttribute("aria-pressed", "true");
         setLine(highlight.line, true);
+        next.hidden = false;
+        track("explore_chip_tap", { chip: highlight.id });
+        record("explore");
         if (highlight.overlayId) host.showOverlay(highlight.overlayId);
         // Storms and fires want the daily photo. Sunrise does not:
         // that photo is flat, so the day/night line would disappear.

@@ -1,7 +1,8 @@
 /**
  * Activation events. `first_*` fire once per browser tab session.
  * `compare` and `share` fire on every use. `activated` fires once, when the
- * visitor has done a search or a scrub and at least one other action.
+ * visitor has done a search, a scrub, or a new entry-point action and at
+ * least one other action.
  */
 
 export const SESSION_KEY = "re.ax";
@@ -49,20 +50,28 @@ export function formatSession(state: SessionState): string {
  * Fold one visitor action into the session.
  *
  * A search, scrub, or probe emits its `first_*` event the first time only.
- * Compare and share emit their own name every time. `activated` is appended
- * once the session contains a search or a scrub and at least two actions.
+ * Compare and share emit their own name every time. Explore, surprise, tour,
+ * and What's here count toward activation and leave the named events to
+ * `track`. `activated` is appended once the session contains a search, a
+ * scrub, or one of those entry-point actions and at least two actions.
  * A repeated search or scrub counts as another action.
  */
 export function applyAction(
   state: SessionState,
   action: string
 ): { readonly state: SessionState; readonly events: readonly string[] } {
+  const entry =
+    action === "explore" ||
+    action === "surprise" ||
+    action === "tour" ||
+    action === "whatshere";
   if (
     action !== "search" &&
     action !== "scrub" &&
     action !== "probe" &&
     action !== "compare" &&
-    action !== "share"
+    action !== "share" &&
+    !entry
   ) {
     return { state, events: [] };
   }
@@ -78,11 +87,11 @@ export function applyAction(
       sent |= bit;
       events.push(FIRST_EVENT[action]);
     }
-  } else {
+  } else if (action === "compare" || action === "share") {
     events.push(action);
   }
 
-  if (action === "search" || action === "scrub") sent |= ANCHOR;
+  if (action === "search" || action === "scrub" || entry) sent |= ANCHOR;
   if ((sent & ACTIVATED) === 0 && (sent & ANCHOR) !== 0 && actions >= 2) {
     sent |= ACTIVATED;
     events.push("activated");

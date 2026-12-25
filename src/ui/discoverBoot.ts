@@ -3,6 +3,7 @@
  * and each experience stays one tap from this list.
  */
 
+import { track } from "../analytics";
 import {
   DISCOVER_COPY,
   discoverItemsFor,
@@ -101,6 +102,9 @@ function paintMenu(menu: HTMLElement): void {
 let discoverBooted = false;
 
 export function bootDiscover(): void {
+  void import("./deepLinkBoot").then(({ openLinkedExperience }) => {
+    openLinkedExperience();
+  });
   if (discoverBooted) return;
   const trigger = document.querySelector<HTMLButtonElement>("#discover-open");
   const panel = document.querySelector<HTMLElement>("#discover-panel");
@@ -121,6 +125,7 @@ export function bootDiscover(): void {
     trigger.setAttribute("aria-expanded", open ? "true" : "false");
     document.body.classList.toggle("is-discover-open", open);
     if (open) {
+      track("discover_open");
       paintMenu(menu);
       menu.scrollTop = 0;
       void import("./discoverFeatures").then(({ prefetchDiscoverFeatures }) =>
@@ -147,6 +152,7 @@ export function bootDiscover(): void {
     );
     const control = button?.dataset.discover as DiscoverControl | undefined;
     if (!control) return;
+    track("discover_pick", { pick: control });
     setOpen(false);
     void openDiscoverControl(control);
   });

@@ -149,6 +149,10 @@ export interface ViewState {
    * finish on the ordinary globe.
    */
   cine?: boolean;
+  /** A guided tour to open. The link is `#tour=<id>`. */
+  tour?: string;
+  /** A wonder card to open. The link is `#wonder=<id>`. */
+  wonder?: string;
 }
 
 const MONTH_RE = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/;
@@ -366,6 +370,11 @@ export function encodeViewState(state: ViewState): string {
     params.set("look", state.look);
   }
   if (state.cine) params.set("cine", "1");
+  if (state.tour && STORY_ID_RE.test(state.tour))
+    params.set("tour", state.tour);
+  if (state.wonder && STORY_ID_RE.test(state.wonder)) {
+    params.set("wonder", state.wonder);
+  }
   return params.toString();
 }
 
@@ -509,6 +518,12 @@ export function decodeViewState(hash: string): ViewState {
 
   const cine = params.get("cine");
   if (cine === "1" || cine === "on" || cine === "true") state.cine = true;
+
+  const tour = params.get("tour");
+  if (tour && STORY_ID_RE.test(tour)) state.tour = tour;
+
+  const wonder = params.get("wonder");
+  if (wonder && STORY_ID_RE.test(wonder)) state.wonder = wonder;
 
   return state;
 }

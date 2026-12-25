@@ -46,38 +46,53 @@ Names are stable. Dashboards and tests should use these strings.
 | `first_scrub`          | The first time in this tab that the visitor moves the timeline (drag, step, arrow key, or play).                        |
 | `first_probe`          | The first time in this tab that the visitor charts a point (click the globe, or Enter / Space on it).                   |
 | `compare`              | Each time the visitor turns month comparison on, including a "then and now" choice.                                     |
-| `share`                | Each time the visitor uses Share view.                                                                                  |
-| `activated`            | Once, when the visitor has done a search or a scrub and at least one other action.                                      |
+| `share`                | Each time the visitor uses Share view, Share this spot, Share this tour, or Save postcard.                              |
+| `activated`            | Once, when the visitor has done a search, a scrub, or a new entry-point action and at least one other action.           |
 | `story_autoplay_start` | The first-visit story starts playing on its own.                                                                        |
 | `story_autoplay_skip`  | The visitor presses Stop on that autoplaying story.                                                                     |
 | `example_search_tap`   | The visitor taps a welcome example. The prop `example` is the chip id (`houston-austin`, `arctic-ice`, `growing-city`). |
+| `explore_chip_tap`     | The visitor taps an Explore highlight. The prop `chip` is `storm`, `fire`, `station`, or `sunrise`.                     |
+| `discover_open`        | The visitor opens the Discover menu.                                                                                    |
+| `discover_pick`        | The visitor picks a Discover row. The prop `pick` is the control id.                                                    |
+| `surprise_open`        | The visitor opens Surprise me.                                                                                          |
+| `surprise_next`        | The visitor asks for another surprise.                                                                                  |
+| `tour_start`           | A guided tour starts. The prop `tour` is the tour id.                                                                   |
+| `tour_complete`        | The visitor reaches the last stop of a guided tour. The prop `tour` is the tour id.                                     |
+| `whats_here_open`      | A globe tap opens the What's here card.                                                                                 |
+| `whats_here_action`    | The visitor uses a What's here action. The prop `step` is `closer`, `overtime`, `history`, `share`, or `postcard`.      |
 
 `first_search`, `first_scrub`, `first_probe`, and `activated` fire once per
 tab session. A second search does not send `first_search` again. `compare`
 and `share` fire on every use.
 
 `activated` is the project's own engagement metric. Any of these sessions
-qualify, because each one includes a search or a scrub plus one more action:
+qualify, because each one includes a search, a scrub, or a new entry-point
+action plus one more action:
 
 - search, then probe
 - scrub, then share
 - search, then scrub
 - probe, then search (the earlier probe is the other action)
 - two timeline steps (the second scrub is the other action)
+- an Explore chip, then share
+- Surprise me, then another surprise
+- a tour start, then What's here
 
 A session that only probes and shares does not qualify. One search by itself
-does not qualify.
+does not qualify. Explore chips, Surprise me, tours, and What's here count
+toward that metric. Opening Discover fires events and does not by itself
+count as an activation action.
 
 Programmatic moves do not count as a scrub: opening a shared link, skipping
 the intro, flying to a search result, or playing a story.
 
 The public functions are `pageview()`, `track(event, props?)`, and
 `record(action)`. Call sites use `record` with `search`, `scrub`, `probe`,
-`compare`, or `share`. `record` is what emits the names in the table.
-`track` sends an event name as given. Props are optional short tokens
-(`button`, `yes`). Place names and free text are dropped. `example_search_tap`
-sends one prop, `example`, set to the chip id. The other built-in events send
-no props.
+`compare`, `share`, `explore`, `surprise`, `tour`, or `whatshere`. `record`
+is what emits the names in the table. `track` sends an event name as given.
+Props are optional short tokens (`button`, `yes`). Place names and free text
+are dropped. `example_search_tap` sends one prop, `example`, set to the chip
+id. The other built-in events send no props.
 
 `story_autoplay_start`, `story_autoplay_skip`, and `example_search_tap` are
 not activation actions. They do not change `activated`. An example tap also

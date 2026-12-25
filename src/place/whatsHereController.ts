@@ -1,3 +1,5 @@
+import { record, track } from "../analytics";
+import { shareOrCopy } from "../lib/shareLink";
 import { WhatsHereCard } from "../ui/WhatsHereCard";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
@@ -44,13 +46,32 @@ export function openWhatsHere(
   window.dispatchEvent(new Event("roamingeye:close-my-places"));
   card ??= new WhatsHereCard({
     lookCloser() {
+      track("whats_here_action", { step: "closer" });
+      record("whatshere");
       if (spot && host) host.lookCloser(spot.lat, spot.lon);
     },
     compareOverTime() {
+      track("whats_here_action", { step: "overtime" });
+      record("whatshere");
       if (spot && host) host.compareOverTime(spot.lat, spot.lon);
     },
     seeHistoryChart() {
+      track("whats_here_action", { step: "history" });
+      record("whatshere");
       if (spot && host) host.seeHistoryChart(spot.lat, spot.lon);
+    },
+    shareSpot() {
+      track("whats_here_action", { step: "share" });
+      record("whatshere");
+      void shareOrCopy(location.href, "Share this spot").then((result) => {
+        if (result === "cancelled") return;
+        record("share");
+      });
+    },
+    savePostcard() {
+      track("whats_here_action", { step: "postcard" });
+      record("whatshere");
+      document.querySelector<HTMLButtonElement>("#postcard-link")?.click();
     },
     onClose() {
       generation += 1;
@@ -58,6 +79,8 @@ export function openWhatsHere(
       abort = null;
     },
   });
+  track("whats_here_open");
+  record("whatshere");
   card.open(instantView(next, Date.now()));
   void loadWhatsHere(next, {
     signal: controller.signal,

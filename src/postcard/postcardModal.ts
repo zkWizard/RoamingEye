@@ -3,6 +3,7 @@
  * Download and Copy read the last composed PNG.
  */
 
+import { record } from "../analytics";
 import { FocusTrap } from "../ui/modal";
 import {
   canvasToPngBlob,
@@ -236,6 +237,7 @@ export class PostcardModal {
         this.facts.dateStamp
       )
     );
+    record("share");
     this.host.announce?.("Postcard downloaded");
   }
 
@@ -250,6 +252,7 @@ export class PostcardModal {
       return;
     }
     const result = await copyPngBlob(this.blob);
+    if (result === "copied") record("share");
     this.state = reducePostcard(
       this.state,
       result === "copied" ? { type: "copied" } : { type: "copy-blocked" }

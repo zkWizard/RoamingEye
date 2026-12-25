@@ -364,6 +364,49 @@ describe("shareable searches", () => {
   });
 });
 
+describe("tour and wonder links", () => {
+  it("round-trips a tour id and a wonder id", () => {
+    expect(encodeViewState({ tour: "ring-of-fire" })).toBe("tour=ring-of-fire");
+    expect(decodeViewState("#tour=ring-of-fire")).toEqual({
+      tour: "ring-of-fire",
+    });
+    expect(encodeViewState({ wonder: "grand-canyon" })).toBe(
+      "wonder=grand-canyon"
+    );
+    expect(decodeViewState("#wonder=grand-canyon")).toEqual({
+      wonder: "grand-canyon",
+    });
+    const both = {
+      tour: "great-rivers",
+      wonder: "venice-canals",
+      layer: "ndvi" as const,
+    };
+    expect(decodeViewState(encodeViewState(both))).toEqual(both);
+  });
+
+  it("drops a tour or wonder id that is not link-shaped", () => {
+    expect(decodeViewState("#tour=Bad Id!&layer=ndvi")).toEqual({
+      layer: "ndvi",
+    });
+    expect(decodeViewState("#tour=toString").tour).toBeUndefined();
+    expect(decodeViewState("#wonder=__proto__").wonder).toBeUndefined();
+    expect(decodeViewState("#wonder=Not Valid").wonder).toBeUndefined();
+    expect(encodeViewState({ tour: "Bad Id!" })).toBe("");
+    expect(encodeViewState({ wonder: "no spaces" })).toBe("");
+  });
+
+  it("keeps a tour or wonder beside the rest of a shared view", () => {
+    const hash = encodeViewState({
+      tour: "ring-of-fire",
+      layer: "lst",
+      camera: { lat: 35.36, lon: 138.73, alt: 0.36 },
+    });
+    expect(hash).toContain("tour=ring-of-fire");
+    expect(decodeViewState(`#${hash}`).tour).toBe("ring-of-fire");
+    expect(decodeViewState("#layer=snow")).toEqual({ layer: "snow" });
+  });
+});
+
 describe("story links", () => {
   it("round-trips a story that exists", () => {
     const hash = encodeViewState({

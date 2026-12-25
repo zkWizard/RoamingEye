@@ -71,8 +71,9 @@ export function track(
 }
 
 /**
- * Record a visitor action (`search`, `scrub`, `probe`, `compare`, `share`).
- * The module decides which stable event names to emit, including `activated`.
+ * Record a visitor action (`search`, `scrub`, `probe`, `compare`, `share`,
+ * `explore`, `surprise`, `tour`, `whatshere`). The module decides which
+ * stable event names to emit, including `activated`.
  */
 export function record(action: string): void {
   send({ type: "record", name: action });

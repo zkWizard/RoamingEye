@@ -1,4 +1,12 @@
+import { record, track } from "../analytics";
+import {
+  clearLinkedHash,
+  shareOrCopy,
+  tourShareUrl,
+  writeLinkedHash,
+} from "../lib/shareLink";
 import type { LayerId } from "../lib/timeline";
+import { decodeViewState } from "../lib/viewState";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import {
   GUIDED_TOURS,
@@ -51,6 +59,7 @@ let bar: HTMLElement | undefined;
 let holdTimer = 0;
 let flightToken = 0;
 let keysBound = false;
+let completedTourId: string | null = null;
 
 /**
  * Load point for the Tours button. Catalog, picker, bar, and path stay
@@ -63,6 +72,12 @@ export async function openTours(host: TourHost): Promise<void> {
   path ??= new TourPath();
   if (!path.object.parent) host.attach(path.object);
   ensureUi();
+  const linked =
+    session.view === "closed" ? decodeViewState(location.hash).tour : undefined;
+  if (linked && guidedTourById(linked)) {
+    beginTour(linked);
+    return;
+  }
   session = openTourPicker(session);
   paint();
   host.announce("Guided tours");
@@ -73,7 +88,7 @@ function ensureUi(): void {
   if (!bar) bar = buildBar();
   if (!keysBound) {
     keysBound = true;
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     window.addEventListener(
       "pointerdown",
       (event) => {
@@ -189,10 +204,21 @@ function buildBar(): HTMLElement {
     barButton("Previous", "prev", () => step(-1)),
     barButton("Next", "next", () => step(1)),
     barButton("Auto play", "auto", () => togglePlay()),
+    barButton("Share this tour", "share", () => {
+      void shareTour();
+    }),
+    barButton("Save postcard", "postcard", () => savePostcard()),
+    barButton("Next tour", "next-tour", () => startNextTour()),
     barButton("Close", "close", () => closeAll())
   );
 
   root.append(top, story, actions);
+  for (const role of ["share", "postcard", "next-tour"] as const) {
+    const button = root.querySelector<HTMLButtonElement>(
+      `[data-role='${role}']`
+    );
+    if (button) button.hidden = true;
+  }
   document.body.append(root);
   return root;
 }
@@ -217,6 +243,10 @@ function beginTour(tourId: string): void {
   hostRef?.dismissChrome();
   hostRef?.rememberView?.();
   session = startTour(session, tour.id, tour.stops.length);
+  completedTourId = null;
+  writeLinkedHash({ tour: tour.id }, ["wonder"]);
+  track("tour_start", { tour: tour.id });
+  record("tour");
   path?.show(tour.stops, tour.accent);
   paint();
   void flyCurrent();
@@ -244,8 +274,10 @@ function closeAll(): void {
   clearHold();
   flightToken += 1;
   session = closeTourSession();
+  completedTourId = null;
   path?.hide();
   paint();
+  clearLinkedHash(["tour"]);
   if (wasTour) hostRef?.onClose?.();
 }
 
@@ -278,6 +310,7 @@ async function flyCurrent(): Promise<void> {
   await host.whenFlightDone();
   if (token !== flightToken) return;
   if (session.autoPlay) scheduleHold();
+  markTourComplete();
 }
 
 function applyHint(stop: TourStop, host: TourHost): void {
@@ -292,6 +325,7 @@ function scheduleHold(): void {
   holdTimer = window.setTimeout(() => {
     session = autoPlayTick(session);
     paint();
+    markTourComplete();
     if (session.autoPlay) void flyCurrent();
   }, AUTO_PLAY_HOLD_MS);
 }
@@ -333,11 +367,49 @@ function paint(): void {
         : "Auto play";
     auto.setAttribute("aria-pressed", session.autoPlay ? "true" : "false");
   }
+  const onLast = session.stopIndex >= session.stopCount - 1;
+  const done = session.ended || onLast;
+  for (const role of ["share", "postcard", "next-tour"] as const) {
+    const button = bar.querySelector<HTMLButtonElement>(
+      `[data-role='${role}']`
+    );
+    if (button) button.hidden = !done;
+  }
+}
+
+function markTourComplete(): void {
+  if (session.view !== "tour" || !session.tourId) return;
+  const onLast = session.stopIndex >= session.stopCount - 1;
+  if (!session.ended && !onLast) return;
+  if (completedTourId === session.tourId) return;
+  completedTourId = session.tourId;
+  track("tour_complete", { tour: session.tourId });
+}
+
+async function shareTour(): Promise<void> {
+  const tour = currentTour();
+  if (!tour) return;
+  const result = await shareOrCopy(tourShareUrl(tour.id), tour.title);
+  if (result === "cancelled") return;
+  record("share");
+  hostRef?.announce(result === "copied" ? "Link copied" : "Shared");
+}
+
+function savePostcard(): void {
+  document.querySelector<HTMLButtonElement>("#postcard-link")?.click();
+}
+
+function startNextTour(): void {
+  const current = session.tourId;
+  const index = GUIDED_TOURS.findIndex((tour) => tour.id === current);
+  const next = GUIDED_TOURS[(index + 1) % GUIDED_TOURS.length];
+  if (next) beginTour(next.id);
 }
 
 function onKey(event: KeyboardEvent): void {
   if (event.key !== "Escape") return;
   if (session.view === "closed") return;
+  if (document.querySelector(".postcard.is-open")) return;
   event.preventDefault();
   closeAll();
 }
