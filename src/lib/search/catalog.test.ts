@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { catalogFromJson, matchPlaces } from "./catalog";
 import type { SearchHit } from "./provider";
+import { omitCityStateTwins, rankSearchHits } from "./query";
+import { matchSmartSuggest, mergeSmartHits } from "./smartSuggest";
 
 function placed(hits: readonly SearchHit[]): {
   lat: number;
@@ -182,5 +184,44 @@ describe("catalogFromJson", () => {
 
     const volcano = matchPlaces(catalog.volcanoes, "Cotopaxi", "Volcanoes")[0];
     expect(volcano.subtitle).toContain("Ecuador");
+  });
+});
+
+describe("shipped city and state search", () => {
+  const catalog = catalogFromJson({
+    cities: JSON.parse(readFileSync("public/data/cities.json", "utf8")),
+    countries: JSON.parse(
+      readFileSync("public/data/countries.geojson", "utf8")
+    ),
+    states: JSON.parse(readFileSync("public/data/admin1.geojson", "utf8")),
+    volcanoes: JSON.parse(readFileSync("public/data/volcanoes.json", "utf8")),
+  });
+
+  function shown(query: string): SearchHit[] {
+    const hits = [
+      ...matchPlaces(catalog.cities, query, "Cities"),
+      ...matchPlaces(catalog.countries, query, "Countries"),
+      ...matchPlaces(catalog.states, query, "States"),
+    ];
+    return rankSearchHits(
+      omitCityStateTwins(mergeSmartHits(matchSmartSuggest(query), hits)),
+      query
+    );
+  }
+
+  it("lists Tokyo once from the city and prefecture files", () => {
+    const rows = shown("Tokyo").filter((hit) => hit.title === "Tokyo");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.group).toBe("Cities");
+    expect(rows[0]?.subtitle).toBe("Capital of Japan");
+  });
+
+  it("lists Paris once and keeps New York the city and the state", () => {
+    const paris = shown("Paris").filter((hit) => hit.title === "Paris");
+    expect(paris).toHaveLength(1);
+    expect(paris[0]?.group).toBe("Cities");
+
+    const york = shown("New York").filter((hit) => hit.title === "New York");
+    expect(york.map((hit) => hit.group)).toEqual(["Cities", "States"]);
   });
 });

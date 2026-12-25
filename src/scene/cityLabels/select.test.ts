@@ -184,6 +184,85 @@ describe("labelsFromFeatures", () => {
     expect(road?.samples.length).toBeGreaterThan(1);
   });
 
+  it("skips fountains and basins in local languages", () => {
+    const labels = labelsFromFeatures(
+      [
+        feature({
+          layer: "water_name",
+          properties: { class: "lake", name: "Fontaine des Innocents" },
+        }),
+        feature({
+          layer: "water_name",
+          properties: { class: "lake", name: "Fontaine du Bassin Soufflot" },
+        }),
+        feature({
+          layer: "water_name",
+          properties: { class: "lake", name: "Fuente de Cibeles" },
+        }),
+        feature({
+          layer: "water_name",
+          properties: { class: "lake", name: "Fontana di Trevi" },
+        }),
+        feature({
+          layer: "water_name",
+          properties: { class: "lake", name: "Bassin de l'Orme du Ramoneur" },
+        }),
+        feature({
+          layer: "waterway",
+          type: 2,
+          properties: { class: "river", name: "La Seine" },
+          geometry: [
+            [
+              { x: 0, y: 0 },
+              { x: 4096, y: 4096 },
+            ],
+          ],
+        }),
+      ],
+      8299,
+      5636,
+      14
+    );
+    expect(labels.map((label) => label.name)).toEqual(["La Seine"]);
+  });
+
+  it("keeps a long river ahead of a short stream", () => {
+    const labels = labelsFromFeatures(
+      [
+        feature({
+          layer: "waterway",
+          type: 2,
+          properties: { class: "river", name: "Le Petit-Rosne" },
+          geometry: [
+            [
+              { x: 2000, y: 2000 },
+              { x: 2100, y: 2050 },
+            ],
+          ],
+        }),
+        feature({
+          layer: "waterway",
+          type: 2,
+          properties: { class: "river", name: "La Seine" },
+          geometry: [
+            [
+              { x: 0, y: 200 },
+              { x: 4096, y: 3800 },
+            ],
+          ],
+        }),
+      ],
+      8299,
+      5636,
+      14
+    );
+    const seine = labels.find((label) => label.name === "La Seine");
+    const stream = labels.find((label) => label.name === "Le Petit-Rosne");
+    expect(seine?.priority).toBeLessThan(stream?.priority ?? 0);
+    expect(seine?.maxMpp).toBe(Number.POSITIVE_INFINITY);
+    expect(stream?.maxMpp).toBe(40);
+  });
+
   it("draws a district larger than a quarter, and a quarter larger than a block", () => {
     const labels = labelsFromFeatures(
       [

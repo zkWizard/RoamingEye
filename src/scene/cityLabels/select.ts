@@ -22,6 +22,8 @@ export interface MapLabel {
   /** Coarser than this (larger metres per pixel), the feature stays off. */
   maxMpp: number;
   samples: LonLat[];
+  /** Path length for a waterway, used to keep small streams behind rivers. */
+  spanM?: number;
 }
 
 /** How large a neighbourhood name is drawn. Major districts lead. */
@@ -40,7 +42,12 @@ const LOCAL_PLACE = new Set(["city", "town"]);
 const ROAD = new Set(["motorway", "trunk", "primary", "secondary"]);
 const WATER_CLASS = new Set(["bay", "lake", "river", "reservoir"]);
 
-const SKIP_WATER = /\b(fountain|waterfall|pool|pond|terrace|rockery|basin)\b/i;
+const SKIP_WATER =
+  /\b(fountain|fontaine|fuente|fontana|brunnen|waterfall|pool|pond|terrace|rockery|basin|bassin)\b/i;
+
+/** Short waterway bits stay off until the camera is close. Metres. */
+const SHORT_WATER_M = 1200;
+const SHORT_WATER_MPP = 40;
 const SKIP_PARK =
   /\b(playground|corridor|steps|community garden)\b|^pier\s+\d+/i;
 const SKIP_ROAD = /\b(ramp|entrance|closed|underpass)\b|^pier\s+\d+/i;
@@ -231,7 +238,7 @@ export function labelsFromFeatures(
     const label = labelFromFeature(feature, tileX, tileY, zoom);
     if (label) out.push(label);
   }
-  return out;
+  return rankWaterways(out);
 }
 
 export function dedupeLabels(
@@ -241,7 +248,7 @@ export function dedupeLabels(
   const best = new Map<string, MapLabel>();
   for (const label of labels) {
     const prev = best.get(label.id);
-    if (!prev || closer(label, prev, view)) best.set(label.id, label);
+    if (!prev || betterLabel(label, prev, view)) best.set(label.id, label);
   }
   return [...best.values()];
 }
@@ -306,6 +313,7 @@ function labelFromFeature(
   if (!picked) return null;
   const samples = samplesOf(feature, tileX, tileY, zoom);
   if (samples.length === 0) return null;
+  const spanM = feature.layer === "waterway" ? pathLengthM(samples) : undefined;
   return {
     id: `${picked.kind}:${normalize(name)}`,
     name,
@@ -313,7 +321,35 @@ function labelFromFeature(
     priority: picked.priority,
     maxMpp: picked.maxMpp,
     samples,
+    spanM,
   };
+}
+
+/**
+ * A river is split across tiles, so rank by the length of every piece that
+ * shares the name. Short streams stay off until the view is close, and they
+ * sort behind a long river such as the Seine.
+ */
+export function rankWaterways(labels: readonly MapLabel[]): MapLabel[] {
+  const span = new Map<string, number>();
+  for (const label of labels) {
+    if (label.spanM == null) continue;
+    span.set(label.id, (span.get(label.id) ?? 0) + label.spanM);
+  }
+  if (span.size === 0) return [...labels];
+  return labels.map((label) => {
+    if (label.spanM == null) return label;
+    const total = span.get(label.id) ?? label.spanM;
+    if (total >= SHORT_WATER_M) {
+      return { ...label, spanM: total, priority: Math.min(label.priority, 2) };
+    }
+    return {
+      ...label,
+      spanM: total,
+      priority: Math.max(label.priority, 8),
+      maxMpp: Math.min(label.maxMpp, SHORT_WATER_MPP),
+    };
+  });
 }
 
 function classify(
@@ -366,6 +402,7 @@ function classify(
     return { kind: "water", priority, maxMpp: Number.POSITIVE_INFINITY };
   }
   if (layer === "waterway" && cls === "river" && type === 2) {
+    if (SKIP_WATER.test(name)) return null;
     return { kind: "water", priority: 2, maxMpp: Number.POSITIVE_INFINITY };
   }
   return null;
@@ -485,6 +522,35 @@ function anchor(label: MapLabel): LonLat {
 
 function closer(a: MapLabel, b: MapLabel, view: LonLat): boolean {
   return dist2(anchor(a), view) < dist2(anchor(b), view);
+}
+
+function betterLabel(a: MapLabel, b: MapLabel, view: LonLat): boolean {
+  const aSpan = a.spanM ?? 0;
+  const bSpan = b.spanM ?? 0;
+  if (a.kind === "water" && b.kind === "water" && aSpan !== bSpan) {
+    return aSpan > bSpan;
+  }
+  return closer(a, b, view);
+}
+
+function pathLengthM(samples: readonly LonLat[]): number {
+  let metres = 0;
+  for (let i = 1; i < samples.length; i++) {
+    metres += sampleDistanceM(samples[i - 1], samples[i]);
+  }
+  return metres;
+}
+
+function sampleDistanceM(a: LonLat, b: LonLat): number {
+  const toRad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * toRad;
+  const dLon = (b.lon - a.lon) * toRad;
+  const lat1 = a.lat * toRad;
+  const lat2 = b.lat * toRad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 function dist2(a: LonLat, b: LonLat): number {

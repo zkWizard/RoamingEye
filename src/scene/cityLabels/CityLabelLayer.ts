@@ -28,6 +28,7 @@ import {
   labelTileZoom,
   labelsFromFeatures,
   orderForCollision,
+  rankWaterways,
   type LabelKind,
   type LabelScale,
   type LonLat,
@@ -78,7 +79,6 @@ export class CityLabelLayer {
   private compact = false;
   private chrome: { id: string; x: number; y: number; w: number; h: number }[] =
     [];
-  private chromeAt = 0;
 
   update(view: CityLabelView | null): void {
     if (!view || view.viewportHeightPx < 10) {
@@ -212,7 +212,7 @@ export class CityLabelLayer {
       }
     >();
     const score = new Map<string, number>();
-    for (const label of dedupeLabels(fresh, aim)) {
+    for (const label of dedupeLabels(rankWaterways(fresh), aim)) {
       const spot = this.screenPoint(label, view.camera, viewport);
       if (!spot) continue;
       const lift = labelLiftPx(label.kind, view.pitchDeg);
@@ -287,16 +287,12 @@ export class CityLabelLayer {
     }
   }
 
-  /** Wordmark, search, panels, and the place card. Refreshed a few times a second. */
+  /** Wordmark, search, panels, Near here, and the place card. */
   private reserved(
     width: number,
     height: number
   ): { id: string; x: number; y: number; w: number; h: number }[] {
-    const now = performance.now();
-    if (now - this.chromeAt > 400) {
-      this.chromeAt = now;
-      this.chrome = this.readChrome();
-    }
+    this.chrome = this.readChrome();
     return this.compact
       ? [phoneControlBox(width, height), ...this.chrome]
       : this.chrome;
