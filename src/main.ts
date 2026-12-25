@@ -1326,7 +1326,17 @@ function discoverFeatureHosts() {
     },
     lights: {
       scene,
-      flyTo: flyPlain,
+      flyTo: (
+        lat: number,
+        lon: number,
+        distance: number,
+        gaze?: { pitch: number; heading: number }
+      ) => {
+        flyToView(globeLatitude(lat), lon, distance, 1.6, {
+          pitch: gaze?.pitch ?? 0,
+          heading: gaze?.heading ?? 0,
+        });
+      },
       dismissWelcome: hideWelcome,
       announce: (message: string) => announcer.announce(message),
     },

@@ -1108,6 +1108,14 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Loop 3 HUD and aurora framing polish.** On a 1440 laptop, Hide
+      sat on Draw after Countries joined Explore. From 1280px through
+      1599px the Explore row now drops under the actions pill, so
+      Countries, Fires burning in Chad, Sunrise now, and Hide stay
+      clear. On a 390px phone the Texas pill sits above the Greenery
+      dock, the top bar shows Measure, Save, Places, and Share, and
+      Northern Lights opens pulled back and tilted on the oval.
+
 - [x] **Loop 2 activation and shareability for the Dec 20 everyday tries.**
       Explore chips, Discover, Surprise me, Tours, and What's here now
       count toward activation. Share this spot, Share this tour, and Save

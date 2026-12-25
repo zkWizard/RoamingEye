@@ -4434,8 +4434,13 @@ body.search-open .answer-card {
 
 @media (max-width: 540px) {
   .close-place {
-    bottom: 10rem;
-    max-width: calc(100vw - 2rem);
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.7rem);
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.55rem);
+    width: max-content;
+    max-width: calc(100vw - 8.7rem);
+    margin-inline: auto;
+    transform: none;
     text-align: center;
   }
 }
@@ -9004,21 +9009,34 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     width: 44px;
     min-width: 44px;
     height: 44px;
-    padding: 0;
+    padding: 2px 0 1px;
     justify-content: center;
+    flex-direction: column;
+    gap: 1px;
   }
 
-  #app.mobile-compact-ui .measure-button__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  #app.mobile-compact-ui .measure-button__label,
+  #app.mobile-compact-ui .save-spot-button__label,
+  #app.mobile-compact-ui .my-places-button__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
     white-space: nowrap;
+    font-size: 0.52rem;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.01em;
   }
 
-  #app.mobile-compact-ui .measure-button__icon {
+  #app.mobile-compact-ui .measure-button__icon,
+  #app.mobile-compact-ui .save-spot-button__icon,
+  #app.mobile-compact-ui .my-places-button__icon,
+  #app.mobile-compact-ui .share-button__icon {
     display: flex;
+    width: 16px;
+    height: 16px;
   }
 
   #app.mobile-compact-ui .share-button,
@@ -9030,7 +9048,15 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   #app.mobile-compact-ui .save-spot-button,
-  #app.mobile-compact-ui .my-places-button,
+  #app.mobile-compact-ui .my-places-button {
+    width: 44px;
+    min-width: 44px;
+    padding: 2px 0 1px;
+    justify-content: center;
+    flex-direction: column;
+    gap: 1px;
+  }
+
   #app.mobile-compact-ui .iss-live-button {
     width: 44px;
     min-width: 44px;
@@ -9038,8 +9064,6 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     justify-content: center;
   }
 
-  #app.mobile-compact-ui .save-spot-button__label,
-  #app.mobile-compact-ui .my-places-button__label,
   #app.mobile-compact-ui .iss-live-button__label {
     position: absolute;
     width: 1px;
@@ -9049,22 +9073,31 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     white-space: nowrap;
   }
 
-  #app.mobile-compact-ui .save-spot-button__icon,
-  #app.mobile-compact-ui .my-places-button__icon,
   #app.mobile-compact-ui .iss-live-button__icon {
     display: flex;
   }
 
-  /* On the phone bar Share is an icon. The words stay in the button for
-     the accessible name, and they return for the "Link copied!" flash. */
+  #app.mobile-compact-ui .action-label-wide {
+    display: none;
+  }
+
+  #app.mobile-compact-ui .action-label-phone {
+    display: inline;
+  }
+
+  /* On the phone bar Share keeps a short word under the icon. The full
+     "Share view" stays in the button for the accessible name, and the
+     copied flash still replaces that label. */
   #app.mobile-compact-ui
     .actions
     > #share
     .share-button:not(.share-button--copied) {
     width: 44px;
     min-width: 44px;
-    padding: 0;
+    padding: 2px 0 1px;
     justify-content: center;
+    flex-direction: column;
+    gap: 1px;
   }
 
   #app.mobile-compact-ui
@@ -9080,12 +9113,26 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     > #share
     .share-button:not(.share-button--copied)
     .share-button__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+    position: static;
+    width: auto;
+    height: auto;
     overflow: hidden;
-    clip-path: inset(50%);
+    clip-path: none;
     white-space: nowrap;
+    font-size: 0;
+    line-height: 1;
+  }
+
+  #app.mobile-compact-ui
+    .actions
+    > #share
+    .share-button:not(.share-button--copied)
+    .share-button__label::after {
+    content: "Share";
+    font-size: 0.52rem;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: -0.01em;
   }
 
   #app.mobile-compact-ui .actions > #share .share-button--copied {
@@ -11437,6 +11484,10 @@ body.searched-place-open .today-earth-label {
   pointer-events: none;
 }
 
+.action-label-phone {
+  display: none;
+}
+
 .explore[hidden] {
   display: none;
 }
@@ -11476,22 +11527,41 @@ body.search-open .explore {
   }
 }
 
-/* Below this width the labelled actions pill reaches the Explore Hide
-   chip. Drop the row under the pill, and keep the Measure card under
-   that row while Explore is showing. */
-@media (min-width: 541px) and (max-width: 1320px) {
-  .explore {
+/* The labelled actions pill is about 59rem wide. From 1280px through
+   1440px and up to 1599px that pill leaves too little room for Countries,
+   the live chips, and Hide. Drop the row under the pill, give it the
+   full width, and keep later cards under that row. */
+@media (min-width: 541px) and (max-width: 1599px) {
+  .explore,
+  #app:has(#today-earth-label:not([hidden])) .explore {
     top: 7.7rem;
+    right: 1rem;
+  }
+
+  #app.is-welcome .explore {
+    top: 9.4rem;
+    right: 1rem;
+  }
+
+  #app:has(#today-earth-label:not([hidden])) .explore {
+    top: 8.85rem;
   }
 
   #app:has(#explore:not([hidden])) .measure-ui {
     top: 11.2rem;
+  }
+
+  .near-here:not(.is-chip):not(.near-here--with-insights):not(
+      .near-here--beside-card
+    ) {
+    top: max(11.3rem, var(--top-stack-floor, 0px));
   }
 }
 
 .explore__row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.4rem;
   width: 100%;
   min-width: 0;
@@ -11507,12 +11577,12 @@ body.search-open .explore {
   }
 }
 
-/* The labelled pill is wider with ISS Live. Once the row shares that line,
-   stop the Explore strip before the pill so Hide cannot cover Draw or
-   Measure. Extra chips scroll, and Hide stays at the end of the row. */
-@media (min-width: 1321px) {
+/* Wide desks can share the header line. Stop the Explore strip before
+   the labelled pill so Hide cannot cover Draw, Measure, Then vs now,
+   or Compare. Extra chips scroll, and Hide stays at the end of the row. */
+@media (min-width: 1600px) {
   .explore {
-    right: 54rem;
+    right: 62rem;
   }
 
   .explore__row {
@@ -16261,9 +16331,9 @@ body.search-open .discover-panel {
   pointer-events: none;
 }
 
-/* Below 1320px Explore drops under the actions pill. Keep left cards
+/* Below 1600px Explore drops under the actions pill. Keep left cards
    under Hide so Countries, Compare, and the station stay clear. */
-@media (min-width: 541px) and (max-width: 1320px) {
+@media (min-width: 541px) and (max-width: 1599px) {
   .country-explorer,
   .compare-places,
   .astronaut-card,
@@ -16302,6 +16372,20 @@ body.search-open .discover-panel {
     right: auto;
     max-height: calc(
       100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 16.25rem - 15.75rem
+    );
+  }
+}
+
+@media (min-width: 541px) and (max-width: 1599px) {
+  body:has(#explore:not([hidden])) .searched-place:not(.whats-here) {
+    top: max(11.3rem, calc(var(--top-stack-floor, 0px) + 3.4rem));
+  }
+
+  body:has(.searched-place:not(.whats-here):not([hidden]))
+    .place-insights.is-open {
+    top: calc(max(11.3rem, var(--top-stack-floor, 0px)) + 16.25rem);
+    max-height: calc(
+      100vh - max(11.3rem, var(--top-stack-floor, 0px)) - 16.25rem - 15.75rem
     );
   }
 }
@@ -16349,5 +16433,24 @@ body.search-open .discover-panel {
 
   .whats-here.searched-place {
     left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
+  }
+}
+
+/* The close-zoom place pill sits above the phone dock. Lift the history
+   card and the left globe buttons so that pill stays clear of both. */
+@media (max-width: 540px) {
+  body:has(#close-place:not([hidden])) .place-insights,
+  body:has(#close-place:not([hidden])) .place-insights.is-open {
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.85rem);
+    max-height: min(
+      12.7rem,
+      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 25.8rem)
+    );
+  }
+
+  body:has(#close-place:not([hidden])) .tilt-dock,
+  body:has(#close-place:not([hidden])) .corner-stack,
+  body:has(#close-place:not([hidden])) .data-delay-stack {
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.7rem);
   }
 }
