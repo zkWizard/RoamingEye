@@ -685,6 +685,8 @@ let currentLayer: LayerId = initialView.layer ?? storedSession.layer ?? "ndvi";
 let experienceLayer: LayerId | undefined;
 let months: YearMonth[] = scrubberMonths(LAYERS[currentLayer]);
 let currentIndex = months.length - 1; // default: the newest entry
+/** True until the boot capabilities probe settles, success or failure. */
+let capabilitiesPending = true;
 // Nearest-entry mapping (not raw month arithmetic) so annual layers'
 // non-consecutive timelines restore correctly too. Rain's bare latest
 // month opens on the newest day.
@@ -1402,7 +1404,9 @@ whenFirstGlobe(() => {
   void import("./lib/freshness")
     .then(({ refreshDataLatest }) => refreshDataLatest())
     .then((grew) => {
+      capabilitiesPending = false;
       if (!grew) {
+        setStatus("");
         resetPrefetch();
         return;
       }
@@ -1418,6 +1422,7 @@ whenFirstGlobe(() => {
         prevEnd.month === nextEnd.month &&
         (prevEnd.day ?? 1) === (nextEnd.day ?? 1)
       ) {
+        setStatus("");
         resetPrefetch();
         return;
       }
@@ -1433,8 +1438,13 @@ whenFirstGlobe(() => {
       refreshGlobe();
       resetPrefetch();
       scheduleHashSync();
+      setStatus("");
     })
-    .catch(() => resetPrefetch());
+    .catch(() => {
+      capabilitiesPending = false;
+      setStatus("");
+      resetPrefetch();
+    });
 });
 
 // --- Provenance & export ------------------------------------------------------
@@ -6124,7 +6134,8 @@ function setStatus(text: string): void {
   const note = dataCurrencyNote(
     LAYERS[currentLayer],
     months[months.length - 1],
-    utcYearMonth()
+    utcYearMonth(),
+    { capabilitiesPending }
   );
   const next = text || note.text;
   // The row is aria-live: rewriting identical text re-announces it, and this

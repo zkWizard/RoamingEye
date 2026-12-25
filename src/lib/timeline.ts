@@ -261,11 +261,10 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     },
     wmts: { set: "1km", maxLevel: 6, ext: "png" },
     start: { year: 2000, month: 3 },
-    // Verified against GIBS DescribeDomains 2026-08-17: the advertised domain
-    // now ends 2026-07-01. MOD13A3 trailed the MODIS thermal products by a
-    // month until July published and closed the gap; this pin is what keeps
-    // the *next* unpublished month off the vegetation timeline.
-    latest: { year: 2026, month: 7 },
+    // Verified against GIBS DescribeDomains 2026-12-25: the advertised domain
+    // now ends 2026-11-01. This pin is what a cold boot shows before the
+    // freshness probe answers, so it has to match the newest published month.
+    latest: { year: 2026, month: 11 },
     unpublished: MOD13A3_UNPUBLISHED_MONTHS,
     // Named gates, not a flourish: a MOD13A3 month is the highest eligible
     // observation of its compositing window, so calling this "the classic
@@ -291,8 +290,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     wmts: { set: "1km", maxLevel: 6, ext: "png" },
     start: { year: 2000, month: 3 },
     // Same granule as ndvi: same verified end (GIBS DescribeDomains,
-    // 2026-08-17); the two extend together as one family.
-    latest: { year: 2026, month: 7 },
+    // 2026-12-25); the two extend together as one family.
+    latest: { year: 2026, month: 11 },
     unpublished: MOD13A3_UNPUBLISHED_MONTHS,
     // No "max-value" here, deliberately: the composite selects on NDVI and this
     // layer inherits the kept observation, so an EVI maximum is an inequality
@@ -314,9 +313,9 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // 0.05° climate-model grid. Levels 4 and 5 only repeat those cells.
     wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.05 },
     start: { year: 2000, month: 3 },
-    // Verified against GIBS DescribeDomains 2026-08-15. MOD11C3 and MOD10CM
-    // are the fastest-publishing families; they set DATA_LATEST above.
-    latest: { year: 2026, month: 7 },
+    // Verified against GIBS DescribeDomains 2026-12-25 (interval end
+    // 2026-11-01). Boot can still move this forward if a newer month lands.
+    latest: { year: 2026, month: 11 },
     description: "Daytime clear-sky land-surface temperature (MODIS/Terra).",
   },
   airtemp: {
@@ -334,12 +333,12 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // MERRA-2 is about half a degree. Finer tiles repeat each cell.
     wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.5 },
     start: { year: 1980, month: 1 },
-    // Verified against GIBS DescribeDomains 2026-08-18. MERRA-2 runs ~3
+    // Verified against GIBS DescribeDomains 2026-12-25. MERRA-2 runs a few
     // months behind the calendar; this is its own end, not the global one.
     // GetCapabilities on 2026-12-25 advertises one contiguous range
     // 1980-01-01/2026-10-01/P1M, so the earlier Dec 2023, Jan 2024 and
     // May 2024 omissions are no longer pinned.
-    latest: { year: 2026, month: 5 },
+    latest: { year: 2026, month: 10 },
     description: "Near-surface air temperature (MERRA-2 reanalysis).",
   },
   sst: {
@@ -417,8 +416,9 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.25 },
     start: { year: 2000, month: 1 },
     // Soil stays on GLDAS. Rain moved to GPM IMERG, so this granule is
-    // soil only. Verified end was 2026-08-15; the boot probe extends it.
-    latest: { year: 2026, month: 3 },
+    // soil only. Verified against GIBS DescribeDomains 2026-12-25
+    // (interval end 2026-08-01); the boot probe can still extend it.
+    latest: { year: 2026, month: 8 },
     // Depth is GIBS's own ("Soil Moisture (Monthly, 0-10 cm, Noah LSM,
     // GLDAS)"), not the root zone. Kept literal to preserve this module's
     // dependency-free contract; soilMoistureDepth.test.ts pins the two together.
@@ -440,9 +440,9 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // MOD10CM is 0.05 degrees. Levels 4 and 5 repeat those cells.
     wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.05 },
     start: { year: 2000, month: 3 },
-    // Verified against GIBS DescribeDomains 2026-08-15 (interval end
-    // 2026-07-01), matching the seventh advertised range documented above.
-    latest: { year: 2026, month: 7 },
+    // Verified against GIBS DescribeDomains 2026-12-25 (interval end
+    // 2026-11-01). The unpublished gaps above are unchanged.
+    latest: { year: 2026, month: 11 },
     unpublished: MOD10CM_UNPUBLISHED_MONTHS,
     description: "Average snow-cover percentage: watch winter advance/retreat.",
   },
@@ -464,8 +464,8 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.5 },
     start: { year: 1980, month: 1 },
     // Same reanalysis stream as airtemp, different granule: verified
-    // separately against GIBS DescribeDomains 2026-08-15.
-    latest: { year: 2026, month: 5 },
+    // separately against GIBS DescribeDomains 2026-12-25 (ends 2026-10-01).
+    latest: { year: 2026, month: 10 },
     // AOD is a whole-column optical thickness, so it cannot see the surface
     // concentration an "air quality" caption used to promise here; and both
     // sibling atmosphere captions name their production method (see

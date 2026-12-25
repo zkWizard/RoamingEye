@@ -3,6 +3,7 @@ import { LAYERS } from "../lib/timeline";
 import { dataCurrencyNote } from "./dataCurrency";
 
 const AUG_2026 = { year: 2026, month: 8 };
+const DEC_2026 = { year: 2026, month: 12 };
 
 describe("dataCurrencyNote freshness (the status dot)", () => {
   const monthly = (month: number) =>
@@ -143,6 +144,41 @@ describe("dataCurrencyNote", () => {
       AUG_2026
     );
     expect(note.text).toBe("Latest: Sep 2026");
+  });
+
+  it("hides the lag clause while capabilities are still loading", () => {
+    // A stale compiled pin used to flash "5 months behind" for several
+    // seconds, then jump once GIBS answered. Pending names the month only.
+    const pending = dataCurrencyNote(
+      LAYERS.ndvi,
+      { year: 2026, month: 7 },
+      DEC_2026,
+      { capabilitiesPending: true }
+    );
+    expect(pending.text).toBe("Latest: Jul 2026");
+    expect(pending.text).not.toContain("behind");
+    expect(pending.fresh).toBe(true);
+  });
+
+  it("shows the lag once capabilities have resolved", () => {
+    const resolved = dataCurrencyNote(
+      LAYERS.ndvi,
+      { year: 2026, month: 11 },
+      DEC_2026,
+      { capabilitiesPending: false }
+    );
+    expect(resolved.text).toBe("Latest: Nov 2026. 1 month behind.");
+    expect(resolved.fresh).toBe(true);
+  });
+
+  it("still reports a real publication delay after capabilities resolve", () => {
+    const delayed = dataCurrencyNote(
+      LAYERS.ndvi,
+      { year: 2026, month: 7 },
+      DEC_2026
+    );
+    expect(delayed.text).toBe("Latest: Jul 2026. 5 months behind.");
+    expect(delayed.fresh).toBe(false);
   });
 
   it("stays short enough to hold one line in the 390px status row", () => {

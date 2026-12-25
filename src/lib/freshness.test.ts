@@ -218,7 +218,11 @@ describe("refreshDataLatest (per-product families)", () => {
       lst: day(addMonths(lstFloor, 1)),
       snow: new Error("timeout"),
     });
-    await expect(refreshDataLatest(NOW)).resolves.toBe(true);
+    // Two months past November 2026 is January 2027, so this case needs a
+    // clock after that month has begun. The shared NOW is still December.
+    await expect(
+      refreshDataLatest(new Date("2027-02-01T00:00:00Z"))
+    ).resolves.toBe(true);
     expect(monthRangeForLayer(LAYERS.ndvi).at(-1)).toEqual(
       addMonths(ndviFloor, 2)
     );
@@ -417,6 +421,22 @@ describe("afterSharpPicture", () => {
     await vi.advanceTimersByTimeAsync(200);
     await pending;
     expect(settled).toBe(true);
+  });
+
+  it("does not idle-wait on a default globe view", async () => {
+    vi.useFakeTimers();
+    (globalThis as { __Q__?: string }).__Q__ = "sharp";
+    (globalThis as { location?: { hash: string } }).location = {
+      hash: "#lat=10&lon=20&alt=1.7",
+    };
+    let settled = false;
+    const pending = afterSharpVisit().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    await pending;
+    expect(settled).toBe(true);
+    delete (globalThis as { location?: unknown }).location;
   });
 
   it("holds a street visit and continues once the camera is higher", async () => {

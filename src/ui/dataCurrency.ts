@@ -44,15 +44,27 @@ function monthsBetween(from: YearMonth, to: YearMonth): number {
   return (to.year - from.year) * 12 + (to.month - from.month);
 }
 
+export interface DataCurrencyOptions {
+  /**
+   * True while the boot capabilities probe is still in flight. The compiled
+   * pin can trail the live record, so the lag clause would flash a stale
+   * "months behind" count and then jump. While pending, name the month on
+   * the slider and leave the lag for after the probe settles.
+   */
+  capabilitiesPending?: boolean;
+}
+
 /**
  * @param layer   the layer on screen (for cadence and the product's name)
  * @param recordEnd the newest entry the timeline offers for it
  * @param today   the real-world current month, passed in to stay pure
+ * @param options pending capabilities hide the lag clause
  */
 export function dataCurrencyNote(
   layer: LayerConfig,
   recordEnd: YearMonth,
-  today: YearMonth
+  today: YearMonth,
+  options: DataCurrencyOptions = {}
 ): DataCurrencyNote {
   const product = layer.sourcePlain;
 
@@ -105,6 +117,18 @@ export function dataCurrencyNote(
   const label = recordEnd.day
     ? `${recordEnd.day} ${MONTH_NAMES[recordEnd.month - 1]} ${recordEnd.year}`
     : formatYm(recordEnd);
+
+  // The compiled pin is the best month we can name before GIBS answers.
+  // Counting months behind that pin is what flashed "5 months behind" on a
+  // cold load, then flipped once the live newest month arrived.
+  if (options.capabilitiesPending) {
+    return {
+      fresh: true,
+      text: `Latest: ${label}`,
+      detail: `${product}. Pictures run through ${label}.`,
+    };
+  }
+
   const lag = monthsBetween(recordEnd, today);
 
   // A record that reaches the current month (or somehow past it) has no lag
