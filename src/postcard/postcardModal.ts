@@ -96,9 +96,6 @@ export class PostcardModal {
     this.root
       .querySelector(".postcard__close")
       ?.addEventListener("click", () => this.close());
-    this.root
-      .querySelector(".postcard__done")
-      ?.addEventListener("click", () => this.close());
 
     for (const button of this.root.querySelectorAll<HTMLButtonElement>(
       "[data-frame]"
@@ -298,7 +295,6 @@ function modalMarkup(): string {
           <div class="postcard__actions">
             <button type="button" class="postcard__download">Download PNG</button>
             <button type="button" class="postcard__copy">Copy image</button>
-            <button type="button" class="postcard__done">Close</button>
           </div>
         </div>
       </div>

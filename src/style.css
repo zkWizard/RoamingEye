@@ -3724,6 +3724,17 @@ body.search-open .answer-card {
   max-height: min(16rem, 42vh);
 }
 
+/* The laptop header, Explore chips, and actions pill sit above 4.75rem.
+   Start Near here under that band so the title is not cut off. */
+@media (min-width: 541px) {
+  .near-here:not(.is-chip):not(.near-here--with-insights):not(
+      .near-here--beside-card
+    ) {
+    top: max(8.85rem, var(--top-stack-floor, 0px));
+    max-height: min(22rem, calc(100dvh - 16.5rem));
+  }
+}
+
 .near-here__head {
   display: flex;
   align-items: center;
@@ -7029,8 +7040,14 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (max-width: 540px) {
   .place-insights {
     top: auto;
-    bottom: 8.5rem;
-    max-height: min(21rem, calc(100vh - 12rem));
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.9rem);
+    max-height: min(
+      14.5rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+    );
     overflow-y: auto;
   }
 }
@@ -7053,6 +7070,32 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (max-width: 1099px) {
   body:has(.probe.is-open) .place-insights {
     display: none;
+  }
+}
+
+/* A searched place and the 20 year history card share the left column on a
+   laptop. Keep the place card on the left, under Explore, and drop the
+   history card below it so neither one covers the layer panel or the
+   timeline. */
+@media (min-width: 541px) {
+  body:has(#explore:not([hidden])) .searched-place:not(.whats-here) {
+    top: max(8.15rem, calc(var(--top-stack-floor, 0px) + 3.4rem));
+  }
+
+  body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
+    left: 1rem;
+    right: auto;
+    max-height: min(15.5rem, 34dvh);
+  }
+
+  body:has(.searched-place:not(.whats-here):not([hidden]))
+    .place-insights.is-open {
+    top: calc(max(8.15rem, var(--top-stack-floor, 0px)) + 16.25rem);
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    right: auto;
+    max-height: calc(
+      100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 16.25rem - 15.75rem
+    );
   }
 }
 
@@ -11083,15 +11126,11 @@ body.searched-place-open .today-earth-label {
   display: none;
 }
 
-body:has(.place-insights.is-open) .searched-place {
-  left: auto;
-  right: 1rem;
-}
-
 .searched-place__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.65rem;
+  gap: 0.45rem 0.65rem;
 }
 
 .searched-place__photo {
@@ -11109,7 +11148,7 @@ body:has(.place-insights.is-open) .searched-place {
 
 .searched-place__titles {
   min-width: 0;
-  flex: 1;
+  flex: 1 1 8.5rem;
 }
 
 .searched-place__name {
@@ -11281,15 +11320,23 @@ body:has(.place-insights.is-open) .searched-place {
   .searched-place {
     top: auto;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
-    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
     max-height: min(14rem, 40dvh);
   }
 
-  body:has(.place-insights.is-open) .searched-place {
-    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+  /* History sits on the dock. Keep the place card under the top chips so
+     Save spot and the 20 year values stay readable. */
+  body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+    );
+    bottom: auto;
+    left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-height: min(12.5rem, 28dvh);
   }
 
   .searched-place__close,
@@ -13386,7 +13433,6 @@ html:not([data-cinema])
   font-weight: 700;
 }
 .postcard__close,
-.postcard__done,
 .postcard__download,
 .postcard__copy,
 .postcard__frame {
@@ -13476,8 +13522,7 @@ html:not([data-cinema])
   margin-top: auto;
 }
 .postcard__download,
-.postcard__copy,
-.postcard__done {
+.postcard__copy {
   min-height: 40px;
   padding: 0 0.85rem;
   border-radius: 999px;
@@ -13489,8 +13534,7 @@ html:not([data-cinema])
   border-color: var(--accent);
   font-weight: 700;
 }
-.postcard__copy,
-.postcard__done {
+.postcard__copy {
   color: var(--fg);
   background: var(--control-bg);
 }
@@ -13516,7 +13560,6 @@ html:not([data-cinema])
   .postcard__frame,
   .postcard__download,
   .postcard__copy,
-  .postcard__done,
   .postcard__field input {
     min-height: 44px;
   }
@@ -13636,7 +13679,7 @@ html:not([data-cinema])
   top: 5.4rem;
   right: 1rem;
   width: min(20.5rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 12.5rem);
+  max-height: calc(100dvh - 5.4rem - 14.75rem);
   display: flex;
   flex-direction: column;
   padding: 0.75rem 0.75rem 0.6rem;
@@ -13850,7 +13893,7 @@ html:not([data-cinema])
     right: 0.55rem;
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
     width: auto;
-    max-height: min(42dvh, 22rem);
+    max-height: min(32dvh, 16.5rem);
   }
 
   .wonders-visit {
@@ -16141,5 +16184,59 @@ body.search-open .discover-panel {
   #app:has(#today-earth-label:not([hidden])) .astronaut-card,
   #app:has(#today-earth-label:not([hidden])) .compare-places {
     top: 13.4rem;
+  }
+}
+
+/* Keep the search place card and the 20 year history card in separate
+   slots after later panel rules. The laptop pair stays on the left, under
+   Explore, and the phone place card stays under the top chips. */
+@media (min-width: 541px) {
+  body:has(#explore:not([hidden])) .searched-place:not(.whats-here) {
+    top: max(8.15rem, calc(var(--top-stack-floor, 0px) + 3.4rem));
+  }
+
+  body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
+    left: 1rem;
+    right: auto;
+    max-height: min(15.5rem, 34dvh);
+  }
+
+  body:has(.searched-place:not(.whats-here):not([hidden]))
+    .place-insights.is-open {
+    top: calc(max(8.15rem, var(--top-stack-floor, 0px)) + 16.25rem);
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    right: auto;
+    max-height: calc(
+      100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 16.25rem - 15.75rem
+    );
+  }
+}
+
+@media (max-width: 540px) {
+  body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+    );
+    bottom: auto;
+    left: max(0.6rem, env(safe-area-inset-left, 0px));
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-height: min(12.5rem, 28dvh);
+  }
+
+  .place-insights.is-open {
+    top: auto;
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.9rem);
+    max-height: min(
+      14.5rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+    );
+  }
+
+  .whats-here.searched-place {
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
   }
 }
