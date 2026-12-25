@@ -1002,10 +1002,6 @@ item is still open. Pull request 1495 is parked.
 The nineteenth pass is what a first visit still trips after #1524 and
 #1533. The seventeenth-pass items below are still open.
 
-- [ ] **Phone Discover covers Whole Earth and Orbit here.** Open
-      Discover on a 390px phone. The menu sits on those two buttons.
-      Shot: `docs/live-review-19/phone-discover.jpg`.
-
 - [ ] **Phone search covers N.** Type Austin. The list sits on the
       north button. Shot: `docs/live-review-19/phone-austin.jpg`.
 
@@ -1107,6 +1103,18 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Search and place cards for everyday tries.** A searched city,
+      landmark, country, or wonder now opens with local time, weather or
+      a plain fallback, one short line about the place, and See it over
+      time, Share this spot, and Save postcard. Surprise me and Discover
+      wonders keep Another surprise, Share this spot, and See it over
+      time on the card. Phone Discover now stops above N, Whole Earth,
+      and Orbit here. The entry stayed under 50 kB gzip.
+
+- [x] **Phone Discover covers Whole Earth and Orbit here.** The Discover
+      menu on a 390px phone now ends above N, Whole Earth, and Orbit
+      here.
 
 - [x] **Loop 3 HUD and aurora framing polish.** On a 1440 laptop, Hide
       sat on Draw after Countries joined Explore. From 1280px through

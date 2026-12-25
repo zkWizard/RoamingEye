@@ -17,6 +17,8 @@ describe("country card rendering", () => {
     expect(html).toContain("East Asia");
     expect(html).toContain("Tokyo");
     expect(html).toContain("Fly to capital");
+    expect(html).toContain("Share this spot");
+    expect(html).toContain("See it over time");
     expect(html).toContain("9:00 pm in Tokyo");
     expect(html).toContain("124 million");
     expect(html).toContain("Japanese");

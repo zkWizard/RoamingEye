@@ -31,6 +31,8 @@ export const WONDERS_COPY = {
   closePanel: "Hide list",
   bestMonths: "Best months to visit",
   next: "Next wonder",
+  share: "Share this spot",
+  overTime: "See it over time",
   close: "Close",
   pinHint: "Famous place",
 } as const;

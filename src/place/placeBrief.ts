@@ -1,3 +1,5 @@
+import { offsetFromLongitude } from "../lib/zoneClock";
+import { clockAt, weatherFallback } from "./whatsHere";
 import { plainPlaceClock, weatherPhrase } from "./placeWords";
 
 /**
@@ -53,6 +55,27 @@ export function emptyBrief(name: string): PlaceBrief {
   };
 }
 
+export function lookingUpLine(name: string): string {
+  return `Looking up ${name}.`;
+}
+
+export function placeHighlightFallback(name: string): string {
+  return `A closer look at ${name}.`;
+}
+
+/** Local time and a season line, ready before the live weather answers. */
+export function instantPlaceBrief(place: PlaceTarget, now: number): PlaceBrief {
+  const offset = offsetFromLongitude(place.lon);
+  const clock = clockAt(now, offset);
+  const month = new Date(now).getUTCMonth() + 1;
+  return {
+    ...emptyBrief(place.name),
+    description: lookingUpLine(place.name),
+    localTime: plainPlaceClock(now, offset),
+    weather: weatherFallback(place.lat, month, clock),
+  };
+}
+
 export function placeCacheKey(name: string, lat: number, lon: number): string {
   return `${name.trim().toLowerCase()}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
 }
@@ -77,7 +100,15 @@ export function wikiGeoSearchUrl(lat: number, lon: number): string {
   const coord = `${lat.toFixed(3)}|${lon.toFixed(3)}`;
   return (
     "https://en.wikipedia.org/w/api.php?action=query&list=geosearch" +
-    `&gscoord=${encodeURIComponent(coord)}&gsradius=10000&gslimit=1&format=json&origin=*`
+    `&gscoord=${encodeURIComponent(coord)}&gsradius=10000&gslimit=8&format=json&origin=*`
+  );
+}
+
+export function wikiSearchUrl(placeName: string): string {
+  const query = encodeURIComponent(placeName.trim());
+  return (
+    "https://en.wikipedia.org/w/api.php?action=query&list=search" +
+    `&srsearch=${query}&srlimit=6&format=json&origin=*`
   );
 }
 
@@ -231,15 +262,72 @@ export function wikiTooFar(
   return distanceKm(placeLat, placeLon, wiki.lat, wiki.lon) > 250;
 }
 
-export function parseGeoSearchTitle(json: unknown): string | null {
-  if (!json || typeof json !== "object") return null;
+export function parseGeoSearchTitles(json: unknown): string[] {
+  if (!json || typeof json !== "object") return [];
   const query = (json as Record<string, unknown>).query;
-  if (!query || typeof query !== "object") return null;
+  if (!query || typeof query !== "object") return [];
   const list = (query as Record<string, unknown>).geosearch;
-  if (!Array.isArray(list) || list.length === 0) return null;
-  const first = list[0];
-  if (!first || typeof first !== "object") return null;
-  return asText((first as Record<string, unknown>).title);
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const titles: string[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const title = asText((item as Record<string, unknown>).title);
+    if (title) titles.push(title);
+  }
+  return titles;
+}
+
+/** Prefer a nearby article that still names the searched place. */
+export function pickGeoSearchTitle(
+  placeName: string,
+  titles: readonly string[]
+): string | null {
+  if (titles.length === 0) return null;
+  const needle = placeName.trim().toLowerCase();
+  if (needle) {
+    const named = titles.find((title) => title.toLowerCase().includes(needle));
+    if (named) return named;
+  }
+  return titles[0] ?? null;
+}
+
+export function parseWikiSearchTitles(json: unknown): string[] {
+  if (!json || typeof json !== "object") return [];
+  const query = (json as Record<string, unknown>).query;
+  if (!query || typeof query !== "object") return [];
+  const list = (query as Record<string, unknown>).search;
+  if (!Array.isArray(list) || list.length === 0) return [];
+  const titles: string[] = [];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const title = asText((item as Record<string, unknown>).title);
+    if (title) titles.push(title);
+  }
+  return titles;
+}
+
+/**
+ * After a disambiguation page, prefer "Austin, Texas" over a nearby house
+ * or a person who happens to share the name.
+ */
+export function pickWikiSearchTitle(
+  placeName: string,
+  titles: readonly string[]
+): string | null {
+  const needle = placeName.trim().toLowerCase();
+  if (!needle) return titles[0] ?? null;
+  const usable = titles.filter((title) => title.toLowerCase() !== needle);
+  const prefixed = usable.find((title) => {
+    const lower = title.toLowerCase();
+    return lower.startsWith(`${needle},`) || lower.startsWith(`${needle} `);
+  });
+  if (prefixed) return prefixed;
+  const named = usable.find((title) => title.toLowerCase().includes(needle));
+  return named ?? null;
+}
+
+export function parseGeoSearchTitle(json: unknown): string | null {
+  return parseGeoSearchTitles(json)[0] ?? null;
 }
 
 export function parsePlaceFacts(

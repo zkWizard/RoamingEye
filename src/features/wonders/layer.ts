@@ -4,6 +4,7 @@
  */
 
 import type { PerspectiveCamera } from "three";
+import { flashShareLabel, shareOrCopy } from "../../lib/shareLink";
 import {
   claimExperience,
   registerExperience,
@@ -131,7 +132,7 @@ export function mountWonderLayer(host: WonderLayerHost): WonderLayerHandle {
       return;
     }
     const badge = WONDER_CATEGORY_LABEL[place.category];
-    card.innerHTML = `<div class="wonders-visit__head"><div><h2 class="wonders-visit__name">${place.name}</h2><p class="wonders-visit__region">${place.region}</p></div><span class="wonders-visit__badge">${badge}</span></div><p class="wonders-visit__blurb">${place.blurb}</p><p class="wonders-visit__months"><span>${WONDERS_COPY.bestMonths}</span> ${place.bestMonths}</p><div class="wonders-visit__actions"><button type="button" class="wonders-visit__next" data-next-wonder>${WONDERS_COPY.next}</button><button type="button" class="wonders-visit__close" data-close-wonder>${WONDERS_COPY.close}</button></div>`;
+    card.innerHTML = `<div class="wonders-visit__head"><div><h2 class="wonders-visit__name">${place.name}</h2><p class="wonders-visit__region">${place.region}</p></div><span class="wonders-visit__badge">${badge}</span></div><p class="wonders-visit__blurb">${place.blurb}</p><p class="wonders-visit__months"><span>${WONDERS_COPY.bestMonths}</span> ${place.bestMonths}</p><div class="wonders-visit__actions"><button type="button" class="wonders-visit__next" data-next-wonder>${WONDERS_COPY.next}</button><button type="button" class="wonders-visit__share" data-share-wonder>${WONDERS_COPY.share}</button><button type="button" class="wonders-visit__over-time" data-over-time-wonder>${WONDERS_COPY.overTime}</button><button type="button" class="wonders-visit__close" data-close-wonder>${WONDERS_COPY.close}</button></div>`;
     card.hidden = false;
   };
 
@@ -220,6 +221,26 @@ export function mountWonderLayer(host: WonderLayerHost): WonderLayerHandle {
       host.flyTo(place.lat, place.lon, place.distance);
       host.announce(wonderAnnounce(place.name, place.region));
       paint();
+      return;
+    }
+    const place = selectedWonder(state);
+    if (!place) return;
+    if (target.closest("[data-share-wonder]")) {
+      const button = target.closest<HTMLElement>("[data-share-wonder]");
+      void shareOrCopy(location.href, `${place.name}, ${place.region}`).then(
+        (result) => {
+          if (!button) return;
+          flashShareLabel(button, WONDERS_COPY.share, result);
+        }
+      );
+      return;
+    }
+    if (target.closest("[data-over-time-wonder]")) {
+      window.dispatchEvent(
+        new CustomEvent("roamingeye:see-over-time", {
+          detail: { name: place.name, lat: place.lat, lon: place.lon },
+        })
+      );
     }
   });
 
