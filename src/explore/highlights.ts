@@ -105,7 +105,7 @@ export function buildHighlights(input: HighlightInput): Highlight[] {
   if (sunrise && finite(sunrise.lat, sunrise.lon) && sunrise.place.trim()) {
     chips.push({
       id: "sunrise",
-      title: sunriseChipTitle(sunrise.place, input.phone === true),
+      title: sunriseChipTitle(),
       line: sunriseLine(),
       lat: sunrise.lat,
       lon: sunrise.lon,

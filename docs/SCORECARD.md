@@ -43,6 +43,7 @@ It is not this table.
 | 2026-12-14 23:44 CT | 1.3s              | 222.0       | 39.5     | 6174       | 9/9     | 1        | 7                 | 8/10. The phone credit is whole and the sea at country zoom is blue. A faint seam still crosses that water, and a city is still capitals on plain blocks.                                                                |
 | 2026-12-16 17:10 CT | 1.1s              | 222.0       | 39.5     | 6191       | 9/9     | 2        | 4                 | 5/10. The globe is clear and a suggested earthquake question answers, but a phone search for a city spins for 37 seconds and then lists an Oregon wildfire.                                                              |
 | 2026-12-20 06:52 CT | 2.4s              | 228.0       | 42.6     | 6664       | 9/9     | 2        | 27                | 6/10. Discover and the new everyday tries work, and a city question answers in plain words. Typing Austin still lists two Oregon wildfires first, and a first visit still opens on Jul 2026.                             |
+| 2026-12-25 14:16 CT | 1.9s              | 228.1       | 42.7     | 6672       | 9/9     | 7        | 6                 | 7/10. Austin, Texas now ranks first, the postcard names the ocean, and phone cards no longer stack. The laptop welcome still hides Explore, and the date often stays on Jul 2026.                                        |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -365,3 +366,30 @@ A Save postcard caption still says "Greetings from Tokyo!" over the
 Atlantic or Pacific. Opening several tries in one visit can leave cards
 stacked on the left. Fire tile requests from NASA GIBS failed in this
 pass, with no page errors.
+
+The 14:16 row: the 1.9s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 2.2s, 2.2s, 1.9s, 1.9s,
+1.9s, 2.0s, and 1.8s (`index-CWaMAqzI.js`, main `4098a126`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 2.1s. The median moved from 2.4s to
+1.9s. One unthrottled desktop load hid the curtain in 0.7s, and one
+unthrottled phone load hid it in 0.9s. Smoke was the local Chromium
+`@smoke` set, 9 passed. The unit count is `npm test` on this tree, 6672
+passed. Eager JS is 228.1 and the entry is 42.7, the same on the live
+file and on this tree. Merged since the 06:52 row is 6 (#1523, #1524,
+#1525, #1531, #1532, and #1533). Open pull requests were #1299, #1495,
+#1526, #1527, #1528, #1529, and #1534. This review was not open yet.
+The live site served `index-CWaMAqzI.js` (main `4098a126`). The score
+rises from 6 to 7. Typing Austin now lists Austin, Texas first. Save
+postcard says "View from the Pacific Ocean" or "View from the Atlantic
+Ocean". Opening Guess Where closes Northern Lights. The phone drag hint
+stays clear of Orbit here, and the phone sunrise chip says Sunrise now.
+Discover, Surprise me, Happening now, Tours, Day and Night, Northern
+Lights, the Space Station view, Guess Where, and What's here all open
+and read in plain words. On a 1440 laptop the welcome card still squeezes
+Explore into a 60px strip, so the chips vanish and Hide sits on Draw.
+This tree drops that row under the welcome card, shortens the welcome
+line to "Earth right now. Try a place.", and names the sunrise chip
+Sunrise now on a laptop too. After Close, several loads still showed
+Jul 2026. The full walk is in `docs/live-review-19/README.md`.

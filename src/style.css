@@ -11369,8 +11369,14 @@ body.search-open .explore {
   top: 8.85rem;
 }
 
-#app.is-welcome .explore {
-  left: 24.25rem;
+/* The welcome card sits on the left. Shifting Explore beside it leaves a
+   60px strip on a 1440 desk, so the chips vanish and Hide sits on Draw.
+   Drop the row under that card, on the same left edge as after Close. */
+@media (min-width: 541px) {
+  #app.is-welcome .explore {
+    left: 1rem;
+    top: 9.4rem;
+  }
 }
 
 /* Below this width the labelled actions pill reaches the Explore Hide

@@ -91,7 +91,7 @@ describe("welcome copy", () => {
     expect(block).toContain("Houston vs Austin rainfall");
     expect(block).toContain("Watch the Arctic ice");
     expect(block).toContain("Then vs now: a fast-growing city");
-    expect(block).toContain("Earth right now. Try a place, or open Stories.");
+    expect(block).toContain("Earth right now. Try a place.");
     expect(html).toContain("Slide this bar to move through the years");
   });
 

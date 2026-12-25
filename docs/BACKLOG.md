@@ -999,6 +999,22 @@ item is still open. Pull request 1495 is parked.
 
 ## Open
 
+The nineteenth pass is what a first visit still trips after #1524 and
+#1533. The seventeenth-pass items below are still open.
+
+- [ ] **The date often stays on Jul 2026 after Close.** Several first
+      loads still showed Jul 2026 and "5 months behind". Some later
+      loads did reach Nov 2026. Shots:
+      `docs/live-review-19/desk-home.jpg`,
+      `docs/live-review-19/phone-home.jpg`.
+
+- [ ] **Phone Discover covers Whole Earth and Orbit here.** Open
+      Discover on a 390px phone. The menu sits on those two buttons.
+      Shot: `docs/live-review-19/phone-discover.jpg`.
+
+- [ ] **Phone search covers N.** Type Austin. The list sits on the
+      north button. Shot: `docs/live-review-19/phone-austin.jpg`.
+
 The seventeenth pass is what a first visit actually trips. The
 tilted-city blocks item is still open. The faint sea line and the
 black Great Lakes were not rechecked.
@@ -1097,6 +1113,14 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Laptop welcome hides Explore.** On 1440x900 the welcome card
+      squeezed the Explore row to 60px, the chips vanished, and Hide
+      sat on Draw. The welcome line also wrapped onto Close, and the
+      sunrise chip was cut. Explore now drops under the welcome card,
+      the line stops at "Try a place.", and the sunrise chip says
+      Sunrise now. Shots: `docs/live-review-19/desk-cold.jpg`,
+      `docs/live-review-19/desk-home.jpg`.
 
 - [x] **A cold phone took longer to show the first globe after the new Discover tries.** Live Review 18 measured 2.4s on the live site, with eager JS at 228.0 kB gzip and the entry at 42.6 kB. Discover drawers, games, and their large lists now load when that try opens or when Discover opens. The first image starts, the globe draws, and the curtain can lift before the rest of the page is wired. A local Fast 4G phone median moved from 1.8s to 1.5s. The entry is 42.8 kB gzip and eager JS is 228.2 kB. (#1534)
 
