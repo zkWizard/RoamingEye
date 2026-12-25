@@ -1,6 +1,14 @@
+import { record, track } from "../analytics";
+import { decodeViewState } from "../lib/viewState";
+import {
+  clearLinkedHash,
+  shareOrCopy,
+  wonderShareUrl,
+  writeLinkedHash,
+} from "../lib/shareLink";
 import type { LayerId } from "../lib/timeline";
 import { WonderCard } from "./card";
-import { WONDERS, type Wonder } from "./deck";
+import { WONDERS, wonderById, type Wonder } from "./deck";
 import { WonderDeck } from "./shuffle";
 import { wonderAnnounce } from "./uiState";
 
@@ -23,6 +31,8 @@ let deck: WonderDeck | undefined;
 let card: WonderCard | undefined;
 let hostRef: WonderHost | undefined;
 let jumpToken = 0;
+let currentWonder: Wonder | undefined;
+let linkedWonderUsed = false;
 
 /**
  * Load point for the Surprise me button. The deck, shuffle, and card stay
@@ -33,6 +43,8 @@ export async function openSurprise(host: WonderHost): Promise<void> {
   deck ??= new WonderDeck(WONDERS);
   card ??= new WonderCard({
     onAnother: () => {
+      track("surprise_next");
+      record("surprise");
       void jump();
     },
     onShare: () => {
@@ -40,16 +52,26 @@ export async function openSurprise(host: WonderHost): Promise<void> {
     },
     onClose: () => {
       card?.hide();
+      currentWonder = undefined;
+      clearLinkedHash(["wonder"]);
     },
   });
-  await jump();
+  track("surprise_open");
+  record("surprise");
+  const linked = linkedWonderUsed
+    ? undefined
+    : decodeViewState(location.hash).wonder;
+  linkedWonderUsed = true;
+  await jump(linked);
 }
 
-async function jump(): Promise<void> {
+async function jump(wonderId?: string): Promise<void> {
   if (!deck || !card || !hostRef) return;
   const token = ++jumpToken;
-  const wonder = deck.next();
+  const wonder = (wonderId && wonderById(wonderId)) || deck.next();
+  currentWonder = wonder;
   applyLayer(wonder, hostRef);
+  writeLinkedHash({ wonder: wonder.id }, ["tour"]);
   hostRef.flyTo(wonder.lat, wonder.lon, wonder.distance, {
     pitch: wonder.pitch,
     heading: wonder.heading,
@@ -69,12 +91,19 @@ function applyLayer(wonder: Wonder, host: WonderHost): void {
 
 async function shareSpot(): Promise<void> {
   if (!hostRef || !card) return;
-  const url = hostRef.shareUrl();
-  try {
-    await navigator.clipboard.writeText(url);
+  const url = currentWonder
+    ? wonderShareUrl(currentWonder.id)
+    : hostRef.shareUrl();
+  const title = currentWonder
+    ? `${currentWonder.name}, ${currentWonder.region}`
+    : "Share this spot";
+  const result = await shareOrCopy(url, title);
+  if (result === "cancelled") return;
+  record("share");
+  if (result === "copied") {
     card.flashCopied();
     hostRef.announce("Link copied");
-  } catch {
-    window.prompt("Copy this link:", url);
+  } else {
+    hostRef.announce("Shared");
   }
 }

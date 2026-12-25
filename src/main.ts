@@ -2638,6 +2638,7 @@ function currentViewState() {
   const alt = poseIsTilted()
     ? nadirDistance - EARTH_RADIUS
     : camera.position.length() - EARTH_RADIUS;
+  const linkedHash = decodeViewState(location.hash);
   return {
     story: storyCard?.activeId,
     layer: currentLayer,
@@ -2655,6 +2656,8 @@ function currentViewState() {
     query: sharedQuery,
     look: currentLook === "natural" ? undefined : currentLook,
     cine: cinematicOn ? true : undefined,
+    tour: linkedHash.tour,
+    wonder: linkedHash.wonder,
   };
 }
 

@@ -544,3 +544,7 @@ export const WONDERS: readonly Wonder[] = [
 ];
 
 export const WONDER_COUNT = WONDERS.length;
+
+export function wonderById(id: string): Wonder | undefined {
+  return WONDERS.find((wonder) => wonder.id === id);
+}

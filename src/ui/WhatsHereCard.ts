@@ -4,6 +4,8 @@ export interface WhatsHereCardHost {
   lookCloser(): void;
   compareOverTime(): void;
   seeHistoryChart(): void;
+  shareSpot(): void;
+  savePostcard(): void;
   onClose(): void;
 }
 
@@ -59,7 +61,9 @@ export class WhatsHereCard {
     actions.append(
       actionButton("Look closer", () => this.host.lookCloser()),
       actionButton("Compare over time", () => this.host.compareOverTime()),
-      actionButton("See history chart", () => this.host.seeHistoryChart())
+      actionButton("See history chart", () => this.host.seeHistoryChart()),
+      actionButton("Share this spot", () => this.host.shareSpot()),
+      actionButton("Save postcard", () => this.host.savePostcard())
     );
 
     root.append(

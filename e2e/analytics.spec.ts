@@ -60,9 +60,11 @@ test("activation events reach a mock provider", async ({ page }) => {
     .poll(() => page.evaluate(() => window.__reLog ?? []))
     .toEqual([
       "pageview",
+      "whats_here_open",
+      "whats_here_action",
       "first_probe",
-      "first_search",
       "activated",
+      "first_search",
       "first_scrub",
       "compare",
       "share",

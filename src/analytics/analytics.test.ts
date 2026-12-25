@@ -139,6 +139,24 @@ describe("activation session", () => {
     expect(parseSession("nope")).toEqual(emptySession());
     expect(parseSession(null)).toEqual(emptySession());
   });
+
+  it("counts explore, surprise, tour, and whats here toward activation", () => {
+    const explore = applyAction(emptySession(), "explore");
+    expect(explore.events).toEqual([]);
+    expect(applyAction(explore.state, "share").events).toEqual([
+      "share",
+      "activated",
+    ]);
+
+    const surprise = applyAction(emptySession(), "surprise");
+    expect(applyAction(surprise.state, "tour").events).toEqual(["activated"]);
+
+    const tour = applyAction(emptySession(), "tour");
+    expect(applyAction(tour.state, "whatshere").events).toEqual(["activated"]);
+
+    const search = applyAction(emptySession(), "search");
+    expect(applyAction(search.state, "explore").events).toEqual(["activated"]);
+  });
 });
 
 describe("provider payloads", () => {
