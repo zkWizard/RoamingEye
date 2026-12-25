@@ -36,8 +36,11 @@ import { markStoriesWelcomed } from "../lib/storiesWelcome";
 export interface StoryCardHandlers {
   /** Play a story: switch layer, fly, and run its months. */
   play(story: Story): void;
-  /** Story mode is over (closed); undo what it switched on. */
-  end(): void;
+  /**
+   * Story mode is over. `restoreDate` is true when the reader closed the
+   * card, so the timeline can return to the newest month.
+   */
+  end(restoreDate?: boolean): void;
   /**
    * Record the story as a video: `replay` plays it from the top, and the
    * promise settles once the file is saved (or the recording failed).
@@ -462,13 +465,17 @@ export class StoryCard {
 
   /** Leave story mode: the card goes, and the story's switches are undone. */
   close(): void {
+    this.finish(true);
+  }
+
+  private finish(restoreDate: boolean): void {
     this.recordingAbort?.abort();
     if (this.index < 0) return;
     this.index = -1;
     this.expanded = false;
     this.card.hidden = true;
     this.syncChrome();
-    this.handlers.end();
+    this.handlers.end(restoreDate);
   }
 
   private wantsStrip(): boolean {
@@ -691,6 +698,6 @@ export class StoryCard {
 
   /** Story mode ends quietly when the reader goes elsewhere (a new layer). */
   dismiss(): void {
-    this.close();
+    this.finish(false);
   }
 }

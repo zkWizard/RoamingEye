@@ -671,6 +671,8 @@ function loadStoredSession(): SessionState {
 const storedSession = loadStoredSession();
 let recentSearches: RecentSearch[] = storedSession.recent ?? [];
 let currentLayer: LayerId = initialView.layer ?? storedSession.layer ?? "ndvi";
+/** Layer that was up before a story, tour, or Then vs Now preset. */
+let experienceLayer: LayerId | undefined;
 let months: YearMonth[] = scrubberMonths(LAYERS[currentLayer]);
 let currentIndex = months.length - 1; // default: the newest entry
 // Nearest-entry mapping (not raw month arithmetic) so annual layers'
@@ -3826,6 +3828,8 @@ function openGuidedTours(trigger?: HTMLButtonElement | null): void {
             ?.setAttribute("hidden", "");
           document.body.classList.remove("wonder-card-open");
         },
+        rememberView: () => rememberExperienceLayer(),
+        onClose: () => restoreNewestView(),
         announce: (message) => announcer.announce(message),
       })
     )
@@ -3843,12 +3847,38 @@ document
   .querySelector<HTMLElement>("#tours-link")
   ?.addEventListener("click", () => openGuidedTours());
 
+function rememberExperienceLayer(): void {
+  experienceLayer ??= currentLayer;
+}
+
+/**
+ * Closing a story, tour, or Then vs Now card returns the newest published
+ * month. Those views pin an older date, and leaving that date in the hash
+ * made the next load stay on July while the note already said November.
+ */
+function restoreNewestView(): void {
+  const layer = experienceLayer;
+  experienceLayer = undefined;
+  compareControls?.exit();
+  if (compare.active) compare.disable();
+  if (layer && layer !== currentLayer) switchLayer(layer);
+  const last = months.length - 1;
+  currentIndex = last;
+  timeSlider?.seek(last);
+  scheduleHashSync();
+}
+
 function thenNowHost() {
   const host = comparisonHost();
   return {
     announce: host.announce,
     months: host.months,
-    prepareLayer: host.prepareLayer,
+    prepareLayer: (id: LayerId) => {
+      rememberExperienceLayer();
+      const held = experienceLayer;
+      host.prepareLayer(id);
+      experienceLayer = held;
+    },
     seek: host.seek,
     fly: host.fly,
     endFlight: host.endFlight,
@@ -3857,6 +3887,7 @@ function thenNowHost() {
     enableMonthCompare: host.enableMonthCompare,
     clearSharedSearch: host.clearSharedSearch,
     scheduleHashSync: host.scheduleHashSync,
+    leavePreset: () => restoreNewestView(),
   };
 }
 
@@ -5173,6 +5204,7 @@ if (storiesEl) {
   };
   /** Fly a story's scene and play its months. Does not retire the welcome card. */
   const runStory = (story: Story): void => {
+    rememberExperienceLayer();
     clearAskForStory();
     cameraHandoff.claimFlight();
     cameraHandoff.setStoryPlaying(true);
@@ -5333,7 +5365,7 @@ if (storiesEl) {
       dismissIntro();
       runStory(story);
     },
-    end: () => {
+    end: (restoreDate) => {
       cameraHandoff.setStoryPlaying(false);
       setTourCinema(false);
       stopStoryMotion();
@@ -5346,7 +5378,11 @@ if (storiesEl) {
       for (const id of storyOverlays) toolbar?.press(id, false);
       storyOverlays = [];
       syncAtlasBorders();
-      scheduleHashSync();
+      if (restoreDate) restoreNewestView();
+      else {
+        experienceLayer = undefined;
+        scheduleHashSync();
+      }
     },
   };
   let loadingCard: Promise<StoryCard | undefined> | undefined;
