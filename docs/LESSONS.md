@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-25. Share view never mounted after a fast first picture, because the host was saved before the page finished waiting. The host is now looked up when Share view loads. A wonder hash pasted while a tour was open flew the camera and hid the card, so Surprise me now closes the tour first.
 - 2026-12-25. Phone Austin still clipped "17°C and clear" at the place card edge after the cards were stacked, so that card got a little more height and tighter line spacing. Preview shots stayed out of the repo.
 - 2026-12-25. The first image can land while main.ts is still starting, so work that waited for the globe ran before controls existed and search never mounted. Those callbacks now wait until the file finishes. Nominatim from this machine answered 629, so Austin layout shots used a stubbed city outline. Phone Austin stacked the place card on the 20 year history, and a laptop search sent the place card onto the layer panel.
 - 2026-12-25. Phone Explore hid Countries under Hide because a 21px peek counted as a sliver and the fade wiped the chip. Discover scrolled the title away with the list, and World clocks plus Tours in More still used the old boxed pill styles. Guess Where left a Measure gap on a laptop and an empty Discover slot on a phone. The phone tour card sat on the middle of the globe.

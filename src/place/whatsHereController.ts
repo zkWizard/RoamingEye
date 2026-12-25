@@ -1,5 +1,5 @@
 import { record, track } from "../analytics";
-import { shareOrCopy } from "../lib/shareLink";
+import { flashShareLabel, shareOrCopy } from "../lib/shareLink";
 import { WhatsHereCard } from "../ui/WhatsHereCard";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
@@ -65,6 +65,10 @@ export function openWhatsHere(
       record("whatshere");
       void shareOrCopy(location.href, "Share this spot").then((result) => {
         if (result === "cancelled") return;
+        const button = card?.root.querySelector<HTMLElement>(
+          ".whats-here__action[data-share]"
+        );
+        if (button) flashShareLabel(button, "Share this spot", result);
         record("share");
       });
     },

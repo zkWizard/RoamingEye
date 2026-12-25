@@ -62,7 +62,7 @@ export class WhatsHereCard {
       actionButton("Look closer", () => this.host.lookCloser()),
       actionButton("Compare over time", () => this.host.compareOverTime()),
       actionButton("See history chart", () => this.host.seeHistoryChart()),
-      actionButton("Share this spot", () => this.host.shareSpot()),
+      shareButton(() => this.host.shareSpot()),
       actionButton("Save postcard", () => this.host.savePostcard())
     );
 
@@ -145,5 +145,11 @@ function actionButton(label: string, onClick: () => void): HTMLButtonElement {
   button.className = "whats-here__action";
   button.textContent = label;
   button.addEventListener("click", onClick);
+  return button;
+}
+
+function shareButton(onClick: () => void): HTMLButtonElement {
+  const button = actionButton("Share this spot", onClick);
+  button.dataset.share = "1";
   return button;
 }

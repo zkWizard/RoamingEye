@@ -1108,6 +1108,13 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
+- [x] **Loop 2 activation and shareability for the Dec 20 everyday tries.**
+      Explore chips, Discover, Surprise me, Tours, and What's here now
+      count toward activation. Share this spot, Share this tour, and Save
+      postcard use the phone share sheet or a copied link. Tours and
+      wonders open from `#tour=` and `#wonder=`. The entry stayed at
+      42.6 kB gzip.
+
 - [x] **Phone Austin search stacked the place card on the 20 year history, and a laptop search put that card on the layer panel.** (#1539) The place card and the history card now keep separate slots on a 390px phone and a 1440px laptop, clear of the timeline. Near here starts under Explore so its title stays whole. What's here leaves a gap beside 3D. The Wonders list stops above the laptop timeline and stays shorter on a phone. Save postcard keeps one Close button, and Escape still closes it.
 
 - [x] **The date often stays on Jul 2026 after Close.** Several first

@@ -100,7 +100,9 @@ export function goToStop(session: TourSession, index: number): TourSession {
 
 export function toggleAutoPlay(session: TourSession): TourSession {
   if (session.view !== "tour") return session;
-  if (session.ended) {
+  const onLast =
+    session.stopCount > 0 && session.stopIndex >= session.stopCount - 1;
+  if (session.ended || onLast) {
     return { ...session, autoPlay: true, ended: false, stopIndex: 0 };
   }
   return { ...session, autoPlay: !session.autoPlay };
