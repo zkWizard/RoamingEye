@@ -6,7 +6,7 @@
  */
 
 import { record, track } from "../analytics";
-import { shareOrCopy } from "../lib/shareLink";
+import { flashShareLabel, shareOrCopy } from "../lib/shareLink";
 import { classificationLabel, cyclonesDataUrl } from "../live/cyclones/parse";
 import type { CycloneStorm } from "../live/cyclones/types";
 import { LOOK_HINT } from "./copy";
@@ -233,6 +233,7 @@ function mountRow(
     onTouch();
     void shareOrCopy(location.href, "Share this spot").then((result) => {
       if (result === "cancelled") return;
+      flashShareLabel(shareSpot, "Share this spot", result);
       record("share");
     });
   });

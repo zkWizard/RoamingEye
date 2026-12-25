@@ -56,13 +56,34 @@ export async function openSurprise(host: WonderHost): Promise<void> {
       clearLinkedHash(["wonder"]);
     },
   });
+  closeOpenTour();
   track("surprise_open");
   record("surprise");
-  const linked = linkedWonderUsed
-    ? undefined
-    : decodeViewState(location.hash).wonder;
+  const fromHash = document.documentElement.dataset.openWonder === "1";
+  delete document.documentElement.dataset.openWonder;
+  const linked = decodeViewState(location.hash).wonder;
+  const linkedWonder = linked ? wonderById(linked) : undefined;
+  if (
+    fromHash &&
+    linkedWonder &&
+    currentWonder?.id === linkedWonder.id &&
+    card &&
+    !card.root.hidden
+  ) {
+    return;
+  }
+  const openLinked = Boolean(
+    linkedWonder &&
+    (fromHash || !linkedWonderUsed || currentWonder?.id !== linkedWonder.id)
+  );
   linkedWonderUsed = true;
-  await jump(linked);
+  await jump(openLinked ? linkedWonder?.id : undefined);
+}
+
+function closeOpenTour(): void {
+  const bar = document.querySelector<HTMLElement>("#tour-bar");
+  if (!bar || bar.hidden) return;
+  bar.querySelector<HTMLButtonElement>("[data-role='close']")?.click();
 }
 
 async function jump(wonderId?: string): Promise<void> {

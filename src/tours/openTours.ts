@@ -1,6 +1,7 @@
 import { record, track } from "../analytics";
 import {
   clearLinkedHash,
+  flashShareLabel,
   shareOrCopy,
   tourShareUrl,
   writeLinkedHash,
@@ -72,9 +73,12 @@ export async function openTours(host: TourHost): Promise<void> {
   path ??= new TourPath();
   if (!path.object.parent) host.attach(path.object);
   ensureUi();
-  const linked =
-    session.view === "closed" ? decodeViewState(location.hash).tour : undefined;
-  if (linked && guidedTourById(linked)) {
+  const linked = decodeViewState(location.hash).tour;
+  if (
+    linked &&
+    guidedTourById(linked) &&
+    !(session.view === "tour" && session.tourId === linked)
+  ) {
     beginTour(linked);
     return;
   }
@@ -359,16 +363,16 @@ function paint(): void {
     progress.textContent = stopProgressLabel(tour, session.stopIndex);
   }
   if (story) story.textContent = stop.story;
+  const onLast = session.stopIndex >= session.stopCount - 1;
+  const done = session.ended || onLast;
   if (auto) {
     auto.textContent = session.autoPlay
       ? "Pause"
-      : session.ended
+      : done
         ? "Play again"
         : "Auto play";
     auto.setAttribute("aria-pressed", session.autoPlay ? "true" : "false");
   }
-  const onLast = session.stopIndex >= session.stopCount - 1;
-  const done = session.ended || onLast;
   for (const role of ["share", "postcard", "next-tour"] as const) {
     const button = bar.querySelector<HTMLButtonElement>(
       `[data-role='${role}']`
@@ -391,6 +395,8 @@ async function shareTour(): Promise<void> {
   if (!tour) return;
   const result = await shareOrCopy(tourShareUrl(tour.id), tour.title);
   if (result === "cancelled") return;
+  const button = bar?.querySelector<HTMLElement>("[data-role='share']");
+  if (button) flashShareLabel(button, "Share this tour", result);
   record("share");
   hostRef?.announce(result === "copied" ? "Link copied" : "Shared");
 }

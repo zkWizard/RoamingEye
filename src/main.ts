@@ -2808,9 +2808,11 @@ document.querySelector("#postcard-link")?.addEventListener("click", () => {
     });
 });
 
-const shareEl = document.querySelector<HTMLElement>("#share");
 let shareReady: Promise<void> | undefined;
 function loadShare(): Promise<void> {
+  // Look up the host at call time. A fast first picture can ask for Share
+  // view while this module is still waiting, before a saved host exists.
+  const shareEl = document.querySelector<HTMLElement>("#share");
   if (!shareEl) return Promise.resolve();
   shareReady ??= import("./ui/ShareButton").then(({ ShareButton }) => {
     if (shareEl.childElementCount > 0) return;

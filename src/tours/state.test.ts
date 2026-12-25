@@ -80,4 +80,15 @@ describe("guided tour state", () => {
     expect(session.ended).toBe(false);
     expect(session.stopIndex).toBe(0);
   });
+
+  it("starts over when play again is pressed on the last stop", () => {
+    let session = startTour(closedTourSession(), "cities", 3);
+    session = nextStop(session);
+    session = nextStop(session);
+    expect(session.stopIndex).toBe(2);
+    expect(session.ended).toBe(false);
+    session = toggleAutoPlay(session);
+    expect(session.autoPlay).toBe(true);
+    expect(session.stopIndex).toBe(0);
+  });
 });

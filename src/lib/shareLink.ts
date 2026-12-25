@@ -28,6 +28,19 @@ export function wonderShareUrl(id: string): string {
   return pageShareUrl(`wonder=${encodeURIComponent(id)}`);
 }
 
+/** Show Link copied or Shared on the button, then put the old words back. */
+export function flashShareLabel(
+  button: HTMLElement,
+  idle: string,
+  result: ShareLinkResult
+): void {
+  if (result === "cancelled") return;
+  button.textContent = result === "copied" ? "Link copied" : "Shared";
+  window.setTimeout(() => {
+    button.textContent = idle;
+  }, 1600);
+}
+
 export async function shareOrCopy(
   url: string,
   title: string
