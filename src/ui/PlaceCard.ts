@@ -2,7 +2,17 @@ import type { NearbyEvent, PlaceBrief } from "../place/placeBrief";
 
 export interface PlaceCardHost {
   showOnGlobe(kind: NearbyEvent["kind"], lat: number, lon: number): void;
+  seeOverTime(): void;
+  shareSpot(): void;
+  savePostcard(): void;
 }
+
+export const PLACE_CARD_COPY = {
+  seeOverTime: "See it over time",
+  share: "Share this spot",
+  postcard: "Save postcard",
+  close: "Close",
+} as const;
 
 /**
  * The card for a place someone just searched. It paints the name at once
@@ -21,6 +31,7 @@ export class PlaceCard {
   private readonly nearbyTitle: HTMLElement;
   private readonly nearbyList: HTMLUListElement;
   private readonly nearbyEmpty: HTMLElement;
+  private readonly shareBtn: HTMLButtonElement;
   private onKey: ((event: KeyboardEvent) => void) | null = null;
 
   constructor(private readonly host: PlaceCardHost) {
@@ -50,28 +61,30 @@ export class PlaceCard {
     const close = document.createElement("button");
     close.type = "button";
     close.className = "searched-place__close";
-    close.textContent = "Close";
+    close.textContent = PLACE_CARD_COPY.close;
     close.setAttribute("aria-label", "Close place card");
     close.addEventListener("click", () => this.close());
-    const save = document.createElement("button");
-    save.type = "button";
-    save.className = "searched-place__save";
-    save.textContent = "Save spot";
-    save.setAttribute("aria-label", "Save this place");
-    save.addEventListener("click", () => {
-      window.dispatchEvent(
-        new CustomEvent("roamingeye:save-place", {
-          detail: { label: this.nameEl.textContent || "Current view" },
-        })
-      );
-    });
-    head.append(this.photoEl, titles, save, close);
+    head.append(this.photoEl, titles, close);
 
     this.timeEl = line("searched-place__time");
     this.weatherEl = line("searched-place__weather");
     this.todayEl = line("searched-place__today");
     this.sunEl = line("searched-place__sun");
     this.factsEl = line("searched-place__facts");
+
+    const actions = document.createElement("div");
+    actions.className = "searched-place__actions";
+    const overTime = actionButton(PLACE_CARD_COPY.seeOverTime, () =>
+      this.host.seeOverTime()
+    );
+    this.shareBtn = actionButton(PLACE_CARD_COPY.share, () =>
+      this.host.shareSpot()
+    );
+    this.shareBtn.dataset.share = "1";
+    const postcard = actionButton(PLACE_CARD_COPY.postcard, () =>
+      this.host.savePostcard()
+    );
+    actions.append(overTime, this.shareBtn, postcard);
 
     this.nearbyTitle = document.createElement("h3");
     this.nearbyTitle.className = "searched-place__nearby-title";
@@ -88,6 +101,7 @@ export class PlaceCard {
       this.todayEl,
       this.sunEl,
       this.factsEl,
+      actions,
       this.nearbyTitle,
       this.nearbyList,
       this.nearbyEmpty
@@ -108,6 +122,7 @@ export class PlaceCard {
     this.setLine(this.todayEl, null);
     this.setLine(this.sunEl, null);
     this.setLine(this.factsEl, null);
+    this.shareBtn.textContent = PLACE_CARD_COPY.share;
     this.nearbyTitle.hidden = true;
     this.nearbyList.replaceChildren();
     this.setLine(this.nearbyEmpty, null);
@@ -142,6 +157,10 @@ export class PlaceCard {
         ? "Nothing major nearby right now."
         : null
     );
+  }
+
+  shareButton(): HTMLButtonElement {
+    return this.shareBtn;
   }
 
   close(): void {
@@ -210,6 +229,15 @@ function line(className: string): HTMLParagraphElement {
   el.className = className;
   el.hidden = true;
   return el;
+}
+
+function actionButton(label: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "searched-place__action";
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
 }
 
 function kindLabel(kind: NearbyEvent["kind"]): string {

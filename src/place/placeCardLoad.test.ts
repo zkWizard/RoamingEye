@@ -85,4 +85,88 @@ describe("loadPlaceBrief", () => {
     expect(updates.some((line) => line.startsWith("8°C"))).toBe(true);
     expect(JSON.stringify(brief)).not.toContain("\u2014");
   });
+
+  it("keeps a plain weather fallback when the live sky does not answer", async () => {
+    const brief = await loadPlaceBrief(
+      { name: "Paris", lat: 48.86, lon: 2.35 },
+      {
+        signal: new AbortController().signal,
+        now: Date.parse("2026-12-16T15:00:00Z"),
+        async fetchJson(url) {
+          if (hostIs(url, "api.open-meteo.com")) {
+            throw new Error("offline");
+          }
+          if (
+            url.includes("page/summary") ||
+            url.includes("geosearch") ||
+            url.includes("list=search")
+          ) {
+            throw new Error("offline");
+          }
+          if (hostIs(url, "earthquake.usgs.gov")) return { features: [] };
+          if (url.includes("eonet")) return { events: [] };
+          if (url.includes("arcgis")) return { features: [] };
+          throw new Error(`unexpected ${url}`);
+        },
+      }
+    );
+    expect(brief.localTime).toMatch(/^Local time is /);
+    expect(brief.weather).toMatch(/^Live weather is unavailable\./);
+    expect(brief.description).toBe("A closer look at Paris.");
+    expect(brief.weather).not.toContain("\u2014");
+  });
+
+  it("uses the city article when the first Wikipedia page is a disambiguation", async () => {
+    const brief = await loadPlaceBrief(
+      { name: "Austin", lat: 30.27, lon: -97.74 },
+      {
+        signal: new AbortController().signal,
+        now: Date.parse("2026-12-16T20:00:00Z"),
+        async fetchJson(url) {
+          if (hostIs(url, "api.open-meteo.com")) {
+            throw new Error("offline");
+          }
+          if (url.includes("page/summary/Austin%2C_Texas")) {
+            return {
+              title: "Austin, Texas",
+              description: "Capital city of Texas, United States",
+              type: "standard",
+              coordinates: { lat: 30.27, lon: -97.74 },
+            };
+          }
+          if (url.includes("page/summary/Austin")) {
+            return {
+              title: "Austin",
+              type: "disambiguation",
+              extract: "Austin may refer to:",
+            };
+          }
+          if (url.includes("list=search")) {
+            return {
+              query: {
+                search: [
+                  { title: "Austin" },
+                  { title: "Austin, Texas" },
+                  { title: "Austin Powers" },
+                ],
+              },
+            };
+          }
+          if (url.includes("geosearch")) {
+            return {
+              query: {
+                geosearch: [{ title: "Henry Hirshfeld House and Cottage" }],
+              },
+            };
+          }
+          if (hostIs(url, "earthquake.usgs.gov")) return { features: [] };
+          if (url.includes("eonet")) return { events: [] };
+          if (url.includes("arcgis")) return { features: [] };
+          throw new Error(`unexpected ${url}`);
+        },
+      }
+    );
+    expect(brief.description).toBe("Capital city of Texas, United States.");
+    expect(brief.weather).toMatch(/^Live weather is unavailable\./);
+  });
 });

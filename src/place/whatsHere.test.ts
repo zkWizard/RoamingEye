@@ -150,6 +150,22 @@ describe("local time and daylight copy", () => {
       sunriseLocal(35.03, 135.75, new Date("2026-12-20T03:00:00Z"))
     ).not.toBeNull();
   });
+
+  it("uses An before afternoon and evening in the warm-belt fallback", () => {
+    const afternoon = clockAt(Date.parse("2026-12-20T05:00:00Z"), 9);
+    expect(afternoon?.dayPart).toBe("afternoon");
+    expect(weatherFallback(1.3, 12, afternoon)).toBe(
+      "Live weather is unavailable. An afternoon in the warm belt, with the usual tropical daylight."
+    );
+    const evening = clockAt(Date.parse("2026-12-20T10:00:00Z"), 9);
+    expect(weatherFallback(1.3, 12, evening)).toMatch(
+      /^Live weather is unavailable\. An evening/
+    );
+    const morning = clockAt(Date.parse("2026-12-20T00:10:00Z"), 9);
+    expect(weatherFallback(1.3, 12, morning)).toMatch(
+      /^Live weather is unavailable\. A morning/
+    );
+  });
 });
 
 describe("summary and card rendering", () => {

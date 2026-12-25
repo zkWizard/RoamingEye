@@ -1,16 +1,22 @@
 import { fetchJson } from "../lib/net";
-import type { PlaceCardHost } from "../ui/PlaceCard";
-import { PlaceCard } from "../ui/PlaceCard";
+import { flashShareLabel, shareOrCopy } from "../lib/shareLink";
+import { PlaceCard, PLACE_CARD_COPY } from "../ui/PlaceCard";
 import { loadPlaceBrief } from "./placeCardLoad";
 import {
+  instantPlaceBrief,
   packPlaceBrief,
   placeCacheKey,
   recallPlaceBrief,
   rememberPlaceBrief,
   unpackPlaceBrief,
+  type NearbyEvent,
   type PlaceBrief,
   type PlaceTarget,
 } from "./placeBrief";
+
+export interface PlaceCardGlobeHost {
+  showOnGlobe(kind: NearbyEvent["kind"], lat: number, lon: number): void;
+}
 
 const STORAGE_KEY = "roamingeye.place-card.v1";
 const STORAGE_LIMIT = 8;
@@ -18,16 +24,40 @@ const STORAGE_LIMIT = 8;
 let card: PlaceCard | null = null;
 let abort: AbortController | null = null;
 let generation = 0;
+let current: PlaceTarget | null = null;
+let globeHost: PlaceCardGlobeHost | null = null;
 
 /** Open the place card. The name shows at once. The rest fills in. */
-export function openPlaceCard(place: PlaceTarget, host: PlaceCardHost): void {
+export function openPlaceCard(
+  place: PlaceTarget,
+  host: PlaceCardGlobeHost
+): void {
   const gen = ++generation;
   abort?.abort();
   const controller = new AbortController();
   abort = controller;
+  current = place;
+  globeHost = host;
   card ??= new PlaceCard({
     showOnGlobe(kind, lat, lon) {
-      host.showOnGlobe(kind, lat, lon);
+      globeHost?.showOnGlobe(kind, lat, lon);
+    },
+    seeOverTime() {
+      if (!current) return;
+      window.dispatchEvent(
+        new CustomEvent("roamingeye:see-over-time", { detail: current })
+      );
+    },
+    shareSpot() {
+      const title = current?.name ?? "Share this spot";
+      void shareOrCopy(location.href, title).then((result) => {
+        if (result === "cancelled") return;
+        const button = card?.shareButton();
+        if (button) flashShareLabel(button, PLACE_CARD_COPY.share, result);
+      });
+    },
+    savePostcard() {
+      document.querySelector<HTMLButtonElement>("#postcard-link")?.click();
     },
   });
   void import("./whatsHereController").then((mod) => {
@@ -38,7 +68,7 @@ export function openPlaceCard(place: PlaceTarget, host: PlaceCardHost): void {
   const key = placeCacheKey(place.name, place.lat, place.lon);
   const now = Date.now();
   const cached = recallAny(key, now);
-  if (cached) card.apply(cached);
+  card.apply(cached ?? instantPlaceBrief(place, now));
 
   void loadPlaceBrief(place, {
     signal: controller.signal,
@@ -66,6 +96,7 @@ export function closePlaceCard(): void {
   generation += 1;
   abort?.abort();
   abort = null;
+  current = null;
   card?.close();
 }
 

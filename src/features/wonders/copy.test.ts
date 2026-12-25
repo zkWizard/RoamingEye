@@ -13,6 +13,8 @@ describe("wonders copy", () => {
       expect(line.toLowerCase().includes("unesco"), line).toBe(false);
     }
     expect(WONDERS_COPY.next).toBe("Next wonder");
+    expect(WONDERS_COPY.share).toBe("Share this spot");
+    expect(WONDERS_COPY.overTime).toBe("See it over time");
     expect(WONDERS_COPY.close).toBe("Close");
     expect(WONDERS_COPY.bestMonths).toBe("Best months to visit");
   });

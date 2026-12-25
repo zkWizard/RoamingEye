@@ -4593,6 +4593,54 @@ if (hudCollapseEl && controlsEl) {
   });
 }
 
+window.addEventListener("roamingeye:see-over-time", (event) => {
+  const detail = (
+    event as CustomEvent<{ name?: string; lat?: number; lon?: number }>
+  ).detail;
+  if (
+    typeof detail?.lat !== "number" ||
+    typeof detail?.lon !== "number" ||
+    !Number.isFinite(detail.lat) ||
+    !Number.isFinite(detail.lon)
+  ) {
+    return;
+  }
+  const name =
+    typeof detail.name === "string" && detail.name.trim()
+      ? detail.name.trim()
+      : "This place";
+  const pad = 0.18;
+  const south = detail.lat - pad;
+  const north = detail.lat + pad;
+  const west = detail.lon - pad;
+  const east = detail.lon + pad;
+  runPlaceInsights({
+    name,
+    displayName: name,
+    lat: detail.lat,
+    lon: detail.lon,
+    type: "",
+    category: "",
+    boundingBox: [south, north, west, east],
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [west, south],
+          [east, south],
+          [east, north],
+          [west, north],
+          [west, south],
+        ],
+      ],
+    },
+  });
+  window.setTimeout(() => {
+    const panel = document.querySelector<HTMLElement>("#place-insights");
+    panel?.scrollIntoView({ block: "nearest" });
+  }, 50);
+});
+
 window.addEventListener("roamingeye:fly-view", (event) => {
   const detail = (
     event as CustomEvent<{ lat?: number; lon?: number; distance?: number }>

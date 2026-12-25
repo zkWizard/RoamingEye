@@ -1,3 +1,4 @@
+import { indefiniteArticle } from "./placeWords";
 import { oceanAt, seaAt } from "../ask/ocean";
 import { formatSunClock, sunsetLocal, type SunClock } from "../ask/sunset";
 import { formatLatLng, greatCircleDistance } from "../lib/geo";
@@ -281,7 +282,7 @@ export function weatherFallback(
   const season = seasonWord(lat, month);
   const part = clock?.dayPart ?? "day";
   if (season === "Warm season") {
-    return `Live weather is unavailable. A ${part} in the warm belt, with the usual tropical daylight.`;
+    return `Live weather is unavailable. ${indefiniteArticle(part)} ${part} in the warm belt, with the usual tropical daylight.`;
   }
   return `Live weather is unavailable. ${season} ${part} here, going by the season and the sun.`;
 }

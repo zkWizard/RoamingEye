@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-25. Wikipedia treated Austin as a disambiguation page, so the first card named a nearby historic house. A title search now prefers Austin, Texas. Phone Surprise me wrapped See it over time, and a tall wonder card sat on Explore until the actions stayed on one grid and the card sat between the chips and N.
 - 2026-12-25. The labelled actions pill is about 59rem wide, so the old 54rem Explore stop still put Hide on Draw at 1440. Dropping that row under the pill from 1280 through 1599 kept Countries, Fires, Sunrise now, and Hide clear. The phone Texas pill sat on the Greenery dock until it used the dock gap, and Northern Lights opened too close until the camera pulled back and tilted onto the oval.
 - 2026-12-25. Share view never mounted after a fast first picture, because the host was saved before the page finished waiting. The host is now looked up when Share view loads. A wonder hash pasted while a tour was open flew the camera and hid the card, so Surprise me now closes the tour first.
 - 2026-12-25. Phone Austin still clipped "17°C and clear" at the place card edge after the cards were stacked, so that card got a little more height and tighter line spacing. Preview shots stayed out of the repo.

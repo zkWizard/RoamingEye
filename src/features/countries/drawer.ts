@@ -1,3 +1,4 @@
+import { flashShareLabel, shareOrCopy } from "../../lib/shareLink";
 import { dismissComparePlaces } from "../../ui/comparePlacesBridge";
 import {
   claimExperience,
@@ -158,6 +159,26 @@ export function mountCountryExplorerDrawer(
       host.dismissWelcome();
       host.flyTo(selected.capitalLat, selected.capitalLon, CAPITAL_DISTANCE);
       host.announce(`Flying to ${selected.capital}`);
+      return;
+    }
+    if (target.closest("[data-share-country]")) {
+      const button = target.closest<HTMLElement>("[data-share-country]");
+      void shareOrCopy(location.href, selected.name).then((result) => {
+        if (!button) return;
+        flashShareLabel(button, "Share this spot", result);
+      });
+      return;
+    }
+    if (target.closest("[data-over-time-country]")) {
+      window.dispatchEvent(
+        new CustomEvent("roamingeye:see-over-time", {
+          detail: {
+            name: selected.name,
+            lat: selected.capitalLat,
+            lon: selected.capitalLon,
+          },
+        })
+      );
       return;
     }
     if (target.closest("[data-next-country]")) {

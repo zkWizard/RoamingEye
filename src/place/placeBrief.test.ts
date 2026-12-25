@@ -5,8 +5,14 @@ import {
   firesNear,
   packPlaceBrief,
   parsePlaceFacts,
+  instantPlaceBrief,
+  lookingUpLine,
   parseWeatherBrief,
   parseWikiSummary,
+  pickGeoSearchTitle,
+  parseGeoSearchTitles,
+  parseWikiSearchTitles,
+  pickWikiSearchTitle,
   peopleWords,
   placeCacheKey,
   quakesNear,
@@ -21,6 +27,20 @@ import {
 } from "./placeBrief";
 
 const NOW = Date.parse("2026-12-16T15:00:00Z");
+
+describe("instant place brief", () => {
+  it("shows local time and a weather fallback before the live feed answers", () => {
+    const brief = instantPlaceBrief(
+      { name: "Austin", lat: 30.27, lon: -97.74 },
+      Date.parse("2026-12-16T20:00:00Z")
+    );
+    expect(brief.description).toBe(lookingUpLine("Austin"));
+    expect(brief.localTime).toMatch(/^Local time is /);
+    expect(brief.weather).toMatch(/^Live weather is unavailable\./);
+    expect(brief.weather).not.toMatch(/\bA afternoon\b/);
+    expect(brief.weather).not.toMatch(/\bA evening\b/);
+  });
+});
 
 describe("parseWeatherBrief", () => {
   it("reads the sky, the day's range, the sun, and the local clock", () => {
@@ -95,6 +115,33 @@ describe("wikipedia and wikidata", () => {
       });
       expect(wiki?.photo).toBeNull();
     }
+  });
+
+  it("picks a nearby article that still names the searched city", () => {
+    const titles = parseGeoSearchTitles({
+      query: {
+        geosearch: [
+          { title: "Henry Hirshfeld House and Cottage" },
+          { title: "Downtown Austin" },
+          { title: "Brown Building (Austin, Texas)" },
+        ],
+      },
+    });
+    expect(pickGeoSearchTitle("Austin", titles)).toBe("Downtown Austin");
+    expect(pickGeoSearchTitle("Paris", ["Eiffel Tower"])).toBe("Eiffel Tower");
+  });
+
+  it("picks the city article when the first page is a disambiguation", () => {
+    const titles = parseWikiSearchTitles({
+      query: {
+        search: [
+          { title: "Austin" },
+          { title: "Austin, Texas" },
+          { title: "Austin Powers" },
+        ],
+      },
+    });
+    expect(pickWikiSearchTitle("Austin", titles)).toBe("Austin, Texas");
   });
 
   it("notices when the article is a different place", () => {

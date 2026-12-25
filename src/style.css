@@ -7045,15 +7045,19 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (max-width: 540px) {
   .place-insights {
     top: auto;
-    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
+    left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.9rem);
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 3.6rem);
     max-height: min(
-      14.5rem,
-      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+      11.4rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
     );
     overflow-y: auto;
+  }
+
+  body:has(.place-insights.is-open) .tilt-dock {
+    display: none;
   }
 }
 
@@ -7090,16 +7094,16 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
     left: 1rem;
     right: auto;
-    max-height: min(15.5rem, 34dvh);
+    max-height: min(18.25rem, 40dvh);
   }
 
   body:has(.searched-place:not(.whats-here):not([hidden]))
     .place-insights.is-open {
-    top: calc(max(8.15rem, var(--top-stack-floor, 0px)) + 16.25rem);
+    top: calc(max(8.15rem, var(--top-stack-floor, 0px)) + 19rem);
     left: clamp(0.75rem, 2vw, 1.25rem);
     right: auto;
     max-height: calc(
-      100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 16.25rem - 15.75rem
+      100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 19rem - 17.25rem
     );
   }
 }
@@ -11150,7 +11154,7 @@ html[data-tour-cinema="1"]
   z-index: 8;
   top: max(4.75rem, var(--top-stack-floor, 0px));
   left: 1rem;
-  width: min(22rem, calc(100vw - 2rem));
+  width: min(24.75rem, calc(100vw - 2rem));
   max-height: min(52dvh, 28rem);
   overflow: auto;
   overscroll-behavior: contain;
@@ -11169,7 +11173,9 @@ html[data-tour-cinema="1"]
 .searched-place[hidden],
 body.search-open .searched-place,
 body.searched-place-open .near-here,
-body.searched-place-open .today-earth-label {
+body.searched-place-open .today-earth-label,
+body:has(.wonder-card:not([hidden])) .near-here,
+body:has(.wonders-visit:not([hidden])) .near-here {
   display: none;
 }
 
@@ -11215,6 +11221,32 @@ body.searched-place-open .today-earth-label {
   margin: 0.35rem 0 0;
   font-size: 0.88rem;
   line-height: 1.35;
+  overflow-wrap: break-word;
+}
+
+.searched-place__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.7rem 0 0;
+}
+
+.searched-place__action {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--fg);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.searched-place__action:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .searched-place__description {
@@ -11226,8 +11258,7 @@ body.searched-place-open .today-earth-label {
   font-weight: 650;
 }
 
-.searched-place__close,
-.searched-place__save {
+.searched-place__close {
   flex: none;
   font: inherit;
   font-size: 0.78rem;
@@ -11239,11 +11270,6 @@ body.searched-place-open .today-earth-label {
   background: var(--control-bg);
   color: var(--fg);
   cursor: pointer;
-}
-
-.searched-place__save {
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .whats-here__kicker {
@@ -11373,8 +11399,65 @@ body.searched-place-open .today-earth-label {
     max-height: min(14rem, 40dvh);
   }
 
+  /* Search cards stay full width under the top chips, so weather and
+     the action labels do not wrap in a narrow strip beside N. */
+  .searched-place:not(.whats-here) {
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+    );
+    bottom: auto;
+    left: max(0.6rem, env(safe-area-inset-left, 0px));
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-height: min(
+      17.6rem,
+      calc(
+        100dvh -
+          (
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
+              0.55rem
+          ) -
+          (var(--phone-readout-gap, 8.5rem) + 13.4rem)
+      )
+    );
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .searched-place:not(.whats-here) .searched-place__photo {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .searched-place:not(.whats-here) .searched-place__description,
+  .searched-place:not(.whats-here) .searched-place__time,
+  .searched-place:not(.whats-here) .searched-place__weather,
+  .searched-place:not(.whats-here) .searched-place__today,
+  .searched-place:not(.whats-here) .searched-place__sun,
+  .searched-place:not(.whats-here) .searched-place__facts {
+    margin-top: 0.22rem;
+  }
+
+  .searched-place:not(.whats-here) .searched-place__actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.5rem;
+  }
+
+  .searched-place:not(.whats-here) .searched-place__action {
+    width: 100%;
+    padding: 0.28rem 0.3rem;
+    font-size: 0.72rem;
+  }
+
+  .searched-place:not(.whats-here) .searched-place__nearby-title,
+  .searched-place:not(.whats-here) .searched-place__nearby,
+  .searched-place:not(.whats-here) .searched-place__quiet {
+    display: none;
+  }
+
   /* History sits on the dock. Keep the place card under the top chips so
-     Save spot and the 20 year values stay readable. */
+     the action row and the 20 year values stay readable. */
   body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
@@ -11384,7 +11467,7 @@ body.searched-place-open .today-earth-label {
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
     max-height: min(
-      13.7rem,
+      16.4rem,
       calc(
         100dvh -
           (
@@ -11393,8 +11476,8 @@ body.searched-place-open .today-earth-label {
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
-            14.5rem,
-            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+            11.4rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
           ) -
           0.45rem
       )
@@ -11421,6 +11504,7 @@ body.searched-place-open .today-earth-label {
 
   .searched-place__close,
   .searched-place__event,
+  .searched-place__action,
   .whats-here__action {
     min-height: 44px;
   }
@@ -12056,7 +12140,7 @@ body.search-open .explore {
   .my-places__tiny,
   .my-places__save,
   .my-places__starter,
-  .searched-place__save {
+  .searched-place__action {
     min-height: 44px;
   }
 
@@ -12108,7 +12192,7 @@ body.search-open .explore {
   z-index: 8;
   left: 1.1rem;
   bottom: 16.2rem;
-  width: min(22rem, calc(100vw - 2rem));
+  width: min(26.5rem, calc(100vw - 2rem));
   padding: 0.8rem 0.85rem 0.75rem;
   color: var(--fg);
   background: rgb(13, 15, 20);
@@ -12177,14 +12261,16 @@ body.search-open .explore {
 }
 
 .wonder-card__another,
-.wonder-card__share {
+.wonder-card__share,
+.wonder-card__over-time {
   font: inherit;
   font-size: 0.8rem;
   font-weight: 650;
   min-height: 36px;
-  padding: 0.3rem 0.75rem;
+  padding: 0.3rem 0.62rem;
   border-radius: 999px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .wonder-card__another {
@@ -12193,7 +12279,8 @@ body.search-open .explore {
   border: 0;
 }
 
-.wonder-card__share {
+.wonder-card__share,
+.wonder-card__over-time {
   color: var(--fg);
   background: var(--control-bg);
   border: 1px solid var(--control-border);
@@ -12201,13 +12288,15 @@ body.search-open .explore {
 
 .wonder-card__close:focus:not(:focus-visible),
 .wonder-card__another:focus:not(:focus-visible),
-.wonder-card__share:focus:not(:focus-visible) {
+.wonder-card__share:focus:not(:focus-visible),
+.wonder-card__over-time:focus:not(:focus-visible) {
   outline: none;
 }
 
 .wonder-card__close:focus-visible,
 .wonder-card__another:focus-visible,
-.wonder-card__share:focus-visible {
+.wonder-card__share:focus-visible,
+.wonder-card__over-time:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -12230,13 +12319,29 @@ body.search-open .explore {
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
+    /* Leave the left N, 3D, and Orbit stack tappable under the card. */
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 14.3rem);
   }
 
   .wonder-card__close,
   .wonder-card__another,
-  .wonder-card__share {
+  .wonder-card__share,
+  .wonder-card__over-time {
     min-height: 44px;
+  }
+
+  .wonder-card__actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .wonder-card__another,
+  .wonder-card__share,
+  .wonder-card__over-time {
+    width: 100%;
+    padding: 0.28rem 0.28rem;
+    font-size: 0.72rem;
   }
 }
 
@@ -13951,7 +14056,7 @@ html:not([data-cinema])
 .wonders-visit {
   left: 1.1rem;
   bottom: 16.2rem;
-  width: min(22rem, calc(100vw - 2rem));
+  width: min(28.5rem, calc(100vw - 2rem));
   padding: 0.8rem 0.85rem 0.75rem;
 }
 
@@ -14006,8 +14111,8 @@ html:not([data-cinema])
 
 .wonders-visit__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  flex-wrap: nowrap;
+  gap: 0.4rem;
   margin-top: 0.7rem;
 }
 
@@ -14016,18 +14121,37 @@ html:not([data-cinema])
   font-size: 0.8rem;
   font-weight: 650;
   min-height: 36px;
-  padding: 0.3rem 0.75rem;
+  padding: 0.3rem 0.62rem;
   border-radius: 999px;
   cursor: pointer;
   color: var(--on-accent);
   background: var(--accent);
   border: 0;
+  white-space: nowrap;
+}
+
+.wonders-visit__share,
+.wonders-visit__over-time,
+.wonders-visit__close {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  min-height: 36px;
+  padding: 0.3rem 0.62rem;
+  border-radius: 999px;
+  cursor: pointer;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  white-space: nowrap;
 }
 
 .wonders-panel__hide:focus-visible,
 .wonders-panel__pill:focus-visible,
 .wonders-panel__row:focus-visible,
 .wonders-visit__next:focus-visible,
+.wonders-visit__share:focus-visible,
+.wonders-visit__over-time:focus-visible,
 .wonders-visit__close:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -14063,7 +14187,17 @@ html:not([data-cinema])
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
+    /* Sit under Explore and leave the left N stack tappable. */
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 13.1rem);
+    padding: 0.55rem 0.7rem 0.55rem;
+  }
+
+  .wonders-visit__blurb {
+    margin-top: 0.28rem;
+  }
+
+  .wonders-visit__months {
+    margin-top: 0.28rem;
   }
 
   body:has(.wonders-visit:not([hidden])) .wonders-panel {
@@ -14074,8 +14208,26 @@ html:not([data-cinema])
   .wonders-panel__pill,
   .wonders-panel__row,
   .wonders-visit__next,
+  .wonders-visit__share,
+  .wonders-visit__over-time,
   .wonders-visit__close {
     min-height: 44px;
+  }
+
+  .wonders-visit__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+  }
+
+  .wonders-visit__next,
+  .wonders-visit__share,
+  .wonders-visit__over-time,
+  .wonders-visit__close {
+    width: 100%;
+    padding: 0.28rem 0.4rem;
+    font-size: 0.78rem;
   }
 
   body.search-open .wonders-toggle,
@@ -14977,7 +15129,7 @@ body.search-open .aurora-panel {
   z-index: 8;
   top: 8.6rem;
   left: 1rem;
-  width: min(24rem, calc(100vw - 2rem));
+  width: min(26.5rem, calc(100vw - 2rem));
   max-height: min(32rem, calc(100dvh - 22.4rem));
   pointer-events: auto;
 }
@@ -15032,6 +15184,8 @@ body.search-open .aurora-panel {
 .country-explorer__close,
 .country-explorer__match,
 .country-explorer__fly,
+.country-explorer__share,
+.country-explorer__over-time,
 .country-explorer__next,
 .country-explorer__random {
   font: inherit;
@@ -15166,6 +15320,8 @@ body.search-open .aurora-panel {
   font-weight: 650;
 }
 
+.country-explorer__share,
+.country-explorer__over-time,
 .country-explorer__next,
 .country-explorer__random {
   min-height: 36px;
@@ -15175,11 +15331,14 @@ body.search-open .aurora-panel {
   background: var(--control-bg);
   font-size: 0.8rem;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .country-explorer__close:focus-visible,
 .country-explorer__match:focus-visible,
 .country-explorer__fly:focus-visible,
+.country-explorer__share:focus-visible,
+.country-explorer__over-time:focus-visible,
 .country-explorer__next:focus-visible,
 .country-explorer__random:focus-visible,
 .country-explorer__input:focus-visible,
@@ -15204,11 +15363,11 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
     top: auto;
     left: 0.55rem;
     right: 0.55rem;
-    bottom: calc(var(--phone-readout-gap, 12.8rem) + 0.7rem);
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
     width: auto;
     max-height: min(
-      22.6rem,
-      calc(100dvh - var(--phone-readout-gap, 12.8rem) - 16.6rem)
+      31.2rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 12.4rem)
     );
   }
 
@@ -15259,21 +15418,25 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
 
   .country-explorer__actions {
     margin-top: 0.4rem;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .country-explorer__fly,
+  .country-explorer__share,
+  .country-explorer__over-time,
   .country-explorer__next,
   .country-explorer__random {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-height: 40px;
-    padding: 0.25rem 0.35rem;
-    font-size: 0.72rem;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.78rem;
   }
 
   .country-explorer__close,
   .country-explorer__match,
   .country-explorer__fly,
+  .country-explorer__share,
+  .country-explorer__over-time,
   .country-explorer__next,
   .country-explorer__random,
   .country-explorer__input {
@@ -16217,8 +16380,8 @@ body.compare-places-open .ocean-currents {
     right: 0.55rem;
     width: auto;
     max-height: min(
-      56dvh,
-      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 6.6rem)
+      42dvh,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 20.2rem)
     );
   }
 
@@ -16362,16 +16525,16 @@ body.search-open .discover-panel {
   body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
     left: 1rem;
     right: auto;
-    max-height: min(15.5rem, 34dvh);
+    max-height: min(18.25rem, 40dvh);
   }
 
   body:has(.searched-place:not(.whats-here):not([hidden]))
     .place-insights.is-open {
-    top: calc(max(8.15rem, var(--top-stack-floor, 0px)) + 16.25rem);
+    top: calc(max(8.15rem, var(--top-stack-floor, 0px)) + 19rem);
     left: clamp(0.75rem, 2vw, 1.25rem);
     right: auto;
     max-height: calc(
-      100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 16.25rem - 15.75rem
+      100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 19rem - 17.25rem
     );
   }
 }
@@ -16400,7 +16563,7 @@ body.search-open .discover-panel {
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
     max-height: min(
-      13.7rem,
+      16.4rem,
       calc(
         100dvh -
           (
@@ -16409,8 +16572,8 @@ body.search-open .discover-panel {
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
-            14.5rem,
-            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+            11.4rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
           ) -
           0.45rem
       )
@@ -16421,13 +16584,13 @@ body.search-open .discover-panel {
 
   .place-insights.is-open {
     top: auto;
-    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
+    left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.9rem);
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 3.6rem);
     max-height: min(
-      14.5rem,
-      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+      11.4rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
     );
   }
 

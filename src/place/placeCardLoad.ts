@@ -1,10 +1,15 @@
 import { fetchJson, isAbortError } from "../lib/net";
 import {
-  emptyBrief,
   factsLine,
+  instantPlaceBrief,
+  lookingUpLine,
+  placeHighlightFallback,
   fireFeedUrl,
   nearbyFromFeeds,
-  parseGeoSearchTitle,
+  parseGeoSearchTitles,
+  parseWikiSearchTitles,
+  pickGeoSearchTitle,
+  pickWikiSearchTitle,
   parsePlaceFacts,
   parseWeatherBrief,
   parseWikiSummary,
@@ -12,6 +17,7 @@ import {
   quakeFeedUrl,
   stormFeedUrl,
   wikiGeoSearchUrl,
+  wikiSearchUrl,
   wikiSummaryUrl,
   wikiTooFar,
   wikidataUrl,
@@ -42,7 +48,8 @@ export async function loadPlaceBrief(
     deps.fetchJson ??
     ((url: string, next: AbortSignal) =>
       fetchJson<unknown>(url, { signal: next, retries: 1, timeoutMs: 8000 }));
-  let brief = emptyBrief(place.name);
+  let brief = instantPlaceBrief(place, now);
+  const fallbackWeather = brief.weather;
   const publish = (patch: Partial<PlaceBrief>) => {
     if (signal.aborted) return;
     brief = { ...brief, ...patch, name: place.name };
@@ -52,10 +59,13 @@ export async function loadPlaceBrief(
   const weatherTask = fetchBody(placeWeatherUrl(place.lat, place.lon), signal)
     .then((json) => {
       const weather = parseWeatherBrief(json, now);
-      if (!weather) return;
+      if (!weather) {
+        publish({ weather: fallbackWeather });
+        return;
+      }
       publish({
-        localTime: weather.localTime,
-        weather: weather.weather,
+        localTime: weather.localTime ?? brief.localTime,
+        weather: weather.weather ?? fallbackWeather,
         today: weather.today,
         sun: weather.sun,
       });
@@ -63,6 +73,7 @@ export async function loadPlaceBrief(
     .catch((error: unknown) => {
       if (!isAbortError(error))
         console.warn("RoamingEye: place weather failed", error);
+      publish({ weather: fallbackWeather });
     });
 
   const wikiTask = loadWiki(place, fetchBody, signal)
@@ -99,6 +110,10 @@ export async function loadPlaceBrief(
     });
 
   await Promise.all([weatherTask, wikiTask, nearbyTask]);
+  if (!brief.description || brief.description === lookingUpLine(place.name)) {
+    publish({ description: placeHighlightFallback(place.name) });
+  }
+  if (!brief.weather) publish({ weather: fallbackWeather });
   return brief;
 }
 
@@ -117,15 +132,46 @@ async function loadWiki(
   ) {
     return first;
   }
-  const title = parseGeoSearchTitle(
-    await fetchBody(wikiGeoSearchUrl(place.lat, place.lon), signal)
+  const searched = await namedWikiNear(place, fetchBody, signal);
+  if (searched) return searched;
+  const title = pickGeoSearchTitle(
+    place.name,
+    parseGeoSearchTitles(
+      await fetchBody(wikiGeoSearchUrl(place.lat, place.lon), signal)
+    )
   );
   if (!title) return first && !first.disambiguation ? first : null;
   const second = parseWikiSummary(
     await fetchBody(wikiSummaryUrl(title), signal)
   );
   if (!second || second.disambiguation) return null;
+  if (wikiTooFar(place.lat, place.lon, second)) return null;
   return second;
+}
+
+async function namedWikiNear(
+  place: PlaceTarget,
+  fetchBody: (url: string, signal: AbortSignal) => Promise<unknown>,
+  signal: AbortSignal
+): Promise<WikiSnippet | null> {
+  const title = pickWikiSearchTitle(
+    place.name,
+    parseWikiSearchTitles(await fetchBody(wikiSearchUrl(place.name), signal))
+  );
+  if (!title) return null;
+  const snippet = parseWikiSummary(
+    await fetchBody(wikiSummaryUrl(title), signal)
+  );
+  if (!snippet || snippet.disambiguation) return null;
+  if (wikiTooFar(place.lat, place.lon, snippet)) return null;
+  if (snippet.lat === null || snippet.lon === null) {
+    const lower = title.toLowerCase();
+    const needle = place.name.trim().toLowerCase();
+    if (!lower.startsWith(`${needle},`) && !lower.startsWith(`${needle} `)) {
+      return null;
+    }
+  }
+  return snippet;
 }
 
 async function loadFacts(

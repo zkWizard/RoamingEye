@@ -25,6 +25,7 @@ describe("wonder card UI state", () => {
     expect(state.wonder?.blurb).toBe(first.blurb);
     expect(WONDER_CARD_COPY.another).toBe("Another surprise");
     expect(WONDER_CARD_COPY.share).toBe("Share this spot");
+    expect(WONDER_CARD_COPY.overTime).toBe("See it over time");
     expect(WONDER_CARD_COPY.close).toBe("Close");
   });
 

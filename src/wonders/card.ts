@@ -4,6 +4,7 @@ import { WONDER_CARD_COPY } from "./uiState";
 export interface WonderCardHandlers {
   onAnother: () => void;
   onShare: () => void;
+  onOverTime: () => void;
   onClose: () => void;
 }
 
@@ -60,7 +61,12 @@ export class WonderCard {
     this.shareBtn.className = "wonder-card__share";
     this.shareBtn.textContent = WONDER_CARD_COPY.share;
     this.shareBtn.addEventListener("click", () => this.handlers.onShare());
-    actions.append(another, this.shareBtn);
+    const overTime = document.createElement("button");
+    overTime.type = "button";
+    overTime.className = "wonder-card__over-time";
+    overTime.textContent = WONDER_CARD_COPY.overTime;
+    overTime.addEventListener("click", () => this.handlers.onOverTime());
+    actions.append(another, this.shareBtn, overTime);
 
     root.append(head, this.blurbEl, actions);
     document.body.append(root);

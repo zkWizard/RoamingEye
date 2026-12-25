@@ -74,6 +74,8 @@ export function renderCountryDrawer(model: CountryDrawerModel): string {
       <p class="country-explorer__known">${escapeHtml(country.knownFor)}</p>
       <div class="country-explorer__actions">
         <button type="button" class="country-explorer__fly" data-fly-capital>Fly to capital</button>
+        <button type="button" class="country-explorer__share" data-share-country>Share this spot</button>
+        <button type="button" class="country-explorer__over-time" data-over-time-country>See it over time</button>
         <button type="button" class="country-explorer__next" data-next-country>Next country</button>
         <button type="button" class="country-explorer__random" data-random-country>Random country</button>
       </div>

@@ -49,6 +49,11 @@ export function weatherPhrase(
   return sky ? `${temp} and ${sky}` : temp;
 }
 
+/** "A morning" and "An afternoon" for fallback weather lines. */
+export function indefiniteArticle(word: string): "A" | "An" {
+  return /^[aeiou]/i.test(word.trim()) ? "An" : "A";
+}
+
 /** "Local time is 7:31 in the morning, 9 hours ahead." */
 export function plainPlaceClock(nowMs: number, offsetHours: number): string {
   if (!Number.isFinite(nowMs) || !Number.isFinite(offsetHours)) {

@@ -50,6 +50,9 @@ export async function openSurprise(host: WonderHost): Promise<void> {
     onShare: () => {
       void shareSpot();
     },
+    onOverTime: () => {
+      seeWonderOverTime();
+    },
     onClose: () => {
       card?.hide();
       currentWonder = undefined;
@@ -108,6 +111,19 @@ async function jump(wonderId?: string): Promise<void> {
 function applyLayer(wonder: Wonder, host: WonderHost): void {
   if (wonder.layer === "photo") host.showPhoto();
   else host.showLayer(wonder.layer);
+}
+
+function seeWonderOverTime(): void {
+  if (!currentWonder) return;
+  window.dispatchEvent(
+    new CustomEvent("roamingeye:see-over-time", {
+      detail: {
+        name: currentWonder.name,
+        lat: currentWonder.lat,
+        lon: currentWonder.lon,
+      },
+    })
+  );
 }
 
 async function shareSpot(): Promise<void> {
