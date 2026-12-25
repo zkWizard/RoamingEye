@@ -1098,7 +1098,7 @@ in the second live pass.
 
 <!-- The shipping PR moves its item here, with the PR number. -->
 
-- [x] **A cold phone took longer to show the first globe after the new Discover tries.** Live Review 18 measured 2.4s on the live site, with eager JS at 228.0 kB gzip and the entry at 42.6 kB. Discover drawers, games, and their large lists now load when that try opens or when Discover opens. The first image starts, the globe draws, and the curtain can lift before the rest of the page is wired. A local Fast 4G phone median moved from 1.8s to 1.6s. The entry is 42.7 kB gzip and eager JS is 228.1 kB.
+- [x] **A cold phone took longer to show the first globe after the new Discover tries.** Live Review 18 measured 2.4s on the live site, with eager JS at 228.0 kB gzip and the entry at 42.6 kB. Discover drawers, games, and their large lists now load when that try opens or when Discover opens. The first image starts, the globe draws, and the curtain can lift before the rest of the page is wired. A local Fast 4G phone median moved from 1.8s to 1.6s. The entry is 42.7 kB gzip and eager JS is 228.1 kB. (#1534)
 
 - [x] **Search for a home town waits, then offers a wildfire.** Type
       Austin. On a slow phone the list says "Searching…" for 37
