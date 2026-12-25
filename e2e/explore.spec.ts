@@ -27,7 +27,7 @@ test("a visit offers sunrise, and Hide puts the row away", async ({ page }) => {
   const explore = page.locator("#explore");
   await expect(explore).toBeVisible();
   await expect(
-    explore.getByRole("button", { name: /Sunrise is sweeping/ })
+    explore.getByRole("button", { name: "Sunrise now" })
   ).toBeVisible();
   await expect(explore.locator(".explore__line")).toHaveText(
     "Drag the Earth to look around."
@@ -46,7 +46,7 @@ test("a highlight flies there and says what you are seeing", async ({
 }) => {
   await page.goto("/");
   await awaitAppInteractive(page);
-  const chip = page.getByRole("button", { name: /Sunrise is sweeping/ });
+  const chip = page.getByRole("button", { name: "Sunrise now" });
   await expect(chip).toBeVisible();
   await chip.click();
   await expect(page.locator(".explore__line")).toHaveText(
@@ -138,6 +138,51 @@ test("the phone drag hint stays clear of Orbit here", async ({ page }) => {
     hintBox!.y + hintBox!.height <= orbitBox!.y - 6;
   expect(apart).toBe(true);
 });
+
+test("the welcome card leaves the Explore chips and Hide readable", async ({
+  page,
+}) => {
+  await showWelcome(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  const explore = page.locator("#explore");
+  await expect(explore).toBeVisible();
+  await expect(page.locator("#intro")).toBeVisible();
+  const chip = explore.locator(".explore__chip").first();
+  await expect(chip).toBeVisible();
+  const hide = explore.locator(".explore__hide");
+  await expect(hide).toBeVisible();
+  const caption = page.locator(".intro__caption");
+  await expect(caption).toHaveText("Earth right now. Try a place.");
+  const truncated = await caption.evaluate(
+    (el) => el.scrollWidth > el.clientWidth + 1
+  );
+  expect(truncated).toBe(false);
+  const chipBox = await chip.boundingBox();
+  const hideBox = await hide.boundingBox();
+  const introBox = await page.locator("#intro").boundingBox();
+  const actionsBox = await page.locator("#actions").boundingBox();
+  expect(chipBox).not.toBeNull();
+  expect(hideBox).not.toBeNull();
+  expect(introBox).not.toBeNull();
+  expect(actionsBox).not.toBeNull();
+  expect(chipBox!.width).toBeGreaterThan(80);
+  expect(hideBox!.x).toBeGreaterThanOrEqual(chipBox!.x + chipBox!.width - 1);
+  expect(exploreBoxBelow(introBox!, hideBox!)).toBe(true);
+  const hideClearOfActions =
+    hideBox!.x + hideBox!.width <= actionsBox!.x ||
+    hideBox!.y >= actionsBox!.y + actionsBox!.height ||
+    hideBox!.y + hideBox!.height <= actionsBox!.y;
+  expect(hideClearOfActions).toBe(true);
+});
+
+function exploreBoxBelow(
+  intro: { y: number; height: number },
+  row: { y: number }
+): boolean {
+  return row.y >= intro.y + intro.height + 4;
+}
 
 test("the Explore label stays off the Satellite date on a desk", async ({
   page,

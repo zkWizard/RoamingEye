@@ -98,9 +98,8 @@ export function sunriseTitle(place: string): string {
   return `Sunrise is sweeping across ${place}`;
 }
 
-/** Shorter chip text so a phone row can show the whole line. */
-export function sunriseChipTitle(place: string, phone: boolean): string {
-  if (!phone) return sunriseTitle(place);
+/** Short chip text so the Explore row can show the whole line. */
+export function sunriseChipTitle(): string {
   return "Sunrise now";
 }
 
