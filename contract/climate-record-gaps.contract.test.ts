@@ -8,11 +8,16 @@ import { indexToYm, ymToIndex, type YearMonth } from "../src/lib/timeline";
  * distributed must be exactly the months GIBS omits from the layer's own
  * advertised time dimension.
  *
- * GIBS advertises one `<Value>` per contiguous range, so the gaps are the
- * months between one range's end and the next range's start. The pins rot two
- * ways — NASA backfills a month (the pin would hide real data), or a product
- * drops another one (a new gap would be summarized as observed-but-empty).
- * Re-deriving from the live ranges catches both.
+ * Monthly products advertise one `<Value>` per contiguous `P1M` range, so the
+ * gaps are the months between one range's end and the next range's start.
+ * `IMERG_Precipitation_Rate` advertises daily `P1D` ranges instead. This app
+ * addresses older precipitation months by the first day of the month, so a
+ * daily product contributes a monthly gap only when that first day is missing
+ * from every published daily range.
+ *
+ * The pins rot two ways: NASA backfills a month (the pin would hide real
+ * data), or a product drops another one (a new gap would be summarized as
+ * observed-but-empty). Re-deriving from the live ranges catches both.
  *
  * Network-touching by design (runs via catalog-check.yml, not `npm run test`).
  * One in-run retry absorbs transient blips.
@@ -49,19 +54,77 @@ beforeAll(async () => {
   }
 });
 
-/** Monthly ISO ranges ("1980-01-01/2023-11-01/P1M") as [start, end] indices. */
-function distributedRanges(body: string): { start: number; end: number }[] {
-  return [...body.matchAll(/<Value>([^<]+)<\/Value>/g)]
-    .map((m) => m[1].trim().split("/"))
-    .filter(([, , period]) => period === "P1M")
-    .map(([from, to]) => ({ start: isoToIndex(from), end: isoToIndex(to) }))
-    .sort((a, b) => a.start - b.start);
+function capabilityValues(body: string): string[][] {
+  return [...body.matchAll(/<Value>([^<]+)<\/Value>/g)].map((m) =>
+    m[1].trim().split("/")
+  );
 }
 
 /** "2024-05-01" → absolute month index, matching timeline's ymToIndex. */
 function isoToIndex(iso: string): number {
   const [year, month] = iso.split("-").map(Number);
   return ymToIndex({ year, month });
+}
+
+function isoDayStamp(iso: string): number {
+  const [year, month, day] = iso.split("-").map(Number);
+  return Date.UTC(year, month - 1, day);
+}
+
+function firstOfMonthIso(monthIndex: number): string {
+  const { year, month } = indexToYm(monthIndex);
+  return `${year}-${String(month).padStart(2, "0")}-01`;
+}
+
+function contiguousRanges(months: number[]): { start: number; end: number }[] {
+  if (months.length === 0) return [];
+  const sorted = [...months].sort((a, b) => a - b);
+  const ranges: { start: number; end: number }[] = [];
+  let start = sorted[0];
+  let end = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === end + 1) {
+      end = sorted[i];
+      continue;
+    }
+    ranges.push({ start, end });
+    start = sorted[i];
+    end = sorted[i];
+  }
+  ranges.push({ start, end });
+  return ranges;
+}
+
+/**
+ * Monthly availability from the published ranges. Prefer `P1M` when the
+ * layer advertises monthly composites. For a daily `P1D` layer, a month is
+ * distributed when its first day falls inside some advertised daily range.
+ */
+function distributedRanges(body: string): { start: number; end: number }[] {
+  const values = capabilityValues(body);
+  const monthly = values.filter(([, , period]) => period === "P1M");
+  if (monthly.length > 0) {
+    return monthly
+      .map(([from, to]) => ({ start: isoToIndex(from), end: isoToIndex(to) }))
+      .sort((a, b) => a.start - b.start);
+  }
+
+  const daily = values.filter(
+    ([from, to, period]) => period === "P1D" && from && to
+  );
+  if (daily.length === 0) return [];
+
+  const firstMonth = Math.min(...daily.map(([from]) => isoToIndex(from)));
+  const lastMonth = Math.max(...daily.map(([, to]) => isoToIndex(to)));
+  const covered: number[] = [];
+  for (let month = firstMonth; month <= lastMonth; month++) {
+    const firstDay = isoDayStamp(firstOfMonthIso(month));
+    const present = daily.some(([from, to]) => {
+      return firstDay >= isoDayStamp(from) && firstDay <= isoDayStamp(to);
+    });
+    if (present) covered.push(month);
+  }
+  return contiguousRanges(covered);
 }
 
 /** Every month strictly between one advertised range and the next. */
