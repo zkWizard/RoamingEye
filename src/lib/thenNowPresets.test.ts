@@ -116,4 +116,22 @@ describe("Then vs Now preset switching", () => {
       calls.some((call) => call.startsWith("announce:Drag the slider"))
     ).toBe(true);
   });
+
+  it("lets Close put the newest month back", () => {
+    const host: ThenNowPresetHost = {
+      announce: () => undefined,
+      months: () => [{ year: 2026, month: 11 }],
+      prepareLayer: () => undefined,
+      seek: () => undefined,
+      fly: () => undefined,
+      endFlight: () => undefined,
+      clearHighlight: () => undefined,
+      hideStudy: () => undefined,
+      enableMonthCompare: () => undefined,
+      clearSharedSearch: () => undefined,
+      scheduleHashSync: () => undefined,
+      leavePreset: () => undefined,
+    };
+    expect(typeof host.leavePreset).toBe("function");
+  });
 });

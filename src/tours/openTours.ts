@@ -37,6 +37,10 @@ export interface TourHost {
   pressOverlay: (id: string) => void;
   dismissChrome: () => void;
   announce: (message: string) => void;
+  /** Remember the layer that was up before the trip started. */
+  rememberView?: () => void;
+  /** Close puts the newest month, and the earlier layer, back. */
+  onClose?: () => void;
 }
 
 let hostRef: TourHost | undefined;
@@ -211,6 +215,7 @@ function beginTour(tourId: string): void {
   const tour = guidedTourById(tourId);
   if (!tour) return;
   hostRef?.dismissChrome();
+  hostRef?.rememberView?.();
   session = startTour(session, tour.id, tour.stops.length);
   path?.show(tour.stops, tour.accent);
   paint();
@@ -235,11 +240,13 @@ function togglePlay(): void {
 }
 
 function closeAll(): void {
+  const wasTour = session.view === "tour";
   clearHold();
   flightToken += 1;
   session = closeTourSession();
   path?.hide();
   paint();
+  if (wasTour) hostRef?.onClose?.();
 }
 
 export function closeTours(): void {

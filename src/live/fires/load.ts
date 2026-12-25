@@ -19,10 +19,11 @@ import {
   rowsFromTileBatches,
 } from "./parse";
 import {
-  FIRE_DAY_OFFSETS,
   VIIRS_THERMAL_LAYERS,
   VIIRS_Z0_COLUMNS,
-  utcDateOffset,
+  fireDaysToTry,
+  fireDescribeDomainsUrl,
+  parseFireDomainEnd,
   viirsTileUrl,
   WFIGS_PERIMETERS_URL,
   WFIGS_YEAR_TO_DATE_URL,
@@ -37,13 +38,28 @@ export interface FiresLoad {
   perimetersFailed: boolean;
 }
 
+let inflight: Promise<FiresLoad> | null = null;
+
 /**
- * Latest VIIRS day (today, or yesterday if today has not published yet)
- * plus the current U.S. perimeters. A perimeter failure still returns the
- * satellite points. Both empty after a hard failure throws, so the toggle
- * can be tried again.
+ * Latest VIIRS day (the newest published day, or yesterday if that ask
+ * fails) plus the current U.S. perimeters. A perimeter failure still
+ * returns the satellite points. Both empty after a hard failure throws,
+ * so the toggle can be tried again.
+ *
+ * Explore, Happening now, and the fires overlay often ask together. They
+ * share one in-flight load so the same tiles are not requested three times.
  */
-export async function loadActiveFires(now = Date.now()): Promise<FiresLoad> {
+export async function loadActiveFires(now?: number): Promise<FiresLoad> {
+  if (now !== undefined) return loadActiveFiresNow(now);
+  if (!inflight) {
+    inflight = loadActiveFiresNow(Date.now()).finally(() => {
+      inflight = null;
+    });
+  }
+  return inflight;
+}
+
+async function loadActiveFiresNow(now: number): Promise<FiresLoad> {
   const perimetersTask = loadPerimeters()
     .then((perimeters) => ({ perimeters, perimetersFailed: false }))
     .catch(() => ({
@@ -95,6 +111,18 @@ async function loadDetections(
   }
 }
 
+async function newestPublishedFireDay(now: number): Promise<string | null> {
+  try {
+    const response = await fetchWithRetry(
+      fireDescribeDomainsUrl(VIIRS_THERMAL_LAYERS[0], now),
+      { retries: 0, timeoutMs: 8000 }
+    );
+    return parseFireDomainEnd(await response.text());
+  } catch {
+    return null;
+  }
+}
+
 async function loadDetectionDays(
   now: number
 ): Promise<{ date: string; detections: FireDetection[] }> {
@@ -105,8 +133,8 @@ async function loadDetectionDays(
     count: number;
     detections: FireDetection[];
   }[] = [];
-  for (const offset of FIRE_DAY_OFFSETS) {
-    const date = utcDateOffset(offset, now);
+  const days = fireDaysToTry(await newestPublishedFireDay(now), now);
+  for (const date of days) {
     const batches = await Promise.all(
       VIIRS_THERMAL_LAYERS.flatMap((layer) =>
         VIIRS_Z0_COLUMNS.map(async (column) => {
@@ -114,8 +142,8 @@ async function loadDetectionDays(
             return await fetchDetections(viirsTileUrl(layer, date, column));
           } catch (err) {
             // A missing day is a 404 without CORS headers. The browser
-            // reports that as a network error. Keep going so yesterday
-            // is not thrown away with today.
+            // reports that as a network error. Keep going so an older
+            // published day is not thrown away with a missed one.
             lastError = err;
             return null;
           }
@@ -130,6 +158,11 @@ async function loadDetectionDays(
       count: detections.length,
       detections,
     });
+    // A published day with hot spots is the day to draw. Older days stay
+    // unrequested so a miss does not spray 404s across the console.
+    if (anyLoaded && detections.length > 0) {
+      return { date, detections };
+    }
   }
   const picked = pickFireDay(attempts);
   if (picked) return { date: picked.date, detections: picked.detections };
@@ -145,6 +178,9 @@ async function fetchDetections(url: string): Promise<FireDetection[]> {
       if (isMissingTile(err)) return [];
       throw err;
     }
+    // Missing GIBS days answer 404 without CORS, which looks like a
+    // network error. Asking the second host repeats that failure.
+    if (!(err instanceof HttpError)) throw err;
     const alt = fallbackTileUrl(url);
     if (!alt) throw err;
     try {
@@ -162,7 +198,7 @@ function isMissingTile(err: unknown): boolean {
 
 async function fetchDetectionTile(url: string): Promise<FireDetection[]> {
   const response = await fetchWithRetry(url, {
-    retries: 1,
+    retries: 0,
     timeoutMs: 20000,
   });
   const bytes = new Uint8Array(await response.arrayBuffer());

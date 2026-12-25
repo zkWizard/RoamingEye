@@ -98,12 +98,15 @@ export function wfigsPerimetersUrl(
 }
 
 /**
- * Days to ask for, newest first. Today is often not published yet, and
- * that 404 omits CORS headers, so the browser reports a network error.
- * The loader skips a missed day and tries the next one. Four days matches
- * the fire rows on the data status page.
+ * Days to ask for when DescribeDomains does not answer. Today is often
+ * not published yet, and that 404 omits CORS headers, so the browser
+ * reports a network error. Start at yesterday and walk back. Four days
+ * matches the fire rows on the data status page.
  */
-export const FIRE_DAY_OFFSETS = [0, -1, -2, -3] as const;
+export const FIRE_DAY_OFFSETS = [-1, -2, -3, -4] as const;
+
+/** How many published days the loader may walk back. */
+export const FIRE_DAY_LOOKBACK = 4;
 
 /** UTC calendar day, YYYY-MM-DD, shifted by whole days from `now`. */
 export function utcDateOffset(days: number, now = Date.now()): string {
@@ -112,4 +115,69 @@ export function utcDateOffset(days: number, now = Date.now()): string {
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+/** Previous UTC calendar day, YYYY-MM-DD. */
+export function previousUtcDay(day: string): string {
+  const ms = Date.parse(`${day}T00:00:00Z`);
+  return utcDateOffset(-1, ms);
+}
+
+/**
+ * DescribeDomains for a VIIRS fire layer. TIME slashes stay raw: GIBS
+ * rejects a percent-encoded slash in the range.
+ */
+export function fireDescribeDomainsUrl(
+  layer: string,
+  now = Date.now()
+): string {
+  const start = utcDateOffset(-14, now);
+  const end = utcDateOffset(1, now);
+  const params = new URLSearchParams({
+    SERVICE: "WMTS",
+    REQUEST: "DescribeDomains",
+    VERSION: "1.0.0",
+    LAYER: layer,
+    TILEMATRIXSET: VIIRS_MATRIX,
+  });
+  return (
+    "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/wmts.cgi?" +
+    `${params.toString()}&TIME=${start}/${end}`
+  );
+}
+
+/** Newest YYYY-MM-DD named by a DescribeDomains answer, or null. */
+export function parseFireDomainEnd(xml: string): string | null {
+  const domain = /<Domain>([^<]*)<\/Domain>/.exec(xml)?.[1];
+  if (!domain) return null;
+  let latest: string | null = null;
+  for (const interval of domain.split(",")) {
+    const end = (interval.split("/")[1] ?? interval.split("/")[0])?.trim();
+    if (!end || !/^\d{4}-\d{2}-\d{2}$/.test(end)) continue;
+    if (!latest || end > latest) latest = end;
+  }
+  return latest;
+}
+
+/**
+ * Days to request, newest first. A published end from DescribeDomains is
+ * the first day. When that ask fails, start at yesterday so today is not
+ * requested before it exists.
+ */
+export function fireDaysToTry(
+  newestPublished: string | null,
+  now = Date.now()
+): string[] {
+  const today = utcDateOffset(0, now);
+  let start =
+    newestPublished && newestPublished <= today
+      ? newestPublished
+      : utcDateOffset(FIRE_DAY_OFFSETS[0], now);
+  if (start > today) start = today;
+  const days: string[] = [];
+  for (let i = 0; i < FIRE_DAY_LOOKBACK; i += 1) {
+    days.push(start);
+    start = previousUtcDay(start);
+  }
+  return days;
 }

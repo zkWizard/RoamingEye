@@ -80,6 +80,12 @@ test("a story plays its months on its layer, and closing undoes it", async ({
   await expect
     .poll(() => page.evaluate(() => location.hash))
     .not.toContain("story=");
+  await expect(page.locator(".timeline__readout")).not.toHaveText(/2023/);
+  await expect
+    .poll(async () => page.locator(".timeline__readout").innerText(), {
+      timeout: 15_000,
+    })
+    .toMatch(/2026/);
 });
 
 test("a story link plays its story", async ({ page }) => {

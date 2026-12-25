@@ -329,6 +329,8 @@ export interface ThenNowPresetHost {
   enableMonthCompare(earlier: YearMonth): void;
   clearSharedSearch(): void;
   scheduleHashSync(): void;
+  /** Close of a Then vs Now story puts the newest month back. */
+  leavePreset?(): void;
 }
 
 /** Fly, switch layer, and pin Then vs Now. Does not geocode. */

@@ -29,6 +29,9 @@ import { ringsToSegments } from "./render";
 import {
   FIRE_DAY_OFFSETS,
   VIIRS_THERMAL_LAYERS,
+  fireDaysToTry,
+  fireDescribeDomainsUrl,
+  parseFireDomainEnd,
   utcDateOffset,
   viirsTileUrl,
   WFIGS_YEAR_TO_DATE_URL,
@@ -293,10 +296,46 @@ describe("fire source addresses", () => {
     );
   });
 
-  it("tries today first and still has older days behind it", () => {
-    expect(FIRE_DAY_OFFSETS[0]).toBe(0);
-    expect(FIRE_DAY_OFFSETS).toContain(-1);
+  it("starts at yesterday when the published day is unknown", () => {
+    expect(FIRE_DAY_OFFSETS[0]).toBe(-1);
+    expect(FIRE_DAY_OFFSETS).toContain(-2);
     expect(FIRE_DAY_OFFSETS.length).toBeGreaterThan(1);
+    const now = Date.UTC(2026, 11, 25, 12, 0);
+    expect(fireDaysToTry(null, now)).toEqual([
+      "2026-12-24",
+      "2026-12-23",
+      "2026-12-22",
+      "2026-12-21",
+    ]);
+  });
+
+  it("starts at the published day and walks back from there", () => {
+    const now = Date.UTC(2026, 11, 25, 12, 0);
+    expect(fireDaysToTry("2026-12-25", now)[0]).toBe("2026-12-25");
+    expect(fireDaysToTry("2026-12-24", now)).toEqual([
+      "2026-12-24",
+      "2026-12-23",
+      "2026-12-22",
+      "2026-12-21",
+    ]);
+    expect(fireDaysToTry("2026-12-26", now)[0]).toBe("2026-12-24");
+  });
+
+  it("reads the newest fire day from DescribeDomains", () => {
+    const xml =
+      "<Domains><DimensionDomain><Domain>2026-12-11/2026-12-25/P1D</Domain>" +
+      "</DimensionDomain></Domains>";
+    expect(parseFireDomainEnd(xml)).toBe("2026-12-25");
+    expect(parseFireDomainEnd("<Domains></Domains>")).toBeNull();
+    const url = fireDescribeDomainsUrl(
+      VIIRS_THERMAL_LAYERS[0],
+      Date.UTC(2026, 11, 25, 12, 0)
+    );
+    expect(url).toContain("REQUEST=DescribeDomains");
+    expect(url).toContain("LAYER=VIIRS_NOAA20_Thermal_Anomalies_375m_All");
+    expect(url).toContain("TILEMATRIXSET=500m");
+    expect(url).toContain("TIME=2026-12-11/2026-12-26");
+    expect(url).not.toContain("%2F");
   });
 
   it("names UTC days without shifting them into local time", () => {

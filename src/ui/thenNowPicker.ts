@@ -48,7 +48,7 @@ function ensureUi(): void {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[data-close-banner]")) {
-      hideBanner();
+      closeBanner();
       return;
     }
     if (target.closest("[data-next-story]") && activeId) {
@@ -62,7 +62,7 @@ function ensureUi(): void {
       hidePicker();
       return;
     }
-    if (bannerEl && !bannerEl.hidden) hideBanner();
+    if (bannerEl && !bannerEl.hidden) closeBanner();
   });
 }
 
@@ -84,6 +84,13 @@ function hidePicker(): void {
 function hideBanner(): void {
   if (!bannerEl) return;
   bannerEl.hidden = true;
+}
+
+function closeBanner(): void {
+  const hadStory = Boolean(bannerEl && !bannerEl.hidden && activeId);
+  hideBanner();
+  activeId = null;
+  if (hadStory) hostRef?.leavePreset?.();
 }
 
 function openPreset(id: string): void {
@@ -110,7 +117,8 @@ export function openThenNowUi(host: ThenNowUiHost, presetId?: string): void {
     openPreset(presetId);
     return;
   }
-  hideBanner();
+  if (bannerEl && !bannerEl.hidden) closeBanner();
+  else hideBanner();
   paintPicker();
   if (pickerEl) pickerEl.hidden = false;
 }

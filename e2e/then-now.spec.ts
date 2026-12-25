@@ -203,6 +203,37 @@ test("Houston vs Austin rainfall 2026 offers a comparison while typing", async (
   await expect(panel.locator(".place-compare__sentence")).toBeHidden();
 });
 
+test("closing an Amazon Then vs Now story returns the newest month", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await awaitAppInteractive(page);
+
+  await expect
+    .poll(async () => page.locator(".timeline__readout").innerText(), {
+      timeout: 20_000,
+    })
+    .toMatch(/Nov 2026/);
+
+  await page.locator("#then-now-button").click();
+  await page.locator("[data-preset-id='amazon']").click();
+  await expect(page.locator(".then-now-banner")).toBeVisible();
+  await expect(page.locator(".timeline__readout")).toHaveText("Jul 2026");
+  await expect(page.locator(".compare-divider.is-visible")).toBeVisible();
+
+  await page.locator("[data-close-banner]").click();
+  await expect(page.locator(".then-now-banner")).toBeHidden();
+  await expect(page.locator(".compare-divider.is-visible")).toHaveCount(0);
+  await expect(page.locator(".timeline__readout")).toHaveText("Nov 2026");
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 10_000 })
+    .not.toMatch(/t=2026-07/);
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 10_000 })
+    .not.toMatch(/pin=/);
+});
+
 function eachUtcDay(start: string, end: string): string[] {
   const days: string[] = [];
   const cursor = new Date(`${start}T00:00:00Z`);
