@@ -376,8 +376,8 @@ was ready at 0.7s and the scripts at 2.1s. The median moved from 2.4s to
 1.9s. One unthrottled desktop load hid the curtain in 0.7s, and one
 unthrottled phone load hid it in 0.9s. Smoke was the local Chromium
 `@smoke` set, 9 passed. The unit count is `npm test` on this tree, 6672
-passed. Eager JS is 228.1 and the entry is 42.7, the same on the live
-file and on this tree. Merged since the 06:52 row is 6 (#1523, #1524,
+passed. Eager JS is 228.1 and the entry is 42.7 on the live file. After
+the rebase onto #1534, this tree is 228.2 and 42.8. Merged since the 06:52 row is 6 (#1523, #1524,
 #1525, #1531, #1532, and #1533). Open pull requests were #1299, #1495,
 #1526, #1527, #1528, #1529, and #1534. This review was not open yet.
 The live site served `index-CWaMAqzI.js` (main `4098a126`). The score
