@@ -43,15 +43,22 @@ It is built for, and by, the research community: every data source is open and c
 
 - 🌍 **A real 3D Earth** rendered with WebGL — grab to rotate, scroll to zoom from orbit down to the surface.
 - 🔬 **Native-resolution tile streaming, on by default** — zoom in and the visible globe re-drapes itself with WMTS tiles chosen by screen-space error, up to each layer's native resolution (terrain reaches ~31 m), with parent-tile fallback so detail refines instead of popping.
-- ⏳ **A temporal scrubber** — a ruler-style timeline that sweeps month-by-month across each layer's **full published record**, so you can _watch the seasons turn_ and trends emerge: 2000 → present for the MODIS layers, and back to **1980** for the MERRA-2 reanalysis layers (2 m air temperature, aerosols).
-- 🌱❄️🌡️ **A rich set of scientific layers** — 9 open NASA products across **vegetation** (NDVI, EVI), **temperature** (land surface, 2 m air, sea surface), **water** (precipitation, soil moisture), **cryosphere** (snow cover), and **atmosphere** (aerosols) — grouped in a clean picker and growing.
-- 📚 **An open-data Providers page** — a built-in catalogue of the 37 agencies, archives, and platforms whose open data powers the project.
+- ⏳ **A temporal scrubber** — a ruler-style timeline across each layer's **full published record**, so you can _watch the seasons turn_ and trends emerge. Most science layers step month by month: MODIS from 2000, sea surface temperature from 2002, and the MERRA-2 reanalysis layers (2 m air temperature, aerosols) from **1980**. Land cover steps by year from 2001. Terrain is a static shaded-relief map. Rain uses daily GPM IMERG rates: the last 60 days step day by day, and older dates show the first day of that month.
+- 🌱❄️🌡️ **Eleven scientific layers** — **vegetation** (NDVI, EVI), **temperature** (land surface, 2 m air, sea surface), **water** (precipitation, soil moisture), **cryosphere** (snow cover), **atmosphere** (aerosols), **land cover** (IGBP classes), and **terrain** (shaded relief) — grouped in a clean picker.
+- 📚 **An open-data Providers page** — a built-in catalogue of the 47 agencies, archives, and platforms whose open data powers the project.
 - 🧰 **A reviewed open-software finder** — browse Earth-science tools by domain, platform, and access path; every public recommendation links to its repository, documentation, SPDX evidence, and verification date.
-- 🔎 **Search any place** — geocoded via OpenStreetMap; the globe traces the returned postcode, city, state, or country boundary and surfaces its latest month-over-month vegetation, rainfall, soil-moisture, and air-temperature signals.
-- 📈 **A point time-series probe** — click anywhere on the globe and chart that layer's value at that point across its full record (26–46 years), with a provenance-stamped CSV download. Approximate by design (colormap inversion), honest about it everywhere.
-- 🌋 **A plate-tectonics context pack** — Bird (2003) plate boundaries, ~1,200 Smithsonian GVP Holocene volcanoes colored by eruption recency, and live USGS seismicity (M4.5+, colored by depth) on one globe.
+- 🔎 **Search any place** — geocoded via OpenStreetMap; the globe traces the returned postcode, city, state, or country boundary and surfaces its latest month-over-month vegetation, rainfall, soil-moisture, and air-temperature signals. The same box also answers **Ask the planet** questions.
+- 📈 **A point time-series probe** — click anywhere on the globe and chart that layer's value at that point across its full record (26–46 years), with a provenance-stamped CSV download. Approximate by design (colormap inversion), honest about it everywhere. Land cover reports a class name; terrain is a relative relief reading.
+- 📍 **What's here?** — tap the globe for a card with the place name, local time, weather, and sun, plus Look closer, Compare over time, and See history chart.
+- 🌋 **A plate-tectonics context pack** — Bird (2003) plate boundaries, ~1,200 Smithsonian GVP Holocene volcanoes colored by eruption recency, and live USGS seismicity (M4.5+, last 30 days, colored by depth) on one globe.
 - 🧭 **A live coordinate readout** — hover anywhere to read latitude/longitude and the country/territory under the cursor.
-- 🗺️ **Toggleable overlays** — coordinate grid, national borders, cities, and an atmosphere glow.
+- 🗺️ **Map details, live layers, and settings** — **Map details:** Borders, Cities, Earth's plates, Volcanoes, Earthquakes, Time zones, and Ocean currents. **Live:** Today's Earth, Weather now, Cyclones, and Active fires. **Settings:** Sky glow and Clearer close-up (tile streaming, on by default).
+- ⚖️ **Compare places** — two cities side by side, with local time, weather, sunrise and sunset, population, and a short difference line.
+- 📌 **My Places** and **Measure** — save spots to return to, and measure distance and flight time between two places.
+- 🏳️ **Countries** — a fact card with the flag, region, capital, local time, population, languages, currency, and what the country is known for.
+- 🌞 **Day and Night** — live sunlight on the globe, with a 24-hour sun scrubber, Play 24h, and city chips for who is in day or night.
+- 🛰️ **Astronaut View** — the live Space Station (ISS Live), with Follow station and Snap to ISS.
+- ✨ **Discover** — Surprise me, Happening now, Tours, Wonders, Northern Lights, Guess Where, Earth's Extremes, Where should I go, World clocks, and Cinema mode. **Then vs Now** drags a slider across a place over time.
 
 ---
 
@@ -97,6 +104,8 @@ Every high-resolution scene is labelled with its **instrument and acquisition da
 | ----------------------------- | --------------------------------------------------- | ----------------- | ------------------- | ------------- |
 | **NASA GIBS** (MODIS/Terra)   | Monthly vegetation (NDVI, EVI)                      | 1 km              | 2000 → present      | Public domain |
 | **NASA GIBS** (MODIS/Terra)   | Monthly snow cover                                  | 2 km              | 2000 → present      | Public domain |
+| **NASA GIBS** (MODIS)         | Annual land cover (IGBP)                            | 500 m             | 2001 → 2024         | Public domain |
+| **NASA GIBS** (ASTER GDEM)    | Terrain shaded relief                               | ~31 m             | Static              | Public domain |
 | **NASA GIBS** (HLS)           | High-res true colour (Sentinel-2 S30 / Landsat L30) | ~30 m             | 2013/2015 → present | Public domain |
 | **Natural Earth**             | National borders, populated places                  | 1:110m            | —                   | Public domain |
 | **OpenStreetMap** (Nominatim) | Geocoding & administrative boundaries               | —                 | —                   | ODbL          |

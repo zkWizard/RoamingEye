@@ -36,7 +36,7 @@ great first project.
 
 ## Development setup
 
-**Requirements:** [Node.js](https://nodejs.org/) 20+ and npm.
+**Requirements:** [Node.js](https://nodejs.org/) 20.19+ (or 22.12+) and npm.
 
 ```bash
 # Fork the repo on GitHub, then clone your fork:
@@ -49,18 +49,18 @@ npm run dev        # start the local dev server (http://localhost:5173)
 
 ### Useful scripts
 
-| Script                   | What it does                                                             |
-| ------------------------ | ------------------------------------------------------------------------ |
-| `npm run dev`            | Start the Vite dev server with hot reload                                |
-| `npm run build`          | Type-check (`tsc`) **and** build the production bundle                   |
-| `npm run typecheck`      | Type-check only (Vite does **not** type-check on build)                  |
-| `npm run lint`           | Run ESLint                                                               |
-| `npm run format`         | Auto-format with Prettier                                                |
-| `npm run test`           | Run unit tests (Vitest)                                                  |
-| `npm run test:e2e:smoke` | The required CI smoke: boot, globe, search, panel, timeline, phone       |
-| `npm run test:e2e`       | The full Playwright Chromium suite (advisory in CI, not the merge gate)  |
-| `npm run verify`         | All required CI checks except e2e (typecheck, lint, format, unit, build) |
-| `npm run verify:full`    | `verify` plus the full Playwright e2e suite                              |
+| Script                   | What it does                                                                  |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `npm run dev`            | Start the Vite dev server with hot reload                                     |
+| `npm run build`          | Type-check, write the sitemap, build, then check bundle size and SEO          |
+| `npm run typecheck`      | Type-check only (`npm run build` also type-checks first)                      |
+| `npm run lint`           | Run ESLint                                                                    |
+| `npm run format`         | Auto-format with Prettier                                                     |
+| `npm run test`           | Run unit tests (Vitest)                                                       |
+| `npm run test:e2e:smoke` | The required CI smoke: boot, globe, search, panel, timeline, phone            |
+| `npm run test:e2e`       | The full Playwright Chromium suite (advisory in CI, not the merge gate)       |
+| `npm run verify`         | Required CI checks except e2e (typecheck, lint, format, unit, catalog, build) |
+| `npm run verify:full`    | `verify` plus the full Playwright e2e suite                                   |
 
 Before opening a PR, please run **`npm run verify`** locally — these are the
 fast required checks. Every PR then runs them on GitHub Actions
@@ -261,6 +261,7 @@ When in doubt, open an issue and ask — we'd rather align early.
 RoamingEye is [MIT licensed](../LICENSE). By contributing (and signing off via
 the DCO), you agree your contributions are licensed under the same terms.
 Imagery and geospatial data retain their own licenses — if you add a new data
-source, document its license and attribution in the README.
+source, document its license and attribution in [`DATA_SOURCES.md`](../DATA_SOURCES.md)
+and in the README citation table.
 
 Thanks again for helping build RoamingEye! 🌍
