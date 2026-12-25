@@ -135,6 +135,10 @@ export default defineConfig({
           "guessWhere",
           "comparePlaces",
           "ComparePlacesCard",
+          "discoverFeatures",
+          "discoverBoot",
+          "dayNightBoot",
+          "dayNightPanel",
         ];
         return deps.filter((dep) => {
           if (later.some((name) => dep.includes(name))) return false;

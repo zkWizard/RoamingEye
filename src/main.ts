@@ -215,6 +215,14 @@ if (!canvas) {
 
 const loaderEl = document.querySelector<HTMLElement>("#loader");
 const loaderSlowEl = document.querySelector<HTMLElement>("#loader-slow");
+// Work that waits for the curtain to lift: search, hover, a shared story
+// link, the stories invitation. Run once, after the first imagery is on screen.
+let firstLoadDone = false;
+const afterFirstLoad: Array<() => void> = [];
+function whenFirstGlobe(run: () => void): void {
+  if (firstLoadDone) run();
+  else afterFirstLoad.push(run);
+}
 
 // The boot curtain's orb: a dotted globe, searching, while the real one loads.
 // This module waits on three.js, so the curtain shows "Loading Earth…" alone
@@ -583,40 +591,42 @@ let compareShowing = false;
 let inspector: HoverInspector | undefined;
 if (tooltipEl) {
   const tip = tooltipEl;
-  // The readout is not on the first picture. Load it after this script so
+  // The readout is not on the first picture. Load it after the curtain so
   // the entry stays small, and keep the same hover once it arrives.
-  void import("./scene/HoverInspector").then(({ HoverInspector: Hover }) => {
-    const hover = new Hover(canvas, camera, tip, () => currentGroundRadius());
-    inspector = hover;
-    hover.addPointSource(() => citiesOverlay.hoverSource);
-    hover.addPointSource(() => volcanoesOverlay.hoverSource);
-    for (
-      let index = 0;
-      index < earthquakesOverlay.hoverSources.length;
-      index += 1
-    ) {
-      hover.addPointSource(() => earthquakesOverlay.hoverSources[index]);
-    }
-    hover.addLineSource(() => plateBoundariesOverlay.hoverSource);
-    // Country names are for the hover readout, which itself waits. Keep
-    // the index off the first script.
-    void import("./lib/countryIndex")
-      .then(({ loadCountryIndex, loadAdmin1Index }) =>
-        loadCountryIndex().then((index) => {
-          hover.setCountryIndex(index);
-          if (zoomPhotoOn) syncClosePlace(true);
-          // Admin-1 (province/state) is ~1.3 MB gzipped: load it only after the
-          // small country index has landed, so it never competes with boot. The
-          // hover upgrades in place: coords, then country, then province.
-          return loadAdmin1Index().then((admin1) => {
-            hover.setAdmin1Index(admin1);
+  whenFirstGlobe(() => {
+    void import("./scene/HoverInspector").then(({ HoverInspector: Hover }) => {
+      const hover = new Hover(canvas, camera, tip, () => currentGroundRadius());
+      inspector = hover;
+      hover.addPointSource(() => citiesOverlay.hoverSource);
+      hover.addPointSource(() => volcanoesOverlay.hoverSource);
+      for (
+        let index = 0;
+        index < earthquakesOverlay.hoverSources.length;
+        index += 1
+      ) {
+        hover.addPointSource(() => earthquakesOverlay.hoverSources[index]);
+      }
+      hover.addLineSource(() => plateBoundariesOverlay.hoverSource);
+      // Country names are for the hover readout, which itself waits. Keep
+      // the index off the first script.
+      void import("./lib/countryIndex")
+        .then(({ loadCountryIndex, loadAdmin1Index }) =>
+          loadCountryIndex().then((index) => {
+            hover.setCountryIndex(index);
             if (zoomPhotoOn) syncClosePlace(true);
-          });
-        })
-      )
-      .catch((err) =>
-        console.warn("RoamingEye: country index failed to load", err)
-      );
+            // Admin-1 (province/state) is ~1.3 MB gzipped: load it only after the
+            // small country index has landed, so it never competes with boot. The
+            // hover upgrades in place: coords, then country, then province.
+            return loadAdmin1Index().then((admin1) => {
+              hover.setAdmin1Index(admin1);
+              if (zoomPhotoOn) syncClosePlace(true);
+            });
+          })
+        )
+        .catch((err) =>
+          console.warn("RoamingEye: country index failed to load", err)
+        );
+    });
   });
 }
 
@@ -689,11 +699,6 @@ if (initialView.camera) {
   const { lat, lon, alt } = initialView.camera;
   camera.position.copy(latLngToVector3(lat, lon, EARTH_RADIUS + alt));
 }
-
-let firstLoadDone = false;
-// Work that waits for the curtain to lift: a shared story link, the stories
-// invitation. Run once, when the first imagery is on screen.
-const afterFirstLoad: Array<() => void> = [];
 
 // The time-lapse (TimeSlider's play button). Playback holds on each month until
 // its imagery is on screen, so it asks whether the month last shown has
@@ -779,11 +784,14 @@ const textures = new GlobeTextureManager(
       setStatus(loading && !playing ? "Loading imagery…" : "");
       if (!loading && !firstLoadDone) {
         firstLoadDone = true;
-        for (const run of afterFirstLoad.splice(0)) run();
         clearSlowBootNotice();
         loaderEl?.classList.add("is-hidden");
         // The curtain fades over 0.6 s (style.css); the orb turns through it.
         setTimeout(() => bootOrb.stop(), 700);
+        // Let the curtain mark land before the after-load chunks start.
+        requestAnimationFrame(() => {
+          for (const run of afterFirstLoad.splice(0)) run();
+        });
       }
     },
     onError: () => {
@@ -818,6 +826,30 @@ function refreshGlobe(): void {
   terrainGlobe?.setScience(layer, ym);
   updateProvenance();
 }
+
+// Start the first image before the provenance line exists. That line reads
+// the comparison pin, which is declared later in this file.
+textures.show(LAYERS[currentLayer], months[currentIndex]);
+hdTiles.setView(LAYERS[currentLayer], months[currentIndex]);
+terrainView = { layer: LAYERS[currentLayer], ym: months[currentIndex] };
+// The first image is often already here. This script cannot apply it while
+// the rest of the page is still being wired, so draw the globe and wait.
+const drawBootGlobe = (): void => {
+  renderer.render(scene, camera);
+};
+renderer.setAnimationLoop(drawBootGlobe);
+window.__RENDER_ACTIVE__ = true;
+await new Promise<void>((resolve) => {
+  const deadline = performance.now() + 8000;
+  const tick = (): void => {
+    if (firstLoadDone || performance.now() >= deadline) {
+      resolve();
+      return;
+    }
+    requestAnimationFrame(tick);
+  };
+  tick();
+});
 
 // Prefetch previews so scrubbing updates the globe live at month boundaries.
 // Full-record layers hold 550+ months: warming them all at once would pin
@@ -1225,7 +1257,90 @@ refreshGlobe(); // kick off the initial month
 // first image is up. They share the connection the curtain is waiting on.
 // NASA publishes a new month every few weeks; the probe grows the timeline
 // to that month so the deployed site stays current (see lib/freshness.ts).
-afterFirstLoad.push(() => {
+function discoverFeatureHosts() {
+  const hideWelcome = (): void => {
+    const intro = document.querySelector<HTMLElement>("#intro");
+    if (intro && !intro.hidden) dismissIntro();
+  };
+  const flyPlain = (lat: number, lon: number, distance: number): void => {
+    flyToView(globeLatitude(lat), lon, distance, 1.6, {
+      pitch: 0,
+      heading: 0,
+    });
+  };
+  return {
+    happening: {
+      flyTo: flyPlain,
+      showOverlay: (id: string) => {
+        const press = (): void => {
+          const button = document.querySelector<HTMLButtonElement>(
+            `[data-overlay="${id}"]`
+          );
+          if (!button) return;
+          if (button.getAttribute("aria-pressed") === "true") return;
+          button.click();
+        };
+        if (id === "sat-stations") {
+          void ensureLiveSatellites().then(press);
+          return;
+        }
+        press();
+      },
+      showPhoto: () => showPhotoBase(),
+      dismissWelcome: hideWelcome,
+      announce: (message: string) => announcer.announce(message),
+    },
+    countries: {
+      flyTo: flyPlain,
+      dismissWelcome: hideWelcome,
+      announce: (message: string) => announcer.announce(message),
+    },
+    wonders: {
+      camera,
+      flyTo: (lat: number, lon: number, distance: number) => {
+        flyToView(globeLatitude(lat), lon, distance, 1.6, {
+          pitch: 16,
+          heading: 0,
+        });
+      },
+      showPhoto: () => showPhotoBase(),
+      dismissWelcome: hideWelcome,
+      announce: (message: string) => announcer.announce(message),
+    },
+    clocks: {
+      flyTo: (lat: number, lon: number) => {
+        flyToView(globeLatitude(lat), lon, 1.72, 1.6, {
+          pitch: 0,
+          heading: 0,
+        });
+      },
+      dismissWelcome: hideWelcome,
+      announce: (message: string) => announcer.announce(message),
+    },
+    lights: {
+      scene,
+      flyTo: flyPlain,
+      dismissWelcome: hideWelcome,
+      announce: (message: string) => announcer.announce(message),
+    },
+    whereToGo: {
+      flyTo: flyPlain,
+      dismissWelcome: hideWelcome,
+      announce: (message: string) => announcer.announce(message),
+      camera,
+    },
+    dayNight: {
+      flyTo: (lat: number, lon: number, distance: number) => {
+        flyToView(globeLatitude(lat), lon, distance);
+      },
+      onOpen: () => {
+        dismissIntro();
+      },
+    },
+  };
+}
+
+whenFirstGlobe(() => {
   startTerrain();
   // Icons, focus return, compare, share, and sharp tiles all wait until
   // the small first image is up, so they do not share its connection.
@@ -1272,100 +1387,16 @@ afterFirstLoad.push(() => {
       announce: (message) => announcer.announce(message),
     });
   });
-  void import("./happeningNow/boot").then(({ mountHappeningNow }) => {
-    mountHappeningNow({
-      flyTo: (lat, lon, distance) => {
-        flyToView(globeLatitude(lat), lon, distance, 1.6, {
-          pitch: 0,
-          heading: 0,
-        });
-      },
-      showOverlay: (id) => {
-        const press = (): void => {
-          const button = document.querySelector<HTMLButtonElement>(
-            `[data-overlay="${id}"]`
-          );
-          if (!button) return;
-          if (button.getAttribute("aria-pressed") === "true") return;
-          button.click();
-        };
-        if (id === "sat-stations") {
-          void ensureLiveSatellites().then(press);
-          return;
-        }
-        press();
-      },
-      showPhoto: () => showPhotoBase(),
-      dismissWelcome: () => {
-        const intro = document.querySelector<HTMLElement>("#intro");
-        if (intro && !intro.hidden) dismissIntro();
-      },
-      announce: (message) => announcer.announce(message),
-    });
+  void import("./ui/discoverFeatures").then(
+    ({ armDiscoverFeatures, setDiscoverHosts }) => {
+      setDiscoverHosts(discoverFeatureHosts());
+      armDiscoverFeatures();
+    }
+  );
+  void import("./ui/discoverBoot").then(({ bootDiscover }) => {
+    bootDiscover();
   });
-  void import("./features/countries/boot").then(({ mountCountryExplorer }) => {
-    mountCountryExplorer({
-      flyTo: (lat, lon, distance) => {
-        flyToView(globeLatitude(lat), lon, distance, 1.6, {
-          pitch: 0,
-          heading: 0,
-        });
-      },
-      dismissWelcome: () => {
-        const intro = document.querySelector<HTMLElement>("#intro");
-        if (intro && !intro.hidden) dismissIntro();
-      },
-      announce: (message) => announcer.announce(message),
-    });
-  });
-  void import("./features/wonders/boot").then(({ mountWondersLayer }) => {
-    mountWondersLayer({
-      camera,
-      flyTo: (lat, lon, distance) => {
-        flyToView(globeLatitude(lat), lon, distance, 1.6, {
-          pitch: 16,
-          heading: 0,
-        });
-      },
-      showPhoto: () => showPhotoBase(),
-      dismissWelcome: () => {
-        const intro = document.querySelector<HTMLElement>("#intro");
-        if (intro && !intro.hidden) dismissIntro();
-      },
-      announce: (message) => announcer.announce(message),
-    });
-  });
-  void import("./worldClocks/boot").then(({ mountWorldClocks }) => {
-    mountWorldClocks({
-      flyTo: (lat, lon) => {
-        flyToView(globeLatitude(lat), lon, 1.72, 1.6, {
-          pitch: 0,
-          heading: 0,
-        });
-      },
-      dismissWelcome: () => {
-        const intro = document.querySelector<HTMLElement>("#intro");
-        if (intro && !intro.hidden) dismissIntro();
-      },
-      announce: (message) => announcer.announce(message),
-    });
-  });
-  void import("./aurora/boot").then(({ mountAuroraView }) => {
-    mountAuroraView({
-      scene,
-      flyTo: (lat, lon, distance) => {
-        flyToView(globeLatitude(lat), lon, distance, 1.6, {
-          pitch: 0,
-          heading: 0,
-        });
-      },
-      dismissWelcome: () => {
-        const intro = document.querySelector<HTMLElement>("#intro");
-        if (intro && !intro.hidden) dismissIntro();
-      },
-      announce: (message) => announcer.announce(message),
-    });
-  });
+  void import("./extremes/search");
   // The freshness probe runs only after the curtain, so its code stays out
   // of the first script.
   void import("./lib/freshness")
@@ -3374,399 +3405,404 @@ let presentEvent = (event: EarthEvent): void => {
   seekEvent(event);
 };
 
-void import("./whereToGo/boot").then(({ mountWhereToGo }) => {
-  mountWhereToGo({
-    flyTo: (lat, lon, distance) => {
-      flyToView(globeLatitude(lat), lon, distance, 1.6, {
-        pitch: 0,
-        heading: 0,
-      });
-    },
-    dismissWelcome: () => {
-      const intro = document.querySelector<HTMLElement>("#intro");
-      if (intro && !intro.hidden) dismissIntro();
-    },
-    announce: (message) => announcer.announce(message),
-    camera,
-  });
-});
-
 if (searchEl) {
-  void import("./ui/mountSearch").then(
-    ({ mountSearch, runHashActions }) => {
-      const handlers: SearchHandlers = {
-        onPlace: (result) => {
-          const frameLive = frameNextLivePlace;
-          frameNextLivePlace = false;
-          dismissPlaceCompare();
-          adoptSearchResult(result, true);
-          // A search flies to the place. It does not chart the record:
-          // that sample is hundreds of months and pauses the basemap for
-          // as long as it runs, so the arrival was a coarse tile on a
-          // black sky. The chart stays a click, a drawn box, or Enter.
-          closeProbe?.();
-          const heldMonth = heldSearchMonth;
-          heldSearchMonth = null;
-          // Framing stays out of the first-paint chunk.
-          void import("./lib/placeFrame").then(
-            ({
-              flyToDistance,
-              longitudesInGeometry,
-              placePickMonthIndex,
-              citySearchGaze,
-            }) => {
-              if (heldMonth) {
-                timeSlider?.seek(nearestMonthIndex(months, heldMonth));
-              } else {
-                const monthIndex = placePickMonthIndex(
-                  months.length,
-                  LAYERS[currentLayer].static === true
-                );
-                if (monthIndex !== null) timeSlider?.seek(monthIndex);
-              }
-              // One boundary: geocoder and catalog latitudes are WGS84.
-              // The camera, the pin, and the hash that follows are globe angles.
-              const aim = globePlaceAim(result.lat, result.boundingBox);
-              const showPlace = (
-                lat: number,
-                lon: number,
-                distance: number,
-                gaze?: { pitch: number; heading: number }
-              ): void => {
-                flyToView(lat, lon, distance, undefined, gaze);
-                highlight.show({
-                  lat: aim.lat,
-                  lon: result.lon,
-                  geometry: result.geometry,
-                });
-              };
-              if (frameLive && aim.box) {
-                void import("./lib/liveFrame").then(({ poseForLiveBox }) => {
-                  const pose = poseForLiveBox(aim.box!);
-                  showPlace(pose.lat, pose.lon, pose.distance);
-                });
-              } else {
-                const distance = flyToDistance(
-                  aim.box,
-                  longitudesInGeometry(result.geometry)
-                );
-                showPlace(
-                  aim.lat,
-                  result.lon,
-                  distance,
-                  citySearchGaze(distance, aim.lat)
-                );
-              }
-              // A search result can be a postcode, city, state, or country.
-              // Nominatim returns its polygon when one is mapped, and
-              // LocationHighlight traces that geometry. A local hit has no
-              // outline: the highlight is a pin, and the place panel stays shut
-              // because it needs an area. Do not drape the old fixed study patch.
-              exitStudyRegion();
-              runPlaceInsights(result);
-              rememberNearPlace(
-                `place:${result.lat.toFixed(3)}:${result.lon.toFixed(3)}`,
-                result.name,
-                result.lat,
-                result.lon,
-                false
-              );
-            }
-          );
-        },
-        onLayer: (id) => switchLayer(id),
-        onMonth: (year, month) => {
-          timeSlider?.seek(nearestMonthIndex(months, { year, month }));
-        },
-        onStory: (storyId) => {
-          dismissPlaceCompare();
-          openStory(storyId);
-        },
-        onHotspot: (hotspot) => {
-          dismissPlaceCompare();
-          if (
-            Object.hasOwn(LAYERS, hotspot.layerId) &&
-            hotspot.layerId !== currentLayer
-          ) {
-            switchLayer(hotspot.layerId as LayerId);
-          }
-          // Same chunk as a place pick: framing stays out of first paint.
-          void import("./lib/placeFrame").then(
-            ({ placePickMonthIndex, flyToDistance }) => {
-              const monthIndex = placePickMonthIndex(
-                months.length,
-                LAYERS[currentLayer].static === true
-              );
-              if (monthIndex !== null) timeSlider?.seek(monthIndex);
-              // Hotspot files store geographic latitude. The pad is a camera
-              // frame around the converted point, so the zoom stays put.
-              const lat = globeLatitude(hotspot.lat);
-              const pad = 0.4;
-              flyToView(
-                lat,
-                hotspot.lon,
-                flyToDistance([
-                  lat - pad,
-                  lat + pad,
-                  hotspot.lon - pad,
-                  hotspot.lon + pad,
-                ])
-              );
-              highlight.show({
-                lat,
-                lon: hotspot.lon,
-                geometry: null,
-              });
-            }
-          );
-          exitStudyRegion();
-          // No outline, so the place panel closes rather than sampling a point.
-          rememberNearPlace(
-            `hotspot:${hotspot.lat.toFixed(3)}:${hotspot.lon.toFixed(3)}`,
-            hotspot.name,
-            hotspot.lat,
-            hotspot.lon,
-            false
-          );
-          void placeInsightsModule?.then(
-            (m) =>
-              m.runPlaceInsights(
-                {
-                  name: hotspot.name,
-                  displayName: hotspot.name,
-                  lat: hotspot.lat,
-                  lon: hotspot.lon,
-                  type: "",
-                  category: "",
-                  boundingBox: null,
-                  geometry: null,
-                },
-                {
-                  activeLayer: currentLayer,
-                  onSelectLayer: (id) => {
-                    if (id !== currentLayer) switchLayer(id);
-                  },
+  whenFirstGlobe(() => {
+    void import("./ui/mountSearch").then(
+      ({ mountSearch, runHashActions }) => {
+        const handlers: SearchHandlers = {
+          onPlace: (result) => {
+            const frameLive = frameNextLivePlace;
+            frameNextLivePlace = false;
+            dismissPlaceCompare();
+            adoptSearchResult(result, true);
+            // A search flies to the place. It does not chart the record:
+            // that sample is hundreds of months and pauses the basemap for
+            // as long as it runs, so the arrival was a coarse tile on a
+            // black sky. The chart stays a click, a drawn box, or Enter.
+            closeProbe?.();
+            const heldMonth = heldSearchMonth;
+            heldSearchMonth = null;
+            // Framing stays out of the first-paint chunk.
+            void import("./lib/placeFrame").then(
+              ({
+                flyToDistance,
+                longitudesInGeometry,
+                placePickMonthIndex,
+                citySearchGaze,
+              }) => {
+                if (heldMonth) {
+                  timeSlider?.seek(nearestMonthIndex(months, heldMonth));
+                } else {
+                  const monthIndex = placePickMonthIndex(
+                    months.length,
+                    LAYERS[currentLayer].static === true
+                  );
+                  if (monthIndex !== null) timeSlider?.seek(monthIndex);
                 }
-              ),
-            () => undefined
-          );
-        },
-        onRemember: (hit) => rememberSearch(hit),
-        recent: () => recentSearches,
-        previewChange: (geometry, lat, lon, signal) => {
-          // Same promise as the place panel. A rejected fetch stays held,
-          // so highlighting another area does not request the chunk again.
-          placeInsightsModule ??= import("./place/placeInsightsController");
-          return placeInsightsModule.then(
-            (m) => {
-              if (signal.aborted) return null;
-              return m.previewPlaceChange(geometry, lat, lon, signal);
-            },
-            () => null
-          );
-        },
-        onSatellite: (noradId) => {
-          void ensureLiveSatellites().then((api) => api.followNorad(noradId));
-        },
-        onEvent: (eventId) => {
-          void import("./lib/eventSearch").then(({ eventFromId }) => {
-            const event = eventFromId(eventId);
-            if (event) presentEvent(event);
-          });
-        },
-        onThenNow: (pick) => {
-          void import("./lib/openComparisons").then(
-            ({ openThenNow }) => {
-              void openThenNow(pick, comparisonHost());
-            },
-            (err) => console.warn("RoamingEye: comparison failed to load", err)
-          );
-        },
-        onThenNowPicker: () => openThenNowStories(),
-        onThenNowPreset: (presetId) => openThenNowStories(presetId),
-        onExtremes: (extremeId) => openExtremesShowcase(extremeId),
-        onPlaceCompare: (pick) => {
-          void import("./lib/openComparisons").then(
-            ({ openPlaceCompare }) => {
-              void openPlaceCompare(pick, comparisonHost());
-            },
-            (err) => console.warn("RoamingEye: comparison failed to load", err)
-          );
-        },
-        onComparePlaces: (pick) => {
-          void import("./place/comparePlacesController").then(
-            ({ openComparePlaces }) => {
-              openComparePlaces(
-                pick.placeA,
-                pick.placeB,
-                comparePlacesHost(),
-                pick.query
-              );
-            },
-            (err) =>
-              console.warn("RoamingEye: compare places failed to load", err)
-          );
-        },
-        layer: () => currentLayer,
-        onSearch: () => record("search"),
-        onClearAnswer: () => {
-          void import("./ui/AnswerCard").then(({ dismissAnswerCard }) =>
-            dismissAnswerCard()
-          );
-        },
-        onAnswer: (question) => {
-          void import("./ask/runAnswer").then(({ runPlanetAnswer }) => {
-            void runPlanetAnswer(question, {
-              now: () => Date.now(),
-              announce: (message) => announcer.announce(message),
-              layer: () => currentLayer,
-              closeChart: () => {
-                closeProbe?.();
-                scheduleHashSync();
-              },
-              pressOverlay: (id) => {
-                toolbar?.press(id, true);
-              },
-              quakes: async () => {
-                await earthquakesOverlay.ensureLoaded();
-                const snap = earthquakesOverlay.snapshot;
-                return {
-                  events: snap?.events ?? [],
-                  generatedAt: snap?.metadata.generatedTime ?? null,
-                };
-              },
-              fires: async () => {
-                await liveFires.ensureLoaded?.();
-                return liveFires.nearbyBundle?.() ?? null;
-              },
-              followIss: async () => {
-                const api = await ensureLiveSatellites();
-                return api.followNorad(25544);
-              },
-              goTo: (result) => {
-                dismissPlaceCompare();
-                closeProbe?.();
-                adoptSearchResult(result, true);
-                exitStudyRegion();
-                void import("./lib/placeFrame").then(({ flyToDistance }) => {
-                  const aim = globePlaceAim(result.lat, result.boundingBox);
-                  flyToView(aim.lat, result.lon, flyToDistance(aim.box));
+                // One boundary: geocoder and catalog latitudes are WGS84.
+                // The camera, the pin, and the hash that follows are globe angles.
+                const aim = globePlaceAim(result.lat, result.boundingBox);
+                const showPlace = (
+                  lat: number,
+                  lon: number,
+                  distance: number,
+                  gaze?: { pitch: number; heading: number }
+                ): void => {
+                  flyToView(lat, lon, distance, undefined, gaze);
                   highlight.show({
                     lat: aim.lat,
                     lon: result.lon,
                     geometry: result.geometry,
                   });
+                };
+                if (frameLive && aim.box) {
+                  void import("./lib/liveFrame").then(({ poseForLiveBox }) => {
+                    const pose = poseForLiveBox(aim.box!);
+                    showPlace(pose.lat, pose.lon, pose.distance);
+                  });
+                } else {
+                  const distance = flyToDistance(
+                    aim.box,
+                    longitudesInGeometry(result.geometry)
+                  );
+                  showPlace(
+                    aim.lat,
+                    result.lon,
+                    distance,
+                    citySearchGaze(distance, aim.lat)
+                  );
+                }
+                // A search result can be a postcode, city, state, or country.
+                // Nominatim returns its polygon when one is mapped, and
+                // LocationHighlight traces that geometry. A local hit has no
+                // outline: the highlight is a pin, and the place panel stays shut
+                // because it needs an area. Do not drape the old fixed study patch.
+                exitStudyRegion();
+                runPlaceInsights(result);
+                rememberNearPlace(
+                  `place:${result.lat.toFixed(3)}:${result.lon.toFixed(3)}`,
+                  result.name,
+                  result.lat,
+                  result.lon,
+                  false
+                );
+              }
+            );
+          },
+          onLayer: (id) => switchLayer(id),
+          onMonth: (year, month) => {
+            timeSlider?.seek(nearestMonthIndex(months, { year, month }));
+          },
+          onStory: (storyId) => {
+            dismissPlaceCompare();
+            openStory(storyId);
+          },
+          onHotspot: (hotspot) => {
+            dismissPlaceCompare();
+            if (
+              Object.hasOwn(LAYERS, hotspot.layerId) &&
+              hotspot.layerId !== currentLayer
+            ) {
+              switchLayer(hotspot.layerId as LayerId);
+            }
+            // Same chunk as a place pick: framing stays out of first paint.
+            void import("./lib/placeFrame").then(
+              ({ placePickMonthIndex, flyToDistance }) => {
+                const monthIndex = placePickMonthIndex(
+                  months.length,
+                  LAYERS[currentLayer].static === true
+                );
+                if (monthIndex !== null) timeSlider?.seek(monthIndex);
+                // Hotspot files store geographic latitude. The pad is a camera
+                // frame around the converted point, so the zoom stays put.
+                const lat = globeLatitude(hotspot.lat);
+                const pad = 0.4;
+                flyToView(
+                  lat,
+                  hotspot.lon,
+                  flyToDistance([
+                    lat - pad,
+                    lat + pad,
+                    hotspot.lon - pad,
+                    hotspot.lon + pad,
+                  ])
+                );
+                highlight.show({
+                  lat,
+                  lon: hotspot.lon,
+                  geometry: null,
                 });
-              },
-              focusQuakes: (events, focus) => {
-                holdAnswerNames(true);
-                earthquakesOverlay.showForAnswer(events);
-                void import("./ask/quakeFrame").then(
-                  ({ poseForQuakeAnswer }) => {
-                    const pose = poseForQuakeAnswer(
-                      events,
-                      currentLayer,
-                      focus
-                    );
-                    if (!pose) return;
-                    flyToView(globeLatitude(pose.lat), pose.lon, pose.distance);
+              }
+            );
+            exitStudyRegion();
+            // No outline, so the place panel closes rather than sampling a point.
+            rememberNearPlace(
+              `hotspot:${hotspot.lat.toFixed(3)}:${hotspot.lon.toFixed(3)}`,
+              hotspot.name,
+              hotspot.lat,
+              hotspot.lon,
+              false
+            );
+            void placeInsightsModule?.then(
+              (m) =>
+                m.runPlaceInsights(
+                  {
+                    name: hotspot.name,
+                    displayName: hotspot.name,
+                    lat: hotspot.lat,
+                    lon: hotspot.lon,
+                    type: "",
+                    category: "",
+                    boundingBox: null,
+                    geometry: null,
+                  },
+                  {
+                    activeLayer: currentLayer,
+                    onSelectLayer: (id) => {
+                      if (id !== currentLayer) switchLayer(id);
+                    },
                   }
+                ),
+              () => undefined
+            );
+          },
+          onRemember: (hit) => rememberSearch(hit),
+          recent: () => recentSearches,
+          previewChange: (geometry, lat, lon, signal) => {
+            // Same promise as the place panel. A rejected fetch stays held,
+            // so highlighting another area does not request the chunk again.
+            placeInsightsModule ??= import("./place/placeInsightsController");
+            return placeInsightsModule.then(
+              (m) => {
+                if (signal.aborted) return null;
+                return m.previewPlaceChange(geometry, lat, lon, signal);
+              },
+              () => null
+            );
+          },
+          onSatellite: (noradId) => {
+            void ensureLiveSatellites().then((api) => api.followNorad(noradId));
+          },
+          onEvent: (eventId) => {
+            void import("./lib/eventSearch").then(({ eventFromId }) => {
+              const event = eventFromId(eventId);
+              if (event) presentEvent(event);
+            });
+          },
+          onThenNow: (pick) => {
+            void import("./lib/openComparisons").then(
+              ({ openThenNow }) => {
+                void openThenNow(pick, comparisonHost());
+              },
+              (err) =>
+                console.warn("RoamingEye: comparison failed to load", err)
+            );
+          },
+          onThenNowPicker: () => openThenNowStories(),
+          onThenNowPreset: (presetId) => openThenNowStories(presetId),
+          onExtremes: (extremeId) => openExtremesShowcase(extremeId),
+          onPlaceCompare: (pick) => {
+            void import("./lib/openComparisons").then(
+              ({ openPlaceCompare }) => {
+                void openPlaceCompare(pick, comparisonHost());
+              },
+              (err) =>
+                console.warn("RoamingEye: comparison failed to load", err)
+            );
+          },
+          onComparePlaces: (pick) => {
+            void import("./place/comparePlacesController").then(
+              ({ openComparePlaces }) => {
+                openComparePlaces(
+                  pick.placeA,
+                  pick.placeB,
+                  comparePlacesHost(),
+                  pick.query
                 );
               },
-              restoreQuakes: () => {
-                holdAnswerNames(false);
-                earthquakesOverlay.showForAnswer(null);
-              },
-              holdPlainEarth: () => holdPlainEarth(),
-              releasePlainEarth: () => releasePlainEarth(),
-              holdAnswerSheet: () => holdAnswerSheet(),
-              releaseAnswerSheet: () => releaseAnswerSheet(),
-              months: () => months,
-              openThenNow: (pick) => {
-                void import("./lib/openComparisons").then(({ openThenNow }) => {
-                  void openThenNow(pick, comparisonHost());
-                });
-              },
+              (err) =>
+                console.warn("RoamingEye: compare places failed to load", err)
+            );
+          },
+          layer: () => currentLayer,
+          onSearch: () => record("search"),
+          onClearAnswer: () => {
+            void import("./ui/AnswerCard").then(({ dismissAnswerCard }) =>
+              dismissAnswerCard()
+            );
+          },
+          onAnswer: (question) => {
+            void import("./ask/runAnswer").then(({ runPlanetAnswer }) => {
+              void runPlanetAnswer(question, {
+                now: () => Date.now(),
+                announce: (message) => announcer.announce(message),
+                layer: () => currentLayer,
+                closeChart: () => {
+                  closeProbe?.();
+                  scheduleHashSync();
+                },
+                pressOverlay: (id) => {
+                  toolbar?.press(id, true);
+                },
+                quakes: async () => {
+                  await earthquakesOverlay.ensureLoaded();
+                  const snap = earthquakesOverlay.snapshot;
+                  return {
+                    events: snap?.events ?? [],
+                    generatedAt: snap?.metadata.generatedTime ?? null,
+                  };
+                },
+                fires: async () => {
+                  await liveFires.ensureLoaded?.();
+                  return liveFires.nearbyBundle?.() ?? null;
+                },
+                followIss: async () => {
+                  const api = await ensureLiveSatellites();
+                  return api.followNorad(25544);
+                },
+                goTo: (result) => {
+                  dismissPlaceCompare();
+                  closeProbe?.();
+                  adoptSearchResult(result, true);
+                  exitStudyRegion();
+                  void import("./lib/placeFrame").then(({ flyToDistance }) => {
+                    const aim = globePlaceAim(result.lat, result.boundingBox);
+                    flyToView(aim.lat, result.lon, flyToDistance(aim.box));
+                    highlight.show({
+                      lat: aim.lat,
+                      lon: result.lon,
+                      geometry: result.geometry,
+                    });
+                  });
+                },
+                focusQuakes: (events, focus) => {
+                  holdAnswerNames(true);
+                  earthquakesOverlay.showForAnswer(events);
+                  void import("./ask/quakeFrame").then(
+                    ({ poseForQuakeAnswer }) => {
+                      const pose = poseForQuakeAnswer(
+                        events,
+                        currentLayer,
+                        focus
+                      );
+                      if (!pose) return;
+                      flyToView(
+                        globeLatitude(pose.lat),
+                        pose.lon,
+                        pose.distance
+                      );
+                    }
+                  );
+                },
+                restoreQuakes: () => {
+                  holdAnswerNames(false);
+                  earthquakesOverlay.showForAnswer(null);
+                },
+                holdPlainEarth: () => holdPlainEarth(),
+                releasePlainEarth: () => releasePlainEarth(),
+                holdAnswerSheet: () => holdAnswerSheet(),
+                releaseAnswerSheet: () => releaseAnswerSheet(),
+                months: () => months,
+                openThenNow: (pick) => {
+                  void import("./lib/openComparisons").then(
+                    ({ openThenNow }) => {
+                      void openThenNow(pick, comparisonHost());
+                    }
+                  );
+                },
+              });
             });
-          });
-        },
-        onLook: (id) => {
-          installLooks();
-          void looksReady?.then(() => {
-            applyLook?.(id);
-            if (id === "natural") setCinematic?.(false);
-          });
-        },
-        onFinish: (on) => {
-          installLooks();
-          void looksReady?.then(() => setCinematic?.(on));
-        },
-        onOverlay: (id) => {
-          if (id === "aurora") {
-            document.documentElement.dataset.aurora = "open";
-            window.dispatchEvent(new Event("aurora-open"));
-            return;
-          }
-          toolbar?.press(id, true);
-        },
-        onLiveFocus: () => {
-          showPhotoBase();
-        },
-        onLiveFrame: (on) => {
-          frameNextLivePlace = on;
-        },
-        onTilt: () => {
-          gazePitch = gazePitch >= 5 ? 0 : PITCH_3D_DEG;
-          commitTilt();
-        },
-        onTilt3d: () => {
-          if (gazePitch >= 5) return;
-          gazePitch = PITCH_3D_DEG;
-          commitTilt();
-        },
-        onOrbit: () => toggleOrbit(),
-        onCinema: () => openCinemaMode(),
-        onArmOrbit: () => armOrbitAfterFlight(),
-        onHoldMonth: (month) => {
-          heldSearchMonth = month;
-        },
-        onFlyView: (lat, lon, distance) => {
-          dismissPlaceCompare();
-          endFlight();
-          flyToView(globeLatitude(lat), lon, distance);
-        },
-        onWorldClocks: (city) => {
-          void import("./worldClocks/boot").then(({ openWorldClocks }) => {
-            void openWorldClocks(city);
-          });
-        },
-        onDayNight: () => {
-          void import("./ui/dayNightBoot").then(
-            ({ openDayNightFromSearch }) => {
-              openDayNightFromSearch();
+          },
+          onLook: (id) => {
+            installLooks();
+            void looksReady?.then(() => {
+              applyLook?.(id);
+              if (id === "natural") setCinematic?.(false);
+            });
+          },
+          onFinish: (on) => {
+            installLooks();
+            void looksReady?.then(() => setCinematic?.(on));
+          },
+          onOverlay: (id) => {
+            if (id === "aurora") {
+              document.documentElement.dataset.aurora = "open";
+              void import("./ui/discoverFeatures").then(({ ensureAurora }) =>
+                ensureAurora().then(() => {
+                  window.dispatchEvent(new Event("aurora-open"));
+                })
+              );
+              return;
             }
-          );
-        },
-      };
-      const mounted = mountSearch(
-        searchEl,
-        (message) => announcer.announce(message),
-        handlers
-      );
-      focusSearch = () => mounted.focus();
-      if (actionHash) {
-        void runHashActions(actionHash, handlers, {
-          tiltTo: (degrees) => {
-            gazePitch = clampPitch(degrees);
+            toolbar?.press(id, true);
+          },
+          onLiveFocus: () => {
+            showPhotoBase();
+          },
+          onLiveFrame: (on) => {
+            frameNextLivePlace = on;
+          },
+          onTilt: () => {
+            gazePitch = gazePitch >= 5 ? 0 : PITCH_3D_DEG;
             commitTilt();
           },
-          whenFlightDone: () => whenFlightDone(),
-          toast: (message) => errorToast.show(message),
-        });
-      }
-    },
-    (err) => console.warn("RoamingEye: search failed to load", err)
-  );
+          onTilt3d: () => {
+            if (gazePitch >= 5) return;
+            gazePitch = PITCH_3D_DEG;
+            commitTilt();
+          },
+          onOrbit: () => toggleOrbit(),
+          onCinema: () => openCinemaMode(),
+          onArmOrbit: () => armOrbitAfterFlight(),
+          onHoldMonth: (month) => {
+            heldSearchMonth = month;
+          },
+          onFlyView: (lat, lon, distance) => {
+            dismissPlaceCompare();
+            endFlight();
+            flyToView(globeLatitude(lat), lon, distance);
+          },
+          onWorldClocks: (city) => {
+            void import("./ui/discoverFeatures").then(({ ensureWorldClocks }) =>
+              ensureWorldClocks().then(() =>
+                import("./worldClocks/boot").then(({ openWorldClocks }) => {
+                  void openWorldClocks(city);
+                })
+              )
+            );
+          },
+          onDayNight: () => {
+            void import("./ui/discoverFeatures").then(({ ensureDayNight }) =>
+              ensureDayNight().then(() =>
+                import("./ui/dayNightBoot").then(
+                  ({ openDayNightFromSearch }) => {
+                    openDayNightFromSearch();
+                  }
+                )
+              )
+            );
+          },
+        };
+        const mounted = mountSearch(
+          searchEl,
+          (message) => announcer.announce(message),
+          handlers
+        );
+        focusSearch = () => mounted.focus();
+        if (actionHash) {
+          void runHashActions(actionHash, handlers, {
+            tiltTo: (degrees) => {
+              gazePitch = clampPitch(degrees);
+              commitTilt();
+            },
+            whenFlightDone: () => whenFlightDone(),
+            toast: (message) => errorToast.show(message),
+          });
+        }
+      },
+      (err) => console.warn("RoamingEye: search failed to load", err)
+    );
+  });
 }
 
 function openCinemaMode(): void {
@@ -4710,10 +4746,12 @@ const calmPhoneHint = (): void => {
   void import("./ui/phoneHint").then((m) => m.watchPhoneHint());
 };
 mobileCompactMq?.addEventListener("change", calmPhoneHint);
-calmPhoneHint();
 (
   window as Window & { __FIT_MOBILE_GLOBE__?: () => void }
 ).__FIT_MOBILE_GLOBE__ = fitMobileGlobeInChrome;
+whenFirstGlobe(() => {
+  calmPhoneHint();
+});
 if (controlsEl) {
   const dockResize = new ResizeObserver(() => syncMobileDockHeight());
   dockResize.observe(controlsEl, { box: "border-box" });
@@ -5534,7 +5572,7 @@ if (storiesEl) {
     if (intro?.hidden === false) placeWelcome();
   };
   window.addEventListener("resize", placeIfWelcome);
-  afterFirstLoad.push(() => {
+  whenFirstGlobe(() => {
     const story = initialView.story;
     if (story) withCard((card) => card.showById(story));
     else if (offerWelcome && intro && introCaption && introSkip) {
@@ -5983,23 +6021,9 @@ renderer.setAnimationLoop(renderFrame);
 window.__RENDER_ACTIVE__ = true;
 if (initialView.camera) requestAnimationFrame(() => applyGaze());
 
-void import("./ui/discoverBoot").then(({ bootDiscover }) => {
-  bootDiscover();
-});
-
-void import("./ui/dayNightBoot").then(({ bootDayNight }) => {
-  bootDayNight({
-    flyTo: (lat, lon, distance) => {
-      flyToView(globeLatitude(lat), lon, distance);
-    },
-    onOpen: () => {
-      dismissIntro();
-    },
-  });
-});
-
-// Stars, the scattering limb, and filmic grading load after this first frame.
-requestAnimationFrame(() => {
+// Stars, the scattering limb, measure, and filmic grading load after the
+// curtain, so they do not share the first picture's connection.
+whenFirstGlobe(() => {
   void import("./measure/boot")
     .then(({ bootMeasure }) => {
       bootMeasure({
@@ -6014,8 +6038,6 @@ requestAnimationFrame(() => {
     .catch((err: unknown) => {
       console.warn("RoamingEye: measure failed to load", err);
     });
-});
-requestAnimationFrame(() => {
   void import("./scene/skyBoot")
     .then(({ bootSky }) => {
       bootSky({

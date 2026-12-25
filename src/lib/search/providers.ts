@@ -15,7 +15,6 @@ import { matchLandmarks } from "./landmarks";
 import { questionSearchHit, starterHits } from "./questions";
 import { matchSmartSuggest } from "./smartSuggest";
 import { parseWhereToGoQuery, whereToGoSubtitle } from "../../whereToGo/query";
-import { extremesSearchProvider } from "../../extremes/search";
 import { describeMeasureQuery, parseMeasureQuery } from "../measureSearch";
 import type { SearchHit, SearchProvider } from "./provider";
 
@@ -128,6 +127,17 @@ function commandProvider(): SearchProvider {
     when: "instant",
     suggest: () => starterHits(),
     search: (query) => matchCommandIntents(query),
+  };
+}
+
+function extremesSearchProvider(): SearchProvider {
+  return {
+    id: "extremes",
+    when: "instant",
+    search: (query) =>
+      import("../../extremes/search").then(({ matchExtremesSearch }) =>
+        matchExtremesSearch(query)
+      ),
   };
 }
 
