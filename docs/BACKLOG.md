@@ -1114,7 +1114,7 @@ in the second live pass.
       Countries, Fires burning in Chad, Sunrise now, and Hide stay
       clear. On a 390px phone the Texas pill sits above the Greenery
       dock, the top bar shows Measure, Save, Places, and Share, and
-      Northern Lights opens pulled back and tilted on the oval.
+      Northern Lights opens pulled back and tilted on the oval. (#1541)
 
 - [x] **Loop 2 activation and shareability for the Dec 20 everyday tries.**
       Explore chips, Discover, Surprise me, Tours, and What's here now
