@@ -11336,7 +11336,40 @@ body.searched-place-open .today-earth-label {
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    max-height: min(12.5rem, 28dvh);
+    max-height: min(
+      13.7rem,
+      calc(
+        100dvh -
+          (
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
+              0.55rem
+          ) -
+          (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
+          min(
+            14.5rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+          ) -
+          0.45rem
+      )
+    );
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__photo {
+    width: 3.85rem;
+    height: 3.85rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__time,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__weather {
+    margin-top: 0.22rem;
   }
 
   .searched-place__close,
@@ -16221,7 +16254,24 @@ body.search-open .discover-panel {
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    max-height: min(12.5rem, 28dvh);
+    max-height: min(
+      13.7rem,
+      calc(
+        100dvh -
+          (
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
+              0.55rem
+          ) -
+          (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
+          min(
+            14.5rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 23rem)
+          ) -
+          0.45rem
+      )
+    );
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
   }
 
   .place-insights.is-open {
