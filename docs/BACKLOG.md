@@ -1002,12 +1002,6 @@ item is still open. Pull request 1495 is parked.
 The nineteenth pass is what a first visit still trips after #1524 and
 #1533. The seventeenth-pass items below are still open.
 
-- [ ] **The date often stays on Jul 2026 after Close.** Several first
-      loads still showed Jul 2026 and "5 months behind". Some later
-      loads did reach Nov 2026. Shots:
-      `docs/live-review-19/desk-home.jpg`,
-      `docs/live-review-19/phone-home.jpg`.
-
 - [ ] **Phone Discover covers Whole Earth and Orbit here.** Open
       Discover on a 390px phone. The menu sits on those two buttons.
       Shot: `docs/live-review-19/phone-discover.jpg`.
@@ -1113,6 +1107,12 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **The date often stays on Jul 2026 after Close.** Several first
+      loads still showed Jul 2026 and "5 months behind". Cold loads now
+      open on Nov 2026, and the lag line waits until capabilities
+      settle. (#1537) Shots: `docs/live-review-19/desk-home.jpg`,
+      `docs/live-review-19/phone-home.jpg`.
 
 - [x] **Laptop welcome hides Explore.** On 1440x900 the welcome card
       squeezed the Explore row to 60px, the chips vanished, and Hide
