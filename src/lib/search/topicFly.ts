@@ -32,6 +32,16 @@ export function fireShowcase(month: number): TopicView {
   return { lat: -6.5, lon: -60, distance: 0.85 };
 }
 
+/** Whole Earth, so rain bands and city lights both read at a glance. */
+export function wholeEarthView(): TopicView {
+  return { lat: 18, lon: 12, distance: 2.35 };
+}
+
+/** Northern winter snow, where the water in the snow is easiest to see. */
+export function snowWaterView(): TopicView {
+  return { lat: 50, lon: -105, distance: 1.7 };
+}
+
 /** A snowy landscape for that month. `month` is 0 for January. */
 export function snowShowcase(month: number): TopicView {
   const m = wrapMonth(month);

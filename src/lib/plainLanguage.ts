@@ -48,10 +48,10 @@ export const PLAIN_LAYER_SUBTITLES: Record<LayerId, string> = {
   lst: "How warm the ground is",
   airtemp: "How warm the air is near the ground",
   sst: "How warm the ocean is",
-  precip: "Rain and snow that day",
+  precip: "Where rain and snow fell today",
   soil: "How wet the ground is",
   snow: "Where snow covers land",
-  swe: "How much water the snowpack holds",
+  swe: "How much water the snow holds",
   aerosol: "Dust and smoke in view",
   landcover: "What covers the land, from forest to city",
   terrain: "The shape of the land, from plains to peaks",
@@ -69,6 +69,7 @@ export function plainLayerSubtitle(id: LayerId): string {
 export const FRONT_LAYERS: readonly LayerId[] = [
   "ndvi",
   "precip",
+  "nightlights",
   "aerosol",
   "snow",
   "sst",
@@ -82,7 +83,6 @@ export const MORE_LAYERS: readonly LayerId[] = [
   "swe",
   "landcover",
   "terrain",
-  "nightlights",
 ];
 
 /**

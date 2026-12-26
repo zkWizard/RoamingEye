@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-26. After the history tiles fit, the Austin place card still cut the action row at its bottom edge on a 390px phone. Night lights sat behind More, and everyday lines like Earth at night or rain today never reached those maps. The layer phrase table also kept only the shortest phrase for each map, so the longer everyday lines never registered.
 - 2026-12-26. Loop 2 already named the everyday events, but Countries, place cards, Wonders, and My Places still skipped `record("share")`, and Share view still copied on a phone. A globe tap now opens What's here, so `first_probe` waits for See history chart or Enter. Phone What's here shots missed the globe until the tap sat higher, above the dock.
 - 2026-12-26. Night lights still wore the sunlight terminator, so the day side of the Black Marble mosaic sat under a warm brown wash. The daily Rain and snow card is taller than the older month bar, and at 1440 and 1280 Orbit here sat on the 2000 tick. The camera row now lifts only while those boxes overlap, and phones keep the left stack.
 - 2026-12-26. Phone Austin history clipped Soil moisture because the card stayed 12.7rem tall. Tokyo's pill said Open ocean after the flight, even though the city point is Japan, until the name followed the camera and a short coast miss snapped to land. A city search still waited for the landing height before the satellite photo, so the switch now starts with the flight and keeps the globe up until a tile is painted.
