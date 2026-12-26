@@ -118,7 +118,7 @@ export interface LayerConfig {
  * It is deliberately not a month every layer can serve: each dynamic layer
  * carries its own verified `latest` below, so nothing resolves a record end
  * through this value. Last bumped 2026-12-08: Dec 2026, verified against
- * IMERG_Precipitation_Rate's DescribeDomains answer (ends 2026-12-07).
+ * IMERG_Precipitation_Rate's DescribeDomains answer (ends 2026-12-25).
  */
 export let DATA_LATEST: YearMonth = { year: 2026, month: 12 };
 
@@ -374,16 +374,17 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     label: "Precipitation",
     category: "Water",
     // Daily GPM IMERG on GIBS (GetCapabilities and DescribeDomains,
-    // 2026-12-08). There is no monthly or multi-day accumulated IMERG layer.
+    // 2026-12-26). There is no monthly or multi-day accumulated IMERG layer.
     // The catalog lists the daily rate and a 30-minute rate only. The daily
-    // domain ends 2026-12-07. Recent weeks on the scrubber are one day each
+    // domain ends 2026-12-25. Recent weeks on the scrubber are one day each
     // (see rainTimeline.ts). Older dates stay one entry per month, and that
-    // entry is the first day, not a monthly total. Tile matrix is 2km,
+    // entry is the first day, not a monthly total. Unpublished gap days are
+    // omitted so the globe never asks for a 404 tile. Tile matrix is 2km,
     // levels 0-5, PNG. The newest days are the early run
     // (layer-identifier-actual IMERG_Precipitation_Rate_v7_NRT); older days
     // are the final run (v7_STD).
     wmsLayer: "IMERG_Precipitation_Rate",
-    sourcePlain: "NASA rain satellite, daily",
+    sourcePlain: "NASA rain and snow satellite, daily",
     dataset: {
       shortName: "GPM_3IMERGHH",
       version: "07",
@@ -394,11 +395,11 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     // IMERG is 0.1 degrees. Levels 3 and finer repeat those cells.
     wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.1 },
     start: { year: 2000, month: 6 },
-    // DescribeDomains on 2026-12-08 ends 2026-12-07. This month pin is
+    // DescribeDomains on 2026-12-26 ends 2026-12-25. This month pin is
     // December. The scrubber's newest day lives in rainTimeline.ts.
     latest: { year: 2026, month: 12 },
     description:
-      "Recent days show how hard it rained, and older dates are the first day of that month. Blue is light rain, purple is heavier, and white is the heaviest. Pale blue is snow, and a clear spot had almost none.",
+      "Recent days show how hard rain and snow fell, and older dates are the first day of that month. Blue is light rain, purple is heavier, and white is the heaviest. Pale blue is snow, and a clear spot had almost none.",
   },
   soil: {
     id: "soil",
@@ -705,7 +706,7 @@ export function nearestMonthIndex(months: YearMonth[], ym: YearMonth): number {
 
 /**
  * Scrubber and provenance label. Annual layers are a bare year. Rain names
- * the day: "Rain on 7 Dec" for a recent day, and "Rain on 1 Mar 2026, one
+ * the day: "Rain on 25 Dec" for a recent day, and "Rain on 1 Mar 2026, one
  * day" when the entry is only the first day of an older month.
  */
 export function formatTimelineLabel(layer: LayerConfig, ym: YearMonth): string {

@@ -91,7 +91,7 @@ describe("describePlaceCompare", () => {
       today
     );
     expect(described.title).toBe("Houston vs Austin");
-    expect(described.subtitle).toBe("Rain · Sep 2026");
+    expect(described.subtitle).toBe("Rain & snow · Sep 2026");
   });
 
   it("names the latest complete month when no date is given", () => {

@@ -204,7 +204,7 @@ describe("point climate month choice", () => {
         },
         today
       )
-    ).toBe("Rain · Sep 2026");
+    ).toBe("Rain & snow · Sep 2026");
   });
 
   it("does not pretend the current month is complete", () => {

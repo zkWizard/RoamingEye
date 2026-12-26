@@ -158,7 +158,7 @@ test("Houston vs Austin rainfall 2026 offers a comparison while typing", async (
   await page.locator(".search__input").fill("Houston vs Austin rainfall 2026");
   const row = page.locator(".search__result", { hasText: "Houston vs Austin" });
   await expect(row).toBeVisible();
-  await expect(row.locator(".search__result-sub")).toContainText("Rain");
+  await expect(row.locator(".search__result-sub")).toContainText("Rain & snow");
   await expect(row.locator(".search__result-sub")).toContainText("Sep 2026");
   await expect(
     page.locator(".search__result--world", { hasText: "Search all places" })

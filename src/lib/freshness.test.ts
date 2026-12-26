@@ -353,14 +353,15 @@ describe("refreshDataLatest (per-product families)", () => {
   });
 
   it("extends rain to a newer day inside the same month", async () => {
+    const rainNow = new Date("2026-12-26T00:00:00Z");
     const before = scrubberMonths(LAYERS.precip).at(-1);
-    expect(before).toEqual({ year: 2026, month: 12, day: 7 });
-    respondByLayer({ precip: "2026-12-10" });
-    await expect(refreshDataLatest(NOW)).resolves.toBe(true);
+    expect(before).toEqual({ year: 2026, month: 12, day: 25 });
+    respondByLayer({ precip: "2026-12-26" });
+    await expect(refreshDataLatest(rainNow)).resolves.toBe(true);
     expect(scrubberMonths(LAYERS.precip).at(-1)).toEqual({
       year: 2026,
       month: 12,
-      day: 10,
+      day: 26,
     });
     expect(monthRangeForLayer(LAYERS.precip).at(-1)).toEqual({
       year: 2026,
@@ -369,15 +370,27 @@ describe("refreshDataLatest (per-product families)", () => {
   });
 
   it("does not offer a rain day that has not happened yet", async () => {
-    respondByLayer({ precip: "2026-12-20" });
-    await expect(refreshDataLatest(NOW)).resolves.toBe(false);
-    expect(scrubberMonths(LAYERS.precip).at(-1)?.day).toBe(7);
-    expect(isObservableDay({ year: 2026, month: 12, day: 20 }, NOW)).toBe(
+    const rainNow = new Date("2026-12-26T00:00:00Z");
+    respondByLayer({ precip: "2026-12-27" });
+    await expect(refreshDataLatest(rainNow)).resolves.toBe(false);
+    expect(scrubberMonths(LAYERS.precip).at(-1)?.day).toBe(25);
+    expect(isObservableDay({ year: 2026, month: 12, day: 27 }, rainNow)).toBe(
       false
     );
     expect(
-      parseDomainEndDate("<Domain>2026-05-27/2026-12-07/P1D</Domain>")
-    ).toEqual({ year: 2026, month: 12, day: 7 });
+      parseDomainEndDate("<Domain>2026-05-27/2026-12-25/P1D</Domain>")
+    ).toEqual({ year: 2026, month: 12, day: 25 });
+  });
+
+  it("falls back from an unpublished rain day named by the probe", async () => {
+    const rainNow = new Date("2026-06-01T00:00:00Z");
+    respondByLayer({ precip: "2026-05-26" });
+    await expect(refreshDataLatest(rainNow)).resolves.toBe(false);
+    expect(scrubberMonths(LAYERS.precip).at(-1)).toEqual({
+      year: 2026,
+      month: 12,
+      day: 25,
+    });
   });
 
   it("asks a lagging family about its own baseline, not the global month", () => {

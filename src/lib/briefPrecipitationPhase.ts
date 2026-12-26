@@ -126,7 +126,7 @@ export interface PrecipitationPhaseDescriptor {
 
 /** The quantity the precipitation layer actually renders (GIBS `ows:Title`). */
 const RENDERED_QUANTITY =
-  "total precipitation rate (rain and snowfall summed; GLDAS Noah LSM surface total)";
+  "total precipitation rate (rain and snowfall summed; GPM IMERG daily rate)";
 
 const PHASE_LIMITS = [
   "The cited layer renders a phase-summed total precipitation rate; no rain/snow split is published, derived, or implied at any status.",

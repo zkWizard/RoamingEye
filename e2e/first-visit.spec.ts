@@ -209,7 +209,9 @@ test("an example search opens Houston and Austin rainfall", async ({
     timeout: 30_000,
   });
   await expect(page.locator(".place-compare__title")).toContainText("Austin");
-  await expect(page.locator(".layer-selector__current")).toHaveText("Rain");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Rain & snow"
+  );
   await expect
     .poll(() => events(page))
     .toEqual(expect.arrayContaining(["example_search_tap", "first_search"]));
