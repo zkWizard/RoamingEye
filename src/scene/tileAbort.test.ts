@@ -9,7 +9,7 @@ import {
 
 /**
  * A place search (and satellite follow) flies the camera while tiles are
- * still loading. 3d-tiles-renderer 0.5.4 then reads `.signal` on an init or
+ * still loading. 3d-tiles-renderer 0.5.5 then reads `.signal` on an init or
  * a controller that the drop already cleared, and the page toasts
  * "Cannot read properties of undefined (reading 'signal')".
  */

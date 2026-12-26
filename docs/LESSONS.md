@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-26. TypeScript 7.1.2 still fails `npm ci` because typescript-eslint peers `<6.1.0`. fast-check 5.0.1 cannot load on the Node 20 CI image (`Iterator` is missing). 3d-tiles-renderer 0.5.5 needed the local patch rebased, and the terrain chunk grew to 38.5 kB gzip.
 - 2026-12-26. DATA_SOURCES.md still called the monthly composites gap-free after the catalog started pinning unpublished months. Air temperature pins were already cleared on main, so the rewrite followed timeline.ts.
 - 2026-12-26. Loop 4 live checks found the Austin history card covering Nearby right now, a Sharpening line that never left close Esri photos, a pale Grand Canyon phone globe, and What's here sharing lat 0. Nominatim from this machine still needed a stub. Headless close-up shots hung until the renderer paused.
 - 2026-12-26. A geocoded city box landed high enough that Greenery stayed a flat olive smear, and the close-up sentence sat on the dock credit until that line got its own row. Austin is not in the city list, so the close-up shots used a stubbed outline. Save postcard now draws a fresh frame and copies it before the WebGL buffer can clear.
