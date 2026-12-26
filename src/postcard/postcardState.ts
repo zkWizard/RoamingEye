@@ -93,7 +93,11 @@ export function reducePostcard(
       };
     case "render-start":
       if (!state.open) return state;
-      return { ...state, status: "rendering", message: "" };
+      return {
+        ...state,
+        status: "rendering",
+        message: "Making your postcard...",
+      };
     case "render-ready":
       if (!state.open) return state;
       return { ...state, status: "ready", message: "" };

@@ -32,6 +32,12 @@ describe("reducePostcard", () => {
     expect(state.status).toBe("rendering");
   });
 
+  it("says the postcard is being made while the preview draws", () => {
+    const state = reducePostcard(openTokyo(), { type: "render-start" });
+    expect(state.status).toBe("rendering");
+    expect(state.message).toBe("Making your postcard...");
+  });
+
   it("keeps the last frame when reopened and clears the caption", () => {
     let state = openTokyo();
     state = reducePostcard(state, { type: "set-frame", frame: "light" });
