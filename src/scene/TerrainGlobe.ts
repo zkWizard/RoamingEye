@@ -44,6 +44,7 @@ import {
   gibsNativeMetresPerPixel,
 } from "../lib/tiles";
 import {
+  closeUpPhotoAltitude,
   closeUpPhotoWanted,
   scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
@@ -443,8 +444,25 @@ export class TerrainGlobe {
     // A close city view hides the coarse month. Decide that before the
     // photo queues, or a landing just above street zoom keeps the flat
     // base colour while the dock already says the satellite photo is up.
+    // A search flight already knows the landing height, so the photo can
+    // start while the camera is still coming in. Keep the monthly globe
+    // until a terrain tile has the satellite picture, or the switch
+    // flashes white.
+    const flightAim = currentFlightTarget();
+    const towardDistance =
+      flightAim != null && flightAim.distance < distance
+        ? flightAim.distance
+        : previewDistance != null && previewDistance < distance
+          ? previewDistance
+          : null;
+    const photoAlt = closeUpPhotoAltitude(
+      altitudeM,
+      towardDistance == null
+        ? null
+        : Math.max(1, metresAboveEllipsoid(towardDistance, lat))
+    );
     const smear = scienceOverlayOpacity({
-      altitudeMetres: altitudeM,
+      altitudeMetres: photoAlt,
       nativeMetresPerPixel:
         this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
       viewportHeightPx: this.bufferSize.y,
@@ -456,6 +474,7 @@ export class TerrainGlobe {
       wasPhoto: this.closePhoto,
       surfaceMeshes: this.surfaceMeshes,
       comparing,
+      photoPainted: this.overlayHasPicture(this.baseImagery),
     });
     // Recomputed every frame: an orbital target never requests z19, and a
     // street-level target from orbit would refine the whole disc.
@@ -467,8 +486,9 @@ export class TerrainGlobe {
     const photoResolution = this.studyBase
       ? studyPhotoResolution(obliqueMpp)
       : photoOverlayResolution(obliqueMpp);
+    const arrivingClose = this.closePhoto || smear < 0.35;
     this.applyPhotoResolution(
-      this.closePhoto ? Math.max(photoResolution, 512) : photoResolution
+      arrivingClose ? Math.max(photoResolution, 512) : photoResolution
     );
     // A wide city view composites many tiles. The shared queue of 10 leaves
     // the ones on screen unfinished, so the mesh stays the flat base colour
@@ -478,7 +498,7 @@ export class TerrainGlobe {
     };
     if (compositing.processQueue) {
       compositing.processQueue.maxJobs =
-        obliqueMpp < 80 || this.closePhoto ? 24 : 10;
+        obliqueMpp < 80 || arrivingClose ? 24 : 10;
     }
 
     // Ask the predicate as if the drape were ready: that is the camera band,
@@ -560,7 +580,7 @@ export class TerrainGlobe {
         : city
           ? CITY_JOBS_PER_ORIGIN
           : STREAM_JOBS_PER_ORIGIN;
-      this.tiles.parseQueue.maxJobs = lodMpp < 80 || this.closePhoto ? 4 : 2;
+      this.tiles.parseQueue.maxJobs = lodMpp < 80 || arrivingClose ? 4 : 2;
       this.tiles.maxTilesProcessed = street
         ? TILES_PROCESSED_STREET
         : city

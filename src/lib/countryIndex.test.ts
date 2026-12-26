@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { pointInRing, buildCountryIndex } from "./countryIndex";
 
@@ -158,5 +160,18 @@ describe("buildCountryIndex", () => {
     expect(islands.lookup(0, -179.5)).toBe("Separated Islands");
     expect(islands.lookup(0, 21)).toBe("Separated Islands");
     expect(islands.lookup(0, 100)).toBeNull();
+  });
+
+  it("names Japan at Tokyo city coordinates", () => {
+    const index = buildCountryIndex(
+      JSON.parse(
+        readFileSync(
+          join(__dirname, "..", "..", "public", "data", "countries.geojson"),
+          "utf8"
+        )
+      )
+    );
+    expect(index.lookup(35.687, 139.7495)).toBe("Japan");
+    expect(index.lookup(30, 150)).toBeNull();
   });
 });

@@ -104,10 +104,32 @@ export function closeUpPhotoWanted(input: {
   wasPhoto: boolean;
   surfaceMeshes: number;
   comparing: boolean;
+  /**
+   * Satellite picture is already on a terrain tile. Omit to keep the old
+   * mesh-only gate. False keeps the monthly globe up so a city flight
+   * does not flash white while the first photo tiles arrive.
+   */
+  photoPainted?: boolean;
 }): boolean {
   if (input.comparing || input.surfaceMeshes < 1) return false;
+  if (input.photoPainted === false) return input.wasPhoto;
   if (!Number.isFinite(input.opacity)) return input.wasPhoto;
   return input.wasPhoto ? input.opacity < 0.7 : input.opacity < 0.35;
+}
+
+/**
+ * Altitude used to decide the close-up photo. A city flight or a wheel
+ * zoom already knows the landing height, so the photo can start while
+ * the camera is still on the way in.
+ */
+export function closeUpPhotoAltitude(
+  currentMetres: number,
+  destinationMetres: number | null
+): number {
+  if (destinationMetres == null || !Number.isFinite(destinationMetres)) {
+    return currentMetres;
+  }
+  return Math.min(currentMetres, Math.max(1, destinationMetres));
 }
 
 /** True when this frame should hide the science sphere and show the draped month. */
