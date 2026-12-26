@@ -74,6 +74,13 @@ const LAYER_ABOUT: Record<LayerId, AboutCopy> = {
     source: "NASA Terra satellite, one picture a month.",
     sourcesSlug: "snow",
   },
+  swe: {
+    title: "Snow water",
+    lead: "Purple is a little water in the snow. White is a deep snowpack.",
+    body: "This is how much water the snow on the ground holds, in squares about 25 km across. A blank spot is no snow, or a place the microwave could not read. Those two look the same here. It is not a close-up snow map.",
+    source: "A microwave satellite, one picture a month.",
+    sourcesSlug: "swe",
+  },
   aerosol: {
     title: "Smoke & dust",
     lead: "Clear air shows the land and ocean. Yellow is a light haze. Brown is thick smoke or dust.",

@@ -186,6 +186,11 @@ const SPEECH: Record<LayerId, Speech> = {
   ndvi: { noun: "greenness", more: "greener", less: "less green" },
   evi: { noun: "greenness", more: "greener", less: "less green" },
   snow: { noun: "snow cover", more: "snowier", less: "less snowy" },
+  swe: {
+    noun: "snow water",
+    more: "deeper in snow water",
+    less: "thinner in snow water",
+  },
   aerosol: {
     noun: "aerosol optical depth",
     more: "hazier",

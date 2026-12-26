@@ -426,6 +426,11 @@ const SCALED_SPEECH: Partial<
   ndvi: { noun: "greenness", more: "greener", less: "less green" },
   evi: { noun: "greenness", more: "greener", less: "less green" },
   snow: { noun: "snow cover", more: "snowier", less: "less snowy" },
+  swe: {
+    noun: "snow water",
+    more: "deeper in snow water",
+    less: "thinner in snow water",
+  },
   sst: { noun: "sea surface temperature", more: "warmer", less: "cooler" },
   aerosol: { noun: "haze", more: "hazier", less: "clearer" },
   soil: { noun: "soil moisture", more: "wetter", less: "drier" },
