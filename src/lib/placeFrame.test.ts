@@ -4,9 +4,11 @@ import { latLngToVector3 } from "./geo";
 import { PITCH_3D_DEG } from "./cameraPose";
 import {
   citySearchGaze,
+  flyToDistance,
   frameBox,
   framePair,
   frameStudy,
+  placeSearchDistance,
   type FrameOcclusion,
 } from "./placeFrame";
 
@@ -303,5 +305,27 @@ describe("citySearchGaze", () => {
       heading: 0,
     });
     expect(citySearchGaze(2, 48.8)).toBeUndefined();
+  });
+});
+
+describe("placeSearchDistance", () => {
+  const austin: [number, number, number, number] = [
+    30.0987, 30.5169, -97.9384, -97.5615,
+  ];
+  const texas: [number, number, number, number] = [25.8, 36.5, -106.6, -93.5];
+
+  it("opens a geocoded city on the same close frame as a catalog city", () => {
+    const wide = flyToDistance(austin);
+    const close = placeSearchDistance(austin, 30.2672, -97.7431);
+    expect(close).toBeLessThan(wide);
+    expect(citySearchGaze(close, 30.27)).toEqual({
+      pitch: PITCH_3D_DEG,
+      heading: 0,
+    });
+  });
+
+  it("keeps a state or a country on the wide frame", () => {
+    expect(placeSearchDistance(texas, 31.0, -99.0)).toBe(flyToDistance(texas));
+    expect(placeSearchDistance(null, 30.27, -97.74)).toBe(flyToDistance(null));
   });
 });

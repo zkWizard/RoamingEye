@@ -87,9 +87,27 @@ export function sphereStepsAside(input: {
   inBand: boolean;
   studyBase: boolean;
   surfaceMeshes: number;
+  closePhoto?: boolean;
 }): boolean {
   if (input.comparing || input.surfaceMeshes < 1) return false;
-  return input.inBand || input.studyBase;
+  return input.inBand || input.studyBase || input.closePhoto === true;
+}
+
+/**
+ * A close city view should show the satellite photo, not a stretched
+ * Greenery pixel. Enter once the month would smear, and leave only after
+ * the camera has backed out, so the picture does not flicker.
+ */
+export function closeUpPhotoWanted(input: {
+  /** Month opacity if the visitor had not asked to hold the colour. */
+  opacity: number;
+  wasPhoto: boolean;
+  surfaceMeshes: number;
+  comparing: boolean;
+}): boolean {
+  if (input.comparing || input.surfaceMeshes < 1) return false;
+  if (!Number.isFinite(input.opacity)) return input.wasPhoto;
+  return input.wasPhoto ? input.opacity < 0.7 : input.opacity < 0.35;
 }
 
 /** True when this frame should hide the science sphere and show the draped month. */

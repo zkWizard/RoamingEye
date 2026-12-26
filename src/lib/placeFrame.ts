@@ -8,6 +8,7 @@ import {
   WGS84_EQUATORIAL_RADIUS_M,
 } from "./cameraZoom";
 import { MAX_FLY_DISTANCE } from "./navigation";
+import { CITY_FRAME_PAD_DEG, pointBox } from "./search/outline";
 
 /** Half-angle a framed place should fill. Narrow enough that a phone's
  * horizontal view still holds a roughly square city. */
@@ -137,6 +138,31 @@ export function flyToDistance(
     Math.max(MIN_FLY_UNITS, altitude)
   );
   return surface + clamped;
+}
+
+/**
+ * A city box from the geocoder can cover the whole metro, and that landing
+ * sits where the monthly picture is a grey smear. Catalog cities already
+ * open on a neighbourhood box. A place no wider than this many degrees
+ * uses that same close frame. A state or a country stays wide.
+ */
+const CITY_SEARCH_SPAN_DEG = 1.5;
+
+export function placeSearchDistance(
+  boundingBox: [number, number, number, number] | null,
+  lat: number,
+  lon: number,
+  longitudes?: readonly number[]
+): number {
+  const framed = flyToDistance(boundingBox, longitudes);
+  if (!boundingBox) return framed;
+  const span = Math.max(
+    Math.abs(boundingBox[1] - boundingBox[0]),
+    longitudeSpanDegrees(boundingBox[2], boundingBox[3])
+  );
+  if (!(span > 0) || span > CITY_SEARCH_SPAN_DEG) return framed;
+  const close = flyToDistance(pointBox(lat, lon, CITY_FRAME_PAD_DEG));
+  return Math.min(framed, close);
 }
 
 /** Fractions of the viewport chrome covers. 0 is a clear edge. */
