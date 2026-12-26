@@ -63,6 +63,17 @@ describe("ask phrase table", () => {
     },
     { query: "show rain", type: "layer", detail: { layerId: "precip" } },
     {
+      query: "city lights at night",
+      type: "layer",
+      detail: { layerId: "nightlights" },
+    },
+    { query: "rain today", type: "layer", detail: { layerId: "precip" } },
+    {
+      query: "snowpack in Colorado",
+      type: "layer",
+      detail: { layerId: "swe" },
+    },
+    {
       query: "snow in Alaska",
       type: "layer",
       detail: { layerId: "snow", flyQuery: "alaska" },

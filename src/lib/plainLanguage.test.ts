@@ -98,10 +98,11 @@ describe("plain section names", () => {
     expect(night?.ids).toEqual(["nightlights"]);
   });
 
-  it("leads with six pictures and keeps the rest behind More", () => {
+  it("leads with seven pictures and keeps the rest behind More", () => {
     expect(FRONT_LAYERS).toEqual([
       "ndvi",
       "precip",
+      "nightlights",
       "aerosol",
       "snow",
       "sst",

@@ -62,6 +62,21 @@ describe("suggestionsForCategory", () => {
       )
     ).toBe(true);
     expect(
+      suggestionsForCategory("weather").some(
+        (hit) => hit.data.type === "layer" && hit.data.layerId === "nightlights"
+      )
+    ).toBe(true);
+    expect(
+      suggestionsForCategory("weather").some(
+        (hit) => hit.data.type === "layer" && hit.data.layerId === "precip"
+      )
+    ).toBe(true);
+    expect(
+      suggestionsForCategory("weather").some(
+        (hit) => hit.data.type === "layer" && hit.data.layerId === "swe"
+      )
+    ).toBe(true);
+    expect(
       suggestionsForCategory("compare").some(
         (hit) => hit.data.type === "compare-places"
       )

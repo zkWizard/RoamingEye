@@ -54,12 +54,12 @@ test("failed thumbnails retry once and show the layer gradient", async ({
   await page.goto("/");
   await awaitAppInteractive(page);
   await expect(page.locator(".view-card__thumbbox.is-fallback")).toHaveCount(
-    8,
+    10,
     { timeout: 15_000 }
   );
 
-  expect(requests).toBe(16);
-  expect(retries).toBe(8);
+  expect(requests).toBe(20);
+  expect(retries).toBe(10);
   expect(await visibleBrokenThumbs(page)).toBe(0);
 
   const precip = page.locator('.view-card__thumbbox[data-layer="precip"]');
@@ -86,7 +86,7 @@ test("a decoded thumbnail is shown over the gradient", async ({ page }) => {
 
   await page.goto("/");
   await awaitAppInteractive(page);
-  await expect(page.locator(".view-card__thumb.is-ready")).toHaveCount(8, {
+  await expect(page.locator(".view-card__thumb.is-ready")).toHaveCount(10, {
     timeout: 15_000,
   });
   expect(await visibleBrokenThumbs(page)).toBe(0);

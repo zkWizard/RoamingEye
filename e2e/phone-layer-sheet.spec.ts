@@ -86,9 +86,10 @@ test("the phone layer list starts clear of the search bar", async ({
   const optionNames = await page
     .locator(".layer-selector__option-name")
     .allTextContents();
-  expect(optionNames.map((name) => name.trim()).slice(0, 6)).toEqual([
+  expect(optionNames.map((name) => name.trim()).slice(0, 7)).toEqual([
     "Greenery",
     "Rain & snow",
+    "Night lights",
     "Smoke & dust",
     "Snow cover",
     "Ocean temperature",
