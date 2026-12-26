@@ -68,6 +68,19 @@ order; `npm run typecheck` will name any map you missed.
 
    - Annual products set `cadence: "annual"`. Land cover (`landcover`) is the
      example: one timeline entry per year, addressed as January 1st.
+   - A yearly map with only a few published years still uses annual cadence.
+     Night lights (`nightlights`) is the example: set `closed: true`, list the
+     unpublished years in `unpublished`, and the timeline offers 2012 and 2016
+     only. See the `nightlights` entry in
+     [`src/lib/timeline.ts`](../src/lib/timeline.ts) and the
+     "annual cadence (night lights)" tests in
+     [`src/lib/timeline.test.ts`](../src/lib/timeline.test.ts). Prefetch warms
+     the other published year, not 2013, 2014, or 2015.
+   - A daily product keeps the catalog dates on the month and puts the day
+     rule in a helper. Rain and snow (`precip`) is the example: the last 60
+     days step day by day in
+     [`src/lib/rainTimeline.ts`](../src/lib/rainTimeline.ts). Older dates stay
+     the first day of that month.
    - Static products set `static: true`. Terrain (`terrain`) is the example:
      one image, no TIME parameter.
    - Class-coded products set `categorical: true`. Land cover is the example:
@@ -127,8 +140,12 @@ order; `npm run typecheck` will name any map you missed.
     DOI is missing from the README.
 
 13. **Add a unit test** in `src/lib/timeline.test.ts` if the layer has special
-    handling (annual cadence, a static map, unpublished gaps, or a daily
-    TIME rule). Keep that logic pure.
+    handling (annual cadence, a closed record with only a few published years,
+    a static map, unpublished gaps, or a daily TIME rule). Night lights is
+    covered in the "annual cadence (night lights)" tests. A daily layer keeps
+    its day list in a helper and tests that helper, the way
+    [`src/lib/rainTimeline.ts`](../src/lib/rainTimeline.ts) and
+    `src/lib/rainTimeline.test.ts` do. Keep that logic pure.
 
 14. Run `npm run typecheck`, then `npm run dev`, pick the new layer, and
     scrub. The selector, prefetch, and scrubbing follow the catalog.
