@@ -159,10 +159,11 @@ async function shareSpot(): Promise<void> {
   const result = await shareOrCopy(url, title);
   if (result === "cancelled") return;
   record("share");
-  if (result === "copied") {
+  if (result === "shared") {
+    card.flashShared();
+    hostRef.announce("Shared");
+  } else {
     card.flashCopied();
     hostRef.announce("Link copied");
-  } else {
-    hostRef.announce("Shared");
   }
 }

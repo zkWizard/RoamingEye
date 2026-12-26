@@ -1,11 +1,13 @@
+import { shareOrCopy } from "../lib/shareLink";
 import { shareCopiedView } from "./shareCopyNotice";
 
 /**
  * "Share view" button. Asks the app for the current shareable URL (main.ts
- * owns the view state), writes it to the clipboard, and flashes a brief
+ * owns the view state). On a phone with a share sheet it opens that sheet.
+ * Otherwise it writes the link to the clipboard and flashes a brief
  * confirmation. On a desktop that flash is the button's own label. On a
- * phone the button lives in More. A successful copy closes that menu and
- * shows one toast, so the words are not painted twice.
+ * phone the button lives in the top bar. A successful copy keeps the
+ * existing Link copied confirmation.
  *
  * The visible label is "Share view". WCAG 2.5.3 (label in name) requires
  * those words to be part of the accessible name, so the name is "Share view,
@@ -45,23 +47,25 @@ export class ShareButton {
       `<span class="share-button__label">Share view</span>`;
 
     this.button.addEventListener("click", () => {
-      this.onShare?.();
-      void this.copy(getShareUrl());
+      void this.share(getShareUrl());
     });
 
     container.appendChild(this.button);
   }
 
-  private async copy(url: string): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(url);
+  private async share(url: string): Promise<void> {
+    const result = await shareOrCopy(url, "Share view");
+    if (result === "cancelled") return;
+    this.onShare?.();
+    // A blocked clipboard opens a prompt, which already speaks. Stay quiet.
+    if (result === "prompted") return;
+    if (result === "copied") {
       this.flash("Link copied!");
       this.announce?.("Link copied");
-    } catch {
-      // Clipboard can be blocked (permissions, non-secure context). Show the
-      // URL in a prompt as a fallback so the user can still copy it.
-      window.prompt("Copy this link:", url);
+      return;
     }
+    this.flash("Shared");
+    this.announce?.("Shared");
   }
 
   private flash(text: string): void {

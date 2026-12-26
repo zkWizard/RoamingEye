@@ -13952,7 +13952,8 @@ html:not([data-cinema])
   margin-top: auto;
 }
 .postcard__download,
-.postcard__copy {
+.postcard__copy,
+.postcard__share {
   min-height: 40px;
   padding: 0 0.85rem;
   border-radius: 999px;
@@ -13964,7 +13965,8 @@ html:not([data-cinema])
   border-color: var(--accent);
   font-weight: 700;
 }
-.postcard__copy {
+.postcard__copy,
+.postcard__share {
   color: var(--fg);
   background: var(--control-bg);
 }

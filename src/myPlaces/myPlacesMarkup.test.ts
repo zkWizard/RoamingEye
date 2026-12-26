@@ -50,6 +50,15 @@ describe("My Places drawer rendering", () => {
     expect(html).toContain("2 saved spots");
   });
 
+  it("flashes Shared on the copy button after a phone share", () => {
+    const html = renderMyPlacesDrawer({
+      spots: [hawaii],
+      sharedId: hawaii.id,
+    });
+    expect(html).toContain("Shared");
+    expect(html).not.toContain("Copy link");
+  });
+
   it("escapes a renamed label so markup cannot leak into the drawer", () => {
     const html = renderMyPlacesDrawer({
       spots: [{ ...hawaii, label: `<img src=x onerror=alert(1)>` }],

@@ -12,6 +12,7 @@ export const WONDER_CARD_COPY = {
   overTime: "See it over time",
   close: "Close",
   copied: "Link copied!",
+  shared: "Shared",
 } as const;
 
 export function closedWonderUi(): WonderUiState {

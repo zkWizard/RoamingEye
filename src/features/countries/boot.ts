@@ -1,3 +1,4 @@
+import { record, track } from "../../analytics";
 import type { CountryExplorerHandle, CountryExplorerHost } from "./drawer";
 
 let host: CountryExplorerHost | undefined;
@@ -25,6 +26,8 @@ function placeExploreChip(): void {
   chip.textContent = "Countries";
   chip.setAttribute("aria-pressed", "false");
   chip.addEventListener("click", () => {
+    track("explore_chip_tap", { chip: "countries" });
+    record("explore");
     void loadDrawer().then((handle) => handle.toggle());
   });
   if (chips) chips.prepend(chip);

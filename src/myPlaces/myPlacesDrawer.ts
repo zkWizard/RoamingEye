@@ -1,3 +1,5 @@
+import { record } from "../analytics";
+import { shareOrCopy } from "../lib/shareLink";
 import { renderMyPlacesDrawer } from "./myPlacesMarkup";
 import {
   STARTER_SUGGESTIONS,
@@ -47,6 +49,7 @@ export function mountMyPlacesDrawer(
   let spots = loadSavedSpots(storage);
   let renamingId: string | null = null;
   let copiedId: string | null = null;
+  let sharedId: string | null = null;
   let copiedTimer: ReturnType<typeof setTimeout> | undefined;
   const trigger =
     document.querySelector<HTMLButtonElement>("#my-places-button");
@@ -79,6 +82,7 @@ export function mountMyPlacesDrawer(
       spots,
       renamingId,
       copiedId,
+      sharedId,
     });
     const input = root.querySelector<HTMLInputElement>("[data-rename-input]");
     if (input) {
@@ -147,10 +151,14 @@ export function mountMyPlacesDrawer(
   };
 
   const copySpot = async (spot: SavedSpot): Promise<void> => {
-    const url = shareLinkForSpot(spot, host.shareBase());
-    try {
-      await navigator.clipboard.writeText(url);
+    const base = `${host.shareBase()}${location.search}`;
+    const url = shareLinkForSpot(spot, base);
+    const result = await shareOrCopy(url, spot.label);
+    if (result === "cancelled") return;
+    record("share");
+    if (result !== "shared") {
       copiedId = spot.id;
+      sharedId = null;
       paint();
       host.announce("Link copied");
       clearTimeout(copiedTimer);
@@ -158,9 +166,17 @@ export function mountMyPlacesDrawer(
         copiedId = null;
         if (!root.hidden) paint();
       }, 1400);
-    } catch {
-      window.prompt("Copy this link:", url);
+      return;
     }
+    sharedId = spot.id;
+    copiedId = null;
+    paint();
+    host.announce("Shared");
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      sharedId = null;
+      if (!root.hidden) paint();
+    }, 1400);
   };
 
   root.addEventListener("click", (event) => {
