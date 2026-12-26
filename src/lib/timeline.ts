@@ -18,6 +18,7 @@ export type LayerId =
   | "ndvi"
   | "evi"
   | "snow"
+  | "swe"
   | "lst"
   | "airtemp"
   | "sst"
@@ -254,6 +255,19 @@ const MOD10CM_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
   { year: 2022, month: 10 },
 ];
 
+/**
+ * September 2025 is advertised for AMSRU2 snow water equivalent, but it is
+ * not a served month. WMTS GetCapabilities and DescribeDomains on 2026-12-26
+ * both end the monthly range at 2025-09-01. A WMTS tile for that date answers
+ * HTTP 400 ("The requested TIME does not exist"), WMS GetMap returns a fully
+ * transparent PNG, and CMR holds the August 2025 granule only. Keep the
+ * advertised month off the scrubber so a boot probe that trusts the domain
+ * end cannot offer a blank picture.
+ */
+const AMSRU2_SWE_UNPUBLISHED_MONTHS: readonly YearMonth[] = [
+  { year: 2025, month: 9 },
+];
+
 export const LAYERS: Record<LayerId, LayerConfig> = {
   ndvi: {
     id: "ndvi",
@@ -455,6 +469,33 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     unpublished: MOD10CM_UNPUBLISHED_MONTHS,
     description: "Average snow-cover percentage: watch winter advance/retreat.",
   },
+  swe: {
+    id: "swe",
+    label: "Snow water equivalent",
+    category: "Cryosphere",
+    wmsLayer: "AMSRU2_Snow_Water_Equivalent_Monthly",
+    sourcePlain: "Microwave satellite, monthly",
+    dataset: {
+      shortName: "AU_MoSno",
+      version: "1",
+      doi: "10.5067/43NH9LHM9YRK",
+      title:
+        "AMSR-E/AMSR2 Unified L3 Global Monthly 25 km EASE-Grid Snow Water Equivalent V001",
+    },
+    // 25 km EASE-Grid, about 0.225 degrees. Finer tiles repeat those cells.
+    wmts: { set: "2km", maxLevel: 5, ext: "png", cellDegrees: 0.225 },
+    // GIBS also lists a one-off 2012-07-02 value. That date is not a month,
+    // and a tile request for it answers HTTP 400, so the record starts in
+    // August 2012.
+    start: { year: 2012, month: 8 },
+    // Verified 2026-12-26: WMTS tiles and the CMR granule exist for August
+    // 2025. Capabilities still name September 2025, which is unpublished
+    // below. The boot probe can extend this pin if a later month is served.
+    latest: { year: 2025, month: 8 },
+    unpublished: AMSRU2_SWE_UNPUBLISHED_MONTHS,
+    description:
+      "Monthly snow water equivalent from a 25 km microwave retrieval. 0 mm is no snow or no retrieval.",
+  },
   aerosol: {
     id: "aerosol",
     label: "Aerosols (AOD)",
@@ -560,6 +601,7 @@ export const LAYER_ORDER: LayerId[] = [
   "precip",
   "soil",
   "snow",
+  "swe",
   "aerosol",
   "landcover",
   "terrain",

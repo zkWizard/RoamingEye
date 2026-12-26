@@ -112,6 +112,12 @@ describe("LEGENDS", () => {
     expect(LEGENDS.snow.kind === "classes" ? "" : LEGENDS.snow.reading).toBe(
       "Yellow is a little snow. Red is full cover."
     );
+    expect(LEGENDS.swe.kind === "classes" ? "" : LEGENDS.swe.maxLabel).toBe(
+      "120 mm or more"
+    );
+    expect(LEGENDS.swe.kind === "classes" ? "" : LEGENDS.swe.minLabel).toBe(
+      "0 mm"
+    );
   });
 
   it("describes vegetation-index colors without inferring cover or condition", () => {
@@ -333,6 +339,11 @@ describe("legendTicks", () => {
       min: "0%",
       mid: "50%",
       max: "100%",
+    });
+    expect(legendTicks("swe")).toEqual({
+      min: "0 mm",
+      mid: "60 mm",
+      max: "120 mm or more",
     });
     expect(legendTicks("lst")).toEqual({
       min: "-73 °C",

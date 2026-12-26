@@ -87,6 +87,7 @@ const ARCHIVE_BY_DOI: Readonly<Record<string, DatasetArchive>> = {
   "10.5067/GPM/IMERG/3B-HH/07": GES_DISC, // earthdata catalog: C2723754847-GES_DISC
   "10.5067/MODSA-MO9D9": PO_DAAC, // earthdata catalog: pocloud-modis-aqua-l3-sst-…
   "10.5067/MODIS/MOD10CM.061": NSIDC_DAAC, // nsidc.org/data/MOD10CM/versions/61
+  "10.5067/43NH9LHM9YRK": NSIDC_DAAC, // earthdata catalog: nsidc-cprd-au-mosno-1
   "10.5067/VIIRS/VNP46A4.002": LAADS_DAAC, // earthdata catalog: laads-vnp46a4-2
 };
 

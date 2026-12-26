@@ -65,6 +65,7 @@ const LAYER_READOUT: Record<LayerId, DatasetReadout> = {
   precip: "ramp-inverted",
   soil: "ramp-inverted",
   snow: "ramp-inverted",
+  swe: "ramp-inverted",
   aerosol: "ramp-inverted",
   // Swatches are class names, not a scale.
   landcover: "classes",

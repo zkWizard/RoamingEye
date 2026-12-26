@@ -821,6 +821,30 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
     menuIds: [],
   },
   {
+    id: "swe",
+    name: "Snow water",
+    shows:
+      "How much water the snowpack holds. Squares are about 25 km across, so this is not a close-up snow map.",
+    group: "science",
+    provider: "NASA NSIDC, via GIBS",
+    providerUrl: GIBS,
+    satelliteIds: [],
+    instrument: "AMSR2 microwave on GCOM-W1",
+    productId: "AMSRU2_Snow_Water_Equivalent_Monthly",
+    dataset: "AU_MoSno v1",
+    resolution: "About 25 kilometres",
+    update:
+      "Monthly. A blank square is no snow, or a place the microwave could not read.",
+    licence: GIBS_LICENCE,
+    licenceUrl: "https://doi.org/10.5067/43NH9LHM9YRK",
+    citation: "Cite AU_MoSno v1. DOI 10.5067/43NH9LHM9YRK.",
+    citationUrl: "https://doi.org/10.5067/43NH9LHM9YRK",
+    layerId: "swe",
+    feedIds: [],
+    overlayIds: [],
+    menuIds: [],
+  },
+  {
     id: "aerosol",
     name: "Smoke & dust",
     shows:

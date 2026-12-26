@@ -34,6 +34,7 @@ describe("coarse monthly tile caps", () => {
     expect(sourceTileLevel(LAYERS.soil.wmts!)).toBe(1);
     expect(sourceTileLevel(LAYERS.lst.wmts!)).toBe(3);
     expect(sourceTileLevel(LAYERS.snow.wmts!)).toBe(3);
+    expect(sourceTileLevel(LAYERS.swe.wmts!)).toBe(1);
     expect(sourceTileLevel(LAYERS.sst.wmts!)).toBe(3);
     // These already match the source grid, so the cap is the published level.
     expect(sourceTileLevel(LAYERS.ndvi.wmts!)).toBe(LAYERS.ndvi.wmts!.maxLevel);
@@ -247,6 +248,7 @@ describe("MOD13A3 distribution gap (NDVI/EVI, April 2025)", () => {
     expect(alsoDeclaring.map((layer) => layer.id)).toEqual([
       "sst",
       "snow",
+      "swe",
       "nightlights",
     ]);
     for (const layer of alsoDeclaring) {
@@ -397,6 +399,21 @@ describe("MODIS/Aqua SST distribution gaps (daytime monthly composite)", () => {
       expect(isUnpublished(LAYERS.lst, gap)).toBe(false);
       expect(isAvailable(LAYERS.airtemp, gap)).toBe(true);
     }
+  });
+});
+
+describe("AMSRU2 snow water equivalent record", () => {
+  it("starts in August 2012 and skips the advertised empty September 2025", () => {
+    expect(LAYERS.swe.start).toEqual({ year: 2012, month: 8 });
+    expect(LAYERS.swe.latest).toEqual({ year: 2025, month: 8 });
+    expect(LAYERS.swe.unpublished).toEqual([{ year: 2025, month: 9 }]);
+    expect(isUnpublished(LAYERS.swe, { year: 2025, month: 9 })).toBe(true);
+    expect(isAvailable(LAYERS.swe, { year: 2025, month: 8 })).toBe(true);
+    expect(isAvailable(LAYERS.swe, { year: 2012, month: 7 })).toBe(false);
+    const months = monthRangeForLayer(LAYERS.swe);
+    expect(months[0]).toEqual({ year: 2012, month: 8 });
+    expect(months.at(-1)).toEqual({ year: 2025, month: 8 });
+    expect(months).not.toContainEqual({ year: 2025, month: 9 });
   });
 });
 
@@ -709,6 +726,8 @@ describe("compiled freshness baselines", () => {
     expect(LAYERS.aerosol.latest).toEqual({ year: 2026, month: 10 });
     expect(LAYERS.soil.latest).toEqual({ year: 2026, month: 8 });
     expect(LAYERS.sst.latest).toEqual({ year: 2026, month: 4 });
+    expect(LAYERS.swe.latest).toEqual({ year: 2025, month: 8 });
+    expect(LAYERS.swe.start).toEqual({ year: 2012, month: 8 });
   });
 
   it("never claims a month past the global newest", () => {

@@ -137,6 +137,28 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
       { color: "#ff0000", at: 1 }, // 100%: a colour of its own
     ],
   },
+  swe: {
+    measures: "How much water the snow holds, in 25 km squares",
+    minLabel: "0 mm",
+    maxLabel: "120 mm or more",
+    reading:
+      "Purple is a thin snowpack. White is 120 mm of water in the snow, or more.",
+    interpretationNote:
+      "0 mm is no snow or no retrieval, and the map draws no colour for it. Values from 120 mm to 240 mm share the top white. This is a 25 km microwave retrieval, not a close-up snow map. Land, ice, water, and missing-data flags are no value, not 0 mm.",
+    // Sampled from the live GIBS AMSR_Snow_Water_Equivalent colormap
+    // (2026-12-26). Stops sit on the published hue corners, with positions
+    // as millimetres over 120 so the bar matches the probe scale. The first
+    // drawn colour is 1 mm; 0 mm is transparent.
+    stops: [
+      { color: "#b700c3", at: 0 }, // 1 mm, first drawn colour
+      { color: "#0000ff", at: 21 / 120 }, // 21 mm, blue
+      { color: "#00ffff", at: 40 / 120 }, // 40 mm, cyan
+      { color: "#00aa00", at: 61 / 120 }, // 61 mm, green
+      { color: "#ffff00", at: 80 / 120 }, // 80 mm, yellow
+      { color: "#c00000", at: 101 / 120 }, // 101 mm, red
+      { color: "#fefefe", at: 1 }, // 120 mm or more, shared white
+    ],
+  },
   lst: {
     measures: "How warm the ground is",
     minLabel: "cold",
@@ -488,6 +510,10 @@ export function legendTicks(id: LayerId): LegendTicks | null {
       mid: rainPerHour(values[1]),
       max: rainPerHour(values[2]),
     };
+  } else if (id === "swe") {
+    // The top colour is shared by 120 mm through 240 mm, so the tick
+    // cannot say a bare 120 mm.
+    visible = { min: "0 mm", mid: "60 mm", max: "120 mm or more" };
   }
   if (!visible) return precise;
   const changed =

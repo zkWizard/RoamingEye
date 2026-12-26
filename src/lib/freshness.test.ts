@@ -177,6 +177,35 @@ describe("refreshDataLatest (per-product families)", () => {
     expect(dynamicLayers).toContain("airtemp");
     expect(dynamicLayers).toContain("aerosol");
     expect(dynamicLayers).toContain("precip");
+    expect(dynamicLayers).toContain("swe");
+  });
+
+  it("keeps snow water equivalent on its own AU_MoSno probe", () => {
+    const swe = FRESHNESS_FAMILIES.find((f) => f.probe === "swe");
+    expect(swe?.layers).toEqual(["swe"]);
+    expect(swe?.product).toBe("AU_MoSno");
+    expect(LAYERS.swe.dataset?.shortName).toBe("AU_MoSno");
+    expect(LAYERS.swe.dataset?.doi).not.toBe(LAYERS.snow.dataset?.doi);
+  });
+
+  it("does not pin snow water equivalent onto the advertised empty September 2025", async () => {
+    respondByLayer({ swe: "2025-09-01" });
+    await expect(refreshDataLatest(NOW)).resolves.toBe(false);
+    expect(LAYERS.swe.latest).toEqual({ year: 2025, month: 8 });
+    expect(monthRangeForLayer(LAYERS.swe).at(-1)).toEqual({
+      year: 2025,
+      month: 8,
+    });
+  });
+
+  it("still extends snow water equivalent when a later served month appears", async () => {
+    respondByLayer({ swe: "2025-10-01" });
+    await expect(refreshDataLatest(NOW)).resolves.toBe(true);
+    expect(LAYERS.swe.latest).toEqual({ year: 2025, month: 10 });
+    expect(monthRangeForLayer(LAYERS.swe).at(-1)).toEqual({
+      year: 2025,
+      month: 10,
+    });
   });
 
   it("a family's probe speaks for layers that share its granule", () => {
