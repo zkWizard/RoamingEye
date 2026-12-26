@@ -44,6 +44,7 @@ import {
   gibsNativeMetresPerPixel,
 } from "../lib/tiles";
 import {
+  closeUpPhotoWanted,
   scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
   scienceShouldDrape,
@@ -160,6 +161,11 @@ export class TerrainGlobe {
   dataCover = 1;
   /** Live marks are the subject, so the science colour stays off. */
   private photoOnly = false;
+  /**
+   * Close enough that a coarse month would smear. The satellite photo is
+   * the ground, and the dock can say so.
+   */
+  closePhoto = false;
   /** A drawn close-up is up, so the margin around it stays a photograph. */
   private studyBase = false;
 
@@ -425,6 +431,23 @@ export class TerrainGlobe {
       pitchDeg
     );
     this.terrain.heightScale = terrainHeightScale(obliqueMpp, pitchDeg);
+    // A close city view hides the coarse month. Decide that before the
+    // photo queues, or a landing just above street zoom keeps the flat
+    // base colour while the dock already says the satellite photo is up.
+    const smear = scienceOverlayOpacity({
+      altitudeMetres: altitudeM,
+      nativeMetresPerPixel:
+        this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
+      viewportHeightPx: this.bufferSize.y,
+      fovDeg: this.camera.fov,
+      hold: false,
+    });
+    this.closePhoto = closeUpPhotoWanted({
+      opacity: smear,
+      wasPhoto: this.closePhoto,
+      surfaceMeshes: this.surfaceMeshes,
+      comparing,
+    });
     // Recomputed every frame: an orbital target never requests z19, and a
     // street-level target from orbit would refine the whole disc.
     // A drawn close-up sits above a coarse mosaic unless the base asks for
@@ -432,10 +455,11 @@ export class TerrainGlobe {
     this.tiles.errorTarget = this.studyBase
       ? studyBaseErrorTarget(obliqueMpp, pitchDeg)
       : terrainErrorTarget(obliqueMpp, pitchDeg);
+    const photoResolution = this.studyBase
+      ? studyPhotoResolution(obliqueMpp)
+      : photoOverlayResolution(obliqueMpp);
     this.applyPhotoResolution(
-      this.studyBase
-        ? studyPhotoResolution(obliqueMpp)
-        : photoOverlayResolution(obliqueMpp)
+      this.closePhoto ? Math.max(photoResolution, 512) : photoResolution
     );
     // A wide city view composites many tiles. The shared queue of 10 leaves
     // the ones on screen unfinished, so the mesh stays the flat base colour
@@ -444,7 +468,8 @@ export class TerrainGlobe {
       processQueue?: { maxJobs: number };
     };
     if (compositing.processQueue) {
-      compositing.processQueue.maxJobs = obliqueMpp < 80 ? 24 : 10;
+      compositing.processQueue.maxJobs =
+        obliqueMpp < 80 || this.closePhoto ? 24 : 10;
     }
 
     // Ask the predicate as if the drape were ready: that is the camera band,
@@ -489,13 +514,18 @@ export class TerrainGlobe {
     // hidden: opacity 0 still downloads. The draped copy waits until a
     // photograph is drawn. Attaching it earlier makes the first mesh wait
     // on every month tile, and the sea stays empty.
+    const photoGround = this.photoOnly || this.studyBase || this.closePhoto;
     const sharpOver = sharpMonthOverTerrain({
       sharpMonthOn: !holdScience,
-      photoGround: this.photoOnly || this.studyBase,
+      photoGround,
       inBand,
       monthOpacity: shown,
     });
-    if (fade <= SCIENCE_FADE_OUT || (sharpOver != null && !comparing)) {
+    if (
+      fade <= SCIENCE_FADE_OUT ||
+      this.closePhoto ||
+      (sharpOver != null && !comparing)
+    ) {
       this.holdBackScience();
     } else if (
       inBand &&
@@ -521,7 +551,7 @@ export class TerrainGlobe {
         : city
           ? CITY_JOBS_PER_ORIGIN
           : STREAM_JOBS_PER_ORIGIN;
-      this.tiles.parseQueue.maxJobs = lodMpp < 80 ? 4 : 2;
+      this.tiles.parseQueue.maxJobs = lodMpp < 80 || this.closePhoto ? 4 : 2;
       this.tiles.maxTilesProcessed = street
         ? TILES_PROCESSED_STREET
         : city
@@ -624,7 +654,7 @@ export class TerrainGlobe {
     const ready = this.scienceReady && this.scienceKey === this.desired?.key;
     const draped = !comparing && inBand;
     const cover = draped && ready ? shown : 0;
-    this.applyScienceOpacity(this.photoOnly ? 0 : cover);
+    this.applyScienceOpacity(this.photoOnly || this.closePhoto ? 0 : cover);
     // The shell steps aside only once a terrain tile is actually drawn.
     // Marking the drape ready when the tiling scheme exists, before any
     // mesh, left the close view as stars and borders. A drawn close-up
@@ -635,14 +665,18 @@ export class TerrainGlobe {
       inBand,
       studyBase: this.studyBase,
       surfaceMeshes: this.surfaceMeshes,
+      closePhoto: this.closePhoto,
     });
     // The mesh has the photograph. The sharp month stays in front of it
     // only once that mesh is actually drawn, so the sea is blue.
-    this.sharpMonthOpacity = this.scienceDraped ? sharpOver : null;
+    this.sharpMonthOpacity =
+      this.scienceDraped && !this.closePhoto && !this.photoOnly
+        ? sharpOver
+        : null;
     // The sharp tiles are the month on screen. Cover follows them, or the
     // label switches to the photograph while the greenery is still drawn.
     this.dataCover =
-      this.photoOnly || this.studyBase
+      this.photoOnly || this.studyBase || this.closePhoto
         ? 0
         : this.sharpMonthOpacity != null
           ? this.sharpMonthOpacity

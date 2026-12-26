@@ -194,6 +194,23 @@ export class Legend {
   setPhotoBase(on: boolean): void {
     this.root.classList.toggle("is-photo", on);
     this.photoNote.hidden = !on;
+    if (on) {
+      this.photoNote.textContent =
+        "Satellite photo, so the live marks stay easy to see.";
+    }
+  }
+
+  /**
+   * A close city view swapped the coarse colour for the satellite photo.
+   * Say that in plain words, and keep the live-mark sentence for feeds.
+   */
+  setClosePhotoNote(on: boolean): void {
+    this.root.classList.toggle("is-photo", on);
+    this.photoNote.hidden = !on;
+    if (on) {
+      this.photoNote.textContent =
+        "Close-up satellite photo, so streets and land stay sharp.";
+    }
   }
 
   /**

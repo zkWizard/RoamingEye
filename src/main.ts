@@ -723,6 +723,8 @@ let todayEarthHeard = false;
 let photoBase = false;
 /** Close zoom where the month has faded and the photo is what is on screen. */
 let satelliteDock = false;
+/** A close city view is showing the satellite photo instead of a coarse month. */
+let closePhotoOn = false;
 /** Close zoom is showing bare ground. The dock stays as it was. */
 let zoomPhotoOn = false;
 /** A drawn close-up is open, so the dock names that photo, not a city. */
@@ -1160,7 +1162,7 @@ function syncActiveCard(layer: LayerId = currentLayer): void {
     layer,
     dockPhotoCoversLayer({
       todayEarth: todayEarthOn,
-      photoBase,
+      photoBase: photoBase || closePhotoOn,
       satelliteLabel: layerSelector?.showsSatellitePhoto() === true,
     })
   );
@@ -1465,7 +1467,7 @@ whenFirstGlobe(() => {
 // --- Provenance & export ------------------------------------------------------
 function updateProvenance(): void {
   if (!provenanceEl) return;
-  if (satelliteDock) {
+  if (satelliteDock || closePhotoOn || photoBase) {
     // The pill already says Satellite photo. This line names the picture.
     // A drawn close-up is a NASA photo, not the city picture. Esri
     // publishes no single day for the whole Earth, so a city has no date.
@@ -2766,7 +2768,7 @@ function restoreSavedSpot(spot: {
 
 function postcardLayerName(): string {
   if (todayEarthOn && !photoBase) return "Today's Earth";
-  if (photoBase || satelliteDock) return "Satellite photo";
+  if (photoBase || satelliteDock || closePhotoOn) return "Satellite photo";
   return plainLayerName(currentLayer);
 }
 
@@ -2800,7 +2802,14 @@ document.querySelector("#postcard-link")?.addEventListener("click", () => {
       openPostcard({
         captureGlobe: () => {
           if (!canvas) return null;
+          // Draw now and wait for the GPU. The drawing buffer is cleared
+          // after the browser presents, so a later read can come back blank.
           drawScene();
+          try {
+            renderer.getContext().finish();
+          } catch {
+            // The copy still reads the frame that just drew.
+          }
           return canvas;
         },
         searchedPlace: () => sharedPlace?.name ?? null,
@@ -3455,7 +3464,7 @@ if (searchEl) {
             // Framing stays out of the first-paint chunk.
             void import("./lib/placeFrame").then(
               ({
-                flyToDistance,
+                placeSearchDistance,
                 longitudesInGeometry,
                 placePickMonthIndex,
                 citySearchGaze,
@@ -3491,8 +3500,10 @@ if (searchEl) {
                     showPlace(pose.lat, pose.lon, pose.distance);
                   });
                 } else {
-                  const distance = flyToDistance(
+                  const distance = placeSearchDistance(
                     aim.box,
+                    result.lat,
+                    result.lon,
                     longitudesInGeometry(result.geometry)
                   );
                   showPlace(
@@ -3695,15 +3706,21 @@ if (searchEl) {
                   closeProbe?.();
                   adoptSearchResult(result, true);
                   exitStudyRegion();
-                  void import("./lib/placeFrame").then(({ flyToDistance }) => {
-                    const aim = globePlaceAim(result.lat, result.boundingBox);
-                    flyToView(aim.lat, result.lon, flyToDistance(aim.box));
-                    highlight.show({
-                      lat: aim.lat,
-                      lon: result.lon,
-                      geometry: result.geometry,
-                    });
-                  });
+                  void import("./lib/placeFrame").then(
+                    ({ placeSearchDistance }) => {
+                      const aim = globePlaceAim(result.lat, result.boundingBox);
+                      flyToView(
+                        aim.lat,
+                        result.lon,
+                        placeSearchDistance(aim.box, result.lat, result.lon)
+                      );
+                      highlight.show({
+                        lat: aim.lat,
+                        lon: result.lon,
+                        geometry: result.geometry,
+                      });
+                    }
+                  );
                 },
                 focusQuakes: (events, focus) => {
                   holdAnswerNames(true);
@@ -4428,7 +4445,8 @@ function lazyPanel(
 const hudInfoEl = document.querySelector<HTMLElement>("#hud-info");
 
 function aboutMode(): "layer" | "today" | "photo" {
-  if (photoBase || (satelliteDock && !todayEarthOn)) return "photo";
+  if (photoBase || closePhotoOn || (satelliteDock && !todayEarthOn))
+    return "photo";
   if (todayEarthOn) return "today";
   return "layer";
 }
@@ -5198,7 +5216,7 @@ document
           title:
             todayEarthOn && !photoBase
               ? "Today's Earth"
-              : photoBase || satelliteDock
+              : photoBase || satelliteDock || closePhotoOn
                 ? "Satellite photo"
                 : plainLayerName(currentLayer),
           length: months.length,
@@ -5214,7 +5232,8 @@ document
             LAYERS[currentLayer].static === true ||
             todayEarthOn ||
             photoBase ||
-            satelliteDock,
+            satelliteDock ||
+            closePhotoOn,
           labelAt: (index) => {
             const ym = months[index] ?? months[0];
             return ym ? formatTimelineLabel(LAYERS[currentLayer], ym) : "";
@@ -5991,7 +6010,7 @@ const renderFrame = (): void => {
     hdTiles.setCoverOpacity(sharpCover);
     hdHeldForDrape = true;
     globe.object.renderOrder = -1;
-  } else if (scienceDraped || photoBase) {
+  } else if (scienceDraped || photoBase || terrainGlobe?.closePhoto === true) {
     hdTiles.object.visible = false;
     hdTiles.setCoverOpacity(1);
     hdHeldForDrape = true;
@@ -6021,13 +6040,28 @@ const renderFrame = (): void => {
     !studyOpen && photo && !photoBase && !compare.showing && !todayEarthOn;
   if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
   const satellite = studyOpen;
-  if (satellite !== satelliteDock || studyOpen !== studyDock) {
+  const closePhoto =
+    !studyOpen &&
+    !photoBase &&
+    !compare.showing &&
+    !todayEarthOn &&
+    terrainGlobe?.closePhoto === true;
+  if (
+    satellite !== satelliteDock ||
+    studyOpen !== studyDock ||
+    closePhoto !== closePhotoOn
+  ) {
     satelliteDock = satellite;
     studyDock = studyOpen;
+    closePhotoOn = closePhoto;
     if (satellite) timeSlider?.pause();
-    legend?.setSatelliteView(satellite);
+    legend?.setSatelliteView(satellite || closePhoto);
+    if (closePhoto) legend?.setClosePhotoNote(true);
+    else if (!photoBase) legend?.setClosePhotoNote(false);
     if (!photoBase && !todayEarthOn && !studyOpen) {
-      layerSelector?.setStandIn(satellite ? "Satellite photo" : null);
+      layerSelector?.setStandIn(
+        satellite || closePhoto ? "Satellite photo" : null
+      );
     }
     updateProvenance();
     // A city search flies into the photo without a layer click. The

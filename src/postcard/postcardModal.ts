@@ -5,6 +5,7 @@
 
 import { record } from "../analytics";
 import { FocusTrap } from "../ui/modal";
+import { captureGlobeSnapshot } from "./postcardCapture";
 import {
   canvasToPngBlob,
   composePostcard,
@@ -179,7 +180,7 @@ export class PostcardModal {
     if (!this.state.open || !this.facts) return;
     const token = ++this.renderToken;
     this.state = reducePostcard(this.state, { type: "render-start" });
-    const source = this.host.captureGlobe();
+    const source = captureGlobeSnapshot(() => this.host.captureGlobe());
     if (!source) {
       this.state = reducePostcard(this.state, {
         type: "fail",

@@ -2109,6 +2109,21 @@ a:focus-visible {
   display: none;
 }
 
+/* The close-up sentence is a dock row of its own. The legend is flattened
+   into the dock grid, so a note with no area lands on the pill and the
+   credit. */
+.legend__photo {
+  grid-area: photo;
+  margin: 0.1rem 0.35rem 0.15rem;
+  text-align: left;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.legend__photo[hidden] {
+  display: none;
+}
+
 .controls:has(.legend.is-satellite) .timeline__track,
 .controls:has(.legend.is-satellite) .timeline__play,
 .controls:has(.legend.is-satellite) .timeline__steps,
@@ -2130,6 +2145,7 @@ a:focus-visible {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "keys keys keys"
+    "photo photo photo"
     "title title title"
     "caption caption caption"
     "classes classes classes"
@@ -2148,6 +2164,7 @@ a:focus-visible {
     grid-template-columns: auto auto auto;
     grid-template-areas:
       "keys keys keys"
+      "photo photo photo"
       "title title title"
       "caption caption caption"
       "classes classes classes"
@@ -7170,7 +7187,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   position: fixed;
   z-index: 6;
   left: 50%;
-  bottom: calc(6.4rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(10.6rem + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   margin: 0;
   max-width: min(92vw, 18rem);
@@ -9550,6 +9567,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     grid-template-areas:
       "layer spacer info fold"
       "keys keys keys keys"
+      "photo photo photo photo"
       "cite cite cite cite";
   }
 
@@ -9562,9 +9580,22 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   #app.mobile-compact-ui
+    .controls:has(.legend.is-satellite):not(.is-collapsed)
+    .legend__photo {
+    grid-area: photo;
+    min-width: 0;
+    margin: 0.05rem 0.15rem 0.1rem;
+    text-align: left;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  #app.mobile-compact-ui
     .controls:has(.legend.is-satellite).is-details-open:not(.is-collapsed) {
     grid-template-areas:
       "layer play month spacer fold"
+      "photo photo photo photo photo"
       "title title title title title"
       "caption caption caption caption caption"
       "source source source source source"

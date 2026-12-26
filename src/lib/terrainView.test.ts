@@ -3,6 +3,7 @@ import {
   scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
   scienceShouldDrape,
+  closeUpPhotoWanted,
   sharpMonthOverTerrain,
   sphereStepsAside,
   type ScienceDrapeInput,
@@ -110,6 +111,34 @@ describe("sphereStepsAside", () => {
         surfaceMeshes: 4,
       })
     ).toBe(false);
+  });
+});
+
+describe("closeUpPhotoWanted", () => {
+  const ready = {
+    opacity: 0.1,
+    wasPhoto: false,
+    surfaceMeshes: 2,
+    comparing: false,
+  };
+
+  it("asks for the satellite photo once a coarse month would smear", () => {
+    expect(closeUpPhotoWanted(ready)).toBe(true);
+    expect(closeUpPhotoWanted({ ...ready, opacity: 0.8 })).toBe(false);
+  });
+
+  it("keeps the photo until the camera has backed out", () => {
+    expect(closeUpPhotoWanted({ ...ready, opacity: 0.5, wasPhoto: true })).toBe(
+      true
+    );
+    expect(closeUpPhotoWanted({ ...ready, opacity: 0.8, wasPhoto: true })).toBe(
+      false
+    );
+  });
+
+  it("waits for a terrain tile, and leaves a comparison on the month", () => {
+    expect(closeUpPhotoWanted({ ...ready, surfaceMeshes: 0 })).toBe(false);
+    expect(closeUpPhotoWanted({ ...ready, comparing: true })).toBe(false);
   });
 });
 
