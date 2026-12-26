@@ -479,6 +479,7 @@ export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
   // record stays exhaustive per LayerId.
   landcover: scaleFraction("Land-cover class (categorical)"),
   terrain: scaleFraction("Elevation (fraction of scale)"),
+  nightlights: scaleFraction("Night lights (fraction of scale)"),
 };
 
 /** Map a 0..1 gradient position onto a layer's value scale. */

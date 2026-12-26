@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-26. Close-up tiles warmed the next calendar month, so Night lights asked GIBS for December 2015 and the console filled with failed tiles. The warmer now follows the published years. GIBS Black Marble metadata names the Earth Observatory mosaic and lists no CMR concept, so the citation pins VNP46A4 from CMR and says that gap out loud. The annual status line also treated every yearly map as land cover, which would have told Night lights that 2017 to 2025 were still coming.
 - 2026-12-26. Issue 1203 was already mostly on main as the daily IMERG Rain layer from pull requests 1372 and 1376. The remaining gaps were a stale 7 Dec pin, unpublished IMERG days that 404 without CORS, and DATA_SOURCES.md still listing GLDAS precipitation.
 - 2026-12-26. TypeScript 7.1.2 still fails `npm ci` because typescript-eslint peers `<6.1.0`. fast-check 5.0.1 cannot load on the Node 20 CI image (`Iterator` is missing). 3d-tiles-renderer 0.5.5 needed the local patch rebased, and the terrain chunk grew to 38.5 kB gzip.
 - 2026-12-26. DATA_SOURCES.md still called the monthly composites gap-free after the catalog started pinning unpublished months. Air temperature pins were already cleared on main, so the rewrite followed timeline.ts.

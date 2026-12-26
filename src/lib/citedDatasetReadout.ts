@@ -70,6 +70,8 @@ const LAYER_READOUT: Record<LayerId, DatasetReadout> = {
   landcover: "classes",
   // Shaded relief is read as a fraction of the ramp, with no physical units.
   terrain: "relative-ramp",
+  // Night lights are a photographic mosaic, read as dark to bright.
+  nightlights: "relative-ramp",
 };
 
 /**

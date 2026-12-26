@@ -89,6 +89,15 @@ describe("LEGENDS", () => {
         expect(spec.reading).toBeUndefined();
         continue;
       }
+      if (id === "nightlights") {
+        expect(spec.reading).toBe(
+          "Dark is unlit land and sea. Bright is a town or city after dark."
+        );
+        expect(spec.interpretationNote).toContain("not a measured brightness");
+        expect(spec.minLabel).toBe("dark");
+        expect(spec.maxLabel).toBe("bright");
+        continue;
+      }
       expect(spec.reading, id).toBeTruthy();
       expect(spec.reading, id).not.toMatch(/\u2014/);
     }
@@ -375,6 +384,7 @@ describe("legendTicks", () => {
   it("shows nothing rather than fake numbers for uncalibrated layers", () => {
     // Terrain's shaded relief is inversion-ambiguous — honestly unticked.
     expect(legendTicks("terrain")).toBeNull();
+    expect(legendTicks("nightlights")).toBeNull();
   });
 
   it("declines categorical layers (class swatches, not a gradient)", () => {

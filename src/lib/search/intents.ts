@@ -115,6 +115,8 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   "land cover": "landcover",
   terrain: "terrain",
   "land shape": "terrain",
+  "night lights": "nightlights",
+  "city lights": "nightlights",
 };
 
 function layerEntries(): IntentEntry[] {

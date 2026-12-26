@@ -99,6 +99,9 @@ const NOISY_TOLERANCE: Record<string, number> = {
   // moves the reading by about 0.09 of the scale. Measured worst 0.092.
   aerosol: 0.12,
   terrain: 0.5,
+  // Relative dark-to-bright mosaic, same kind of ramp as terrain. Measured
+  // after the first accuracy run, with headroom.
+  nightlights: 0.2,
 };
 
 const SWEEP_STEPS = 500;

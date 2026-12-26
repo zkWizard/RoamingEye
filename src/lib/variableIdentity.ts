@@ -279,6 +279,7 @@ export const GIBS_VARIABLE_TITLES: Record<string, string> = {
     "Land Cover Type (L3, IGBP, Annual, MODIS, Aqua+Terra)",
   ASTER_GDEM_Color_Shaded_Relief:
     "Digital Elevation Model (Color Shaded Relief, ASTER, Terra)",
+  VIIRS_Black_Marble: "Black Marble (VIIRS, Suomi NPP)",
   HLS_S30_Nadir_BRDF_Adjusted_Reflectance:
     "Reflectance (Nadir BRDF-Adjusted,  Sentinel-2 / MSI)",
 };

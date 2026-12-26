@@ -30,10 +30,8 @@ import {
   type UvRect,
 } from "../lib/tiles";
 import {
-  addMonths,
-  compareYm,
-  DATA_LATEST,
   gibsDay,
+  neighboringPublishedMonths,
   type LayerConfig,
   type YearMonth,
 } from "../lib/timeline";
@@ -319,10 +317,7 @@ export class TiledImageryOverlay implements MapOverlay {
     let headroom = Math.floor(
       this.budgetBytes / TILE_TEXTURE_BYTES - this.textures.size
     );
-    for (const delta of [-1, 1]) {
-      const neighbor = addMonths(this.ym, delta);
-      if (compareYm(neighbor, this.layer.start) < 0) continue;
-      if (compareYm(neighbor, this.layer.latest ?? DATA_LATEST) > 0) continue;
+    for (const neighbor of neighboringPublishedMonths(this.layer, this.ym)) {
       const time = timeString(neighbor);
       for (const tile of this.lastWanted.slice(0, PREFETCH_TILES)) {
         if (headroom <= 0) return;

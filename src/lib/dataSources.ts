@@ -252,15 +252,15 @@ export const SATELLITES: readonly SatelliteFact[] = [
     citeLabel: "NOAA status page",
     launchIso: "2011-10-28",
     launchLabel: "28 October 2011",
-    status: "not-used",
-    statusLabel: "Not in our pictures",
+    status: "active",
+    statusLabel: "Night lights on file",
     orbit:
       "Sun-synchronous, with NOAA-20 and NOAA-21. Tilt about 98.8 degrees. One lap takes about 101 minutes.",
     altitude:
       "NOAA's status page (5 November 2026) lists the height at 833 km.",
     heightKm: "833 km",
     revisit:
-      "It still sees most places every day. RoamingEye no longer asks for its pictures.",
+      "Daily colour and fire pictures stopped. The night lights map still uses this satellite.",
     sees: "Most places, every day",
     equator:
       "Northbound around 1:25 in the afternoon, local time, on NOAA's status page.",
@@ -268,14 +268,14 @@ export const SATELLITES: readonly SatelliteFact[] = [
       {
         name: "VIIRS",
         measures:
-          "The first VIIRS camera. NOAA still lists the instrument as working. The daily colour layer and the fire layer we used to read from it on NASA's picture service stopped on 2 November 2026 (checked 2 December 2026).",
+          "The first VIIRS camera. NOAA still lists the instrument as working. The daily colour layer and the fire layer we used to read from it stopped on 2 November 2026. The night lights map still uses its 2012 and 2016 pictures.",
         resolution: "Same family as NOAA-20: about 375 metres at the sharpest.",
       },
     ],
-    entryIds: [],
-    gives: "Still in orbit, but we no longer use its pictures.",
+    entryIds: ["nightlights"],
+    gives: "Night lights from 2012 and 2016 still come from this satellite.",
     summary:
-      "The satellite that proved the VIIRS camera. NASA has stopped publishing the days we used to show.",
+      "The satellite that proved the VIIRS camera. Daily colour and fire pictures stopped, and the night lights map still uses its two yearly pictures.",
     image: {
       file: "suomi-npp.webp",
       alt: "Illustration of the Suomi NPP satellite against a star field.",
@@ -885,6 +885,30 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
     citationUrl: "https://doi.org/10.5067/ASTER/ASTGTM.003",
     note: "The 3D hills you can tilt into use a different elevation file. See 3D ground.",
     layerId: "terrain",
+    feedIds: [],
+    overlayIds: [],
+    menuIds: [],
+  },
+  {
+    id: "nightlights",
+    name: "Night lights",
+    shows: "Where towns and cities glow after dark.",
+    group: "science",
+    provider: "NASA Earth Observatory, via GIBS",
+    providerUrl: GIBS,
+    satelliteIds: ["suomi-npp"],
+    instrument: "VIIRS on Suomi NPP",
+    productId: "VIIRS_Black_Marble",
+    dataset: "VNP46A4 v2",
+    resolution: "About 500 metres",
+    update:
+      "Two yearly pictures, 2012 and 2016. Later years are not on this map.",
+    licence: GIBS_LICENCE,
+    licenceUrl: "https://doi.org/10.5067/VIIRS/VNP46A4.002",
+    citation: "Cite VNP46A4 v2. DOI 10.5067/VIIRS/VNP46A4.002.",
+    citationUrl: "https://doi.org/10.5067/VIIRS/VNP46A4.002",
+    note: "NASA's picture service lists 2012 and 2016 only. The years between them were never published.",
+    layerId: "nightlights",
     feedIds: [],
     overlayIds: [],
     menuIds: [],

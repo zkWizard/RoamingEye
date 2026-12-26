@@ -80,9 +80,21 @@ export function dataCurrencyNote(
   // complete since December. Saying only "annual product" over that reads as a
   // reassurance that 2024 is as new as the product gets: the same silence the
   // monthly branch exists to break, left in place at the one end of this
-  // formatter that never got it. Land cover is the only annual layer, so this
-  // branch is entirely about MCD12Q1.
+  // formatter that never got it. A closed annual record, such as night
+  // lights, ends on purpose and must not be described as waiting on later
+  // years.
   if (layer.cadence === "annual") {
+    if (layer.closed) {
+      const endYear = layer.latest?.year ?? recordEnd.year;
+      const startYear = layer.start.year;
+      return {
+        fresh: true,
+        text: `Years on file: ${startYear} and ${endYear}.`,
+        detail:
+          `${product}. This map has two pictures, ${startYear} and ` +
+          `${endYear}. Later years were not published.`,
+      };
+    }
     // A year is publishable only once it has closed, so the newest one that
     // could carry a release is last year: never the current one.
     const newestClosed = today.year - 1;

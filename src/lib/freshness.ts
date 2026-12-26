@@ -63,6 +63,8 @@ export interface FreshnessFamily {
  * `landcover` stays deliberately absent: an annual, categorical product whose
  * pin moves once a year is cheaper to verify by hand than to guard against a
  * declared-ahead annual domain; the yearly bump is tracked in docs/BACKLOG.md.
+ * `nightlights` stays out too: GIBS serves two fixed years, 2012 and 2016,
+ * not a rolling monthly product.
  */
 export const FRESHNESS_FAMILIES: FreshnessFamily[] = [
   { probe: "ndvi", layers: ["ndvi", "evi"], product: "MOD13A3" },

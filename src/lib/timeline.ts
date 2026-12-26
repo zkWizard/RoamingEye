@@ -25,7 +25,8 @@ export type LayerId =
   | "soil"
   | "aerosol"
   | "landcover"
-  | "terrain";
+  | "terrain"
+  | "nightlights";
 
 export type LayerCategory =
   | "Vegetation"
@@ -34,7 +35,8 @@ export type LayerCategory =
   | "Cryosphere"
   | "Atmosphere"
   | "Land"
-  | "Terrain";
+  | "Terrain"
+  | "Night";
 
 /**
  * A calendar month. `month` is 1-12 (1 = January).
@@ -99,6 +101,12 @@ export interface LayerConfig {
   /** Publishing cadence. Annual products (e.g. land cover) get one timeline
    * entry per year: addressed by January 1st in GIBS TIME params. */
   cadence?: "annual";
+  /**
+   * True when GIBS will not publish later years. Night lights is the example:
+   * the mosaic stops at 2016, so the status line must not say later years
+   * are still coming.
+   */
+  closed?: boolean;
   /** True for class-coded (categorical) layers: the legend shows swatches
    * instead of a gradient, and the probe has no numeric series to chart. */
   categorical?: boolean;
@@ -512,6 +520,34 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     description:
       "ASTER GDEM color shaded relief: landforms, mountain belts, and basins.",
   },
+  nightlights: {
+    id: "nightlights",
+    label: "Night lights (Black Marble)",
+    category: "Night",
+    // Verified against GIBS WMTS capabilities and DescribeDomains 2026-12-26:
+    // P1Y, 2012-01-01 and 2016-01-01 only. 2013, 2014, and 2015 answer 404.
+    wmsLayer: "VIIRS_Black_Marble",
+    sourcePlain: "NASA Suomi NPP satellite, yearly",
+    dataset: {
+      shortName: "VNP46A4",
+      version: "2",
+      doi: "10.5067/VIIRS/VNP46A4.002",
+      title:
+        "VIIRS/NPP Lunar BRDF-Adjusted Nighttime Lights Yearly L3 Global 15 arc second Linear Lat Lon Grid V2",
+    },
+    wmts: { set: "500m", maxLevel: 7, ext: "png" },
+    start: { year: 2012, month: 1 },
+    latest: { year: 2016, month: 1 },
+    unpublished: [
+      { year: 2013, month: 1 },
+      { year: 2014, month: 1 },
+      { year: 2015, month: 1 },
+    ],
+    cadence: "annual",
+    closed: true,
+    description:
+      "City lights at night from two yearly pictures, 2012 and 2016.",
+  },
 };
 
 /** Display order within the picker (grouped by category). */
@@ -527,6 +563,7 @@ export const LAYER_ORDER: LayerId[] = [
   "aerosol",
   "landcover",
   "terrain",
+  "nightlights",
 ];
 
 export const CATEGORY_ORDER: LayerCategory[] = [
@@ -537,6 +574,7 @@ export const CATEGORY_ORDER: LayerCategory[] = [
   "Atmosphere",
   "Land",
   "Terrain",
+  "Night",
 ];
 
 /** Layers grouped by category, in display order. */
@@ -702,6 +740,25 @@ export function nearestMonthIndex(months: YearMonth[], ym: YearMonth): number {
     }
   }
   return best;
+}
+
+/**
+ * The published entries on either side of a month. Annual maps step by year,
+ * and a monthly map can skip a month, so the next picture is not always the
+ * next calendar month. Close-up tiles warm these neighbours, not a date the
+ * product never served.
+ */
+export function neighboringPublishedMonths(
+  layer: LayerConfig,
+  ym: YearMonth
+): YearMonth[] {
+  const months = monthRangeForLayer(layer);
+  if (months.length === 0) return [];
+  const index = nearestMonthIndex(months, ym);
+  const out: YearMonth[] = [];
+  if (index > 0) out.push(months[index - 1]);
+  if (index < months.length - 1) out.push(months[index + 1]);
+  return out;
 }
 
 /**

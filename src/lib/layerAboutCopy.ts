@@ -95,6 +95,13 @@ const LAYER_ABOUT: Record<LayerId, AboutCopy> = {
     source: "NASA elevation model.",
     sourcesSlug: "terrain",
   },
+  nightlights: {
+    title: "Night lights",
+    lead: "Bright spots are towns and cities glowing after dark.",
+    body: "This map has two years, 2012 and 2016. Dark land and sea had little light. A bright patch is a glow, not a count of lamps.",
+    source: "NASA Suomi NPP satellite, one picture a year.",
+    sourcesSlug: "nightlights",
+  },
 };
 
 const TODAY: AboutCopy = {

@@ -37,6 +37,7 @@ describe("plain layer names", () => {
       aerosol: "Smoke & dust",
       landcover: "Land cover",
       terrain: "Land shape",
+      nightlights: "Night lights",
     });
     const seen = new Set<string>();
     for (const id of LAYER_ORDER) {
@@ -72,6 +73,7 @@ describe("plain section names", () => {
       Atmosphere: "Air",
       Land: "Land",
       Terrain: "Land",
+      Night: "Night",
     });
     const categories = Object.keys(PLAIN_CATEGORY_NAMES) as LayerCategory[];
     for (const category of categories) {
@@ -87,9 +89,12 @@ describe("plain section names", () => {
       "Snow & ice",
       "Air",
       "Land",
+      "Night",
     ]);
     const land = layerSections().find((section) => section.title === "Land");
     expect(land?.ids).toEqual(["landcover", "terrain"]);
+    const night = layerSections().find((section) => section.title === "Night");
+    expect(night?.ids).toEqual(["nightlights"]);
   });
 
   it("leads with six pictures and keeps the rest behind More", () => {
@@ -131,6 +136,9 @@ describe("plain source names", () => {
       "NASA Terra and Aqua satellites, yearly"
     );
     expect(plainSourceName("terrain")).toBe("NASA elevation model");
+    expect(plainSourceName("nightlights")).toBe(
+      "NASA Suomi NPP satellite, yearly"
+    );
     for (const id of LAYER_ORDER) {
       const line = plainSourceName(id);
       expect(line).toBe(LAYERS[id].sourcePlain);
