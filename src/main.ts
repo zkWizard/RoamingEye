@@ -655,7 +655,7 @@ function syncClosePlace(on: boolean): void {
     return;
   }
   el.hidden = false;
-  el.textContent = name;
+  if (el.textContent !== name) el.textContent = name;
 }
 
 // --- Temporal imagery pipeline ----------------------------------------------
@@ -6042,6 +6042,7 @@ const renderFrame = (): void => {
   const zoomPhoto =
     !studyOpen && photo && !photoBase && !compare.showing && !todayEarthOn;
   if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
+  else if (zoomPhotoOn) syncClosePlace(true);
   const satellite = studyOpen;
   const closePhoto =
     !studyOpen &&

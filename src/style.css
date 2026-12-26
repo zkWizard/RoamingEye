@@ -7067,8 +7067,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     width: auto;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 3.6rem);
     max-height: min(
-      11.4rem,
-      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+      16.25rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
     );
     overflow-y: auto;
   }
@@ -7278,8 +7278,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     bottom: calc(
       var(--phone-readout-gap, 8.5rem) + 3.6rem +
         min(
-          11.4rem,
-          calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+          16.25rem,
+          calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
         ) +
         0.7rem
     );
@@ -11594,12 +11594,13 @@ body:has(.wonders-visit:not([hidden])) .live-key {
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
-            11.4rem,
-            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+            16.25rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
           ) -
           0.45rem
       )
     );
+    overflow: auto;
     padding-top: 0.55rem;
     padding-bottom: 0.55rem;
   }
@@ -11609,6 +11610,18 @@ body:has(.wonders-visit:not([hidden])) .live-key {
     .searched-place__photo {
     width: 3.85rem;
     height: 3.85rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__today,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__sun,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__facts {
+    display: none;
   }
 
   body:has(.place-insights.is-open)
@@ -16809,14 +16822,27 @@ body.search-open .discover-panel {
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
-            11.4rem,
-            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+            16.25rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
           ) -
           0.45rem
       )
     );
+    overflow: auto;
     padding-top: 0.55rem;
     padding-bottom: 0.55rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__today,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__sun,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__facts {
+    display: none;
   }
 
   .place-insights.is-open {
@@ -16826,8 +16852,8 @@ body.search-open .discover-panel {
     width: auto;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 3.6rem);
     max-height: min(
-      11.4rem,
-      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+      16.25rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
     );
   }
 
@@ -16843,8 +16869,25 @@ body.search-open .discover-panel {
   body:has(#close-place:not([hidden])) .place-insights.is-open {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.85rem);
     max-height: min(
-      12.7rem,
-      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 25.8rem)
+      16.25rem,
+      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 21.9rem)
+    );
+  }
+
+  body:has(#close-place:not([hidden])):has(.place-insights.is-open)
+    .searched-place:not(.whats-here) {
+    max-height: calc(
+      100dvh -
+        (
+          clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
+            0.55rem
+        ) -
+        (var(--phone-readout-gap, 10.5rem) + 3.85rem) -
+        min(
+          16.25rem,
+          calc(100dvh - var(--phone-readout-gap, 10.5rem) - 21.9rem)
+        ) -
+        0.45rem
     );
   }
 
