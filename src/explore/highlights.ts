@@ -4,8 +4,8 @@
  */
 
 import {
+  fireChipTitle,
   fireLine,
-  fireTitle,
   stationLine,
   stationTitle,
   stormLine,
@@ -81,7 +81,7 @@ export function buildHighlights(input: HighlightInput): Highlight[] {
   if (fire && fire.onLand && finite(fire.lat, fire.lon) && fire.place.trim()) {
     chips.push({
       id: "fire",
-      title: fireTitle(fire.place, fire.name),
+      title: fireChipTitle(fire.place, fire.name, Boolean(input.phone)),
       line: fireLine(),
       lat: fire.lat,
       lon: fire.lon,

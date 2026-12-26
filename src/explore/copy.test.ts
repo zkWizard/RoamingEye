@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LOOK_HINT,
+  fireChipTitle,
   fireTitle,
   plainName,
   stationTitle,
@@ -18,6 +19,8 @@ const sentences = [
   stormLine("", "Hurricane"),
   fireTitle("Australia", null),
   fireTitle("California", "PARK"),
+  fireChipTitle("Chad", null, true),
+  fireChipTitle("California", "PARK", true),
   stationTitle("Brazil"),
   stationTitle("Pacific Ocean"),
   sunriseTitle("Europe"),
@@ -42,6 +45,9 @@ describe("explore copy", () => {
     expect(fireTitle("the United States", "Park Fire")).toBe(
       "The Park Fire is burning in the United States"
     );
+    expect(fireChipTitle("Chad", null, true)).toBe("Fires in Chad");
+    expect(fireChipTitle("Chad", null, false)).toBe("Fires burning in Chad");
+    expect(fireChipTitle("California", "PARK", true)).toBe("Park fire");
     expect(stationTitle("Brazil")).toBe(
       "The space station is over Brazil right now"
     );

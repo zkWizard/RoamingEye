@@ -308,14 +308,34 @@ function mountRow(
 
   const fit = (): void => {
     // Keep a fade on overflow so a cut chip still reads as scrollable.
-    // Hiding a short leftover used to wipe Countries off the phone row.
+    // A later chip that only peeks a couple of letters is covered, so
+    // the first screen never ends on a chopped name beside Hide.
     chips.classList.remove("is-sliver");
     chips.style.removeProperty("--explore-cut");
-    chips.classList.toggle(
-      "is-overflow",
-      chips.scrollWidth > chips.clientWidth + 8
-    );
+    const overflow = chips.scrollWidth > chips.clientWidth + 8;
+    chips.classList.toggle("is-overflow", overflow);
     if (chips.scrollLeft < 2) chips.scrollLeft = 0;
+    if (!overflow) return;
+    const rail = chips.getBoundingClientRect();
+    let cut = 0;
+    for (const chip of chips.querySelectorAll<HTMLElement>(".explore__chip")) {
+      const box = chip.getBoundingClientRect();
+      const visible =
+        Math.min(box.right, rail.right) - Math.max(box.left, rail.left);
+      if (
+        box.left > rail.left + 8 &&
+        visible > 4 &&
+        visible < box.width - 2 &&
+        visible < 64
+      ) {
+        cut = Math.max(cut, rail.right - box.left);
+      }
+    }
+    if (cut > 0) {
+      chips.style.setProperty("--explore-cut", `${Math.ceil(cut)}px`);
+      chips.classList.add("is-sliver");
+      chips.classList.remove("is-overflow");
+    }
   };
   window.addEventListener("resize", fit);
   const chipsWatch = new MutationObserver(() => {
@@ -384,6 +404,7 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
       capture: true,
     });
     window.addEventListener("keydown", () => row.retireHint());
+    window.matchMedia("(max-width: 540px)").addEventListener("change", publish);
   }
 
   // The turn runs on its own clock so the first script does not have to

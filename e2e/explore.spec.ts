@@ -174,6 +174,64 @@ test("phone Hide stays clear of the Countries chip", async ({ page }) => {
   expect(countriesBox!.x).toBeGreaterThan(0);
 });
 
+test("phone Explore shows Sunrise now without a chopped peek", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const explore = page.locator("#explore");
+  await expect(explore).toBeVisible();
+  await expect(page.locator("#explore-countries")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect
+    .poll(async () => page.locator(".explore__chip").count())
+    .toBeGreaterThan(2);
+  const sunrise = explore.getByRole("button", { name: "Sunrise now" });
+  await expect(sunrise).toBeVisible();
+  const layout = await page.evaluate(() => {
+    const hide = document.querySelector(".explore__hide");
+    const rail = document.querySelector(".explore__chips");
+    const chip = [...document.querySelectorAll(".explore__chip")].find(
+      (el) => el.textContent === "Sunrise now"
+    );
+    if (
+      !(hide instanceof HTMLElement) ||
+      !(rail instanceof HTMLElement) ||
+      !(chip instanceof HTMLElement)
+    ) {
+      return { ok: false, reason: "missing" };
+    }
+    const hideBox = hide.getBoundingClientRect();
+    const railBox = rail.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    const fullyInRail =
+      chipBox.left >= railBox.left - 1 && chipBox.right <= railBox.right + 1;
+    const clearOfHide = chipBox.right <= hideBox.left - 4;
+    const chopped =
+      chipBox.left < railBox.right &&
+      chipBox.right > railBox.left &&
+      (chipBox.left < railBox.left - 1 || chipBox.right > railBox.right + 1);
+    return {
+      ok: fullyInRail && clearOfHide && !chopped,
+      fullyInRail,
+      clearOfHide,
+      chopped,
+      chipRight: chipBox.right,
+      railRight: railBox.right,
+      hideLeft: hideBox.left,
+      labels: [...document.querySelectorAll(".explore__chip")].map(
+        (el) => el.textContent
+      ),
+    };
+  });
+  expect(layout.labels?.some((label) => label?.startsWith("Fires in "))).toBe(
+    true
+  );
+  expect(layout, JSON.stringify(layout)).toMatchObject({ ok: true });
+});
+
 test("the phone drag hint stays clear of Orbit here", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

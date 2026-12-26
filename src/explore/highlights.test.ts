@@ -41,6 +41,16 @@ describe("buildHighlights", () => {
     expect(chips.map((chip) => chip.title).join(" ")).not.toMatch(/\u2014/);
   });
 
+  it("shortens the fire chip on a phone", () => {
+    const chips = buildHighlights({
+      fire: { ...base, name: null },
+      sunrise: { place: "Europe", lat: 48, lon: 10 },
+      phone: true,
+    });
+    expect(chips[0]?.title).toBe("Fires in Australia");
+    expect(chips[1]?.title).toBe("Sunrise now");
+  });
+
   it("drops a fire that is not on land and still offers sunrise", () => {
     const chips = buildHighlights({
       fire: { ...base, onLand: false, name: null },
