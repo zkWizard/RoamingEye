@@ -1,4 +1,5 @@
 import {
+  gibsTime,
   gibsWmsUrl,
   type LayerConfig,
   type YearMonth,
@@ -26,7 +27,6 @@ import {
   regionAround,
   allocateBoundsPartWidths,
   gibsRegionUrl,
-  imageryTime,
   splitBoundsAtAntimeridian,
   type Bounds,
 } from "../lib/imagery";
@@ -793,7 +793,7 @@ export class ProbeSampler {
     imageSize?: { width: number; height: number }
   ): Promise<ImageSource> {
     const size = imageSize ?? this.imageSize;
-    const time = imageryTime(ym, layer.static);
+    const time = layer.static ? null : gibsTime(layer, ym);
     const fetchImage =
       load ?? ((url: string) => fetchBlob(url, { signal, retries: 1 }));
     const parts = splitBoundsAtAntimeridian(bounds);

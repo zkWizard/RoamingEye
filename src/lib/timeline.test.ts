@@ -43,6 +43,9 @@ describe("coarse monthly tile caps", () => {
     expect(sourceTileLevel(LAYERS.terrain.wmts!)).toBe(
       LAYERS.terrain.wmts!.maxLevel
     );
+    expect(sourceTileLevel(LAYERS.water.wmts!)).toBe(
+      LAYERS.water.wmts!.maxLevel
+    );
   });
 });
 

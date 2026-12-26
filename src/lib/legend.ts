@@ -327,6 +327,21 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
       { color: "#641208", at: 1 },
     ],
   },
+  water: {
+    kind: "classes",
+    measures: "Where surface water shows that day",
+    interpretationNote:
+      "Cloud and snow or ice are their own colours, not dry land. Each month is one day near the middle of the month, not a picture of the whole month.",
+    // Official GIBS classification, colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent.xml.
+    // No Data is transparent and stays off the legend, as with land cover.
+    classes: [
+      { color: "#0000ff", label: "Open Water" },
+      { color: "#b4d5f4", label: "Partial Surface Water" },
+      { color: "#00ffff", label: "Snow/Ice" },
+      { color: "#afafaf", label: "Cloud" },
+      { color: "#ffffff", label: "Not Water" },
+    ],
+  },
   landcover: {
     kind: "classes",
     measures: "What kind of land this is",

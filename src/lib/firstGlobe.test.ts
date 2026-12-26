@@ -38,6 +38,13 @@ describe("firstGlobeUrl", () => {
     expect(params.get("TIME")).toBe("2020-01-01");
   });
 
+  it("asks surface water for the mid-month day, or the fallback day", () => {
+    const june = firstGlobeUrl("#layer=water&t=2024-06", null);
+    expect(new URL(june).searchParams.get("TIME")).toBe("2024-06-15");
+    const january = firstGlobeUrl("#layer=water&t=2024-01", null);
+    expect(new URL(january).searchParams.get("TIME")).toBe("2024-01-14");
+  });
+
   it("omits TIME for a static layer such as terrain", () => {
     const url = firstGlobeUrl("#layer=terrain", null);
     const params = new URL(url).searchParams;

@@ -33,7 +33,7 @@ import {
   addMonths,
   compareYm,
   DATA_LATEST,
-  gibsDay,
+  gibsTime,
   type LayerConfig,
   type YearMonth,
 } from "../lib/timeline";
@@ -148,7 +148,7 @@ export class TiledImageryOverlay implements MapOverlay {
 
   /** Point the tiler at a layer + month (called on layer/timeline changes). */
   setView(layer: LayerConfig, ym: YearMonth): void {
-    const time = layer.static ? null : timeString(ym);
+    const time = layer.static ? null : timeString(layer, ym);
     if (this.layer?.id === layer.id && this.time === time) return;
     const layerChanged = this.layer !== undefined && this.layer.id !== layer.id;
     this.layer = layer;
@@ -323,7 +323,14 @@ export class TiledImageryOverlay implements MapOverlay {
       const neighbor = addMonths(this.ym, delta);
       if (compareYm(neighbor, this.layer.start) < 0) continue;
       if (compareYm(neighbor, this.layer.latest ?? DATA_LATEST) > 0) continue;
-      const time = timeString(neighbor);
+      if (
+        this.layer.unpublished?.some(
+          (gap) => gap.year === neighbor.year && gap.month === neighbor.month
+        )
+      ) {
+        continue;
+      }
+      const time = timeString(this.layer, neighbor);
       for (const tile of this.lastWanted.slice(0, PREFETCH_TILES)) {
         if (headroom <= 0) return;
         const key = this.keyFor(tile, time);
@@ -577,7 +584,7 @@ function addrKey(tile: TileAddress): string {
   return `${tile.level}:${tile.row}:${tile.col}`;
 }
 
-/** GIBS WMTS time path. A month with no day is the first of that month. */
-function timeString(ym: YearMonth): string {
-  return gibsDay(ym);
+/** GIBS WMTS time path. Surface water resolves a bare month to its addressed day. */
+function timeString(layer: LayerConfig, ym: YearMonth): string {
+  return gibsTime(layer, ym);
 }

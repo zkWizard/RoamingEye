@@ -22,6 +22,7 @@ export const PLAIN_LAYER_NAMES: Record<LayerId, string> = {
   sst: "Ocean temperature",
   precip: "Rain & snow",
   soil: "Ground moisture",
+  water: "Surface water",
   snow: "Snow cover",
   aerosol: "Smoke & dust",
   landcover: "Land cover",
@@ -48,6 +49,7 @@ export const PLAIN_LAYER_SUBTITLES: Record<LayerId, string> = {
   sst: "How warm the ocean is",
   precip: "Rain and snow that day",
   soil: "How wet the ground is",
+  water: "Lakes, rivers, and floods that day",
   snow: "Where snow covers land",
   aerosol: "Dust and smoke in view",
   landcover: "What covers the land, from forest to city",
@@ -75,6 +77,7 @@ export const MORE_LAYERS: readonly LayerId[] = [
   "evi",
   "airtemp",
   "soil",
+  "water",
   "landcover",
   "terrain",
 ];

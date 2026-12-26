@@ -81,6 +81,13 @@ const LAYER_ABOUT: Record<LayerId, AboutCopy> = {
     source: "NASA weather model, one picture a month.",
     sourcesSlug: "aerosol",
   },
+  water: {
+    title: "Surface water",
+    lead: "Blue is open water. Pale blue is partly wet ground.",
+    body: "This is a 30 metre map of one day near the middle of the month, not a mask of the whole month. Cyan is snow or ice. Grey is cloud. White is not water. Cloud and snow are their own colours, not dry land.",
+    source: "NASA land satellites, one day near mid-month.",
+    sourcesSlug: "water",
+  },
   landcover: {
     title: "Land cover",
     lead: "Each colour is a kind of land, from forest to city.",

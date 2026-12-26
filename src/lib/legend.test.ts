@@ -64,6 +64,31 @@ describe("LEGENDS", () => {
     }
   });
 
+  it("gives the categorical surface-water layer the official GIBS classes", () => {
+    const spec = LEGENDS.water;
+    expect(spec.kind).toBe("classes");
+    if (spec.kind !== "classes") return;
+    expect(spec.classes.map((entry) => entry.label)).toEqual([
+      "Open Water",
+      "Partial Surface Water",
+      "Snow/Ice",
+      "Cloud",
+      "Not Water",
+    ]);
+    expect(spec.classes.map((entry) => entry.color)).toEqual([
+      "#0000ff",
+      "#b4d5f4",
+      "#00ffff",
+      "#afafaf",
+      "#ffffff",
+    ]);
+    expect(spec.classes.some((entry) => /no data/i.test(entry.label))).toBe(
+      false
+    );
+    expect(spec.interpretationNote).toContain("Cloud and snow or ice");
+    expect(spec.interpretationNote).not.toMatch(/\u2014/);
+  });
+
   it("gives the categorical land-cover layer all 17 IGBP classes", () => {
     const spec = LEGENDS.landcover;
     expect(spec.kind).toBe("classes");
@@ -379,6 +404,7 @@ describe("legendTicks", () => {
 
   it("declines categorical layers (class swatches, not a gradient)", () => {
     expect(legendTicks("landcover")).toBeNull();
+    expect(legendTicks("water")).toBeNull();
   });
 
   it("ticks every calibrated gradient layer, exactly", () => {

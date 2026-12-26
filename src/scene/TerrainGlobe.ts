@@ -58,7 +58,7 @@ import {
   photoStillSharpening,
 } from "../lib/focusHint";
 import { photoCoverReady } from "../lib/photoCover";
-import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
+import { gibsTime, type LayerConfig, type YearMonth } from "../lib/timeline";
 import {
   holdCoarseParent,
   queueNeedsPump,
@@ -386,7 +386,7 @@ export class TerrainGlobe {
       this.retireScience();
       return;
     }
-    const time = layer.static ? null : gibsDay(ym);
+    const time = layer.static ? null : gibsTime(layer, ym);
     const key = `${layer.id}:${time ?? "static"}`;
     if (this.desired?.key === key) return;
     this.desired = {

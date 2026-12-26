@@ -478,6 +478,7 @@ export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
   // Categorical: the probe declines to chart it (see main.ts), but the
   // record stays exhaustive per LayerId.
   landcover: scaleFraction("Land-cover class (categorical)"),
+  water: scaleFraction("Surface-water class (categorical)"),
   terrain: scaleFraction("Elevation (fraction of scale)"),
 };
 

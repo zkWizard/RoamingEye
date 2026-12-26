@@ -10,6 +10,10 @@
 
 import { DATA_LATEST, LAYERS, type LayerConfig } from "../lib/timeline.ts";
 import { SESSION_STORAGE_KEY } from "../lib/sessionState.ts";
+import {
+  WATER_FALLBACK_DAYS,
+  WATER_MID_MONTH_DAY,
+} from "../lib/waterTimeline.ts";
 
 interface PreloadLayer {
   wms: string;
@@ -18,6 +22,7 @@ interface PreloadLayer {
   static: boolean;
   annual: boolean;
   gaps: number[];
+  water: boolean;
 }
 
 function ymIndex(year: number, month: number): number {
@@ -33,6 +38,7 @@ function catalogLayer(layer: LayerConfig): PreloadLayer {
     static: layer.static === true,
     annual: layer.cadence === "annual",
     gaps: (layer.unpublished ?? []).map((ym) => ymIndex(ym.year, ym.month)),
+    water: layer.id === "water",
   };
 }
 
@@ -43,9 +49,13 @@ export function globePreloadSource(): string {
     layers[id] = catalogLayer(layer);
   }
   const json = JSON.stringify(layers).replace(/</g, "\\u003c");
+  const waterFallbacks = JSON.stringify(WATER_FALLBACK_DAYS);
+  const waterMidDay = String(WATER_MID_MONTH_DAY);
   const sessionKey = JSON.stringify(SESSION_STORAGE_KEY);
   return `(function () {
   var layers = ${json};
+  var waterFallbacks = ${waterFallbacks};
+  var waterMidDay = ${waterMidDay};
   var sessionKey = ${sessionKey};
   function monthsFor(layer) {
     var gaps = {};
@@ -170,9 +180,20 @@ export function globePreloadSource(): string {
     });
     params.set("TRANSPARENT", "TRUE");
     if (!layer.static) {
+      var day = 1;
+      if (layer.water) {
+        var key = year + "-" + (mon < 10 ? "0" : "") + mon;
+        day = waterFallbacks[key] || waterMidDay;
+      }
       params.set(
         "TIME",
-        year + "-" + (mon < 10 ? "0" : "") + mon + "-01"
+        year +
+          "-" +
+          (mon < 10 ? "0" : "") +
+          mon +
+          "-" +
+          (day < 10 ? "0" : "") +
+          day
       );
     }
     return (
