@@ -48,7 +48,7 @@ It is built for, and by, the research community: every data source is open and c
 - 📚 **An open-data Providers page** — a built-in catalogue of the 47 agencies, archives, and platforms whose open data powers the project.
 - 🧰 **A reviewed open-software finder** — browse Earth-science tools by domain, platform, and access path; every public recommendation links to its repository, documentation, SPDX evidence, and verification date.
 - 🔎 **Search any place** — geocoded via OpenStreetMap; the globe traces the returned postcode, city, state, or country boundary and surfaces its latest month-over-month vegetation, rainfall, soil-moisture, and air-temperature signals. The same box also answers **Ask the planet** questions.
-- 📈 **A point time-series probe** — click anywhere on the globe and chart that layer's value at that point across its full record (26–46 years), with a provenance-stamped CSV download. Approximate by design (colormap inversion), honest about it everywhere. Land cover reports a class name; terrain is a relative relief reading.
+- 📈 **A point time-series probe**: click anywhere on the globe and chart that layer's value at that point across its full record, with a provenance-stamped CSV download. Most monthly layers span 26 to 46 years. Night lights charts the two published years, 2012 and 2016, as a relative dark-to-bright reading. Approximate by design (colormap inversion), honest about it everywhere. Land cover reports a class name; terrain is a relative relief reading.
 - 📍 **What's here?** — tap the globe for a card with the place name, local time, weather, and sun, plus Look closer, Compare over time, and See history chart.
 - 🌋 **A plate-tectonics context pack** — Bird (2003) plate boundaries, ~1,200 Smithsonian GVP Holocene volcanoes colored by eruption recency, and live USGS seismicity (M4.5+, last 30 days, colored by depth) on one globe.
 - 🧭 **A live coordinate readout** — hover anywhere to read latitude/longitude and the country/territory under the cursor.
@@ -81,16 +81,17 @@ material. No accounts, no install, works on a Chromebook. Free to adapt (MIT).
 
 A few examples it already supports:
 
-| Field                               | What you can observe                                                       |
-| ----------------------------------- | -------------------------------------------------------------------------- |
-| **Vegetation phenology**            | Green-up and senescence cycles via monthly NDVI/EVI across years.          |
-| **Deforestation & land-use change** | Step a 30 m study patch over a forest frontier across consecutive years.   |
-| **Urban expansion**                 | Watch a city's footprint grow in high-resolution true colour.              |
-| **Drought & agriculture**           | Compare vegetation vigour between wet and dry years over a region.         |
-| **Snow & cryosphere**               | Track seasonal snow advance/retreat with monthly snow-cover composites.    |
-| **Disaster & event assessment**     | Pull the clearest pre/post imagery for a study area after a fire or flood. |
-| **Point time series**               | Click a site → 26-year chart + CSV for drought, greening, or LST trends.   |
-| **Plate tectonics & geohazards**    | Plate boundaries + Holocene volcanoes + live seismicity on the terrain.    |
+| Field                               | What you can observe                                                                                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vegetation phenology**            | Green-up and senescence cycles via monthly NDVI/EVI across years.                                                                                     |
+| **Deforestation & land-use change** | Step a 30 m study patch over a forest frontier across consecutive years.                                                                              |
+| **Urban expansion**                 | Watch a city's footprint grow in high-resolution true colour.                                                                                         |
+| **Night lights**                    | Where towns and cities glow after dark, 2012 vs 2016.                                                                                                 |
+| **Drought & agriculture**           | Compare vegetation vigour between wet and dry years over a region.                                                                                    |
+| **Snow & cryosphere**               | Track seasonal snow advance and retreat with monthly snow-cover composites, and how much water the snowpack holds with monthly snow water equivalent. |
+| **Disaster & event assessment**     | Pull the clearest pre/post imagery for a study area after a fire or flood.                                                                            |
+| **Point time series**               | Click a site for a full-record chart and CSV. Monthly layers often span 26 years. Night lights has 2012 and 2016.                                     |
+| **Plate tectonics & geohazards**    | Plate boundaries + Holocene volcanoes + live seismicity on the terrain.                                                                               |
 
 Every high-resolution scene is labelled with its **instrument and acquisition date** (e.g. _Sentinel-2 · HLS S30 · 30 m · 2024-08-05_) so observations are reproducible and citable.
 
@@ -103,8 +104,16 @@ Every high-resolution scene is labelled with its **instrument and acquisition da
 | Source                        | Product                                             | Native resolution | Coverage            | License       |
 | ----------------------------- | --------------------------------------------------- | ----------------- | ------------------- | ------------- |
 | **NASA GIBS** (MODIS/Terra)   | Monthly vegetation (NDVI, EVI)                      | 1 km              | 2000 → present      | Public domain |
+| **NASA GIBS** (MODIS/Terra)   | Monthly land surface temp                           | 1 km              | 2000 → present      | Public domain |
+| **NASA GIBS** (MERRA-2)       | Monthly 2 m air temperature                         | ~50 km            | 1980 → present      | Public domain |
+| **NASA GIBS** (MODIS/Aqua)    | Monthly sea surface temp                            | 9 km              | 2002 → present      | Public domain |
+| **NASA GIBS** (GPM IMERG)     | Daily rain and snow                                 | ~10 km            | 2000 → present      | Public domain |
+| **NASA GIBS** (GLDAS)         | Monthly soil moisture                               | ~25 km            | 2000 → present      | Public domain |
 | **NASA GIBS** (MODIS/Terra)   | Monthly snow cover                                  | 2 km              | 2000 → present      | Public domain |
+| **NASA GIBS** (AMSR2/GCOM-W1) | Monthly snow water equivalent                       | 25 km             | 2012-08 → 2025-08   | Public domain |
+| **NASA GIBS** (MERRA-2)       | Monthly aerosols (AOD)                              | ~50 km            | 1980 → present      | Public domain |
 | **NASA GIBS** (MODIS)         | Annual land cover (IGBP)                            | 500 m             | 2001 → 2024         | Public domain |
+| **NASA GIBS** (VIIRS)         | Night lights (Black Marble, 2012 and 2016)          | 500 m             | 2012 and 2016       | Public domain |
 | **NASA GIBS** (ASTER GDEM)    | Terrain shaded relief                               | ~31 m             | Static              | Public domain |
 | **NASA GIBS** (HLS)           | High-res true colour (Sentinel-2 S30 / Landsat L30) | ~30 m             | 2013/2015 → present | Public domain |
 | **Natural Earth**             | National borders, populated places                  | 1:110m            | —                   | Public domain |
@@ -167,7 +176,7 @@ pageviews. The event names, the other adapters, and the privacy rules are in
 - 🗣️ **Used RoamingEye in your research or teaching? [Give feedback](https://github.com/zkWizard/RoamingEye/issues/new?template=feedback.yml)** — three questions, two minutes, rough notes welcome. Open to a 15-minute chat about your workflow? Say so in the form; what researchers tell us directly shapes the [roadmap](ROADMAP.md).
 - 📘 Read [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md) — setup, workflow, and the (one-line, no-CLA) DCO sign-off.
 - 🏛️ [`GOVERNANCE.md`](GOVERNANCE.md) explains the trust ladder and how decisions get made.
-- 🌱 New to the project? Browse [**good first issues**](https://github.com/zkWizard/RoamingEye/labels/good%20first%20issue).
+- 🌱 New to the project? Browse [**good first issues**](https://github.com/zkWizard/RoamingEye/labels/good%20first%20issue) or [**help wanted**](https://github.com/zkWizard/RoamingEye/labels/help%20wanted).
 - ➕ Want to add a dataset? [`docs/adding-a-data-layer.md`](docs/adding-a-data-layer.md) walks through it.
 - 🧰 Want to improve the software finder? [`docs/agent-fleet.md`](docs/agent-fleet.md) explains the six review-gated catalog agents and the editorial approval flow. The footer Data status page checks the live map feeds.
 - 🚩 **The flagship engine:** [**RFC-001 — Tiled imagery streaming**](docs/rfcs/RFC-001-tiled-imagery-streaming.md) shipped — and its follow-ons (tile-edge skirts, polar handling, Sentinel-2 at 10 m) are great graphics projects. See the [roadmap](ROADMAP.md).
@@ -182,7 +191,7 @@ Alongside the catalog agents above, RoamingEye runs a fleet of scheduled Earth-s
 
 If you're here to contribute, the queue length is not something you need to read or work around:
 
-- 🎯 **The work we want help with lives in issues, not in that queue** — start with [good first issues](https://github.com/zkWizard/RoamingEye/labels/good%20first%20issue), the [roadmap](ROADMAP.md), or the RFC-001 graphics follow-ons above.
+- 🎯 **The work we want help with lives in issues, not in that queue**: start with [good first issues](https://github.com/zkWizard/RoamingEye/labels/good%20first%20issue), [help wanted](https://github.com/zkWizard/RoamingEye/labels/help%20wanted), the [roadmap](ROADMAP.md), or the RFC-001 graphics follow-ons above.
 - 👤 **Your pull request is reviewed by a person**, under the rules in [`GOVERNANCE.md`](GOVERNANCE.md) — human contributions are not triaged by the fleet.
 - 🔍 To read the pull-request queue without the automated ones, filter it with [`is:pr is:open -head:codex -author:app/dependabot`](https://github.com/zkWizard/RoamingEye/pulls?q=is%3Apr+is%3Aopen+-head%3Acodex+-author%3Aapp%2Fdependabot).
 
