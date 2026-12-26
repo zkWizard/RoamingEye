@@ -1003,12 +1003,6 @@ The twentieth pass is what a first visit still trips after #1537
 through #1542. The nineteenth-pass and seventeenth-pass items below
 are still open unless a later pass checked them off.
 
-- [ ] **Phone Explore clips Sunrise now.** On a 390px phone the row
-      shows Countries, Fires burning in Chad, then only "Su" before
-      Hide. The chip is still named Sunrise now, and a swipe can bring
-      the rest into view, but the first screen does not say the whole
-      name.
-
 - [ ] **Phone search covers N.** Type Austin. The list sits on the
       north button. Shot: `docs/live-review-19/phone-austin.jpg`.
       Live Review 20 found the Austin list ending above N.
@@ -1111,6 +1105,10 @@ in the second live pass.
 ## Done
 
 <!-- The shipping PR moves its item here, with the PR number. -->
+
+- [x] **Phone Explore clips Sunrise now.** On a 390px phone the row
+      now shows Countries, Fires in Chad, Sunrise now, and Hide, with
+      every name whole. (#1544)
 
 - [x] **Search and place cards for everyday tries.** A searched city,
       landmark, country, or wonder now opens with local time, weather or
