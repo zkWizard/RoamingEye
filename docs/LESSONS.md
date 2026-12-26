@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-25. Live Review 20 found the live site already on main `4dd386df`, with Nov 2026 on every cold load and a 1.0s phone curtain. Nominatim from this machine still blocked search, so Austin and Tokyo lists used a stub. A phone screenshot of a close city view hung in headless Chromium until later shots used a smaller capture. After Fires burning in Chad joins the phone Explore row, Sunrise now is clipped to Su.
 - 2026-12-25. Wikipedia treated Austin as a disambiguation page, so the first card named a nearby historic house. A title search now prefers Austin, Texas. Phone Surprise me wrapped See it over time, and a tall wonder card sat on Explore until the actions stayed on one grid and the card sat between the chips and N.
 - 2026-12-25. The labelled actions pill is about 59rem wide, so the old 54rem Explore stop still put Hide on Draw at 1440. Dropping that row under the pill from 1280 through 1599 kept Countries, Fires, Sunrise now, and Hide clear. The phone Texas pill sat on the Greenery dock until it used the dock gap, and Northern Lights opened too close until the camera pulled back and tilted onto the oval.
 - 2026-12-25. Share view never mounted after a fast first picture, because the host was saved before the page finished waiting. The host is now looked up when Share view loads. A wonder hash pasted while a tour was open flew the camera and hid the card, so Surprise me now closes the tour first.

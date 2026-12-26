@@ -44,6 +44,7 @@ It is not this table.
 | 2026-12-16 17:10 CT | 1.1s              | 222.0       | 39.5     | 6191       | 9/9     | 2        | 4                 | 5/10. The globe is clear and a suggested earthquake question answers, but a phone search for a city spins for 37 seconds and then lists an Oregon wildfire.                                                              |
 | 2026-12-20 06:52 CT | 2.4s              | 228.0       | 42.6     | 6664       | 9/9     | 2        | 27                | 6/10. Discover and the new everyday tries work, and a city question answers in plain words. Typing Austin still lists two Oregon wildfires first, and a first visit still opens on Jul 2026.                             |
 | 2026-12-25 14:16 CT | 1.9s              | 228.1       | 42.7     | 6672       | 9/9     | 7        | 6                 | 7/10. Austin, Texas now ranks first, the postcard names the ocean, and phone cards no longer stack. The laptop welcome still hides Explore, and the date often stays on Jul 2026.                                        |
+| 2026-12-25 18:54 CT | 1.0s              | 227.7       | 42.9     | 6699       | not run | 5        | 10                | 8/10. Cold load opens on Nov 2026, laptop Explore stays readable, and search cards stack cleanly. A phone still clips Sunrise now to Su, and a city close-up stays a blur while the photo sharpens.                      |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -393,3 +394,41 @@ This tree drops that row under the welcome card, shortens the welcome
 line to "Earth right now. Try a place.", and names the sunrise chip
 Sunrise now on a laptop too. After Close, several loads still showed
 Jul 2026. The full walk is in `docs/live-review-19/README.md`.
+
+The 18:54 row: the 1.0s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 1.0s, 1.0s, 1.0s, 1.0s,
+1.0s, 1.0s, and 1.0s (`index-BHXKSoxH.js`, main `4dd386df`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 1.1s. The median moved from 1.9s to
+1.0s. One unthrottled desktop load hid the curtain in 0.85s, and one
+unthrottled phone load hid it in 0.77s. Smoke was not run in this round.
+The unit count is `npm test` on this tree, 6699 passed. Eager JS is 227.7
+and the entry is 42.9 on the live file (32 scripts). Merged since the
+14:16 row is 10 (#1526, #1534, #1535, #1536, #1537, #1538, #1539, #1540,
+#1541, and #1542). Open pull requests were #1299, #1495, #1527, #1528,
+and #1529. This review was not open yet. The live site served
+`index-BHXKSoxH.js` (main `4dd386df`, pages branch `Deploy 4dd386d`).
+The score rises from 7 to 8. Every cold load opened on Nov 2026, with no
+Jul 2026 flash. The laptop welcome line reads "Earth right now. Try a
+place.", and Explore shows Countries, Fires burning in Chad, Sunrise now,
+and Hide under that card, clear of Draw. Austin lists Austin, Travis
+County, Texas first on a laptop and a phone. The place card shows weather,
+sunrise, and the three actions, and it stays off the dock. Tokyo lists
+the capital first. A phone ocean tap opens What's here for the South
+Atlantic, with weather and Share this spot, and without a stuck Sampling
+line. Discover keeps its title pinned while the list scrolls, and the
+phone menu ends above N, Whole Earth, and Orbit here. More puts Save
+postcard first on a laptop, with the same row style as the other items.
+Guess Where offers Today's Challenge and Endless. `#tour=ring-of-fire`
+opens on Mount Fuji, stop 1 of 6, and Share this tour says Link copied.
+`#wonder=grand-canyon` opens the Grand Canyon card. Share view says Link
+copied on a laptop and a phone. What still trips a first visit: on a
+390px phone the Explore row clips Sunrise now to "Su" beside Hide. A
+city search still sits on a flat olive blur for a few seconds while the
+dock says Sharpening this photo. One laptop Save postcard pass left the
+preview image blank, while the phone preview drew the Atlantic globe.
+The phone 20 year history card can still say Sampling just after it
+opens. Nominatim from this review machine answered with a blocked
+cross-origin search, so a few console lines mention that host. The
+Austin list still ranked Austin, Texas first. App page errors: none.
