@@ -18,9 +18,11 @@ import {
   LIMB_FLOOR_SCIENCE,
   limbFactor,
   oceanSheenAmount,
+  nightLightsSurfaceUnshaded,
   photoLimbGlsl,
   realLightGlsl,
   smoothstep,
+  surfaceDisplayMode,
   waterMask,
 } from "./realLight";
 
@@ -37,6 +39,37 @@ function bytes(rgb: { r: number; g: number; b: number }) {
     b: Math.round(rgb.b * 255),
   };
 }
+
+describe("Night lights surface shading", () => {
+  it("leaves Night lights unshaded and restores sunlight on every other layer", () => {
+    expect(nightLightsSurfaceUnshaded("nightlights")).toBe(true);
+    expect(surfaceDisplayMode("nightlights", true)).toBe("flat");
+    expect(surfaceDisplayMode("nightlights", false)).toBe("flat");
+    for (const layer of [
+      "ndvi",
+      "precip",
+      "sst",
+      "snow",
+      "lst",
+      "terrain",
+    ] as const) {
+      expect(nightLightsSurfaceUnshaded(layer)).toBe(false);
+      expect(surfaceDisplayMode(layer, true)).toBe("shaded");
+      expect(surfaceDisplayMode(layer, false)).toBe("flat");
+    }
+  });
+
+  it("keeps a dark sea dark and a city bright when Night lights stays flat", () => {
+    const sea = { r: 0.02, g: 0.02, b: 0.03 };
+    const city = { r: 0.92, g: 0.78, b: 0.42 };
+    const mode = surfaceDisplayMode("nightlights", true);
+    expect(displayRgb(sea, mode, { nDotL: 0, glint: 0 })).toEqual(sea);
+    expect(displayRgb(city, mode, { nDotL: -1, glint: 0 })).toEqual(city);
+    const shadedSea = displayRgb(sea, "shaded", { nDotL: 0, glint: 0 });
+    expect(shadedSea.r).toBeGreaterThan(sea.r);
+    expect(shadedSea.r).toBeGreaterThan(shadedSea.b);
+  });
+});
 
 describe("displayRgb", () => {
   const albedo = { r: 0.2, g: 0.5, b: 0.8 };
@@ -286,6 +319,9 @@ describe("realLightGlsl", () => {
     expect(source).toContain(String(MAP_NIGHT_FLOOR));
     expect(source).toContain("reNightCityLights");
     expect(source).toContain("reDayFactor");
+    const material = readFileSync("src/scene/realEarthMaterial.ts", "utf8");
+    expect(material).toContain("uNightLightsFlat");
+    expect(material).toContain("uPhotoFlat > 0.5 || uNightLightsFlat > 0.5");
     expect(source).toContain(String(NIGHT_CITY_DAY_CUTOFF));
     expect(source).toContain(String(NIGHT_CITY_CORE_LO));
     expect(source).toContain(NIGHT_CITY_GAIN.toFixed(2));

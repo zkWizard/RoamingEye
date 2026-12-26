@@ -401,27 +401,12 @@ async function shareTour(): Promise<void> {
   const tour = currentTour();
   if (!tour) return;
   const url = tourShareUrl(tour.id);
-  // A laptop copies the link. The phone share sheet can dim the page.
-  const useSheet = window.matchMedia(
-    "(max-width: 540px), (pointer: coarse)"
-  ).matches;
-  let result: Awaited<ReturnType<typeof shareOrCopy>>;
-  if (useSheet) {
-    result = await shareOrCopy(url, tour.title);
-  } else {
-    try {
-      await navigator.clipboard.writeText(url);
-      result = "copied";
-    } catch {
-      window.prompt("Copy this link:", url);
-      result = "copied";
-    }
-  }
+  const result = await shareOrCopy(url, tour.title);
   if (result === "cancelled") return;
   const button = bar?.querySelector<HTMLElement>("[data-role='share']");
   if (button) flashShareLabel(button, "Share this tour", result);
   record("share");
-  hostRef?.announce(result === "copied" ? "Link copied" : "Shared");
+  hostRef?.announce(result === "shared" ? "Shared" : "Link copied");
 }
 
 function savePostcard(): void {

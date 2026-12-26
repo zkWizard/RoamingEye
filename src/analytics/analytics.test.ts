@@ -157,6 +157,34 @@ describe("activation session", () => {
     const search = applyAction(emptySession(), "search");
     expect(applyAction(search.state, "explore").events).toEqual(["activated"]);
   });
+
+  it("activates everyday entry points after one more action", () => {
+    const explore = applyAction(emptySession(), "explore");
+    expect(applyAction(explore.state, "explore").events).toEqual(["activated"]);
+
+    const surprise = applyAction(emptySession(), "surprise");
+    expect(applyAction(surprise.state, "surprise").events).toEqual([
+      "activated",
+    ]);
+
+    const tour = applyAction(emptySession(), "tour");
+    expect(applyAction(tour.state, "share").events).toEqual([
+      "share",
+      "activated",
+    ]);
+
+    const here = applyAction(emptySession(), "whatshere");
+    expect(applyAction(here.state, "probe").events).toEqual([
+      "first_probe",
+      "activated",
+    ]);
+  });
+
+  it("does not treat Discover as an activation action", () => {
+    expect(applyAction(emptySession(), "discover").events).toEqual([]);
+    const discover = applyAction(emptySession(), "discover");
+    expect(applyAction(discover.state, "share").events).toEqual(["share"]);
+  });
 });
 
 describe("provider payloads", () => {

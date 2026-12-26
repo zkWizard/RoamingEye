@@ -3785,7 +3785,9 @@ body.search-open .answer-card {
   top: auto;
   right: auto;
   left: calc(clamp(0.75rem, 2vw, 1.25rem) + 13.5rem);
-  bottom: calc(var(--tilt-dock-bottom, 7.5rem) + 0.15rem);
+  bottom: calc(
+    var(--tilt-dock-bottom, 7.5rem) + var(--tilt-dock-lift, 0px) + 0.15rem
+  );
   width: max-content;
   max-width: 12rem;
   max-height: none;
@@ -7209,7 +7211,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
    panel already scrolls inside itself. */
 @media (min-width: 541px) and (min-height: 640px) {
   .place-insights {
-    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 11.5rem);
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - 11.5rem - var(--tilt-dock-lift, 0px)
+    );
   }
 
   body:has(.near-here--with-insights:not([hidden])) {
@@ -8990,6 +8994,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
    leave this column and sit on the left edge, above the dock. */
 #app {
   --tilt-dock-bottom: 7.5rem;
+  --tilt-dock-lift: 0px;
   --tilt-dock-height: 2.75rem;
   --tilt-dock-gap: 1.25rem;
 }
@@ -9002,7 +9007,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 .corner-stack {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: var(--tilt-dock-bottom);
+  bottom: calc(var(--tilt-dock-bottom) + var(--tilt-dock-lift, 0px));
   z-index: 7;
   display: flex;
   flex-direction: column;
@@ -9039,7 +9044,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 #app > .tilt-dock {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: var(--tilt-dock-bottom);
+  bottom: calc(var(--tilt-dock-bottom) + var(--tilt-dock-lift, 0px));
   z-index: 7;
 }
 
@@ -9056,13 +9061,17 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 @media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
   .place-insights {
-    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 15.5rem);
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - 15.5rem - var(--tilt-dock-lift, 0px)
+    );
   }
 }
 
 @media (min-width: 1280px) and (min-height: 640px) {
   .place-insights {
-    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 15.5rem);
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - 15.5rem - var(--tilt-dock-lift, 0px)
+    );
   }
 }
 
@@ -9080,7 +9089,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     .place-insights {
     max-height: calc(
       100vh - clamp(13rem, 30vh, 18rem) - var(--tilt-dock-bottom) -
-        var(--corner-stack-height, 16rem) - 0.75rem
+        var(--tilt-dock-lift, 0px) - var(--corner-stack-height, 16rem) - 0.75rem
     );
   }
 }
@@ -13943,7 +13952,8 @@ html:not([data-cinema])
   margin-top: auto;
 }
 .postcard__download,
-.postcard__copy {
+.postcard__copy,
+.postcard__share {
   min-height: 40px;
   padding: 0 0.85rem;
   border-radius: 999px;
@@ -13955,7 +13965,8 @@ html:not([data-cinema])
   border-color: var(--accent);
   font-weight: 700;
 }
-.postcard__copy {
+.postcard__copy,
+.postcard__share {
   color: var(--fg);
   background: var(--control-bg);
 }
@@ -15881,7 +15892,7 @@ body.day-night-open .explore__next {
   top: 9.5rem;
   left: 1rem;
   width: min(40rem, calc(100vw - 23.5rem));
-  max-height: calc(100dvh - 9.5rem - 11.5rem);
+  max-height: calc(100dvh - 9.5rem - 11.5rem - var(--tilt-dock-lift, 0px));
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0.8rem 0.85rem 0.9rem;
@@ -15903,7 +15914,7 @@ body.day-night-open .explore__next {
 
 #app:has(#today-earth-label:not([hidden])) .compare-places {
   top: 13.4rem;
-  max-height: calc(100dvh - 13.4rem - 11.5rem);
+  max-height: calc(100dvh - 13.4rem - 11.5rem - var(--tilt-dock-lift, 0px));
 }
 
 .compare-places__head {
@@ -16658,7 +16669,7 @@ body.search-open .discover-panel {
   }
 
   .compare-places {
-    max-height: calc(100dvh - 11.4rem - 11.5rem);
+    max-height: calc(100dvh - 11.4rem - 11.5rem - var(--tilt-dock-lift, 0px));
   }
 
   #app:has(#today-earth-label:not([hidden])) .astronaut-card,

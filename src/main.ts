@@ -4847,6 +4847,7 @@ mobileCompactMq?.addEventListener("change", calmPhoneHint);
 ).__FIT_MOBILE_GLOBE__ = fitMobileGlobeInChrome;
 whenFirstGlobe(() => {
   calmPhoneHint();
+  void import("./ui/dockClearance").then((m) => m.watchDockClearance());
 });
 if (controlsEl) {
   const dockResize = new ResizeObserver(() => syncMobileDockHeight());

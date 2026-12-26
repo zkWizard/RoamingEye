@@ -1,3 +1,4 @@
+import { record } from "../../analytics";
 import { flashShareLabel, shareOrCopy } from "../../lib/shareLink";
 import { dismissComparePlaces } from "../../ui/comparePlacesBridge";
 import {
@@ -164,6 +165,8 @@ export function mountCountryExplorerDrawer(
     if (target.closest("[data-share-country]")) {
       const button = target.closest<HTMLElement>("[data-share-country]");
       void shareOrCopy(location.href, selected.name).then((result) => {
+        if (result === "cancelled") return;
+        record("share");
         if (!button) return;
         flashShareLabel(button, "Share this spot", result);
       });

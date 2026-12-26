@@ -4,6 +4,7 @@
  */
 
 import type { PerspectiveCamera } from "three";
+import { record } from "../../analytics";
 import { flashShareLabel, shareOrCopy } from "../../lib/shareLink";
 import {
   claimExperience,
@@ -241,6 +242,8 @@ export function mountWonderLayer(host: WonderLayerHost): WonderLayerHandle {
       const button = target.closest<HTMLElement>("[data-share-wonder]");
       void shareOrCopy(location.href, `${place.name}, ${place.region}`).then(
         (result) => {
+          if (result === "cancelled") return;
+          record("share");
           if (!button) return;
           flashShareLabel(button, WONDERS_COPY.share, result);
         }

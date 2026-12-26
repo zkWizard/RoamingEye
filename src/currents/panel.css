@@ -2,7 +2,9 @@
   position: fixed;
   z-index: 6;
   left: 1rem;
-  bottom: calc(var(--tilt-dock-bottom, 7.5rem) + 3.5rem);
+  bottom: calc(
+    var(--tilt-dock-bottom, 7.5rem) + var(--tilt-dock-lift, 0px) + 3.5rem
+  );
   width: min(18.25rem, calc(100vw - 2rem));
   display: flex;
   flex-direction: column;
