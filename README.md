@@ -81,17 +81,17 @@ material. No accounts, no install, works on a Chromebook. Free to adapt (MIT).
 
 A few examples it already supports:
 
-| Field                               | What you can observe                                                                                              |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Vegetation phenology**            | Green-up and senescence cycles via monthly NDVI/EVI across years.                                                 |
-| **Deforestation & land-use change** | Step a 30 m study patch over a forest frontier across consecutive years.                                          |
-| **Urban expansion**                 | Watch a city's footprint grow in high-resolution true colour.                                                     |
-| **Night lights**                    | Where towns and cities glow after dark, 2012 vs 2016.                                                             |
-| **Drought & agriculture**           | Compare vegetation vigour between wet and dry years over a region.                                                |
-| **Snow & cryosphere**               | Track seasonal snow advance/retreat with monthly snow-cover composites.                                           |
-| **Disaster & event assessment**     | Pull the clearest pre/post imagery for a study area after a fire or flood.                                        |
-| **Point time series**               | Click a site for a full-record chart and CSV. Monthly layers often span 26 years. Night lights has 2012 and 2016. |
-| **Plate tectonics & geohazards**    | Plate boundaries + Holocene volcanoes + live seismicity on the terrain.                                           |
+| Field                               | What you can observe                                                                                                                                  |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vegetation phenology**            | Green-up and senescence cycles via monthly NDVI/EVI across years.                                                                                     |
+| **Deforestation & land-use change** | Step a 30 m study patch over a forest frontier across consecutive years.                                                                              |
+| **Urban expansion**                 | Watch a city's footprint grow in high-resolution true colour.                                                                                         |
+| **Night lights**                    | Where towns and cities glow after dark, 2012 vs 2016.                                                                                                 |
+| **Drought & agriculture**           | Compare vegetation vigour between wet and dry years over a region.                                                                                    |
+| **Snow & cryosphere**               | Track seasonal snow advance and retreat with monthly snow-cover composites, and how much water the snowpack holds with monthly snow water equivalent. |
+| **Disaster & event assessment**     | Pull the clearest pre/post imagery for a study area after a fire or flood.                                                                            |
+| **Point time series**               | Click a site for a full-record chart and CSV. Monthly layers often span 26 years. Night lights has 2012 and 2016.                                     |
+| **Plate tectonics & geohazards**    | Plate boundaries + Holocene volcanoes + live seismicity on the terrain.                                                                               |
 
 Every high-resolution scene is labelled with its **instrument and acquisition date** (e.g. _Sentinel-2 · HLS S30 · 30 m · 2024-08-05_) so observations are reproducible and citable.
 
@@ -110,6 +110,7 @@ Every high-resolution scene is labelled with its **instrument and acquisition da
 | **NASA GIBS** (GPM IMERG)     | Daily rain and snow                                 | ~10 km            | 2000 → present      | Public domain |
 | **NASA GIBS** (GLDAS)         | Monthly soil moisture                               | ~25 km            | 2000 → present      | Public domain |
 | **NASA GIBS** (MODIS/Terra)   | Monthly snow cover                                  | 2 km              | 2000 → present      | Public domain |
+| **NASA GIBS** (AMSR2/GCOM-W1) | Monthly snow water equivalent                       | 25 km             | 2012-08 → 2025-08   | Public domain |
 | **NASA GIBS** (MERRA-2)       | Monthly aerosols (AOD)                              | ~50 km            | 1980 → present      | Public domain |
 | **NASA GIBS** (MODIS)         | Annual land cover (IGBP)                            | 500 m             | 2001 → 2024         | Public domain |
 | **NASA GIBS** (VIIRS)         | Night lights (Black Marble, 2012 and 2016)          | 500 m             | 2012 and 2016       | Public domain |
