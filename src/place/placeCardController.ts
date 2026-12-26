@@ -1,4 +1,5 @@
 import { fetchJson } from "../lib/net";
+import { record } from "../analytics";
 import { flashShareLabel, shareOrCopy } from "../lib/shareLink";
 import { watchLeftRail } from "../ui/leftRailStack";
 import { PlaceCard, PLACE_CARD_COPY } from "../ui/PlaceCard";
@@ -53,6 +54,7 @@ export function openPlaceCard(
       const title = current?.name ?? "Share this spot";
       void shareOrCopy(location.href, title).then((result) => {
         if (result === "cancelled") return;
+        record("share");
         const button = card?.shareButton();
         if (button) flashShareLabel(button, PLACE_CARD_COPY.share, result);
       });

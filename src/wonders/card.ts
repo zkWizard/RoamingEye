@@ -90,7 +90,15 @@ export class WonderCard {
   }
 
   flashCopied(): void {
-    this.shareBtn.textContent = WONDER_CARD_COPY.copied;
+    this.flashShare(WONDER_CARD_COPY.copied);
+  }
+
+  flashShared(): void {
+    this.flashShare(WONDER_CARD_COPY.shared);
+  }
+
+  private flashShare(label: string): void {
+    this.shareBtn.textContent = label;
     clearTimeout(this.shareTimer);
     this.shareTimer = setTimeout(() => {
       this.shareBtn.textContent = WONDER_CARD_COPY.share;
