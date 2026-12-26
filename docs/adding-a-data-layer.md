@@ -98,6 +98,27 @@ order; `npm run typecheck` will name any map you missed.
    `FRONT_LAYERS` or `MORE_LAYERS`. The unit test requires those two lists
    together to cover every `LAYER_ORDER` id exactly once.
 
+   Optional: **Make it easy to find.** Many visitors open a layer from the
+   "What do you want to see?" picture cards or from an everyday search,
+   without using the picker. To put the new layer on that card row, add an
+   entry to `VIEW_CARDS` in [`src/ui/viewCards.ts`](../src/ui/viewCards.ts).
+   Give it a short `blurb` and a `thumbnailLayer`. `thumbnailTime` in that
+   file picks the GetMap date: most layers use June 2024, and a layer with
+   only a few published years needs its own date (night lights uses 2016).
+   Cover the card in
+   [`src/ui/viewCards.test.ts`](../src/ui/viewCards.test.ts). Add everyday
+   phrases to `LAYER_PHRASES` in
+   [`src/lib/search/intents.ts`](../src/lib/search/intents.ts), for example
+   "earth at night" or "where is it raining today", and add the matching
+   cases to
+   [`src/lib/search/intents.test.ts`](../src/lib/search/intents.test.ts).
+   Helpful fly-to views live in
+   [`src/lib/search/topicFly.ts`](../src/lib/search/topicFly.ts). Empty-field
+   suggestions live in
+   [`src/lib/search/smartSuggest.ts`](../src/lib/search/smartSuggest.ts).
+   `FRONT_LAYERS` order controls which layers lead the phone layer list.
+   The rest sit behind More.
+
 7. **Add the legend** in [`src/lib/legend.ts`](../src/lib/legend.ts). Continuous
    layers use a gradient sampled from the GIBS colormap. Categorical layers
    use `kind: "classes"` swatches, following land cover. Terrain's legend is

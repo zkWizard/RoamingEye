@@ -33,3 +33,9 @@ the change, then the same sections after the rewrite.
   the layer guide cadence and special layers list.
 - `before-adding-a-data-layer-step-13.png` / `after-adding-a-data-layer-step-13.png`:
   the layer guide unit-test step and rain tip.
+- `before-adding-a-data-layer-find.png` / `after-adding-a-data-layer-find.png`:
+  the layer guide everyday-names step, plus the optional picture-card and
+  search-phrase step.
+- `before-readme-what-it-does-search.png` / `after-readme-what-it-does-search.png`:
+  the README "What it does" list, including picture cards, everyday search,
+  and the What's here? button labels.
