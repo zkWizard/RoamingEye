@@ -5,7 +5,7 @@ import {
   WATER_UNPUBLISHED_MONTHS,
   waterAddress,
   waterMonths,
-} from "./waterTimeline";
+} from "./waterTimeline.ts";
 
 /**
  * Timeline model for the temporal scrubber.

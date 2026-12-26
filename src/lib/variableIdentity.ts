@@ -271,6 +271,8 @@ export const GIBS_VARIABLE_TITLES: Record<string, string> = {
   IMERG_Precipitation_Rate: "Precipitation Rate (IMERG)",
   GLDAS_Underground_Soil_Moisture_Monthly:
     "Soil Moisture (Monthly, 0-10 cm, Noah LSM, GLDAS)",
+  "OPERA_L3_Dynamic_Surface_Water_Extent-HLS":
+    "Dynamic Surface Water Extent (Best, OPERA_L3_DSWx-HLS)",
   MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct:
     "Snow Cover (L3, Monthly Average Percent, MODIS, Terra)",
   MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly:

@@ -243,7 +243,11 @@ describe("MOD13A3 distribution gap (NDVI/EVI, April 2025)", () => {
     const alsoDeclaring = Object.values(LAYERS)
       .filter((layer) => layer.unpublished?.length)
       .filter((layer) => layer.id !== "ndvi" && layer.id !== "evi");
-    expect(alsoDeclaring.map((layer) => layer.id)).toEqual(["sst", "snow"]);
+    expect(alsoDeclaring.map((layer) => layer.id)).toEqual([
+      "sst",
+      "water",
+      "snow",
+    ]);
     for (const layer of alsoDeclaring) {
       expect(isUnpublished(layer, GAP)).toBe(false);
     }
