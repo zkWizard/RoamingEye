@@ -22,7 +22,7 @@ You don't have to write code to help:
 
 Look for issues labelled [`good first issue`](https://github.com/zkWizard/RoamingEye/labels/good%20first%20issue)
 to get started. Some of them add code the app imports, and the app's size budget
-is currently full — see [**The bundle budget**](#the-bundle-budget--read-this-before-adding-code-to-the-app)
+is tight. See [**The bundle budget**](#the-bundle-budget--read-this-before-adding-code-to-the-app)
 below before you start one. Where an issue is affected, it says so on the issue
 itself; docs-only and tooling-only issues are unaffected.
 
@@ -85,39 +85,32 @@ A maintainer merges once the PR is approved and the required checks are green.
 
 The **Build** check does more than compile. It also runs
 [`scripts/check-bundle-size.mjs`](../scripts/check-bundle-size.mjs), which fails
-the build if the app's JavaScript chunk exceeds **60 kB gzipped** (the separate
-`three-*` vendor chunk has its own, roomier 170 kB budget, and the streamed
-terrain globe is a `terrain-*` chunk loaded on demand with its own budget).
+the build if the app's JavaScript chunk exceeds **50 kB gzipped** (the separate
+`three-*` vendor chunk has its own 148 kB budget, the streamed terrain globe is a
+`terrain-*` chunk with a 40 kB budget, and OSM buildings are a `buildings-*`
+chunk with a 28 kB budget).
 `npm run build` runs
 that same check locally, so you can see the verdict before you push:
 
 ```text
-ok  index-CDzPGmQE.js: 60.0 kB gzip (budget 60 kB)
-ok  three-eDZqjHhA.js: 133.3 kB gzip (budget 170 kB)
-     total JS: 193.3 kB gzip
+ok  index-BEIeV_GX.js: 43.1 kB gzip (budget 50 kB, 6.89 kB left)
+ok  three-CWaya3W9.js: 145.8 kB gzip (budget 148 kB, 2.24 kB left)
+     total JS: 830.6 kB gzip
 ```
 
-**The app chunk is currently sitting on its cap.** That is real output from CI on
-`main` at `156822f` (2026-07-28) — 60.0 kB against a budget of 60. Measured
-exactly, on `main` at `d48c5d4` (2026-07-28), the app chunk is **61,414 bytes
-gzipped against a 61,440-byte cap: 26 bytes of headroom.** If your PR adds code
-the app actually imports, expect Build to go red on the budget, and please read
-that as a repo-wide condition rather than a mistake in your patch.
-
-For a sense of scale, both measured on that commit: adding a ternary to one
-`setAttribute` call costs **+12 bytes** and still fits; adding arrow-key
-navigation to the search box (issue #374 — one keydown handler, an active-option
-index, and `aria-selected` bookkeeping) costs **+225 bytes**, which lands 199
-bytes over the cap. A single small feature is enough to exceed the remaining
-room, so the budget is worth checking before you start, not after.
+Those lines are from a 2026-12-26 build: the app chunk is 43.1 kB against a
+50 kB cap, and the three.js chunk is closer, at 145.8 kB against 148 kB. If
+your PR adds code the app actually imports, read the printed headroom before
+you push.
 
 Two things make the result easy to misread:
 
-- **The size looks the same either way.** At this margin a chunk that is _over_
-  budget still prints `60.0 kB`; only the leading word changes. Read the `ok` /
-  `FAIL` at the start of the line, not the number after it.
+- **Read the headroom, not only the rounded size.** Each line ends with how
+  many kilobytes remain under the budget, or how far over it went. A chunk can
+  print the same rounded size on both sides of the cap. The leading `ok` /
+  `FAIL` token and the headroom figure are the verdict.
 - **Only wired code counts.** A module nothing imports is tree-shaken out of the
-  bundle and costs zero bytes — which is how `src/lib/` keeps growing while the
+  bundle and costs zero bytes, which is how `src/lib/` keeps growing while the
   budget barely moves. The bytes land at the moment the module gets a call site
   (see [Wired vs. staged modules](../ARCHITECTURE.md#wired-vs-staged-modules--read-this-before-picking-a-task)).
 

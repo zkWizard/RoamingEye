@@ -81,23 +81,10 @@ index 27475c1..7073ed7 100644
  			if ( ! childIsReady && ! c.traversal.allChildrenReady ) {
  
 diff --git a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js b/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
-index 0d93ca4..fbc4ab1 100644
+index 13ff71e..7557456 100644
 --- a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
 +++ b/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
-@@ -236,7 +236,11 @@ export class ImageOverlayPlugin {
- 				if ( tileInfo.has( tile ) ) {
- 
- 					const { range } = tileInfo.get( tile );
--					overlay.setRegionVisible( range, visible, tile );
-+					if ( range !== null ) {
-+
-+						overlay.setRegionVisible( range, visible, tile );
-+
-+					}
- 
- 				}
- 
-@@ -983,6 +987,14 @@ export class ImageOverlayPlugin {
+@@ -953,6 +953,14 @@ export class ImageOverlayPlugin {
  
  			this._markNeedsUpdate();
  
@@ -112,7 +99,7 @@ index 0d93ca4..fbc4ab1 100644
  		} );
  
  	}
-@@ -1017,7 +1029,10 @@ export class ImageOverlayPlugin {
+@@ -987,7 +995,10 @@ export class ImageOverlayPlugin {
  		// This function is resilient to multiple calls in case an overlay is added after a tile starts loading
  		// and before it is loaded, meaning this function needs to be called twice to ensure it's initialized.
  		const { overlayInfo } = this;
@@ -124,7 +111,7 @@ index 0d93ca4..fbc4ab1 100644
  
  			return;
  
-@@ -1030,10 +1045,7 @@ export class ImageOverlayPlugin {
+@@ -1000,10 +1011,7 @@ export class ImageOverlayPlugin {
  			failed: false,
  		};
  
@@ -136,7 +123,7 @@ index 0d93ca4..fbc4ab1 100644
  
  		// if the overlay isn't ready then we can't convert the range correctly, yet
  		if ( overlay.isReady ) {
-@@ -1077,8 +1089,11 @@ export class ImageOverlayPlugin {
+@@ -1047,8 +1055,11 @@ export class ImageOverlayPlugin {
  
  		const { tiles, overlayInfo, tileControllers } = this;
  		const { surface } = tiles;
@@ -150,7 +137,7 @@ index 0d93ca4..fbc4ab1 100644
  
  		// wait for the overlay to be completely loaded so projection and tiling are available
  		if ( ! overlay.isReady ) {
-@@ -1087,9 +1102,11 @@ export class ImageOverlayPlugin {
+@@ -1057,9 +1068,11 @@ export class ImageOverlayPlugin {
  
  		}
  
@@ -163,15 +150,15 @@ index 0d93ca4..fbc4ab1 100644
  
  			return;
  
-@@ -1097,6 +1114,7 @@ export class ImageOverlayPlugin {
- 
+@@ -1068,6 +1081,7 @@ export class ImageOverlayPlugin {
  		// find all meshes to project on and ensure matrices are up to date
+ 		// tile scenes have "matrixAutoUpdate" disabled so force the update
  		const meshes = [];
 +		if ( ! scene ) return;
- 		scene.updateMatrixWorld();
+ 		scene.updateMatrixWorld( true );
  		scene.traverse( c => {
  
-@@ -1183,15 +1201,18 @@ export class ImageOverlayPlugin {
+@@ -1154,15 +1168,18 @@ export class ImageOverlayPlugin {
  	async _fetchTileOverlayTexture( tile, overlay, info ) {
  
  		const { tiles, overlayInfo, tileControllers, processQueue } = this;
@@ -194,7 +181,7 @@ index 0d93ca4..fbc4ab1 100644
  
  					return null;
  
-@@ -1200,8 +1221,9 @@ export class ImageOverlayPlugin {
+@@ -1171,8 +1188,9 @@ export class ImageOverlayPlugin {
  				// Get the texture from the overlay
  				const regionTarget = await overlay.getTexture( range );
  
@@ -206,9 +193,19 @@ index 0d93ca4..fbc4ab1 100644
  
  					return null;
  
-@@ -1358,6 +1380,15 @@ export class ImageOverlayPlugin {
- 				params.layerMaps.value[ i ] = target !== null ? target : null;
- 				params.layerInfo.value[ i ] = overlay;
+@@ -1196,7 +1214,8 @@ export class ImageOverlayPlugin {
+ 			} );
+ 
+ 		// count the overlay texture memory against the tile. The overlay releases the texture itself.
+-		if ( info.target && ! controller.signal.aborted && ! tileController.signal.aborted ) {
++		const liveTile = tileControllers.get( tile );
++		if ( info.target && controller && ! controller.signal.aborted && liveTile && ! liveTile.signal.aborted ) {
+ 
+ 			tiles.resourceTracker.track( tile, info.target, {
+ 				label: 'ImageOverlayPlugin',
+@@ -1314,6 +1333,15 @@ export class ImageOverlayPlugin {
+ 				layerMaps.value[ i ] = info ? target : null;
+ 				layerInfo.value[ i ] = overlay;
  
 +				// keep the uniform arrays dense: a layer whose tile info is not ready yet would
 +				// otherwise leave an undefined struct entry that three.js fails to upload
@@ -220,9 +217,9 @@ index 0d93ca4..fbc4ab1 100644
 +				}
 +
  				// mark per-layer defines
- 				material.defines[ `LAYER_${ i }_EXISTS` ] = Number( target !== null );
+ 				material.defines[ `LAYER_${ i }_EXISTS` ] = Number( Boolean( info ) && target !== null );
  				material.defines[ `LAYER_${ i }_ALPHA_INVERT` ] = Number( overlay.alphaInvert );
-@@ -1495,8 +1526,12 @@ export class ImageOverlay {
+@@ -1451,8 +1479,12 @@ export class ImageOverlay {
  
  		}
  
@@ -236,14 +233,14 @@ index 0d93ca4..fbc4ab1 100644
  
  	}
  
-@@ -1524,15 +1559,15 @@ export class ImageOverlay {
+@@ -1480,15 +1512,15 @@ export class ImageOverlay {
  
  	lockTextureSafe( range ) {
  
 -		// locks a texture without risk of throwing due to abort
 +		// locks a texture without risk of throwing. Callers do not await the
 +		// returned promise, so a rejecting catch-handler (the old `throw err`)
-+		// became an unhandled rejection — a flaky tile 500 surfaced as
++		// became an unhandled rejection: a flaky tile 500 surfaced as
 +		// "The source image could not be decoded" and took the page down.
 +		// The awaited fetch path already reports load-error.
  		const result = this.lockTexture( range );
@@ -258,7 +255,7 @@ index 0d93ca4..fbc4ab1 100644
  
  		}
  
-@@ -2196,8 +2231,9 @@ export class CesiumIonOverlay extends TiledImageOverlay {
+@@ -2152,8 +2184,9 @@ export class CesiumIonOverlay extends TiledImageOverlay {
  		}
  
  		// TODO: we should provide a better way to sort these
@@ -269,7 +266,7 @@ index 0d93ca4..fbc4ab1 100644
  
  	}
  
-@@ -2271,8 +2307,9 @@ export class GoogleMapsOverlay extends TiledImageOverlay {
+@@ -2227,8 +2260,9 @@ export class GoogleMapsOverlay extends TiledImageOverlay {
  
  		}
  
@@ -326,10 +323,10 @@ index 3cb1d40..0acab56 100644
  		texture.needsUpdate = true;
  
 diff --git a/node_modules/3d-tiles-renderer/src/three/plugins/images/terrain-rgb/TerrainRGBMeshPlugin.js b/node_modules/3d-tiles-renderer/src/three/plugins/images/terrain-rgb/TerrainRGBMeshPlugin.js
-index c15a737..8a7127e 100644
+index 5cc8b23..fb84d60 100644
 --- a/node_modules/3d-tiles-renderer/src/three/plugins/images/terrain-rgb/TerrainRGBMeshPlugin.js
 +++ b/node_modules/3d-tiles-renderer/src/three/plugins/images/terrain-rgb/TerrainRGBMeshPlugin.js
-@@ -249,7 +249,8 @@ export class TerrainRGBMeshPlugin {
+@@ -278,7 +278,8 @@ export class TerrainRGBMeshPlugin {
  		this._source.fetchData = ( fetchUrl, options ) => {
  
  			const item = { priority: - performance.now() };
