@@ -33,10 +33,17 @@ Terrain height and city lights are separate sources, listed under
 
 ### How the layers are used
 
-- **Timeline.** The monthly MODIS composites (NDVI/EVI/snow). They
-  are cloud-free and gap-free, which is exactly what's needed to scrub smoothly
-  across years. Native 1 km caps the achievable sharpness of that science
-  layer. The photograph underneath is the Esri base map.
+- **Timeline.** The monthly MODIS vegetation and snow composites (NDVI,
+  EVI, and snow cover) are cloud-free, which is what makes a multi-year
+  scrub readable. Native 1 km caps the achievable sharpness of that science
+  layer. The photograph underneath is the Esri base map. A product can skip
+  a month of its own record. GIBS advertises those holes as disjoint time
+  ranges, and RoamingEye lists them as `unpublished` on `LayerConfig` in
+  `src/lib/timeline.ts` so the timeline intentionally omits them rather than
+  offering a 404 as data. Current pins skip April 2025 on NDVI and EVI, six
+  snow-cover months, and five daytime sea-surface-temperature months. The
+  2 m air temperature record is contiguous, so that layer has no
+  `unpublished` list.
 - **High-resolution study patch** — HLS (Harmonized Landsat-Sentinel), ~30 m. HLS
   is per-scene daily imagery, so a given day may be cloudy or off-swath.
   RoamingEye probes ~10 candidate acquisition dates per month, scores each
