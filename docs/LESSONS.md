@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-26. Loop 4 live checks found the Austin history card covering Nearby right now, a Sharpening line that never left close Esri photos, a pale Grand Canyon phone globe, and What's here sharing lat 0. Nominatim from this machine still needed a stub. Headless close-up shots hung until the renderer paused.
 - 2026-12-26. A geocoded city box landed high enough that Greenery stayed a flat olive smear, and the close-up sentence sat on the dock credit until that line got its own row. Austin is not in the city list, so the close-up shots used a stubbed outline. Save postcard now draws a fresh frame and copies it before the WebGL buffer can clear.
 - 2026-12-26. Phone Explore still clipped Sunrise now to Su after Fires burning in Chad filled the row. A shorter Fires in Chad chip and tighter phone padding fit the whole name. The laptop tour end card wrapped Next tour under Close until the actions sat on two even rows, and a Wonder visit now turns leftover Fires off so the legend leaves the card.
 - 2026-12-25. Live Review 20 found the live site already on main `4dd386df`, with Nov 2026 on every cold load and a 1.0s phone curtain. Nominatim from this machine still blocked search, so Austin and Tokyo lists used a stub. A phone screenshot of a close city view hung in headless Chromium until later shots used a smaller capture. After Fires burning in Chad joins the phone Explore row, Sunrise now is clipped to Su.

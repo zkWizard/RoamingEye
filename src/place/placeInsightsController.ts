@@ -43,6 +43,7 @@ import {
 import { fetchJson, fetchWithRetry, isAbortError } from "../lib/net";
 import { ProbeSampler } from "../probe/ProbeSampler";
 import { PlaceInsights } from "../ui/PlaceInsights";
+import { watchLeftRail } from "../ui/leftRailStack";
 
 /**
  * The place panel's data: for the chosen years, each metric's annual mean at
@@ -92,7 +93,10 @@ let plateData: Promise<PlateBoundary[]> | undefined;
 
 const panel = placeInsightsEl
   ? new PlaceInsights(placeInsightsEl, {
-      onClose: () => session?.abort.abort(),
+      onClose: () => {
+        session?.abort.abort();
+        watchLeftRail();
+      },
       onRangeChange: (range) => {
         chosenRange = range;
         if (session) showRange(session, range);
@@ -129,6 +133,7 @@ export function runPlaceInsights(
     bounds
   );
   panel.open(result.name, bounds, range);
+  watchLeftRail();
   panel.setActiveLayer(placeOptions.activeLayer);
   loadVolcanoes(s);
   loadPlates(s);

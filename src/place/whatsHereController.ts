@@ -1,5 +1,5 @@
 import { record, track } from "../analytics";
-import { flashShareLabel, shareOrCopy } from "../lib/shareLink";
+import { flashShareLabel, shareOrCopy, spotShareUrl } from "../lib/shareLink";
 import { WhatsHereCard } from "../ui/WhatsHereCard";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
@@ -63,7 +63,8 @@ export function openWhatsHere(
     shareSpot() {
       track("whats_here_action", { step: "share" });
       record("whatshere");
-      void shareOrCopy(location.href, "Share this spot").then((result) => {
+      const href = spot ? spotShareUrl(spot.lat, spot.lon) : location.href;
+      void shareOrCopy(href, "Share this spot").then((result) => {
         if (result === "cancelled") return;
         const button = card?.root.querySelector<HTMLElement>(
           ".whats-here__action[data-share]"

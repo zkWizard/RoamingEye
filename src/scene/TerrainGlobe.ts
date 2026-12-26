@@ -51,6 +51,13 @@ import {
   sharpMonthOverTerrain,
   sphereStepsAside,
 } from "../lib/terrainView";
+import {
+  countInViewLoading,
+  FOCUS_HINT_SETTLE_MS,
+  FOCUS_HINT_SHOW_AFTER_MS,
+  photoStillSharpening,
+} from "../lib/focusHint";
+import { photoCoverReady } from "../lib/photoCover";
 import { gibsDay, type LayerConfig, type YearMonth } from "../lib/timeline";
 import {
   holdCoarseParent,
@@ -215,6 +222,8 @@ export class TerrainGlobe {
   private fadeStarted = 0;
   private focusEl: HTMLParagraphElement | null = null;
   private focusSince = 0;
+  /** A stalled off-screen tile already used up the wait, so the line stays down. */
+  private focusSettled = false;
   /**
    * Day and night shading, installed when the sun chunk loads. Re-applied to
    * every tile: 3d-tiles-renderer builds a fresh material per model.
@@ -638,6 +647,10 @@ export class TerrainGlobe {
         clearFlightTarget();
       }
       this.syncFocusHint(lodMpp);
+    } else {
+      // Sampling pauses new downloads. The wait line still has to leave
+      // once the picture in view is already sharp.
+      this.syncFocusHint(obliqueMpp);
     }
 
     const camLl = vector3ToLatLng(this.camera.position);
@@ -1189,6 +1202,15 @@ export class TerrainGlobe {
     if (this.science) this.science.opacity = cover;
   }
 
+  /** True once a terrain tile is on screen with the satellite picture. */
+  get photoPainted(): boolean {
+    return photoCoverReady({
+      photoBase: true,
+      surfaceMeshes: this.surfaceMeshes,
+      photoPainted: this.overlayHasPicture(this.baseImagery),
+    });
+  }
+
   /** True once the new month has painted at least one tile. */
   private overlayHasPicture(overlay: XYZTilesOverlay): boolean {
     const plugin = this.imageOverlays as unknown as {
@@ -1210,18 +1232,35 @@ export class TerrainGlobe {
    * A fast tile never shows it. The words stay off the search and the panel.
    */
   private syncFocusHint(metresPerPixel: number): void {
-    const tiles = this.tiles as unknown as { loadingTiles?: { size: number } };
-    const waiting =
-      metresPerPixel > 0 &&
-      metresPerPixel < 500 &&
-      (tiles.loadingTiles?.size ?? 0) > 0;
-    if (!waiting) {
+    const tiles = this.tiles as unknown as {
+      loadingTiles?: Iterable<unknown>;
+    };
+    const inViewLoading = tiles.loadingTiles
+      ? countInViewLoading(tiles.loadingTiles)
+      : 0;
+    const close =
+      metresPerPixel > 0 && metresPerPixel < 500 && inViewLoading > 0;
+    if (!close) {
       this.focusSince = 0;
+      this.focusSettled = false;
       if (this.focusEl) this.focusEl.hidden = true;
       return;
     }
-    if (this.focusSince === 0) this.focusSince = performance.now();
-    if (performance.now() - this.focusSince < 700) return;
+    const now = performance.now();
+    if (this.focusSince === 0) this.focusSince = now;
+    const waitingMs = now - this.focusSince;
+    if (waitingMs >= FOCUS_HINT_SETTLE_MS) this.focusSettled = true;
+    const waiting = photoStillSharpening({
+      metresPerPixel,
+      inViewLoading,
+      waitingMs,
+      settled: this.focusSettled,
+    });
+    if (!waiting) {
+      if (this.focusEl) this.focusEl.hidden = true;
+      return;
+    }
+    if (waitingMs < FOCUS_HINT_SHOW_AFTER_MS) return;
     if (!this.focusEl) {
       const el = document.createElement("p");
       el.className = "focus-hint";

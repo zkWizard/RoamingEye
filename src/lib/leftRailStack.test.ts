@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { leftRailLayout } from "./leftRailStack";
+
+describe("leftRailLayout", () => {
+  const desk = {
+    viewportWidth: 1440,
+    viewportHeight: 900,
+    floorTop: 76,
+    exploreBottom: 167,
+    placeHeight: 275,
+    compassTop: 672,
+    historyOpen: true,
+  };
+
+  it("starts the place card below Explore and the history card below the place card", () => {
+    const layout = leftRailLayout(desk);
+    expect(layout).not.toBeNull();
+    expect(layout!.placeTop).toBe(177);
+    expect(layout!.placeMaxHeight).toBeGreaterThan(188);
+    expect(layout!.historyTop).toBeGreaterThan(
+      layout!.placeTop + Math.min(275, layout!.placeMaxHeight ?? 275)
+    );
+    expect(layout!.historyMaxHeight).toBeGreaterThanOrEqual(200);
+    expect(layout!.historyTop + layout!.historyMaxHeight).toBeLessThanOrEqual(
+      672 - 10
+    );
+  });
+
+  it("keeps the history card above the compass on a short laptop", () => {
+    const layout = leftRailLayout({
+      ...desk,
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      compassTop: 572,
+    });
+    expect(layout!.historyTop + layout!.historyMaxHeight).toBeLessThanOrEqual(
+      572 - 10
+    );
+    expect(layout!.historyMaxHeight).toBeGreaterThanOrEqual(72);
+  });
+
+  it("moves the place card up when Explore is hidden", () => {
+    const layout = leftRailLayout({ ...desk, exploreBottom: null });
+    expect(layout!.placeTop).toBe(76);
+    expect(layout!.historyTop).toBeGreaterThan(76);
+  });
+
+  it("leaves the phone stack alone", () => {
+    expect(
+      leftRailLayout({ ...desk, viewportWidth: 390, viewportHeight: 844 })
+    ).toBeNull();
+  });
+});
