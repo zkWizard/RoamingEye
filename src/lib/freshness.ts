@@ -7,6 +7,7 @@ import {
   extendDataLatest,
   setLayerLatest,
   compareYm,
+  isUnpublished,
   utcYearMonth,
   type LayerId,
   type YearMonth,
@@ -70,6 +71,9 @@ export const FRESHNESS_FAMILIES: FreshnessFamily[] = [
   { probe: "ndvi", layers: ["ndvi", "evi"], product: "MOD13A3" },
   { probe: "lst", layers: ["lst"], product: "MOD11C3" },
   { probe: "snow", layers: ["snow"], product: "MOD10CM" },
+  // AMSR2 monthly snow water equivalent is its own NSIDC product (AU_MoSno),
+  // not the MODIS snow-cover granule, so it keeps a separate probe.
+  { probe: "swe", layers: ["swe"], product: "AU_MoSno" },
   { probe: "airtemp", layers: ["airtemp"], product: "M2TMNXSLV" },
   { probe: "aerosol", layers: ["aerosol"], product: "M2TMNXAER" },
   // Rain and soil used to share one GLDAS granule. Rain is now daily GPM
@@ -201,6 +205,16 @@ export function parseDomainEndDate(xml: string): YearMonth | null {
 
 function dayStamp(day: YearMonth): number {
   return Date.UTC(day.year, day.month - 1, day.day ?? 1);
+}
+
+/** Walk a declared domain end back off any month the layer never served. */
+function lastPublishedMonth(id: LayerId, ym: YearMonth): YearMonth {
+  const layer = LAYERS[id];
+  let pin = ym;
+  while (isUnpublished(layer, pin) && compareYm(pin, layer.start) > 0) {
+    pin = addMonths(pin, -1);
+  }
+  return pin;
 }
 
 /** A day that has not arrived yet is not an observation. Judged in UTC. */
@@ -343,9 +357,17 @@ export async function refreshDataLatest(
     const verified =
       answered && isObservableMonth(answered, now) ? answered : null;
     const pin = verified && compareYm(verified, floor) > 0 ? verified : floor;
-    for (const id of family.layers) setLayerLatest(id, pin);
-    if (compareYm(pin, floor) > 0) grew = true;
-    if (compareYm(pin, globalMax) > 0) globalMax = pin;
+    // DescribeDomains can name a month the catalog already knows is empty.
+    // Snow water equivalent still advertises September 2025, whose tiles
+    // 400, so a boot pin has to walk back to the last served month.
+    let familyPin = pin;
+    for (const id of family.layers) {
+      const layerPin = lastPublishedMonth(id, pin);
+      setLayerLatest(id, layerPin);
+      if (compareYm(layerPin, familyPin) < 0) familyPin = layerPin;
+    }
+    if (compareYm(familyPin, floor) > 0) grew = true;
+    if (compareYm(familyPin, globalMax) > 0) globalMax = familyPin;
   });
   // The global value stays the world's newest *verified* month (it caps
   // month math for layers outside the families via `latest ?? DATA_LATEST`

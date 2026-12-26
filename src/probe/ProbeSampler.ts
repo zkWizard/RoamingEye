@@ -50,6 +50,7 @@ import {
   classifyProbeLoadFailure,
   type ProbeMonthLoadFailure,
 } from "../lib/probeRetrievalFailure";
+import { isSweNoDataColor } from "../lib/sweNoData";
 import type { LayerId } from "../lib/timeline";
 import {
   geometryBounds,
@@ -752,7 +753,11 @@ export class ProbeSampler {
         b: data[i * 4 + 2],
       };
       colors?.push(rgb);
-      inversions.push(invert(rgb));
+      // Snow water no-data is transparent in the live PNG, and a flag grey
+      // can sit near the 120 mm white. Either one is no value, not 0 mm.
+      const sweMissing =
+        layer.id === "swe" && (data[i * 4 + 3] === 0 || isSweNoDataColor(rgb));
+      inversions.push(sweMissing ? null : invert(rgb));
     }
     // Coverage alongside the statistic: the (area-weighted) share of the
     // sampled grid that held data — combine-independent, so point mode's

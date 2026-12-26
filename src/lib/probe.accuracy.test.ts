@@ -98,6 +98,8 @@ const NOISY_TOLERANCE: Record<string, number> = {
   // thick-haze colours sit close together. Plus or minus 8 per channel there
   // moves the reading by about 0.09 of the scale. Measured worst 0.092.
   aerosol: 0.12,
+  // Rainbow ramp with a shared white top. Measured after the legend landed.
+  swe: 0.12,
   terrain: 0.5,
   // Relative dark-to-bright mosaic, same kind of ramp as terrain. Measured
   // after the first accuracy run, with headroom.

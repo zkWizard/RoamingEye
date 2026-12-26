@@ -273,6 +273,8 @@ export const GIBS_VARIABLE_TITLES: Record<string, string> = {
     "Soil Moisture (Monthly, 0-10 cm, Noah LSM, GLDAS)",
   MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct:
     "Snow Cover (L3, Monthly Average Percent, MODIS, Terra)",
+  AMSRU2_Snow_Water_Equivalent_Monthly:
+    "Snow Water Equivalent (25 km, Monthly, AMSRU2, GCOM-W1)",
   MERRA2_Total_Aerosol_Optical_Thickness_550nm_Extinction_Monthly:
     "Total Aerosol Optical Thickness Extinction 550nm (Monthly, MERRA2)",
   MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual:

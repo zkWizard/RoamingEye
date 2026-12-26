@@ -34,6 +34,7 @@ describe("plain layer names", () => {
       precip: "Rain & snow",
       soil: "Ground moisture",
       snow: "Snow cover",
+      swe: "Snow water",
       aerosol: "Smoke & dust",
       landcover: "Land cover",
       terrain: "Land shape",
@@ -131,6 +132,7 @@ describe("plain source names", () => {
     );
     expect(plainSourceName("soil")).toBe("NASA land model, monthly");
     expect(plainSourceName("snow")).toBe("NASA Terra satellite, monthly");
+    expect(plainSourceName("swe")).toBe("Microwave satellite, monthly");
     expect(plainSourceName("aerosol")).toBe("NASA weather model, monthly");
     expect(plainSourceName("landcover")).toBe(
       "NASA Terra and Aqua satellites, yearly"
