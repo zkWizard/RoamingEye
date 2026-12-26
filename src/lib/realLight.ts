@@ -7,7 +7,30 @@
  *
  * `uNightEmissive` in that shader is the hook for issue #1200 (Black Marble).
  * It stays 0 here: this module does not add a night-lights texture.
+ *
+ * Night lights is already a night mosaic. Sun shading and the warm terminator
+ * wash the cities out, so that layer stays unshaded until the visitor picks
+ * another picture.
  */
+
+/** True when the globe should draw Night lights with no day and night tint. */
+export function nightLightsSurfaceUnshaded(
+  layerId: string | null | undefined
+): boolean {
+  return layerId === "nightlights";
+}
+
+/**
+ * How the globe surface should be lit. Night lights stays flat even when
+ * sunlight is on. Every other layer keeps the usual shaded or flat choice.
+ */
+export function surfaceDisplayMode(
+  layerId: string | null | undefined,
+  realLight: boolean
+): "flat" | "shaded" {
+  if (!realLight || nightLightsSurfaceUnshaded(layerId)) return "flat";
+  return "shaded";
+}
 
 export interface RgbUnit {
   r: number;
