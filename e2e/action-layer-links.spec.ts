@@ -56,7 +56,7 @@ const LINKS: ReadonlyArray<{
     overlay: "today-earth",
     layer: "Today's Earth",
   },
-  { id: "rain", hash: "#do=layer:rain", layer: "Rain" },
+  { id: "rain", hash: "#do=layer:rain", layer: "Rain & snow" },
   {
     id: "wind",
     hash: "#do=layer:wind",

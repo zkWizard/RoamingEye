@@ -88,7 +88,7 @@ test("the phone layer list starts clear of the search bar", async ({
     .allTextContents();
   expect(optionNames.map((name) => name.trim()).slice(0, 6)).toEqual([
     "Greenery",
-    "Rain",
+    "Rain & snow",
     "Smoke & dust",
     "Snow cover",
     "Ocean temperature",

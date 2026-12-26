@@ -54,10 +54,10 @@ const LAYER_ABOUT: Record<LayerId, AboutCopy> = {
     sourcesSlug: "sst",
   },
   precip: {
-    title: "Rain",
+    title: "Rain & snow",
     lead: "Blue is light rain. Purple is heavier. White is the heaviest.",
-    body: "Recent days show how hard it rained that day. Older dates show the first day of the month, not the rain for the whole month. Pale blue is snow. A clear spot had almost none.",
-    source: "NASA rain satellite.",
+    body: "Recent days show how hard rain and snow fell that day. Older dates show the first day of the month, not the total for the whole month. Pale blue is snow. A clear spot had almost none. If the newest day is not ready yet, the globe stays on the latest published day.",
+    source: "NASA rain and snow satellite, one picture a day.",
     sourcesSlug: "precip",
   },
   soil: {

@@ -141,7 +141,7 @@ describe("ask phrase table", () => {
 
   it("names the monsoon month in the row", () => {
     const hit = parseIntent("rain in India last monsoon", clock);
-    expect(hit?.title).toBe("Rain in India");
+    expect(hit?.title).toBe("Rain & snow in India");
     expect(hit?.subtitle).toContain("September 2025");
   });
 

@@ -31,7 +31,7 @@ describe("plain layer names", () => {
       lst: "Land temperature",
       airtemp: "Air temperature",
       sst: "Ocean temperature",
-      precip: "Rain",
+      precip: "Rain & snow",
       soil: "Ground moisture",
       snow: "Snow cover",
       aerosol: "Smoke & dust",
@@ -121,7 +121,9 @@ describe("plain source names", () => {
     expect(plainSourceName("lst")).toBe("NASA Terra satellite, monthly");
     expect(plainSourceName("airtemp")).toBe("NASA weather model, monthly");
     expect(plainSourceName("sst")).toBe("NASA Aqua satellite, monthly");
-    expect(plainSourceName("precip")).toBe("NASA rain satellite, daily");
+    expect(plainSourceName("precip")).toBe(
+      "NASA rain and snow satellite, daily"
+    );
     expect(plainSourceName("soil")).toBe("NASA land model, monthly");
     expect(plainSourceName("snow")).toBe("NASA Terra satellite, monthly");
     expect(plainSourceName("aerosol")).toBe("NASA weather model, monthly");

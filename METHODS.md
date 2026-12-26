@@ -417,9 +417,8 @@ against the live GIBS title weekly.
 quantity the source actually serves, and the authority for that is the layer's
 own `ows:Title` in the GIBS WMTS capabilities — not the identifier, and not the
 GLDAS variable name. The precipitation signal reads
-`GLDAS_Surface_Total_Precipitation_Rate_Monthly`, whose title is **"Total
-Precipitation Rate (Monthly, Surface, Noah LSM, GLDAS)"**: the model's
-phase-summed precipitation flux, snowfall included. The place-panel card and the
+`IMERG_Precipitation_Rate`, whose title is **"Precipitation Rate (IMERG)"**:
+the satellite phase-summed precipitation flux, snowfall included. The place-panel card and the
 brief signal previously both read "Rainfall", asserting a liquid-only quantity
 the product does not render — and asserting it most wrongly in cold seasons and
 cold regions, where most of the total is snow. Both now name the total.

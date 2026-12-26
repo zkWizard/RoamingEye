@@ -865,7 +865,9 @@ test(
 
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".layer-selector__current")).toHaveText("Rain");
+    await expect(page.locator(".layer-selector__current")).toHaveText(
+      "Rain & snow"
+    );
   }
 );
 

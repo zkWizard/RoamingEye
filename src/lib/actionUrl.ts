@@ -73,6 +73,7 @@ const LAYER_EXTRAS: Readonly<Record<string, LayerId>> = {
   vegetation: "ndvi",
   greenness: "ndvi",
   rain: "precip",
+  rainandsnow: "precip",
   precipitation: "precip",
   temperature: "airtemp",
   airtemperature: "airtemp",

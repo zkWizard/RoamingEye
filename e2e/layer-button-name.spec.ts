@@ -27,8 +27,10 @@ test("the layer button names itself and the current layer", async ({
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
 
-  await expect(trigger).toHaveAccessibleName("Data layer: Rain");
-  await expect(trigger.locator(".layer-selector__current")).toHaveText("Rain");
+  await expect(trigger).toHaveAccessibleName("Data layer: Rain & snow");
+  await expect(trigger.locator(".layer-selector__current")).toHaveText(
+    "Rain & snow"
+  );
   await expect(page.locator(".layer-selector__panel")).not.toHaveClass(
     /is-open/
   );

@@ -260,7 +260,7 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     ],
   },
   precip: {
-    measures: "How hard the rain is, as a rate",
+    measures: "How hard the rain and snow is, as a rate",
     minLabel: "light",
     maxLabel: "heavy",
     reading:

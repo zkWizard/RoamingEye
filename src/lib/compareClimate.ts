@@ -52,7 +52,7 @@ export function variableForLayer(id: LayerId): ClimateVariable {
 
 /** What the card calls the quantity. Heat uses 2 m air temperature. */
 export function measureName(id: LayerId): string {
-  if (id === "precip") return "Rain";
+  if (id === "precip") return "Rain & snow";
   if (id === "lst" || id === "airtemp") return "Air temperature";
   return "";
 }

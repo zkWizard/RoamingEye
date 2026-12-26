@@ -470,8 +470,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       {
         name: "GMI",
         measures:
-          "Microwave brightness that the rain map turns into a rain rate, from light rain through heavy rain.",
-        resolution: "The IMERG rain map is 0.1 degrees, about 10 kilometres.",
+          "Microwave brightness that the rain and snow map turns into a rate, from light rain through heavy rain.",
+        resolution:
+          "The IMERG rain and snow map is 0.1 degrees, about 10 kilometres.",
       },
       {
         name: "DPR",
@@ -481,9 +482,9 @@ export const SATELLITES: readonly SatelliteFact[] = [
       },
     ],
     entryIds: ["precip"],
-    gives: "The rain map, blended with other satellites.",
+    gives: "The rain and snow map, blended with other satellites.",
     summary:
-      "The reference satellite for NASA's IMERG rain map. Recent weeks show each day's rain. Older dates are the first day of the month, not a monthly total. The newest days are an early estimate until the final one replaces them.",
+      "The reference satellite for NASA's IMERG rain and snow map. Recent weeks show each day's rain and snow. Older dates are the first day of the month, not a monthly total. The newest days are an early estimate until the final one replaces them.",
     image: {
       file: "gpm.webp",
       alt: "Artist concept of the GPM Core Observatory satellite above Earth.",
@@ -747,8 +748,8 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
   },
   {
     id: "precip",
-    name: "Rain",
-    shows: "How hard it rained that day, on land and ocean.",
+    name: "Rain & snow",
+    shows: "How hard rain and snow fell that day, on land and ocean.",
     group: "science",
     provider: "NASA GPM, via GIBS",
     providerUrl: "https://gpm.nasa.gov/",
@@ -759,13 +760,13 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
     dataset: "GPM_3IMERGHH v07",
     resolution: "0.1 degrees, about 10 kilometres",
     update:
-      "The daily map arrives within a few days. Recent weeks step one day at a time. Older dates are the first day of the month. The newest days are an early estimate until the final one replaces them.",
+      "The daily map arrives within a few days. Recent weeks step one day at a time. Older dates are the first day of the month. If the newest day is missing, the globe uses the latest published day. The newest days are an early estimate until the final one replaces them.",
     licence: GIBS_LICENCE,
     licenceUrl: "https://doi.org/10.5067/GPM/IMERG/3B-HH/07",
     citation:
       "Cite GPM IMERG Final Half Hourly v07. DOI 10.5067/GPM/IMERG/3B-HH/07.",
     citationUrl: "https://doi.org/10.5067/GPM/IMERG/3B-HH/07",
-    note: "Older months use the final IMERG run. The newest days use the early run until the final one is ready. A date before the recent daily stretch is the first day of that month, not a monthly total.",
+    note: "Older months use the final IMERG run. The newest days use the early run until the final one is ready. A date before the recent daily stretch is the first day of that month, not a monthly total. Days GIBS skipped are left off the timeline.",
     layerId: "precip",
     feedIds: [],
     overlayIds: [],
