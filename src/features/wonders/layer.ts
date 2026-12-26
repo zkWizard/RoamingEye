@@ -31,6 +31,16 @@ import {
   type WonderLayerState,
 } from "./selection";
 
+/** Turn off leftover fire and storm marks so their keys leave the corner. */
+function clearStaleLiveMarks(): void {
+  for (const id of ["fires", "cyclones"] as const) {
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-overlay="${id}"]`
+    );
+    if (button?.getAttribute("aria-pressed") === "true") button.click();
+  }
+}
+
 export interface WonderLayerHost {
   camera: PerspectiveCamera;
   flyTo(lat: number, lon: number, distance: number): void;
@@ -157,6 +167,7 @@ export function mountWonderLayer(host: WonderLayerHost): WonderLayerHandle {
     const place = selectedWonder(state);
     if (!place) return;
     host.dismissWelcome();
+    clearStaleLiveMarks();
     host.showPhoto();
     host.flyTo(place.lat, place.lon, place.distance);
     host.announce(wonderAnnounce(place.name, place.region));
@@ -166,6 +177,7 @@ export function mountWonderLayer(host: WonderLayerHost): WonderLayerHandle {
   const open = (): void => {
     registerExperience("wonders", close);
     claimExperience("wonders");
+    clearStaleLiveMarks();
     state = openWonderLayer(state);
     paint();
   };

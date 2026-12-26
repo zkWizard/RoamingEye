@@ -89,11 +89,33 @@ function closeOpenTour(): void {
   bar.querySelector<HTMLButtonElement>("[data-role='close']")?.click();
 }
 
+/** Turn off leftover fire and storm marks so their keys leave the corner. */
+function clearStaleLiveMarks(): void {
+  for (const id of ["fires", "cyclones"] as const) {
+    const button = document.querySelector<HTMLButtonElement>(
+      `[data-overlay="${id}"]`
+    );
+    if (button?.getAttribute("aria-pressed") === "true") button.click();
+  }
+  for (const chip of document.querySelectorAll("#explore .explore__chip")) {
+    chip.setAttribute("aria-pressed", "false");
+  }
+  const line = document.querySelector<HTMLElement>(".explore__line");
+  if (line?.dataset.kind === "live") {
+    line.hidden = true;
+    line.textContent = "";
+    delete line.dataset.kind;
+  }
+  const next = document.querySelector<HTMLElement>(".explore__next");
+  if (next) next.hidden = true;
+}
+
 async function jump(wonderId?: string): Promise<void> {
   if (!deck || !card || !hostRef) return;
   const token = ++jumpToken;
   const wonder = (wonderId && wonderById(wonderId)) || deck.next();
   currentWonder = wonder;
+  clearStaleLiveMarks();
   applyLayer(wonder, hostRef);
   writeLinkedHash({ wonder: wonder.id }, ["tour"]);
   hostRef.flyTo(wonder.lat, wonder.lon, wonder.distance, {

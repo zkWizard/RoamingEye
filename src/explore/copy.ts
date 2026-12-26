@@ -82,6 +82,21 @@ export function fireTitle(place: string, fireName: string | null): string {
   return `${title} is burning in ${where}`;
 }
 
+/** Short chip text so a phone Explore row can show every name. */
+export function fireChipTitle(
+  place: string,
+  fireName: string | null,
+  phone = false
+): string {
+  if (!phone) return fireTitle(place, fireName);
+  const named = fireName ? plainName(fireName) : "";
+  if (named) {
+    const bare = named.startsWith("The ") ? named.slice(4) : named;
+    return /fire/i.test(bare) ? bare : `${bare} fire`;
+  }
+  return `Fires in ${withArticle(place)}`;
+}
+
 export function fireLine(): string {
   return "Orange dots are hot spots satellites saw today.";
 }

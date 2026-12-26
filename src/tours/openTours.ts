@@ -204,17 +204,24 @@ function buildBar(): HTMLElement {
 
   const actions = document.createElement("div");
   actions.className = "tour-bar__actions";
-  actions.append(
+  const nav = document.createElement("div");
+  nav.className = "tour-bar__nav";
+  nav.append(
     barButton("Previous", "prev", () => step(-1)),
     barButton("Next", "next", () => step(1)),
     barButton("Auto play", "auto", () => togglePlay()),
+    barButton("Close", "close", () => closeAll())
+  );
+  const end = document.createElement("div");
+  end.className = "tour-bar__end";
+  end.append(
     barButton("Share this tour", "share", () => {
       void shareTour();
     }),
     barButton("Save postcard", "postcard", () => savePostcard()),
-    barButton("Next tour", "next-tour", () => startNextTour()),
-    barButton("Close", "close", () => closeAll())
+    barButton("Next tour", "next-tour", () => startNextTour())
   );
+  actions.append(nav, end);
 
   root.append(top, story, actions);
   for (const role of ["share", "postcard", "next-tour"] as const) {
@@ -393,7 +400,23 @@ function markTourComplete(): void {
 async function shareTour(): Promise<void> {
   const tour = currentTour();
   if (!tour) return;
-  const result = await shareOrCopy(tourShareUrl(tour.id), tour.title);
+  const url = tourShareUrl(tour.id);
+  // A laptop copies the link. The phone share sheet can dim the page.
+  const useSheet = window.matchMedia(
+    "(max-width: 540px), (pointer: coarse)"
+  ).matches;
+  let result: Awaited<ReturnType<typeof shareOrCopy>>;
+  if (useSheet) {
+    result = await shareOrCopy(url, tour.title);
+  } else {
+    try {
+      await navigator.clipboard.writeText(url);
+      result = "copied";
+    } catch {
+      window.prompt("Copy this link:", url);
+      result = "copied";
+    }
+  }
   if (result === "cancelled") return;
   const button = bar?.querySelector<HTMLElement>("[data-role='share']");
   if (button) flashShareLabel(button, "Share this tour", result);

@@ -11179,6 +11179,13 @@ body:has(.wonders-visit:not([hidden])) .near-here {
   display: none;
 }
 
+/* A wonder visit is a new picture. Keep a leftover fire or storm key
+   from sitting under the card in the lower left. */
+body:has(.wonder-card:not([hidden])) .live-key,
+body:has(.wonders-visit:not([hidden])) .live-key {
+  display: none;
+}
+
 .searched-place__head {
   display: flex;
   flex-wrap: wrap;
@@ -11747,6 +11754,11 @@ body.search-open .explore {
 }
 
 @media (max-width: 540px) {
+  .explore__chip,
+  .explore__hide {
+    padding: 0.35rem 0.62rem;
+  }
+
   .explore__chip {
     max-width: min(18.5rem, calc(100vw - 5.6rem));
     overflow: hidden;
@@ -11887,11 +11899,13 @@ body.search-open .explore {
   }
 
   .explore__row {
-    gap: 0.55rem;
+    gap: 0.7rem;
   }
 
   .explore__chips {
     flex: 1 1 0;
+    gap: 0.32rem;
+    padding-right: 0.15rem;
   }
 
   /* The drag line is a small toast near the bottom, not a second row.
@@ -12931,13 +12945,17 @@ body.search-open .explore {
   /* Sit above the timeline dock and the compass row. */
   bottom: 16.6rem;
   transform: translateX(-50%);
-  width: min(34rem, calc(100vw - 18rem));
+  width: min(40rem, calc(100vw - 10rem));
   padding: 0.7rem 0.8rem 0.75rem;
   color: var(--fg);
-  background: var(--panel-bg-strong);
+  background: rgb(13, 15, 20);
   border: 1px solid var(--control-border);
   border-radius: 14px;
   box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+:root[data-theme="light"] .tour-bar {
+  background: rgb(255, 255, 255);
 }
 
 .tour-bar[hidden] {
@@ -12970,9 +12988,20 @@ body.search-open .explore {
 
 .tour-bar__actions {
   display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.6rem;
+}
+
+.tour-bar__nav,
+.tour-bar__end {
+  display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-top: 0.6rem;
+}
+
+.tour-bar__end:not(:has(.tour-bar__button:not([hidden]))) {
+  display: none;
 }
 
 .tour-bar__button {
