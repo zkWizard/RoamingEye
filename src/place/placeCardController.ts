@@ -1,5 +1,6 @@
 import { fetchJson } from "../lib/net";
 import { flashShareLabel, shareOrCopy } from "../lib/shareLink";
+import { watchLeftRail } from "../ui/leftRailStack";
 import { PlaceCard, PLACE_CARD_COPY } from "../ui/PlaceCard";
 import { loadPlaceBrief } from "./placeCardLoad";
 import {
@@ -65,10 +66,12 @@ export function openPlaceCard(
   });
   window.dispatchEvent(new Event("roamingeye:close-my-places"));
   card.open(place.name);
+  watchLeftRail();
   const key = placeCacheKey(place.name, place.lat, place.lon);
   const now = Date.now();
   const cached = recallAny(key, now);
   card.apply(cached ?? instantPlaceBrief(place, now));
+  watchLeftRail();
 
   void loadPlaceBrief(place, {
     signal: controller.signal,
@@ -78,12 +81,14 @@ export function openPlaceCard(
     onUpdate(brief) {
       if (gen !== generation) return;
       card?.apply({ ...brief, name: place.name });
+      watchLeftRail();
     },
   })
     .then((brief) => {
       if (gen !== generation || controller.signal.aborted) return;
       const ready = { ...brief, name: place.name };
       card?.apply(ready);
+      watchLeftRail();
       rememberPlaceBrief(key, ready, Date.now());
       writeStored(key, ready, Date.now());
     })
@@ -98,6 +103,7 @@ export function closePlaceCard(): void {
   abort = null;
   current = null;
   card?.close();
+  watchLeftRail();
 }
 
 function recallAny(key: string, now: number): PlaceBrief | null {

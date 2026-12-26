@@ -5994,9 +5994,12 @@ const renderFrame = (): void => {
       geodeticLatitude(groundAim.lat),
       groundAim.lon
     ) ?? false;
-  earth.material.colorWrite = !scienceDraped && !photoBase;
-  earth.material.depthWrite = !scienceDraped && !photoBase;
-  terrainDrawn = scienceDraped || photoBase;
+  // Keep the monthly globe until the satellite picture is on the terrain.
+  // Hiding it as soon as a wonder asks for a photo left a pale empty canvas.
+  const photoCover = photoBase && terrainGlobe?.photoPainted === true;
+  earth.material.colorWrite = !scienceDraped && !photoCover;
+  earth.material.depthWrite = !scienceDraped && !photoCover;
+  terrainDrawn = scienceDraped || photoCover;
   compareShowing = compare.showing;
   const globe = terrainGlobe;
   const sharpCover = globe?.sharpMonthOpacity;

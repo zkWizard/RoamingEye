@@ -28,6 +28,26 @@ export function wonderShareUrl(id: string): string {
   return pageShareUrl(`wonder=${encodeURIComponent(id)}`);
 }
 
+/**
+ * A tapped spot, not the camera. On a phone the globe often still sits at
+ * lat 0, lon 0 after What's here opens, so the page link would name the
+ * wrong place. Four decimals keep the shared point on the tapped ground.
+ */
+export function spotShareUrl(
+  lat: number,
+  lon: number,
+  hash = typeof location === "undefined" ? "" : location.hash
+): string {
+  const state = decodeViewState(hash);
+  const camera = state.camera ?? { lat, lon, alt: 1.4 };
+  state.camera = { ...camera, lat, lon };
+  const params = new URLSearchParams(encodeViewState(state));
+  params.set("lat", lat.toFixed(4));
+  params.set("lon", lon.toFixed(4));
+  if (!params.has("alt")) params.set("alt", camera.alt.toFixed(2));
+  return pageShareUrl(params.toString());
+}
+
 /** Show Link copied or Shared on the button, then put the old words back. */
 export function flashShareLabel(
   button: HTMLElement,

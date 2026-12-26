@@ -1,0 +1,116 @@
+import { leftRailLayout } from "../lib/leftRailStack";
+
+const PLACE_TOP = "--place-card-top";
+const PLACE_MAX = "--place-card-max";
+const HISTORY_TOP = "--history-card-top";
+const HISTORY_MAX = "--history-card-max";
+
+let watching = false;
+let frame = 0;
+
+function clearVars(): void {
+  const root = document.documentElement;
+  root.style.removeProperty(PLACE_TOP);
+  root.style.removeProperty(PLACE_MAX);
+  root.style.removeProperty(HISTORY_TOP);
+  root.style.removeProperty(HISTORY_MAX);
+}
+
+function floorTop(): number {
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue("--top-stack-floor")
+    .trim();
+  const parsed = raw.endsWith("px") ? Number.parseFloat(raw) : Number.NaN;
+  const floor = Number.isFinite(parsed) ? parsed : 0;
+  return Math.max(76, floor);
+}
+
+function visibleBox(el: HTMLElement | null): DOMRect | null {
+  if (!el || el.hidden) return null;
+  const box = el.getBoundingClientRect();
+  if (box.width < 1 || box.height < 1) return null;
+  return box;
+}
+
+/** Measure Explore, the place card, and the compass, then stack the history card. */
+export function syncLeftRail(): void {
+  if (typeof document === "undefined") return;
+  const place = document.querySelector<HTMLElement>(
+    ".searched-place:not(.whats-here):not([hidden])"
+  );
+  const placeBox = visibleBox(place);
+  if (!placeBox) {
+    clearVars();
+    return;
+  }
+  const explore = document.querySelector<HTMLElement>("#explore");
+  const exploreBox = explore && !explore.hidden ? visibleBox(explore) : null;
+  const compass = document.querySelector<HTMLElement>(".tilt-dock");
+  const compassBox = visibleBox(compass);
+  const layout = leftRailLayout({
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
+    floorTop: floorTop(),
+    exploreBottom: exploreBox?.bottom ?? null,
+    placeHeight: placeBox.height,
+    compassTop: compassBox?.top ?? null,
+    historyOpen: document.querySelector(".place-insights.is-open") != null,
+  });
+  if (!layout) {
+    clearVars();
+    return;
+  }
+  const root = document.documentElement;
+  root.style.setProperty(PLACE_TOP, `${Math.round(layout.placeTop)}px`);
+  if (layout.placeMaxHeight != null) {
+    root.style.setProperty(PLACE_MAX, `${Math.round(layout.placeMaxHeight)}px`);
+  } else {
+    root.style.removeProperty(PLACE_MAX);
+  }
+  root.style.setProperty(HISTORY_TOP, `${Math.round(layout.historyTop)}px`);
+  root.style.setProperty(
+    HISTORY_MAX,
+    `${Math.round(layout.historyMaxHeight)}px`
+  );
+}
+
+function scheduleSync(): void {
+  if (frame) return;
+  frame = window.requestAnimationFrame(() => {
+    frame = 0;
+    syncLeftRail();
+  });
+}
+
+/** Keep the desktop stack in step as the cards fill in or Explore hides. */
+export function watchLeftRail(): void {
+  syncLeftRail();
+  if (watching || typeof window === "undefined") return;
+  watching = true;
+  const observer = new ResizeObserver(() => scheduleSync());
+  const watch = (selector: string) => {
+    const el = document.querySelector(selector);
+    if (el) observer.observe(el);
+  };
+  watch(".searched-place:not(.whats-here)");
+  watch("#place-insights");
+  watch("#explore");
+  watch(".tilt-dock");
+  window.addEventListener("resize", scheduleSync);
+  const explore = document.querySelector("#explore");
+  if (explore) {
+    new MutationObserver(() => scheduleSync()).observe(explore, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  }
+  const place = document.querySelector(".searched-place:not(.whats-here)");
+  if (place) {
+    new MutationObserver(() => scheduleSync()).observe(place, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+      childList: true,
+      subtree: true,
+    });
+  }
+}
