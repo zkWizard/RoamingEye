@@ -52,9 +52,18 @@ describe("GIBS layer-metadata ↔ pinned dataset contract", () => {
       const res = await fetchWithRetry(LAYER_METADATA(wmsLayer));
       expect(res.ok, `layer-metadata exists for ${wmsLayer}`).toBe(true);
       const meta = (await res.json()) as {
+        title?: string;
         conceptIds?: { shortName?: string; version?: string }[];
       };
       const concepts = meta.conceptIds ?? [];
+      // VIIRS_Black_Marble is a NASA Earth Observatory mosaic. GIBS metadata
+      // names the picture and does not list a CMR concept. The DOI contract
+      // below still checks the pinned citation.
+      if (wmsLayer === "VIIRS_Black_Marble") {
+        expect(concepts.length, `${wmsLayer} lists no source concepts`).toBe(0);
+        expect(meta.title ?? "").toMatch(/Black Marble/i);
+        return;
+      }
       expect(
         concepts.length,
         `${wmsLayer} lists source concepts`

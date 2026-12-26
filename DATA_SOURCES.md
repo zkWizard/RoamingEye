@@ -15,21 +15,22 @@ base map under those layers is Esri World Imagery, not a GIBS mosaic.
 Terrain height and city lights are separate sources, listed under
 [Base map, terrain, and night lights](#base-map-terrain-and-night-lights).
 
-| Layer (GIBS identifier)                         | Instrument         | Variable          | Native res. | Temporal         | Notes                                                            |
-| ----------------------------------------------- | ------------------ | ----------------- | ----------- | ---------------- | ---------------------------------------------------------------- |
-| `MODIS_Terra_L3_NDVI_Monthly`                   | MODIS / Terra      | Vegetation (NDVI) | 1 km        | Monthly, 2000→   | Cloud-free monthly composite; the workhorse phenology signal.    |
-| `MODIS_Terra_L3_EVI_Monthly`                    | MODIS / Terra      | Vegetation (EVI)  | 1 km        | Monthly, 2000→   | Enhanced index; less saturated over dense canopy.                |
-| `MODIS_Terra_L3_Land_Surface_Temp_Monthly_Day`  | MODIS / Terra      | Land surface temp | 1 km        | Monthly, 2000→   | Daytime LST.                                                     |
-| `MERRA2_2m_Air_Temperature_Monthly`             | MERRA-2 reanalysis | 2 m air temp      | ~50 km      | Monthly, 1980→   | Near-surface air temperature.                                    |
-| `MODIS_Aqua_L3_SST_Thermal_9km_Day_Monthly`     | MODIS / Aqua       | Sea surface temp  | 9 km        | Monthly, 2002→   | Ocean thermal SST.                                               |
-| `IMERG_Precipitation_Rate`                      | GPM IMERG          | Rain and snow     | ~10 km      | Daily, 2000→     | Daily precipitation rate. Recent weeks step day by day.          |
-| `GLDAS_Underground_Soil_Moisture_Monthly`       | GLDAS land model   | Soil moisture     | ~25 km      | Monthly, 2000→   | Surface 0–10 cm column, not root zone.                           |
-| `MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct` | MODIS / Terra      | Snow cover %      | 2 km        | Monthly, 2000→   | Average snow-covered fraction.                                   |
-| `MERRA2_..._Aerosol_Optical_Thickness_550nm...` | MERRA-2 reanalysis | Aerosols (AOD)    | ~50 km      | Monthly, 1980→   | Whole-column optical thickness; dust and smoke, not surface air. |
-| `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` | MODIS / combined   | Land cover (IGBP) | 500 m       | Annual, 2001→    | MCD12Q1 classification, 17 IGBP classes; timeline steps by year. |
-| `HLS_S30_Nadir_BRDF_Adjusted_Reflectance`       | Sentinel-2 (HLS)   | True colour       | ~30 m       | Per-scene, 2015→ | High-res; per-orbit, so coverage is date-specific.               |
-| `HLS_L30_Nadir_BRDF_Adjusted_Reflectance`       | Landsat 8/9 (HLS)  | True colour       | ~30 m       | Per-scene, 2013→ | High-res fallback for the study patch.                           |
-| `ASTER_GDEM_Color_Shaded_Relief`                | ASTER GDEM         | Terrain relief    | ~30 m       | Static           | Color shaded relief; no time dimension.                          |
+| Layer (GIBS identifier)                         | Instrument         | Variable          | Native res. | Temporal         | Notes                                                                   |
+| ----------------------------------------------- | ------------------ | ----------------- | ----------- | ---------------- | ----------------------------------------------------------------------- |
+| `MODIS_Terra_L3_NDVI_Monthly`                   | MODIS / Terra      | Vegetation (NDVI) | 1 km        | Monthly, 2000→   | Cloud-free monthly composite; the workhorse phenology signal.           |
+| `MODIS_Terra_L3_EVI_Monthly`                    | MODIS / Terra      | Vegetation (EVI)  | 1 km        | Monthly, 2000→   | Enhanced index; less saturated over dense canopy.                       |
+| `MODIS_Terra_L3_Land_Surface_Temp_Monthly_Day`  | MODIS / Terra      | Land surface temp | 1 km        | Monthly, 2000→   | Daytime LST.                                                            |
+| `MERRA2_2m_Air_Temperature_Monthly`             | MERRA-2 reanalysis | 2 m air temp      | ~50 km      | Monthly, 1980→   | Near-surface air temperature.                                           |
+| `MODIS_Aqua_L3_SST_Thermal_9km_Day_Monthly`     | MODIS / Aqua       | Sea surface temp  | 9 km        | Monthly, 2002→   | Ocean thermal SST.                                                      |
+| `IMERG_Precipitation_Rate`                      | GPM IMERG          | Rain and snow     | ~10 km      | Daily, 2000→     | Daily precipitation rate. Recent weeks step day by day.                 |
+| `GLDAS_Underground_Soil_Moisture_Monthly`       | GLDAS land model   | Soil moisture     | ~25 km      | Monthly, 2000→   | Surface 0–10 cm column, not root zone.                                  |
+| `MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct` | MODIS / Terra      | Snow cover %      | 2 km        | Monthly, 2000→   | Average snow-covered fraction.                                          |
+| `MERRA2_..._Aerosol_Optical_Thickness_550nm...` | MERRA-2 reanalysis | Aerosols (AOD)    | ~50 km      | Monthly, 1980→   | Whole-column optical thickness; dust and smoke, not surface air.        |
+| `MODIS_Combined_L3_IGBP_Land_Cover_Type_Annual` | MODIS / combined   | Land cover (IGBP) | 500 m       | Annual, 2001→    | MCD12Q1 classification, 17 IGBP classes; timeline steps by year.        |
+| `VIIRS_Black_Marble`                            | VIIRS / Suomi NPP  | Night lights      | 500 m       | 2012 and 2016    | NASA Earth Observatory mosaic. 2013, 2014, and 2015 were not published. |
+| `HLS_S30_Nadir_BRDF_Adjusted_Reflectance`       | Sentinel-2 (HLS)   | True colour       | ~30 m       | Per-scene, 2015→ | High-res; per-orbit, so coverage is date-specific.                      |
+| `HLS_L30_Nadir_BRDF_Adjusted_Reflectance`       | Landsat 8/9 (HLS)  | True colour       | ~30 m       | Per-scene, 2013→ | High-res fallback for the study patch.                                  |
+| `ASTER_GDEM_Color_Shaded_Relief`                | ASTER GDEM         | Terrain relief    | ~30 m       | Static           | Color shaded relief; no time dimension.                                 |
 
 ### How the layers are used
 
@@ -153,6 +154,18 @@ as AWS Open Data. No API key.
 `VIIRS_Black_Marble` at `TIME=2016-01-01`, a 1024 by 512 JPEG. Public
 domain, keyless. If it fails to load, the terminator still draws without
 the cities.
+
+The same GIBS layer is also a picker map, **Night lights**. The timeline
+offers 2012 and 2016 only. DescribeDomains on 26 December 2026 listed
+`2012-01-01/2012-01-01/P1Y` and `2016-01-01/2016-01-01/P1Y`. A 2013 tile
+answers HTTP 404. The tiles are PNG on the `500m` matrix, levels 0 to 7.
+Worldview describes the picture as a NASA Earth Observatory composite of
+Suomi NPP VIIRS, showing human lights and leaving out aurora and moonlight.
+GIBS layer metadata names that mosaic and does not list a CMR concept.
+The yearly science product behind Black Marble night lights is VNP46A4
+version 2, DOI
+[10.5067/VIIRS/VNP46A4.002](https://doi.org/10.5067/VIIRS/VNP46A4.002).
+The legend is dark to bright. It does not claim radiance units.
 
 ## Vector data — Natural Earth
 

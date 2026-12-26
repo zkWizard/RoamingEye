@@ -194,6 +194,7 @@ const SPEECH: Record<LayerId, Speech> = {
   soil: { noun: "soil moisture", more: "wetter", less: "drier" },
   landcover: { noun: "land cover", more: "higher", less: "lower" },
   terrain: { noun: "terrain", more: "higher", less: "lower" },
+  nightlights: { noun: "night lights", more: "brighter", less: "darker" },
 };
 
 export interface PlaceReading {

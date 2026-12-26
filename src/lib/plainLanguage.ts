@@ -26,6 +26,7 @@ export const PLAIN_LAYER_NAMES: Record<LayerId, string> = {
   aerosol: "Smoke & dust",
   landcover: "Land cover",
   terrain: "Land shape",
+  nightlights: "Night lights",
 };
 
 export function plainLayerName(id: LayerId): string {
@@ -52,6 +53,7 @@ export const PLAIN_LAYER_SUBTITLES: Record<LayerId, string> = {
   aerosol: "Dust and smoke in view",
   landcover: "What covers the land, from forest to city",
   terrain: "The shape of the land, from plains to peaks",
+  nightlights: "Where towns and cities glow after dark",
 };
 
 export function plainLayerSubtitle(id: LayerId): string {
@@ -77,6 +79,7 @@ export const MORE_LAYERS: readonly LayerId[] = [
   "soil",
   "landcover",
   "terrain",
+  "nightlights",
 ];
 
 /**
@@ -102,6 +105,7 @@ export const PLAIN_CATEGORY_NAMES: Record<LayerCategory, string> = {
   Atmosphere: "Air",
   Land: "Land",
   Terrain: "Land",
+  Night: "Night",
 };
 
 export function plainCategoryName(category: LayerCategory): string {

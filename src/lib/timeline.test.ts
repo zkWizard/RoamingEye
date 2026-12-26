@@ -15,6 +15,7 @@ import {
   clampIndexToLayer,
   monthRangeForLayer,
   nearestMonthIndex,
+  neighboringPublishedMonths,
   formatTimelineLabel,
   utcYearMonth,
   LAYERS,
@@ -42,6 +43,9 @@ describe("coarse monthly tile caps", () => {
     );
     expect(sourceTileLevel(LAYERS.terrain.wmts!)).toBe(
       LAYERS.terrain.wmts!.maxLevel
+    );
+    expect(sourceTileLevel(LAYERS.nightlights.wmts!)).toBe(
+      LAYERS.nightlights.wmts!.maxLevel
     );
   });
 });
@@ -240,7 +244,11 @@ describe("MOD13A3 distribution gap (NDVI/EVI, April 2025)", () => {
     const alsoDeclaring = Object.values(LAYERS)
       .filter((layer) => layer.unpublished?.length)
       .filter((layer) => layer.id !== "ndvi" && layer.id !== "evi");
-    expect(alsoDeclaring.map((layer) => layer.id)).toEqual(["sst", "snow"]);
+    expect(alsoDeclaring.map((layer) => layer.id)).toEqual([
+      "sst",
+      "snow",
+      "nightlights",
+    ]);
     for (const layer of alsoDeclaring) {
       expect(isUnpublished(layer, GAP)).toBe(false);
     }
@@ -554,6 +562,15 @@ describe("annual cadence (land cover)", () => {
     );
   });
 
+  it("names the neighboring published years for close-up warming", () => {
+    const range = monthRangeForLayer(LAYERS.landcover);
+    const index = range.findIndex((ym) => ym.year === 2020);
+    expect(index).toBeGreaterThan(0);
+    expect(
+      neighboringPublishedMonths(LAYERS.landcover, { year: 2020, month: 1 })
+    ).toEqual([range[index - 1], range[index + 1]]);
+  });
+
   it("labels annual entries with the bare year", () => {
     expect(
       formatTimelineLabel(LAYERS.landcover, { year: 2019, month: 1 })
@@ -590,6 +607,73 @@ describe("nearestMonthIndex", () => {
     expect(nearestMonthIndex(range, { year: 2005, month: 7 })).toBe(
       ymToIndex({ year: 2005, month: 7 }) - ymToIndex(start)
     );
+  });
+});
+
+describe("annual cadence (night lights)", () => {
+  const GAPS = [
+    { year: 2013, month: 1 },
+    { year: 2014, month: 1 },
+    { year: 2015, month: 1 },
+  ];
+
+  it("offers only the two years GIBS publishes", () => {
+    expect(LAYERS.nightlights.cadence).toBe("annual");
+    expect(LAYERS.nightlights.closed).toBe(true);
+    expect(LAYERS.nightlights.wmsLayer).toBe("VIIRS_Black_Marble");
+    expect(LAYERS.nightlights.wmts).toEqual({
+      set: "500m",
+      maxLevel: 7,
+      ext: "png",
+    });
+    expect(LAYERS.nightlights.unpublished).toEqual(GAPS);
+    expect(monthRangeForLayer(LAYERS.nightlights)).toEqual([
+      { year: 2012, month: 1 },
+      { year: 2016, month: 1 },
+    ]);
+  });
+
+  it("refuses the unpublished years and anything outside the record", () => {
+    expect(isAvailable(LAYERS.nightlights, { year: 2012, month: 1 })).toBe(
+      true
+    );
+    expect(isAvailable(LAYERS.nightlights, { year: 2016, month: 1 })).toBe(
+      true
+    );
+    for (const gap of GAPS) {
+      expect(isUnpublished(LAYERS.nightlights, gap)).toBe(true);
+      expect(isAvailable(LAYERS.nightlights, gap)).toBe(false);
+    }
+    expect(isAvailable(LAYERS.nightlights, { year: 2011, month: 1 })).toBe(
+      false
+    );
+    expect(isAvailable(LAYERS.nightlights, { year: 2017, month: 1 })).toBe(
+      false
+    );
+  });
+
+  it("addresses GIBS by January 1st of the selected year", () => {
+    const url = gibsWmsUrl(LAYERS.nightlights, { year: 2016, month: 1 });
+    expect(url).toContain("TIME=2016-01-01");
+    expect(url).toContain("LAYERS=VIIRS_Black_Marble");
+    expect(
+      formatTimelineLabel(LAYERS.nightlights, { year: 2012, month: 1 })
+    ).toBe("2012");
+  });
+
+  it("stays out of the boot freshness probe", () => {
+    expect(
+      FRESHNESS_FAMILIES.some((family) => family.layers.includes("nightlights"))
+    ).toBe(false);
+  });
+
+  it("warms the other published year, not the unpublished months beside it", () => {
+    expect(
+      neighboringPublishedMonths(LAYERS.nightlights, { year: 2016, month: 1 })
+    ).toEqual([{ year: 2012, month: 1 }]);
+    expect(
+      neighboringPublishedMonths(LAYERS.nightlights, { year: 2012, month: 1 })
+    ).toEqual([{ year: 2016, month: 1 }]);
   });
 });
 

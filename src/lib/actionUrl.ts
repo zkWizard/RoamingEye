@@ -82,6 +82,8 @@ const LAYER_EXTRAS: Readonly<Record<string, LayerId>> = {
   smokeanddustintheair: "aerosol",
   landshape: "terrain",
   snowandice: "snow",
+  nightlights: "nightlights",
+  citylights: "nightlights",
 };
 
 const LOOKS: Readonly<Record<string, LookId>> = {

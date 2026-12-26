@@ -108,6 +108,21 @@ describe("dataCurrencyNote", () => {
     expect(note.text).not.toContain("not published");
   });
 
+  it("says a closed night lights record ends at its two published years", () => {
+    const note = dataCurrencyNote(
+      LAYERS.nightlights,
+      { year: 2016, month: 1 },
+      AUG_2026
+    );
+    expect(note.fresh).toBe(true);
+    expect(note.text).toBe("Years on file: 2012 and 2016.");
+    expect(note.text).not.toContain("not out yet");
+    expect(note.detail).toContain("2012");
+    expect(note.detail).toContain("2016");
+    expect(note.detail).not.toMatch(/VNP46A4|VIIRS|Black Marble/);
+    expect(note.text.length).toBeLessThanOrEqual(48);
+  });
+
   it("never renders a gap for an annual record ahead of the clock", () => {
     const note = dataCurrencyNote(
       LAYERS.landcover,

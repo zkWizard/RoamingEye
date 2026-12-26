@@ -352,6 +352,20 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
       { color: "#e8e4dc", at: 1 }, // snow-capped elevations
     ],
   },
+  nightlights: {
+    measures: "How bright the night lights are",
+    minLabel: "dark",
+    maxLabel: "bright",
+    reading: "Dark is unlit land and sea. Bright is a town or city after dark.",
+    interpretationNote:
+      "A colour here is how bright the night looks. It is not a measured brightness.",
+    stops: [
+      { color: "#2a3a58", at: 0 },
+      { color: "#6a4a28", at: 0.4 },
+      { color: "#d4a24a", at: 0.72 },
+      { color: "#fff4c8", at: 1 },
+    ],
+  },
 };
 
 function rgbHex({ r, g, b }: { r: number; g: number; b: number }): string {
