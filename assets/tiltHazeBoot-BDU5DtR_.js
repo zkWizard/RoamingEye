@@ -1,0 +1,1 @@
+import{T as e,m as t}from"./three-CWaya3W9.js";import{n}from"./cameraPose-DyQzAFw2.js";var r=new t(9676988);function i(t){return i=>{let a=n(i);if(a<5){t.fog&&=null;return}let o=.028+Math.min(1,(a-5)/55)*.055;t.fog instanceof e?(t.fog.density=o,t.fog.color.copy(r)):t.fog=new e(r,o)}}export{i as bootTiltHaze};

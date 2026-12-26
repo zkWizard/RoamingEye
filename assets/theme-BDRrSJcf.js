@@ -1,0 +1,1 @@
+var e=`roamingeye:theme`,t=`roamingeye-theme`;function n(e){return e===`light`||e===`dark`}function r(e,t){return n(e)?e:t?`dark`:`light`}function i(e){return e===`dark`?`light`:`dark`}export{r as a,i,e as n,n as r,t};

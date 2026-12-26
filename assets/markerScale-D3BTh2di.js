@@ -1,0 +1,1 @@
+function e(e,t,n,r,i){let a=Math.max(0,e-t),o=a*.08,s=Math.max(0,a-o),c=function(e,t,n){let r=Math.max(1,t),i=n*Math.PI/180/2;return e*Math.tan(i)/r}(n,r,i),l=c*s/(1+c);return{center:t+o+l,radius:Math.max(l,1e-8)}}export{e as t};

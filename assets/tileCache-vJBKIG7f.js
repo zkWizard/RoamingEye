@@ -1,0 +1,1 @@
+function e(){if(typeof navigator>`u`||!(`serviceWorker`in navigator))return;let e=location.hostname,t=e===`localhost`||e===`127.0.0.1`;(location.protocol===`https:`||t)&&navigator.serviceWorker.register(`/sw.js`).catch(()=>{})}export{e as enableTileCache};

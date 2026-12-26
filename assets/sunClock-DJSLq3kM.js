@@ -1,0 +1,1 @@
+var e=null,t=!1,n=new Set;function r(){for(let e of n)e()}function i(){return e==null?new Date:new Date(e)}function a(t){e=t==null?null:t.getTime(),r()}function o(e){t=e,r()}function s(){return t}export{i,o as n,a as r,s as t};

@@ -1,0 +1,1 @@
+var e=new Map,t=!1;function n(t,n){e.set(t,n)}function r(n){if(!t){t=!0;try{for(let[t,r]of e)t!==n&&r()}finally{t=!1}}}export{n,r as t};

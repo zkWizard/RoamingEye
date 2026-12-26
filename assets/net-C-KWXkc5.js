@@ -1,0 +1,1 @@
+export{Gt as fetchJson}from"./records-Bp60m5tH.js";
