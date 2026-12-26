@@ -6,7 +6,7 @@
 import { record } from "../analytics";
 import { canSharePngFile, pngShareFile, sharePngFile } from "../lib/shareLink";
 import { FocusTrap } from "../ui/modal";
-import { captureGlobeSnapshot } from "./postcardCapture";
+import { captureGlobeSnapshotAfterFrame } from "./postcardCapture";
 import {
   canvasToPngBlob,
   composePostcard,
@@ -76,6 +76,12 @@ export class PostcardModal {
     this.syncForm();
     this.root.classList.add("is-open");
     this.root.setAttribute("aria-hidden", "false");
+    const preview =
+      this.root.querySelector<HTMLImageElement>(".postcard__preview");
+    if (preview) {
+      preview.removeAttribute("src");
+      preview.hidden = true;
+    }
     this.trap.activate(
       this.root.querySelector(".postcard__panel") as HTMLElement
     );
@@ -91,6 +97,12 @@ export class PostcardModal {
     this.blob = null;
     this.syncShareButton();
     this.revokePreview();
+    const preview =
+      this.root.querySelector<HTMLImageElement>(".postcard__preview");
+    if (preview) {
+      preview.removeAttribute("src");
+      preview.hidden = true;
+    }
   }
 
   private bind(): void {
@@ -187,7 +199,11 @@ export class PostcardModal {
     if (!this.state.open || !this.facts) return;
     const token = ++this.renderToken;
     this.state = reducePostcard(this.state, { type: "render-start" });
-    const source = captureGlobeSnapshot(() => this.host.captureGlobe());
+    this.paintStatus();
+    const source = await captureGlobeSnapshotAfterFrame(() =>
+      this.host.captureGlobe()
+    );
+    if (token !== this.renderToken || !this.state.open) return;
     if (!source) {
       this.state = reducePostcard(this.state, {
         type: "fail",
@@ -225,6 +241,7 @@ export class PostcardModal {
       this.revokePreview();
       this.previewUrl = URL.createObjectURL(blob);
       preview.src = this.previewUrl;
+      preview.hidden = false;
       preview.alt = `${this.state.title || "Earth"} postcard`;
     }
     this.state = reducePostcard(this.state, { type: "render-ready" });

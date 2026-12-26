@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   captureLooksBlank,
+  flipRgbaRows,
   litSampleCount,
   pixelIsLit,
 } from "./postcardCapture";
@@ -29,5 +30,14 @@ describe("postcard capture", () => {
     expect(captureLooksBlank(fill(64, [5, 7, 13]))).toBe(true);
     expect(litSampleCount(fill(64, [40, 90, 50]), 1)).toBe(64);
     expect(captureLooksBlank(fill(64, [40, 90, 50]))).toBe(false);
+  });
+
+  it("turns WebGL rows over so the top of the globe stays at the top", () => {
+    const pixels = new Uint8ClampedArray([
+      1, 0, 0, 255, 2, 0, 0, 255, 3, 0, 0, 255, 4, 0, 0, 255,
+    ]);
+    const flipped = flipRgbaRows(pixels, 2, 2);
+    expect([...flipped.slice(0, 4)]).toEqual([3, 0, 0, 255]);
+    expect([...flipped.slice(8, 12)]).toEqual([1, 0, 0, 255]);
   });
 });

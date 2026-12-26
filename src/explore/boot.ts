@@ -312,7 +312,19 @@ function mountRow(
     // the first screen never ends on a chopped name beside Hide.
     chips.classList.remove("is-sliver");
     chips.style.removeProperty("--explore-cut");
-    const overflow = chips.scrollWidth > chips.clientWidth + 8;
+    const rowBox = row.getBoundingClientRect();
+    if (rowBox.height > 0) {
+      const next = `${Math.ceil(rowBox.height)}px`;
+      if (
+        document.documentElement.style.getPropertyValue(
+          "--explore-chip-row"
+        ) !== next
+      ) {
+        document.documentElement.style.setProperty("--explore-chip-row", next);
+      }
+    }
+    const phone = window.matchMedia("(max-width: 540px)").matches;
+    const overflow = !phone && chips.scrollWidth > chips.clientWidth + 8;
     chips.classList.toggle("is-overflow", overflow);
     if (chips.scrollLeft < 2) chips.scrollLeft = 0;
     if (!overflow) return;
@@ -337,12 +349,24 @@ function mountRow(
       chips.classList.remove("is-overflow");
     }
   };
-  window.addEventListener("resize", fit);
+  let fitFrame = 0;
+  const scheduleFit = (): void => {
+    if (fitFrame) return;
+    fitFrame = requestAnimationFrame(() => {
+      fitFrame = 0;
+      fit();
+    });
+  };
+  window.addEventListener("resize", scheduleFit);
   const chipsWatch = new MutationObserver(() => {
     fit();
-    requestAnimationFrame(fit);
+    scheduleFit();
   });
   chipsWatch.observe(chips, { childList: true });
+  const rowWatch = new ResizeObserver(() => {
+    scheduleFit();
+  });
+  rowWatch.observe(row);
 
   return {
     setHighlights: paint,
