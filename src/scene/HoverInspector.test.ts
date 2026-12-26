@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type {
-  Admin1Region,
-  CountryIndex,
-  RegionIndex,
+import {
+  buildAdmin1Index,
+  buildCountryIndex,
+  type Admin1Region,
+  type CountryIndex,
+  type RegionIndex,
 } from "../lib/countryIndex";
 import { geodeticLatitude, globeLatitude } from "../lib/geo";
 import { describeGroundPoint, groundPlaceName } from "./HoverInspector";
@@ -76,5 +80,36 @@ describe("groundPlaceName", () => {
       groundPlaceName(point, { lookup: () => null }, { lookup: () => null })
     ).toBe("Open ocean");
     expect(groundPlaceName(point, undefined, undefined)).toBeNull();
+  });
+
+  it("names Tokyo from the city coordinates instead of open ocean", () => {
+    const countries = buildCountryIndex(
+      JSON.parse(
+        readFileSync(
+          join(__dirname, "..", "..", "public", "data", "countries.geojson"),
+          "utf8"
+        )
+      )
+    );
+    const admin1 = buildAdmin1Index(
+      JSON.parse(
+        readFileSync(
+          join(__dirname, "..", "..", "public", "data", "admin1.geojson"),
+          "utf8"
+        )
+      )
+    );
+    const tokyo = { lat: globeLatitude(35.687), lon: 139.7495 };
+    expect(groundPlaceName(tokyo, admin1, countries)).toBe("Tokyo, Japan");
+    expect(groundPlaceName(tokyo, undefined, countries)).toBe("Japan");
+    // Coarse 110m Japan misses the south rim of Tokyo Bay. The pill should
+    // still name the land beside that water.
+    const bay = { lat: globeLatitude(34.85), lon: 139.75 };
+    expect(countries.lookup(34.85, 139.75)).toBeNull();
+    expect(groundPlaceName(bay, admin1, countries)).not.toBe("Open ocean");
+    expect(groundPlaceName(bay, admin1, countries)).toMatch(/Japan/);
+    expect(
+      groundPlaceName({ lat: globeLatitude(30), lon: 150 }, admin1, countries)
+    ).toBe("Open ocean");
   });
 });
