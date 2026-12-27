@@ -3,6 +3,7 @@ import {
   coverSourceRect,
   postcardLayout,
   squareCropAround,
+  wideCropAround,
 } from "./postcardLayout";
 
 describe("coverSourceRect", () => {
@@ -29,6 +30,24 @@ describe("coverSourceRect", () => {
       sw: 800,
       sh: 600,
     });
+  });
+});
+
+describe("wideCropAround", () => {
+  it("takes a full-width band from a desk canvas for a wide preview", () => {
+    const crop = wideCropAround(1280, 800, 640, 400, 352, 130);
+    expect(crop.sw).toBe(1280);
+    expect(crop.sh).toBeCloseTo(1280 / (352 / 130));
+    expect(crop.sx).toBe(0);
+    expect(crop.sy).toBeCloseTo((800 - crop.sh) / 2);
+    expect(crop.sw / crop.sh).toBeCloseTo(352 / 130);
+  });
+
+  it("follows a phone view that sits above the canvas centre", () => {
+    const crop = wideCropAround(390, 844, 195, 280, 350, 123);
+    expect(crop.sw).toBe(390);
+    expect(crop.sh).toBeCloseTo(390 / (350 / 123));
+    expect(crop.sy).toBeCloseTo(280 - crop.sh / 2);
   });
 });
 

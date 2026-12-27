@@ -7,6 +7,7 @@ import {
   coverSourceRect,
   postcardLayout,
   squareCropAround,
+  wideCropAround,
   type CoverRect,
 } from "./postcardLayout";
 import {
@@ -112,6 +113,44 @@ function fitLine(
     cut = cut.slice(0, -1);
   }
   return `${cut}...`;
+}
+
+/** Wide crop of the current view, so a close place fills the preview box. */
+export function cropWideViewFromSnapshot(
+  source: HTMLCanvasElement,
+  previewWidth: number,
+  previewHeight: number
+): HTMLCanvasElement {
+  const square = globeSquareCrop(source, source.width, source.height);
+  const crop = wideCropAround(
+    source.width,
+    source.height,
+    square.sx + square.sw / 2,
+    square.sy + square.sh / 2,
+    previewWidth,
+    previewHeight
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(crop.sw));
+  canvas.height = Math.max(1, Math.round(crop.sh));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return source;
+  try {
+    ctx.drawImage(
+      source,
+      crop.sx,
+      crop.sy,
+      crop.sw,
+      crop.sh,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+    return canvas;
+  } catch {
+    return source;
+  }
 }
 
 /** Square crop of the lit globe, for a compact share preview. */

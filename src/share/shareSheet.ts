@@ -11,6 +11,7 @@ import {
   canvasToPngBlob,
   composePostcard,
   cropGlobeFromSnapshot,
+  cropWideViewFromSnapshot,
   downloadPngBlob,
 } from "../postcard/postcardCompose";
 import { postcardFilename } from "../postcard/postcardMeta";
@@ -21,6 +22,7 @@ import {
   PREVIEW_FALLBACK_LABEL,
   SAVE_FAILED_LABEL,
   publicViewShareUrl,
+  sharePreviewUsesWideCrop,
   shareViewCaption,
   xShareIntentUrl,
 } from "./shareCopy";
@@ -42,6 +44,7 @@ export interface ShareSheetFacts {
 
 export interface ShareSheetHost {
   captureGlobe: () => HTMLCanvasElement | null;
+  cameraDistance: () => number;
   facts: () => ShareSheetFacts;
   announce?: (message: string) => void;
   fail?: (message: string) => void;
@@ -97,6 +100,7 @@ export class ShareSheet {
     this.state = reduceShareSheet(this.state, { type: "close" });
     this.root.classList.remove("is-open");
     this.root.classList.remove("has-native-share");
+    this.root.classList.remove("is-place-preview");
     this.root.setAttribute("aria-hidden", "true");
     this.trap.deactivate();
     this.blob = null;
@@ -208,7 +212,19 @@ export class ShareSheet {
         return;
       }
       this.snapshot = source;
-      const previewBlob = await canvasToPngBlob(cropGlobeFromSnapshot(source));
+      const wide = sharePreviewUsesWideCrop(this.host.cameraDistance());
+      this.root.classList.toggle("is-place-preview", wide);
+      const wrap = this.root.querySelector(".share-sheet__preview-wrap");
+      const box =
+        wrap instanceof HTMLElement ? wrap.getBoundingClientRect() : null;
+      const previewCanvas = wide
+        ? cropWideViewFromSnapshot(
+            source,
+            box?.width || 320,
+            box?.height || 140
+          )
+        : cropGlobeFromSnapshot(source);
+      const previewBlob = await canvasToPngBlob(previewCanvas);
       if (token !== this.renderToken || !this.state.open) return;
       if (!previewBlob) {
         this.failPreview();

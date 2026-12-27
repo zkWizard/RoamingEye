@@ -17,6 +17,11 @@ import {
  */
 export const SHARE_WHOLE_EARTH_DISTANCE = 2.2;
 
+/** A close place view uses a wide preview. A whole globe keeps the square crop. */
+export function sharePreviewUsesWideCrop(cameraDistance: number): boolean {
+  return cameraDistance < SHARE_WHOLE_EARTH_DISTANCE;
+}
+
 export const SHARE_SHEET_HEADING = "Share this view";
 export const COPY_LINK_LABEL = "Copy link";
 export const LINK_COPIED_LABEL = "Link copied!";

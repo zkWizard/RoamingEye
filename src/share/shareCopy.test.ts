@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   publicViewShareUrl,
+  sharePreviewUsesWideCrop,
   shareViewCaption,
   shareViewSummary,
   shareViewTitle,
@@ -18,6 +19,18 @@ describe("shareViewSummary", () => {
     expect(shareViewSummary("Rain & snow", "Nov 2026")).toBe(
       "Rain & snow, Nov 2026"
     );
+  });
+});
+
+describe("sharePreviewUsesWideCrop", () => {
+  it("keeps the square globe crop when the whole Earth is in view", () => {
+    expect(sharePreviewUsesWideCrop(3.2)).toBe(false);
+    expect(sharePreviewUsesWideCrop(2.2)).toBe(false);
+  });
+
+  it("uses a wide crop when the visitor is zoomed in on a place", () => {
+    expect(sharePreviewUsesWideCrop(1.4)).toBe(true);
+    expect(sharePreviewUsesWideCrop(2.19)).toBe(true);
   });
 });
 
