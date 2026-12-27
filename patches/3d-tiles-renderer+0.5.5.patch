@@ -211,8 +211,8 @@ index 13ff71e..7557456 100644
 +				// otherwise leave an undefined struct entry that three.js fails to upload
 +				for ( let j = 0; j < overlays.length; j ++ ) {
 +
-+					if ( ! params.layerInfo.value[ j ] ) params.layerInfo.value[ j ] = overlays[ j ];
-+					if ( params.layerMaps.value[ j ] === undefined ) params.layerMaps.value[ j ] = null;
++					if ( ! layerInfo.value[ j ] ) layerInfo.value[ j ] = overlays[ j ];
++					if ( layerMaps.value[ j ] === undefined ) layerMaps.value[ j ] = null;
 +
 +				}
 +

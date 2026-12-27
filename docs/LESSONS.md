@@ -4,6 +4,8 @@ Newest first. One or two lines on what slowed a run down, or what the brief miss
 
 - 2026-12-26. Issue 1202 still described a September 2020 through 2022 hole, but live GIBS on 26 December 2026 painted real maps through May 2021. The blank span is June 2021 through December 2022, and January, March, and April 2024 need a fallback day because the 15th is empty.
 - 2026-12-26. A first-of-month TIME for OPERA surface water returns an empty picture rather than a 404, so the preload and tile paths have to name the addressed day.
+- 2026-12-26. Close surface-water shots stayed black in rectangular holes because the terrain patch filled overlay uniforms through an undefined `params` name. The fill has to use the `layerInfo` and `layerMaps` already read for that mesh.
+- 2026-12-26. Importing waterTimeline from timeline pulled that helper into the science chunk, and the records chunk then read the aerosol scale before it existed. waterTimeline has to stay in the records group with timeline.
 - 2026-12-26. Issue 1203 was already mostly on main as the daily IMERG Rain layer from pull requests 1372 and 1376. The remaining gaps were a stale 7 Dec pin, unpublished IMERG days that 404 without CORS, and DATA_SOURCES.md still listing GLDAS precipitation.
 - 2026-12-26. TypeScript 7.1.2 still fails `npm ci` because typescript-eslint peers `<6.1.0`. fast-check 5.0.1 cannot load on the Node 20 CI image (`Iterator` is missing). 3d-tiles-renderer 0.5.5 needed the local patch rebased, and the terrain chunk grew to 38.5 kB gzip.
 - 2026-12-26. DATA_SOURCES.md still called the monthly composites gap-free after the catalog started pinning unpublished months. Air temperature pins were already cleared on main, so the rewrite followed timeline.ts.

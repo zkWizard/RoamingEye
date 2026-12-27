@@ -204,11 +204,13 @@ export default defineConfig({
             // One file, and it is preloaded. They used to travel inside the
             // science chunk, which the entry had to finish before it could run,
             // and which the head deliberately does not preload.
+            // waterTimeline stays here with timeline. If science swallows it,
+            // records imports science and the aerosol scale is still undefined.
             {
               name: "records",
               priority: 8,
               includeDependenciesRecursively: false,
-              test: /src[\\/]lib[\\/](timeline|net|lastGood|geojson|earthquakes|magnitudeScale|volcanoes|volcanoMorphology|volcanoTectonicSetting|probe|trend|anomalyBaselineDepth|legend|landCoverLegendNote|colormap|vegetationIndexRamp|vegetationIndexRenderedRange|landCover|landCoverPalette|doiLink|numerics|soilMoistureDepth|measuredInversion)\.ts$/,
+              test: /src[\\/]lib[\\/](timeline|waterTimeline|net|lastGood|geojson|earthquakes|magnitudeScale|volcanoes|volcanoMorphology|volcanoTectonicSetting|probe|trend|anomalyBaselineDepth|legend|landCoverLegendNote|colormap|vegetationIndexRamp|vegetationIndexRenderedRange|landCover|landCoverPalette|doiLink|numerics|soilMoistureDepth|measuredInversion)\.ts$/,
             },
             // Probe notes and hover context. Not drawn on the first frame.
             // Dependencies stay with this group. Leaving them out split a

@@ -44,11 +44,11 @@ It is built for, and by, the research community: every data source is open and c
 - 🌍 **A real 3D Earth** rendered with WebGL — grab to rotate, scroll to zoom from orbit down to the surface.
 - 🔬 **Native-resolution tile streaming, on by default** — zoom in and the visible globe re-drapes itself with WMTS tiles chosen by screen-space error, up to each layer's native resolution (terrain reaches ~31 m), with parent-tile fallback so detail refines instead of popping.
 - ⏳ **A temporal scrubber** — a ruler-style timeline across each layer's **full published record**, so you can _watch the seasons turn_ and trends emerge. Most science layers step month by month: MODIS from 2000, sea surface temperature from 2002, and the MERRA-2 reanalysis layers (2 m air temperature, aerosols) from **1980**. Land cover steps by year from 2001. Terrain is a static shaded-relief map. Rain and snow uses daily GPM IMERG rates: the last 60 days step day by day, older dates show the first day of that month, and a missing newest day falls back to the latest published day.
-- 🌱❄️🌡️ **Twelve scientific layers** — **vegetation** (NDVI, EVI), **temperature** (land surface, 2 m air, sea surface), **water** (precipitation, soil moisture, surface water), **cryosphere** (snow cover), **atmosphere** (aerosols), **land cover** (IGBP classes), and **terrain** (shaded relief) — grouped in a clean picker.
+- 🌱❄️🌡️ **Twelve scientific layers**: **vegetation** (NDVI, EVI), **temperature** (land surface, 2 m air, sea surface), **water** (precipitation, soil moisture, surface water), **cryosphere** (snow cover), **atmosphere** (aerosols), **land cover** (IGBP classes), and **terrain** (shaded relief), grouped in a clean picker.
 - 📚 **An open-data Providers page** — a built-in catalogue of the 47 agencies, archives, and platforms whose open data powers the project.
 - 🧰 **A reviewed open-software finder** — browse Earth-science tools by domain, platform, and access path; every public recommendation links to its repository, documentation, SPDX evidence, and verification date.
 - 🔎 **Search any place** — geocoded via OpenStreetMap; the globe traces the returned postcode, city, state, or country boundary and surfaces its latest month-over-month vegetation, rainfall, soil-moisture, and air-temperature signals. The same box also answers **Ask the planet** questions.
-- 📈 **A point time-series probe** — click anywhere on the globe and chart that layer's value at that point across its full record (26–46 years), with a provenance-stamped CSV download. Approximate by design (colormap inversion), honest about it everywhere. Land cover reports a class name. Surface water is a class map, not a percentage. Terrain is a relative relief reading.
+- 📈 **A point time-series probe**: click anywhere on the globe and chart that layer's value at that point across its full record (26–46 years), with a provenance-stamped CSV download. Approximate by design (colormap inversion), honest about it everywhere. Land cover reports a class name. Surface water is a class map, not a percentage. Terrain is a relative relief reading.
 - 📍 **What's here?** — tap the globe for a card with the place name, local time, weather, and sun, plus Look closer, Compare over time, and See history chart.
 - 🌋 **A plate-tectonics context pack** — Bird (2003) plate boundaries, ~1,200 Smithsonian GVP Holocene volcanoes colored by eruption recency, and live USGS seismicity (M4.5+, last 30 days, colored by depth) on one globe.
 - 🧭 **A live coordinate readout** — hover anywhere to read latitude/longitude and the country/territory under the cursor.
@@ -200,7 +200,7 @@ the feature-level Now / Next / Later live in [`ROADMAP.md`](ROADMAP.md).
 - [ ] **NASA engagement** — contact the GIBS / ESDIS / Worldview teams; validate our inversion approach and pursue an ecosystem listing.
 - [ ] **Citable software** — v1.1.0 GitHub release → Zenodo DOI → JOSS paper _(in progress: release notes drafted, `CITATION.cff` shipped)_.
 - [ ] **Teaching adoption** — used in ≥3 university courses or classrooms, with instructor feedback folded back in.
-- [ ] **Grow the layer catalogue** — fire/thermal anomalies.
+- [ ] **Grow the layer catalogue**: fire/thermal anomalies.
 - [ ] **Sentinel-2 at 10 m** — direct integration for the study patch.
 - [ ] **A real contributor community** — ≥5 merged PRs from external contributors.
 - [ ] **Verified on real devices** — hands-on phone/tablet pass.
@@ -208,7 +208,7 @@ the feature-level Now / Next / Later live in [`ROADMAP.md`](ROADMAP.md).
 ### Now / Next / Later at a glance
 
 - **Now** — 🚩 absolute probe accuracy (#170), release & DOI residuals, research/NASA outreach.
-- **Next** — more scientific layers (fire/thermal), tile-edge polish for HD streaming, Sentinel-2 at 10 m.
+- **Next**: more scientific layers (fire/thermal), tile-edge polish for HD streaming, Sentinel-2 at 10 m.
 - **Later** — true 3D elevation terrain (GEBCO/SRTM), change-point detection & region comparison, annotation & collaboration, offline field mode.
 
 ---
