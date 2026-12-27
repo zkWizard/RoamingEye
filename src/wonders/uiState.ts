@@ -7,7 +7,7 @@ export interface WonderUiState {
 }
 
 export const WONDER_CARD_COPY = {
-  another: "Another surprise",
+  another: "Another spot",
   share: "Share this spot",
   overTime: "See it over time",
   close: "Close",

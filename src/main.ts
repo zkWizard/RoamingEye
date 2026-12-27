@@ -25,6 +25,7 @@ import {
   LAYERS,
   clampIndexToLayer,
   nearestMonthIndex,
+  nearestTimelineIndex,
   formatTimelineLabel,
   utcYearMonth,
   type LayerConfig,
@@ -4042,6 +4043,12 @@ surpriseBtn?.addEventListener("click", () => {
         showLayer: (id) => {
           showThematicLayer();
           switchLayer(id);
+        },
+        showDate: (ym) => {
+          timeSlider?.seek(nearestTimelineIndex(months, ym));
+        },
+        pressOverlay: (id, on) => {
+          toolbar?.press(id, on);
         },
         shareUrl: currentShareUrl,
         announce: (message) => announcer.announce(message),

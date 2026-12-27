@@ -823,6 +823,27 @@ export function nearestMonthIndex(months: YearMonth[], ym: YearMonth): number {
 }
 
 /**
+ * Timeline index for a showcase date. Rain days share a month, so a date
+ * that names a day has to match that day. A bare month still uses the
+ * nearest published entry.
+ */
+export function nearestTimelineIndex(
+  months: YearMonth[],
+  ym: YearMonth
+): number {
+  if (ym.day !== undefined) {
+    const exact = months.findIndex(
+      (entry) =>
+        entry.year === ym.year &&
+        entry.month === ym.month &&
+        (entry.day ?? 1) === ym.day
+    );
+    if (exact >= 0) return exact;
+  }
+  return nearestMonthIndex(months, ym);
+}
+
+/**
  * The published entries on either side of a month. Annual maps step by year,
  * and a monthly map can skip a month, so the next picture is not always the
  * next calendar month. Close-up tiles warm these neighbours, not a date the

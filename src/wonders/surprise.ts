@@ -1,4 +1,5 @@
 import { record, track } from "../analytics";
+import { rainRecordEnd } from "../lib/rainTimeline";
 import { decodeViewState } from "../lib/viewState";
 import {
   clearLinkedHash,
@@ -6,9 +7,15 @@ import {
   wonderShareUrl,
   writeLinkedHash,
 } from "../lib/shareLink";
-import type { LayerId } from "../lib/timeline";
+import { LAYERS, type LayerId, type YearMonth } from "../lib/timeline";
 import { WonderCard } from "./card";
-import { WONDERS, wonderById, type Wonder } from "./deck";
+import { wonderById, type Wonder, type WonderOverlay } from "./deck";
+import {
+  liveShowcaseById,
+  loadLiveShowcase,
+  type LiveShowcaseLoaders,
+} from "./live";
+import { SHOWCASE_SPOTS, showcaseById } from "./showcase";
 import { WonderDeck } from "./shuffle";
 import { wonderAnnounce } from "./uiState";
 
@@ -23,6 +30,8 @@ export interface WonderHost {
   whenFlightDone: () => Promise<void>;
   showPhoto: () => void;
   showLayer: (id: LayerId) => void;
+  showDate: (ym: YearMonth) => void;
+  pressOverlay: (id: WonderOverlay, on: boolean) => void;
   shareUrl: () => string;
   announce: (message: string) => void;
 }
@@ -33,14 +42,24 @@ let hostRef: WonderHost | undefined;
 let jumpToken = 0;
 let currentWonder: Wonder | undefined;
 let linkedWonderUsed = false;
+let deckKey = "";
 
 /**
  * Load point for the Surprise me button. The deck, shuffle, and card stay
  * out of the first script until someone asks for a wonder.
  */
-export async function openSurprise(host: WonderHost): Promise<void> {
+export async function openSurprise(
+  host: WonderHost,
+  loaders?: LiveShowcaseLoaders
+): Promise<void> {
   hostRef = host;
-  deck ??= new WonderDeck(WONDERS);
+  const live = await loadLiveShowcase(loaders);
+  const spots = [...SHOWCASE_SPOTS, ...live];
+  const nextKey = spots.map((spot) => spot.id).join(",");
+  if (!deck || deckKey !== nextKey) {
+    deck = new WonderDeck(spots);
+    deckKey = nextKey;
+  }
   card ??= new WonderCard({
     onAnother: () => {
       track("surprise_next");
@@ -65,7 +84,7 @@ export async function openSurprise(host: WonderHost): Promise<void> {
   const fromHash = document.documentElement.dataset.openWonder === "1";
   delete document.documentElement.dataset.openWonder;
   const linked = decodeViewState(location.hash).wonder;
-  const linkedWonder = linked ? wonderById(linked) : undefined;
+  const linkedWonder = linked ? spotById(linked) : undefined;
   if (
     fromHash &&
     linkedWonder &&
@@ -83,20 +102,25 @@ export async function openSurprise(host: WonderHost): Promise<void> {
   await jump(openLinked ? linkedWonder?.id : undefined);
 }
 
+function spotById(id: string): Wonder | undefined {
+  return showcaseById(id) ?? wonderById(id) ?? liveShowcaseById(id);
+}
+
 function closeOpenTour(): void {
   const bar = document.querySelector<HTMLElement>("#tour-bar");
   if (!bar || bar.hidden) return;
   bar.querySelector<HTMLButtonElement>("[data-role='close']")?.click();
 }
 
-/** Turn off leftover fire and storm marks so their keys leave the corner. */
-function clearStaleLiveMarks(): void {
-  for (const id of ["fires", "cyclones"] as const) {
-    const button = document.querySelector<HTMLButtonElement>(
-      `[data-overlay="${id}"]`
-    );
-    if (button?.getAttribute("aria-pressed") === "true") button.click();
+/** Turn off leftover fire, quake, and storm marks so their keys leave the corner. */
+function clearStaleLiveMarks(host: WonderHost): void {
+  for (const id of ["fires", "quakes"] as const) {
+    host.pressOverlay(id, false);
   }
+  const cyclones = document.querySelector<HTMLButtonElement>(
+    `[data-overlay="cyclones"]`
+  );
+  if (cyclones?.getAttribute("aria-pressed") === "true") cyclones.click();
   for (const chip of document.querySelectorAll("#explore .explore__chip")) {
     chip.setAttribute("aria-pressed", "false");
   }
@@ -113,10 +137,12 @@ function clearStaleLiveMarks(): void {
 async function jump(wonderId?: string): Promise<void> {
   if (!deck || !card || !hostRef) return;
   const token = ++jumpToken;
-  const wonder = (wonderId && wonderById(wonderId)) || deck.next();
+  const wonder = (wonderId && spotById(wonderId)) || deck.next();
   currentWonder = wonder;
-  clearStaleLiveMarks();
+  clearStaleLiveMarks(hostRef);
   applyLayer(wonder, hostRef);
+  applyDate(wonder, hostRef);
+  for (const id of wonder.overlays ?? []) hostRef.pressOverlay(id, true);
   writeLinkedHash({ wonder: wonder.id }, ["tour"]);
   hostRef.flyTo(wonder.lat, wonder.lon, wonder.distance, {
     pitch: wonder.pitch,
@@ -133,6 +159,19 @@ async function jump(wonderId?: string): Promise<void> {
 function applyLayer(wonder: Wonder, host: WonderHost): void {
   if (wonder.layer === "photo") host.showPhoto();
   else host.showLayer(wonder.layer);
+}
+
+function dateFor(wonder: Wonder): YearMonth | undefined {
+  if (wonder.latest && wonder.layer === "precip") return rainRecordEnd();
+  if (wonder.latest && wonder.layer !== "photo") {
+    return LAYERS[wonder.layer].latest;
+  }
+  return wonder.date;
+}
+
+function applyDate(wonder: Wonder, host: WonderHost): void {
+  const date = dateFor(wonder);
+  if (date) host.showDate(date);
 }
 
 function seeWonderOverTime(): void {

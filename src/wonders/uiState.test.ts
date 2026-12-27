@@ -23,7 +23,7 @@ describe("wonder card UI state", () => {
     expect(state.wonder?.name).toBe(first.name);
     expect(state.wonder?.region).toBe(first.region);
     expect(state.wonder?.blurb).toBe(first.blurb);
-    expect(WONDER_CARD_COPY.another).toBe("Another surprise");
+    expect(WONDER_CARD_COPY.another).toBe("Another spot");
     expect(WONDER_CARD_COPY.share).toBe("Share this spot");
     expect(WONDER_CARD_COPY.overTime).toBe("See it over time");
     expect(WONDER_CARD_COPY.close).toBe("Close");
@@ -45,7 +45,7 @@ describe("wonder card UI state", () => {
     expect(wonderAnnounce(first)).toBe(`${first.name}, ${first.region}`);
   });
 
-  it("pairs Another surprise with the no-repeat deck", () => {
+  it("pairs Another spot with the no-repeat deck", () => {
     const deck = new WonderDeck(WONDERS, () => 0.42);
     let state = closedWonderUi();
     const seen = new Set<string>();

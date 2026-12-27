@@ -12462,7 +12462,12 @@ body.search-open .explore {
   position: fixed;
   z-index: 8;
   left: 1.1rem;
-  bottom: 16.2rem;
+  /* Stay above N, 3D, and the timeline. Rain and snow grows that dock,
+     and the camera row lifts with it. */
+  bottom: max(
+    16.2rem,
+    calc(11.5rem + var(--tilt-dock-lift, 0px) + 2.75rem + 0.75rem)
+  );
   width: min(26.5rem, calc(100vw - 2rem));
   padding: 0.8rem 0.85rem 0.75rem;
   color: var(--fg);
@@ -12590,8 +12595,9 @@ body.search-open .explore {
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    /* Leave the left N, 3D, and Orbit stack tappable under the card. */
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 14.3rem);
+    /* Leave the left N, 3D, and Orbit stack tappable under the card.
+       The close-place pill can lift that stack, so keep extra room. */
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 16.8rem);
   }
 
   .wonder-card__close,

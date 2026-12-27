@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Surprise me still opened photo wonders, so Night lights, Surface water, Rain and snow, and Snow water never got a turn. A phone parks the Surprise me pill, so a capture has to open Discover first. The rain dock is taller, so the wonder card sat on the timeline until it followed the camera-row lift. Close SwiftShader shots hung until the card was captured as soon as it appeared.
 - 2026-12-27. CodeQL flagged the live weather helper for missing await because an in-flight lookup was stored as a promise and then checked or compared without awaiting it. The helper now keeps that lookup in a map, awaits the shared promise, and clears it with a token.
 - 2026-12-27. Live place weather stayed blank on a busy SwiftShader flight because the 4 second abort threw away a reply that had already arrived. The card now keeps that reply, and history-open hides Nearby so the weather line and See it over time stay on the card.
 - 2026-12-27. Story pages needed real deep-link hashes, but a close Houston or Canada camera falls back to the satellite photo, so the Open Graph cards had to wait for rain and smoke colors. December 2026 rainfall is still an incomplete ERA5 month, so the Houston page locks November 2026. Vite's local server also answers `/houston-vs-austin-rainfall/` with the homepage, while GitHub Pages serves the directory index.

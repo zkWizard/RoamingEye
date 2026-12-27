@@ -30,6 +30,9 @@ export function syncDockClearance(): void {
   if (lift === currentLift) return;
   currentLift = lift;
   app.style.setProperty(LIFT, `${lift}px`);
+  // The wonder card mounts on document.body, so it cannot read a lift
+  // that lives only on #app.
+  document.documentElement.style.setProperty(LIFT, `${lift}px`);
   window.dispatchEvent(new Event("resize"));
 }
 
