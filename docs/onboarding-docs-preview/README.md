@@ -71,3 +71,5 @@ the change, then the same sections after the rewrite.
   Save this view and the three starter spots.
 - `my-places-drawer-saved-1440.png`: a saved spot with its layer badge,
   Copy share link, and Remove.
+- `share-sheet-readme-before.png` / `share-sheet-readme-after.png`: the
+  README "What it does" list before and after the Share this view bullet.
