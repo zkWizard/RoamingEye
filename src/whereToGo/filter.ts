@@ -1,11 +1,13 @@
 /**
  * Month and mood matching for the destination catalog.
  * Ranking prefers a closer fit, then a drier month, then the city name.
+ * The finder then keeps a short, mixed handful of those matches.
  */
 
 import {
   climateForMonth,
   DESTINATIONS,
+  type Continent,
   type Destination,
   type MonthClimate,
 } from "./catalog";
@@ -17,10 +19,19 @@ export interface RankedPlace {
   score: number;
 }
 
+/** A first visit should see a handful, not every city that matches. */
+export const PICK_LIMIT = 5;
+
 export function matchesMood(climate: MonthClimate, mood: MoodId): boolean {
   const { highC, lowC, rain } = climate;
   if (mood === "warm") {
-    return highC >= 24 && rain !== "wet" && rain !== "snow" && lowC >= 12;
+    return (
+      highC >= 25 &&
+      highC <= 35 &&
+      rain !== "wet" &&
+      rain !== "snow" &&
+      lowC >= 14
+    );
   }
   if (mood === "mild") {
     return highC >= 16 && highC <= 25 && lowC >= 7 && rain !== "wet";
@@ -46,7 +57,7 @@ export function scorePlace(climate: MonthClimate, mood: MoodId): number {
   const { highC, lowC } = climate;
   const dry = rainScore(climate.rain);
   if (mood === "warm") {
-    return highC * 2 + dry + Math.min(lowC, 22);
+    return 50 - Math.abs(highC - 29) * 3 + dry + Math.min(lowC, 22);
   }
   if (mood === "mild") {
     return 40 - Math.abs(highC - 21) * 3 - Math.abs(lowC - 12) + dry;
@@ -83,4 +94,34 @@ export function rankPlaces(
     return a.destination.city.localeCompare(b.destination.city);
   });
   return ranked;
+}
+
+/**
+ * Keep a short list, and spread it across continents when the month allows.
+ */
+export function pickPlaces(
+  monthNumber: number,
+  mood: MoodId,
+  catalog: readonly Destination[] = DESTINATIONS,
+  limit = PICK_LIMIT
+): RankedPlace[] {
+  const ranked = rankPlaces(monthNumber, mood, catalog);
+  const picked: RankedPlace[] = [];
+  const used = new Set<Continent>();
+  for (const place of ranked) {
+    if (picked.length >= limit) break;
+    if (used.has(place.destination.continent)) continue;
+    picked.push(place);
+    used.add(place.destination.continent);
+  }
+  for (const place of ranked) {
+    if (picked.length >= limit) break;
+    if (
+      picked.some((chosen) => chosen.destination.id === place.destination.id)
+    ) {
+      continue;
+    }
+    picked.push(place);
+  }
+  return picked;
 }
