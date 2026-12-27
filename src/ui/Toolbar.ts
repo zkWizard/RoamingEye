@@ -452,6 +452,7 @@ export class Toolbar {
       "toolbar__handle--close",
       compact && this.sheetOpen
     );
+    this.placeSheetClose(compact && this.sheetOpen);
     if (compact && this.sheetOpen) {
       this.handle.setAttribute("aria-label", "Close map");
     } else {
@@ -464,6 +465,18 @@ export class Toolbar {
   private setSheetOpen(open: boolean): void {
     this.sheetOpen = open;
     this.applySheetMode();
+  }
+
+  /** Keep Close on the heading row of the open phone sheet. */
+  private placeSheetClose(onRow: boolean): void {
+    const head = this.container.querySelector(".toolbar__views-head");
+    if (onRow && head) {
+      head.appendChild(this.handle);
+      return;
+    }
+    if (this.handle.parentElement !== this.container) {
+      this.container.insertBefore(this.handle, this.body);
+    }
   }
 
   /**

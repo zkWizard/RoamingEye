@@ -3608,12 +3608,12 @@ body.search-open .answer-card {
   }
 
   .toolbar__heading {
-    padding-right: 5.6rem;
+    padding-right: 0.4rem;
   }
 
   .toolbar__views-head {
     min-height: 52px;
-    padding-right: 5.6rem;
+    padding-right: 0.35rem;
     align-items: center;
   }
 
@@ -4744,7 +4744,7 @@ body.search-open .answer-card {
 /* --- Study-region chip (top-center) ---------------------------------------- */
 .study-chip {
   position: absolute;
-  top: clamp(0.75rem, 2vw, 1.25rem);
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 6.4rem);
   left: 50%;
   transform: translateX(-50%);
   z-index: 5;
@@ -4854,9 +4854,9 @@ body.search-open .answer-card {
 
 /* On a phone the wordmark and the search fill the top. The chip sits in
    the gap under that row, above the chart. The day wraps so the date is
-   not cut off the end of the line. */
+   not cut off the end of the line. Script then parks it under Explore. */
 #app.mobile-compact-ui .study-chip {
-  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 4.55rem);
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 8.4rem);
   z-index: 6;
   white-space: normal;
 }
@@ -5022,6 +5022,32 @@ body.search-open .answer-card {
    on the screen. It takes the slot just left of More, and the search
    field shortens to leave that slot clear. */
 .compare-done {
+  display: none;
+}
+
+/* Compare needs the Then and Now labels and the camera buttons. Fold the
+   place card to its name while the split is open. */
+body:has(#app.is-comparing) .searched-place.is-compare-folded:not(.whats-here) {
+  width: min(16rem, calc(100vw - 8.5rem));
+}
+
+body:has(#app.is-comparing)
+  .searched-place.is-compare-folded:not(.whats-here)
+  > :not(.searched-place__head) {
+  display: none;
+}
+
+body:has(#app.is-comparing)
+  .searched-place.is-compare-folded
+  .searched-place__description,
+body:has(#app.is-comparing)
+  .searched-place.is-compare-folded
+  .searched-place__photo {
+  display: none;
+}
+
+body:has(#app.mobile-compact-ui.is-comparing)
+  .searched-place.is-compare-folded:not(.whats-here) {
   display: none;
 }
 
@@ -7356,6 +7382,16 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .place-insights.is-open {
   display: block;
+}
+
+/* Keep the 20-year card above the camera buttons on a short laptop. */
+@media (min-width: 541px) and (max-height: 860px) {
+  .place-insights.is-open {
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - var(--tilt-dock-bottom, 7.5rem) -
+        5.5rem
+    );
+  }
 }
 
 .place-insights__header {
@@ -10290,16 +10326,40 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     color: var(--muted);
   }
 
-  /* Close sits on the heading row, the same way the other sheets do. */
+  /* Close sits on its own heading row, with a solid plate so a scrolled
+     card cannot show through the button. */
   #app.mobile-compact-ui .toolbar__handle--close {
-    position: absolute;
-    top: 0.4rem;
-    right: 0.55rem;
-    z-index: 2;
+    position: static;
+    top: auto;
+    right: auto;
+    z-index: 4;
     width: auto;
     min-height: 44px;
     min-width: 44px;
     padding: 0;
+    margin: 0.25rem 0.45rem 0.15rem 0;
+    background: rgb(12, 16, 24);
+    border-radius: 999px;
+  }
+
+  :root[data-theme="light"] #app.mobile-compact-ui .toolbar__handle--close {
+    background: rgb(255, 255, 255);
+  }
+
+  #app.mobile-compact-ui
+    #toolbar.toolbar:not(.is-collapsed)
+    .toolbar__views-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: rgb(12, 16, 24);
+  }
+
+  :root[data-theme="light"]
+    #app.mobile-compact-ui
+    #toolbar.toolbar:not(.is-collapsed)
+    .toolbar__views-head {
+    background: rgb(255, 255, 255);
   }
 
   #app.mobile-compact-ui .toolbar__handle--close .toolbar__grab {
@@ -11027,6 +11087,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   body:has(#app.mobile-compact-ui) .near-here.is-chip > :not(.near-here__chip) {
     display: none;
+  }
+
+  /* A close place name sits above the dock. Keep the Near here chip above it. */
+  body:has(#close-place:not([hidden])) .near-here.is-chip {
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.5rem);
   }
 
   body:has(#app.mobile-compact-ui) .near-here.is-chip .near-here__chip {
@@ -16873,6 +16938,7 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
    story, or compare split is open, and leave the sunlight on. */
 body:has(.then-now-picker:not([hidden])) .day-night-strip,
 body:has(.then-now-banner:not([hidden])) .day-night-strip,
+body:has(#app.is-comparing) .close-place,
 body:has(#app.is-comparing) .day-night-strip,
 body:has(#world-clocks:not([hidden])) .day-night-strip,
 body:has(#aurora-panel:not([hidden])) .day-night-strip,

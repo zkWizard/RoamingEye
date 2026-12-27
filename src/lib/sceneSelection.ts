@@ -77,6 +77,11 @@ export interface BestScene {
 
 /** Coverage score below which a scene is considered unusable. */
 export const MIN_USABLE_SCORE = 0.04;
+/**
+ * A first close-up photo has to cover most of the drawn box. A thin
+ * swath edge can pass the usable score and still leave the view as a blur.
+ */
+export const SCENE_PARTIAL_COVER = 0.5;
 /** Coverage score above which we stop searching (good enough). */
 const GOOD_ENOUGH_SCORE = 0.35;
 /**
@@ -85,7 +90,10 @@ const GOOD_ENOUGH_SCORE = 0.35;
  * imagery. This limits request pressure only; it does not change candidate
  * dates or coverage scoring.
  */
-export const SCENE_PROBE_CONCURRENCY = 3;
+export const SCENE_PROBE_CONCURRENCY = 5;
+
+/** Stop looking for a close-up day after this long and say so. */
+export const SCENE_PICK_TIMEOUT_MS = 10_000;
 
 /**
  * Run asynchronous work with a bounded number of in-flight operations while
@@ -2887,7 +2895,8 @@ async function probeLayer(
   bounds: Bounds,
   dates: readonly string[],
   signal: AbortSignal | undefined,
-  gridSize: number
+  gridSize: number,
+  onPartial?: (fill: SceneFill) => void
 ): Promise<{ days: DayCoverage[]; union: number; clearWithinPhoto: number }> {
   const days: DayCoverage[] = [];
   let next = 0;
@@ -2895,6 +2904,7 @@ async function probeLayer(
   const cells = SCENE_THUMB * SCENE_THUMB;
   const best = new Uint16Array(cells);
   let filled = false;
+  let reportPartial = onPartial;
 
   function tally(): { photo: number; clear: number } {
     let photo = 0;
@@ -2922,6 +2932,16 @@ async function probeLayer(
           if (value === 0) continue;
           const prev = best[i];
           if (prev === 0 || value < prev) best[i] = value;
+        }
+        if (reportPartial && day.cover >= SCENE_PARTIAL_COVER) {
+          reportPartial({
+            passes: [{ layer: day.layer, date: day.date, clear: day.clear }],
+            frame: null,
+            gap: day.clear < SCENE_CLEAR_WITHIN,
+          });
+          // One usable day is enough to start the photo. Later days still
+          // fill cloud holes after that first picture is on the globe.
+          reportPartial = undefined;
         }
       }
       const stats = tally();
@@ -2956,7 +2976,8 @@ async function probeLayer(
 export async function pickSceneFill(
   bounds: Bounds,
   ym: YearMonth,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onPartial?: (fill: SceneFill) => void
 ): Promise<SceneFill | null> {
   const order = monthProbeOrder(ym);
   const grid = candidateDates(ym).length;
@@ -2965,7 +2986,8 @@ export async function pickSceneFill(
     bounds,
     order,
     signal,
-    grid
+    grid,
+    onPartial
   );
   let days = sentinel.days;
   if (
@@ -2977,7 +2999,8 @@ export async function pickSceneFill(
       bounds,
       order.slice(0, grid),
       signal,
-      grid
+      grid,
+      onPartial
     );
     days = days.concat(landsat.days);
   }

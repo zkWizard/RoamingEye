@@ -15,6 +15,8 @@ import {
   type YearMonth,
 } from "../lib/timeline";
 import { afterResize } from "../lib/resizeFrame";
+import { hideWelcomeIfOpen } from "./hideWelcome";
+import { setMonthCompareExit } from "./monthCompareBridge";
 
 /**
  * Comparison-mode UI: the toggle button (top-right cluster) and, while
@@ -164,6 +166,13 @@ export class CompareControls {
     // swallow. `setActive(false)` already hands focus back to the button.
     this.divider.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || !this.active) return;
+      this.setActive(false);
+    });
+    setMonthCompareExit(() => this.exit());
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !this.active) return;
+      if (escapeTakenByPanel()) return;
+      e.preventDefault();
       this.setActive(false);
     });
 
@@ -322,6 +331,17 @@ export class CompareControls {
     this.button.classList.toggle("compare-button--active", on);
     document.getElementById("app")?.classList.toggle("is-comparing", on);
     this.setFacing(on);
+    if (on) {
+      hideWelcomeIfOpen();
+      document.querySelector<HTMLButtonElement>("#discover-close")?.click();
+      document
+        .querySelector(".searched-place")
+        ?.classList.add("is-compare-folded");
+    } else {
+      document
+        .querySelector(".searched-place")
+        ?.classList.remove("is-compare-folded");
+    }
     if (!on) {
       // The divider goes display:none here, so a keyboard user who was
       // sweeping when compare exited (their own toggle, or a layer switch
@@ -463,4 +483,32 @@ export class CompareControls {
     this.pinnedChip.style.maxWidth = `${fit.leftChip}px`;
     this.liveChip.style.maxWidth = `${fit.rightChip}px`;
   }
+}
+
+/** True when Escape should close a panel that is sitting on top of Compare. */
+function escapeTakenByPanel(): boolean {
+  const visible = (selector: string): boolean => {
+    const node = document.querySelector(selector);
+    if (!(node instanceof HTMLElement) || node.hidden) return false;
+    const style = window.getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && box.height > 0;
+  };
+  if (visible("#discover-panel")) return true;
+  if (document.body.classList.contains("search-open")) return true;
+  if (visible(".measure-card")) return true;
+  if (visible(".place-insights.is-open")) return true;
+  if (document.getElementById("app")?.classList.contains("is-draw-card")) {
+    return true;
+  }
+  if (visible("#probe-panel.is-open")) return true;
+  if (visible(".layer-selector__panel.is-open")) return true;
+  if (
+    window.matchMedia("(max-width: 540px), (max-height: 460px)").matches &&
+    document.querySelector("#toolbar.toolbar:not(.is-collapsed)")
+  ) {
+    return true;
+  }
+  return false;
 }

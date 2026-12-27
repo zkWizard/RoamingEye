@@ -3,6 +3,7 @@ import type { LatLng } from "../lib/geo";
 import { summarizeMeasure } from "../lib/measure";
 import { MEASURE_ROUTES, type MeasureRoute } from "../lib/measureRoutes";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
+import { dismissMonthCompare } from "../ui/monthCompareBridge";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import { MeasureArc } from "./arc";
 import { clearMeasureCardPlace, placeMeasureCard } from "./layout";
@@ -133,6 +134,7 @@ export class MeasureTool {
     registerExperience("measure", () => this.exit());
     claimExperience("measure");
     dismissComparePlaces();
+    dismissMonthCompare();
     this.active = true;
     this.root.hidden = false;
     this.syncButton(true);

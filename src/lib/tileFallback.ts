@@ -90,6 +90,9 @@ export async function fetchTileWithFallback(
         return response;
       }
       lastResponse = response;
+      // A missing tile is missing on the second host too. Asking again
+      // only doubles the 404s for GIBS edge tiles that were never published.
+      if (response.status === 404) break;
     } catch (err) {
       if (isAbortError(err) || init?.signal?.aborted) throw err;
       lastError = err;

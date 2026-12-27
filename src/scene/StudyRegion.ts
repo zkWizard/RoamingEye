@@ -25,6 +25,7 @@ import {
   pickSceneFill,
   plainMosaicStatus,
   SCENE_HOLE_FRACTION,
+  SCENE_PICK_TIMEOUT_MS,
   sceneUnclearFraction,
   type CloudFillReport,
   type SceneFill,
@@ -67,6 +68,16 @@ export class StudyRegion {
   private settleFrame = false;
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private texAbort: AbortController | undefined;
+  private pickAbort: AbortController | undefined;
+  /** True while the first close-up photo is still downloading. */
+  private mosaicBusy = false;
+  private mosaicPainted = false;
+  private mosaicKey: string | undefined;
+  private queuedMosaic: {
+    fill: SceneFill;
+    view: Bounds;
+    seq: number;
+  } | null = null;
 
   constructor(
     private readonly maxAnisotropy: number,
@@ -103,6 +114,10 @@ export class StudyRegion {
     this.object.visible = false;
     this.seq++; // invalidate any in-flight resolve
     this.texAbort?.abort(); // and stop paying for its texture download
+    this.pickAbort?.abort();
+    this.queuedMosaic = null;
+    this.mosaicPainted = false;
+    this.mosaicKey = undefined;
   }
 
   private async resolve(ym: YearMonth): Promise<void> {
@@ -115,21 +130,42 @@ export class StudyRegion {
     this.callbacks.onGap?.(null);
     this.callbacks.onStatus?.(`Looking for a clear photo of ${formatYm(ym)}…`);
 
-    // No abort: a superseded resolve is cheap (tiny thumbnails) and is ignored
-    // by the sequence guard, which avoids cascading-abort races while scrubbing.
+    this.pickAbort?.abort();
+    this.texAbort?.abort();
+    this.queuedMosaic = null;
+    this.mosaicPainted = false;
+    this.mosaicKey = undefined;
+    this.pickAbort = new AbortController();
+    const pickSignal = this.pickAbort.signal;
+    let drapedPartial = false;
     let fill: SceneFill | null;
+    const timeout = window.setTimeout(() => {
+      if (seq !== this.seq || drapedPartial) return;
+      this.pickAbort?.abort();
+    }, SCENE_PICK_TIMEOUT_MS);
     try {
-      fill = await pickSceneFill(drawn, ym);
+      fill = await pickSceneFill(drawn, ym, pickSignal, (partial) => {
+        if (seq !== this.seq || drapedPartial) return;
+        drapedPartial = true;
+        this.callbacks.onStatus?.("Loading a close-up photo…");
+        this.mosaicKey = sceneFillKey(partial);
+        void this.loadMosaic(partial, drawn, seq);
+      });
     } catch {
       fill = null;
+    } finally {
+      window.clearTimeout(timeout);
     }
     if (seq !== this.seq) return;
 
     if (!fill) {
+      if (drapedPartial) return;
       this.callbacks.onLoadingChange?.(false);
       this.callbacks.onGap?.(null);
       this.callbacks.onStatus?.(
-        `No clear photo for ${formatYm(ym)}. Try another month.`
+        pickSignal.aborted
+          ? "The close-up photo did not load. Try again."
+          : `No clear photo for ${formatYm(ym)}. Try another month.`
       );
       return;
     }
@@ -138,6 +174,28 @@ export class StudyRegion {
     const reframed = !this.meshBounds || !sameBounds(this.meshBounds, view);
     this.ensureMesh(view);
     if (reframed && fill.frame) this.callbacks.onFrame?.(view);
+    // A tighter frame builds a new mesh and drops the first photo. Paint
+    // that box again, even when the chosen day did not change.
+    if (reframed) {
+      this.mosaicPainted = false;
+      this.mosaicKey = undefined;
+    }
+    // The first usable day may already be downloading or on the globe.
+    // Restarting that same download is what left the close-up as a blur.
+    // A finished pick that chose a different pass still replaces it.
+    if (
+      drapedPartial &&
+      !reframed &&
+      (this.mosaicBusy || this.mosaicPainted) &&
+      sceneFillKey(fill) === this.mosaicKey
+    ) {
+      return;
+    }
+    if (drapedPartial && this.mosaicBusy) {
+      this.queuedMosaic = { fill, view, seq };
+      if (reframed) this.texAbort?.abort();
+      return;
+    }
     void this.loadMosaic(fill, view, seq);
   }
 
@@ -151,9 +209,16 @@ export class StudyRegion {
     view: Bounds,
     seq: number
   ): Promise<void> {
+    if (seq !== this.seq) return;
+    if (this.mosaicBusy) {
+      this.queuedMosaic = { fill, view, seq };
+      return;
+    }
     this.texAbort?.abort();
     this.texAbort = new AbortController();
     const signal = this.texAbort.signal;
+    this.mosaicBusy = true;
+    this.mosaicKey = sceneFillKey(fill);
     try {
       const pixels = await mapWithConcurrency(fill.passes, 2, (pass) =>
         this.fetchPixels(pass.layer.wmsLayer, pass.date, view, signal)
@@ -203,6 +268,7 @@ export class StudyRegion {
           ? (fill.passes[report.pass]?.date ?? null)
           : null;
       this.applyTexture(new CanvasTexture(canvas), seq, () => {
+        this.mosaicPainted = true;
         this.callbacks.onStatus?.(plainMosaicStatus(fill.passes));
         this.callbacks.onGap?.(closeUpCloudNote(donor, unclear));
         if (this.settleFrame) {
@@ -213,6 +279,13 @@ export class StudyRegion {
     } catch (err) {
       if (!isAbortError(err))
         this.textureFailed(fill.passes[0]?.date ?? "", seq);
+    } finally {
+      this.mosaicBusy = false;
+      const queued = this.queuedMosaic;
+      this.queuedMosaic = null;
+      if (queued && queued.seq === this.seq) {
+        void this.loadMosaic(queued.fill, queued.view, queued.seq);
+      }
     }
   }
 
@@ -286,7 +359,7 @@ export class StudyRegion {
     console.warn(`RoamingEye: high-res imagery failed for ${date}`);
     if (seq === this.seq) {
       this.callbacks.onLoadingChange?.(false);
-      this.callbacks.onStatus?.("The close-up photo did not load.");
+      this.callbacks.onStatus?.("The close-up photo did not load. Try again.");
     }
   }
 
@@ -369,6 +442,10 @@ function nameStudyDock(ym: YearMonth): void {
   if (!trigger) return;
   trigger.title = label;
   trigger.setAttribute("aria-label", `Data layer: ${label}`);
+}
+
+function sceneFillKey(fill: SceneFill): string {
+  return fill.passes.map((pass) => `${pass.layer.id}:${pass.date}`).join("|");
 }
 
 function monthKeyOf(ym: YearMonth): string {

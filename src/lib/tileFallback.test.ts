@@ -120,4 +120,19 @@ describe("fetchTileWithFallback", () => {
     );
     expect(again.status).toBe(503);
   });
+
+  it("does not ask the second host for a missing GIBS tile", async () => {
+    const calls: string[] = [];
+    const fetchImpl: typeof fetch = async (input) => {
+      calls.push(String(input));
+      return new Response("missing", { status: 404 });
+    };
+    const response = await fetchTileWithFallback(
+      GIBS,
+      {},
+      { fetchImpl, store: memoryLastGoodStore(), now: () => 1 }
+    );
+    expect(response.status).toBe(404);
+    expect(calls).toEqual([GIBS]);
+  });
 });

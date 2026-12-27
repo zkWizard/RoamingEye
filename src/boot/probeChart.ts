@@ -19,6 +19,7 @@ import {
   REGION_CHECKING,
   REGION_LOAD_FAILED,
   regionChangeSentence,
+  regionProgressSentence,
 } from "../lib/regionSummary";
 import {
   geometryBounds,
@@ -58,6 +59,7 @@ import {
   phoneSampleBand,
   placeDrawRegionChart,
 } from "../ui/drawRegionLayout";
+import { hideWelcomeIfOpen } from "../ui/hideWelcome";
 import type { RegionDrawer } from "../scene/RegionDrawer";
 
 /**
@@ -95,6 +97,7 @@ export interface ProbeHost {
   onStudyPhoto: ((open: boolean) => void) | undefined;
   setStatus(text: string): void;
   setTerrainSampling(active: boolean): void;
+  pauseHistoryPrefetch?(on: boolean): void;
   exitStudyRegion(): void;
   openDrawnStudy(bounds: Bounds): void;
   scheduleHashSync(): void;
@@ -275,6 +278,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
   });
 
   function showDrawBanner(phase: DrawPhase, keyboard = false): void {
+    hideWelcomeIfOpen();
     drawCard.showDraw(phase, coarseDraw(), keyboard);
   }
 
@@ -377,6 +381,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
   }
 
   function showRegionSummary(bounds: Bounds, sentence = REGION_CHECKING): void {
+    hideWelcomeIfOpen();
     const app = document.getElementById("app");
     app?.classList.remove("is-draw-card");
     app?.classList.add("is-draw-summary");
@@ -1234,9 +1239,28 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     const scale = notes.PROBE_SCALES[layer.id];
     panel.beginSeries(probeMonths, scale, { layerId: layer.id });
 
+    host.pauseHistoryPrefetch?.(true);
+    const rawValues: (number | null)[] = new Array(probeMonths.length).fill(
+      null
+    );
+    const history = trackHistory(probeMonths);
     const sampleOptions = {
       signal: abort.signal,
-      ...trackHistory(probeMonths),
+      onValue: (index: number, value: number | null) => {
+        history.onValue(index, value);
+        if (index >= 0 && index < rawValues.length) rawValues[index] = value;
+        if (place) return;
+        const physical = rawValues.map((raw) =>
+          raw === null ? null : notes.scaleValue(raw, scale)
+        );
+        const sentence = regionProgressSentence({
+          layerId: layer.id,
+          months: probeMonths,
+          values: physical,
+        });
+        if (sentence !== REGION_CHECKING) setRegionSentence(sentence);
+      },
+      onProgress: history.onProgress,
     };
     whileSampling(
       abort,
@@ -1600,6 +1624,13 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         console.warn("RoamingEye: region sampling failed", err);
         panel.setStatus(HISTORY_LOAD_FAILED);
         if (!place) setRegionSentence(REGION_LOAD_FAILED);
+      })
+      .finally(() => {
+        // Closing the chart aborts this sample. A newer chart keeps the
+        // pause, and every other close has to let the globe load again.
+        if (probeAbort === abort || probeAbort?.signal.aborted) {
+          host.pauseHistoryPrefetch?.(false);
+        }
       });
   };
 

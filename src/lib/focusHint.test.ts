@@ -187,6 +187,19 @@ describe("closePhotoPaintedSharp", () => {
     ).toBe(false);
   });
 
+  it("clears a readable city photo one step before the last street tile", () => {
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 2.4,
+        neededZoom: 17,
+        paintedZoom: 14,
+        requestedZoom: 16,
+        hasPicture: true,
+        photoResolution: 512,
+      })
+    ).toBe(true);
+  });
+
   it("is sharp once the painted city photo tiles match the view", () => {
     expect(
       closePhotoPaintedSharp({
@@ -208,5 +221,30 @@ describe("closePhotoPaintedSharp", () => {
         photoResolution: 512,
       })
     ).toBe(true);
+  });
+
+  it("clears a readable city photo once the tiles in view have arrived", () => {
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 16,
+        paintedZoom: null,
+        requestedZoom: null,
+        hasPicture: true,
+        photoResolution: 512,
+        inViewLoading: 0,
+      })
+    ).toBe(true);
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 16,
+        paintedZoom: null,
+        requestedZoom: null,
+        hasPicture: true,
+        photoResolution: 512,
+        inViewLoading: 2,
+      })
+    ).toBe(false);
   });
 });
