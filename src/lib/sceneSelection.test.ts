@@ -16,9 +16,8 @@ import {
   plainMosaicStatus,
   plainSceneStatus,
   preferClearDay,
-  MIN_USABLE_SCORE,
   SCENE_LAYERS,
-  SCENE_PARTIAL_COVER,
+  scenePartialFill,
   sceneGapFraction,
   sceneNeedsLandsat,
   sceneCloudSettled,
@@ -29,10 +28,30 @@ import {
   type DayCoverage,
 } from "./sceneSelection";
 
-describe("SCENE_PARTIAL_COVER", () => {
-  it("asks a first close-up photo to cover most of the drawn box", () => {
-    expect(SCENE_PARTIAL_COVER).toBeGreaterThan(MIN_USABLE_SCORE);
-    expect(SCENE_PARTIAL_COVER).toBe(0.5);
+describe("scenePartialFill", () => {
+  const day = (cover: number, clear: number): DayCoverage => ({
+    layer: SCENE_LAYERS[0],
+    date: "2026-11-05",
+    mask: new Uint8Array([1]),
+    cover,
+    clear,
+  });
+
+  it("hands the first close-up day to the partial callback only when it is mostly clear", () => {
+    const reported: string[] = [];
+    const onPartial = (fill: { passes: { date: string }[] }): void => {
+      reported.push(fill.passes[0]?.date ?? "");
+    };
+    const cloudy = scenePartialFill(day(0.8, 0.2));
+    const thin = scenePartialFill(day(0.4, 0.4));
+    const clear = scenePartialFill(day(0.8, 0.6));
+    if (cloudy) onPartial(cloudy);
+    if (thin) onPartial(thin);
+    if (clear) onPartial(clear);
+    expect(cloudy).toBeNull();
+    expect(thin).toBeNull();
+    expect(reported).toEqual(["2026-11-05"]);
+    expect(clear?.frame).toBeNull();
   });
 });
 
@@ -523,6 +542,41 @@ describe("compositeScene", () => {
     expect(sceneGapFraction(out)).toBe(0);
   });
 
+  it("keeps a sharp photo when two clear days trade neighbouring pixels", () => {
+    const width = 32;
+    const first = new Uint8ClampedArray(width * width * 4);
+    const second = new Uint8ClampedArray(width * width * 4);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        const stripe = x % 2 === 0;
+        const base = stripe ? 48 : 168;
+        first[o] = base;
+        first[o + 1] = base + 8;
+        first[o + 2] = base - 6;
+        first[o + 3] = 255;
+        // The other day is a little darker on every other pixel, so the
+        // winning pass changes from neighbour to neighbour.
+        const shift = (x + y) % 2 === 0 ? -18 : 6;
+        second[o] = base + shift;
+        second[o + 1] = base + 8 + shift;
+        second[o + 2] = base - 6 + shift;
+        second[o + 3] = 255;
+      }
+    }
+    const out = compositeScene(
+      [
+        { pixels: first, clear: 0.8 },
+        { pixels: second, clear: 0.82 },
+      ],
+      width
+    );
+    const left = (16 * width + 10) * 4;
+    const right = left + 4;
+    const gap = Math.abs(out[left] - out[right]);
+    expect(gap).toBeGreaterThan(70);
+  });
+
   it("lets darker ground replace haze even when the hazy day scores higher", () => {
     const haze = px([210, 214, 208], 1);
     const ground = px([40, 80, 36], 1);
@@ -600,6 +654,70 @@ describe("compositeScene", () => {
     expect(out[far + 1]).toBeGreaterThan(out[far]);
     expect(out[water + 3]).toBe(255);
     expect(out[water + 2]).toBeGreaterThan(out[water]);
+  });
+
+  it("keeps dark lake water that is not blue enough for the old water test", () => {
+    const width = 16;
+    const pixels = px([30, 110, 40], width * width);
+    const lake = (8 * width + 8) * 4;
+    pixels[lake] = 0;
+    pixels[lake + 1] = 15;
+    pixels[lake + 2] = 0;
+    const out = compositeScene([{ pixels, clear: 0.8 }], width);
+    expect(out[lake + 3]).toBe(255);
+    expect(out[lake + 1]).toBe(15);
+  });
+
+  it("does not blur pale desert around a few flat bright patches", () => {
+    const width = 128;
+    const pixels = px([188, 172, 150], width * width);
+    for (let y = 20; y < 108; y++) {
+      const o = (y * width + 64) * 4;
+      pixels[o] = 72;
+      pixels[o + 1] = 64;
+      pixels[o + 2] = 52;
+    }
+    for (const [x, y] of [
+      [12, 12],
+      [30, 40],
+      [90, 18],
+      [100, 80],
+      [20, 100],
+    ]) {
+      const o = (y * width + x) * 4;
+      pixels[o] = 230;
+      pixels[o + 1] = 228;
+      pixels[o + 2] = 224;
+    }
+    const out = compositeScene([{ pixels, clear: 0.8 }], width);
+    const line = (64 * width + 64) * 4;
+    const beside = (64 * width + 60) * 4;
+    expect(out[line]).toBeLessThan(100);
+    expect(out[beside]).toBeGreaterThan(150);
+  });
+
+  it("keeps near-black lake water inside the land and still drops the black edge", () => {
+    const width = 16;
+    const pixels = px([120, 110, 90], width * width);
+    for (let y = 0; y < width; y++) {
+      const o = (y * width + 0) * 4;
+      pixels[o] = 0;
+      pixels[o + 1] = 0;
+      pixels[o + 2] = 0;
+    }
+    for (let y = 6; y < 10; y++) {
+      for (let x = 6; x < 10; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 0;
+        pixels[o + 1] = 4;
+        pixels[o + 2] = 0;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.8 }], width);
+    expect(out[3]).toBe(0);
+    const lake = (8 * width + 8) * 4;
+    expect(out[lake + 3]).toBe(255);
+    expect(out[lake + 1]).toBe(4);
   });
 
   it("keeps a diagonal pass solid and leaves the empty corner clear", () => {
@@ -728,10 +846,57 @@ describe("compositeScene", () => {
     const right = (y * width + Math.ceil(cut + 2)) * 4;
     const raw = 112 - 78;
     expect(Math.abs(out[right + 1] - out[left + 1])).toBeLessThan(raw / 2);
-    const corner = (4 * width + 4) * 4;
-    expect(out[corner + 1]).toBeGreaterThan(60);
-    expect(out[corner + 1]).toBeLessThan(120);
-    expect(out[corner + 1]).toBeGreaterThan(out[corner]);
+    // The cut sits near x 58 at this row. A pixel past the blend radius
+    // stays on the bright side.
+    const far = (y * width + 150) * 4;
+    expect(out[far + 1]).toBeGreaterThan(100);
+    expect(out[far + 1]).toBeGreaterThan(out[far]);
+  });
+
+  it("does not blend a lake shore as a swath cut", () => {
+    const width = 160;
+    const pixels = px([150, 132, 108], width * width);
+    for (let y = 16; y < 144; y++) {
+      for (let x = 70; x < 88; x++) {
+        const o = (y * width + x) * 4;
+        pixels[o] = 2;
+        pixels[o + 1] = 10;
+        pixels[o + 2] = 4;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    const lake = (80 * width + 78) * 4;
+    expect(out[lake + 1]).toBeLessThan(24);
+    let streak = 0;
+    for (let y = 28; y < 132; y++) {
+      const a = (y * width + 78) * 4;
+      const b = ((y + 1) * width + 78) * 4;
+      streak = Math.max(streak, Math.abs(out[a + 1] - out[b + 1]));
+    }
+    expect(streak).toBeLessThan(8);
+  });
+
+  it("does not streak a gradual desert change as a swath cut", () => {
+    const width = 160;
+    const pixels = new Uint8ClampedArray(width * width * 4);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const o = (y * width + x) * 4;
+        const v = 96 + Math.round(x * 0.35) + ((x * 13 + y * 7) % 7);
+        pixels[o] = v + 28;
+        pixels[o + 1] = v + 10;
+        pixels[o + 2] = v;
+        pixels[o + 3] = 255;
+      }
+    }
+    const out = compositeScene([{ pixels, clear: 0.9 }], width);
+    let streak = 0;
+    for (let y = 24; y < width - 24; y++) {
+      const a = (y * width + 80) * 4;
+      const b = ((y + 1) * width + 80) * 4;
+      streak = Math.max(streak, Math.abs(out[a] - out[b]));
+    }
+    expect(streak).toBeLessThan(10);
   });
 
   it("paints a pale corner scrap with the forest beside it", () => {

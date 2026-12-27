@@ -20,7 +20,8 @@ export const HISTORY_SERIES_MIN = 24;
  *
  * A browser keeps about six connections to one host. A drawn chart pauses
  * the globe preview while it loads, so the history can use those connections
- * and put a useful line on screen sooner.
+ * and put a useful line on screen sooner. Point probes do not pause that
+ * preview, so they keep their own worker count.
  */
 export const HISTORY_CONCURRENCY = 6;
 

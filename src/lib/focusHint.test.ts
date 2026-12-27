@@ -223,6 +223,20 @@ describe("closePhotoPaintedSharp", () => {
     ).toBe(true);
   });
 
+  it("stays unsharp when the look-at has a requested zoom and no painted photo", () => {
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 16,
+        paintedZoom: null,
+        requestedZoom: 16,
+        hasPicture: true,
+        photoResolution: 512,
+        inViewLoading: 0,
+      })
+    ).toBe(false);
+  });
+
   it("clears a readable city photo once the tiles in view have arrived", () => {
     expect(
       closePhotoPaintedSharp({

@@ -39,6 +39,16 @@ export class StudyChip {
     });
     this.hide();
     window.addEventListener("resize", () => placeStudyChip(this.container));
+    const probe = document.querySelector("#probe-panel");
+    if (probe) {
+      new MutationObserver(() => placeStudyChip(this.container)).observe(
+        probe,
+        {
+          attributes: true,
+          attributeFilter: ["class"],
+        }
+      );
+    }
   }
 
   show(name: string): void {

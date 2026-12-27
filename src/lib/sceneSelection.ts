@@ -82,6 +82,34 @@ export const MIN_USABLE_SCORE = 0.04;
  * swath edge can pass the usable score and still leave the view as a blur.
  */
 export const SCENE_PARTIAL_COVER = 0.5;
+
+/**
+ * A first close-up day is draped only when it covers most of the box and
+ * most of that photo is clear. A cloudy day can cover the box and still
+ * leave the view as a blur.
+ */
+export function scenePartialReady(day: {
+  cover: number;
+  clear: number;
+}): boolean {
+  if (!(day.cover >= SCENE_PARTIAL_COVER)) return false;
+  if (!(day.cover > 0)) return false;
+  return day.clear / day.cover >= SCENE_MOSTLY_CLOUD;
+}
+
+/**
+ * The first close-up picture, or null when that day is too thin or too
+ * cloudy to drape. Later days still fill holes after this one is shown.
+ */
+export function scenePartialFill(day: DayCoverage): SceneFill | null {
+  if (!scenePartialReady(day)) return null;
+  return {
+    passes: [{ layer: day.layer, date: day.date, clear: day.clear }],
+    frame: null,
+    gap: day.clear < SCENE_CLEAR_WITHIN,
+  };
+}
+
 /** Coverage score above which we stop searching (good enough). */
 const GOOD_ENOUGH_SCORE = 0.35;
 /**
@@ -271,8 +299,9 @@ export const SCENE_HOLE_FRACTION = 0.02;
 const SCENE_CROP_EDGE = 0.92;
 /**
  * HLS true-colour JPEGs paint unimaged ground black. Channel values through
- * 12 are that mask (a JPEG fringe reaches the low teens). Open water in the
- * same tiles stays above it. Bright cloud is a real pixel, not a hole.
+ * 12 are that mask (a JPEG fringe reaches the low teens). Lake water can sit
+ * this dark too, so a black pixel counts as empty only when it joins the
+ * edge of the picture. Bright cloud is a real pixel, not a hole.
  */
 const SCENE_NODATA_MAX = 12;
 /**
@@ -355,13 +384,70 @@ function isSceneNoData(r: number, g: number, b: number): boolean {
   );
 }
 
+/**
+ * Dark pixels that touch the picture edge, walking through other dark
+ * pixels. The black swath reaches the edge. Lake water sits inside the
+ * land and does not.
+ */
+function sceneBorderCut(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number
+): Uint8Array {
+  const count = width * height;
+  const dark = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    const o = i * 4;
+    const r = pixels[o];
+    const g = pixels[o + 1];
+    const b = pixels[o + 2];
+    if (isSceneWater(r, g, b)) continue;
+    if (isSceneNoData(r, g, b) || sceneLum(r, g, b) <= SCENE_CUT_MAX) {
+      dark[i] = 1;
+    }
+  }
+  const cut = new Uint8Array(count);
+  const stack: number[] = [];
+  const push = (index: number): void => {
+    if (dark[index] === 0 || cut[index] === 1) return;
+    cut[index] = 1;
+    stack.push(index);
+  };
+  for (let x = 0; x < width; x++) {
+    push(x);
+    push((height - 1) * width + x);
+  }
+  for (let y = 0; y < height; y++) {
+    push(y * width);
+    push(y * width + width - 1);
+  }
+  while (stack.length > 0) {
+    const index = stack.pop() ?? 0;
+    const x = index % width;
+    const y = (index - x) / width;
+    if (x > 0) push(index - 1);
+    if (x + 1 < width) push(index + 1);
+    if (y > 0) push(index - width);
+    if (y + 1 < height) push(index + width);
+  }
+  return cut;
+}
+
 function sceneLum(r: number, g: number, b: number): number {
   return (r + g + b) / 3;
 }
 
-/** Dark blue water is a photo. The black cut is grey or green-black. */
+/**
+ * Dark water is a photo. Blue water is the usual case. Lake water in HLS
+ * can also be green-black, which the black cut is not: the cut is grey.
+ */
 function isSceneWater(r: number, g: number, b: number): boolean {
-  return b > r + 8 && b + 6 >= g && sceneLum(r, g, b) < 80;
+  const lum = sceneLum(r, g, b);
+  if (lum >= 80) return false;
+  if (b > r + 8 && b + 6 >= g) return true;
+  if (isSceneNoData(r, g, b)) return false;
+  const sat = Math.max(r, g, b) - Math.min(r, g, b);
+  return lum <= SCENE_CUT_MAX && sat >= 8;
 }
 
 /**
@@ -428,6 +514,12 @@ export function sceneNeedsLandsat(
 export function maskFromPixels(pixels: Uint8ClampedArray): Uint8Array {
   const count = Math.floor(pixels.length / 4);
   const mask = new Uint8Array(count);
+  const width = Math.round(Math.sqrt(count));
+  if (width > 1 && width * width === count) {
+    const cut = sceneBorderCut(pixels, width, width);
+    for (let i = 0; i < count; i++) if (cut[i] === 0) mask[i] = 1;
+    return mask;
+  }
   for (let i = 0; i < count; i++) {
     const o = i * 4;
     if (!isSceneNoData(pixels[o], pixels[o + 1], pixels[o + 2])) mask[i] = 1;
@@ -869,18 +961,12 @@ function scrubScenePass(
 ): Uint8ClampedArray {
   const count = width * height;
   const out = new Uint8ClampedArray(pixels.length);
-  const nodata = new Uint8Array(count);
+  const nodata = sceneBorderCut(pixels, width, height);
   const lum = new Float32Array(count);
   for (let i = 0; i < count; i++) {
+    if (nodata[i]) continue;
     const o = i * 4;
-    const r = pixels[o];
-    const g = pixels[o + 1];
-    const b = pixels[o + 2];
-    if (isSceneNoData(r, g, b)) {
-      nodata[i] = 1;
-      continue;
-    }
-    lum[i] = sceneLum(r, g, b);
+    lum[i] = sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]);
   }
   for (let y = 0; y < height; y++) {
     const row = y * width;
@@ -891,7 +977,9 @@ function scrubScenePass(
       const r = pixels[o];
       const g = pixels[o + 1];
       const b = pixels[o + 2];
-      if (isSceneWater(r, g, b)) {
+      // Interior dark water is a photo. The black cut was already dropped
+      // because it joins the edge of the picture.
+      if (isSceneWater(r, g, b) || lum[i] <= SCENE_CUT_MAX) {
         out[o] = r;
         out[o + 1] = g;
         out[o + 2] = b;
@@ -1003,6 +1091,26 @@ function blendSeams(
   width: number,
   height: number
 ): void {
+  // Two clear days can trade the winning pixel from one neighbour to the
+  // next. Blending every one of those changes softens the whole photo.
+  // A real swath edge is a thin line. Hole edges still blend either way.
+  let flips = 0;
+  let pairs = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (pixels[i * 4 + 3] === 0) continue;
+      if (x + 1 < width && pixels[(i + 1) * 4 + 3] !== 0) {
+        pairs++;
+        if (winner[i] !== winner[i + 1]) flips++;
+      }
+      if (y + 1 < height && pixels[(i + width) * 4 + 3] !== 0) {
+        pairs++;
+        if (winner[i] !== winner[i + width]) flips++;
+      }
+    }
+  }
+  const noisyWinners = pairs > 0 && flips / pairs > 0.08;
   const edge = new Uint8Array(width * height);
   const tally = new Uint8Array(16);
   const seen: number[] = [];
@@ -1036,7 +1144,7 @@ function blendSeams(
         if (tally[pass] >= 3) side = true;
         tally[pass] = 0;
       }
-      if (hole || side) edge[i] = 1;
+      if (hole || (!noisyWinners && side)) edge[i] = 1;
     }
   }
   const band = new Uint8Array(edge);
@@ -1269,8 +1377,9 @@ function cleanOuterFringeOnce(
       const r = pixels[o];
       const g = pixels[o + 1];
       const b = pixels[o + 2];
-      if (isSceneWater(r, g, b)) continue;
+      if (isSceneWater(r, g, b) || isSceneNoData(r, g, b)) continue;
       const value = sceneLum(r, g, b);
+      if (value <= SCENE_CUT_MAX) continue;
       const sat = Math.max(r, g, b) - Math.min(r, g, b);
       let touch = false;
       let sum = 0;
@@ -1806,6 +1915,8 @@ function featherAxis(
       const i = vertical ? t * width + edge : edge * width + t;
       const j = vertical ? i - 1 : i - width;
       if (!solid[i] || !solid[j]) continue;
+      // A lake shore is a long dark edge. It is not a swath cut.
+      if (lum[i] <= SCENE_CUT_MAX || lum[j] <= SCENE_CUT_MAX) continue;
       const delta = lum[i] - lum[j];
       if (delta >= jump) up++;
       else if (-delta >= jump) down++;
@@ -1848,17 +1959,21 @@ function balanceSeam(
       const ri = vertical ? t * width + rightAt : rightAt * width + t;
       if (leftAt >= 0 && solid[li]) {
         const o = li * 4;
-        lr += pixels[o];
-        lg += pixels[o + 1];
-        lb += pixels[o + 2];
-        ln++;
+        if (sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]) > SCENE_CUT_MAX) {
+          lr += pixels[o];
+          lg += pixels[o + 1];
+          lb += pixels[o + 2];
+          ln++;
+        }
       }
       if (rightAt < (vertical ? width : height) && solid[ri]) {
         const o = ri * 4;
-        rr += pixels[o];
-        rg += pixels[o + 1];
-        rb += pixels[o + 2];
-        rn++;
+        if (sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]) > SCENE_CUT_MAX) {
+          rr += pixels[o];
+          rg += pixels[o + 1];
+          rb += pixels[o + 2];
+          rn++;
+        }
       }
     }
   }
@@ -1876,9 +1991,13 @@ function balanceSeam(
         const i = vertical ? t * width + leftAt : leftAt * width + t;
         if (solid[i]) {
           const o = i * 4;
-          pixels[o] = clampByte(pixels[o] + dr * weight);
-          pixels[o + 1] = clampByte(pixels[o + 1] + dg * weight);
-          pixels[o + 2] = clampByte(pixels[o + 2] + db * weight);
+          if (
+            sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]) > SCENE_CUT_MAX
+          ) {
+            pixels[o] = clampByte(pixels[o] + dr * weight);
+            pixels[o + 1] = clampByte(pixels[o + 1] + dg * weight);
+            pixels[o + 2] = clampByte(pixels[o + 2] + db * weight);
+          }
         }
       }
       const limit = vertical ? width : height;
@@ -1886,9 +2005,13 @@ function balanceSeam(
         const i = vertical ? t * width + rightAt : rightAt * width + t;
         if (solid[i]) {
           const o = i * 4;
-          pixels[o] = clampByte(pixels[o] - dr * weight);
-          pixels[o + 1] = clampByte(pixels[o + 1] - dg * weight);
-          pixels[o + 2] = clampByte(pixels[o + 2] - db * weight);
+          if (
+            sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]) > SCENE_CUT_MAX
+          ) {
+            pixels[o] = clampByte(pixels[o] - dr * weight);
+            pixels[o + 1] = clampByte(pixels[o + 1] - dg * weight);
+            pixels[o + 2] = clampByte(pixels[o + 2] - db * weight);
+          }
         }
       }
     }
@@ -1930,6 +2053,18 @@ function balanceTiltedSeams(
     lum[i] = sceneLum(pixels[o], pixels[o + 1], pixels[o + 2]);
     solid[i] = 1;
   }
+  // A lake is a narrow dark ribbon. Blending a line beside it paints
+  // bands across the water. A dark filled swath covers much more of the row.
+  let ribbonRows = 0;
+  for (let y = 0; y < height; y++) {
+    let dark = 0;
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      if (solid[i] && lum[i] <= 40) dark++;
+    }
+    if (dark >= 6 && dark <= width * 0.12) ribbonRows++;
+  }
+  if (ribbonRows > height * 0.18) return;
   const upright = findStraightSeam(pixels, lum, solid, width, height, true);
   const across = findStraightSeam(pixels, lum, solid, width, height, false);
   const seam =
@@ -1948,6 +2083,9 @@ function balanceTiltedSeams(
   const along = seam.vertical ? height : width;
   const span = seam.vertical ? width : height;
   const norm = Math.hypot(1, seam.slope);
+  const leftSide = new Float32Array(along * 3);
+  const rightSide = new Float32Array(along * 3);
+  const haveSide = new Uint8Array(along);
   for (let t = 0; t < along; t++) {
     const lineAt = seam.offset + (t - (along - 1) / 2) * seam.slope;
     const leftAt = lineAt - reach;
@@ -1962,15 +2100,55 @@ function balanceTiltedSeams(
     if (!solid[left] || !solid[right]) continue;
     const lo = left * 4;
     const ro = right * 4;
+    // A lake shore is a real edge. Pulling it toward the middle greys the water.
     if (
+      sceneLum(src[lo], src[lo + 1], src[lo + 2]) <= SCENE_CUT_MAX ||
+      sceneLum(src[ro], src[ro + 1], src[ro + 2]) <= SCENE_CUT_MAX ||
       isPaleCloud(src[lo], src[lo + 1], src[lo + 2]) ||
       isPaleCloud(src[ro], src[ro + 1], src[ro + 2])
     ) {
       continue;
     }
-    const midR = (src[lo] + src[ro]) / 2;
-    const midG = (src[lo + 1] + src[ro + 1]) / 2;
-    const midB = (src[lo + 2] + src[ro + 2]) / 2;
+    haveSide[t] = 1;
+    leftSide[t * 3] = src[lo];
+    leftSide[t * 3 + 1] = src[lo + 1];
+    leftSide[t * 3 + 2] = src[lo + 2];
+    rightSide[t * 3] = src[ro];
+    rightSide[t * 3 + 1] = src[ro + 1];
+    rightSide[t * 3 + 2] = src[ro + 2];
+  }
+  // A shore or a canyon throws the side sample off the usual step.
+  // Blending those rows paints horizontal bands across the water.
+  const midLum: number[] = [];
+  for (let t = 0; t < along; t++) {
+    if (!haveSide[t]) continue;
+    midLum.push(
+      (leftSide[t * 3] +
+        leftSide[t * 3 + 1] +
+        leftSide[t * 3 + 2] +
+        rightSide[t * 3] +
+        rightSide[t * 3 + 1] +
+        rightSide[t * 3 + 2]) /
+        6
+    );
+  }
+  midLum.sort((a, b) => a - b);
+  const midMedian = midLum[Math.floor(midLum.length / 2)] ?? 0;
+  for (let t = 0; t < along; t++) {
+    if (!haveSide[t]) continue;
+    const rowMid =
+      (leftSide[t * 3] +
+        leftSide[t * 3 + 1] +
+        leftSide[t * 3 + 2] +
+        rightSide[t * 3] +
+        rightSide[t * 3 + 1] +
+        rightSide[t * 3 + 2]) /
+      6;
+    if (Math.abs(rowMid - midMedian) > 10) continue;
+    const lineAt = seam.offset + (t - (along - 1) / 2) * seam.slope;
+    const midR = (leftSide[t * 3] + rightSide[t * 3]) / 2;
+    const midG = (leftSide[t * 3 + 1] + rightSide[t * 3 + 1]) / 2;
+    const midB = (leftSide[t * 3 + 2] + rightSide[t * 3 + 2]) / 2;
     const from = Math.max(0, Math.floor(lineAt - radius - 1));
     const to = Math.min(span - 1, Math.ceil(lineAt + radius + 1));
     for (let u = from; u <= to; u++) {
@@ -1983,6 +2161,7 @@ function balanceTiltedSeams(
       if (!solid[i]) continue;
       const o = i * 4;
       if (isPaleCloud(src[o], src[o + 1], src[o + 2])) continue;
+      if (sceneLum(src[o], src[o + 1], src[o + 2]) <= SCENE_CUT_MAX) continue;
       const weight = (1 - ad / radius) * 0.8;
       pixels[o] = clampByte(src[o] + (midR - src[o]) * weight);
       pixels[o + 1] = clampByte(src[o + 1] + (midG - src[o + 1]) * weight);
@@ -2023,6 +2202,8 @@ function findStraightSeam(
           ? t * width + Math.round(rightAt)
           : Math.round(rightAt) * width + t;
         if (!solid[li] || !solid[ri]) continue;
+        // Dark water beside bright desert is a shore, not a swath cut.
+        if (lum[li] <= SCENE_CUT_MAX || lum[ri] <= SCENE_CUT_MAX) continue;
         samples.push(lum[ri] - lum[li]);
       }
       const need = Math.floor((along / step) * 0.62);
@@ -2037,6 +2218,30 @@ function findStraightSeam(
       }
       const agreement = agree / samples.length;
       if (agreement < 0.64) continue;
+      // A swath cut is already a step a few pixels off the line. Desert
+      // and a lake shore can differ across 16 pixels and stay flat on the line.
+      let nearSum = 0;
+      let nearN = 0;
+      for (let t = 0; t < along; t += step) {
+        const lineAt = offset + (t - (along - 1) / 2) * slope;
+        const leftAt = lineAt - 4;
+        const rightAt = lineAt + 4;
+        if (leftAt < 1 || rightAt >= across - 1) continue;
+        const li = vertical
+          ? t * width + Math.round(leftAt)
+          : Math.round(leftAt) * width + t;
+        const ri = vertical
+          ? t * width + Math.round(rightAt)
+          : Math.round(rightAt) * width + t;
+        if (!solid[li] || !solid[ri]) continue;
+        nearSum += lum[ri] - lum[li];
+        nearN++;
+      }
+      if (nearN < need) continue;
+      const nearMean = nearSum / nearN;
+      if (nearMean * mean <= 0 || Math.abs(nearMean) < Math.abs(mean) * 0.6) {
+        continue;
+      }
       const score = Math.abs(mean) * agreement;
       // A straight cut and a line a few degrees off can score the same.
       // Keep the one closer to the pixel axes unless the other is clearly
@@ -2589,10 +2794,13 @@ export function compositeScene(
         (given !== undefined && i < given.length && given[i] === 1) ||
         (derived !== null && derived[i] === 1);
       const lum = sceneLum(r, g, b);
+      const water = isSceneWater(r, g, b);
       const quality =
-        (masked
-          ? sceneClarity(Math.max(lum, SCENE_HAZE_MIN))
-          : sceneClarity(lum)) + bonus;
+        (water
+          ? 1
+          : masked
+            ? sceneClarity(Math.max(lum, SCENE_HAZE_MIN))
+            : sceneClarity(lum)) + bonus;
       // A few levels of brightness is noise. Replacing on that flickers
       // the winner and the seam blend would soften the whole photo.
       const haveGround = rank[i] >= 1;
@@ -2645,6 +2853,46 @@ export function compositeScene(
   return out;
 }
 
+/** Keep only cloud patches wide enough to be a filled cloud, not pale ground. */
+function largeCloudBlobs(
+  cloud: Uint8Array,
+  width: number,
+  height: number
+): Uint8Array | null {
+  const count = width * height;
+  const kept = new Uint8Array(count);
+  const seen = new Uint8Array(count);
+  const minArea = Math.max(64, Math.round(count * 0.004));
+  const stack: number[] = [];
+  let any = false;
+  for (let start = 0; start < count; start++) {
+    if (cloud[start] === 0 || seen[start] === 1) continue;
+    stack.length = 0;
+    stack.push(start);
+    seen[start] = 1;
+    const blob: number[] = [];
+    while (stack.length > 0) {
+      const i = stack.pop() ?? 0;
+      blob.push(i);
+      const x = i % width;
+      const y = (i - x) / width;
+      const tryPush = (j: number): void => {
+        if (cloud[j] === 0 || seen[j] === 1) return;
+        seen[j] = 1;
+        stack.push(j);
+      };
+      if (x > 0) tryPush(i - 1);
+      if (x + 1 < width) tryPush(i + 1);
+      if (y > 0) tryPush(i - width);
+      if (y + 1 < height) tryPush(i + width);
+    }
+    if (blob.length < minArea) continue;
+    any = true;
+    for (const i of blob) kept[i] = 1;
+  }
+  return any ? kept : null;
+}
+
 /**
  * Fade the edge of a grey or white cloud into the forest beside it.
  * The middle of the cloud stays as it is. A hard rectangle reads as a
@@ -2667,6 +2915,11 @@ function featherCloudFill(
     clouds++;
   }
   if (clouds < 24 || clouds > count * 0.45) return;
+  // Pale desert can match the flat-cloud test in small patches. A real
+  // cloud fill is a wide blob. Softening every small patch blurs the photo.
+  const kept = largeCloudBlobs(cloud, width, height);
+  if (!kept) return;
+  cloud.set(kept);
   const reach = Math.max(8, Math.round(Math.min(width, height) * 0.03));
   const dist = new Uint16Array(count);
   dist.fill(65535);
@@ -2857,19 +3110,18 @@ async function probeDay(
       x += widths[i];
     }
     const pixels = ctx.getImageData(0, 0, SCENE_THUMB, SCENE_THUMB).data;
+    const cut = sceneBorderCut(pixels, SCENE_THUMB, SCENE_THUMB);
     const shade = new Uint8Array(SCENE_THUMB * SCENE_THUMB);
     const mask = new Uint8Array(shade.length);
     let photo = 0;
     let clear = 0;
     for (let i = 0; i < shade.length; i++) {
+      if (cut[i]) continue;
       const o = i * 4;
       const r = pixels[o];
       const g = pixels[o + 1];
       const b = pixels[o + 2];
-      if (isSceneNoData(r, g, b)) continue;
       const lum = sceneLum(r, g, b);
-      // The black cut is not a photo. Dark water is.
-      if (lum <= SCENE_CUT_MAX && !isSceneWater(r, g, b)) continue;
       const value = Math.max(1, Math.min(255, Math.round(lum)));
       shade[i] = value;
       mask[i] = 1;
@@ -2911,7 +3163,7 @@ async function probeLayer(
     let clear = 0;
     for (let i = 0; i < cells; i++) {
       const value = best[i];
-      if (value <= SCENE_CUT_MAX) continue;
+      if (value === 0) continue;
       photo++;
       if (value < SCENE_HAZE_MIN) clear++;
     }
@@ -2933,12 +3185,9 @@ async function probeLayer(
           const prev = best[i];
           if (prev === 0 || value < prev) best[i] = value;
         }
-        if (reportPartial && day.cover >= SCENE_PARTIAL_COVER) {
-          reportPartial({
-            passes: [{ layer: day.layer, date: day.date, clear: day.clear }],
-            frame: null,
-            gap: day.clear < SCENE_CLEAR_WITHIN,
-          });
+        const partial = reportPartial ? scenePartialFill(day) : null;
+        if (reportPartial && partial) {
+          reportPartial(partial);
           // One usable day is enough to start the photo. Later days still
           // fill cloud holes after that first picture is on the globe.
           reportPartial = undefined;

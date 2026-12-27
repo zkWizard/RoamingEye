@@ -467,13 +467,9 @@ export class Toolbar {
     this.applySheetMode();
   }
 
-  /** Keep Close on the heading row of the open phone sheet. */
+  /** Keep Close outside the scrolling sheet. Move it only when the parent changed. */
   private placeSheetClose(onRow: boolean): void {
-    const head = this.container.querySelector(".toolbar__views-head");
-    if (onRow && head) {
-      head.appendChild(this.handle);
-      return;
-    }
+    void onRow;
     if (this.handle.parentElement !== this.container) {
       this.container.insertBefore(this.handle, this.body);
     }

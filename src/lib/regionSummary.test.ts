@@ -214,11 +214,32 @@ describe("regionProgressSentence", () => {
     ).toBe("This area is lush green. Still reading the earlier years.");
   });
 
-  it("uses the full change line once enough real months are in", () => {
-    const months = monthsFrom(2000, 120);
+  it("keeps the earlier-years line even after a partial comparison is possible", () => {
+    const months = monthsFrom(2019, 72);
     const values = months.map(() => 0.78);
+    const sentence = regionProgressSentence({
+      layerId: "ndvi",
+      months,
+      values,
+    });
+    expect(sentence).toBe(
+      "This area is lush green. Still reading the earlier years."
+    );
+    expect(sentence).not.toMatch(/about as green/);
+    expect(regionChangeSentence({ layerId: "ndvi", months, values })).toMatch(
+      /about as green in 2022 to 2024/
+    );
+  });
+
+  it("uses the newest settled year's readings, not the first month that landed", () => {
+    const months = monthsFrom(2023, 24);
+    const values = months.map((month) => {
+      if (month.year === 2024 && month.month === 1) return 0.2;
+      if (month.year === 2024) return 0.8;
+      return null;
+    });
     expect(regionProgressSentence({ layerId: "ndvi", months, values })).toBe(
-      regionChangeSentence({ layerId: "ndvi", months, values })
+      "This area is lush green. Still reading the earlier years."
     );
   });
 });

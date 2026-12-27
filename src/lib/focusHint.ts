@@ -100,15 +100,17 @@ export function closePhotoPaintedSharp(input: {
   if (!input.hasPicture) return false;
   if (!(input.metresPerPixel > 0)) return false;
   if (input.metresPerPixel < 80 && input.photoResolution < 512) return false;
-  if (input.paintedZoom == null || input.requestedZoom == null) {
-    // A city photo can already be readable while the overlay has not
-    // named a painted zoom. Once the tiles in view have arrived, the
-    // wait line can leave.
+  if (input.paintedZoom == null) {
+    // A look-at with a requested zoom and no painted photo is still
+    // waiting. The readable-photo fallback is only for a view that has
+    // named neither zoom.
+    if (input.requestedZoom != null) return false;
     if (input.photoResolution >= 512 && (input.inViewLoading ?? 1) <= 0) {
       return true;
     }
     return input.metresPerPixel >= 80;
   }
+  if (input.requestedZoom == null) return false;
   // The overlay can ask for one zoom less than the raw metres-per-pixel
   // guess. Stay unsharp while it is still requesting only a coarse parent.
   if (input.requestedZoom < input.neededZoom - 2) return false;

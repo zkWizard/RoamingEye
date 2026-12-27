@@ -169,12 +169,17 @@ export class CompareControls {
       this.setActive(false);
     });
     setMonthCompareExit(() => this.exit());
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape" || !this.active) return;
-      if (escapeTakenByPanel()) return;
-      e.preventDefault();
-      this.setActive(false);
-    });
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key !== "Escape" || !this.active) return;
+        if (e.defaultPrevented) return;
+        if (typingInField(e) || escapeTakenByPanel(e)) return;
+        e.preventDefault();
+        this.setActive(false);
+      },
+      true
+    );
 
     // Drag anywhere on the divider (pointer capture keeps fast drags smooth).
     this.divider.addEventListener("pointerdown", (e) => {
@@ -335,11 +340,11 @@ export class CompareControls {
       hideWelcomeIfOpen();
       document.querySelector<HTMLButtonElement>("#discover-close")?.click();
       document
-        .querySelector(".searched-place")
+        .querySelector(".searched-place:not(.whats-here)")
         ?.classList.add("is-compare-folded");
     } else {
       document
-        .querySelector(".searched-place")
+        .querySelector(".searched-place:not(.whats-here)")
         ?.classList.remove("is-compare-folded");
     }
     if (!on) {
@@ -485,8 +490,17 @@ export class CompareControls {
   }
 }
 
+function typingInField(event: KeyboardEvent): boolean {
+  const target = event.target;
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  return Boolean(
+    target.closest("input, textarea, select, [contenteditable='true']")
+  );
+}
+
 /** True when Escape should close a panel that is sitting on top of Compare. */
-function escapeTakenByPanel(): boolean {
+function escapeTakenByPanel(event: KeyboardEvent): boolean {
   const visible = (selector: string): boolean => {
     const node = document.querySelector(selector);
     if (!(node instanceof HTMLElement) || node.hidden) return false;
@@ -495,19 +509,36 @@ function escapeTakenByPanel(): boolean {
     const box = node.getBoundingClientRect();
     return box.width > 0 && box.height > 0;
   };
+  if (document.querySelector(".actions__menu:not([hidden])")) return true;
+  if (document.querySelector(".search.is-open")) return true;
+  if (document.querySelector(".search__results.is-open")) return true;
   if (visible("#discover-panel")) return true;
   if (document.body.classList.contains("search-open")) return true;
   if (visible(".measure-card")) return true;
-  if (visible(".place-insights.is-open")) return true;
   if (document.getElementById("app")?.classList.contains("is-draw-card")) {
     return true;
   }
-  if (visible("#probe-panel.is-open")) return true;
-  if (visible(".layer-selector__panel.is-open")) return true;
+  // The chart closes on Escape only while focus is inside it.
+  const probe = document.querySelector("#probe-panel");
   if (
-    window.matchMedia("(max-width: 540px), (max-height: 460px)").matches &&
-    document.querySelector("#toolbar.toolbar:not(.is-collapsed)")
+    probe instanceof HTMLElement &&
+    probe.classList.contains("is-open") &&
+    event.target instanceof Node &&
+    probe.contains(event.target)
   ) {
+    return true;
+  }
+  if (visible(".layer-selector__panel.is-open")) return true;
+  const dialogs = document.querySelectorAll('[role="dialog"]');
+  for (const node of dialogs) {
+    if (!(node instanceof HTMLElement)) continue;
+    if (node.classList.contains("draw-banner") || node.id === "probe-panel") {
+      continue;
+    }
+    if (node.hidden || node.getAttribute("aria-hidden") === "true") continue;
+    const style = window.getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    if (node.getBoundingClientRect().width < 1) continue;
     return true;
   }
   return false;

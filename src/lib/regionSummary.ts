@@ -130,17 +130,23 @@ export function regionChangeSentence(input: RegionChangeInput): string {
 
 /**
  * A sentence from the months that have already arrived. Uses only real
- * readings. While the change line still needs more years, name the latest
- * reading and say the earlier years are still loading.
+ * readings. Sampling walks January first inside the newest year, so the
+ * line uses that year's settled readings, not whichever month landed
+ * first. The full change line waits for the finished sample.
  */
 export function regionProgressSentence(input: RegionChangeInput): string {
-  const ready = regionChangeSentence(input);
-  if (ready !== REGION_TOO_FEW && ready !== REGION_NO_READING) return ready;
   const points = readingPoints(input);
   if (points.length === 0) return REGION_CHECKING;
-  const latest = points[points.length - 1];
-  if (!latest) return REGION_CHECKING;
-  return `${levelPhrase(input.layerId, latest.value)} Still reading the earlier years.`;
+  let newestYear = points[0]?.month.year ?? 0;
+  for (const point of points) {
+    if (point.month.year > newestYear) newestYear = point.month.year;
+  }
+  const yearValues = points
+    .filter((point) => point.month.year === newestYear)
+    .map((point) => point.value);
+  const latest = mean(yearValues);
+  if (latest === null) return REGION_CHECKING;
+  return `${levelPhrase(input.layerId, latest)} Still reading the earlier years.`;
 }
 
 export function regionLayerLead(layerId: LayerId): string {
