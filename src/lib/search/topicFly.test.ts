@@ -4,6 +4,8 @@ import {
   fireShowcase,
   nightSideView,
   snowShowcase,
+  snowCoverView,
+  smokeDustView,
   snowWaterView,
   stormSearchView,
   surfaceWaterView,
@@ -44,6 +46,12 @@ describe("seasonal showcases", () => {
     expect(snowWaterView().lat).toBeGreaterThan(40);
     expect(snowWaterView().distance).toBeGreaterThanOrEqual(1.9);
     expect(snowWaterView().distance).toBeLessThan(2.2);
+    expect(snowCoverView().lat).toBeGreaterThan(35);
+    expect(snowCoverView().lon).toBeLessThan(-60);
+    expect(snowCoverView().distance).toBeLessThan(2.2);
+    expect(smokeDustView().lat).toBeGreaterThan(10);
+    expect(smokeDustView().lon).toBeLessThan(-15);
+    expect(smokeDustView().distance).toBeLessThan(2.2);
   });
 
   it("closes in on Lake Mead for surface water", () => {

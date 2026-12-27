@@ -4,6 +4,16 @@ import {
   SNOW_WATER_SHOWCASE_LAT,
   SNOW_WATER_SHOWCASE_LON,
 } from "../snowWaterTimeline";
+import {
+  SNOW_COVER_SHOWCASE_DISTANCE,
+  SNOW_COVER_SHOWCASE_LAT,
+  SNOW_COVER_SHOWCASE_LON,
+} from "../snowCoverTimeline";
+import {
+  SMOKE_DUST_SHOWCASE_DISTANCE,
+  SMOKE_DUST_SHOWCASE_LAT,
+  SMOKE_DUST_SHOWCASE_LON,
+} from "../smokeDustTimeline";
 import { subsolarPoint } from "../solar";
 import {
   WATER_SHOWCASE_BOX,
@@ -53,6 +63,24 @@ export function snowWaterView(): TopicView {
     lat: SNOW_WATER_SHOWCASE_LAT,
     lon: SNOW_WATER_SHOWCASE_LON,
     distance: SNOW_WATER_SHOWCASE_DISTANCE,
+  };
+}
+
+/** Winter snow line over Canada and the northern United States. */
+export function snowCoverView(): TopicView {
+  return {
+    lat: SNOW_COVER_SHOWCASE_LAT,
+    lon: SNOW_COVER_SHOWCASE_LON,
+    distance: SNOW_COVER_SHOWCASE_DISTANCE,
+  };
+}
+
+/** Summer dust stream over the tropical Atlantic. */
+export function smokeDustView(): TopicView {
+  return {
+    lat: SMOKE_DUST_SHOWCASE_LAT,
+    lon: SMOKE_DUST_SHOWCASE_LON,
+    distance: SMOKE_DUST_SHOWCASE_DISTANCE,
   };
 }
 

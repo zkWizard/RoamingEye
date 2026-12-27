@@ -11,6 +11,8 @@
 import { DATA_LATEST, LAYERS, type LayerConfig } from "../lib/timeline.ts";
 import { SESSION_STORAGE_KEY } from "../lib/sessionState.ts";
 import { snowWaterShowcaseMonth } from "../lib/snowWaterTimeline.ts";
+import { snowCoverShowcaseMonth } from "../lib/snowCoverTimeline.ts";
+import { smokeDustShowcaseMonth } from "../lib/smokeDustTimeline.ts";
 import {
   WATER_FALLBACK_DAYS,
   WATER_MID_MONTH_DAY,
@@ -55,12 +57,20 @@ export function globePreloadSource(): string {
   const sweShowcase = String(
     ymIndex(snowWaterShowcaseMonth().year, snowWaterShowcaseMonth().month)
   );
+  const snowShowcase = String(
+    ymIndex(snowCoverShowcaseMonth().year, snowCoverShowcaseMonth().month)
+  );
+  const smokeShowcase = String(
+    ymIndex(smokeDustShowcaseMonth().year, smokeDustShowcaseMonth().month)
+  );
   const sessionKey = JSON.stringify(SESSION_STORAGE_KEY);
   return `(function () {
   var layers = ${json};
   var waterFallbacks = ${waterFallbacks};
   var waterMidDay = ${waterMidDay};
   var sweShowcase = ${sweShowcase};
+  var snowShowcase = ${snowShowcase};
+  var smokeShowcase = ${smokeShowcase};
   var sessionKey = ${sessionKey};
   function monthsFor(layer) {
     var gaps = {};
@@ -167,6 +177,8 @@ export function globePreloadSource(): string {
     var list = monthsFor(layer);
     var index = list.length - 1;
     if (month === null && layerId === "swe") month = sweShowcase;
+    if (month === null && layerId === "snow") month = snowShowcase;
+    if (month === null && layerId === "aerosol") month = smokeShowcase;
     if (month !== null) index = nearest(list, month);
     index = clamp(list, index, layer.latest);
     var chosen = list[index];
