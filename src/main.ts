@@ -6659,6 +6659,9 @@ if (currentLook !== "natural" || cinematicOn) installLooks();
 renderer.setAnimationLoop(renderFrame);
 window.__RENDER_ACTIVE__ = true;
 if (initialView.camera) requestAnimationFrame(() => applyGaze());
+// A bare Snow water link frames the Rockies without rewriting the hash by
+// hand. scheduleHashSync writes the share link, and it leaves #sources alone.
+scheduleHashSync();
 
 // Stars, the scattering limb, measure, and filmic grading load after the
 // curtain, so they do not share the first picture's connection.
