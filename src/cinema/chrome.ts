@@ -9,6 +9,7 @@ export const CINEMA_CHROME_SELECTORS = [
   ".surprise-me",
   ".happening-now",
   ".happening-now-drawer",
+  ".happening-now-detail",
   ".actions",
   ".measure-ui",
   ".guess-where-button",

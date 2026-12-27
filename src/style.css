@@ -11871,6 +11871,7 @@ body.search-open .explore {
 @media (max-width: 540px) {
   body.search-open .happening-now,
   body.search-open .happening-now-drawer,
+  body.search-open .happening-now-detail,
   body.search-open .guess-where-button {
     visibility: hidden;
     pointer-events: none;
@@ -12958,17 +12959,25 @@ body.search-open .explore {
   }
 }
 
-.happening-now-drawer {
+.happening-now-drawer,
+.happening-now-detail {
   position: fixed;
   z-index: 8;
-  top: 8.6rem;
+  top: 11.4rem;
   left: 1rem;
-  width: min(24rem, calc(100vw - 2rem));
-  max-height: min(36rem, calc(100dvh - 12rem));
+  width: min(24rem, calc(100vw - 22rem));
+  max-height: calc(100dvh - 11.4rem - 17.2rem);
   pointer-events: auto;
 }
 
-.happening-now-drawer[hidden] {
+#app:has(#explore[hidden]) .happening-now-drawer,
+#app:has(#explore[hidden]) .happening-now-detail {
+  top: 8.6rem;
+  max-height: calc(100dvh - 8.6rem - 17.2rem);
+}
+
+.happening-now-drawer[hidden],
+.happening-now-detail[hidden] {
   display: none;
 }
 
@@ -13006,7 +13015,9 @@ body.search-open .explore {
 
 .happening-now__stamp,
 .happening-now__status,
-.happening-now__note {
+.happening-now__note,
+.happening-now__hint,
+.happening-now__detail-meta {
   margin: 0.15rem 0 0;
   color: var(--muted);
   font-size: 0.8rem;
@@ -13021,7 +13032,8 @@ body.search-open .explore {
 .happening-now__refresh,
 .happening-now__close,
 .happening-now__tab,
-.happening-now__fly {
+.happening-now__item,
+.happening-now__detail-action {
   font: inherit;
   color: var(--fg);
   cursor: pointer;
@@ -13073,22 +13085,52 @@ body.search-open .explore {
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  width: 100%;
   padding: 0.5rem 0.55rem;
   border: 1px solid var(--control-border);
   border-radius: 12px;
   background: var(--control-bg);
+  text-align: left;
+}
+
+.happening-now__item:hover {
+  border-color: var(--control-border-hover);
 }
 
 .happening-now__copy {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .happening-now__headline {
+  display: block;
   margin: 0.25rem 0 0;
   font-size: 0.86rem;
   font-weight: 650;
   line-height: 1.35;
+}
+
+.happening-now__empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem 0.1rem 0.15rem;
+}
+
+.happening-now__go {
+  flex: none;
+  min-height: 32px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
 }
 
 .happening-now__pill {
@@ -13119,19 +13161,58 @@ body.search-open .explore {
   color: #ffb15a;
 }
 
+.happening-now__pill--volcano {
+  background: rgba(196, 132, 252, 0.18);
+  color: #d8b4fe;
+}
+
 .happening-now__pill--station {
   background: rgba(61, 220, 132, 0.16);
   color: #6ee7a0;
 }
 
-.happening-now__fly {
-  flex: none;
+.happening-now__detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem 0.9rem 0.95rem;
+  color: var(--fg);
+  background: rgb(13, 15, 20);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+}
+
+:root[data-theme="light"] .happening-now__detail-card {
+  background: rgb(255, 255, 255);
+}
+
+.happening-now__detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+}
+
+.happening-now__detail-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.happening-now__detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.happening-now__detail-action {
   min-height: 32px;
   padding: 0.25rem 0.7rem;
-  border: 0;
   border-radius: 999px;
-  color: var(--on-accent);
-  background: var(--accent);
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
   font-size: 0.76rem;
   font-weight: 650;
 }
@@ -13139,7 +13220,8 @@ body.search-open .explore {
 .happening-now__refresh:focus-visible,
 .happening-now__close:focus-visible,
 .happening-now__tab:focus-visible,
-.happening-now__fly:focus-visible {
+.happening-now__item:focus-visible,
+.happening-now__detail-action:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -13409,13 +13491,36 @@ body.guided-tour-open .wonder-card {
     right: 0.55rem;
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
     width: auto;
-    max-height: min(52dvh, 28rem);
+    max-height: min(
+      46dvh,
+      calc(
+        100dvh - var(--phone-readout-gap, 10.5rem) - 0.9rem -
+          (
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+              var(--explore-chip-row, 44px) + 0.7rem
+          )
+      )
+    );
+  }
+
+  .happening-now-detail {
+    top: auto;
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.7rem);
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.55rem);
+    width: auto;
+    max-height: min(
+      16rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 14rem)
+    );
   }
 
   .happening-now__refresh,
   .happening-now__close,
   .happening-now__tab,
-  .happening-now__fly {
+  .happening-now__item,
+  .happening-now__go,
+  .happening-now__detail-action {
     min-height: 44px;
   }
 
@@ -13485,6 +13590,7 @@ html[data-cinema="1"]
     .surprise-me,
     .happening-now,
     .happening-now-drawer,
+    .happening-now-detail,
     .actions,
     .measure-ui,
     .guess-where-button,
@@ -13556,6 +13662,7 @@ html:not([data-cinema])
     .surprise-me,
     .happening-now,
     .happening-now-drawer,
+    .happening-now-detail,
     .actions,
     .measure-ui,
     .guess-where-button,

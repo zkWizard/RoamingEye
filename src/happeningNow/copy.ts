@@ -9,22 +9,25 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-export type PulseCategory = "quake" | "storm" | "fire" | "station";
+export type PulseCategory = "quake" | "storm" | "fire" | "volcano" | "station";
 
-export type PulseFilter = "all" | "quakes" | "storms" | "fires" | "station";
+export type PulseFilter =
+  "all" | "quakes" | "fires" | "storms" | "volcanoes" | "station";
 
 export const PULSE_FILTERS: readonly { id: PulseFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "quakes", label: "Quakes" },
-  { id: "storms", label: "Storms" },
   { id: "fires", label: "Fires" },
-  { id: "station", label: "Space Station" },
+  { id: "storms", label: "Storms" },
+  { id: "volcanoes", label: "Volcanoes" },
+  { id: "station", label: "Station" },
 ];
 
 export function filterForCategory(category: PulseCategory): PulseFilter {
   if (category === "quake") return "quakes";
   if (category === "storm") return "storms";
   if (category === "fire") return "fires";
+  if (category === "volcano") return "volcanoes";
   return "station";
 }
 
@@ -32,11 +35,26 @@ export function categoryForFilter(filter: PulseFilter): PulseCategory | null {
   if (filter === "quakes") return "quake";
   if (filter === "storms") return "storm";
   if (filter === "fires") return "fire";
+  if (filter === "volcanoes") return "volcano";
   if (filter === "station") return "station";
   return null;
 }
 
-/** "just now", "2 hours ago", "3 days ago". Future times read as just now. */
+function localDayKey(ms: number): string {
+  const date = new Date(ms);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function previousLocalDayKey(ms: number): string {
+  const date = new Date(ms);
+  date.setDate(date.getDate() - 1);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+/**
+ * "just now", "2 hours ago", "Today", "Yesterday", "3 days ago".
+ * Future times read as just now.
+ */
 export function relativeAgo(now: number, then: number): string {
   if (!Number.isFinite(now) || !Number.isFinite(then)) return "just now";
   const delta = Math.max(0, now - then);
@@ -45,11 +63,13 @@ export function relativeAgo(now: number, then: number): string {
     const minutes = Math.round(delta / MINUTE_MS);
     return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
   }
-  if (delta < DAY_MS) {
+  if (delta < 12 * HOUR_MS) {
     const hours = Math.round(delta / HOUR_MS);
     return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
   }
-  const days = Math.round(delta / DAY_MS);
+  if (localDayKey(now) === localDayKey(then)) return "Today";
+  if (previousLocalDayKey(now) === localDayKey(then)) return "Yesterday";
+  const days = Math.max(1, Math.round(delta / DAY_MS));
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
@@ -87,6 +107,16 @@ export function spokenQuakePlace(
   return named || fallback.trim() || "this area";
 }
 
+export function quakeSizeWord(magnitude: number): string {
+  if (!Number.isFinite(magnitude)) return "Earthquake";
+  if (magnitude >= 8) return "Great";
+  if (magnitude >= 7) return "Major";
+  if (magnitude >= 6) return "Strong";
+  if (magnitude >= 5) return "Moderate";
+  if (magnitude >= 4) return "Light";
+  return "Small";
+}
+
 export function quakeHeadline(input: {
   magnitude: number;
   place: string | null;
@@ -97,15 +127,17 @@ export function quakeHeadline(input: {
   const mag = Number.isFinite(input.magnitude)
     ? input.magnitude.toFixed(1)
     : "?";
+  const size = quakeSizeWord(input.magnitude);
   const where = spokenQuakePlace(input.place, input.fallbackPlace);
-  return `Magnitude ${mag} quake near ${where}, ${relativeAgo(input.now, input.time)}`;
+  const sizeBit =
+    size === "Earthquake" ? `Earthquake ${mag}` : `${size} ${mag} earthquake`;
+  return `${sizeBit} near ${where}, ${relativeAgo(input.now, input.time)}`;
 }
 
 export function quakePill(magnitude: number): string {
-  if (!Number.isFinite(magnitude)) return "Earthquake";
-  if (magnitude >= 6) return "Strong quake";
-  if (magnitude >= 5) return "Moderate quake";
-  return "Earthquake";
+  const size = quakeSizeWord(magnitude);
+  if (size === "Earthquake") return "Earthquake";
+  return `${size} earthquake`;
 }
 
 export function stormHeadline(input: {
@@ -146,6 +178,26 @@ export function firePill(): string {
   return "Active fire";
 }
 
+export function volcanoHeadline(input: {
+  name: string;
+  place: string;
+  time: number | null;
+  now: number;
+}): string {
+  const name = input.name.trim() || "A volcano";
+  const place = input.place.trim();
+  const where = place ? ` in ${withArticle(place)}` : "";
+  const when =
+    input.time !== null && Number.isFinite(input.time)
+      ? `, ${relativeAgo(input.now, input.time)}`
+      : "";
+  return `${name} volcano${where} is active${when}`;
+}
+
+export function volcanoPill(): string {
+  return "Active volcano";
+}
+
 export function stationHeadline(place: string): string {
   return `Space Station passing over ${withArticle(place.trim() || "Earth")} right now`;
 }
@@ -160,6 +212,9 @@ export function quietMessage(category: PulseCategory): string {
   }
   if (category === "storm") return "No active storms right now.";
   if (category === "fire") return "No large fire clusters showing right now.";
+  if (category === "volcano") {
+    return "No volcanoes showing activity right now.";
+  }
   return "The space station location is quiet right now.";
 }
 
@@ -173,6 +228,9 @@ export function unavailableMessage(category: PulseCategory): string {
   if (category === "fire") {
     return "The fire map is unavailable right now.";
   }
+  if (category === "volcano") {
+    return "The volcano list is unavailable right now.";
+  }
   return "The space station location is unavailable right now.";
 }
 
@@ -180,6 +238,36 @@ export function emptyDrawerMessage(filter: PulseFilter): string {
   if (filter === "quakes") return quietMessage("quake");
   if (filter === "storms") return quietMessage("storm");
   if (filter === "fires") return quietMessage("fire");
+  if (filter === "volcanoes") return quietMessage("volcano");
   if (filter === "station") return quietMessage("station");
   return "Nothing live is showing right now.";
+}
+
+export function emptyDrawerHint(filter: PulseFilter): string {
+  if (filter === "all") {
+    return "When a quake, fire, storm, or volcano is active, it will show up here.";
+  }
+  return "Try All to see what else is live, or check back later.";
+}
+
+export function filterTabLabel(label: string, count: number | null): string {
+  if (count === null) return label;
+  return `${label} ${count}`;
+}
+
+export function detailWhenLabel(
+  now: number,
+  at: number | null,
+  fallback: string
+): string {
+  if (at === null || !Number.isFinite(at)) return fallback;
+  return relativeAgo(now, at);
+}
+
+export function seeOverTimeLabel(category: PulseCategory): string | null {
+  if (category === "fire") return "See smoke over time";
+  if (category === "storm") return "See rain over time";
+  if (category === "volcano") return "See ash over time";
+  if (category === "quake") return "See the land over time";
+  return null;
 }

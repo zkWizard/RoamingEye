@@ -416,7 +416,7 @@ const STATIC_ENTRIES: IntentEntry[] = [
     phrases: ["happening now", "what is happening", "live events"],
     chipLabel: "Happening now",
     title: "Happening now",
-    subtitle: "Quakes, storms, fires, and the station",
+    subtitle: "Quakes, fires, storms, volcanoes, and the station",
     suggest: true,
     action: { type: "chrome", control: "happening" },
   },

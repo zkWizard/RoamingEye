@@ -44,7 +44,7 @@ export const DISCOVER_ITEMS: readonly DiscoverItem[] = [
   {
     control: "happening",
     label: "Happening now",
-    hint: "Quakes, storms, fires, and the station",
+    hint: "Quakes, fires, storms, volcanoes, and the station",
     selector: "#happening-now",
     deskBar: true,
   },

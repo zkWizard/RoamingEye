@@ -16,6 +16,7 @@ import {
   quakeFeed,
   stationFeed,
   stormFeed,
+  volcanoFeed,
   type FireSeed,
   type NamedPlace,
   type PulseSnapshot,
@@ -23,12 +24,19 @@ import {
   type StationSeed,
   type StormSeed,
 } from "./aggregate";
+import {
+  activeVolcanoes,
+  EONET_VOLCANOES_URL,
+  parseEonetVolcanoes,
+  type VolcanoSeed,
+} from "./volcanoes";
 
 export interface PulseLoaders {
   now?: () => number;
   loadQuakes?: () => Promise<QuakeSeed[]>;
   loadStorms?: () => Promise<StormSeed[]>;
   loadFires?: () => Promise<FireSeed[]>;
+  loadVolcanoes?: () => Promise<VolcanoSeed[]>;
   loadStation?: () => Promise<StationSeed | null>;
   nameAt?: (lat: number, lon: number) => NamedPlace;
 }
@@ -103,6 +111,17 @@ async function defaultFires(
   });
 }
 
+/**
+ * NASA EONET answers JSON with an rss+xml content type, so the shared
+ * JSON helper would reject a good body. Read the text and parse it here.
+ */
+async function defaultVolcanoes(now: number): Promise<VolcanoSeed[]> {
+  const { fetchWithRetry } = await import("../lib/net");
+  const response = await fetchWithRetry(EONET_VOLCANOES_URL);
+  const body: unknown = JSON.parse(await response.text());
+  return activeVolcanoes(parseEonetVolcanoes(body), now);
+}
+
 const STATION_EPOCH_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
@@ -170,13 +189,16 @@ export async function loadPulseSnapshot(
     : defaultNameAt;
   const nameAt = await namer();
 
-  const [quakes, storms, fires, station] = await Promise.all([
+  const [quakes, storms, fires, volcanoes, station] = await Promise.all([
     settle(() => (loaders.loadQuakes ?? defaultQuakes)()),
     settle(() =>
       loaders.loadStorms ? loaders.loadStorms() : defaultStorms(nameAt)
     ),
     settle(() =>
       loaders.loadFires ? loaders.loadFires() : defaultFires(nameAt)
+    ),
+    settle(() =>
+      loaders.loadVolcanoes ? loaders.loadVolcanoes() : defaultVolcanoes(now)
     ),
     settle(() =>
       loaders.loadStation ? loaders.loadStation() : defaultStation(nameAt, now)
@@ -192,6 +214,7 @@ export async function loadPulseSnapshot(
       ),
       stormFeed(storms.ok ? storms.value : null),
       fireFeed(fires.ok ? fires.value : null),
+      volcanoFeed(volcanoes.ok ? volcanoes.value : null, now),
       stationFeed(station.ok ? station.value : undefined),
     ],
     now
