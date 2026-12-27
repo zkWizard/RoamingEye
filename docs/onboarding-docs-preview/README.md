@@ -73,3 +73,11 @@ the change, then the same sections after the rewrite.
   Copy share link, and Remove.
 - `share-sheet-readme-before.png` / `share-sheet-readme-after.png`: the
   README "What it does" list before and after the Share this view bullet.
+- `picker-docs-readme-before.png` / `picker-docs-readme-after.png`: the
+  README "What it does" list before and after the picture cards bullet
+  named the four lead views, More views, the On badge, and This view.
+- `picker-docs-layer-guide-before.png` / `picker-docs-layer-guide-after.png`:
+  the layer guide everyday-names step before and after VIEW_CARDS order,
+  FRONT_VIEW_COUNT, and the short blurb line.
+- `picker-docs-picker-1280x800.png`: the Earth views picker at 1280x800,
+  with the four lead cards, More views, the On badge, and This view.

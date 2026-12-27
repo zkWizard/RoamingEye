@@ -109,9 +109,13 @@ order; `npm run typecheck` will name any map you missed.
 
    Optional: **Make it easy to find.** Many visitors open a layer from the
    "What do you want to see?" picture cards or from an everyday search,
-   without using the picker. To put the new layer on that card row, add an
+   without using the picker. To put the new layer on that card list, add an
    entry to `VIEW_CARDS` in [`src/ui/viewCards.ts`](../src/ui/viewCards.ts).
-   Give it a short `blurb` and a `thumbnailLayer`. `thumbnailTime` in that
+   `VIEW_CARDS` order matters. Only the first `FRONT_VIEW_COUNT` cards show
+   on a laptop before More views, so most new layers should be appended
+   after the lead cards: Satellite photo, Greenery, Rain & snow, and Night
+   lights. Give it a `thumbnailLayer` and a short plain `blurb` of two to
+   four words, like "Where it fell today". `thumbnailTime` in that
    file picks the GetMap date: most layers use June 2024, and a layer with
    only a few published years needs its own date (night lights uses 2016).
    A daily swath map such as surface water needs a close preview and a day
@@ -129,7 +133,7 @@ order; `npm run typecheck` will name any map you missed.
    suggestions live in
    [`src/lib/search/smartSuggest.ts`](../src/lib/search/smartSuggest.ts).
    `FRONT_LAYERS` order controls which layers lead the phone layer list.
-   The rest sit behind More.
+   Night lights now comes before surface water. The rest sit behind More.
 
 7. **Add the legend** in [`src/lib/legend.ts`](../src/lib/legend.ts). Continuous
    layers use a gradient sampled from the GIBS colormap. Categorical layers
