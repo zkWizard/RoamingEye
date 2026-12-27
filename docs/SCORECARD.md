@@ -45,6 +45,7 @@ It is not this table.
 | 2026-12-20 06:52 CT | 2.4s              | 228.0       | 42.6     | 6664       | 9/9     | 2        | 27                | 6/10. Discover and the new everyday tries work, and a city question answers in plain words. Typing Austin still lists two Oregon wildfires first, and a first visit still opens on Jul 2026.                             |
 | 2026-12-25 14:16 CT | 1.9s              | 228.1       | 42.7     | 6672       | 9/9     | 7        | 6                 | 7/10. Austin, Texas now ranks first, the postcard names the ocean, and phone cards no longer stack. The laptop welcome still hides Explore, and the date often stays on Jul 2026.                                        |
 | 2026-12-25 18:54 CT | 1.0s              | 227.7       | 42.9     | 6699       | not run | 5        | 10                | 8/10. Cold load opens on Nov 2026, laptop Explore stays readable, and search cards stack cleanly. A phone still clips Sunrise now to Su, and a city close-up stays a blur while the photo sharpens.                      |
+| 2026-12-27 01:53 CT | 1.0s              | 232.9       | 44.9     | 6995       | not run | 4        | 42                | 8/10. Phone Sunrise now is whole, Discover opens the new Earth layers, and a place card names live weather. A city close-up still says Sharpening this photo, and August snow water is a scatter of coarse cells.        |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -432,3 +433,52 @@ The phone 20 year history card can still say Sampling just after it
 opens. Nominatim from this review machine answered with a blocked
 cross-origin search, so a few console lines mention that host. The
 Austin list still ranked Austin, Texas first. App page errors: none.
+
+The 01:53 row: the 1.0s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 1.1s, 1.0s, 1.0s, 1.0s,
+1.0s, 1.0s, and 1.0s (`index-B-4vBlHp.js`, main `78bbadd6`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 1.1s. The median stayed at 1.0s. An
+earlier 7 load pass on `index-iyJc0-Ft.js` (main `40d46ecc`) was also
+1.0s, from 1.0s to 1.7s. Smoke was not run in this round. The unit count
+is `npm test` on this tree, 6995 passed. Eager JS is 232.9 and the entry
+is 44.9 on the live file (34 scripts), and the local production build of
+`78bbadd6` matches those sizes. Merged since the 18:54 row is 42 (#1544
+through #1585). Open pull requests were #1299, #1495, #1527, and #1528.
+This review was not open yet. The live site served `index-B-4vBlHp.js`
+(main `78bbadd6`, pages branch `Deploy 78bbadd`). The longer desktop and
+phone walk, including Tokyo weather, Austin history, night lights, Lake
+Mead water, rain, snow water, Surprise me, and Happening now, ran while
+the site still served `index-iyJc0-Ft.js` (main `40d46ecc`). After
+`78bbadd6` published, cold load and the Austin and Tokyo lists were
+checked again on the new file. The score stays at 8. Every cold load
+opened on Nov 2026, with no Jul 2026 flash, no page errors, no console
+errors, no HTTP 4xx or 5xx, and no Retry chip on the first screen. The
+phone Explore row now shows Sunrise now in full. Discover opens with See
+Earth in one minute, Night lights, and Lakes and rivers up close. Night
+lights paints the 2016 city glow with a dark to bright key. Discover
+Lake Mead shows the reservoir and the Colorado River as blue water in
+August 2026, and the phone swipe no longer froze. Rain and snow paints
+25 Dec with Drizzle, Steady rain, and A downpour. Snow water opens on
+August 2025 with a 0 mm to 120 mm key. Tokyo lists the capital first.
+The place card shows Clear sky, 7°C, today's low and high, and sunrise
+and sunset, then "Over 20 years: greener, wetter, and noticeably warmer,
+1.4°C." Austin lists Austin, Travis County, Texas first on a phone when
+place search answers, and the card shows Clear sky, 12°C, wind, low and
+high, and "Over 20 years: greener and 0.6°C warmer." Surprise me opens
+Bora Bora on a laptop and Sahara dust on a phone, and Another spot moves
+to a different curated card. Happening now lists live quakes with See it
+on a laptop and a phone. What still trips a first visit: a city search
+still sits on a soft photo for a few seconds while the card says
+Sharpening this photo. August snow water over the Rockies is a scatter
+of coarse purple cells, and a whole Earth view of that month is nearly
+empty. Surface water still shows blocky orbital strips away from Lake
+Mead. On one phone Happening now pass the drawer said Volcanoes 0 while
+the laptop said Volcanoes 4, and the third quake card sat under the
+timeline. On `index-iyJc0-Ft.js` the longer phone Austin list sat on N.
+On `index-B-4vBlHp.js` that list ends above the welcome card and the
+camera stack hides while the list is open. One earlier phone Austin
+pass, while place search from this machine failed, listed two Oregon
+wildfires and Search all places, with no Austin, Texas row. App page
+errors: none.
