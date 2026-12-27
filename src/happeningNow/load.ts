@@ -220,6 +220,17 @@ async function settle<T>(
 
 type FeedSlot<T> = { ok: true; value: T } | { ok: false } | null;
 
+function knownPlace(
+  place: string,
+  lat: number,
+  lon: number,
+  nameAt: (lat: number, lon: number) => NamedPlace
+): string {
+  const trimmed = place.trim();
+  if (trimmed && trimmed !== "Earth") return trimmed;
+  return nameAt(lat, lon).place;
+}
+
 function snapshotFromSlots(
   now: number,
   nameAt: (lat: number, lon: number) => NamedPlace,
@@ -242,10 +253,28 @@ function snapshotFromSlots(
     );
   }
   if (slots.storms) {
-    feeds.push(stormFeed(slots.storms.ok ? slots.storms.value : null));
+    const storms = slots.storms.ok
+      ? slots.storms.value.map((storm) => ({
+          ...storm,
+          place: {
+            place: knownPlace(storm.place.place, storm.lat, storm.lon, nameAt),
+            onLand:
+              storm.place.place.trim() && storm.place.place !== "Earth"
+                ? storm.place.onLand
+                : nameAt(storm.lat, storm.lon).onLand,
+          },
+        }))
+      : null;
+    feeds.push(stormFeed(storms));
   }
   if (slots.fires) {
-    feeds.push(fireFeed(slots.fires.ok ? slots.fires.value : null));
+    const fires = slots.fires.ok
+      ? slots.fires.value.map((fire) => ({
+          ...fire,
+          place: knownPlace(fire.place, fire.lat, fire.lon, nameAt),
+        }))
+      : null;
+    feeds.push(fireFeed(fires));
   }
   if (slots.volcanoes) {
     feeds.push(
@@ -253,7 +282,21 @@ function snapshotFromSlots(
     );
   }
   if (slots.station) {
-    feeds.push(stationFeed(slots.station.ok ? slots.station.value : undefined));
+    const station =
+      slots.station.ok && slots.station.value
+        ? {
+            ...slots.station.value,
+            place: knownPlace(
+              slots.station.value.place,
+              slots.station.value.lat,
+              slots.station.value.lon,
+              nameAt
+            ),
+          }
+        : slots.station.ok
+          ? slots.station.value
+          : undefined;
+    feeds.push(stationFeed(station));
   }
   return buildPulseSnapshot(feeds, now);
 }

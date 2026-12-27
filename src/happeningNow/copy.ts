@@ -134,10 +134,9 @@ export function quakeHeadline(input: {
   return `${sizeBit} near ${where}, ${relativeAgo(input.now, input.time)}`;
 }
 
-export function quakePill(magnitude: number): string {
-  const size = quakeSizeWord(magnitude);
-  if (size === "Earthquake") return "Earthquake";
-  return `${size} earthquake`;
+/** Size stays in the headline, so the badge only names the kind. */
+export function quakePill(): string {
+  return "Earthquake";
 }
 
 export function stormHeadline(input: {
@@ -146,7 +145,7 @@ export function stormHeadline(input: {
   place: string;
   onLand: boolean;
 }): string {
-  const where = withArticle(input.place.trim() || "this area");
+  const where = withArticle(spokenLivePlace(input.place));
   const near =
     !input.onLand && /Ocean$|Sea$|Gulf$|Bay$|Strait$/.test(where)
       ? `over ${where}`
@@ -163,11 +162,18 @@ export function stormPill(kind: string): string {
   return word || "Storm";
 }
 
+/** A missing lookup used to print "Earth". Everyday copy names a real place. */
+export function spokenLivePlace(place: string, fallback = "this area"): string {
+  const raw = place.trim();
+  if (!raw || /^earth$/i.test(raw)) return fallback;
+  return raw;
+}
+
 export function fireHeadline(input: {
   name: string | null;
   place: string;
 }): string {
-  const where = withArticle(input.place.trim() || "this area");
+  const where = withArticle(spokenLivePlace(input.place));
   const named = input.name?.trim() ?? "";
   if (!named) return `Fires burning in ${where}`;
   const title = named.startsWith("The ") ? named : `The ${named}`;
@@ -175,7 +181,7 @@ export function fireHeadline(input: {
 }
 
 export function firePill(): string {
-  return "Active fire";
+  return "Fire";
 }
 
 export function volcanoHeadline(input: {
@@ -195,15 +201,15 @@ export function volcanoHeadline(input: {
 }
 
 export function volcanoPill(): string {
-  return "Active volcano";
+  return "Volcano";
 }
 
 export function stationHeadline(place: string): string {
-  return `Space Station passing over ${withArticle(place.trim() || "Earth")} right now`;
+  return `Space Station passing over ${withArticle(spokenLivePlace(place, "Earth"))} right now`;
 }
 
 export function stationPill(): string {
-  return "Live";
+  return "Station";
 }
 
 export function quietMessage(category: PulseCategory): string {
@@ -252,6 +258,10 @@ export function emptyDrawerHint(filter: PulseFilter): string {
 
 export function filterTabLabel(label: string, count: number | null): string {
   if (count === null) return label;
+  if (count === 0 && label !== "All") {
+    if (label === "Station") return "Station quiet";
+    return `No ${label.toLowerCase()}`;
+  }
   return `${label} ${count}`;
 }
 

@@ -3,6 +3,7 @@
  */
 
 import {
+  categoryForFilter,
   detailWhenLabel,
   emptyDrawerHint,
   emptyDrawerMessage,
@@ -36,6 +37,20 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function tabCount(
+  filter: PulseFilter,
+  snapshot: PulseSnapshot | null,
+  counts: Record<PulseFilter, number> | null
+): number | null {
+  if (!snapshot || !counts) return null;
+  if (filter === "all") return counts.all;
+  const category = categoryForFilter(filter);
+  const feed = snapshot.feeds.find((entry) => entry.category === category);
+  // A missing or failed feed is not an empty sky. Keep the plain name.
+  if (!feed || feed.status === "unavailable") return null;
+  return counts[filter];
+}
+
 function filterTabs(
   active: PulseFilter,
   snapshot: PulseSnapshot | null
@@ -43,7 +58,7 @@ function filterTabs(
   const counts = snapshot ? countPulseItems(snapshot.items) : null;
   return PULSE_FILTERS.map((tab) => {
     const pressed = tab.id === active ? "true" : "false";
-    const count = counts ? counts[tab.id] : null;
+    const count = tabCount(tab.id, snapshot, counts);
     const label = filterTabLabel(tab.label, count);
     return `<button type="button" class="happening-now__tab" data-filter="${tab.id}" aria-pressed="${pressed}">${escapeHtml(label)}</button>`;
   }).join("");

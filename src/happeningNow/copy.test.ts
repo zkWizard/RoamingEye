@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   emptyDrawerHint,
   emptyDrawerMessage,
+  filterTabLabel,
   fireHeadline,
+  firePill,
   quakeHeadline,
   quakePill,
+  spokenLivePlace,
   quietMessage,
   relativeAgo,
   seeOverTimeLabel,
@@ -58,9 +61,8 @@ describe("happening now copy", () => {
         now: NOW,
       })
     ).toBe("Moderate 5.4 earthquake near Tonga, 2 hours ago");
-    expect(quakePill(6.2)).toBe("Strong earthquake");
-    expect(quakePill(5.1)).toBe("Moderate earthquake");
-    expect(quakePill(4.8)).toBe("Light earthquake");
+    expect(quakePill()).toBe("Earthquake");
+    expect(firePill()).toBe("Fire");
     expect(
       stormHeadline({
         name: "",
@@ -80,6 +82,14 @@ describe("happening now copy", () => {
     expect(fireHeadline({ name: null, place: "Australia" })).toBe(
       "Fires burning in Australia"
     );
+    expect(fireHeadline({ name: null, place: "Earth" })).toBe(
+      "Fires burning in this area"
+    );
+    expect(fireHeadline({ name: "Aspen Acres", place: "Earth" })).toBe(
+      "The Aspen Acres is burning in this area"
+    );
+    expect(spokenLivePlace("Earth")).toBe("this area");
+    expect(spokenLivePlace("Mali")).toBe("Mali");
     expect(
       volcanoHeadline({
         name: "Karangtang",
@@ -122,5 +132,11 @@ describe("happening now copy", () => {
     expect(emptyDrawerHint("storms")).toContain("Try All");
     expect(seeOverTimeLabel("fire")).toBe("See smoke over time");
     expect(seeOverTimeLabel("station")).toBeNull();
+    expect(filterTabLabel("Storms", 0)).toBe("No storms");
+    expect(filterTabLabel("Quakes", 0)).toBe("No quakes");
+    expect(filterTabLabel("Station", 0)).toBe("Station quiet");
+    expect(filterTabLabel("Storms", 2)).toBe("Storms 2");
+    expect(filterTabLabel("Storms", null)).toBe("Storms");
+    expect(filterTabLabel("All", 0)).toBe("All 0");
   });
 });

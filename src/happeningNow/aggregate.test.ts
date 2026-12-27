@@ -108,10 +108,10 @@ describe("happening now aggregation", () => {
       NOW
     );
     expect(snapshot.items.map((item) => item.pill)).toEqual([
-      "Strong earthquake",
+      "Earthquake",
       "Hurricane",
-      "Light earthquake",
-      "Live",
+      "Earthquake",
+      "Station",
     ]);
   });
 
