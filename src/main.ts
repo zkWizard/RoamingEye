@@ -2951,6 +2951,52 @@ document.querySelector("#postcard-link")?.addEventListener("click", () => {
 });
 
 let shareReady: Promise<void> | undefined;
+let shareSheetChunk: Promise<typeof import("./share/shareBoot")> | undefined;
+function loadShareSheet(): Promise<typeof import("./share/shareBoot")> {
+  shareSheetChunk ??= import("./share/shareBoot");
+  return shareSheetChunk;
+}
+
+function shareViewHost() {
+  return {
+    captureGlobe: () => {
+      if (!canvas) return null;
+      // Draw now and wait for the GPU. The drawing buffer is cleared
+      // after the browser presents, so a later read can come back blank.
+      drawScene();
+      try {
+        renderer.getContext().finish();
+      } catch {
+        // The copy still reads the frame that just drew.
+      }
+      return canvas;
+    },
+    searchedPlace: () => sharedPlace?.name ?? null,
+    regionName: () => inspector?.placeName(aimLatLon()) ?? null,
+    aim: aimLatLon,
+    layerName: postcardLayerName,
+    dateLabel: postcardDateLabel,
+    dateStamp: postcardDateStamp,
+    shareUrl: currentShareUrl,
+    announce: (message: string) => announcer.announce(message),
+    fail: (message: string) => errorToast.show(message),
+  };
+}
+
+function openShareThisView(): void {
+  void loadShareSheet()
+    .then(({ openShareSheet }) => {
+      openShareSheet(shareViewHost());
+    })
+    .catch(() => {
+      errorToast.show("Couldn't open sharing. Try again.");
+    });
+}
+
+window.addEventListener("roamingeye:share-this-view", () => {
+  openShareThisView();
+});
+
 function loadShare(): Promise<void> {
   // Look up the host at call time. A fast first picture can ask for Share
   // view while this module is still waiting, before a saved host exists.
@@ -2958,12 +3004,9 @@ function loadShare(): Promise<void> {
   if (!shareEl) return Promise.resolve();
   shareReady ??= import("./ui/ShareButton").then(({ ShareButton }) => {
     if (shareEl.childElementCount > 0) return;
-    new ShareButton(
-      shareEl,
-      currentShareUrl,
-      (message) => announcer.announce(message),
-      () => record("share")
-    );
+    new ShareButton(shareEl, () => {
+      openShareThisView();
+    });
   });
   return shareReady;
 }

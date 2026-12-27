@@ -56,13 +56,13 @@ describe("everyday funnel hooks", () => {
 
   it("records a share on every share and copy conversion path", () => {
     const paths = [
-      "src/main.ts",
       "src/explore/boot.ts",
       "src/wonders/surprise.ts",
       "src/tours/openTours.ts",
       "src/place/whatsHereController.ts",
       "src/place/placeCardController.ts",
       "src/postcard/postcardModal.ts",
+      "src/share/shareSheet.ts",
       "src/features/countries/drawer.ts",
       "src/features/wonders/layer.ts",
       "src/myPlaces/myPlacesDrawer.ts",
@@ -74,8 +74,8 @@ describe("everyday funnel hooks", () => {
     expect(source("src/postcard/postcardModal.ts")).toContain(
       'if (result === "copied") record("share")'
     );
-    expect(source("src/ui/ShareButton.ts")).toContain("shareOrCopy");
-    expect(source("src/main.ts")).toContain('() => record("share")');
+    expect(source("src/share/shareSheet.ts")).toContain('record("share")');
+    expect(source("src/ui/ShareButton.ts")).toContain("this.onOpen()");
   });
 
   it("keeps native share in the shared helper used by those paths", () => {
@@ -83,8 +83,11 @@ describe("everyday funnel hooks", () => {
     expect(helper).toContain("navigator.share");
     expect(helper).toContain("AbortError");
     expect(helper).toContain("canNativeShare");
+    expect(source("src/share/shareSheet.ts")).toContain("shareOrCopy");
+    expect(source("src/share/shareSheet.ts")).toContain(
+      "navigator.clipboard.writeText"
+    );
     for (const path of [
-      "src/ui/ShareButton.ts",
       "src/explore/boot.ts",
       "src/wonders/surprise.ts",
       "src/tours/openTours.ts",

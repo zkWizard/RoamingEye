@@ -14,8 +14,7 @@
  *
  * The exports are the exception: they report in place ("Copied!", a download
  * starting), so choosing one leaves the menu open to show it. Share view
- * closes itself after a successful copy. On a phone the confirmation is one
- * toast, and leaving the menu open painted that line a second time.
+ * opens the Share this view sheet, so that press closes the menu first.
  */
 
 /**
@@ -70,14 +69,8 @@ export class ActionMenu {
       "click",
       (e) => {
         const item = (e.target as Element).closest("button");
-        // Share view closes itself once the copy lands, so a blocked
-        // clipboard can still show its prompt with the menu open. Exports
-        // report in place ("Copied!", a download starting).
-        if (
-          item &&
-          !item.closest("#export") &&
-          !item.classList.contains("share-button")
-        ) {
+        // Exports report in place ("Copied!", a download starting).
+        if (item && !item.closest("#export")) {
           this.close(true);
         }
       },

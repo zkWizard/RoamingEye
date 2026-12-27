@@ -125,6 +125,8 @@ export default defineConfig({
           "happeningNow",
           "cinema",
           "postcard",
+          "shareBoot",
+          "shareSheet",
           "countries",
           "whereToGo",
           "features/wonders",

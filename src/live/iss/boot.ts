@@ -1,10 +1,7 @@
 import type { PerspectiveCamera, Scene } from "three";
 import { latLngToVector3 } from "../../lib/geo";
-import { shareOrCopy, flashShareLabel } from "../../lib/shareLink";
-import { record } from "../../analytics";
 import { cameraHandoff } from "../../scene/cameraHandoff";
 import { AstronautCard } from "./card";
-import { SHARE_LABEL } from "./copy";
 import { flyingOver, type NamedCity } from "./place";
 import { IssMarker } from "./marker";
 import { clearIssCardPlace, placeIssCard } from "./layout";
@@ -69,7 +66,7 @@ class IssLiveSession {
     this.card.onFollow = () => this.toggleFollow();
     this.card.onSnap = () => this.snap();
     this.card.onShare = () => {
-      void this.share();
+      this.share();
     };
     this.card.onRetry = () => {
       void this.refresh();
@@ -297,11 +294,8 @@ class IssLiveSession {
     this.engageFollow();
   }
 
-  private async share(): Promise<void> {
-    const url = this.host.shareUrl?.() ?? window.location.href;
-    const result = await shareOrCopy(url, "Space Station live");
-    if (result === "copied" || result === "shared") record("share");
-    flashShareLabel(this.card.shareBtn, SHARE_LABEL, result);
+  private share(): void {
+    window.dispatchEvent(new Event("roamingeye:share-this-view"));
   }
 
   private engageFollow(): void {

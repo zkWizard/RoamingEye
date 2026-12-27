@@ -41,6 +41,7 @@ export const CINEMA_CHROME_SELECTORS = [
   ".wonder-card",
   "#my-places",
   ".postcard",
+  ".share-sheet",
   ".then-now-picker",
   ".then-now-banner",
   ".tours-open",
