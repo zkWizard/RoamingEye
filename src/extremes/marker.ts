@@ -14,6 +14,10 @@ export class ExtremeMarker {
   private lon = 0;
   private frame = 0;
   private running = false;
+  private rect: DOMRect | null = null;
+  private readonly onResize = (): void => {
+    this.rect = this.canvas.getBoundingClientRect();
+  };
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -32,6 +36,7 @@ export class ExtremeMarker {
     this.lon = lon;
     this.root.textContent = name;
     this.root.hidden = false;
+    this.rect = this.canvas.getBoundingClientRect();
     this.start();
   }
 
@@ -48,6 +53,7 @@ export class ExtremeMarker {
   private start(): void {
     if (this.running) return;
     this.running = true;
+    window.addEventListener("resize", this.onResize);
     const tick = (): void => {
       if (!this.running) return;
       this.place();
@@ -58,12 +64,13 @@ export class ExtremeMarker {
 
   private stop(): void {
     this.running = false;
+    window.removeEventListener("resize", this.onResize);
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
   }
 
   private place(): void {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.rect ?? this.canvas.getBoundingClientRect();
     scratch.copy(latLngToVector3(globeLatitude(this.lat), this.lon, 1.012));
     const facing =
       scratch.x * this.camera.position.x +
@@ -82,35 +89,5 @@ export class ExtremeMarker {
     const y = rect.top + ((1 - scratch.y) / 2) * rect.height;
     this.root.hidden = false;
     this.root.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -130%)`;
-    if (this.coversChrome()) this.root.hidden = true;
-  }
-
-  private coversChrome(): boolean {
-    const pill = this.root.getBoundingClientRect();
-    if (pill.width < 2 || pill.height < 2) return false;
-    const blockers = [
-      ".extremes",
-      ".overlay--top",
-      ".search",
-      ".toolbar",
-      ".view-cards",
-      "#controls",
-      ".overlay--bottom",
-    ];
-    for (const selector of blockers) {
-      const el = document.querySelector(selector);
-      if (!(el instanceof HTMLElement) || el.hidden) continue;
-      const style = getComputedStyle(el);
-      if (style.display === "none" || style.visibility === "hidden") continue;
-      const box = el.getBoundingClientRect();
-      if (box.width < 2 || box.height < 2) continue;
-      const overlap =
-        pill.left < box.right &&
-        pill.right > box.left &&
-        pill.top < box.bottom &&
-        pill.bottom > box.top;
-      if (overlap) return true;
-    }
-    return false;
   }
 }
