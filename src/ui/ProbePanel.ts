@@ -117,6 +117,13 @@ export class ProbePanel {
   private readonly copyBtn: HTMLButtonElement;
   private readonly closeUpBtn: HTMLButtonElement;
   private readonly photoChip: HTMLButtonElement;
+  private readonly regionBlock: HTMLElement;
+  private readonly regionPlace: HTMLElement;
+  private readonly regionSize: HTMLElement;
+  private readonly regionSentence: HTMLElement;
+  private readonly regionAgain: HTMLButtonElement;
+  private readonly chartToggle: HTMLButtonElement;
+  private regionAgainHandler: (() => void) | null = null;
   private closeUpHandler: (() => void) | null = null;
   private copyResetTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly modeButtons = new Map<PanelMode, HTMLButtonElement>();
@@ -185,6 +192,38 @@ export class ProbePanel {
     });
 
     header.append(heading, closeBtn);
+
+    this.regionBlock = document.createElement("div");
+    this.regionBlock.className = "probe__region";
+    this.regionBlock.hidden = true;
+    this.regionPlace = document.createElement("p");
+    this.regionPlace.className = "probe__region-place";
+    this.regionSize = document.createElement("p");
+    this.regionSize.className = "probe__region-size";
+    this.regionSentence = document.createElement("p");
+    this.regionSentence.className = "probe__region-sentence";
+    this.regionSentence.setAttribute("role", "status");
+    this.regionAgain = document.createElement("button");
+    this.regionAgain.type = "button";
+    this.regionAgain.className = "probe__region-again";
+    this.regionAgain.textContent = "Draw again";
+    this.regionAgain.addEventListener("click", () => {
+      this.regionAgainHandler?.();
+    });
+    this.chartToggle = document.createElement("button");
+    this.chartToggle.type = "button";
+    this.chartToggle.className = "probe__chart-toggle";
+    this.chartToggle.hidden = true;
+    this.chartToggle.textContent = "See the chart";
+    this.chartToggle.addEventListener("click", () => this.toggleChartFold());
+
+    this.regionBlock.append(
+      this.regionPlace,
+      this.regionSize,
+      this.regionSentence,
+      this.regionAgain,
+      this.chartToggle
+    );
 
     // `role="dialog"` promises Escape dismisses this, and it did not — the only
     // way out was to find the close button, 20 Tabs along the ring. The handler
@@ -304,6 +343,7 @@ export class ProbePanel {
 
     this.root.append(
       header,
+      this.regionBlock,
       this.closeUpBtn,
       options,
       this.canvas,
@@ -361,6 +401,60 @@ export class ProbePanel {
     this.photoChip.hidden = true;
   }
 
+  /**
+   * Put the drawn-area answer at the top of this card: place, size,
+   * one sentence, and Draw again. One Close stays on the header.
+   */
+  setRegionSummary(
+    place: string,
+    size: string,
+    sentence: string,
+    onDrawAgain: () => void
+  ): void {
+    this.regionAgainHandler = onDrawAgain;
+    this.regionPlace.textContent = place;
+    this.regionSize.textContent = size;
+    this.regionSentence.textContent = sentence;
+    this.regionBlock.hidden = false;
+    this.root.classList.add("is-region-summary");
+    const phone = window.matchMedia(
+      "(max-width: 540px), (max-height: 460px)"
+    ).matches;
+    this.chartToggle.hidden = !phone;
+    if (phone) this.foldChart();
+    else this.unfoldChart();
+  }
+
+  setRegionSentence(sentence: string): void {
+    if (this.regionBlock.hidden) return;
+    this.regionSentence.textContent = sentence;
+  }
+
+  clearRegionSummary(): void {
+    this.regionAgainHandler = null;
+    this.regionBlock.hidden = true;
+    this.chartToggle.hidden = true;
+    this.root.classList.remove("is-region-summary", "is-chart-folded");
+    this.chartToggle.textContent = "See the chart";
+  }
+
+  private toggleChartFold(): void {
+    if (this.root.classList.contains("is-chart-folded")) this.unfoldChart();
+    else this.foldChart();
+  }
+
+  private foldChart(): void {
+    this.root.classList.add("is-chart-folded");
+    this.chartToggle.textContent = "See the chart";
+    this.chartToggle.setAttribute("aria-expanded", "false");
+  }
+
+  private unfoldChart(): void {
+    this.root.classList.remove("is-chart-folded");
+    this.chartToggle.textContent = "Hide the chart";
+    this.chartToggle.setAttribute("aria-expanded", "true");
+  }
+
   /** Open (or refocus) the panel for a new probe. */
   open(layerLabel: string, locationText: string): void {
     this.title.textContent = layerLabel;
@@ -372,6 +466,7 @@ export class ProbePanel {
     this.copyBtn.disabled = true;
     this.copyBtn.textContent = "Copy CSV";
     this.setCloseUp(null);
+    this.clearRegionSummary();
     this.unfoldPhoto();
     this.setStatus(CHECKING_PAST_YEARS, { busy: true });
     // Remember the opener once per opening, not per re-probe: switching mode
@@ -403,6 +498,7 @@ export class ProbePanel {
     const hadFocusInside = this.root.contains(document.activeElement);
     this.root.classList.remove("is-open");
     this.root.setAttribute("aria-hidden", "true");
+    this.clearRegionSummary();
     this.unfoldPhoto();
     this.setBusy(false);
     this.tip.hidden = true;

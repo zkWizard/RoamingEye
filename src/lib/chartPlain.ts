@@ -83,13 +83,19 @@ export const HISTORY_LOAD_FAILED =
 
 export type DrawPhase = "ready" | "corner" | "too-small";
 
-export function drawBannerText(phase: DrawPhase, coarse: boolean): string {
+export function drawBannerText(
+  phase: DrawPhase,
+  coarse: boolean,
+  keyboard = false
+): string {
   if (phase === "corner") {
     return "First corner is set. Turn the globe, then press Enter to finish the box.";
   }
   if (phase === "too-small") {
-    if (coarse) return "That box is too small. Drag a bigger box.";
-    return "That box is too small. Turn the globe a little more, then press Enter.";
+    if (keyboard) {
+      return "That box is too small. Turn the globe a little more, then press Enter.";
+    }
+    return "That box is too small. Drag a bigger box.";
   }
   if (coarse) {
     return "Drag your finger on the globe to draw a box, or pick a sample.";

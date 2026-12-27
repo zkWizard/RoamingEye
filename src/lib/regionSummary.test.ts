@@ -13,13 +13,15 @@ const amazon = { south: -5.4, west: -63.8, north: -2.2, east: -60.2 };
 
 function monthsFrom(
   startYear: number,
-  count: number
+  count: number,
+  startMonth = 1
 ): { year: number; month: number }[] {
   const months: { year: number; month: number }[] = [];
   for (let i = 0; i < count; i++) {
+    const index = startMonth - 1 + i;
     months.push({
-      year: startYear + Math.floor(i / 12),
-      month: (i % 12) + 1,
+      year: startYear + Math.floor(index / 12),
+      month: (index % 12) + 1,
     });
   }
   return months;
@@ -71,15 +73,15 @@ describe("regionChangeSentence", () => {
     ).toBe(REGION_TOO_FEW);
   });
 
-  it("says greenery held steady when the early and late years match", () => {
+  it("names the early and late years when greenery held steady", () => {
     const months = monthsFrom(2000, 120);
     const values = months.map(() => 0.78);
     expect(regionChangeSentence({ layerId: "ndvi", months, values })).toBe(
-      "This area is lush green. It is about as green now as in the early years from 2000 to 2009."
+      "This area is lush green. It is about as green in 2007 to 2009 as it was in 2000 to 2002."
     );
   });
 
-  it("says greenery dropped when the later years are lower", () => {
+  it("says greenery dropped and names both year windows", () => {
     const months = monthsFrom(2000, 120);
     const values = months.map((_, index) => (index < 60 ? 0.8 : 0.5));
     const sentence = regionChangeSentence({
@@ -87,12 +89,26 @@ describe("regionChangeSentence", () => {
       months,
       values,
     });
-    expect(sentence).toMatch(/less green now/);
-    expect(sentence).toMatch(/2000 to 2009/);
+    expect(sentence).toMatch(/less green in 2007 to 2009/);
+    expect(sentence).toMatch(/2000 to 2002/);
+    expect(sentence).not.toMatch(/early years/);
     expect(sentence).not.toMatch(/NDVI|trend|GIBS/i);
   });
 
-  it("talks about warmth in everyday degrees", () => {
+  it("does not call a seasonal swing a change", () => {
+    const months = monthsFrom(2000, 15);
+    const values = months.map((month) => (month.month <= 6 ? 0.8 : 0.4));
+    const sentence = regionChangeSentence({
+      layerId: "ndvi",
+      months,
+      values,
+    });
+    expect(sentence).toMatch(/about as green in January to March 2001/);
+    expect(sentence).toMatch(/January to March 2000/);
+    expect(sentence).not.toMatch(/less green|greener/);
+  });
+
+  it("talks about warmth in everyday degrees and names the years", () => {
     const months = monthsFrom(2001, 72);
     const values = months.map((_, index) => (index < 36 ? 295 : 297.2));
     const sentence = regionChangeSentence({
@@ -101,7 +117,38 @@ describe("regionChangeSentence", () => {
       values,
     });
     expect(sentence).toMatch(/ground here is about 24 °C/);
-    expect(sentence).toMatch(/warmer now/);
+    expect(sentence).toMatch(/warmer in 2004 to 2006/);
+    expect(sentence).toMatch(/2001 to 2003/);
+  });
+
+  it("counts clear rain pixels as dry instead of averaging only the rainy ones", () => {
+    const months = monthsFrom(2000, 72);
+    const values = months.map(() => 2);
+    const validFractions = months.map(() => 0.08);
+    const sentence = regionChangeSentence({
+      layerId: "precip",
+      months,
+      values,
+      validFractions,
+    });
+    expect(sentence).toMatch(/mostly dry/);
+    expect(sentence).not.toMatch(/heavier rain/);
+    expect(sentence).toMatch(/2003 to 2005/);
+    expect(sentence).toMatch(/2000 to 2002/);
+  });
+
+  it("treats a loaded rain month with no rainy pixels as dry", () => {
+    const months = monthsFrom(2000, 72);
+    const values = months.map(() => null);
+    const validFractions = months.map(() => 0);
+    const sentence = regionChangeSentence({
+      layerId: "precip",
+      months,
+      values,
+      validFractions,
+    });
+    expect(sentence).toMatch(/mostly dry/);
+    expect(sentence).toMatch(/about as wet/);
   });
 
   it("stays honest for maps that are not a simple up or down line", () => {

@@ -145,7 +145,10 @@ describe("history chart words", () => {
     expect(drawBannerText("ready", true)).toMatch(/pick a sample/);
     expect(drawBannerText("ready", true)).not.toMatch(/Enter/);
     expect(drawBannerText("corner", false)).toMatch(/First corner/);
-    expect(drawBannerText("too-small", true)).toMatch(/too small/i);
+    expect(drawBannerText("too-small", true)).toMatch(/Drag a bigger box/);
+    expect(drawBannerText("too-small", false)).toMatch(/Drag a bigger box/);
+    expect(drawBannerText("too-small", false)).not.toMatch(/press Enter/);
+    expect(drawBannerText("too-small", false, true)).toMatch(/press Enter/);
     expect(pointChartSubtitle("1°S, 60°W", false)).toBe("1°S, 60°W");
     expect(pointChartSubtitle("1°S, 60°W", true)).toBe(
       "Surrounding area near 1°S, 60°W"
@@ -251,6 +254,8 @@ describe("history chart words", () => {
       drawBannerText("ready", true),
       drawBannerText("corner", false),
       drawBannerText("too-small", true),
+      drawBannerText("too-small", false),
+      drawBannerText("too-small", false, true),
       regionChartSubtitle("a", "b"),
       MEASUREMENT_DETAILS_LABEL,
       historySummaryLine({

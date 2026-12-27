@@ -1,7 +1,8 @@
 /**
  * Keep the Draw region card under Explore and above the camera row on a
- * laptop, and above the timeline, beside the camera stack, on a phone.
- * When the history chart is open, keep that chart in the same clear gaps.
+ * laptop, and as a full-width strip above the timeline on a phone.
+ * When the history card holds the region summary, keep that card in the
+ * same clear gaps, and on a phone keep it short above the timeline.
  */
 
 const GAP = 8;
@@ -20,36 +21,41 @@ function phoneLayout(): boolean {
   return window.matchMedia("(max-width: 540px), (max-height: 460px)").matches;
 }
 
+function phoneFloor(): number {
+  const dock = visibleBox("#controls");
+  const attribution = visibleBox(".attribution");
+  return Math.min(
+    dock?.top ?? window.innerHeight - 180,
+    attribution?.top ?? window.innerHeight
+  );
+}
+
+function setPhoneBottom(floor: number): void {
+  document.documentElement.style.setProperty(
+    "--draw-card-bottom",
+    `${Math.max(GAP, Math.round(window.innerHeight - floor + GAP))}px`
+  );
+}
+
 /** Place the Draw region card so it stays clear of nearby controls. */
 export function placeDrawRegionCard(root: HTMLElement): void {
   if (typeof document === "undefined" || root.hidden) return;
   const doc = document.documentElement;
   if (phoneLayout()) {
-    const dock = visibleBox("#controls");
-    const surprise = visibleBox(".surprise-me");
     const search = visibleBox(".search");
     const discover =
       visibleBox("#discover-open") ?? visibleBox(".discover-open");
     const explore = visibleBox("#explore");
-    const attribution = visibleBox(".attribution");
     const floor = Math.max(
       search?.bottom ?? 0,
       discover?.bottom ?? 0,
-      surprise?.bottom ?? 0,
       explore?.bottom ?? 0
     );
-    const dockTop = Math.min(
-      dock?.top ?? window.innerHeight - 180,
-      attribution?.top ?? window.innerHeight
-    );
-    doc.style.setProperty(
-      "--draw-card-bottom",
-      `${Math.max(GAP, Math.round(window.innerHeight - dockTop + GAP))}px`
-    );
+    const dockTop = phoneFloor();
+    setPhoneBottom(dockTop);
     root.style.maxHeight = `${Math.max(132, Math.round(dockTop - floor - GAP * 3))}px`;
     doc.style.removeProperty("--draw-card-top");
     doc.style.removeProperty("--draw-card-max");
-    placeDrawRegionChart();
     return;
   }
 
@@ -74,7 +80,6 @@ export function placeDrawRegionCard(root: HTMLElement): void {
   root.style.right = "";
   root.style.transform = "";
   root.style.width = "";
-  placeDrawRegionChart();
 }
 
 /** Keep the history chart under Explore or search, and above the camera row. */
@@ -89,14 +94,14 @@ export function placeDrawRegionChart(): void {
   if (!(probe instanceof HTMLElement)) return;
 
   if (phoneLayout()) {
+    setPhoneBottom(phoneFloor());
     const search = visibleBox(".search");
     const discover =
       visibleBox("#discover-open") ?? visibleBox(".discover-open");
-    const card = visibleBox(".draw-banner:not([hidden])");
     const top = Math.round(
       Math.max(search?.bottom ?? 0, discover?.bottom ?? 0) + GAP
     );
-    const floor = card?.top ?? window.innerHeight - 280;
+    const floor = phoneFloor();
     setProbePlace(top, Math.max(160, Math.round(floor - top - GAP)));
     return;
   }
@@ -134,7 +139,15 @@ export function clearDrawRegionCardPlace(): void {
   const doc = document.documentElement;
   doc.style.removeProperty("--draw-card-top");
   doc.style.removeProperty("--draw-card-max");
-  doc.style.removeProperty("--draw-card-bottom");
+  if (!document.getElementById("app")?.classList.contains("is-draw-summary")) {
+    doc.style.removeProperty("--draw-card-bottom");
+    clearDrawRegionChartPlace();
+  }
+}
+
+export function clearDrawRegionSummaryPlace(): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.style.removeProperty("--draw-card-bottom");
   clearDrawRegionChartPlace();
 }
 
