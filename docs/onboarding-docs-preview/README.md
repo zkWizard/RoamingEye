@@ -84,3 +84,5 @@ the change, then the same sections after the rewrite.
 - `share-readme-wording-before.png` / `share-readme-wording-after.png`:
   the README Share this view bullet before and after the Link copied!
   punctuation fix and the Share on X prefilled-post wording.
+- `extremes-readme-before.png` / `extremes-readme-after.png`: the README
+  "What it does" list before and after the Earth's Extremes bullet.
