@@ -106,6 +106,7 @@ export function mountTiltUi(hooks: TiltUiHooks): void {
     else document.body.append(dock);
   }
   paint();
+  window.dispatchEvent(new Event("roamingeye:left-rail"));
   window.addEventListener("pointerup", paint);
   // A command starts the circle without a press on this button.
   window.addEventListener("roamingeye-orbit", paint);

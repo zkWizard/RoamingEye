@@ -103,6 +103,19 @@ const RAIL_WATCH = [
 
 let railObserver: ResizeObserver | undefined;
 const railSeen = new WeakSet<Element>();
+let placeWatched: Element | null = null;
+
+function observePlace(): void {
+  const place = document.querySelector(".searched-place:not(.whats-here)");
+  if (!place || place === placeWatched) return;
+  placeWatched = place;
+  new MutationObserver(() => scheduleSync()).observe(place, {
+    attributes: true,
+    attributeFilter: ["hidden"],
+    childList: true,
+    subtree: true,
+  });
+}
 
 function observeRail(): void {
   if (!railObserver) return;
@@ -118,6 +131,7 @@ function observeRail(): void {
 /** Keep the desktop stack in step as the cards fill in or Explore hides. */
 export function watchLeftRail(): void {
   observeRail();
+  observePlace();
   syncLeftRail();
   if (watching || typeof window === "undefined") return;
   watching = true;
@@ -126,6 +140,7 @@ export function watchLeftRail(): void {
   window.addEventListener("resize", scheduleSync);
   window.addEventListener("roamingeye:left-rail", () => {
     observeRail();
+    observePlace();
     scheduleSync();
   });
   const explore = document.querySelector("#explore");
@@ -135,19 +150,5 @@ export function watchLeftRail(): void {
       attributeFilter: ["hidden"],
     });
   }
-  const place = document.querySelector(".searched-place:not(.whats-here)");
-  if (place) {
-    new MutationObserver(() => scheduleSync()).observe(place, {
-      attributes: true,
-      attributeFilter: ["hidden"],
-      childList: true,
-      subtree: true,
-    });
-  }
-  // The compass can appear after the first watch, and a dock change moves
-  // it by rewriting --tilt-dock-bottom. ResizeObserver does not see that.
-  new MutationObserver(() => {
-    observeRail();
-    scheduleSync();
-  }).observe(document.body, { childList: true, subtree: true });
+  observePlace();
 }

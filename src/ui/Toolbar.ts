@@ -452,7 +452,6 @@ export class Toolbar {
       "toolbar__handle--close",
       compact && this.sheetOpen
     );
-    this.placeSheetClose(compact && this.sheetOpen);
     if (compact && this.sheetOpen) {
       this.handle.setAttribute("aria-label", "Close map");
     } else {
@@ -465,14 +464,6 @@ export class Toolbar {
   private setSheetOpen(open: boolean): void {
     this.sheetOpen = open;
     this.applySheetMode();
-  }
-
-  /** Keep Close outside the scrolling sheet. Move it only when the parent changed. */
-  private placeSheetClose(onRow: boolean): void {
-    void onRow;
-    if (this.handle.parentElement !== this.container) {
-      this.container.insertBefore(this.handle, this.body);
-    }
   }
 
   /**

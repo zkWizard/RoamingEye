@@ -4,6 +4,9 @@ import { hashPictureFields, photoShowingOnDock } from "../lib/hashPicture";
 import { regionProgressSentence } from "../lib/regionSummary";
 import { scenePartialFill, SCENE_LAYERS } from "../lib/sceneSelection";
 import {
+  studyCloseUpAfterDownloadFail,
+  studyCloseUpAfterEmptyPick,
+  studyCloseUpKeepsPhoto,
   studyMosaicFailureOnChip,
   studyMosaicMayCrop,
 } from "../lib/studyMosaic";
@@ -73,5 +76,35 @@ describe("Batch 7 live QA", () => {
         aborted: false,
       })
     ).toBe(false);
+  });
+
+  it("does not reuse another area's close-up, and a failed last download clears loading", () => {
+    const first = { south: 35.9, west: -114.9, north: 36.3, east: -114.4 };
+    const second = { south: 36.0, west: -114.8, north: 36.2, east: -114.5 };
+    expect(studyCloseUpKeepsPhoto(first, second)).toBe(false);
+    expect(
+      studyCloseUpAfterDownloadFail({
+        aborted: false,
+        queued: false,
+        pickRunning: false,
+        paintedThisResolve: false,
+      })
+    ).toEqual({ showFailure: true, clearLoading: true });
+    expect(
+      studyCloseUpAfterDownloadFail({
+        aborted: false,
+        queued: false,
+        pickRunning: true,
+        paintedThisResolve: false,
+      }).showFailure
+    ).toBe(false);
+    expect(
+      studyCloseUpAfterEmptyPick({
+        partialStarted: true,
+        partialBusy: false,
+        paintedThisResolve: false,
+        partialFailed: true,
+      })
+    ).toBe("fail");
   });
 });

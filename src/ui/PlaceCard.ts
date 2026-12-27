@@ -109,6 +109,7 @@ export class PlaceCard {
       this.nearbyEmpty
     );
     document.body.append(root);
+    window.dispatchEvent(new Event("roamingeye:left-rail"));
     this.root = root;
     this.focus = new PanelFocus(root, () => this.close());
   }

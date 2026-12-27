@@ -33,6 +33,9 @@ import {
 import { loadAbortableBitmap } from "../lib/textures";
 import {
   StudyMosaicQueue,
+  studyCloseUpAfterDownloadFail,
+  studyCloseUpAfterEmptyPick,
+  studyCloseUpKeepsPhoto,
   studyMeshMatchesView,
   studyMosaicMayCrop,
   studyMosaicMaySettle,
@@ -84,6 +87,11 @@ export class StudyRegion {
   /** Built for the next photo. The visible mesh stays until that photo is ready. */
   private pendingMesh: Mesh | undefined;
   private pendingBounds: Bounds | undefined;
+  /** Area and month of the photo currently on the mesh. */
+  private paintedArea: Bounds | undefined;
+  private paintedMonth: string | undefined;
+  private pickRunning = false;
+  private partialFailed = false;
 
   constructor(
     private readonly maxAnisotropy: number,
@@ -98,10 +106,19 @@ export class StudyRegion {
 
   /** Show the patch for a region at a timeline month, rebuilding for new bounds. */
   show(bounds: Bounds, ym: YearMonth): void {
+    // Keep a photo only when it belongs to this same area. hide() leaves
+    // the last mesh in place, and a new box must not bring that picture back.
+    const keep =
+      Boolean(this.mesh) && studyCloseUpKeepsPhoto(this.drawn, bounds);
     this.drawn = bounds;
     this.settleFrame = true;
-    // Keep the photo already on the globe. A new box gets its own mesh
-    // only when that picture is ready.
+    if (!keep) {
+      this.disposeMesh();
+      this.meshBounds = undefined;
+      this.paintedArea = undefined;
+      this.paintedMonth = undefined;
+      this.mosaicQueue.painted = false;
+    }
     if (!this.mesh) this.ensureMesh(bounds);
     this.object.visible = true;
     this.nameStudyDock(ym);
@@ -125,6 +142,8 @@ export class StudyRegion {
     this.pickAbort?.abort();
     this.mosaicQueue.queued = null;
     this.mosaicQueue.painted = false;
+    this.pickRunning = false;
+    this.partialFailed = false;
     this.disposePending();
   }
 
@@ -141,9 +160,11 @@ export class StudyRegion {
     this.pickAbort?.abort();
     this.texAbort?.abort();
     this.mosaicQueue.queued = null;
-    // A photo already on the globe stays until its replacement is ready.
-    // A failed download must not cover that picture with the failure line.
-    this.mosaicQueue.painted = this.photoOnMesh();
+    // A photo of this same area and month can stay until its replacement
+    // is ready. A photo from another area or month does not count as painted.
+    this.mosaicQueue.painted = this.photoBelongsTo(drawn, ym);
+    this.pickRunning = true;
+    this.partialFailed = false;
     this.disposePending();
     this.pickAbort = new AbortController();
     const pickSignal = this.pickAbort.signal;
@@ -166,13 +187,20 @@ export class StudyRegion {
       window.clearTimeout(timeout);
     }
     if (seq !== this.seq) return;
+    this.pickRunning = false;
 
     if (!fill) {
-      if (drapedPartial) return;
+      const next = studyCloseUpAfterEmptyPick({
+        partialStarted: drapedPartial,
+        partialBusy: this.mosaicQueue.busy,
+        paintedThisResolve: this.mosaicQueue.painted,
+        partialFailed: this.partialFailed,
+      });
+      if (next === "wait" || next === "keep") return;
       this.callbacks.onLoadingChange?.(false);
       this.callbacks.onGap?.(null);
       this.callbacks.onStatus?.(
-        pickSignal.aborted
+        next === "fail" || pickSignal.aborted
           ? "The close-up photo did not load. Try again."
           : `No clear photo for ${formatYm(ym)}. Try another month.`
       );
@@ -268,6 +296,8 @@ export class StudyRegion {
           : null;
       this.applyTexture(new CanvasTexture(canvas), seq, mesh, framed, () => {
         this.mosaicQueue.painted = true;
+        this.paintedArea = this.drawn ? { ...this.drawn } : undefined;
+        this.paintedMonth = this.monthKey;
         this.callbacks.onStatus?.(plainMosaicStatus(fill.passes));
         this.callbacks.onGap?.(closeUpCloudNote(donor, unclear));
         if (studyMosaicMaySettle(partial) && this.settleFrame) {
@@ -365,16 +395,30 @@ export class StudyRegion {
   private textureFailed(date: string, seq: number): void {
     console.warn(`RoamingEye: high-res imagery failed for ${date}`);
     if (seq !== this.seq) return;
-    if (!this.mosaicQueue.failureOnChip(false)) {
-      return;
+    if (this.pickRunning) this.partialFailed = true;
+    const outcome = studyCloseUpAfterDownloadFail({
+      aborted: false,
+      queued: this.mosaicQueue.queued != null,
+      pickRunning: this.pickRunning,
+      paintedThisResolve: this.mosaicQueue.painted,
+    });
+    if (outcome.clearLoading) this.callbacks.onLoadingChange?.(false);
+    if (outcome.showFailure) {
+      this.callbacks.onStatus?.("The close-up photo did not load. Try again.");
     }
-    this.callbacks.onLoadingChange?.(false);
-    this.callbacks.onStatus?.("The close-up photo did not load. Try again.");
   }
 
   private photoOnMesh(): boolean {
     if (!this.mesh) return false;
     return (this.mesh.material as MeshBasicMaterial).map != null;
+  }
+
+  private photoBelongsTo(area: Bounds, ym: YearMonth): boolean {
+    return (
+      this.photoOnMesh() &&
+      studyCloseUpKeepsPhoto(this.paintedArea, area) &&
+      this.paintedMonth === monthKeyOf(ym)
+    );
   }
 
   private ensureMesh(bounds: Bounds): void {
