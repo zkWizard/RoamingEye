@@ -1,9 +1,11 @@
 /**
- * Sixteen record-holding places for the Earth's Extremes showcase.
+ * Sixteen record places for the Earth's Extremes showcase.
  * Lat and lon are WGS84 geodetic degrees. Distance is the geocentric
  * camera radius flyTo uses. Copy stays in everyday words, with US and
  * metric units where a number helps.
  */
+
+import type { ExtremePictureKind } from "./picture";
 
 export type ExtremeCategory =
   "height" | "depth" | "heat" | "cold" | "water" | "remote";
@@ -13,7 +15,7 @@ export interface EarthExtreme {
   name: string;
   region: string;
   category: ExtremeCategory;
-  /** Short all-caps badge, for example "DEEPEST OCEAN". */
+  /** Short everyday badge, for example "Deepest ocean". */
   badge: string;
   /** Record line with US and metric units. */
   stat: string;
@@ -24,6 +26,12 @@ export interface EarthExtreme {
   distance: number;
   pitch: number;
   heading: number;
+  /** Half the picture height, in degrees. */
+  pictureHalfDeg: number;
+  pictureKind: ExtremePictureKind;
+  /** Optional picture center when the record itself is a blank close-up. */
+  pictureLat?: number;
+  pictureLon?: number;
   /** Extra phrases that should open this extreme from search. */
   aliases: readonly string[];
 }
@@ -32,11 +40,11 @@ export const EXTREME_CATEGORIES: readonly {
   id: ExtremeCategory | "all";
   label: string;
 }[] = [
-  { id: "all", label: "All 16" },
-  { id: "height", label: "High and low" },
+  { id: "all", label: "All" },
+  { id: "height", label: "Highest and lowest" },
   { id: "depth", label: "Deep places" },
-  { id: "heat", label: "Hot" },
-  { id: "cold", label: "Cold" },
+  { id: "heat", label: "Hottest" },
+  { id: "cold", label: "Coldest" },
   { id: "water", label: "Water" },
   { id: "remote", label: "Far away" },
 ];
@@ -47,15 +55,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Mount Everest",
     region: "Nepal and China",
     category: "height",
-    badge: "HIGHEST PEAK",
+    badge: "Highest mountain",
     stat: "29,032 ft (8,849 m)",
     story:
-      "This is the highest mountain on Earth. Climbers need extra oxygen near the top because the air is so thin.",
+      "This is the highest mountain on Earth. The air near the top is so thin that climbers need extra oxygen.",
     lat: 27.9881,
     lon: 86.925,
     distance: 1.28,
     pitch: 30,
     heading: -16,
+    pictureHalfDeg: 1.6,
+    pictureKind: "photo",
     aliases: [
       "highest mountain",
       "tallest mountain",
@@ -69,15 +79,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Mariana Trench",
     region: "Western Pacific Ocean",
     category: "depth",
-    badge: "DEEPEST OCEAN",
+    badge: "Deepest ocean",
     stat: "About 36,000 ft (10,935 m) down",
     story:
-      "The Challenger Deep in this trench is the deepest known spot in the ocean. The pressure there would crush an ordinary submarine.",
+      "This is the deepest known ocean spot. The pressure would crush a normal submarine.",
     lat: 11.373,
     lon: 142.592,
     distance: 1.62,
     pitch: 18,
     heading: 8,
+    pictureHalfDeg: 5.5,
+    pictureKind: "photo",
     aliases: [
       "deepest ocean",
       "deepest ocean trench",
@@ -91,15 +103,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Death Valley",
     region: "California, United States",
     category: "heat",
-    badge: "HOTTEST PLACE",
-    stat: "134 F (57 C)",
+    badge: "Hottest place",
+    stat: "134°F (56.7°C)",
     story:
-      "A weather station here recorded 134 F (57 C) in 1913, the hottest air temperature ever measured. The valley floor sits below sea level and bakes in summer.",
+      "In 1913 this valley hit 134°F (56.7°C), the hottest air on record. The floor sits below sea level.",
     lat: 36.462,
     lon: -116.867,
     distance: 1.36,
     pitch: 26,
     heading: 12,
+    pictureHalfDeg: 1.8,
+    pictureKind: "photo",
     aliases: ["hottest place", "hottest recorded place", "death valley"],
   },
   {
@@ -107,15 +121,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Oymyakon",
     region: "Siberia, Russia",
     category: "cold",
-    badge: "COLDEST TOWN",
-    stat: "About -90 F (-68 C)",
+    badge: "Coldest town",
+    stat: "About -90°F (-67.7°C)",
     story:
-      "People live here through winters that drop near -90 F (-68 C). Breath can freeze in the air, and cars are often left running so they will start.",
+      "People live here through winters near -90°F. Breath can freeze, and cars stay running.",
     lat: 63.464,
     lon: 142.786,
     distance: 1.42,
     pitch: 22,
     heading: -10,
+    pictureHalfDeg: 2.2,
+    pictureKind: "photo",
     aliases: [
       "coldest inhabited town",
       "coldest town",
@@ -128,15 +144,19 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Vostok Station",
     region: "Antarctica",
     category: "cold",
-    badge: "COLDEST SPOT",
-    stat: "-128.6 F (-89.2 C)",
+    badge: "Coldest place",
+    stat: "-128.6°F (-89.2°C)",
     story:
-      "This Russian research station sits on the high ice of East Antarctica. In 1983 it recorded -128.6 F (-89.2 C), the coldest air temperature on record.",
+      "This station sits on the high ice of East Antarctica. In 1983 it recorded the coldest air on record.",
     lat: -78.464,
     lon: 106.837,
     distance: 1.78,
     pitch: 16,
     heading: 20,
+    pictureHalfDeg: 6,
+    pictureKind: "photo",
+    pictureLat: -64,
+    pictureLon: 106.8,
     aliases: ["coldest spot", "coldest place", "vostok", "vostok station"],
   },
   {
@@ -144,15 +164,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Mawsynram",
     region: "Meghalaya, India",
     category: "water",
-    badge: "WETTEST PLACE",
+    badge: "Wettest place",
     stat: "About 467 in (11,872 mm) of rain a year",
     story:
-      "Monsoon clouds slam into these hills and drop a huge amount of rain. Mawsynram is often named the wettest inhabited place on Earth.",
+      "Monsoon clouds hit these hills and drop a huge amount of rain. It is often called the wettest town.",
     lat: 25.297,
     lon: 91.583,
     distance: 1.32,
     pitch: 24,
     heading: 6,
+    pictureHalfDeg: 1.6,
+    pictureKind: "photo",
     aliases: ["wettest place", "most rain", "mawsynram"],
   },
   {
@@ -160,15 +182,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Atacama Desert",
     region: "Chile",
     category: "water",
-    badge: "DRIEST DESERT",
+    badge: "Driest desert",
     stat: "Some spots have gone years with no rain",
     story:
-      "The Atacama is the driest hot desert on Earth. Parts of it look so much like Mars that space agencies test robots here.",
+      "This is the driest hot desert on Earth. Some parts look so much like Mars that robots train here.",
     lat: -24.5,
     lon: -69.25,
     distance: 1.58,
     pitch: 22,
     heading: -14,
+    pictureHalfDeg: 3,
+    pictureKind: "photo",
     aliases: ["driest desert", "driest place", "atacama", "atacama desert"],
   },
   {
@@ -176,15 +200,19 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Point Nemo",
     region: "South Pacific Ocean",
     category: "remote",
-    badge: "FARTHEST FROM LAND",
-    stat: "1,670 miles (2,688 km) from the nearest shore",
+    badge: "Farthest from land",
+    stat: "1,670 miles (2,688 km) from land",
     story:
-      "This ocean point is farther from land than anywhere else. The closest humans are often astronauts passing overhead.",
+      "No other ocean spot is farther from land. The nearest people are often astronauts overhead.",
     lat: -48.876,
     lon: -123.393,
     distance: 2.05,
     pitch: 8,
     heading: 0,
+    pictureHalfDeg: 20,
+    pictureKind: "photo",
+    pictureLat: -44,
+    pictureLon: -98,
     aliases: [
       "farthest point from land",
       "farthest from land",
@@ -197,15 +225,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Tristan da Cunha",
     region: "South Atlantic Ocean",
     category: "remote",
-    badge: "MOST REMOTE ISLAND",
-    stat: "About 1,510 miles (2,430 km) from the nearest continent",
+    badge: "Most remote island",
+    stat: "1,510 miles (2,430 km) from the nearest continent",
     story:
-      "A few hundred people live on this volcanic island, with no airport and a long ship ride to the next town. It is the most remote inhabited island.",
+      "A few hundred people live on this volcanic island. There is no airport, only a long ship ride.",
     lat: -37.068,
     lon: -12.311,
     distance: 1.46,
     pitch: 26,
     heading: 18,
+    pictureHalfDeg: 0.32,
+    pictureKind: "photo",
     aliases: [
       "most remote inhabited island",
       "most remote island",
@@ -218,15 +248,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Angel Falls",
     region: "Venezuela",
     category: "water",
-    badge: "TALLEST WATERFALL",
+    badge: "Tallest waterfall",
     stat: "3,212 ft (979 m)",
     story:
-      "Water drops off a flat-topped mountain and falls so far that much of it turns to mist before it reaches the jungle below.",
+      "Water drops off a flat mountain and falls so far that much of it turns to mist before it reaches the jungle.",
     lat: 5.9701,
     lon: -62.5362,
     distance: 1.26,
     pitch: 32,
     heading: 14,
+    pictureHalfDeg: 0.55,
+    pictureKind: "relief",
     aliases: ["tallest waterfall", "highest waterfall", "angel falls"],
   },
   {
@@ -234,15 +266,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Dead Sea",
     region: "Israel, Jordan, and the West Bank",
     category: "height",
-    badge: "LOWEST LAND",
+    badge: "Lowest land",
     stat: "About 1,410 ft (430 m) below sea level",
     story:
-      "The shore of this salty lake is the lowest dry land on Earth. The water is so dense that people float with almost no effort.",
+      "This salty shore is the lowest dry land on Earth. People float here with almost no effort.",
     lat: 31.5,
     lon: 35.5,
     distance: 1.34,
     pitch: 24,
     heading: -8,
+    pictureHalfDeg: 1.4,
+    pictureKind: "photo",
     aliases: ["lowest land", "lowest land point", "dead sea", "lowest point"],
   },
   {
@@ -250,15 +284,17 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Nile River mouth",
     region: "Egypt",
     category: "water",
-    badge: "LONGEST RIVER",
+    badge: "Longest river",
     stat: "About 4,130 miles (6,650 km)",
     story:
-      "The Nile is usually named the longest river. It ends in a wide green delta on the Mediterranean, after a journey from deep in Africa.",
+      "The Nile is usually named the longest river. It ends in a wide green delta on the Mediterranean.",
     lat: 31.45,
     lon: 30.37,
     distance: 1.4,
     pitch: 20,
     heading: 4,
+    pictureHalfDeg: 2.2,
+    pictureKind: "photo",
     aliases: ["longest river", "longest river mouth", "nile", "nile delta"],
   },
   {
@@ -266,31 +302,42 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Grand Canyon",
     region: "Arizona, United States",
     category: "depth",
-    badge: "LARGEST CANYON",
+    badge: "Huge canyon",
     stat: "277 miles (446 km) long",
     story:
-      "The Colorado River cut this huge canyon through layers of rock. From the rim you can see a mile down to the river.",
+      "The Colorado River cut this huge canyon through rock. From the rim you can see a mile down.",
     lat: 36.1069,
     lon: -112.1129,
     distance: 1.38,
     pitch: 30,
     heading: -25,
-    aliases: ["largest canyon", "grand canyon", "biggest canyon"],
+    pictureHalfDeg: 1.8,
+    pictureKind: "photo",
+    aliases: [
+      "largest canyon",
+      "grand canyon",
+      "biggest canyon",
+      "huge canyon",
+    ],
   },
   {
     id: "commonwealth-bay",
     name: "Commonwealth Bay",
     region: "Antarctica",
     category: "cold",
-    badge: "WINDIEST COAST",
+    badge: "Windiest coast",
     stat: "Gusts over 150 mph (240 km/h)",
     story:
-      "Cold air pours off the ice sheet and races down to this coast. Explorers called it the windiest place on Earth.",
+      "Cold air races off the ice sheet down to this coast. It is often called the windiest place on Earth.",
     lat: -66.9,
     lon: 142.67,
     distance: 1.72,
     pitch: 18,
     heading: 10,
+    pictureHalfDeg: 5,
+    pictureKind: "photo",
+    pictureLat: -65,
+    pictureLon: 142.67,
     aliases: [
       "windiest coast",
       "windiest place",
@@ -303,31 +350,35 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     name: "Lake Baikal",
     region: "Siberia, Russia",
     category: "depth",
-    badge: "DEEPEST LAKE",
+    badge: "Deepest lake",
     stat: "5,387 ft (1,642 m) deep",
     story:
-      "Baikal is the deepest lake, and it holds more fresh water than any other lake. In winter the ice can be clear enough to see far down.",
+      "This is the deepest lake, and it holds more fresh water than any other. Winter ice can be very clear.",
     lat: 53.5,
     lon: 108.0,
     distance: 1.44,
     pitch: 22,
     heading: 12,
+    pictureHalfDeg: 3.5,
+    pictureKind: "photo",
     aliases: ["deepest lake", "lake baikal", "baikal"],
   },
   {
     id: "inga-falls",
     name: "Inga Falls",
-    region: "Democratic Republic of the Congo",
+    region: "DR Congo",
     category: "water",
-    badge: "LARGEST WATERFALL FLOW",
+    badge: "Most water",
     stat: "More water than any other waterfall",
     story:
-      "The Congo River squeezes through rapids here and moves more water than any other waterfall. The roar carries for miles.",
+      "The Congo River rushes through rapids here. It moves more water than any other waterfall.",
     lat: -5.52,
     lon: 13.62,
     distance: 1.34,
     pitch: 26,
     heading: -6,
+    pictureHalfDeg: 1.6,
+    pictureKind: "relief",
     aliases: [
       "largest waterfall",
       "largest waterfall volume",

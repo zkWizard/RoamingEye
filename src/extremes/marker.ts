@@ -82,5 +82,35 @@ export class ExtremeMarker {
     const y = rect.top + ((1 - scratch.y) / 2) * rect.height;
     this.root.hidden = false;
     this.root.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -130%)`;
+    if (this.coversChrome()) this.root.hidden = true;
+  }
+
+  private coversChrome(): boolean {
+    const pill = this.root.getBoundingClientRect();
+    if (pill.width < 2 || pill.height < 2) return false;
+    const blockers = [
+      ".extremes",
+      ".overlay--top",
+      ".search",
+      ".toolbar",
+      ".view-cards",
+      "#controls",
+      ".overlay--bottom",
+    ];
+    for (const selector of blockers) {
+      const el = document.querySelector(selector);
+      if (!(el instanceof HTMLElement) || el.hidden) continue;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      const box = el.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) continue;
+      const overlap =
+        pill.left < box.right &&
+        pill.right > box.left &&
+        pill.top < box.bottom &&
+        pill.bottom > box.top;
+      if (overlap) return true;
+    }
+    return false;
   }
 }

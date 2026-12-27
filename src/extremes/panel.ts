@@ -1,5 +1,6 @@
 import { EXTREME_CATEGORIES, type EarthExtreme } from "./data";
 import type { ExtremeFilter } from "./nav";
+import { extremePictureUrl } from "./picture";
 
 export interface ExtremePanelHandlers {
   onPick: (id: string) => void;
@@ -11,12 +12,14 @@ export interface ExtremePanelHandlers {
 }
 
 /**
- * Showcase panel: category chips, the 16 stops, and the current record card
- * with Previous, Next, and Random.
+ * Showcase panel: kind chips, a picture of the place, the record card,
+ * a list of stops, and Previous, Next, and Another.
  */
 export class ExtremePanel {
   readonly root: HTMLElement;
   private readonly listEl: HTMLElement;
+  private readonly pictureEl: HTMLImageElement;
+  private readonly pictureWrap: HTMLElement;
   private readonly badgeEl: HTMLElement;
   private readonly nameEl: HTMLElement;
   private readonly regionEl: HTMLElement;
@@ -24,6 +27,7 @@ export class ExtremePanel {
   private readonly storyEl: HTMLElement;
   private readonly countEl: HTMLElement;
   private filter: ExtremeFilter = "all";
+  private pictureFails = 0;
   private onKey: ((event: KeyboardEvent) => void) | null = null;
 
   constructor(private readonly handlers: ExtremePanelHandlers) {
@@ -41,7 +45,7 @@ export class ExtremePanel {
     kicker.textContent = "Earth's Extremes";
     const title = document.createElement("h2");
     title.className = "extremes__title";
-    title.textContent = "Record-holding places";
+    title.textContent = "Hottest, coldest, highest";
     titles.append(kicker, title);
     const close = document.createElement("button");
     close.type = "button";
@@ -54,7 +58,7 @@ export class ExtremePanel {
     const chips = document.createElement("div");
     chips.className = "extremes__chips";
     chips.setAttribute("role", "toolbar");
-    chips.setAttribute("aria-label", "Filter extremes");
+    chips.setAttribute("aria-label", "Pick a kind of place");
     for (const category of EXTREME_CATEGORIES) {
       const chip = document.createElement("button");
       chip.type = "button";
@@ -67,9 +71,20 @@ export class ExtremePanel {
       chips.append(chip);
     }
 
-    this.listEl = document.createElement("div");
-    this.listEl.className = "extremes__list";
-    this.listEl.setAttribute("role", "list");
+    this.pictureWrap = document.createElement("div");
+    this.pictureWrap.className = "extremes__picture-wrap";
+    this.pictureEl = document.createElement("img");
+    this.pictureEl.className = "extremes__picture";
+    this.pictureEl.alt = "";
+    this.pictureEl.decoding = "async";
+    this.pictureEl.addEventListener("load", () => {
+      if (this.pictureEl.naturalWidth > 0) {
+        this.pictureWrap.classList.add("is-ready");
+        this.pictureWrap.classList.remove("is-fallback");
+      }
+    });
+    this.pictureEl.addEventListener("error", () => this.retryPicture());
+    this.pictureWrap.append(this.pictureEl);
 
     const card = document.createElement("div");
     card.className = "extremes__card";
@@ -94,15 +109,24 @@ export class ExtremePanel {
       this.countEl
     );
 
+    this.listEl = document.createElement("div");
+    this.listEl.className = "extremes__list";
+    this.listEl.setAttribute("role", "list");
+    this.listEl.setAttribute("aria-label", "Places in this list");
+
     const nav = document.createElement("div");
     nav.className = "extremes__nav";
     nav.append(
       navButton("Previous", "extremes__prev", () => this.handlers.onPrev()),
-      navButton("Random", "extremes__random", () => this.handlers.onRandom()),
+      navButton("Another", "extremes__random", () => this.handlers.onRandom()),
       navButton("Next", "extremes__next", () => this.handlers.onNext())
     );
 
-    root.append(head, chips, this.listEl, card, nav);
+    const body = document.createElement("div");
+    body.className = "extremes__body";
+    body.append(this.pictureWrap, card);
+
+    root.append(head, chips, body, this.listEl, nav);
     document.body.append(root);
     this.root = root;
   }
@@ -114,11 +138,32 @@ export class ExtremePanel {
   ): void {
     this.filter = filter;
     this.paintChips();
-    this.paintList(current, list);
+    this.paintPicture(current);
     this.paintCard(current, list);
+    this.paintList(current, list);
     this.root.hidden = false;
+    this.root.scrollTop = 0;
     document.body.classList.add("extremes-open");
     this.bindKeys();
+    window.requestAnimationFrame(() => {
+      this.root.scrollTop = 0;
+      this.revealCurrentRow();
+    });
+  }
+
+  private revealCurrentRow(): void {
+    const on = this.listEl.querySelector(".extremes__row.is-on");
+    if (!(on instanceof HTMLElement) || this.root.hidden) return;
+    const listBox = this.listEl.getBoundingClientRect();
+    const onBox = on.getBoundingClientRect();
+    if (this.listEl.scrollWidth > this.listEl.clientWidth + 1) {
+      this.listEl.scrollLeft +=
+        onBox.left - listBox.left - (this.listEl.clientWidth - onBox.width) / 2;
+    }
+    if (this.listEl.scrollHeight > this.listEl.clientHeight + 1) {
+      this.listEl.scrollTop +=
+        onBox.top - listBox.top - (this.listEl.clientHeight - onBox.height) / 2;
+    }
   }
 
   hide(): void {
@@ -141,6 +186,37 @@ export class ExtremePanel {
     }
   }
 
+  private paintPicture(current: EarthExtreme): void {
+    this.pictureFails = 0;
+    this.pictureWrap.classList.remove("is-ready", "is-fallback");
+    this.pictureWrap.dataset.kind = current.pictureKind;
+    this.pictureEl.alt = `${current.name}, ${current.region}`;
+    this.pictureEl.src = extremePictureUrl({
+      lat: current.pictureLat ?? current.lat,
+      lon: current.pictureLon ?? current.lon,
+      halfDeg: current.pictureHalfDeg,
+      kind: current.pictureKind,
+    });
+  }
+
+  private retryPicture(): void {
+    this.pictureFails += 1;
+    if (this.pictureFails > 2) {
+      this.pictureWrap.classList.add("is-fallback");
+      this.pictureEl.removeAttribute("src");
+      return;
+    }
+    const src = this.pictureEl.getAttribute("src");
+    if (!src) return;
+    const next = `${src}${src.includes("?") ? "&" : "?"}retry=${this.pictureFails}`;
+    window.setTimeout(
+      () => {
+        if (!this.root.hidden) this.pictureEl.src = next;
+      },
+      this.pictureFails === 1 ? 1200 : 2800
+    );
+  }
+
   private paintList(
     current: EarthExtreme,
     list: readonly EarthExtreme[]
@@ -152,13 +228,7 @@ export class ExtremePanel {
       row.className = "extremes__row";
       row.setAttribute("role", "listitem");
       if (extreme.id === current.id) row.classList.add("is-on");
-      const badge = document.createElement("span");
-      badge.className = "extremes__row-badge";
-      badge.textContent = extreme.badge;
-      const name = document.createElement("span");
-      name.className = "extremes__row-name";
-      name.textContent = extreme.name;
-      row.append(badge, name);
+      row.textContent = extreme.name;
       row.addEventListener("click", () => this.handlers.onPick(extreme.id));
       this.listEl.append(row);
     }
@@ -181,16 +251,31 @@ export class ExtremePanel {
   private bindKeys(): void {
     if (this.onKey) return;
     this.onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") this.handlers.onClose();
-      if (event.key === "ArrowRight") this.handlers.onNext();
-      if (event.key === "ArrowLeft") this.handlers.onPrev();
+      if (typingInField(event.target)) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.handlers.onClose();
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.handlers.onNext();
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        this.handlers.onPrev();
+      }
     };
-    window.addEventListener("keydown", this.onKey);
+    window.addEventListener("keydown", this.onKey, true);
   }
 
   private unbindKeys(): void {
     if (!this.onKey) return;
-    window.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("keydown", this.onKey, true);
     this.onKey = null;
   }
 }
@@ -206,4 +291,13 @@ function navButton(
   button.textContent = label;
   button.addEventListener("click", onClick);
   return button;
+}
+
+function typingInField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.isContentEditable
+  );
 }

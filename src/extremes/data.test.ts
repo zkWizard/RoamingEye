@@ -20,13 +20,17 @@ describe("Earth's Extremes dataset", () => {
       expect(extreme.lon).toBeLessThanOrEqual(180);
       expect(extreme.distance).toBeGreaterThan(1.05);
       expect(extreme.distance).toBeLessThan(2.2);
-      expect(extreme.badge).toBe(extreme.badge.toUpperCase());
+      expect(extreme.badge.trim().length).toBeGreaterThan(0);
+      expect(extreme.badge).not.toBe(extreme.badge.toUpperCase());
       expect(extreme.stat.trim().length).toBeGreaterThan(0);
       expect(extreme.story.trim().endsWith(".")).toBe(true);
       expect(extreme.story.includes("\u2014")).toBe(false);
       expect(extreme.name.includes("\u2014")).toBe(false);
       expect(extreme.stat.includes("\u2014")).toBe(false);
+      expect(extreme.badge.includes("\u2014")).toBe(false);
       expect(extreme.aliases.length).toBeGreaterThan(0);
+      expect(extreme.pictureHalfDeg).toBeGreaterThan(0.2);
+      expect(["photo", "relief"]).toContain(extreme.pictureKind);
     }
   });
 

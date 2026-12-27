@@ -479,7 +479,9 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
           true ||
         document
           .getElementById("app")
-          ?.classList.contains("is-draw-summary") === true,
+          ?.classList.contains("is-draw-summary") === true ||
+        // A record place has to stay in the open map while the card is read.
+        document.body.classList.contains("extremes-open"),
     });
     last = now;
     if (radians !== 0) turnCamera(host.camera, host.controls, radians);

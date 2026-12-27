@@ -1,16 +1,16 @@
 .extremes {
   position: fixed;
   z-index: 8;
-  top: max(9.4rem, var(--top-stack-floor, 0px));
+  top: max(8.7rem, var(--top-stack-floor, 0px));
   left: 1rem;
+  bottom: 13.3rem;
   width: min(22.5rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 24.8rem);
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  overflow: auto;
+  gap: 0.32rem;
+  overflow: hidden;
   overscroll-behavior: contain;
-  padding: 0.8rem 0.85rem 0.75rem;
+  padding: 0.52rem 0.7rem 0.5rem;
   color: var(--fg);
   background: rgb(13, 15, 20);
   border: 1px solid var(--control-border);
@@ -30,14 +30,13 @@
   display: flex;
   align-items: flex-start;
   gap: 0.65rem;
+  flex: none;
 }
 
 .extremes__kicker {
   margin: 0;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--warn);
 }
 
@@ -66,7 +65,10 @@
 .extremes__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.32rem;
+  flex: none;
+  overflow: visible;
+  padding-bottom: 0.04rem;
 }
 
 .extremes__chip {
@@ -90,28 +92,68 @@
   border-color: transparent;
 }
 
+.extremes__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  flex: none;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.extremes__picture-wrap {
+  position: relative;
+  flex: none;
+  height: 3.15rem;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1d4e89, #0b1c2c 55%, #16324a);
+  border: 1px solid var(--control-border);
+}
+
+.extremes__picture-wrap[data-kind="relief"] {
+  background: linear-gradient(160deg, #6b7c4a, #2c3a22 60%, #1b2416);
+}
+
+.extremes__picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.extremes__picture-wrap.is-ready .extremes__picture {
+  opacity: 1;
+}
+
+.extremes__picture-wrap.is-fallback .extremes__picture {
+  display: none;
+}
+
 .extremes__list {
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
-  max-height: 6.4rem;
+  gap: 0.2rem;
+  flex: 1 1 0;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
 }
 
 .extremes__row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.05rem;
+  display: block;
   width: 100%;
   text-align: left;
   font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
   color: var(--fg);
   background: var(--control-bg);
   border: 1px solid var(--control-border);
   border-radius: 10px;
-  padding: 0.35rem 0.5rem;
+  padding: 0.32rem 0.5rem;
   cursor: pointer;
 }
 
@@ -120,65 +162,61 @@
   box-shadow: 0 0 0 1px var(--accent-ring);
 }
 
-.extremes__row-badge {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--warn);
-}
-
-.extremes__row-name {
-  font-size: 0.84rem;
-  font-weight: 650;
-}
-
 .extremes__card {
-  padding: 0.55rem 0.6rem 0.5rem;
+  flex: none;
+  padding: 0.42rem 0.5rem 0.38rem;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--control-border);
 }
 
+:root[data-theme="light"] .extremes__card {
+  background: rgba(14, 22, 38, 0.04);
+}
+
 .extremes__badge {
   margin: 0;
   display: inline-block;
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 750;
   color: #1a1204;
   background: #ffd166;
   border-radius: 999px;
-  padding: 0.18rem 0.5rem;
+  padding: 0.16rem 0.5rem;
 }
 
 .extremes__name {
-  margin: 0.4rem 0 0;
+  margin: 0.35rem 0 0;
   font-size: 1.02rem;
   font-weight: 700;
 }
 
-.extremes__region,
-.extremes__count {
+.extremes__region {
   margin: 0.12rem 0 0;
   font-size: 0.78rem;
   color: var(--muted);
 }
 
+.extremes__count {
+  display: none;
+}
+
 .extremes__stat {
-  margin: 0.35rem 0 0;
+  margin: 0.3rem 0 0;
   font-size: 0.92rem;
   font-weight: 700;
 }
 
 .extremes__story {
-  margin: 0.35rem 0 0;
-  font-size: 0.86rem;
-  line-height: 1.4;
+  margin: 0.26rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.35;
 }
 
 .extremes__nav {
   display: flex;
   gap: 0.4rem;
+  flex: none;
 }
 
 .extremes__prev,
@@ -255,7 +293,8 @@
 body.extremes-open .wonder-card,
 body.extremes-open .searched-place,
 body.extremes-open #explore,
-body.extremes-open .tilt-dock {
+body.extremes-open .tilt-dock,
+body.extremes-open .near-here {
   display: none;
 }
 
@@ -267,35 +306,93 @@ body.extremes-open .tilt-dock {
     width: auto;
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.55rem);
     max-height: min(
-      24rem,
-      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 10.4rem)
+      26.4rem,
+      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 8.8rem)
     );
+    gap: 0.28rem;
+    padding: 0.5rem 0.62rem 0.48rem;
   }
 
-  .extremes__list {
+  .extremes__kicker {
     display: none;
+  }
+
+  .extremes__title {
+    margin: 0;
+    font-size: 0.98rem;
+  }
+
+  .extremes__picture-wrap {
+    height: 2.7rem;
   }
 
   .extremes__chips {
     flex-wrap: nowrap;
     overflow-x: auto;
+    overflow-y: hidden;
     white-space: nowrap;
+    padding-bottom: 0.08rem;
+  }
+
+  .extremes__body {
+    flex: none;
+    gap: 0.32rem;
+    overflow: visible;
+  }
+
+  .extremes__card {
+    padding: 0.4rem 0.5rem 0.38rem;
+  }
+
+  .extremes__count {
+    display: none;
+  }
+
+  .extremes__list {
+    flex: none;
+    flex-direction: row;
+    min-height: 0;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 0.3rem;
+    padding-bottom: 0.1rem;
+  }
+
+  .extremes__row {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    border-radius: 999px;
+    padding: 0.28rem 0.65rem;
   }
 
   .extremes__story {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    display: block;
+    overflow: visible;
+    line-height: 1.32;
   }
 
   .extremes__close,
   .extremes__chip,
-  .extremes__row,
+  .extremes__row {
+    min-height: 36px;
+  }
+
   .extremes__prev,
   .extremes__next,
   .extremes__random {
     min-height: 44px;
+  }
+
+  .extremes__chip {
+    white-space: nowrap;
+    min-width: max-content;
+  }
+
+  body.extremes-open .surprise-me,
+  body.extremes-open .today-earth-label {
+    display: none;
   }
 }
 
@@ -308,5 +405,9 @@ body.extremes-open .tilt-dock {
 
   .extremes__list {
     display: none;
+  }
+
+  .extremes__picture-wrap {
+    height: 4.6rem;
   }
 }

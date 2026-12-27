@@ -161,7 +161,7 @@ export const DISCOVER_ITEMS: readonly DiscoverItem[] = [
   {
     control: "extremes",
     label: "Earth's Extremes",
-    hint: "Visit record holding places.",
+    hint: "See the hottest, coldest, and highest places.",
     selector: "#extremes-link",
   },
   {
