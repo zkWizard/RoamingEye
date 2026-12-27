@@ -810,6 +810,27 @@ if (initialView.camera) {
   framedShowcaseBoot = true;
 }
 
+// Declared before the first imagery status line. A tilted boot can ask for
+// the look-at point while that line is drawn, and that read must already
+// see the restored orbit point.
+let nadirLat = 0;
+let nadirLon = 0;
+let nadirDistance = camera.position.length();
+{
+  if (initialView.camera) {
+    const { lat, lon, alt } = initialView.camera;
+    nadirLat = lat;
+    nadirLon = lon;
+    // `alt` is geocentric distance minus 1, the same value the hash stores.
+    // Keep the remembered nadir on the same floor as the restored camera.
+    nadirDistance = Math.max(EARTH_RADIUS + alt, minimumCameraDistance(lat));
+  } else {
+    const boot = vector3ToLatLng(camera.position);
+    nadirLat = boot.lat;
+    nadirLon = boot.lon;
+  }
+}
+
 // The time-lapse (TimeSlider's play button). Playback holds on each month until
 // its imagery is on screen, so it asks whether the month last shown has
 // arrived; and while it plays, the per-frame loading line would flicker in an
@@ -1611,8 +1632,15 @@ function discoverFeatureHosts() {
           distance: poseIsTilted() ? nadirDistance : camera.position.length(),
           pitch: gazePitch,
           heading: gazeHeading,
+          placeName: sharedPlace?.name ?? inspector?.placeName(aim) ?? null,
+          placeLat: sharedPlace?.lat,
+          placeLon: sharedPlace?.lon,
         };
       },
+      namePlace: (lat: number, lon: number) =>
+        sharedPlace?.name ??
+        inspector?.placeName({ lat: globeLatitude(lat), lon }) ??
+        null,
       dismissWelcome: hideWelcome,
       announce: (message: string) => announcer.announce(message),
     },
@@ -2486,33 +2514,14 @@ function restoreNadirCamera(evenIfLevel = false): void {
   camera.lookAt(0, 0, 0);
 }
 
-let nadirLat = 0;
-let nadirLon = 0;
-let nadirDistance = camera.position.length();
-{
-  if (initialView.camera) {
-    const { lat, lon, alt } = initialView.camera;
-    nadirLat = lat;
-    nadirLon = lon;
-    // `alt` is geocentric distance minus 1, the same value the hash stores.
-    // Keep the remembered nadir on the same floor as the restored camera.
-    nadirDistance = Math.max(EARTH_RADIUS + alt, minimumCameraDistance(lat));
-  } else {
-    const boot = vector3ToLatLng(camera.position);
-    nadirLat = boot.lat;
-    nadirLon = boot.lon;
-  }
-}
-
 function rememberNadir(): void {
+  // The frame loop puts a tilted view back on the nadir orbit before the
+  // controls run. Read that orbit point, including while pitched, or a drag
+  // is undone when the gaze is applied again.
+  const ll = vector3ToLatLng(camera.position);
+  nadirLat = ll.lat;
+  nadirLon = ll.lon;
   nadirDistance = camera.position.length();
-  // While pitched, lat/lon are the look-at on the ground (share hash), not the
-  // camera subpoint: updating from position pulls OSM tiles to the wrong city.
-  if (!poseIsTilted()) {
-    const ll = vector3ToLatLng(camera.position);
-    nadirLat = ll.lat;
-    nadirLon = ll.lon;
-  }
 }
 
 /**
@@ -3565,6 +3574,25 @@ canvas.addEventListener(
 const momentum = new GlobeMomentum(camera, controls, canvas, !reduceMotion);
 const globePointers = new Set<number>();
 const pinchPoints = new Map<number, { x: number; y: number }>();
+// OrbitControls turns the camera as soon as the pointer moves, and it
+// hears that move on the document. A tilted frame leaves the eye off the
+// orbit, so put the nadir camera back first. Save the new ground point
+// only after the controls have turned it, or the next frame snaps back.
+canvas.addEventListener(
+  "pointermove",
+  (e) => {
+    if (e.buttons === 0 || !poseIsTilted() || flyer.isFlying) return;
+    if (globePointers.size !== 1) return;
+    restoreNadirCamera();
+  },
+  true
+);
+window.addEventListener("pointermove", (e) => {
+  if (e.buttons === 0 || !poseIsTilted() || flyer.isFlying) return;
+  if (globePointers.size !== 1) return;
+  rememberNadir();
+  applyGaze();
+});
 canvas.addEventListener("pointerdown", (e) => {
   globePointers.add(e.pointerId);
   pinchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY });

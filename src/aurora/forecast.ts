@@ -34,6 +34,7 @@ export type ForecastSource = "live" | "fallback";
 export interface NearbyPlace {
   lat: number;
   lon: number;
+  name: string;
 }
 
 export interface SpotForecast {
@@ -53,6 +54,7 @@ export interface AuroraForecast {
   summary: string;
   solar: string;
   bestTime: string;
+  nearbyName: string;
   nearbyLine: string;
   nearbyChance: ViewingChance | null;
   previewNote: string;
@@ -110,7 +112,7 @@ export function buildForecast(input: {
     return {
       spot,
       chance,
-      line: chanceHeadline(chance, preview),
+      line: preview ? chance : chanceHeadline(chance),
     };
   }).sort((a, b) => {
     const left = a.chance ? CHANCE_RANK[a.chance] : 4;
@@ -120,12 +122,13 @@ export function buildForecast(input: {
 
   let nearbyChance: ViewingChance | null = null;
   let nearbyLine = "";
-  if (nearby) {
+  const nearbyName = nearby?.name.trim() ?? "";
+  if (nearby && nearbyName) {
     if (!tonightKnown) {
-      nearbyLine = nearbyUnknownLine();
+      nearbyLine = nearbyUnknownLine(nearbyName);
     } else {
       nearbyChance = chanceAt(displayKp, nearby.lat, nearby.lon);
-      nearbyLine = nearbyHeadline(nearbyChance, preview);
+      nearbyLine = nearbyHeadline(nearbyName, nearbyChance, preview);
     }
   }
 
@@ -141,6 +144,7 @@ export function buildForecast(input: {
       summary: UNKNOWN_SUMMARY,
       solar: skyNote(false),
       bestTime: BEST_TIME_LINE,
+      nearbyName,
       nearbyLine,
       nearbyChance: null,
       previewNote: "",
@@ -159,6 +163,7 @@ export function buildForecast(input: {
     summary: activitySummary(displayKp),
     solar: preview ? PREVIEW_NOTE : skyNote(true),
     bestTime: BEST_TIME_LINE,
+    nearbyName,
     nearbyLine,
     nearbyChance,
     previewNote: preview ? PREVIEW_NOTE : "",

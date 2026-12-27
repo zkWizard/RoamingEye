@@ -16181,10 +16181,10 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
 .aurora-panel {
   position: absolute;
   z-index: 5;
-  top: 5.4rem;
+  top: calc(clamp(0.75rem, 2vw, 1.25rem) + 6.6rem);
   left: 1rem;
   width: min(21.5rem, calc(100vw - 26rem));
-  max-height: calc(100vh - 5.4rem - 13.4rem);
+  max-height: calc(100vh - clamp(0.75rem, 2vw, 1.25rem) - 6.6rem - 13.4rem);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -16205,6 +16205,7 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.6rem;
+  flex-shrink: 0;
 }
 
 .aurora-panel__kicker {
@@ -16248,14 +16249,15 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
 }
 
 .aurora-panel__retry {
-  align-self: flex-start;
-  margin-top: 0.55rem;
+  align-self: center;
+  margin-top: 0;
 }
 
 .aurora-panel__rating {
   margin: 0.55rem 0 0.2rem;
   font-size: 1.12rem;
   font-weight: 750;
+  flex-shrink: 0;
 }
 
 .aurora-panel__nearby {
@@ -16269,6 +16271,7 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
   font-weight: 700;
   line-height: 1.3;
   background: var(--control-bg);
+  flex-shrink: 0;
 }
 
 .aurora-panel__nearby-label {
@@ -16284,6 +16287,7 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--muted);
+  flex-shrink: 0;
 }
 
 .aurora-panel__nearby.is-strong,
@@ -16335,6 +16339,7 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
   margin-top: 0.35rem;
   font-size: 0.88rem;
   line-height: 1.35;
+  flex-shrink: 0;
 }
 
 .aurora-panel__meta,
@@ -16345,18 +16350,9 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
   color: var(--muted);
 }
 
-.aurora-panel__chance.is-strong,
-.aurora-panel__chance.is-good {
-  color: #7ddeb0;
-}
-
-:root[data-theme="light"] .aurora-panel__chance.is-strong,
-:root[data-theme="light"] .aurora-panel__chance.is-good {
-  color: #0f7a4a;
-}
-
-.aurora-panel__chance.is-fair {
-  color: var(--warn);
+.aurora-panel__meta,
+.aurora-panel__preview-note {
+  flex-shrink: 0;
 }
 
 .aurora-panel__toggle {
@@ -16364,6 +16360,7 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
   flex-wrap: wrap;
   gap: 0.4rem;
   margin: 0.6rem 0 0.45rem;
+  flex-shrink: 0;
 }
 
 .aurora-panel__mode {
@@ -16381,14 +16378,16 @@ body:has(#today-earth-label:not([hidden])) .world-clocks {
 .aurora-panel__spots {
   list-style: none;
   margin: 0;
-  padding: 0;
-  min-height: 0;
+  padding: 0 0 0.15rem;
+  min-height: 3.6rem;
   flex: 1 1 auto;
   overflow: auto;
 }
 
 body.aurora-open .explore,
-body.aurora-open .tilt-dock {
+body.aurora-open .tilt-dock,
+body.aurora-open .searched-place,
+body.aurora-open .place-insights {
   visibility: hidden;
   pointer-events: none;
 }
@@ -16400,10 +16399,6 @@ body.aurora-open .tilt-dock {
   gap: 0.5rem;
   padding: 0.32rem 0;
   border-top: 1px solid var(--control-border);
-}
-
-.aurora-panel__spot:nth-child(n + 4) {
-  display: none;
 }
 
 .aurora-panel__place {
@@ -16436,7 +16431,8 @@ body.search-open .aurora-panel {
     right: 0.55rem;
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
     width: auto;
-    max-height: min(43dvh, 22.4rem);
+    max-height: min(34dvh, 16.8rem);
+    overflow: hidden;
     padding: 0.55rem 0.65rem 0.5rem;
   }
 
@@ -16448,10 +16444,6 @@ body.search-open .aurora-panel {
 
   .aurora-panel.is-preview .aurora-panel__solar {
     display: block;
-  }
-
-  .aurora-panel.is-preview .aurora-panel__spot:nth-child(n + 2) {
-    display: none;
   }
 
   .aurora-panel__title {
@@ -16473,20 +16465,17 @@ body.search-open .aurora-panel {
   }
 
   .aurora-panel__toggle {
+    flex-wrap: nowrap;
     margin-top: 0.45rem;
     margin-bottom: 0.28rem;
   }
 
+  .aurora-panel__spots {
+    min-height: 3.4rem;
+  }
+
   .aurora-panel__spot {
     padding: 0.22rem 0;
-  }
-
-  .aurora-panel__spot:nth-child(n + 3) {
-    display: none;
-  }
-
-  .aurora-panel.is-unknown .aurora-panel__spot:nth-child(n + 2) {
-    display: none;
   }
 
   .aurora-panel__close,
@@ -16494,6 +16483,30 @@ body.search-open .aurora-panel {
   .aurora-panel__fly,
   .aurora-panel__retry {
     min-height: 44px;
+  }
+
+  .aurora-panel__mode,
+  .aurora-panel__retry {
+    padding: 0 0.55rem;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 540px) and (max-height: 700px) {
+  .aurora-panel {
+    max-height: min(36dvh, 15.2rem);
+  }
+
+  .aurora-panel.is-unknown .aurora-panel__summary,
+  .aurora-panel.is-preview .aurora-panel__solar {
+    font-size: 0.74rem;
+    line-height: 1.25;
+  }
+
+  .aurora-panel.is-unknown .aurora-panel__toggle,
+  .aurora-panel.is-preview .aurora-panel__toggle {
+    margin-top: 0.28rem;
+    margin-bottom: 0.16rem;
   }
 }
 

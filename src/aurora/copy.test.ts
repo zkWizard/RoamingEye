@@ -25,16 +25,14 @@ describe("Kp plain language", () => {
     expect(ratingHeadline(1)).toBe("Quiet night");
     expect(ratingHeadline(8)).toBe("Strong night");
     expect(chanceHeadline("Strong chance")).toBe("Strong chance tonight");
-    expect(chanceHeadline("Strong chance", true)).toBe("Strong chance");
-    expect(nearbyHeadline("Unlikely")).toBe(
-      "Near your last view: Unlikely tonight"
+    expect(chanceHeadline("Good chance")).toBe("Good chance tonight");
+    expect(nearbyHeadline("Tromso", "Unlikely")).toBe(
+      "Tromso: Unlikely tonight"
     );
-    expect(nearbyHeadline("Good chance")).toBe(
-      "Near your last view: Good chance tonight"
+    expect(nearbyHeadline("Reykjavik", "Good chance")).toBe(
+      "Reykjavik: Good chance tonight"
     );
-    expect(nearbyHeadline("Unlikely", true)).toBe(
-      "Near your last view: Unlikely"
-    );
+    expect(nearbyHeadline("Tromso", "Unlikely", true)).toBe("Tromso: Unlikely");
   });
 
   it("explains who can see the lights without codes", () => {

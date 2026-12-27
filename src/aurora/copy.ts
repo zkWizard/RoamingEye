@@ -25,27 +25,24 @@ export function ratingHeadline(kp: number): string {
   return "Strong night";
 }
 
-export function chanceHeadline(chance: ViewingChance, preview = false): string {
-  if (preview) {
-    if (chance === "Strong chance") return "Strong chance";
-    if (chance === "Good chance") return "Good chance";
-    if (chance === "Fair chance") return "Fair chance";
-    return "Unlikely";
-  }
+export function chanceHeadline(chance: ViewingChance): string {
   if (chance === "Strong chance") return "Strong chance tonight";
   if (chance === "Good chance") return "Good chance tonight";
   if (chance === "Fair chance") return "Fair chance tonight";
   return "Unlikely tonight";
 }
 
-export const NEARBY_LABEL = "Near your last view";
-
-export function nearbyHeadline(chance: ViewingChance, preview = false): string {
-  return `${NEARBY_LABEL}: ${chanceHeadline(chance, preview)}`;
+export function nearbyHeadline(
+  name: string,
+  chance: ViewingChance,
+  preview = false
+): string {
+  const line = preview ? chance : chanceHeadline(chance);
+  return `${name}: ${line}`;
 }
 
-export function nearbyUnknownLine(): string {
-  return `${NEARBY_LABEL}: chance unknown`;
+export function nearbyUnknownLine(name: string): string {
+  return `${name}: chance unknown`;
 }
 
 export function nearbyChanceLine(
@@ -53,7 +50,7 @@ export function nearbyChanceLine(
   preview = false
 ): string {
   if (!chance) return "Chance unknown";
-  return chanceHeadline(chance, preview);
+  return preview ? chance : chanceHeadline(chance);
 }
 
 export const UNKNOWN_HEADLINE = "Tonight is unknown";

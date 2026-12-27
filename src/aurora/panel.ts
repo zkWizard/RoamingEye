@@ -2,7 +2,7 @@
  * Compact viewing panel for the Northern Lights view.
  */
 
-import { NEARBY_LABEL, nearbyChanceLine } from "./copy";
+import { nearbyChanceLine } from "./copy";
 import type { AuroraForecast } from "./forecast";
 
 export interface AuroraPanelHandlers {
@@ -28,6 +28,14 @@ function chanceClass(chance: string | null): string {
   return "is-unknown";
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 export function mountAuroraPanel(handlers: AuroraPanelHandlers): AuroraPanel {
   const root = document.createElement("aside");
   root.id = "aurora-panel";
@@ -47,6 +55,7 @@ export function mountAuroraPanel(handlers: AuroraPanelHandlers): AuroraPanel {
       forecast?.summary ??
       "Looking up tonight's sky. The glow will appear in a moment.";
     const nearby = forecast?.nearbyLine ?? "";
+    const nearbyName = forecast?.nearbyName ?? "";
     const nearbyChance = forecast?.nearbyChance ?? null;
     const solar = forecast?.solar ?? "";
     const best =
@@ -66,20 +75,20 @@ export function mountAuroraPanel(handlers: AuroraPanelHandlers): AuroraPanel {
       <p class="aurora-panel__rating">${rating}</p>
       ${
         nearby
-          ? `<p class="aurora-panel__nearby ${chanceClass(nearbyChance)}"><span class="aurora-panel__nearby-label">${NEARBY_LABEL}</span><span class="aurora-panel__nearby-chance">${nearbyChanceLine(nearbyChance, preview)}</span></p>`
+          ? `<p class="aurora-panel__nearby ${chanceClass(nearbyChance)}"><span class="aurora-panel__nearby-label">${escapeHtml(nearbyName)}</span><span class="aurora-panel__nearby-chance">${nearbyChanceLine(nearbyChance, preview)}</span></p>`
           : ""
       }
       <p class="aurora-panel__summary">${summary}</p>
       <p class="aurora-panel__meta aurora-panel__when">${best}</p>
       ${solar && !unknown ? `<p class="aurora-panel__meta aurora-panel__solar">${solar}</p>` : ""}
-      ${
-        unknown
-          ? `<button type="button" class="aurora-panel__retry">Try tonight again</button>`
-          : ""
-      }
       <div class="aurora-panel__toggle" role="group" aria-label="Tonight or a strong night">
         <button type="button" class="aurora-panel__mode" data-preview="false" aria-pressed="${preview ? "false" : "true"}">Tonight</button>
         <button type="button" class="aurora-panel__mode" data-preview="true" aria-pressed="${preview ? "true" : "false"}">See a strong night</button>
+        ${
+          unknown
+            ? `<button type="button" class="aurora-panel__retry">Try again</button>`
+            : ""
+        }
       </div>
       ${
         forecast
