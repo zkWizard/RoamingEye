@@ -185,11 +185,23 @@ export class Toolbar {
         current === "photo" ? id === "photo" : el.dataset.layer === current;
       el.classList.toggle("is-current", on);
       const open = el.querySelector(".view-card__open");
+      const badge = el.querySelector<HTMLElement>(".view-card__on");
+      if (badge) {
+        badge.hidden = !on;
+        badge.textContent = on ? "On" : "";
+      }
+      const title =
+        el.querySelector(".view-card__title")?.textContent?.trim() ?? "";
+      const blurb =
+        el.querySelector(".view-card__blurb")?.textContent?.trim() ?? "";
+      open?.setAttribute(
+        "aria-label",
+        on ? `${title} On ${blurb}` : `${title} ${blurb}`
+      );
       if (on) {
         el.setAttribute("aria-current", "true");
         open?.setAttribute("aria-current", "true");
-        currentTitle =
-          el.querySelector(".view-card__title")?.textContent?.trim() ?? "";
+        currentTitle = title;
       } else {
         el.removeAttribute("aria-current");
         open?.removeAttribute("aria-current");
