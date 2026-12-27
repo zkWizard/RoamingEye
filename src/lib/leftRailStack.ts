@@ -9,8 +9,8 @@
 
 export const LEFT_RAIL_GAP = 10;
 export const LEFT_RAIL_DESKTOP = 541;
-/** Header plus the four change tiles, so Soil moisture stays on screen. */
-export const LEFT_RAIL_HISTORY_SLOT = 208;
+/** Header, one summary line, and the four change tiles, so Soil moisture stays on screen. */
+export const LEFT_RAIL_HISTORY_SLOT = 268;
 export const LEFT_RAIL_MIN_PLACE = 188;
 export const LEFT_RAIL_MIN_HISTORY = 72;
 

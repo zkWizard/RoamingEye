@@ -1,4 +1,11 @@
 import {
+  HISTORY_TAKEAWAY_IDS,
+  historyCheckingLine,
+  historyTakeaway,
+  type HistoryTakeawayId,
+  type HistoryTakeawayReading,
+} from "../lib/historyTakeaway";
+import {
   formatHeadline,
   formatSpan,
   matchingPreset,
@@ -14,6 +21,23 @@ import {
 } from "../lib/placeChange";
 import { ICONS } from "./icons";
 import { PanelFocus } from "./panelFocus";
+
+const EVERYDAY_CARD_LABEL: Partial<Record<PlaceChangeLayerId, string>> = {
+  ndvi: "Greenery",
+  precip: "Rainfall",
+  soil: "Soil moisture",
+  airtemp: "Temperature",
+};
+
+function cardLabel(metric: PlaceChangeMetric): string {
+  return EVERYDAY_CARD_LABEL[metric.layerId] ?? metric.label;
+}
+
+function isTakeawayId(
+  layerId: PlaceChangeLayerId
+): layerId is HistoryTakeawayId {
+  return (HISTORY_TAKEAWAY_IDS as readonly string[]).includes(layerId);
+}
 
 export interface PlaceInsightsHandlers {
   onClose(): void;
@@ -36,12 +60,18 @@ interface StatElements {
 
 /**
  * The searched place, as numbers: how each measurement changed across the
- * chosen years, plus the hazards inside the boundary. Prose stays out of the
- * panel; each card's tooltip names its product, and the CSV carries the rest.
+ * chosen years, plus the hazards inside the boundary. One everyday sentence
+ * sits above the cards. Each card's tooltip names its product, and the CSV
+ * carries the rest.
  */
 export class PlaceInsights {
   private readonly root: HTMLElement;
   private readonly title: HTMLElement;
+  private readonly takeaway: HTMLElement;
+  private readonly takeawayReadings = new Map<
+    HistoryTakeawayId,
+    HistoryTakeawayReading
+  >();
   private readonly presetButtons = new Map<string, HTMLButtonElement>();
   private readonly fromSelect: HTMLSelectElement;
   private readonly toSelect: HTMLSelectElement;
@@ -79,6 +109,10 @@ export class PlaceInsights {
     close.addEventListener("click", () => this.close());
     this.focus = new PanelFocus(container, () => this.close());
     header.append(this.title, close);
+
+    this.takeaway = document.createElement("p");
+    this.takeaway.className = "place-insights__takeaway";
+    this.takeaway.setAttribute("aria-live", "polite");
 
     const rangeBar = document.createElement("div");
     rangeBar.className = "place-range";
@@ -137,7 +171,7 @@ export class PlaceInsights {
       top.className = "place-card__top";
       const label = document.createElement("span");
       label.className = "place-card__label";
-      label.textContent = metric.label;
+      label.textContent = cardLabel(metric);
       const yearsTag = document.createElement("span");
       yearsTag.className = "place-card__years";
       top.append(label, yearsTag);
@@ -192,7 +226,7 @@ export class PlaceInsights {
     const note = document.createElement("p");
     note.className = "place-insights__note";
     note.textContent =
-      "Annual means inside the boundary · NASA imagery, approx.";
+      "Yearly averages from NASA satellite pictures. Approximate.";
     this.downloadButton = document.createElement("button");
     this.downloadButton.type = "button";
     this.downloadButton.className = "place-insights__download";
@@ -205,7 +239,7 @@ export class PlaceInsights {
     this.downloadButton.addEventListener("click", () => this.downloadCsv());
     footer.append(note, this.downloadButton);
 
-    container.append(header, rangeBar, grid, hazards, footer);
+    container.append(header, this.takeaway, rangeBar, grid, hazards, footer);
   }
 
   open(name: string, bounds: YearRange, range: YearRange): void {
@@ -239,6 +273,7 @@ export class PlaceInsights {
     }
     this.quakeLabel.textContent = "Quakes M4.5+";
     this.setCsv(undefined);
+    this.resetTakeaway();
   }
 
   setCardLoading(layerId: PlaceChangeLayerId, years: YearRange): void {
@@ -247,9 +282,10 @@ export class PlaceInsights {
     card.root.hidden = false;
     card.root.dataset.tone = "loading";
     this.setYearsTag(card, years);
-    card.delta.textContent = "none";
-    card.span.textContent = "Sampling…";
-    card.root.setAttribute("aria-label", `${card.metric.label}, sampling`);
+    card.delta.textContent = "\u00a0";
+    card.span.textContent = "Checking...";
+    card.root.setAttribute("aria-label", `${cardLabel(card.metric)}, checking`);
+    this.markTakeaway(layerId, "pending");
   }
 
   setCardChange(
@@ -268,8 +304,17 @@ export class PlaceInsights {
     card.span.textContent = span;
     card.root.setAttribute(
       "aria-label",
-      `${card.metric.label}, ${years.from} to ${years.to}: ${headline}, ${span}`
+      `${cardLabel(card.metric)}, ${years.from} to ${years.to}: ${headline}, ${span}`
     );
+    if (isTakeawayId(layerId)) {
+      this.markTakeaway(layerId, {
+        id: layerId,
+        status: "ready",
+        delta: change.delta,
+        percent: change.percent,
+        direction: change.direction,
+      });
+    }
   }
 
   /** No reading: `reason` is a two- or three-word why ("No data here"). */
@@ -288,13 +333,15 @@ export class PlaceInsights {
     card.span.textContent = reason;
     card.root.setAttribute(
       "aria-label",
-      `${card.metric.label}: ${card.span.textContent}`
+      `${cardLabel(card.metric)}: ${card.span.textContent}`
     );
+    this.markTakeaway(layerId, "missing");
   }
 
   hideCard(layerId: PlaceChangeLayerId): void {
     const card = this.cards.get(layerId);
     if (card) card.root.hidden = true;
+    this.markTakeaway(layerId, "missing");
   }
 
   setActiveLayer(layerId: string): void {
@@ -358,6 +405,40 @@ export class PlaceInsights {
   setCsv(csv: string | undefined): void {
     this.csv = csv;
     this.downloadButton.disabled = csv === undefined;
+  }
+
+  private resetTakeaway(): void {
+    this.takeawayReadings.clear();
+    for (const id of HISTORY_TAKEAWAY_IDS) {
+      this.takeawayReadings.set(id, { id, status: "pending" });
+    }
+    this.paintTakeaway();
+  }
+
+  private markTakeaway(
+    layerId: PlaceChangeLayerId,
+    reading: HistoryTakeawayReading | "pending" | "missing"
+  ): void {
+    if (!isTakeawayId(layerId)) return;
+    if (reading === "pending" || reading === "missing") {
+      this.takeawayReadings.set(layerId, { id: layerId, status: reading });
+    } else {
+      this.takeawayReadings.set(layerId, reading);
+    }
+    this.paintTakeaway();
+  }
+
+  private paintTakeaway(): void {
+    const span = this.range.to - this.range.from;
+    const readings = HISTORY_TAKEAWAY_IDS.map(
+      (id) =>
+        this.takeawayReadings.get(id) ?? { id, status: "pending" as const }
+    );
+    const waiting = readings.some((reading) => reading.status === "pending");
+    this.takeaway.dataset.state = waiting ? "loading" : "ready";
+    this.takeaway.textContent = waiting
+      ? historyCheckingLine(span)
+      : historyTakeaway(readings, span);
   }
 
   private pickRange(range: YearRange): void {

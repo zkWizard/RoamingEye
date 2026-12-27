@@ -60,7 +60,7 @@ test("a shared place link restores the panel from one lookup", async ({
   await expect(insights.locator(".place-insights__title")).toHaveText(
     "Exactville"
   );
-  await expect(insights).toContainText("Vegetation");
+  await expect(insights).toContainText("Greenery");
   await expect(page.locator("#probe-panel")).not.toHaveClass(/is-open/);
   expect(lookups).toEqual(["R4242"]);
 });
