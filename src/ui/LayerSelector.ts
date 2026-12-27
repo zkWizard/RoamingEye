@@ -128,8 +128,20 @@ export class LayerSelector {
     more.appendChild(moreSummary);
     for (const id of MORE_LAYERS) addOption(more, id);
     this.panel.appendChild(more);
-    this.panel.appendChild(this.buildAdvanced());
+    const advanced = this.buildAdvanced();
+    this.panel.appendChild(advanced);
+    const moreCue = document.createElement("p");
+    moreCue.className = "layer-selector__more-cue";
+    moreCue.textContent = "More views";
+    moreCue.setAttribute("aria-hidden", "true");
+    this.panel.appendChild(moreCue);
     container.appendChild(this.panel);
+    this.panel.addEventListener("scroll", () => this.syncMoreCue(), {
+      passive: true,
+    });
+    more.addEventListener("toggle", () => this.syncMoreCue());
+    advanced.addEventListener("toggle", () => this.syncMoreCue());
+    window.addEventListener("resize", () => this.syncMoreCue());
 
     this.trigger.addEventListener("click", () => this.toggle());
     // Listbox keyboard support: arrows move focus (wrapping), Home/End jump;
@@ -223,6 +235,8 @@ export class LayerSelector {
     this.panel.classList.add("is-open");
     this.trigger.setAttribute("aria-expanded", "true");
     selected?.focus();
+    this.syncMoreCue();
+    requestAnimationFrame(() => this.syncMoreCue());
   }
 
   /**
@@ -237,6 +251,7 @@ export class LayerSelector {
     if (!this.panel.classList.contains("is-open")) return;
     const hadFocusInside = this.panel.contains(document.activeElement);
     this.panel.classList.remove("is-open");
+    this.panel.classList.remove("is-more");
     this.trigger.setAttribute("aria-expanded", "false");
     if (restoreFocus && hadFocusInside) this.trigger.focus();
   }
@@ -294,6 +309,19 @@ export class LayerSelector {
    */
   private syncName(visible: string): void {
     this.trigger.setAttribute("aria-label", `Data layer: ${visible}`);
+  }
+
+  /** Phone sheet: say when more views sit below the fold. */
+  private syncMoreCue(): void {
+    if (!this.panel.classList.contains("is-open")) {
+      this.panel.classList.remove("is-more");
+      return;
+    }
+    const more =
+      this.panel.scrollHeight > this.panel.clientHeight + 4 &&
+      this.panel.scrollTop + this.panel.clientHeight <
+        this.panel.scrollHeight - 4;
+    this.panel.classList.toggle("is-more", more);
   }
 
   /** Scientific names and dataset ids, folded away from the choice itself. */
