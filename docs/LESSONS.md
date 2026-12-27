@@ -2,7 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-27. The first snow and water pass framed winter snow, then the shore mask ran upside down on flipped globe textures and dropped inland water over North America. The mask is now a compact bit file, sampled with the texture orientation and the real tile bounds, and Snow water no longer resets the month or camera from every switch. A closer Rockies frame still fades the 25 km cells, and the 1:110 million outline stayed unused.
+- 2026-12-27. The shore mask ran upside down on flipped globe textures and dropped inland water. Snow water now keeps a chosen month and camera, and a plain visit can still turn.
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.
 - 2026-12-27. The Share this view README bullet said "Link copied!." and that Share on X posts. The copy flash is "Link copied!", and Share on X opens a prefilled post with the caption and view link.
 
@@ -12,7 +12,6 @@ Newest first. One or two lines on what slowed a run down, or what the brief miss
 - 2026-12-27. The close photo failure line never cleared early, because the failure check waited until the 20 second settle. Closing the search list also cancelled the city warm in the same turn the city was chosen. The line now leaves after close imagery has errored and the view stays idle, and a pick keeps the warm already running for that city.
 
 - 2026-12-27. A city search stayed soft because the look-at photo sat at a coarse zoom while the download queue filled with street tiles, and a Tokyo landing measured at the camera's current latitude collapsed the destination height. Warming a short city tile list, parsing more city tiles, and reading the landing height at the destination latitude got a readable photo up sooner. Holding a coarser error target, or refining through the whole flight, made the smear last longer.
-
 - 2026-12-27. Moving This view under Settings clipped that row at 1280. The row now sits under the cards, Map details rows are tighter, and the phone heading keeps Close off Save video. Card names now repeat the visible title, On badge, and line, with spaces between them, because the name check reads those words as one string. January snow over Canada fills the small card, where a whole-Earth crop still read as black.
 - 2026-12-27. The desktop picker showed two cards, so Night lights sat off to the side. A two-column grid with Satellite photo first now shows the main views, and Then & now, Share, and Save video sit in one row for the view that is on. Fitting six cards at 1280 needed shorter pictures, or the third row clipped the panel.
 

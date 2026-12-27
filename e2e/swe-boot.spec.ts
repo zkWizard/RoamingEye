@@ -44,6 +44,16 @@ test("a phone snow-water link stays on Snow water", async ({ page }) => {
   await expectSnowWater(page);
 });
 
+test("a plain visit still allows the idle turn", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  expect(await page.evaluate(() => location.hash)).not.toContain("lat=");
+  await expect
+    .poll(() => page.evaluate(() => location.hash), { timeout: 20_000 })
+    .toContain("lon=");
+});
+
 test("a dated snow-water link stays on that month", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#layer=swe&t=2025-08");

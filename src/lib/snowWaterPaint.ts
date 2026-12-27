@@ -52,6 +52,16 @@ export function softenSnowRgba(
   const r = Math.max(0, radius | 0);
   if (r === 0 || width < 1 || height < 1) return soft;
   const out = new Uint8ClampedArray(soft);
+  const stride = width + 1;
+  const emptySum = new Uint32Array(stride * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let row = 0;
+    for (let x = 0; x < width; x++) {
+      if ((rgba[(y * width + x) * 4 + 3] ?? 0) < EMPTY_ALPHA) row += 1;
+      emptySum[(y + 1) * stride + (x + 1)] =
+        emptySum[y * stride + (x + 1)] + row;
+    }
+  }
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
@@ -62,18 +72,16 @@ export function softenSnowRgba(
       if (tile && (x === 0 || y === 0 || x === width - 1 || y === height - 1)) {
         continue;
       }
-      let empty = 0;
-      let seen = 0;
       const y0 = Math.max(0, y - r);
       const y1 = Math.min(height - 1, y + r);
       const x0 = Math.max(0, x - r);
       const x1 = Math.min(width - 1, x + r);
-      for (let yy = y0; yy <= y1; yy++) {
-        for (let xx = x0; xx <= x1; xx++) {
-          seen += 1;
-          if ((rgba[(yy * width + xx) * 4 + 3] ?? 0) < EMPTY_ALPHA) empty += 1;
-        }
-      }
+      const seen = (x1 - x0 + 1) * (y1 - y0 + 1);
+      const empty =
+        emptySum[(y1 + 1) * stride + (x1 + 1)] -
+        emptySum[y0 * stride + (x1 + 1)] -
+        emptySum[(y1 + 1) * stride + x0] +
+        emptySum[y0 * stride + x0];
       if (empty === 0 || seen === 0) continue;
       const fade = Math.max(0.45, 1 - empty / seen);
       out[i + 3] = Math.round((rgba[i + 3] ?? 255) * fade);

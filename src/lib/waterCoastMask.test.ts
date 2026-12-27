@@ -5,12 +5,7 @@ import {
   mercatorTileBounds,
   waterKeepAt,
 } from "./waterCoastMask";
-import {
-  decodeWaterKeepMask,
-  packWaterKeepBits,
-  writeWaterKeepMaskFile,
-  type WaterKeepMask,
-} from "./waterKeepMaskCodec";
+import { decodeWaterKeepMask, type WaterKeepMask } from "./waterKeepMaskCodec";
 import {
   decodeWaterKeepMask as decodeMaskFile,
   packWaterKeepBits as packMaskBits,
@@ -28,7 +23,7 @@ function maskFromKeep(
   return {
     width,
     height,
-    bits: packWaterKeepBits(width, height, Uint8Array.from(keep)),
+    bits: packMaskBits(width, height, Uint8Array.from(keep)),
   };
 }
 
@@ -169,7 +164,7 @@ describe("water keep mask", () => {
     if (!decoded) return;
     expect(waterKeepAt(decoded, -90, 45)).toBe(true);
     expect(waterKeepAt(decoded, 90, 45)).toBe(false);
-    const again = writeWaterKeepMaskFile(2, 2, gzipSync(packed));
+    const again = writeMaskFile(2, 2, gzipSync(packed));
     expect(Array.from(again)).toEqual(Array.from(file));
   });
 });
