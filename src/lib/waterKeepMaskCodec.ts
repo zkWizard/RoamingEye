@@ -16,19 +16,6 @@ export interface WaterKeepMask {
   bits: Uint8Array;
 }
 
-export function packWaterKeepBits(
-  width: number,
-  height: number,
-  keep: Uint8Array
-): Uint8Array {
-  const bits = new Uint8Array(Math.ceil((width * height) / 8));
-  for (let i = 0; i < width * height; i++) {
-    if (!keep[i]) continue;
-    bits[i >> 3] |= 0x80 >> (i & 7);
-  }
-  return bits;
-}
-
 export function readWaterKeepMaskFile(
   file: Uint8Array
 ): { width: number; height: number; payload: Uint8Array } | null {
@@ -40,25 +27,6 @@ export function readWaterKeepMaskFile(
   const height = (file[7] << 8) | file[8];
   if (width < 1 || height < 1) return null;
   return { width, height, payload: file.subarray(9) };
-}
-
-export function writeWaterKeepMaskFile(
-  width: number,
-  height: number,
-  gzipBits: Uint8Array
-): Uint8Array {
-  const out = new Uint8Array(9 + gzipBits.length);
-  out[0] = 0x52;
-  out[1] = 0x57;
-  out[2] = 0x4b;
-  out[3] = 0x4d;
-  out[4] = WATER_KEEP_MASK_VERSION;
-  out[5] = (width >> 8) & 0xff;
-  out[6] = width & 0xff;
-  out[7] = (height >> 8) & 0xff;
-  out[8] = height & 0xff;
-  out.set(gzipBits, 9);
-  return out;
 }
 
 function wrapLon(lon: number): number {

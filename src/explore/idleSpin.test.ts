@@ -41,6 +41,19 @@ describe("idle spin", () => {
     expect(bootHoldsIdleSpin("", false)).toBe(false);
   });
 
+  it("lets a plain visit turn once the idle wait has passed", () => {
+    expect(hashHoldsIdleSpin("")).toBe(false);
+    expect(bootHoldsIdleSpin("#layer=ndvi", false)).toBe(false);
+    expect(
+      idleSpinRadians({
+        dtSec: 0.1,
+        idleForMs: IDLE_SPIN_WAIT_MS,
+        reduceMotion: false,
+        busy: false,
+      })
+    ).toBeGreaterThan(0);
+  });
+
   it("does not jump after a stalled frame", () => {
     expect(idleSpinRadians({ ...ready, dtSec: 2 })).toBeCloseTo(
       IDLE_SPIN_RAD_PER_SEC * 0.25,

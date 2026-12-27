@@ -729,6 +729,8 @@ if (restoredMonth) {
   currentIndex = nearestMonthIndex(months, snowWaterShowcaseMonth());
 }
 currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[currentLayer]);
+/** True only when this boot framed the Snow water showcase. */
+let framedSnowWaterBoot = false;
 let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
 let gazeHeading = wrapHeading(initialView.camera?.hdg ?? 0);
 if (initialView.camera) {
@@ -745,6 +747,7 @@ if (initialView.camera) {
   // The idle turn reads this hold. The share link is written later by
   // scheduleHashSync, so a #sources hash stays put.
   document.documentElement.dataset.holdIdleSpin = "1";
+  framedSnowWaterBoot = true;
 }
 
 // The time-lapse (TimeSlider's play button). Playback holds on each month until
@@ -1333,21 +1336,47 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   if (place) chartPlace?.(place);
 }
 
-/** Plain layer selector: winter month and Rockies, unless a place is open. */
-function openSnowWaterFromSelector(): void {
-  const entering = currentLayer !== "swe";
-  const previous = months[currentIndex];
-  switchLayer("swe");
-  if (!entering) return;
+/** Photo or Today's Earth can cover Snow water without leaving that layer. */
+function snowWaterCoveredByPhoto(): boolean {
+  return (
+    photoBase ||
+    todayEarthOn ||
+    linkedPhoto ||
+    layerSelector?.showsSatellitePhoto() === true
+  );
+}
+
+/** Keep the camera when the visitor already chose a place or a close view. */
+function snowWaterHoldsCamera(): boolean {
+  if (chartedPlace != null || sharedPlace != null || studyRegion.active) {
+    return true;
+  }
+  // Inside 2.2 the picture is a place. The snow showcase sits at 2.05, so a
+  // close camera alone is not enough: the visitor also has to be on a place.
+  return camera.position.length() < 2.2 && (closePhotoOn || satelliteDock);
+}
+
+/** Winter month and Rockies, unless the visitor already chose a snowy month or place. */
+function applySnowWaterOpening(previous: YearMonth | undefined): void {
   if (!previous || !snowWaterMonthShowsSnowpack(previous.month)) {
     timeSlider?.seek(nearestMonthIndex(months, snowWaterShowcaseMonth()));
   }
-  if (chartedPlace || studyRegion.active) return;
+  if (snowWaterHoldsCamera()) return;
   flyToView(
     globeLatitude(SNOW_WATER_SHOWCASE_LAT),
     SNOW_WATER_SHOWCASE_LON,
     SNOW_WATER_SHOWCASE_DISTANCE
   );
+}
+
+/** Plain layer selector: winter month and Rockies, unless a place is open. */
+function openSnowWaterFromSelector(): void {
+  const entering = currentLayer !== "swe" || snowWaterCoveredByPhoto();
+  const previous = months[currentIndex];
+  if (snowWaterCoveredByPhoto()) showThematicLayer();
+  switchLayer("swe");
+  if (!entering) return;
+  applySnowWaterOpening(previous);
 }
 
 if (layerEl) {
@@ -1961,18 +1990,37 @@ function applyView(
   extras?: { compare?: boolean; share?: boolean; clip?: boolean }
 ): void {
   dismissIntro();
+  const extrasAction = Boolean(
+    extras?.compare || extras?.share || extras?.clip
+  );
+  const sweAlreadyOn = currentLayer === "swe";
+  const enteringSnowWater =
+    card.layer === "swe" && (!sweAlreadyOn || snowWaterCoveredByPhoto());
+  const previousMonth = months[currentIndex];
   if (card.photo) showPhotoBase();
   else if (card.layer) showThematicLayer();
   if (card.layer && currentLayer !== card.layer) switchLayer(card.layer);
   else if (card.layer) syncActiveCard(card.layer);
   else if (card.photo) syncActiveCard();
-  if (card.year !== undefined && card.month !== undefined) {
-    timeSlider?.seek(
-      nearestMonthIndex(months, { year: card.year, month: card.month })
-    );
-  }
-  if (card.view) {
-    flyToView(globeLatitude(card.view.lat), card.view.lon, card.view.distance);
+  if (card.layer === "swe") {
+    // Then & now, Share, and Save video reuse this card. They must not
+    // reset a month or camera the visitor already chose.
+    if (enteringSnowWater && !(extrasAction && sweAlreadyOn)) {
+      applySnowWaterOpening(previousMonth);
+    }
+  } else {
+    if (card.year !== undefined && card.month !== undefined) {
+      timeSlider?.seek(
+        nearestMonthIndex(months, { year: card.year, month: card.month })
+      );
+    }
+    if (card.view) {
+      flyToView(
+        globeLatitude(card.view.lat),
+        card.view.lon,
+        card.view.distance
+      );
+    }
   }
   for (const id of card.overlays ?? []) toolbar?.press(id, true);
   if (extras?.compare) {
@@ -3102,7 +3150,10 @@ const reduceMotion = window.matchMedia(
 ).matches;
 const flyer = new CameraFlyer(camera, controls, reduceMotion);
 controls.addEventListener("change", scheduleHashSync);
-controls.addEventListener("end", () => syncNearHere());
+controls.addEventListener("end", () => {
+  syncNearHere();
+  refreshSparseSnowStatus();
+});
 
 // Satellites stay out of the entry chunk. The chunk loads when a link asks
 // to track one, when search asks, or the first time the map menu is touched.
@@ -6455,6 +6506,7 @@ const renderFrame = (): void => {
     if (flyer.takeInterrupted()) onTourInterrupted?.();
     scheduleHashSync();
     syncNearHere();
+    refreshSparseSnowStatus();
   }
   // A finished flight may start an orbit. Read it after the landing gaze is on.
   flyer.takeDone()?.();
@@ -6659,9 +6711,9 @@ if (currentLook !== "natural" || cinematicOn) installLooks();
 renderer.setAnimationLoop(renderFrame);
 window.__RENDER_ACTIVE__ = true;
 if (initialView.camera) requestAnimationFrame(() => applyGaze());
-// A bare Snow water link frames the Rockies without rewriting the hash by
-// hand. scheduleHashSync writes the share link, and it leaves #sources alone.
-scheduleHashSync();
+// Only a boot that framed the Snow water showcase writes the share link here.
+// Any other visit leaves the hash alone, so a plain globe can still turn.
+if (framedSnowWaterBoot) scheduleHashSync();
 
 // Stars, the scattering limb, measure, and filmic grading load after the
 // curtain, so they do not share the first picture's connection.
@@ -6786,15 +6838,29 @@ function setStatus(text: string): void {
   // The row is aria-live: rewriting identical text re-announces it, and this
   // runs on every settled imagery load (i.e. every scrub).
   if (statusEl.textContent !== next) statusEl.textContent = next;
-  const detail = text ? "" : note.detail;
+  const detail = text || sparseSnow ? "" : note.detail;
   if (statusEl.title !== detail) statusEl.title = detail;
   // The status dot: green when the record is as new as the product can be,
   // amber for a publication delay, none while transient text holds the row.
   // `data-transient` is that same split for CSS: loading and failures need
   // a readable line, including on the phone dock that hides the resting note.
-  const currency = text ? "" : note.fresh ? "fresh" : "delayed";
+  const currency = text || sparseSnow ? "" : note.fresh ? "fresh" : "delayed";
   if (currency) statusEl.dataset.currency = currency;
   else delete statusEl.dataset.currency;
   if (text || sparseSnow) statusEl.dataset.transient = "1";
   else delete statusEl.dataset.transient;
+}
+
+/** Update the sparse snow note after the camera settles, unless a load is up. */
+function refreshSparseSnowStatus(): void {
+  if (!statusEl) return;
+  const current = statusEl.textContent ?? "";
+  if (
+    statusEl.dataset.transient === "1" &&
+    current !== "" &&
+    current !== SNOW_WATER_SPARSE_NOTE
+  ) {
+    return;
+  }
+  setStatus("");
 }
