@@ -1860,6 +1860,11 @@ a:focus-visible {
   clip: rect(0 0 0 0);
 }
 
+.layer-selector__head {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .layer-selector__close {
   display: block;
   margin: 0 0 0.45rem auto;
@@ -2042,16 +2047,31 @@ a:focus-visible {
     max-height: calc(100dvh - var(--phone-readout-gap, 8.25rem) - 9.25rem);
     border-radius: 20px 20px 0 0;
     transform: none;
-    overscroll-behavior: contain;
-    scroll-padding-top: 0.75rem;
-    scroll-padding-bottom: 1.2rem;
-    padding: 0.55rem 0.85rem 0.15rem;
+    overflow: hidden;
+    padding: 0.1rem 0.85rem 0.05rem;
     background: rgb(13, 15, 20);
     backdrop-filter: none;
   }
 
+  .layer-selector__panel.is-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .layer-selector__head {
+    flex: none;
+  }
+
+  .layer-selector__scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   .layer-selector__close {
-    margin-bottom: 0.2rem;
+    margin-bottom: 0;
   }
 
   :root[data-theme="light"] .layer-selector__panel {
@@ -2073,31 +2093,28 @@ a:focus-visible {
   .layer-selector__more summary,
   .layer-selector__advanced summary {
     min-height: 44px;
-    display: flex;
-    align-items: center;
+    display: list-item;
+    padding: 0.85rem 0.15rem;
   }
 
   .layer-selector__panel.is-more .layer-selector__more-cue {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    height: 1.2rem;
-    margin: -1.2rem 0 0;
-    padding: 0 0.75rem 0.08rem;
+    display: block;
+    flex: none;
+    margin: 0;
+    padding: 0.08rem 0.5rem 0.1rem;
+    border-top: 1px solid var(--control-border);
     font-size: 0.7rem;
     font-weight: 650;
+    line-height: 1.2;
+    text-align: center;
     color: var(--fg);
-    pointer-events: none;
-    background: linear-gradient(to bottom, transparent, rgb(13, 15, 20) 62%);
+    background: rgb(13, 15, 20);
   }
 
   :root[data-theme="light"]
     .layer-selector__panel.is-more
     .layer-selector__more-cue {
-    background: linear-gradient(to bottom, transparent, rgb(255, 255, 255) 68%);
+    background: rgb(255, 255, 255);
   }
 
   /* Near here is position:fixed at z-index 8. This sheet lives in the dock
