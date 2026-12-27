@@ -31,6 +31,11 @@ export interface FlightTile {
 export interface CityWarmOptions {
   phone?: boolean;
   highlight?: boolean;
+  /**
+   * Landing ground size. A search warm leaves this out, because the
+   * landing height is not known yet, and uses the city default.
+   */
+  metresPerPixel?: number;
 }
 
 /**
@@ -155,7 +160,11 @@ export function cityWarmPlan(
   lon: number,
   options: CityWarmOptions = {}
 ): FlightTile[] {
-  const fine = imageryZoom(CITY_WARM_MPP, lat);
+  const mpp =
+    options.metresPerPixel != null && options.metresPerPixel > 0
+      ? options.metresPerPixel
+      : CITY_WARM_MPP;
+  const fine = imageryZoom(mpp, lat);
   const middle = Math.max(2, fine - 2);
   const out: FlightTile[] = [];
   const seen = new Set<string>();
@@ -192,10 +201,54 @@ export function cityWarmUrls(
 
 let warmAbort: AbortController | null = null;
 let warmKey = "";
+let warmHighlight = false;
+let warmQueue: string[] = [];
+let warmSeen = new Set<string>();
+let warmNext = 0;
+let warmActive = 0;
+let warmJobs = DESKTOP_WARM_JOBS;
+let warmGen = 0;
+let cancelQueued = false;
+
+function warmCityKey(lat: number, lon: number, phone: boolean): string {
+  return `${lat.toFixed(3)}:${lon.toFixed(3)}:${phone ? "m" : "d"}`;
+}
+
+function pumpCityWarm(abort: AbortController): void {
+  const gen = warmGen;
+  while (
+    warmActive < warmJobs &&
+    warmNext < warmQueue.length &&
+    !abort.signal.aborted
+  ) {
+    const url = warmQueue[warmNext++];
+    if (!url) return;
+    warmActive += 1;
+    void fetch(url, { cache: "force-cache", signal: abort.signal })
+      .catch(() => {
+        // A missed warm is a slower tile later. The globe still asks.
+      })
+      .finally(() => {
+        if (gen !== warmGen) return;
+        warmActive -= 1;
+        if (warmAbort === abort) pumpCityWarm(abort);
+      });
+  }
+}
+
+function enqueueCityWarm(urls: readonly string[]): void {
+  for (const url of urls) {
+    if (warmSeen.has(url)) continue;
+    warmSeen.add(url);
+    warmQueue.push(url);
+  }
+}
 
 /**
  * Fetch a bounded city photo list into the HTTP cache. A new city cancels
- * the previous warm. Failures are ignored: the globe still asks later.
+ * the previous warm. Choosing the city that is already warming keeps that
+ * in-flight list and adds any tiles the pick still needs.
+ * Failures are ignored: the globe still asks later.
  */
 export function warmCityPhoto(
   lat: number,
@@ -203,37 +256,56 @@ export function warmCityPhoto(
   options: CityWarmOptions = {}
 ): void {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-  const key = `${lat.toFixed(3)}:${lon.toFixed(3)}:${options.highlight ? "h" : "p"}:${options.phone ? "m" : "d"}`;
-  if (key === warmKey && warmAbort && !warmAbort.signal.aborted) return;
+  // A pick runs in the same turn as the list close. Keep the warm that
+  // close asked to cancel, then decide whether this city can reuse it.
+  cancelQueued = false;
+  const phone = options.phone === true;
+  const key = warmCityKey(lat, lon, phone);
+  const urls = cityWarmUrls(lat, lon, options);
+  if (key === warmKey && warmAbort && !warmAbort.signal.aborted) {
+    if (options.highlight && warmHighlight) return;
+    warmHighlight = false;
+    warmJobs = phone ? PHONE_WARM_JOBS : DESKTOP_WARM_JOBS;
+    enqueueCityWarm(urls);
+    pumpCityWarm(warmAbort);
+    return;
+  }
   warmAbort?.abort();
+  warmGen += 1;
   const abort = new AbortController();
   warmAbort = abort;
   warmKey = key;
-  const urls = cityWarmUrls(lat, lon, options);
-  const jobs = options.phone ? PHONE_WARM_JOBS : DESKTOP_WARM_JOBS;
-  let next = 0;
-  let active = 0;
-  const pump = (): void => {
-    while (active < jobs && next < urls.length && !abort.signal.aborted) {
-      const url = urls[next++];
-      if (!url) return;
-      active += 1;
-      void fetch(url, { cache: "force-cache", signal: abort.signal })
-        .catch(() => {
-          // A missed warm is a slower tile later. The globe still asks.
-        })
-        .finally(() => {
-          active -= 1;
-          pump();
-        });
-    }
-  };
-  pump();
+  warmHighlight = options.highlight === true;
+  warmQueue = [];
+  warmSeen = new Set<string>();
+  warmNext = 0;
+  warmActive = 0;
+  warmJobs = phone ? PHONE_WARM_JOBS : DESKTOP_WARM_JOBS;
+  enqueueCityWarm(urls);
+  pumpCityWarm(abort);
 }
 
-/** Stop a highlight warm when the search list closes. */
-export function cancelCityWarm(): void {
+function abortCityWarm(): void {
+  warmGen += 1;
   warmAbort?.abort();
   warmAbort = null;
   warmKey = "";
+  warmHighlight = false;
+  warmQueue = [];
+  warmSeen = new Set<string>();
+  warmNext = 0;
+  warmActive = 0;
+}
+
+/**
+ * Stop a highlight warm when the search list closes. The abort waits until
+ * the current turn ends, so choosing that same city can keep the warm.
+ */
+export function cancelCityWarm(): void {
+  cancelQueued = true;
+  queueMicrotask(() => {
+    if (!cancelQueued) return;
+    cancelQueued = false;
+    abortCityWarm();
+  });
 }

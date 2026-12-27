@@ -58,6 +58,7 @@ import {
   sphereStepsAside,
 } from "../lib/terrainView";
 import {
+  closePhotoLoadFailed,
   closePhotoPaintedSharp,
   countInViewLoading,
   FOCUS_HINT_SETTLE_MS,
@@ -234,6 +235,8 @@ export class TerrainGlobe {
   private focusSince = 0;
   /** A stalled off-screen tile already used up the wait, so the line stays down. */
   private focusSettled = false;
+  /** When close imagery first failed with nothing in view still loading. */
+  private focusFailSince = 0;
   private photoCanvas = 256;
   /** True while a city photo is wanted, even before the first tile paints. */
   private closePhotoWanted = false;
@@ -1272,7 +1275,7 @@ export class TerrainGlobe {
     const phone = typeof window !== "undefined" && window.innerWidth <= 540;
     const urls =
       mpp < 80
-        ? cityWarmUrls(useLat, useLon, { phone })
+        ? cityWarmUrls(useLat, useLon, { phone, metresPerPixel: mpp })
         : flightTileUrls(useLat, useLon, mpp, phone ? 12 : 18);
     this.queueTilePrefetch(urls);
   }
@@ -1397,6 +1400,51 @@ export class TerrainGlobe {
     return { painted, requested };
   }
 
+  /**
+   * True when a photo tile covering the look-at has errored. A coarse
+   * parent with no error yet is the normal gap before street tiles load.
+   */
+  private closeImageryFailed(lat: number, lon: number): boolean {
+    const plugin = this.imageOverlays as unknown as {
+      overlayInfo?: Map<
+        XYZTilesOverlay,
+        {
+          tileInfo?: Map<
+            unknown,
+            { failed?: boolean; range?: number[] | null }
+          >;
+        }
+      >;
+    };
+    const info = plugin.overlayInfo?.get(this.baseImagery);
+    if (!info?.tileInfo) return false;
+    for (const [tile, state] of info.tileInfo) {
+      if (!state.failed || !state.range || state.range.length < 4) continue;
+      const box = (
+        tile as {
+          boundingVolume?: {
+            region?: number[];
+            cartographicRange?: number[];
+          };
+        }
+      ).boundingVolume;
+      const carto = box?.region ?? box?.cartographicRange;
+      if (!carto || carto.length < 4) continue;
+      const deg = Math.abs(carto[2]) > Math.PI;
+      const la = deg ? lat : (lat * Math.PI) / 180;
+      const lo = deg ? lon : (lon * Math.PI) / 180;
+      if (
+        lo >= carto[0] &&
+        lo <= carto[2] &&
+        la >= carto[1] &&
+        la <= carto[3]
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private closePhotoIsSharp(
     metresPerPixel: number,
     lat: number,
@@ -1444,6 +1492,7 @@ export class TerrainGlobe {
     if (!close) {
       this.focusSince = 0;
       this.focusSettled = false;
+      this.focusFailSince = 0;
       if (this.focusEl) this.focusEl.hidden = true;
       return;
     }
@@ -1453,6 +1502,7 @@ export class TerrainGlobe {
     if (currentFlightTarget() != null) {
       this.focusSince = 0;
       this.focusSettled = false;
+      this.focusFailSince = 0;
     }
     const sharp = this.closePhotoIsSharp(metresPerPixel, lat, lon);
     const now = performance.now();
@@ -1461,11 +1511,18 @@ export class TerrainGlobe {
     // the close photo is painted, even if a hitch jumps this clock.
     const waitingMs = now - this.focusSince;
     if (waitingMs >= FOCUS_HINT_SETTLE_MS) this.focusSettled = true;
-    const loadFailed =
-      this.focusSettled &&
-      !sharp &&
-      inViewLoading <= 0 &&
-      waitingMs >= FOCUS_HINT_SETTLE_MS;
+    const imageryFailed = !sharp && this.closeImageryFailed(lat, lon);
+    if (imageryFailed && inViewLoading <= 0) {
+      if (this.focusFailSince === 0) this.focusFailSince = now;
+    } else {
+      this.focusFailSince = 0;
+    }
+    const loadFailed = closePhotoLoadFailed({
+      closeImageryFailed: imageryFailed,
+      inViewLoading,
+      failedForMs: this.focusFailSince === 0 ? 0 : now - this.focusFailSince,
+      sharp,
+    });
     const waiting = photoStillSharpening({
       metresPerPixel,
       inViewLoading,

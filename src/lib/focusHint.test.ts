@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  closePhotoLoadFailed,
   closePhotoPaintedSharp,
   countInViewLoading,
+  FOCUS_HINT_FAIL_GRACE_MS,
   FOCUS_HINT_SETTLE_MS,
   photoStillSharpening,
   zoomFromCartographicSpan,
@@ -58,6 +60,57 @@ describe("photoStillSharpening", () => {
 
   it("clears the wait when the close photo cannot load", () => {
     expect(photoStillSharpening({ ...close, loadFailed: true })).toBe(false);
+  });
+
+  it("clears a failed close photo before the wait cap", () => {
+    const failedForMs = FOCUS_HINT_FAIL_GRACE_MS;
+    expect(failedForMs).toBeLessThan(FOCUS_HINT_SETTLE_MS);
+    const loadFailed = closePhotoLoadFailed({
+      closeImageryFailed: true,
+      inViewLoading: 0,
+      failedForMs,
+      sharp: false,
+    });
+    expect(loadFailed).toBe(true);
+    expect(
+      photoStillSharpening({
+        ...close,
+        inViewLoading: 0,
+        waitingMs: 4000,
+        closePhotoSharp: false,
+        loadFailed,
+      })
+    ).toBe(false);
+  });
+
+  it("keeps waiting through the quiet gap before street tiles load", () => {
+    expect(
+      closePhotoLoadFailed({
+        closeImageryFailed: false,
+        inViewLoading: 0,
+        failedForMs: FOCUS_HINT_FAIL_GRACE_MS + 500,
+        sharp: false,
+      })
+    ).toBe(false);
+    expect(
+      photoStillSharpening({
+        ...close,
+        inViewLoading: 0,
+        waitingMs: 2500,
+        closePhotoSharp: false,
+      })
+    ).toBe(true);
+  });
+
+  it("keeps waiting while a failed close photo still has tiles loading", () => {
+    expect(
+      closePhotoLoadFailed({
+        closeImageryFailed: true,
+        inViewLoading: 2,
+        failedForMs: FOCUS_HINT_FAIL_GRACE_MS + 500,
+        sharp: false,
+      })
+    ).toBe(false);
   });
 
   it("stays hidden after a stall already settled the wait", () => {

@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. The close photo failure line never cleared early, because the failure check waited until the 20 second settle. Closing the search list also cancelled the city warm in the same turn the city was chosen. The line now leaves after close imagery has errored and the view stays idle, and a pick keeps the warm already running for that city.
+
 - 2026-12-27. A city search stayed soft because the look-at photo sat at a coarse zoom while the download queue filled with street tiles, and a Tokyo landing measured at the camera's current latitude collapsed the destination height. Warming a short city tile list, parsing more city tiles, and reading the landing height at the destination latitude got a readable photo up sooner. Holding a coarser error target, or refining through the whole flight, made the smear last longer.
 - 2026-12-27. Moving This view under Settings clipped that row at 1280. The row now sits under the cards, Map details rows are tighter, and the phone heading keeps Close off Save video. Card names now repeat the visible title, On badge, and line, with spaces between them, because the name check reads those words as one string. January snow over Canada fills the small card, where a whole-Earth crop still read as black.
 - 2026-12-27. The desktop picker showed two cards, so Night lights sat off to the side. A two-column grid with Satellite photo first now shows the main views, and Then & now, Share, and Save video sit in one row for the view that is on. Fitting six cards at 1280 needed shorter pictures, or the third row clipped the panel.
