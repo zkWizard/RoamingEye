@@ -469,6 +469,14 @@ function orbiting(): boolean {
   return button?.getAttribute("aria-pressed") === "true";
 }
 
+/** A pair stays framed only while the idle turn leaves the camera alone. */
+function compareOpen(): boolean {
+  return (
+    document.body.classList.contains("compare-places-open") ||
+    document.querySelector(".place-compare.is-open") !== null
+  );
+}
+
 /** Press a map switch the toolbar already drew. The id is its data attribute. */
 function pressOverlay(id: string, on: boolean): void {
   const button = document.querySelector<HTMLButtonElement>(
@@ -513,7 +521,11 @@ export function mountExplore(
       orbiting() ||
       storyOpen() ||
       document.documentElement.dataset.cinema === "1" ||
-      document.body.classList.contains("iss-live-following"),
+      document.body.classList.contains("iss-live-following") ||
+      compareOpen() ||
+      document
+        .querySelector(".measure-button")
+        ?.getAttribute("aria-pressed") === "true",
     welcomeOpen: introOpen,
     showOverlay: (id) => {
       pressOverlay(id, true);

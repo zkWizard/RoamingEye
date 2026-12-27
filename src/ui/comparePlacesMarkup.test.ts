@@ -26,6 +26,8 @@ const parisTokyo: ComparePlacesModel = {
   },
   difference: "Tokyo is 8 hours ahead of Paris",
   travel: "6,030 miles, about 12h 10m by plane",
+  takeaway:
+    "Tokyo is warmer than Paris right now, 8\u00b0C (46\u00b0F) compared with 7\u00b0C (45\u00b0F).",
   status: "",
   picking: false,
 };
@@ -41,6 +43,9 @@ describe("Compare places card rendering", () => {
     expect(html).toContain("1:00 pm, afternoon");
     expect(html).toContain("9:00 pm, night");
     expect(html).toContain("7\u00b0C, overcast");
+    expect(html).toContain("Tokyo is warmer than Paris right now");
+    expect(html).toContain("Houston vs Austin");
+    expect(html).toContain("Try a pair");
     expect(html).toContain("Sunrise 8:41 am, sunset 4:54 pm");
     expect(html).toContain("2.1 million");
     expect(html).toContain("Tokyo is 8 hours ahead of Paris");
@@ -60,13 +65,21 @@ describe("Compare places card rendering", () => {
       right: emptySide("City"),
       difference: "",
       travel: "",
-      status: "Type two cities, then press Compare.",
+      takeaway: "",
+      status: "Tap a pair, or type two cities.",
       picking: true,
     });
     expect(html).toContain("First city");
     expect(html).toContain("Second city");
     expect(html).toContain("data-chooser");
+    expect(html).toContain("Houston vs Austin");
+    expect(html).toContain("Phoenix vs Seattle");
+    expect(html).toContain("London vs Tokyo");
+    expect(html).toContain("Miami vs Reykjavik");
+    expect(html).toContain("Rainfall");
+    expect(html).toContain('data-preset="houston-austin"');
     expect(html).not.toContain("Fly here");
+    expect(html).not.toContain("\u2014");
   });
 
   it("escapes a typed city name", () => {

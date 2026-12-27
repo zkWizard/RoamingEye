@@ -9,14 +9,14 @@ declare global {
 }
 
 /**
- * A Then vs Now story parks a caption on the left. That caption used to
- * cover the Explore chips and the This view title. Land cover also printed
- * every year on the dock, so 2001 through 2024 ran together.
+ * A Then vs Now story parks chips and a caption on the left. Those cards
+ * used to cover the Explore chips and the This view title. Land cover also
+ * printed every year on the dock, so 2001 through 2024 ran together.
  *
  * Reduced motion lands the story camera in one step. A phone close-up can
  * stall a software WebGL page, so the phone check reads the caption and
- * the year labels as soon as the story is open. Desktop waits for This
- * view, then freezes the globe and reads the boxes.
+ * the year labels as soon as the story is open. Desktop freezes the globe
+ * and reads the boxes. This view stays hidden while the chips are open.
  */
 
 const DESK_SIZES = [
@@ -70,9 +70,15 @@ async function openLakeMead(page: Page): Promise<void> {
 
 async function storyBoxes(page: Page): Promise<{
   banner: Box | null;
+  picker: Box | null;
   explore: Box | null;
   near: Box | null;
   place: Box | null;
+  toolbar: Box | null;
+  camera: Box | null;
+  dock: Box | null;
+  thenChip: Box | null;
+  nowChip: Box | null;
   nearPlace: string | null;
 }> {
   return page.evaluate(() => {
@@ -94,13 +100,36 @@ async function storyBoxes(page: Page): Promise<{
     };
     return {
       banner: boxOf(".then-now-banner"),
+      picker: boxOf(".then-now-picker"),
       explore: boxOf("#explore .explore__row"),
       near: boxOf(".near-here"),
       place: boxOf(".searched-place:not([hidden])"),
+      toolbar: boxOf("#actions"),
+      camera: boxOf(".tilt-dock"),
+      dock: boxOf("#controls"),
+      thenChip: boxOf(".compare-divider__chip--pinned"),
+      nowChip: boxOf(".compare-divider__chip--live"),
       nearPlace:
         document.querySelector(".near-here__place")?.textContent ?? null,
     };
   });
+}
+
+function storyClear(boxes: Awaited<ReturnType<typeof storyBoxes>>): boolean {
+  if (boxes.banner === null || boxes.picker === null) return false;
+  const chrome = [
+    boxes.explore,
+    boxes.near,
+    boxes.place,
+    boxes.toolbar,
+    boxes.camera,
+    boxes.dock,
+    boxes.thenChip,
+    boxes.nowChip,
+  ];
+  if (chrome.some((box) => overlaps(boxes.banner, box))) return false;
+  if (chrome.some((box) => overlaps(boxes.picker, box))) return false;
+  return !overlaps(boxes.banner, boxes.picker);
 }
 
 async function yearLabelGap(page: Page): Promise<{
@@ -155,24 +184,13 @@ test.describe("desktop story layout", () => {
       test.setTimeout(60_000);
       await page.setViewportSize({ width: size.width, height: size.height });
       await openLakeMead(page);
-      await expect
-        .poll(async () => (await storyBoxes(page)).nearPlace, {
-          timeout: 20_000,
-        })
-        .toBe("This view");
       await pauseGlobe(page);
 
       await expect
         .poll(
           async () => {
             const boxes = await storyBoxes(page);
-            if (
-              boxes.banner !== null &&
-              boxes.near !== null &&
-              !overlaps(boxes.banner, boxes.explore) &&
-              !overlaps(boxes.banner, boxes.near) &&
-              !overlaps(boxes.banner, boxes.place)
-            ) {
+            if (boxes.near === null && storyClear(boxes)) {
               return "clear";
             }
             return JSON.stringify(boxes);
@@ -206,13 +224,7 @@ test("Lake Mead story caption stays clear at 390x844", async ({ page }) => {
     .poll(
       async () => {
         const boxes = await storyBoxes(page);
-        if (
-          boxes.banner !== null &&
-          boxes.explore !== null &&
-          !overlaps(boxes.banner, boxes.explore) &&
-          !overlaps(boxes.banner, boxes.near) &&
-          !overlaps(boxes.banner, boxes.place)
-        ) {
+        if (boxes.explore !== null && storyClear(boxes)) {
           return "clear";
         }
         return JSON.stringify(boxes);

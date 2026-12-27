@@ -1,9 +1,13 @@
 import type { PerspectiveCamera, Scene } from "three";
 import { latLngToVector3 } from "../../lib/geo";
+import { shareOrCopy, flashShareLabel } from "../../lib/shareLink";
+import { record } from "../../analytics";
 import { cameraHandoff } from "../../scene/cameraHandoff";
 import { AstronautCard } from "./card";
+import { SHARE_LABEL } from "./copy";
 import { flyingOver, type NamedCity } from "./place";
 import { IssMarker } from "./marker";
+import { clearIssCardPlace, placeIssCard } from "./layout";
 import {
   fallbackPhase,
   upcomingTrack,
@@ -28,6 +32,13 @@ export interface IssLiveHost {
   instant: boolean;
   bindFrame: (hook: (() => void) | undefined) => void;
   releaseStation: () => void;
+  flyTo?: (
+    lat: number,
+    lon: number,
+    distance: number,
+    onDone?: () => void
+  ) => void;
+  shareUrl?: () => string;
 }
 
 interface PlaceLookup {
@@ -43,19 +54,30 @@ class IssLiveSession {
   private phase: OrbitPhase = fallbackPhase(Date.now());
   private live = false;
   private following = true;
+  private finding = true;
   private where = "Flying over Earth";
   private lookup: PlaceLookup = { countryAt: () => null, cities: [] };
   private pollTimer = 0;
+  private layoutFrame = 0;
   private closed = false;
   private daylight = true;
+  private fetchAbort: AbortController | null = null;
+  private openingFlight = false;
 
   constructor(private readonly host: IssLiveHost) {
     host.scene.add(this.marker.object);
     this.card.onFollow = () => this.toggleFollow();
     this.card.onSnap = () => this.snap();
+    this.card.onShare = () => {
+      void this.share();
+    };
+    this.card.onRetry = () => {
+      void this.refresh();
+    };
     this.card.onClose = () => this.close();
     host.canvas.addEventListener("pointerdown", this.onGlobePress, true);
     window.addEventListener("keydown", this.onKey);
+    window.addEventListener("resize", this.onLayout);
   }
 
   async start(): Promise<void> {
@@ -66,29 +88,27 @@ class IssLiveSession {
         ".whats-here:not([hidden]) .searched-place__close"
       )
       ?.click();
-    this.card.show({
-      where: "Finding the space station",
-      speedKmh: 27600,
-      altKm: 408,
-      daylight: true,
-      following: true,
-      live: true,
-    });
+    this.finding = true;
+    this.paint();
     void this.loadPlaces();
+    this.host.bindFrame(() => this.tick());
+    this.tick();
     await this.refresh();
+    if (this.closed) return;
+    this.beginOpenFlight();
     this.pollTimer = window.setInterval(() => {
       void this.refresh();
     }, POLL_MS);
-    this.host.bindFrame(() => this.tick());
-    this.engageFollow();
-    this.snap();
-    this.tick();
   }
 
   close(): void {
     if (this.closed) return;
     this.closed = true;
     window.clearInterval(this.pollTimer);
+    this.pollTimer = 0;
+    this.fetchAbort?.abort();
+    this.fetchAbort = null;
+    if (this.layoutFrame) window.cancelAnimationFrame(this.layoutFrame);
     this.host.bindFrame(undefined);
     this.host.canvas.removeEventListener(
       "pointerdown",
@@ -96,11 +116,15 @@ class IssLiveSession {
       true
     );
     window.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("resize", this.onLayout);
     this.following = false;
+    this.openingFlight = false;
     document.body.classList.remove("iss-live-following");
+    document.body.classList.remove("iss-live-open");
     this.host.controls.enabled = true;
     cameraHandoff.followReleased();
     this.card.hide();
+    clearIssCardPlace();
     this.marker.hide();
     this.host.scene.remove(this.marker.object);
     this.marker.dispose();
@@ -119,6 +143,15 @@ class IssLiveSession {
 
   private readonly onKey = (event: KeyboardEvent): void => {
     if (event.key === "Escape") this.close();
+  };
+
+  private readonly onLayout = (): void => {
+    if (this.closed) return;
+    if (this.layoutFrame) return;
+    this.layoutFrame = window.requestAnimationFrame(() => {
+      this.layoutFrame = 0;
+      placeIssCard(this.card.root);
+    });
   };
 
   private async loadPlaces(): Promise<void> {
@@ -165,11 +198,17 @@ class IssLiveSession {
 
   private async refresh(): Promise<void> {
     if (this.closed) return;
-    const result = await readIssTelemetry(Date.now());
-    if (this.closed) return;
+    this.fetchAbort?.abort();
+    const abort = new AbortController();
+    this.fetchAbort = abort;
+    const result = await readIssTelemetry(Date.now(), fetch, {
+      signal: abort.signal,
+    });
+    if (this.closed || abort.signal.aborted) return;
     this.phase = result.phase;
     this.live = result.fix.live;
     this.daylight = result.fix.daylight;
+    this.finding = false;
     this.paint();
   }
 
@@ -178,7 +217,7 @@ class IssLiveSession {
     const fix = this.currentFix();
     const track = upcomingTrack(this.phase, Date.now());
     this.marker.show(fix, track);
-    if (!this.following) return;
+    if (this.openingFlight || !this.following) return;
     const dest = latLngToVector3(fix.lat, fix.lon, FOLLOW_DISTANCE);
     if (this.host.instant) this.host.camera.position.copy(dest);
     else this.host.camera.position.lerp(dest, 0.12);
@@ -200,6 +239,7 @@ class IssLiveSession {
       this.lookup.countryAt,
       this.lookup.cities
     );
+    document.body.classList.add("iss-live-open");
     this.card.show({
       where: this.where,
       speedKmh: fix.speedKmh,
@@ -207,10 +247,31 @@ class IssLiveSession {
       daylight: this.daylight,
       following: this.following,
       live: this.live,
+      finding: this.finding,
+    });
+    this.onLayout();
+  }
+
+  private beginOpenFlight(): void {
+    const fix = this.currentFix();
+    if (this.host.instant || !this.host.flyTo) {
+      this.snap();
+      return;
+    }
+    this.openingFlight = true;
+    this.following = true;
+    this.host.controls.enabled = false;
+    this.paint();
+    this.host.flyTo(fix.lat, fix.lon, FOLLOW_DISTANCE, () => {
+      if (this.closed) return;
+      this.openingFlight = false;
+      this.engageFollow();
+      this.paint();
     });
   }
 
   private toggleFollow(): void {
+    this.openingFlight = false;
     this.following = !this.following;
     if (this.following) this.engageFollow();
     else {
@@ -222,6 +283,7 @@ class IssLiveSession {
   }
 
   private snap(): void {
+    this.openingFlight = false;
     const fix = this.currentFix();
     const dest = latLngToVector3(fix.lat, fix.lon, FOLLOW_DISTANCE);
     this.host.camera.position.copy(dest);
@@ -230,7 +292,16 @@ class IssLiveSession {
       this.following = true;
       this.engageFollow();
       this.paint();
+      return;
     }
+    this.engageFollow();
+  }
+
+  private async share(): Promise<void> {
+    const url = this.host.shareUrl?.() ?? window.location.href;
+    const result = await shareOrCopy(url, "Space Station live");
+    if (result === "copied" || result === "shared") record("share");
+    flashShareLabel(this.card.shareBtn, SHARE_LABEL, result);
   }
 
   private engageFollow(): void {

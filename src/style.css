@@ -4987,18 +4987,19 @@ body.search-open .answer-card {
   outline-offset: 2px;
 }
 
-/* Measure mode: a short instruction, then the trip totals. */
+/* Measure mode: a compact card with sample routes, then the trip totals.
+   Desktop sits under Explore and above the camera row. Phone sits above
+   the timeline and leaves N, 3D, Whole Earth, and Orbit here clear. */
 .measure-ui {
-  position: absolute;
-  z-index: 6;
-  top: 8.4rem;
+  position: fixed;
+  z-index: 7;
+  top: var(--measure-card-top, 11.2rem);
   left: 50%;
-  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.55rem;
-  width: min(28rem, calc(100vw - 1.5rem));
+  width: min(24.5rem, calc(100vw - 2rem));
+  max-height: var(--measure-card-max, calc(100dvh - 22rem));
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -5006,35 +5007,96 @@ body.search-open .answer-card {
   display: none;
 }
 
-.measure-hint,
 .measure-card {
   pointer-events: auto;
+  width: 100%;
+  max-height: inherit;
+  overflow: auto;
+  padding: 0.75rem 0.85rem 0.8rem;
   color: var(--fg);
   background: var(--panel-bg-strong);
   border: 1px solid var(--control-border);
+  border-radius: 16px;
   box-shadow: var(--surface-edge), var(--surface-shadow);
 }
 
-.measure-hint {
-  margin: 0;
-  padding: 0.5rem 0.95rem;
-  border-radius: 999px;
-  font-size: 0.88rem;
-  font-weight: 650;
-  line-height: 1.35;
-  text-align: center;
-}
-
-.measure-hint[hidden],
 .measure-card[hidden],
-.measure-card__zone[hidden] {
+.measure-card__lead[hidden],
+.measure-card__routes[hidden],
+.measure-card__result[hidden],
+.measure-card__route-name[hidden],
+.measure-card__zone[hidden],
+.measure-card__button[hidden] {
   display: none;
 }
 
-.measure-card {
+.measure-card__title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.measure-card__lead {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.measure-card__routes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.measure-card__route {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.85rem 0.95rem 0.8rem;
-  border-radius: 18px;
+  min-height: 40px;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.measure-card__route-icon {
+  display: inline-flex;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.measure-card__route-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.measure-card__route:focus-visible,
+.measure-card__button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.measure-card__result {
+  margin-top: 0.45rem;
+}
+
+.measure-card__route-name {
+  margin: 0 0 0.2rem;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.35;
 }
 
 .measure-card__distance {
@@ -5050,6 +5112,7 @@ body.search-open .answer-card {
   font-size: 0.92rem;
   font-weight: 600;
   line-height: 1.35;
+  white-space: nowrap;
 }
 
 .measure-card__actions {
@@ -5072,39 +5135,36 @@ body.search-open .answer-card {
   cursor: pointer;
 }
 
-.measure-card__button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-@media (max-width: 540px) {
+@media (max-width: 540px), (max-height: 460px) {
   .measure-ui {
-    /* Happening now sits under the search field. Keep Measure below that pill. */
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px + 0.55rem
+    top: auto;
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.45rem);
+    right: 0.55rem;
+    bottom: var(
+      --measure-card-bottom,
+      calc(var(--phone-readout-gap, 8.5rem) + 0.5rem)
     );
-    bottom: auto;
-    width: min(22.5rem, calc(100vw - 1.2rem));
-  }
-
-  /* Explore chips sit under Happening now and Guess Where. Keep Measure below them. */
-  #app:has(#explore:not([hidden])) .measure-ui {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.55rem
-    );
+    width: auto;
+    max-height: none;
+    transform: none;
   }
 
   .measure-card {
-    padding: 0.7rem 0.8rem 0.65rem;
+    padding: 0.65rem 0.75rem 0.7rem;
   }
 
   .measure-card__distance {
     font-size: 1.02rem;
   }
 
-  .measure-card__button {
+  .measure-card__button,
+  .measure-card__route {
     min-height: 44px;
+  }
+
+  .measure-card__flight,
+  .measure-card__zone {
+    white-space: normal;
   }
 }
 
@@ -8674,6 +8734,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   display: block;
   width: 100%;
   height: auto;
+  max-height: 4.6rem;
   overflow: visible;
 }
 
@@ -8716,18 +8777,136 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 }
 
+.place-compare__switch {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  margin-top: 0.65rem;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  font-weight: 650;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+@media (min-width: 541px) and (max-height: 850px) {
+  .compare-places,
+  #app:has(#today-earth-label:not([hidden])) .compare-places {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: calc(
+      100dvh - 11.4rem - var(--tilt-dock-bottom, 11.5rem) - 2.75rem -
+        var(--tilt-dock-lift, 0px) - 0.6rem
+    );
+  }
+
+  .compare-places__preset {
+    min-height: 36px;
+    padding: 0.28rem 0.5rem;
+  }
+
+  .compare-places__chooser {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 0.4rem;
+    gap: 0.3rem;
+    overflow: auto;
+  }
+
+  .compare-places__go {
+    position: sticky;
+    bottom: 0;
+  }
+
+  .place-compare {
+    padding: 0.48rem 0.62rem 0.52rem;
+  }
+
+  .place-compare__chart,
+  .place-compare__source {
+    display: none;
+  }
+
+  .place-compare__meta,
+  .place-compare__note,
+  .place-compare__sentence {
+    margin-top: 0.22rem;
+  }
+
+  .place-compare__places {
+    margin-top: 0.38rem;
+    gap: 0.45rem;
+  }
+
+  .place-compare__primary {
+    font-size: 1.28rem;
+  }
+
+  .place-compare__secondary {
+    font-size: 0.92rem;
+  }
+
+  .place-compare__sentence,
+  .place-compare__note {
+    font-size: 0.8rem;
+    line-height: 1.28;
+  }
+
+  .place-compare__switch {
+    margin-top: 0.38rem;
+    min-height: 32px;
+  }
+}
+
 @media (max-width: 540px), (max-height: 460px) {
   .place-compare {
     top: auto;
     right: 0.5rem;
-    bottom: calc(var(--toolbar-height, 3.25rem) + 15rem);
-    left: 0.5rem;
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.7rem);
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
     width: auto;
-    max-height: min(34vh, 16.5rem);
+    max-height: min(
+      17.8rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 17.4rem)
+    );
+    padding: 0.45rem 0.55rem 0.5rem;
+  }
+
+  .place-compare__meta,
+  .place-compare__note,
+  .place-compare__sentence {
+    margin-top: 0.22rem;
+  }
+
+  .place-compare__places {
+    margin-top: 0.35rem;
+    gap: 0.4rem;
   }
 
   .place-compare__primary {
-    font-size: 1.4rem;
+    font-size: 1.25rem;
+  }
+
+  .place-compare__sentence,
+  .place-compare__note {
+    font-size: 0.78rem;
+  }
+
+  .place-compare__source {
+    display: none;
+  }
+
+  .place-compare__chart {
+    display: none;
+  }
+
+  .place-compare__switch {
+    margin-top: 0.3rem;
+    min-height: 32px;
   }
 }
 
@@ -11925,10 +12104,6 @@ body.search-open .explore {
     top: 7.7rem;
   }
 
-  #app.is-welcome:has(#explore:not([hidden])) .measure-ui {
-    top: 14.4rem;
-  }
-
   #app.is-welcome
     .near-here:not(.is-chip):not(.near-here--with-insights):not(
       .near-here--beside-card
@@ -11938,10 +12113,6 @@ body.search-open .explore {
 
   #app:has(#today-earth-label:not([hidden])) .explore {
     top: 8.85rem;
-  }
-
-  #app:has(#explore:not([hidden])) .measure-ui {
-    top: 11.2rem;
   }
 
   .near-here:not(.is-chip):not(.near-here--with-insights):not(
@@ -12744,8 +12915,8 @@ body.search-open .explore {
   cursor: pointer;
 }
 
-/* Then vs Now picker and story banner. The list stays off the search
-   field, the Explore row, and the timeline. */
+/* Then vs Now chips and story banner. The strip stays off the search
+   field, the Explore row, the camera buttons, and the timeline. */
 .then-now-picker,
 .then-now-banner {
   position: fixed;
@@ -12761,9 +12932,9 @@ body.search-open .explore {
 
 .then-now-picker {
   top: 8.7rem;
-  right: 1rem;
-  width: min(22.5rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 16.5rem);
+  left: 1rem;
+  width: min(26.5rem, calc(100vw - 24rem));
+  max-height: none;
 }
 
 .then-now-picker__panel,
@@ -12832,48 +13003,65 @@ body.search-open .explore {
   background: var(--accent);
 }
 
-.then-now-picker__list {
-  overflow: auto;
-  padding: 0 0.55rem 0.65rem;
+.then-now-picker__chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0 0.65rem 0.7rem;
 }
 
-.then-now-picker__item {
+.then-now-picker__chip {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-  width: 100%;
-  margin: 0 0 0.3rem;
-  padding: 0.55rem 0.65rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
   font: inherit;
   text-align: left;
   color: var(--fg);
   background: var(--control-bg);
   border: 1px solid var(--control-border);
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
 }
 
-.then-now-picker__item.is-current,
-.then-now-picker__item:hover {
+.then-now-picker__chip.is-current,
+.then-now-picker__chip:hover {
   border-color: var(--accent);
 }
 
+.then-now-picker.is-story .then-now-picker__lead,
+.then-now-picker.is-story .then-now-picker__close {
+  display: none;
+}
+
+.then-now-picker.is-story .then-now-picker__head {
+  padding: 0.55rem 0.75rem 0.35rem;
+}
+
+body:has(.then-now-picker:not([hidden])) .near-here,
+body:has(.then-now-banner:not([hidden])) .near-here {
+  display: none;
+}
+
 .then-now-picker__name {
-  font-size: 0.86rem;
-  font-weight: 650;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .then-now-picker__years {
-  flex: none;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 550;
   color: var(--muted);
 }
 
 .then-now-banner {
   top: var(--then-now-banner-top, 8.8rem);
   left: 1rem;
-  width: min(28rem, calc(100vw - 30rem));
+  width: min(26.5rem, calc(100vw - 24rem));
 }
 
 #app:has(#today-earth-label:not([hidden])) .then-now-banner {
@@ -12938,7 +13126,7 @@ body.search-open .explore {
 }
 
 .then-now-picker__close:focus-visible,
-.then-now-picker__item:focus-visible,
+.then-now-picker__chip:focus-visible,
 .then-now-banner__close:focus-visible,
 .then-now-banner__next:focus-visible,
 .then-now-button:focus-visible {
@@ -13518,15 +13706,23 @@ body.guided-tour-open .wonder-card {
     right: 0.55rem;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
     width: auto;
-    max-height: min(22rem, calc(100vh - 16rem));
+    max-height: none;
   }
 
   .then-now-banner {
     top: auto;
     left: 0.55rem;
     right: 0.55rem;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+    bottom: calc(
+      var(--phone-readout-gap, 8.5rem) + var(--then-now-picker-height, 8.4rem) +
+        0.7rem
+    );
     width: auto;
+  }
+
+  body:has(.then-now-banner[hidden]) .then-now-picker,
+  body:not(:has(.then-now-banner)) .then-now-picker {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
   }
 
   body:has(.then-now-banner:not([hidden])) .near-here:not(.is-chip) {
@@ -13538,14 +13734,27 @@ body.guided-tour-open .wonder-card {
   }
 
   .then-now-banner__panel {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .then-now-picker.is-story .then-now-picker__chips {
+    display: flex;
+    gap: 0.35rem;
+    overflow-x: auto;
+    padding: 0 0.55rem 0.55rem;
+    scrollbar-width: none;
+  }
+
+  .then-now-picker.is-story .then-now-picker__chip {
+    flex: 0 0 auto;
+    min-width: 7.4rem;
   }
 
   .then-now-picker__close,
   .then-now-banner__close,
   .then-now-banner__next,
-  .then-now-picker__item {
+  .then-now-picker__chip {
     min-height: 44px;
   }
 
@@ -16387,7 +16596,10 @@ body.day-night-open .explore__next {
   top: 9.5rem;
   left: 1rem;
   width: min(40rem, calc(100vw - 23.5rem));
-  max-height: calc(100dvh - 9.5rem - 11.5rem - var(--tilt-dock-lift, 0px));
+  max-height: calc(
+    100dvh - 9.5rem - var(--tilt-dock-bottom, 11.5rem) - 2.75rem -
+      var(--tilt-dock-lift, 0px) - 0.6rem
+  );
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0.8rem 0.85rem 0.9rem;
@@ -16409,7 +16621,10 @@ body.day-night-open .explore__next {
 
 #app:has(#today-earth-label:not([hidden])) .compare-places {
   top: 13.4rem;
-  max-height: calc(100dvh - 13.4rem - 11.5rem - var(--tilt-dock-lift, 0px));
+  max-height: calc(
+    100dvh - 13.4rem - var(--tilt-dock-bottom, 11.5rem) - 2.75rem -
+      var(--tilt-dock-lift, 0px) - 0.6rem
+  );
 }
 
 .compare-places__head {
@@ -16429,7 +16644,8 @@ body.day-night-open .explore__next {
 .compare-places__fly,
 .compare-places__both,
 .compare-places__swap,
-.compare-places__go {
+.compare-places__go,
+.compare-places__preset {
   font: inherit;
   font-weight: 650;
   color: var(--fg);
@@ -16446,10 +16662,54 @@ body.day-night-open .explore__next {
 
 .compare-places__status,
 .compare-places__difference,
-.compare-places__travel {
+.compare-places__travel,
+.compare-places__takeaway {
   margin: 0.55rem 0 0;
   font-size: 0.9rem;
   line-height: 1.35;
+}
+
+.compare-places__takeaway {
+  font-weight: 650;
+}
+
+.compare-places__presets {
+  margin-top: 0.7rem;
+}
+
+.compare-places__presets-label {
+  margin: 0 0 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.compare-places__preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+
+.compare-places__preset {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+}
+
+.compare-places__preset-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.compare-places__preset-hint {
+  font-size: 0.72rem;
+  font-weight: 550;
+  color: var(--muted);
 }
 
 .compare-places__difference,
@@ -16556,7 +16816,11 @@ body.day-night-open .explore__next {
 }
 
 body.compare-places-open .searched-place,
-body.compare-places-open .near-here {
+body.compare-places-open .near-here,
+body.compare-places-open .close-place,
+body:has(.place-compare.is-open) .searched-place,
+body:has(.place-compare.is-open) .near-here,
+body:has(.place-compare.is-open) .close-place {
   display: none;
 }
 
@@ -16582,11 +16846,48 @@ body.compare-places-open .ocean-currents {
         0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.4rem
     );
     bottom: calc(var(--phone-readout-gap, 14.4rem) + 0.7rem);
-    left: 0.55rem;
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
     right: 0.55rem;
     width: auto;
     max-height: none;
-    padding: 0.35rem 0.45rem 0.4rem;
+    overflow: auto;
+    padding: 0.28rem 0.4rem 0.32rem;
+  }
+
+  .compare-places__presets {
+    margin-top: 0.2rem;
+    flex: 0 0 auto;
+  }
+
+  .compare-places__presets-label {
+    margin-bottom: 0.2rem;
+  }
+
+  .compare-places__preset-grid {
+    gap: 0.25rem;
+  }
+
+  .compare-places__preset {
+    min-height: 36px;
+    padding: 0.22rem 0.4rem;
+  }
+
+  .compare-places__chooser {
+    margin-top: 0.28rem;
+    gap: 0.22rem;
+  }
+
+  .compare-places__preset-title {
+    font-size: 0.78rem;
+  }
+
+  .compare-places__preset-hint {
+    font-size: 0.68rem;
+  }
+
+  .compare-places__takeaway {
+    margin-top: 0.2rem;
+    font-size: 0.76rem;
   }
 
   .compare-places__head {
@@ -16641,7 +16942,8 @@ body.compare-places-open .ocean-currents {
 
   .compare-places__status,
   .compare-places__difference,
-  .compare-places__travel {
+  .compare-places__travel,
+  .compare-places__takeaway {
     margin-top: 0.2rem;
     font-size: 0.76rem;
   }
@@ -16655,19 +16957,22 @@ body.compare-places-open .ocean-currents {
   .compare-places__both,
   .compare-places__swap,
   .compare-places__go,
-  .compare-places__input {
+  .compare-places__input,
+  .compare-places__preset {
     min-height: 36px;
   }
 }
 
-/* Astronaut View: live space station card. Desktop sits under Explore.
+/* Space Station live card. Desktop sits under Explore.
    Phone sits above the dock and leaves N, 3D, and Whole Earth clear. */
 .astronaut-card {
   position: fixed;
   z-index: 7;
   left: 1rem;
-  top: 8.6rem;
-  width: min(19.5rem, calc(100vw - 2rem));
+  top: var(--iss-card-top, 11.4rem);
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: var(--iss-card-max, calc(100dvh - 22rem));
+  overflow: auto;
   padding: 0.8rem 0.9rem 0.85rem;
   color: var(--fg);
   background: var(--panel-bg-strong);
@@ -16723,24 +17028,41 @@ body.compare-places-open .ocean-currents {
   font-variant-numeric: tabular-nums;
 }
 
-.astronaut-card__note {
+.astronaut-card__note,
+.astronaut-card__status {
   margin: 0.5rem 0 0;
   color: var(--muted);
   font-size: 0.74rem;
   line-height: 1.35;
 }
 
+.astronaut-card__retry {
+  margin-top: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .astronaut-card__actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
   margin-top: 0.7rem;
 }
 
 .astronaut-card__follow,
 .astronaut-card__snap,
+.astronaut-card__share,
 .astronaut-card__close {
   min-height: 36px;
+  width: 100%;
   padding: 0 0.7rem;
   border: 1px solid var(--control-border);
   border-radius: 999px;
@@ -16759,7 +17081,7 @@ body.compare-places-open .ocean-currents {
 }
 
 .astronaut-card__close {
-  margin-left: auto;
+  margin-left: 0;
 }
 
 @media (max-width: 540px), (max-height: 460px) {
@@ -16767,24 +17089,44 @@ body.compare-places-open .ocean-currents {
     top: auto;
     left: 0.55rem;
     right: 0.55rem;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.5rem);
+    bottom: var(
+      --iss-card-bottom,
+      calc(var(--phone-readout-gap, 8.5rem) + 0.5rem)
+    );
     width: auto;
+    max-height: none;
     padding: 0.55rem 0.65rem 0.6rem;
+  }
+
+  .astronaut-card__facts {
+    gap: 0.12rem 0.55rem;
+    margin-top: 0.4rem;
+  }
+
+  .astronaut-card__actions {
+    gap: 0.35rem;
+    margin-top: 0.55rem;
   }
 
   .astronaut-card__follow,
   .astronaut-card__snap,
-  .astronaut-card__close {
+  .astronaut-card__share,
+  .astronaut-card__close,
+  .astronaut-card__retry {
     min-height: 40px;
+    width: 100%;
   }
 
   /* Keep N, 3D, Whole Earth, and Orbit here above the live card.
-     The left stack would meet Guess Where, so the dock sits on the right. */
+     The left stack would meet Surprise me, so the dock sits on the right. */
   body:has(.astronaut-card:not([hidden])) .tilt-dock {
     left: auto;
     right: max(0.45rem, env(safe-area-inset-right, 0px));
     align-items: flex-end;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 13.1rem);
+    bottom: var(
+      --iss-tilt-bottom,
+      calc(var(--phone-readout-gap, 8.5rem) + 16.4rem)
+    );
   }
 
   /* That lift puts the dock on the Explore chips. The live card is the
@@ -16795,23 +17137,12 @@ body.compare-places-open .ocean-currents {
 }
 
 #app:has(#today-earth-label:not([hidden])) .astronaut-card {
-  top: 10.4rem;
+  top: var(--iss-card-top, 13.4rem);
 }
 
 @media (max-width: 540px) {
   #app:has(#today-earth-label:not([hidden])) .astronaut-card {
     top: auto;
-  }
-}
-
-/* Day and Night sits under Explore. Keep the live card below that tap. */
-@media (min-width: 541px) {
-  body:has(.day-night-toggle) .astronaut-card {
-    top: calc(4.7rem + 5.4rem + 40px + 0.6rem);
-  }
-
-  #app:has(#today-earth-label:not([hidden])) .astronaut-card {
-    top: calc(8.85rem + 5.4rem + 40px + 0.6rem);
   }
 }
 
@@ -16960,10 +17291,12 @@ body.compare-places-open .ocean-currents {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.04rem;
+  flex: 0 0 auto;
+  gap: 0.14rem;
   width: 100%;
   min-height: 44px;
-  padding: 0.32rem 0.6rem;
+  padding: 0.5rem 0.7rem;
+  overflow: visible;
   border: 1px solid var(--control-border);
   border-radius: 12px;
   background: var(--control-bg);
@@ -16974,7 +17307,8 @@ body.compare-places-open .ocean-currents {
 }
 
 .discover-panel__item.is-featured {
-  min-height: 52px;
+  min-height: 3.4rem;
+  padding: 0.58rem 0.75rem 0.64rem;
   border-color: rgba(126, 182, 255, 0.34);
   background: rgba(78, 161, 255, 0.08);
 }
@@ -16986,10 +17320,12 @@ body.compare-places-open .ocean-currents {
 .discover-panel__label {
   font-size: 0.88rem;
   font-weight: 700;
+  line-height: 1.3;
 }
 
 .discover-panel__hint {
   font-size: 0.74rem;
+  line-height: 1.4;
   color: var(--muted);
 }
 
@@ -17009,11 +17345,11 @@ body.compare-places-open .ocean-currents {
   /* Day and Night now opens from Discover, so the live card sits under Explore. */
   body:has(.day-night-toggle) .astronaut-card,
   .astronaut-card {
-    top: 8.6rem;
+    top: var(--iss-card-top, 11.4rem);
   }
 
   #app:has(#today-earth-label:not([hidden])) .astronaut-card {
-    top: 10.4rem;
+    top: var(--iss-card-top, 13.4rem);
   }
 }
 
@@ -17087,7 +17423,8 @@ body.compare-places-open .ocean-currents {
   }
 
   .discover-panel__item.is-featured {
-    min-height: 48px;
+    min-height: 3.35rem;
+    padding: 0.55rem 0.7rem 0.62rem;
   }
 
   body.is-discover-open .explore,
@@ -17108,19 +17445,6 @@ body.compare-places-open .ocean-currents {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
         0.45rem + var(--explore-chip-row, 44px) + 0.45rem
-    );
-  }
-
-  .measure-ui {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.55rem + 36px + 0.45rem
-    );
-  }
-
-  #app:has(#explore:not([hidden])) .measure-ui {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
   }
 
@@ -17184,9 +17508,15 @@ body.compare-places-open .ocean-currents {
     right: calc(clamp(0.75rem, 2vw, 1.25rem) + 44px + 0.35rem);
   }
 
-  .then-now-banner,
   .then-now-picker {
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+  }
+
+  .then-now-banner {
+    bottom: calc(
+      var(--phone-readout-gap, 8.5rem) + var(--then-now-picker-height, 8.4rem) +
+        0.7rem
+    );
   }
 
   body:has(.then-now-banner:not([hidden])) .tilt-dock,
@@ -17219,25 +17549,63 @@ body.search-open .discover-panel {
    under Hide so Countries, Compare, and the station stay clear. */
 @media (min-width: 541px) and (max-width: 1599px) {
   .country-explorer,
-  .compare-places,
-  .astronaut-card,
-  body:has(.day-night-toggle) .astronaut-card {
+  .compare-places {
     top: 11.4rem;
   }
 
-  .compare-places {
-    max-height: calc(100dvh - 11.4rem - 11.5rem - var(--tilt-dock-lift, 0px));
+  .astronaut-card,
+  body:has(.day-night-toggle) .astronaut-card {
+    top: var(--iss-card-top, 11.4rem);
   }
 
-  #app:has(#today-earth-label:not([hidden])) .astronaut-card,
+  .compare-places {
+    max-height: calc(
+      100dvh - 11.4rem - var(--tilt-dock-bottom, 11.5rem) - 2.75rem -
+        var(--tilt-dock-lift, 0px) - 0.6rem
+    );
+  }
+
   #app:has(#today-earth-label:not([hidden])) .compare-places {
     top: 13.4rem;
   }
 
+  #app:has(#today-earth-label:not([hidden])) .astronaut-card {
+    top: var(--iss-card-top, 13.4rem);
+  }
+
   #app.is-welcome .country-explorer,
-  #app.is-welcome .compare-places,
-  #app.is-welcome .astronaut-card {
+  #app.is-welcome .compare-places {
     top: 14.5rem;
+  }
+
+  #app.is-welcome .astronaut-card {
+    top: var(--iss-card-top, 14.5rem);
+  }
+
+  #app:has(#today-earth-label:not([hidden])) .compare-places {
+    max-height: calc(
+      100dvh - 13.4rem - var(--tilt-dock-bottom, 11.5rem) - 2.75rem -
+        var(--tilt-dock-lift, 0px) - 0.6rem
+    );
+  }
+}
+
+/* A 900px laptop cannot fit the month chart above a lifted rain rail. */
+@media (min-width: 541px) and (max-height: 960px) {
+  .place-compare__chart {
+    display: none;
+  }
+}
+
+/* A short laptop leaves the compass row higher. Stop the Compare picker
+   above it, including when the daily rain dock lifts that row. */
+@media (min-width: 541px) and (max-height: 850px) {
+  .compare-places,
+  #app:has(#today-earth-label:not([hidden])) .compare-places {
+    max-height: calc(
+      100dvh - 11.4rem - var(--tilt-dock-bottom, 11.5rem) - 2.75rem -
+        var(--tilt-dock-lift, 0px) - 0.6rem
+    );
   }
 }
 

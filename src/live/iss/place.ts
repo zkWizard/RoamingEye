@@ -1,4 +1,5 @@
-import { oceanAt, seaAt } from "../../ask/ocean";
+import { placeOver } from "../../ask/place";
+import { withArticle } from "../../explore/copy";
 import { countryWords } from "../../ask/facts";
 
 export interface NamedCity {
@@ -30,18 +31,6 @@ function distanceKm(
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-/** South Pacific, North Atlantic, and the other named halves of each ocean. */
-export function oceanRegion(lat: number, lon: number): string {
-  const ocean = oceanAt(lat, lon);
-  if (ocean === "Arctic Ocean" || ocean === "Southern Ocean") return ocean;
-  const half = lat < 0 ? "South" : "North";
-  if (ocean === "Pacific Ocean") return `${half} Pacific`;
-  if (ocean === "Atlantic Ocean") return `${half} Atlantic`;
-  if (ocean === "Indian Ocean")
-    return lat < 0 ? "South Indian Ocean" : "Indian Ocean";
-  return ocean;
-}
-
 function nearestNamedCity(
   lat: number,
   lon: number,
@@ -57,8 +46,8 @@ function nearestNamedCity(
 }
 
 /**
- * What the astronauts are flying over.
- * A nearby city wins, then land, then a named sea, then an ocean half.
+ * What the station is flying over, in everyday words.
+ * A nearby city wins. Otherwise land, a named sea, a coast, or an ocean.
  */
 export function flyingOver(
   lat: number,
@@ -80,9 +69,5 @@ export function flyingOver(
       : near.city.name;
     return `Near ${where}`;
   }
-  const land = countryAt(lat, lon);
-  if (land) return `Flying over ${countryWords(land)}`;
-  const sea = seaAt(lat, lon);
-  if (sea) return `Flying over the ${sea}`;
-  return `Flying over the ${oceanRegion(lat, lon)}`;
+  return `Flying over ${withArticle(placeOver(lat, lon, countryAt))}`;
 }

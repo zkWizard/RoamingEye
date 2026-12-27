@@ -48,11 +48,11 @@ export function pathDistanceMeters(stops: readonly LatLng[]): number {
   return total;
 }
 
-/** "6,740 miles (10,850 km)" */
+/** "5,570 km (3,461 mi)" */
 export function formatDistanceCopy(meters: number): string {
   const km = meters / 1000;
   const miles = km / KM_PER_MILE;
-  return `${formatGrouped(miles)} miles (${formatGrouped(km)} km)`;
+  return `${formatGrouped(km)} km (${formatGrouped(miles)} mi)`;
 }
 
 /**
@@ -69,14 +69,14 @@ export function estimateFlightMinutes(
   return Math.max(0, Math.round(cruise + legs * FLIGHT_BUFFER_MIN));
 }
 
-/** "About 13h 30m by plane" */
+/** "About 6 hr 30 min by plane" */
 export function formatFlightCopy(minutes: number): string {
   const safe = Math.max(0, Math.round(minutes));
-  if (safe < 60) return `About ${safe}m by plane`;
+  if (safe < 60) return `About ${safe} min by plane`;
   const hours = Math.floor(safe / 60);
   const rest = safe % 60;
-  if (rest === 0) return `About ${hours}h by plane`;
-  return `About ${hours}h ${rest}m by plane`;
+  if (rest === 0) return `About ${hours} hr by plane`;
+  return `About ${hours} hr ${rest} min by plane`;
 }
 
 /** Hour offset from longitude alone. Matches the city-card fallback clock. */
@@ -223,8 +223,8 @@ export function measureFrame(
   }
   const pad = narrow ? 2.7 : 1.45;
   const distance = Math.min(3.8, Math.max(1.7, pad + widest * 2.05));
-  // On a phone the summary card sits under the search bar, so aim north of
-  // the path and leave both cities in the open globe below the card.
-  const lat = narrow ? Math.min(78, mid.lat + 22) : mid.lat;
+  // On a phone the summary card sits above the timeline, so aim south of
+  // the path and leave both cities in the open globe above the card.
+  const lat = narrow ? Math.max(-78, mid.lat - 16) : mid.lat;
   return { lat, lon: mid.lon, distance };
 }

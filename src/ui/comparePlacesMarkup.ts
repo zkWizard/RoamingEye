@@ -1,3 +1,5 @@
+import { COMPARE_PRESETS } from "../lib/comparePresets";
+
 export interface ComparePlaceSide {
   name: string;
   region: string;
@@ -13,6 +15,7 @@ export interface ComparePlacesModel {
   right: ComparePlaceSide;
   difference: string;
   travel: string;
+  takeaway: string;
   status: string;
   picking: boolean;
 }
@@ -23,6 +26,22 @@ export function escapeHtml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function presetMarkup(): string {
+  const chips = COMPARE_PRESETS.map(
+    (preset) =>
+      `<button type="button" class="compare-places__preset" data-preset="${escapeHtml(preset.id)}">` +
+      `<span class="compare-places__preset-title">${escapeHtml(preset.title)}</span>` +
+      `<span class="compare-places__preset-hint">${escapeHtml(preset.hint)}</span>` +
+      `</button>`
+  ).join("");
+  return (
+    `<div class="compare-places__presets" role="group" aria-label="One tap city pairs">` +
+    `<p class="compare-places__presets-label">Try a pair</p>` +
+    `<div class="compare-places__preset-grid">${chips}</div>` +
+    `</div>`
+  );
 }
 
 function sideMarkup(side: ComparePlaceSide, index: 0 | 1): string {
@@ -54,18 +73,21 @@ function sideMarkup(side: ComparePlaceSide, index: 0 | 1): string {
 /** Side-by-side card HTML. Names are escaped so a typed city cannot inject markup. */
 export function renderComparePlacesCard(model: ComparePlacesModel): string {
   const picker = model.picking
-    ? `<form class="compare-places__chooser" data-chooser>` +
+    ? presetMarkup() +
+      `<form class="compare-places__chooser" data-chooser>` +
       `<label>First city<input class="compare-places__input" name="placeA" type="search" maxlength="80" placeholder="Paris" autocomplete="off" /></label>` +
       `<label>Second city<input class="compare-places__input" name="placeB" type="search" maxlength="80" placeholder="Tokyo" autocomplete="off" /></label>` +
       `<button type="submit" class="compare-places__go">Compare</button>` +
       `</form>`
     : `<div class="compare-places__pair">${sideMarkup(model.left, 0)}${sideMarkup(model.right, 1)}</div>` +
+      `<p class="compare-places__takeaway">${escapeHtml(model.takeaway)}</p>` +
       `<p class="compare-places__difference">${escapeHtml(model.difference)}</p>` +
       `<p class="compare-places__travel">${escapeHtml(model.travel)}</p>` +
       `<div class="compare-places__toolbar">` +
       `<button type="button" class="compare-places__both" data-show-both>Show both on globe</button>` +
       `<button type="button" class="compare-places__swap" data-swap>Swap</button>` +
-      `</div>`;
+      `</div>` +
+      presetMarkup();
   const status = model.status
     ? `<p class="compare-places__status">${escapeHtml(model.status)}</p>`
     : "";

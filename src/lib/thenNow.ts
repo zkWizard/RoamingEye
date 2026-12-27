@@ -151,7 +151,7 @@ const KEYWORDS: readonly Keyword[] = [
   { source: String.raw`\b(?:soil(?:\s+moisture)?)\b`, layer: "soil", month: 8 },
   { source: String.raw`\b(?:dust|haze)\b`, layer: "aerosol", month: 6 },
   {
-    source: String.raw`\b(?:ndvi|vegetation|greenness|forests?)\b`,
+    source: String.raw`\b(?:ndvi|vegetation|greenness|greenery|forests?)\b`,
     layer: "ndvi",
     month: 8,
   },

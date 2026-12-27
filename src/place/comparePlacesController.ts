@@ -1,4 +1,6 @@
 import { geocode, type GeoResult } from "../lib/geocoding";
+import { comparePresetById, type ComparePreset } from "../lib/comparePresets";
+import { weatherCompareTakeaway } from "../lib/compareTakeaway";
 import {
   clockFromLocalIso,
   distanceFlightWords,
@@ -44,6 +46,7 @@ export interface ComparePlacesHost {
   ): void;
   announce(message: string): void;
   noteQuery?(query: string): void;
+  openMetric?(preset: ComparePreset): void;
 }
 
 interface LiveSide {
@@ -125,7 +128,7 @@ export function openComparePlaces(
   if (query) host.noteQuery?.(query);
   if (!placeA || !placeB) {
     picking = true;
-    status = "Type two cities, then press Compare.";
+    status = "Tap a pair, or type two cities.";
     left = blankSide("");
     right = blankSide("");
     paint();
@@ -156,6 +159,7 @@ function ensureCard(): void {
     onChoose: (placeA, placeB) => {
       void loadPair(placeA, placeB);
     },
+    onPreset: (id) => openPreset(id),
   });
 }
 
@@ -388,9 +392,22 @@ function modelNow(): ComparePlacesModel {
     right: sideModel(right),
     difference: differenceLine(),
     travel: travelLine(),
+    takeaway: takeawayLine(),
     status,
     picking,
   };
+}
+
+function takeawayLine(): string {
+  if (!left.place || !right.place) {
+    return "Weather for both cities is on the way.";
+  }
+  return weatherCompareTakeaway(
+    left.place.name,
+    left.temperatureC,
+    right.place.name,
+    right.temperatureC
+  );
 }
 
 function sideModel(side: LiveSide): ComparePlaceSide {
@@ -463,6 +480,13 @@ function swapSides(): void {
     hostRef?.noteQuery?.(`${left.query} vs ${right.query}`);
   }
   paint();
+}
+
+function openPreset(id: string): void {
+  const preset = comparePresetById(id);
+  if (!preset || !hostRef?.openMetric) return;
+  closeComparePlaces();
+  hostRef.openMetric(preset);
 }
 
 function replaceSide(which: "left" | "right", query: string): void {

@@ -49,6 +49,10 @@ export function syncLeftRail(): void {
   const compassBox = visibleBox(compass);
   const banner = document.querySelector<HTMLElement>(".then-now-banner");
   const bannerBox = visibleBox(banner);
+  const picker = document.querySelector<HTMLElement>(".then-now-picker");
+  const pickerBox = visibleBox(picker);
+  const stackBottom =
+    Math.max(bannerBox?.bottom ?? 0, pickerBox?.bottom ?? 0) || null;
   const layout = leftRailLayout({
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
@@ -57,7 +61,7 @@ export function syncLeftRail(): void {
     placeHeight: placeBox.height,
     compassTop: compassBox?.top ?? null,
     historyOpen: document.querySelector(".place-insights.is-open") != null,
-    stackBottom: bannerBox?.bottom ?? null,
+    stackBottom,
   });
   if (!layout) {
     clearVars();
@@ -100,6 +104,7 @@ export function watchLeftRail(): void {
   watch("#explore");
   watch(".tilt-dock");
   watch(".then-now-banner");
+  watch(".then-now-picker");
   window.addEventListener("resize", scheduleSync);
   window.addEventListener("roamingeye:left-rail", scheduleSync);
   const explore = document.querySelector("#explore");

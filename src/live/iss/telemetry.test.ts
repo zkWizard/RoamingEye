@@ -77,6 +77,30 @@ describe("station telemetry fallback", () => {
     expect(Number.isFinite(result.fix.lat)).toBe(true);
   });
 
+  it("gives up when the live feed hangs", async () => {
+    const started = Date.now();
+    const result = await readIssTelemetry(
+      WHEN,
+      (_input, init) =>
+        new Promise((_resolve, reject) => {
+          const signal = init?.signal;
+          if (!signal) return;
+          if (signal.aborted) {
+            reject(new DOMException("aborted", "AbortError"));
+            return;
+          }
+          signal.addEventListener(
+            "abort",
+            () => reject(new DOMException("aborted", "AbortError")),
+            { once: true }
+          );
+        }),
+      { timeoutMs: 40 }
+    );
+    expect(result.fix.live).toBe(false);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
   it("keeps a live point when the feed answers", async () => {
     const result = await readIssTelemetry(WHEN, async (input) => {
       const url = String(input);

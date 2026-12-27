@@ -9,6 +9,7 @@ import {
 import { stationInSunlight } from "./sunlight";
 
 export const ISS_LIVE_URL = "https://api.wheretheiss.at/v1/satellites/25544";
+export const ISS_FETCH_TIMEOUT_MS = 8000;
 
 interface LivePayload {
   latitude?: unknown;
@@ -70,18 +71,32 @@ export function parsePositionsPayload(
   };
 }
 
+export interface TelemetryReadOptions {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
 async function readJson(
   url: string,
   fetchImpl: typeof fetch,
-  timeoutMs: number
+  timeoutMs: number,
+  outer?: AbortSignal
 ): Promise<unknown> {
-  const signal =
-    typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
-      ? AbortSignal.timeout(timeoutMs)
-      : undefined;
-  const response = await fetchImpl(url, signal ? { signal } : undefined);
-  if (!response.ok) throw new Error("live station quiet");
-  return response.json() as Promise<unknown>;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), Math.max(1, timeoutMs));
+  const onOuterAbort = (): void => controller.abort();
+  if (outer) {
+    if (outer.aborted) controller.abort();
+    else outer.addEventListener("abort", onOuterAbort, { once: true });
+  }
+  try {
+    const response = await fetchImpl(url, { signal: controller.signal });
+    if (!response.ok) throw new Error("live station quiet");
+    return response.json() as Promise<unknown>;
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener("abort", onOuterAbort);
+  }
 }
 
 export interface TelemetryResult {
@@ -109,21 +124,32 @@ function spareResult(nowMs: number): TelemetryResult {
  */
 export async function readIssTelemetry(
   nowMs: number,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  options: TelemetryReadOptions = {}
 ): Promise<TelemetryResult> {
   const spare = spareResult(nowMs);
+  const timeoutMs = options.timeoutMs ?? ISS_FETCH_TIMEOUT_MS;
+  const started = Date.now();
+  const remaining = (): number =>
+    Math.max(250, timeoutMs - (Date.now() - started));
   try {
     const stamp = Math.round(nowMs / 1000);
     const positionsUrl = `${ISS_LIVE_URL}/positions?timestamps=${stamp},${stamp + 45}&units=kilometers`;
     let parsed: { fix: IssFix; nextLat: number | null } | null = null;
     try {
       parsed = parsePositionsPayload(
-        await readJson(positionsUrl, fetchImpl, 4000),
+        await readJson(positionsUrl, fetchImpl, remaining(), options.signal),
         nowMs
       );
     } catch {
+      if (options.signal?.aborted) return spare;
       parsed = parseLivePayload(
-        await readJson(`${ISS_LIVE_URL}?units=kilometers`, fetchImpl, 4000),
+        await readJson(
+          `${ISS_LIVE_URL}?units=kilometers`,
+          fetchImpl,
+          remaining(),
+          options.signal
+        ),
         nowMs
       );
     }

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { placeReadout, type ReadoutBox } from "./readoutPlace";
+import {
+  clampReadoutAboveFloor,
+  placeReadout,
+  type ReadoutBox,
+} from "./readoutPlace";
 
 const box = (
   left: number,
@@ -97,5 +101,36 @@ describe("placeReadout", () => {
     expect(overlaps(pillBox, brand)).toBe(false);
     expect(overlaps(pillBox, study)).toBe(false);
     expect(placed.top).toBeGreaterThanOrEqual(study.bottom + 10);
+  });
+
+  it("lifts a phone pill that would sit on the dock or the credits", () => {
+    const dockTop = 620;
+    const pillHeight = 32;
+    const placed = placeReadout({
+      cursorX: 180,
+      cursorY: 600,
+      width: 240,
+      height: pillHeight,
+      viewportWidth: 390,
+      viewportHeight: 844,
+      obstacles: [],
+    });
+    expect(placed.top + pillHeight).toBeGreaterThan(dockTop);
+    const clamped = clampReadoutAboveFloor({
+      top: placed.top,
+      height: pillHeight,
+      floor: dockTop,
+    });
+    expect(clamped.fits).toBe(true);
+    expect(clamped.top + pillHeight).toBeLessThanOrEqual(dockTop - 10);
+  });
+
+  it("says a phone pill cannot fit when the dock fills the screen", () => {
+    const clamped = clampReadoutAboveFloor({
+      top: 40,
+      height: 32,
+      floor: 40,
+    });
+    expect(clamped.fits).toBe(false);
   });
 });
