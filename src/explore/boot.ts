@@ -464,7 +464,13 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
         placeCompareIsOpen() ||
         // Keyboard aim names the point under the reticle. A drift would
         // rename that point while the visitor is still reading it.
-        document.getElementById("globe")?.matches(":focus-visible") === true,
+        document.getElementById("globe")?.matches(":focus-visible") === true ||
+        // A drawn box has to stay on the map while the visitor reads it.
+        document.getElementById("app")?.classList.contains("is-draw-card") ===
+          true ||
+        document
+          .getElementById("app")
+          ?.classList.contains("is-draw-summary") === true,
     });
     last = now;
     if (radians !== 0) turnCamera(host.camera, host.controls, radians);

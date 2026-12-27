@@ -51,6 +51,10 @@ import type { LocationHighlight } from "../scene/LocationHighlight";
 import type { ProbePanel } from "../ui/ProbePanel";
 import { RegionButton } from "../ui/RegionButton";
 import { DrawRegionCard } from "../ui/drawRegionCard";
+import {
+  clearDrawRegionSummaryPlace,
+  placeDrawRegionChart,
+} from "../ui/drawRegionLayout";
 import type { RegionDrawer } from "../scene/RegionDrawer";
 
 /**
@@ -257,16 +261,55 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
 
   const drawCard = new DrawRegionCard({
     onClose: () => closeDrawCard(),
-    onDrawAgain: () => startDrawAgain(),
     onSample: (sample) => pickSample(sample),
   });
 
-  function showDrawBanner(phase: DrawPhase): void {
-    drawCard.showDraw(phase, coarseDraw());
+  function showDrawBanner(phase: DrawPhase, keyboard = false): void {
+    drawCard.showDraw(phase, coarseDraw(), keyboard);
   }
 
   function hideDrawBanner(): void {
     drawCard.hide();
+    document.getElementById("app")?.classList.remove("is-draw-summary");
+    panel?.clearRegionSummary();
+    clearDrawRegionSummaryPlace();
+  }
+
+  function regionIsOpen(): boolean {
+    return (
+      drawCard.isOpen() ||
+      drawer?.active === true ||
+      document.getElementById("app")?.classList.contains("is-draw-summary") ===
+        true
+    );
+  }
+
+  function typingInField(event: KeyboardEvent): boolean {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return false;
+    if (target.isContentEditable) return true;
+    return Boolean(
+      target.closest("input, textarea, select, [contenteditable='true']")
+    );
+  }
+
+  function anotherPanelOnTop(): boolean {
+    if (document.querySelector(".actions__menu:not([hidden])")) return true;
+    if (document.querySelector(".search.is-open")) return true;
+    if (document.querySelector(".search__results.is-open")) return true;
+    const dialogs = document.querySelectorAll('[role="dialog"]');
+    for (const node of dialogs) {
+      if (!(node instanceof HTMLElement)) continue;
+      if (node.classList.contains("draw-banner") || node.id === "probe-panel") {
+        continue;
+      }
+      if (node.hidden || node.getAttribute("aria-hidden") === "true") continue;
+      const style = window.getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      if (node.getBoundingClientRect().width < 1) continue;
+      return true;
+    }
+    return false;
   }
 
   function closeDrawCard(): void {
@@ -319,7 +362,22 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
   }
 
   function showRegionSummary(bounds: Bounds, sentence = REGION_CHECKING): void {
-    drawCard.showSummary(drawPlaceLabel, formatRegionSize(bounds), sentence);
+    const app = document.getElementById("app");
+    app?.classList.remove("is-draw-card");
+    app?.classList.add("is-draw-summary");
+    drawCard.hide();
+    panel.setRegionSummary(
+      drawPlaceLabel,
+      formatRegionSize(bounds),
+      sentence,
+      () => startDrawAgain()
+    );
+    placeDrawRegionChart();
+  }
+
+  function setRegionSentence(sentence: string): void {
+    panel.setRegionSentence(sentence);
+    placeDrawRegionChart();
   }
 
   if (drawEl) {
@@ -338,9 +396,15 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
   }
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!drawCard.isOpen() && !drawer?.active) return;
+    if (!regionIsOpen()) return;
+    if (typingInField(e) || anotherPanelOnTop()) return;
     e.preventDefault();
     closeDrawCard();
+  });
+  window.addEventListener("resize", () => {
+    if (document.getElementById("app")?.classList.contains("is-draw-summary")) {
+      placeDrawRegionChart();
+    }
   });
 
   host.closeProbe = () => {
@@ -998,7 +1062,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     if (layer.static) {
       panel.setStatus(NO_TIME_SERIES);
       if (!place) {
-        drawCard.setSentence(
+        setRegionSentence(
           regionChangeSentence({
             layerId: layer.id,
             months: [],
@@ -1025,7 +1089,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           bounds,
           abort
         );
-        drawCard.setSentence(
+        setRegionSentence(
           regionChangeSentence({
             layerId: layer.id,
             months: [],
@@ -1036,7 +1100,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       }
       panel.setStatus(NO_NUMERIC_SERIES);
       if (!place) {
-        drawCard.setSentence(
+        setRegionSentence(
           regionChangeSentence({
             layerId: layer.id,
             months: [],
@@ -1080,11 +1144,13 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           const physical = values.map((value) =>
             value === null ? null : notes.scaleValue(value, scale)
           );
-          drawCard.setSentence(
+          setRegionSentence(
             regionChangeSentence({
               layerId: layer.id,
               months: probeMonths,
               values: physical,
+              validFractions,
+              failedByMonth: sampled.transportFailureByMonth,
             })
           );
         }
@@ -1416,7 +1482,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         if (isAbortError(err)) return;
         console.warn("RoamingEye: region sampling failed", err);
         panel.setStatus(HISTORY_LOAD_FAILED);
-        if (!place) drawCard.setSentence(REGION_LOAD_FAILED);
+        if (!place) setRegionSentence(REGION_LOAD_FAILED);
       });
   };
 
@@ -1606,7 +1672,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         host.highlight.show({ lat: aim.lat, lon: aim.lon, geometry: null });
         showDrawBanner("corner");
       } else if (outcome === "rejected") {
-        showDrawBanner("too-small");
+        showDrawBanner("too-small", true);
       } else {
         host.highlight.clear(); // the outline is the region's own mark now
       }
