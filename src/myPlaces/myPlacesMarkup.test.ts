@@ -26,14 +26,21 @@ describe("My Places drawer rendering", () => {
   it("shows a warm empty state with three starter suggestions", () => {
     const html = renderMyPlacesDrawer({ spots: [] });
     expect(html).toContain("My Places");
-    expect(html).toContain("No saved spots yet");
-    expect(html).toContain("Save where you're looking now");
-    expect(html).toContain("Tokyo, Japan");
-    expect(html).toContain("Hawaii");
-    expect(html).toContain('data-starter="now"');
-    expect(html).toContain('data-starter="tokyo"');
-    expect(html).toContain('data-starter="hawaii"');
+    expect(html).toContain(
+      "Save spots you want to revisit, or jump to a starter spot:"
+    );
+    expect(html).toContain("Grand Canyon");
+    expect(html).toContain("Satellite photo");
+    expect(html).toContain("Nile Delta at night");
+    expect(html).toContain("Night lights");
+    expect(html).toContain("Lake Mead");
+    expect(html).toContain("Surface water");
+    expect(html).toContain('data-starter="grand-canyon"');
+    expect(html).toContain('data-starter="nile-delta-night"');
+    expect(html).toContain('data-starter="lake-mead"');
+    expect(html).toContain('data-starter-save="grand-canyon"');
     expect(html).toContain("Save this view");
+    expect(html).not.toContain("No saved spots yet");
   });
 
   it("lists saved spots with a friendly name, layer tag, and date", () => {
@@ -45,8 +52,9 @@ describe("My Places drawer rendering", () => {
     expect(html).toContain("Dec 18, 2026");
     expect(html).toContain("Nov 2, 2026");
     expect(html).toContain("Rename");
-    expect(html).toContain("Copy link");
-    expect(html).toContain("Delete");
+    expect(html).toContain("Copy share link");
+    expect(html).toContain("Remove");
+    expect(html).toContain("Jump to Hawaii");
     expect(html).toContain("2 saved spots");
   });
 
@@ -56,7 +64,7 @@ describe("My Places drawer rendering", () => {
       sharedId: hawaii.id,
     });
     expect(html).toContain("Shared");
-    expect(html).not.toContain("Copy link");
+    expect(html).not.toContain("Copy share link");
   });
 
   it("escapes a renamed label so markup cannot leak into the drawer", () => {
@@ -80,5 +88,11 @@ describe("My Places drawer rendering", () => {
     expect(myPlacesBadgeText(0)).toBe("");
     expect(myPlacesBadgeText(3)).toBe("3");
     expect(myPlacesBadgeText(12)).toBe("9+");
+  });
+
+  it("keeps everyday drawer copy free of em dashes", () => {
+    const html = renderMyPlacesDrawer({ spots: [] });
+    expect(html).not.toContain("\u2014");
+    expect(html).not.toContain("\u2013");
   });
 });
