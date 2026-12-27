@@ -123,6 +123,8 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   smoke: "aerosol",
   dust: "aerosol",
   "land cover": "landcover",
+  "surface water": "water",
+  lakes: "water",
   terrain: "terrain",
   "land shape": "terrain",
   "night lights": "nightlights",

@@ -2,6 +2,10 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-26. Issue 1202 still described a September 2020 through 2022 hole, but live GIBS on 26 December 2026 painted real maps through May 2021. The blank span is June 2021 through December 2022, and January, March, and April 2024 need a fallback day because the 15th is empty.
+- 2026-12-26. A first-of-month TIME for OPERA surface water returns an empty picture rather than a 404, so the preload and tile paths have to name the addressed day.
+- 2026-12-26. Close surface-water shots stayed black in rectangular holes because the terrain patch filled overlay uniforms through an undefined `params` name. The fill has to use the `layerInfo` and `layerMaps` already read for that mesh.
+- 2026-12-26. Importing waterTimeline from timeline pulled that helper into the science chunk, and the records chunk then read the aerosol scale before it existed. waterTimeline has to stay in the records group with timeline.
 - 2026-12-26. Light theme painted the Explore label as dark text on the dark globe, and a tall Rain and snow dock still ran into the right panel at 1280x800. Postcard capture now copies the frame before the WebGL buffer can clear, and the preview stays hidden until that picture is ready.
 - 2026-12-26. After the history tiles fit, the Austin place card still cut the action row at its bottom edge on a 390px phone. Night lights sat behind More, and everyday lines like Earth at night or rain today never reached those maps. The layer phrase table also kept only the shortest phrase for each map, so the longer everyday lines never registered.
 - 2026-12-26. Loop 2 already named the everyday events, but Countries, place cards, Wonders, and My Places still skipped `record("share")`, and Share view still copied on a phone. A globe tap now opens What's here, so `first_probe` waits for See history chart or Enter. Phone What's here shots missed the globe until the tap sat higher, above the dock.

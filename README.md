@@ -44,12 +44,12 @@ It is built for, and by, the research community: every data source is open and c
 - 🌍 **A real 3D Earth** rendered with WebGL — grab to rotate, scroll to zoom from orbit down to the surface.
 - 🔬 **Native-resolution tile streaming, on by default** — zoom in and the visible globe re-drapes itself with WMTS tiles chosen by screen-space error, up to each layer's native resolution (terrain reaches ~31 m), with parent-tile fallback so detail refines instead of popping.
 - ⏳ **A temporal scrubber**: a ruler-style timeline across each layer's **full published record**, so you can _watch the seasons turn_ and trends emerge. Most science layers step month by month: MODIS from 2000, sea surface temperature from 2002, and the MERRA-2 reanalysis layers (2 m air temperature, aerosols) from **1980**. Land cover steps by year from 2001. Night lights offers 2012 and 2016. Terrain is a static shaded-relief map. Rain and snow uses daily GPM IMERG rates: the last 60 days step day by day, older dates show the first day of that month, and a missing newest day falls back to the latest published day.
-- 🌱❄️🌡️ **Thirteen scientific layers**: **vegetation** (NDVI, EVI), **temperature** (land surface, 2 m air, sea surface), **water** (precipitation, soil moisture), **cryosphere** (snow cover, snow water), **atmosphere** (aerosols), **land cover** (IGBP classes), **terrain** (shaded relief), and **night lights** (2012 and 2016), grouped in a clean picker.
+- 🌱❄️🌡️ **Fourteen scientific layers**: **vegetation** (NDVI, EVI), **temperature** (land surface, 2 m air, sea surface), **water** (precipitation, soil moisture, surface water), **cryosphere** (snow cover, snow water), **atmosphere** (aerosols), **land cover** (IGBP classes), **terrain** (shaded relief), and **night lights** (2012 and 2016), grouped in a clean picker.
 - 📚 **An open-data Providers page** — a built-in catalogue of the 47 agencies, archives, and platforms whose open data powers the project.
 - 🧰 **A reviewed open-software finder** — browse Earth-science tools by domain, platform, and access path; every public recommendation links to its repository, documentation, SPDX evidence, and verification date.
 - 🔎 **Search any place** — geocoded via OpenStreetMap; the globe traces the returned postcode, city, state, or country boundary and surfaces its latest month-over-month vegetation, rainfall, soil-moisture, and air-temperature signals. The same box also answers **Ask the planet** questions.
 - 🖼️ **Picture cards and everyday search**: the "What do you want to see?" cards on the start screen open a map in one tap. Plain searches such as "earth at night", "where is it raining today", and "snowpack" open the matching layer.
-- 📈 **A point time-series probe**: click anywhere on the globe and chart that layer's value at that point across its full record, with a provenance-stamped CSV download. Most monthly layers span 26 to 46 years. Night lights charts the two published years, 2012 and 2016, as a relative dark-to-bright reading. Approximate by design (colormap inversion), honest about it everywhere. Land cover reports a class name; terrain is a relative relief reading.
+- 📈 **A point time-series probe**: click anywhere on the globe and chart that layer's value at that point across its full record, with a provenance-stamped CSV download. Most monthly layers span 26 to 46 years. Night lights charts the two published years, 2012 and 2016, as a relative dark-to-bright reading. Approximate by design (colormap inversion), honest about it everywhere. Land cover reports a class name. Surface water is a class map, not a percentage. Terrain is a relative relief reading.
 - 📍 **What's here?** — tap the globe for a card with the place name, local time, weather, and sun, plus Look closer, Compare over time, and See history chart.
 - 🌋 **A plate-tectonics context pack** — Bird (2003) plate boundaries, ~1,200 Smithsonian GVP Holocene volcanoes colored by eruption recency, and live USGS seismicity (M4.5+, last 30 days, colored by depth) on one globe.
 - 🧭 **A live coordinate readout** — hover anywhere to read latitude/longitude and the country/territory under the cursor.
@@ -210,7 +210,7 @@ the feature-level Now / Next / Later live in [`ROADMAP.md`](ROADMAP.md).
 - [ ] **NASA engagement** — contact the GIBS / ESDIS / Worldview teams; validate our inversion approach and pursue an ecosystem listing.
 - [ ] **Citable software** — v1.1.0 GitHub release → Zenodo DOI → JOSS paper _(in progress: release notes drafted, `CITATION.cff` shipped)_.
 - [ ] **Teaching adoption** — used in ≥3 university courses or classrooms, with instructor feedback folded back in.
-- [ ] **Grow the layer catalogue** — fire/thermal anomalies and surface water.
+- [ ] **Grow the layer catalogue**: fire/thermal anomalies.
 - [ ] **Sentinel-2 at 10 m** — direct integration for the study patch.
 - [ ] **A real contributor community** — ≥5 merged PRs from external contributors.
 - [ ] **Verified on real devices** — hands-on phone/tablet pass.
@@ -218,7 +218,7 @@ the feature-level Now / Next / Later live in [`ROADMAP.md`](ROADMAP.md).
 ### Now / Next / Later at a glance
 
 - **Now** — 🚩 absolute probe accuracy (#170), release & DOI residuals, research/NASA outreach.
-- **Next** — more scientific layers (fire/thermal, surface water), tile-edge polish for HD streaming, Sentinel-2 at 10 m.
+- **Next**: more scientific layers (fire/thermal), tile-edge polish for HD streaming, Sentinel-2 at 10 m.
 - **Later** — true 3D elevation terrain (GEBCO/SRTM), change-point detection & region comparison, annotation & collaboration, offline field mode.
 
 ---
@@ -259,6 +259,7 @@ with the full citation; CSV exports name theirs in `# data_product` /
 | Sea surface temp        | MODIS Aqua L3 SST Thermal Monthly 9km v2019.0 | [10.5067/MODSA-MO9D9](https://doi.org/10.5067/MODSA-MO9D9)               |
 | Precipitation           | GPM_3IMERGHH v07                              | [10.5067/GPM/IMERG/3B-HH/07](https://doi.org/10.5067/GPM/IMERG/3B-HH/07) |
 | Soil moisture           | GLDAS_NOAH025_M v2.1                          | [10.5067/SXAVCZFAQLNO](https://doi.org/10.5067/SXAVCZFAQLNO)             |
+| Surface water           | OPERA_L3_DSWX-HLS_V1 v1.0                     | [10.5067/OPDSW-PL3V1](https://doi.org/10.5067/OPDSW-PL3V1)               |
 | Snow cover              | MOD10CM v61                                   | [10.5067/MODIS/MOD10CM.061](https://doi.org/10.5067/MODIS/MOD10CM.061)   |
 | Snow water              | AU_MoSno v1                                   | [10.5067/43NH9LHM9YRK](https://doi.org/10.5067/43NH9LHM9YRK)             |
 | Aerosols (AOD)          | MERRA-2 M2TMNXAER v5.12.4                     | [10.5067/FH9A0MLJPC7N](https://doi.org/10.5067/FH9A0MLJPC7N)             |

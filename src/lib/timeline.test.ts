@@ -45,6 +45,9 @@ describe("coarse monthly tile caps", () => {
     expect(sourceTileLevel(LAYERS.terrain.wmts!)).toBe(
       LAYERS.terrain.wmts!.maxLevel
     );
+    expect(sourceTileLevel(LAYERS.water.wmts!)).toBe(
+      LAYERS.water.wmts!.maxLevel
+    );
     expect(sourceTileLevel(LAYERS.nightlights.wmts!)).toBe(
       LAYERS.nightlights.wmts!.maxLevel
     );
@@ -247,6 +250,7 @@ describe("MOD13A3 distribution gap (NDVI/EVI, April 2025)", () => {
       .filter((layer) => layer.id !== "ndvi" && layer.id !== "evi");
     expect(alsoDeclaring.map((layer) => layer.id)).toEqual([
       "sst",
+      "water",
       "snow",
       "swe",
       "nightlights",

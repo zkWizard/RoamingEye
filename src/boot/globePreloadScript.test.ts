@@ -67,6 +67,8 @@ describe("globe preload script", () => {
     },
     { hash: "#layer=ndvi&t=2025-04", session: null },
     { hash: "#layer=landcover&t=2020-08", session: null },
+    { hash: "#layer=water&t=2024-01", session: null },
+    { hash: "#layer=water&t=2021-06", session: null },
     { hash: "#layer=not-a-layer", session: null },
   ];
 

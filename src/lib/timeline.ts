@@ -1,4 +1,11 @@
 import type { WmtsConfig } from "./tiles.ts";
+import {
+  WATER_LATEST,
+  WATER_START,
+  WATER_UNPUBLISHED_MONTHS,
+  waterAddress,
+  waterMonths,
+} from "./waterTimeline.ts";
 
 /**
  * Timeline model for the temporal scrubber.
@@ -24,6 +31,7 @@ export type LayerId =
   | "sst"
   | "precip"
   | "soil"
+  | "water"
   | "aerosol"
   | "landcover"
   | "terrain"
@@ -448,6 +456,32 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     description:
       "Soil moisture, 0-10 cm (GLDAS Noah land model): not root zone.",
   },
+  water: {
+    id: "water",
+    label: "Surface water extent",
+    category: "Water",
+    // Daily OPERA DSWx-HLS on GIBS. GetCapabilities and DescribeDomains on
+    // 2026-12-26 advertise 2016-01-07/2024-06-02/P1D and
+    // 2024-06-04/2026-12-24/P1D, tile matrix 31.25m, levels 0-11, PNG.
+    // Each timeline month is one calendar day near mid-month, not a monthly
+    // composite. See waterTimeline.ts for the day rule and the blank months.
+    wmsLayer: "OPERA_L3_Dynamic_Surface_Water_Extent-HLS",
+    sourcePlain: "NASA land satellites, one day a month",
+    dataset: {
+      shortName: "OPERA_L3_DSWX-HLS_V1",
+      version: "1.0",
+      doi: "10.5067/OPDSW-PL3V1",
+      title:
+        "OPERA Dynamic Surface Water Extent from Harmonized Landsat Sentinel-2 product (Version 1)",
+    },
+    wmts: { set: "31.25m", maxLevel: 11, ext: "png" },
+    start: WATER_START,
+    latest: WATER_LATEST,
+    unpublished: WATER_UNPUBLISHED_MONTHS,
+    categorical: true,
+    description:
+      "A 30 m map of surface water for one day near mid-month, not a monthly water mask. Open water, partial water, snow or ice, cloud, and not water each have their own colour.",
+  },
   snow: {
     id: "snow",
     label: "Snow cover",
@@ -600,6 +634,7 @@ export const LAYER_ORDER: LayerId[] = [
   "sst",
   "precip",
   "soil",
+  "water",
   "snow",
   "swe",
   "aerosol",
@@ -757,7 +792,10 @@ export function monthRangeForLayer(layer: LayerConfig): YearMonth[] {
     );
   }
   const count = ymToIndex(latest) - ymToIndex(layer.start) + 1;
-  return published(layer, buildMonthRange(latest, Math.max(1, count)));
+  const months = published(layer, buildMonthRange(latest, Math.max(1, count)));
+  // Daily surface water is still one scrubber step per month, but each step
+  // has to name the calendar day GIBS actually paints.
+  return layer.id === "water" ? waterMonths(months) : months;
 }
 
 /** Drop a layer's declared distribution gaps from an enumerated record. */
@@ -823,6 +861,18 @@ export function gibsDay(ym: YearMonth): string {
   return `${ym.year}-${String(ym.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+/**
+ * GIBS TIME for a layer and month. Surface water resolves a bare month to
+ * the mid-month day, or to that month's documented fallback day.
+ */
+export function gibsTime(layer: LayerConfig, ym: YearMonth): string {
+  if (layer.id === "water") {
+    const addressed = waterAddress(ym);
+    if (addressed) return gibsDay(addressed);
+  }
+  return gibsDay(ym);
+}
+
 // --- Slider position mapping ------------------------------------------------
 
 /** Map a 0..1 track fraction to a clamped index in [0, count - 1]. */
@@ -878,7 +928,7 @@ export function gibsWmsUrl(
   });
   if (transparent) params.set("TRANSPARENT", "TRUE");
   if (!layer.static) {
-    params.set("TIME", gibsDay(ym));
+    params.set("TIME", gibsTime(layer, ym));
   }
 
   return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params.toString()}`;

@@ -277,6 +277,7 @@ const LAYER_WORDS: Readonly<Record<string, LayerId>> = {
   dust: "aerosol",
   "smoke and dust": "aerosol",
   "land cover": "landcover",
+  "surface water": "water",
   terrain: "terrain",
   "land shape": "terrain",
   "night lights": "nightlights",

@@ -434,6 +434,7 @@ const SCALED_SPEECH: Partial<
   sst: { noun: "sea surface temperature", more: "warmer", less: "cooler" },
   aerosol: { noun: "haze", more: "hazier", less: "clearer" },
   soil: { noun: "soil moisture", more: "wetter", less: "drier" },
+  water: { noun: "surface water", more: "higher", less: "lower" },
   nightlights: { noun: "night lights", more: "brighter", less: "darker" },
 };
 
