@@ -1,18 +1,23 @@
 /**
- * Keep a phone history chart under search, Surprise me, and Explore,
- * and above N, 3D, Whole Earth, and Orbit here. A short phone hides
- * that camera stack when the gap under Explore is too small for the
- * chart header and toggles.
+ * Keep a phone history chart under search, Surprise me, and Explore.
+ * The camera stack steps aside so the plot stays on screen. A short
+ * phone also hides Explore when that row would crowd the plot out.
  */
 
 const GAP = 8;
-const MIN_ROOM = 200;
+const NEED_ROOM = 300;
 const TOP = "--probe-chart-top";
 const MAX = "--probe-chart-max";
-const TIGHT = "is-probe-chart-tight";
+const OPEN = "is-probe-chart";
+const SHORT = "is-probe-chart-short";
+const SELF_CLASS = /\bis-probe-chart(?:-short)?\b/g;
 
 let watching = false;
 let frame = 0;
+let resize: ResizeObserver | undefined;
+let lastExploreBottom = 0;
+let lastAppLayoutClass = "";
+const seen = new WeakSet<Element>();
 
 function phoneLayout(): boolean {
   return window.matchMedia("(max-width: 540px)").matches;
@@ -28,9 +33,22 @@ function visibleBox(selector: string): DOMRect | null {
   return box;
 }
 
+function setClass(app: HTMLElement, name: string, on: boolean): void {
+  if (app.classList.contains(name) === on) return;
+  app.classList.toggle(name, on);
+}
+
+function appLayoutClass(app: HTMLElement): string {
+  return app.className.replace(SELF_CLASS, "").replace(/\s+/g, " ").trim();
+}
+
 function clearPlace(): void {
   const app = document.getElementById("app");
-  app?.classList.remove(TIGHT);
+  if (app) {
+    setClass(app, OPEN, false);
+    setClass(app, SHORT, false);
+  }
+  lastExploreBottom = 0;
   const root = document.documentElement;
   root.style.removeProperty(TOP);
   root.style.removeProperty(MAX);
@@ -48,9 +66,74 @@ function pointChartOpen(): boolean {
   return true;
 }
 
+function exploreBottomIfShown(): number {
+  const explore = document.querySelector("#explore");
+  if (!(explore instanceof HTMLElement) || explore.hidden) {
+    lastExploreBottom = 0;
+    return 0;
+  }
+  const style = window.getComputedStyle(explore);
+  if (style.display !== "none" && style.visibility !== "hidden") {
+    const box = explore.getBoundingClientRect();
+    if (box.height >= 1) {
+      lastExploreBottom = box.bottom;
+      return box.bottom;
+    }
+  }
+  return lastExploreBottom;
+}
+
+function clippedBottom(box: DOMRect | null, clip: DOMRect | null): number {
+  if (!box) return 0;
+  if (!clip) return box.bottom;
+  return Math.min(box.bottom, clip.bottom);
+}
+
+function topFloor(includeHiddenExplore: boolean): number {
+  const search = visibleBox(".search");
+  const popup = visibleBox(".search__popup");
+  const results = visibleBox(".search__results.is-open");
+  const discover = visibleBox("#discover-open") ?? visibleBox(".discover-open");
+  const surprise = visibleBox(".surprise-me");
+  const explore = includeHiddenExplore
+    ? exploreBottomIfShown()
+    : (visibleBox("#explore")?.bottom ?? 0);
+  return Math.max(
+    search?.bottom ?? 0,
+    clippedBottom(popup, search),
+    clippedBottom(results, popup ?? search),
+    discover?.bottom ?? 0,
+    surprise?.bottom ?? 0,
+    explore
+  );
+}
+
+function observeWatch(): void {
+  if (!resize) return;
+  const selectors = [
+    "#probe-panel",
+    "#explore",
+    ".search",
+    ".search__popup",
+    ".search__results",
+    ".surprise-me",
+    "#discover-open",
+    ".tilt-dock",
+    "#controls",
+  ];
+  for (const selector of selectors) {
+    document.querySelectorAll(selector).forEach((el) => {
+      if (seen.has(el)) return;
+      seen.add(el);
+      resize?.observe(el);
+    });
+  }
+}
+
 /** Place the open phone history chart in the gap under the top controls. */
 export function placePhoneProbeChart(): void {
   if (typeof document === "undefined") return;
+  observeWatch();
   if (!pointChartOpen()) {
     clearPlace();
     return;
@@ -58,31 +141,15 @@ export function placePhoneProbeChart(): void {
   const app = document.getElementById("app");
   if (!app) return;
 
-  const search = visibleBox(".search");
-  const discover = visibleBox("#discover-open") ?? visibleBox(".discover-open");
-  const surprise = visibleBox(".surprise-me");
-  const explore = visibleBox("#explore");
-  const top = Math.round(
-    Math.max(
-      search?.bottom ?? 0,
-      discover?.bottom ?? 0,
-      surprise?.bottom ?? 0,
-      explore?.bottom ?? 0
-    ) + GAP
-  );
+  setClass(app, OPEN, true);
 
-  app.classList.remove(TIGHT);
-  const tilt = visibleBox(".tilt-dock");
   const dock = visibleBox("#controls");
-  let floor = Math.min(
-    tilt?.top ?? window.innerHeight,
-    dock?.top ?? window.innerHeight
-  );
-  if (floor - top < MIN_ROOM) {
-    app.classList.add(TIGHT);
-    floor = visibleBox("#controls")?.top ?? window.innerHeight;
-  }
-  const maxHeight = Math.max(160, Math.round(floor - top - GAP));
+  const floor = dock?.top ?? window.innerHeight;
+  const shownTop = Math.round(topFloor(true) + GAP);
+  setClass(app, SHORT, floor - shownTop < NEED_ROOM);
+
+  const top = Math.round(topFloor(false) + GAP);
+  const maxHeight = Math.max(0, Math.round(floor - top - GAP));
   const root = document.documentElement;
   const nextTop = `${top}px`;
   const nextMax = `${maxHeight}px`;
@@ -102,24 +169,23 @@ function schedulePlace(): void {
   });
 }
 
-const WATCH = [
-  "#probe-panel",
-  "#explore",
-  ".search",
-  ".surprise-me",
-  "#discover-open",
-  ".tilt-dock",
-  "#controls",
-] as const;
+function watchTree(node: Node | null): void {
+  if (!node) return;
+  new MutationObserver(() => {
+    observeWatch();
+    schedulePlace();
+  }).observe(node, {
+    childList: true,
+    subtree: true,
+  });
+}
 
 /** Keep the phone chart in step as Explore wraps or the dock moves. */
 export function watchPhoneProbeChart(): void {
   if (watching || typeof window === "undefined") return;
   watching = true;
-  const resize = new ResizeObserver(() => schedulePlace());
-  for (const selector of WATCH) {
-    document.querySelectorAll(selector).forEach((el) => resize.observe(el));
-  }
+  resize = new ResizeObserver(() => schedulePlace());
+  observeWatch();
   const probe = document.querySelector("#probe-panel");
   if (probe) {
     new MutationObserver(() => schedulePlace()).observe(probe, {
@@ -129,20 +195,29 @@ export function watchPhoneProbeChart(): void {
   }
   const app = document.getElementById("app");
   if (app) {
-    new MutationObserver(() => schedulePlace()).observe(app, {
+    lastAppLayoutClass = appLayoutClass(app);
+    new MutationObserver(() => {
+      const next = appLayoutClass(app);
+      if (next === lastAppLayoutClass) return;
+      lastAppLayoutClass = next;
+      observeWatch();
+      schedulePlace();
+    }).observe(app, {
       attributes: true,
       attributeFilter: ["class"],
     });
+    watchTree(app);
   }
-  const explore = document.querySelector("#explore");
-  if (explore) {
-    new MutationObserver(() => schedulePlace()).observe(explore, {
+  const search = document.querySelector(".search");
+  if (search) {
+    new MutationObserver(() => schedulePlace()).observe(search, {
       attributes: true,
-      attributeFilter: ["hidden"],
+      attributeFilter: ["class"],
       childList: true,
       subtree: true,
     });
   }
+  watchTree(document.body);
   window.addEventListener("resize", schedulePlace);
   placePhoneProbeChart();
 }

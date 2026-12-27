@@ -221,9 +221,20 @@ for (const size of PHONES) {
     await expect
       .poll(async () => {
         const chart = await page.locator("#probe-panel").boundingBox();
+        const plot = await page.locator(".probe__chart").boundingBox();
         const explore = await page.locator("#explore").boundingBox();
-        if (!chart || !explore) return false;
-        return chart.y >= explore.y + explore.height - 1;
+        const surprise = await page.locator(".surprise-me").boundingBox();
+        if (!chart || !plot) return false;
+        const floor = explore
+          ? explore.y + explore.height
+          : surprise
+            ? surprise.y + surprise.height
+            : 0;
+        return (
+          chart.y >= floor - 1 &&
+          plot.y >= chart.y - 1 &&
+          plot.y + plot.height <= chart.y + chart.height + 1
+        );
       })
       .toBe(true);
 
@@ -251,13 +262,14 @@ for (const size of PHONES) {
         explore: box("#explore"),
         tilt: box(".tilt-dock"),
         dock: box("#controls"),
+        plot: box(".probe__chart"),
       };
     });
     expect(open.probe, "the chart did not open").not.toBeNull();
     expect(open.search, "the search bar is missing").not.toBeNull();
     expect(open.surprise, "Surprise me is missing").not.toBeNull();
-    expect(open.explore, "Explore is missing").not.toBeNull();
     expect(open.dock, "the dock is missing").not.toBeNull();
+    expect(open.plot, "the plot is missing").not.toBeNull();
     expect(
       overlapAmount(open.probe!, open.search!),
       "the chart covers the search bar"
@@ -266,14 +278,21 @@ for (const size of PHONES) {
       overlapAmount(open.probe!, open.surprise!),
       "the chart covers Surprise me"
     ).toBe(false);
-    expect(
-      overlapAmount(open.probe!, open.explore!),
-      "the chart covers the Explore chips"
-    ).toBe(false);
-    expect(
-      open.probe!.top,
-      "the chart starts under Explore"
-    ).toBeGreaterThanOrEqual(open.explore!.bottom - 1);
+    if (open.explore) {
+      expect(
+        overlapAmount(open.probe!, open.explore),
+        "the chart covers the Explore chips"
+      ).toBe(false);
+      expect(
+        open.probe!.top,
+        "the chart starts under Explore"
+      ).toBeGreaterThanOrEqual(open.explore.bottom - 1);
+    } else {
+      expect(
+        open.probe!.top,
+        "the chart starts under Surprise me"
+      ).toBeGreaterThanOrEqual(open.surprise!.bottom - 1);
+    }
     if (open.tilt) {
       expect(
         overlapAmount(open.probe!, open.tilt),
@@ -284,6 +303,26 @@ for (const size of PHONES) {
       open.probe!.bottom,
       "the chart stands on the dock"
     ).toBeLessThanOrEqual(open.dock!.top + 1);
+    expect(
+      open.plot!.top,
+      "the plot starts above the chart"
+    ).toBeGreaterThanOrEqual(open.probe!.top - 1);
+    expect(
+      open.plot!.bottom,
+      "the plot is cut off inside the chart"
+    ).toBeLessThanOrEqual(open.probe!.bottom + 1);
+    expect(
+      open.plot!.top,
+      "the plot starts above the window"
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      open.plot!.bottom,
+      "the plot runs past the window"
+    ).toBeLessThanOrEqual(size.height);
+    expect(
+      open.plot!.bottom - open.plot!.top,
+      "the plot is too short"
+    ).toBeGreaterThan(96);
 
     expect(await hitName(page, ".probe__title"), "the chart title").toBe(
       "self"
@@ -292,6 +331,24 @@ for (const size of PHONES) {
     expect(await hitName(page, ".probe__segment-btn"), "This spot").toBe(
       "self"
     );
+    expect(await hitName(page, ".probe__chart"), "the plot").toBe("self");
+
+    await page.locator(".search__input").click();
+    await expect(page.locator(".search__popup")).toBeVisible();
+    await expect
+      .poll(async () => {
+        const chart = await page.locator("#probe-panel").boundingBox();
+        const search = await page.locator(".search").boundingBox();
+        const popup = await page.locator(".search__popup").boundingBox();
+        const dock = await page.locator("#controls").boundingBox();
+        if (!chart || !search || !popup || !dock) return false;
+        const floor = Math.max(
+          search.y + search.height,
+          popup.y + popup.height
+        );
+        return chart.y >= floor - 1 && chart.y + chart.height <= dock.y + 1;
+      })
+      .toBe(true);
   });
 }
 
@@ -324,6 +381,7 @@ for (const size of DRAW_SIZES) {
     }
     await draw.click();
     await expect(page.locator(".draw-banner")).toBeVisible();
+    await expect(page.locator("#probe-panel")).not.toHaveClass(/is-open/);
     await expect(page.locator("#probe-panel")).toBeHidden();
     await expect(page.locator(".probe__download").first()).toBeHidden();
     await expect(page.getByRole("button", { name: "Copy CSV" })).toBeHidden();
