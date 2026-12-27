@@ -138,7 +138,7 @@ function buildPicker(): HTMLElement {
   title.textContent = "Tours";
   const lead = document.createElement("p");
   lead.className = "guided-tours__lead";
-  lead.textContent = "Pick a trip and the globe flies from stop to stop.";
+  lead.textContent = "Pick a trip and fly from stop to stop.";
   titles.append(title, lead);
   const close = document.createElement("button");
   close.type = "button";
@@ -231,9 +231,9 @@ function buildBar(): HTMLElement {
     barButton("Auto play", "auto", () => togglePlay()),
     barButton("Next tour", "next-tour", () => startNextTour())
   );
-  actions.append(nav, extra);
+  actions.append(nav);
 
-  root.append(top, story, actions);
+  root.append(top, story, actions, extra);
   const nextTour = root.querySelector<HTMLButtonElement>(
     "[data-role='next-tour']"
   );

@@ -48,8 +48,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
   {
     id: HEADLINE_TOUR_ID,
     title: "See Earth in one minute",
-    subtitle:
-      "Night lights, river water, today's storms, mountain snow, and green forest.",
+    subtitle: "Night lights, river water, storms, snow, and forest.",
     badge: "Start here",
     accent: "#7eb6ff",
     stops: [

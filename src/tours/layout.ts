@@ -52,3 +52,52 @@ export function tourPhonePickerLayout(
     maxHeight: Math.max(140, Math.round(floorBottom - 8 - top)),
   };
 }
+
+export interface TourPhonePlayInput {
+  viewportHeight: number;
+  exploreBottom: number | null;
+  dockTop: number | null;
+  cameraHeight: number | null;
+  barHeight: number | null;
+}
+
+export interface TourPhonePlayLayout {
+  barBottom: number;
+  barMaxHeight: number;
+  cameraBottom: number;
+}
+
+/**
+ * Phone player sits above the timeline. The camera stack stays under
+ * Explore and above the tour card, even after Surprise me takes a row.
+ */
+export function tourPhonePlayLayout(
+  input: TourPhonePlayInput
+): TourPhonePlayLayout {
+  const gap = 8;
+  const dockTop =
+    input.dockTop != null && input.dockTop > 0
+      ? input.dockTop
+      : input.viewportHeight;
+  const exploreBottom = input.exploreBottom ?? 160;
+  const cameraHeight =
+    input.cameraHeight != null && input.cameraHeight > 0
+      ? input.cameraHeight
+      : 193;
+  const barBottom = Math.max(
+    gap,
+    Math.round(input.viewportHeight - dockTop + gap)
+  );
+  const reservedTop = exploreBottom + gap + cameraHeight + gap;
+  const barFloor = input.viewportHeight - barBottom;
+  const barMaxHeight = Math.max(148, Math.round(barFloor - reservedTop));
+  const barHeight =
+    input.barHeight != null && input.barHeight > 0
+      ? Math.min(input.barHeight, barMaxHeight)
+      : barMaxHeight;
+  return {
+    barBottom,
+    barMaxHeight,
+    cameraBottom: Math.round(barBottom + barHeight + gap),
+  };
+}

@@ -10,6 +10,7 @@ import {
   tourDesktopLayout,
   tourLayoutIsDesktop,
   tourPhonePickerLayout,
+  tourPhonePlayLayout,
 } from "./layout";
 import { LEFT_COLUMN_GAP } from "../lib/leftColumn";
 
@@ -73,5 +74,22 @@ describe("tour desktop layout", () => {
     expect(layout.bottom).toBe(844 - 414 + 8);
     expect(layout.maxHeight).toBe(414 - 8 - 168);
     expect(844 - layout.bottom).toBeLessThanOrEqual(414);
+  });
+
+  it("keeps phone cameras under Explore and above the tour card", () => {
+    const layout = tourPhonePlayLayout({
+      viewportHeight: 844,
+      exploreBottom: 201,
+      dockTop: 620,
+      cameraHeight: 193,
+      barHeight: 202,
+    });
+    expect(layout.barBottom).toBe(844 - 620 + 8);
+    expect(layout.barMaxHeight).toBe(202);
+    const barTop = 844 - layout.barBottom - 202;
+    const cameraTop = 844 - layout.cameraBottom - 193;
+    expect(cameraTop).toBeGreaterThanOrEqual(201 + 8);
+    expect(cameraTop + 193).toBeLessThanOrEqual(barTop - 8);
+    expect(layout.cameraBottom).toBe(layout.barBottom + 202 + 8);
   });
 });

@@ -2,13 +2,16 @@ import {
   tourDesktopLayout,
   tourLayoutIsDesktop,
   tourPhonePickerLayout,
+  tourPhonePlayLayout,
 } from "./layout";
 
 const STACK_TOP = "--tour-stack-top";
 const STACK_MAX = "--tour-stack-max";
 const BAR_HEIGHT = "--tour-bar-height";
+const BAR_MAX = "--tour-bar-max";
 const PHONE_BOTTOM = "--tour-phone-bottom";
 const PHONE_MAX = "--tour-phone-max";
+const CAMERA_BOTTOM = "--tour-camera-bottom";
 
 let watching = false;
 let frame = 0;
@@ -36,8 +39,10 @@ function clearVars(): void {
   root.style.removeProperty(STACK_TOP);
   root.style.removeProperty(STACK_MAX);
   root.style.removeProperty(BAR_HEIGHT);
+  root.style.removeProperty(BAR_MAX);
   root.style.removeProperty(PHONE_BOTTOM);
   root.style.removeProperty(PHONE_MAX);
+  root.style.removeProperty(CAMERA_BOTTOM);
 }
 
 function scheduleSync(): void {
@@ -103,10 +108,26 @@ export function syncTourStack(): void {
       root.style.removeProperty(PHONE_BOTTOM);
       root.style.removeProperty(PHONE_MAX);
     }
+    if (bar && !bar.hidden) {
+      const play = tourPhonePlayLayout({
+        viewportHeight: window.innerHeight,
+        exploreBottom: exploreBox?.bottom ?? null,
+        dockTop: dock?.top ?? null,
+        cameraHeight: compass?.height ?? null,
+        barHeight: barBox?.height ?? null,
+      });
+      root.style.setProperty(BAR_MAX, `${play.barMaxHeight}px`);
+      root.style.setProperty(CAMERA_BOTTOM, `${play.cameraBottom}px`);
+    } else {
+      root.style.removeProperty(BAR_MAX);
+      root.style.removeProperty(CAMERA_BOTTOM);
+    }
     root.style.removeProperty(STACK_TOP);
     root.style.removeProperty(STACK_MAX);
     return;
   }
+  root.style.removeProperty(BAR_MAX);
+  root.style.removeProperty(CAMERA_BOTTOM);
   if (!layout) {
     root.style.removeProperty(STACK_TOP);
     root.style.removeProperty(STACK_MAX);
