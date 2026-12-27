@@ -137,6 +137,7 @@ export default defineConfig({
           "ComparePlacesCard",
           "discoverFeatures",
           "discoverBoot",
+          "discoverViews",
           "dayNightBoot",
           "dayNightPanel",
         ];

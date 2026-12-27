@@ -8,6 +8,7 @@ import {
   DISCOVER_COPY,
   discoverItemsFor,
   discoverSelector,
+  isDiscoverView,
   type DiscoverControl,
 } from "./discoverCopy";
 
@@ -59,14 +60,21 @@ async function pressSelector(selector: string): Promise<void> {
 export async function openDiscoverControl(
   control: DiscoverControl
 ): Promise<void> {
+  const { ensureDiscoverFeature, openFeaturedDiscover } =
+    await import("./discoverFeatures");
+  if (isDiscoverView(control)) {
+    await ensureDiscoverFeature(control);
+    await openFeaturedDiscover(control);
+    return;
+  }
   const selector = discoverSelector(control);
   if (!selector) return;
-  const { ensureDiscoverFeature } = await import("./discoverFeatures");
   await ensureDiscoverFeature(control);
   await pressSelector(selector);
 }
 
-function itemPressed(itemSelector: string): boolean {
+function itemPressed(itemSelector: string | undefined): boolean {
+  if (!itemSelector) return false;
   const el = document.querySelector(itemSelector);
   if (!el) return false;
   return (
@@ -76,18 +84,38 @@ function itemPressed(itemSelector: string): boolean {
   );
 }
 
+function sectionLabel(text: string): HTMLParagraphElement {
+  const label = document.createElement("p");
+  label.className = "discover-panel__section";
+  label.textContent = text;
+  return label;
+}
+
 function paintMenu(menu: HTMLElement): void {
   const phone = phoneLayout();
   menu.replaceChildren();
+  let sawMore = false;
+  let sawStart = false;
   for (const item of discoverItemsFor(phone)) {
+    if (item.featured && !sawStart) {
+      sawStart = true;
+      menu.append(sectionLabel(DISCOVER_COPY.start));
+    }
+    if (!item.featured && !sawMore) {
+      sawMore = true;
+      menu.append(sectionLabel(DISCOVER_COPY.more));
+    }
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "discover-panel__item";
+    button.className = item.featured
+      ? "discover-panel__item is-featured"
+      : "discover-panel__item";
     button.dataset.discover = item.control;
     button.setAttribute(
       "aria-pressed",
       itemPressed(item.selector) ? "true" : "false"
     );
+    button.setAttribute("aria-label", `${item.label}. ${item.hint}`);
     const label = document.createElement("span");
     label.className = "discover-panel__label";
     label.textContent = item.label;
@@ -186,4 +214,9 @@ export function bootDiscover(): void {
   }
 
   trigger.setAttribute("aria-label", DISCOVER_COPY.buttonLabel);
+  const title = document.querySelector("#discover-title");
+  if (title) title.textContent = DISCOVER_COPY.title;
+  const lead = document.querySelector("#discover-lead");
+  if (lead) lead.textContent = DISCOVER_COPY.lead;
+  if (close) close.textContent = DISCOVER_COPY.close;
 }

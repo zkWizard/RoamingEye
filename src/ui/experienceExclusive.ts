@@ -50,6 +50,18 @@ export function claimExperience(id: ExperienceId): void {
   }
 }
 
+/** Close every open experience so a featured map can fill the globe. */
+export function closeExperiences(): void {
+  if (claiming) return;
+  claiming = true;
+  try {
+    for (const close of closers.values()) close();
+    current = null;
+  } finally {
+    claiming = false;
+  }
+}
+
 /** The experience that last claimed the screen, if any. */
 export function currentExperience(): ExperienceId | null {
   return current;
