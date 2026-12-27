@@ -69,6 +69,7 @@ export function syncNearHere(host: NearHereHost): void {
   panel ??= createPanel();
   watchPlaceInsights();
   watchStudyPhoto();
+  watchStoryBanner();
   clearTimeout(timer);
   timer = setTimeout(() => {
     void refresh(host);
@@ -117,6 +118,24 @@ function watchStudyPhoto(): void {
   new MutationObserver(() => {
     if (hostRef) syncNearHere(hostRef);
   }).observe(chip, { attributes: true, attributeFilter: ["class"] });
+}
+
+let watchingStory = false;
+
+/** A phone story keeps the swipe handle clear, so Near here folds to a chip. */
+function storyBannerOpen(): boolean {
+  const banner = document.querySelector(".then-now-banner");
+  return banner instanceof HTMLElement && !banner.hidden;
+}
+
+function watchStoryBanner(): void {
+  if (watchingStory) return;
+  const banner = document.querySelector(".then-now-banner");
+  if (!banner) return;
+  watchingStory = true;
+  new MutationObserver(() => {
+    if (hostRef) syncNearHere(hostRef);
+  }).observe(banner, { attributes: true, attributeFilter: ["hidden"] });
 }
 
 function focusKey(lat: number, lon: number): string {
@@ -205,12 +224,14 @@ async function refresh(host: NearHereHost): Promise<void> {
   const weatherNow = () =>
     weatherKey === rounded ? weatherLine : "Checking the local weather…";
   const closeUp = studyCloseUp();
+  const storyOpen = storyBannerOpen();
   const asChip = nearHereAsChip({
     compactPhone: compactPhone(),
     altitudeM,
     studyCloseUp: closeUp,
+    storyOpen,
   });
-  const panelKey = asChip && closeUp ? `${key}:study` : key;
+  const panelKey = asChip && (closeUp || storyOpen) ? `${key}:chip` : key;
   panel?.show({
     place: pin?.title ?? "This view",
     localTime: clockNow(),

@@ -9,16 +9,21 @@ import {
 import { scienceUsesNearest } from "../lib/scienceFilter";
 import { primeGlobeUrl } from "../lib/firstGlobe";
 import { isAbortError, isBenignGlobeError } from "../lib/net";
+import { rainFetchDate } from "../lib/rainTimeline";
 import { loadAbortableTexture } from "../lib/textures";
-
-// The globe layer is drawn over satellite imagery: no-data must be see-through.
-const GLOBE_IMAGE = { format: "image/png", transparent: true } as const;
 import {
   gibsWmsUrl,
   type LayerConfig,
   type YearMonth,
   type GibsImageOptions,
 } from "../lib/timeline";
+
+// The globe layer is drawn over satellite imagery: no-data must be see-through.
+const GLOBE_IMAGE = { format: "image/png", transparent: true } as const;
+
+function pictureDate(layer: LayerConfig, ym: YearMonth): YearMonth {
+  return layer.id === "precip" ? rainFetchDate(ym) : ym;
+}
 
 /**
  * Loads NASA GIBS monthly composites and applies them to the globe material.
@@ -146,6 +151,7 @@ export class GlobeTextureManager {
    * the user settles.
    */
   show(layer: LayerConfig, ym: YearMonth): void {
+    ym = pictureDate(layer, ym);
     const key = this.keyFor(layer, ym);
     if (key === this.currentKey) return;
     this.currentKey = key;
@@ -238,7 +244,8 @@ export class GlobeTextureManager {
     // Dedupe by cache key: a static layer maps every month to the same key, so
     // it must enter the queue once, not once per month.
     const queued = new Set<string>();
-    const pending = months.filter((ym) => {
+    const pending = months.filter((raw) => {
+      const ym = pictureDate(layer, raw);
       const key = this.keyFor(layer, ym);
       if (this.previewCache.has(key) || queued.has(key)) return false;
       queued.add(key);
@@ -250,7 +257,7 @@ export class GlobeTextureManager {
     const pump = (): void => {
       if (seq !== this.prefetchSeq) return;
       while (active < this.prefetchConcurrency && next < pending.length) {
-        const ym = pending[next++];
+        const ym = pictureDate(layer, pending[next++]);
         const key = this.keyFor(layer, ym);
         active++;
         loadAbortableTexture(
@@ -617,9 +624,12 @@ export class GlobeTextureManager {
     // never refetches them and prefetch fetches them exactly once.
     // Aerosol keeps the haze curve in the key. A smoke story and the plain
     // dust layer can share a month without reusing each other's paint.
-    const base = layer.static
-      ? `${layer.id}:static`
-      : `${layer.id}:${ym.year}-${ym.month}`;
+    const month = `${ym.year}-${ym.month}`;
+    const stamp =
+      layer.id === "precip" && ym.day !== undefined
+        ? `${month}-${ym.day}`
+        : month;
+    const base = layer.static ? `${layer.id}:static` : `${layer.id}:${stamp}`;
     if (layer.id !== "aerosol") return base;
     return `${base}:${this.aerosolScale}`;
   }

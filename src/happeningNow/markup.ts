@@ -16,6 +16,7 @@ import {
   countPulseItems,
   filterPulseItems,
   notesForFilter,
+  pulseFeedsAllFailed,
   type PulseItem,
   type PulseSnapshot,
 } from "./aggregate";
@@ -67,12 +68,19 @@ function emptyBlock(filter: PulseFilter, notes: readonly string[]): string {
   return `<div class="happening-now__empty">${lead}<p class="happening-now__hint">${escapeHtml(emptyDrawerHint(filter))}</p></div>`;
 }
 
+function retryBlock(): string {
+  return `<div class="happening-now__empty"><p class="happening-now__status">The live events did not load. Try Refresh.</p><p class="happening-now__hint">The earthquake, fire, storm, volcano, and station lists did not answer.</p></div>`;
+}
+
 function body(model: PulseDrawerModel): string {
-  if (model.loading && !model.snapshot) {
+  if (model.loading && (!model.snapshot || model.snapshot.items.length === 0)) {
     return `<p class="happening-now__status">Checking live events...</p>`;
   }
   if (!model.snapshot) {
-    return `<p class="happening-now__status">The live feeds did not load. Try Refresh.</p>`;
+    return retryBlock();
+  }
+  if (!model.loading && pulseFeedsAllFailed(model.snapshot)) {
+    return retryBlock();
   }
   const items = filterPulseItems(model.snapshot.items, model.filter);
   const notes = notesForFilter(

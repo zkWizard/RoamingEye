@@ -12,6 +12,7 @@ import {
   pinRainLatestDayForTest,
   rainDailyStartIndex,
   rainDayPublished,
+  rainFetchDate,
   rainRecordEnd,
   rainStepWord,
   resetRainLatestDay,
@@ -180,5 +181,26 @@ describe("IMERG unpublished days", () => {
       months.find((month) => month.year === 2025 && month.month === 10)
     ).toEqual({ year: 2025, month: 10 });
     expect(gibsDay({ year: 2025, month: 10 })).toBe("2025-10-01");
+  });
+
+  it("asks GIBS for a published rain day, never a bare month", () => {
+    expect(rainFetchDate({ year: 2026, month: 12 })).toEqual({
+      year: 2026,
+      month: 12,
+      day: 25,
+    });
+    expect(rainFetchDate({ year: 2026, month: 12, day: 25 })).toEqual({
+      year: 2026,
+      month: 12,
+      day: 25,
+    });
+    expect(rainFetchDate({ year: 2026, month: 3 })).toEqual({
+      year: 2026,
+      month: 3,
+      day: 1,
+    });
+    expect(gibsDay(rainFetchDate({ year: 2026, month: 12 }))).toBe(
+      "2026-12-25"
+    );
   });
 });

@@ -467,6 +467,24 @@ function filterForCategorySafe(category: PulseCategory): PulseFilter {
   return "station";
 }
 
+const PULSE_CATEGORIES = [
+  "quake",
+  "storm",
+  "fire",
+  "volcano",
+  "station",
+] as const;
+
+/** True when every live feed failed and nothing live is on the drawer. */
+export function pulseFeedsAllFailed(snapshot: PulseSnapshot): boolean {
+  if (snapshot.items.length > 0) return false;
+  return PULSE_CATEGORIES.every(
+    (category) =>
+      snapshot.feeds.find((feed) => feed.category === category)?.status ===
+      "unavailable"
+  );
+}
+
 export function notesForFilter(
   feeds: readonly FeedReport[],
   filter: PulseFilter,
