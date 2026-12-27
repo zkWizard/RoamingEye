@@ -66,6 +66,7 @@ import {
   historySummaryLine,
   MEASUREMENT_DETAILS_LABEL,
 } from "../lib/chartPlain";
+import { watchPhoneProbeChart } from "./phoneProbePlace";
 
 /** What the current series is: which layer, and where it was sampled. */
 export interface ProbeSeriesContext {
@@ -360,6 +361,7 @@ export class ProbePanel {
       this.photoChip
     );
     this.reflectToggles();
+    watchPhoneProbeChart();
   }
 
   get isOpen(): boolean {
