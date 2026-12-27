@@ -6563,7 +6563,10 @@ const renderFrame = (): void => {
     camera.position.length() < 1 || terrainDrawn ? "terrain" : "sphere";
   // HD tiles only hold the live month. Hide them before the overlay tick
   // so a close phone comparison does not keep streaming unused patches.
-  if (compare.showing) {
+  // The pinned picture can still be loading after the camera has landed.
+  // Treat that wait as a comparison too, or a close story flips to the
+  // satellite photo and the land-cover years collapse.
+  if (compare.active) {
     hdTiles.object.visible = false;
     hdHeldForDrape = true;
   }
@@ -6578,7 +6581,7 @@ const renderFrame = (): void => {
   const groundAim = aimLatLon();
   const scienceDraped =
     terrainGlobe?.update(
-      compare.showing,
+      compare.active,
       !overlayState.has("hd"),
       zoomTarget,
       gazePitch,
@@ -6591,7 +6594,7 @@ const renderFrame = (): void => {
   earth.material.colorWrite = !scienceDraped && !photoCover;
   earth.material.depthWrite = !scienceDraped && !photoCover;
   terrainDrawn = scienceDraped || photoCover;
-  compareShowing = compare.showing;
+  compareShowing = compare.active;
   const globe = terrainGlobe;
   const sharpCover = globe?.sharpMonthOpacity;
   const keepSharp =
@@ -6599,7 +6602,7 @@ const renderFrame = (): void => {
     sharpCover != null &&
     sharpCover > 0 &&
     overlayState.has("hd");
-  if (compare.showing) {
+  if (compare.active) {
     hdTiles.object.visible = false;
     hdTiles.setCoverOpacity(1);
     hdHeldForDrape = true;
@@ -6635,7 +6638,7 @@ const renderFrame = (): void => {
   // time bar. The picture can still go sharp. The controls stay put, and
   // a place name (syncClosePlace) says where the ground is.
   const zoomPhoto =
-    !studyOpen && photo && !photoBase && !compare.showing && !todayEarthOn;
+    !studyOpen && photo && !photoBase && !compare.active && !todayEarthOn;
   if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
   else if (zoomPhotoOn) syncClosePlace(true);
   const satellite = studyOpen;
@@ -6649,7 +6652,7 @@ const renderFrame = (): void => {
   const closePhoto =
     !studyOpen &&
     !photoBase &&
-    !compare.showing &&
+    !compare.active &&
     !placeCompareOpen &&
     !todayEarthOn &&
     terrainGlobe?.closePhoto === true;
@@ -6692,7 +6695,7 @@ const renderFrame = (): void => {
   }
   // A live command keeps the daily photo up even when the camera is close
   // enough to drape. Hiding it there left a blurry base under the marks.
-  const holdToday = (scienceDraped && !photoBase) || compare.showing;
+  const holdToday = (scienceDraped && !photoBase) || compare.active;
   if (holdToday) {
     liveToday.object.visible = false;
     todayHeld = true;

@@ -265,6 +265,9 @@ test("Lake Mead water drop loads land cover without a retry chip", async ({
     .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
     .toMatch(/lon=-114\./);
   await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
+    .not.toMatch(/photo=1/);
+  await expect
     .poll(() => closePictures.length, { timeout: 20_000 })
     .toBeGreaterThanOrEqual(2);
 
