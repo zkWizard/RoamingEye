@@ -86,6 +86,8 @@ async function expectClearCard(page: Page): Promise<void> {
     if (place && hits(card, place)) return "place";
     const dock = box("#controls");
     if (dock && hits(card, dock)) return "dock";
+    const tilt = box(".tilt-dock");
+    if (tilt && hits(card, tilt)) return "camera-row";
     const placePill = box("#close-place");
     if (placePill && hits(card, placePill)) return "place-pill";
     return "";
