@@ -52,16 +52,57 @@ for (const frame of FRAMES) {
         .toContain("lat=-0.21157&lon=-78.5020");
 
       await page.getByRole("button", { name: /Whole Earth/ }).click();
-      await expect
-        .poll(
-          async () => {
-            const hash = await page.evaluate(() => location.hash);
-            const alt = Number(new URLSearchParams(hash.slice(1)).get("alt"));
-            return Number.isFinite(alt) ? alt : -1;
-          },
-          { timeout: 12_000 }
-        )
-        .toBeGreaterThan(1.8);
+      const readAlt = async (): Promise<number> => {
+        const hash = await page.evaluate(() => location.hash);
+        const alt = Number(new URLSearchParams(hash.slice(1)).get("alt"));
+        return Number.isFinite(alt) ? alt : -1;
+      };
+      await expect.poll(readAlt, { timeout: 12_000 }).toBeGreaterThan(1.8);
+      // The place card stays open. Desktop still stops at the old pullback.
+      // A phone has to sit farther out, or the globe is wider than the screen.
+      await expect(
+        page.locator(".searched-place:not(.whats-here)")
+      ).toBeVisible();
+      if (frame.touch) {
+        // The flight is still moving when altitude first passes 3.5.
+        // Wait until the phone fit has pulled far enough for the card gap.
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(8);
+        const fit = await page.evaluate(() => {
+          const hash = location.hash;
+          const alt = Number(new URLSearchParams(hash.slice(1)).get("alt"));
+          const distance = 1 + alt;
+          const tanHalf = Math.tan((45 * Math.PI) / 180 / 2);
+          const diameter =
+            (1 / Math.sqrt(distance * distance - 1) / tanHalf) *
+            window.innerHeight;
+          const card = document
+            .querySelector(".searched-place:not(.whats-here)")
+            ?.getBoundingClientRect();
+          const dock = document
+            .querySelector(".overlay--bottom")
+            ?.getBoundingClientRect();
+          return {
+            diameter,
+            width: window.innerWidth,
+            cardBottom: card?.bottom ?? 0,
+            dockTop: dock?.top ?? window.innerHeight,
+          };
+        });
+        expect(fit.diameter).toBeLessThanOrEqual(fit.width);
+        expect(fit.diameter).toBeLessThanOrEqual(
+          fit.dockTop - fit.cardBottom + 8
+        );
+        // Closing the place card gives the first-visit whole-globe fit back.
+        await page.locator(".searched-place__close").click();
+        await expect(
+          page.locator(".searched-place:not(.whats-here)")
+        ).toBeHidden();
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(4.4);
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeLessThan(8);
+      } else {
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeLessThan(2.4);
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(2.0);
+      }
     });
   });
 }

@@ -44,6 +44,12 @@ import {
 import { hashPictureFields, photoShowingOnDock } from "./lib/hashPicture";
 import { setHideWelcome } from "./ui/hideWelcome";
 import { phoneSearchOpensHistory } from "./lib/phonePlaceHistory";
+import {
+  phoneWholeEarthBand,
+  phoneWholeEarthClearDistance,
+  phoneWholeEarthDistance,
+  wholeEarthDistance,
+} from "./lib/phoneWholeEarth";
 import { afterResize } from "./lib/resizeFrame";
 import type { LookId } from "./fx/looks";
 import {
@@ -200,7 +206,6 @@ import {
   ellipsoidRadiusUnits,
   metresAboveEllipsoid,
   minimumCameraDistance,
-  phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
   storyStripBandBottom,
   pinchAltitudeFactor,
@@ -2608,7 +2613,104 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
       )
     : dockTop;
   if (!(bottom > top + 32)) return { top, bottom: dockTop };
-  return { top, bottom };
+  const chrome = { top, bottom };
+  if (!phone) return chrome;
+  // After Whole Earth, wrapped Explore chips sit lower than on a first visit.
+  // Start the band under those chips so the globe top stays clear.
+  const heldTop = phoneWholeEarthHeld
+    ? Math.max(chrome.top, phoneExploreBottom())
+    : chrome.top;
+  const heldChrome =
+    chrome.bottom > heldTop + 32
+      ? { top: heldTop, bottom: chrome.bottom }
+      : chrome;
+  return phoneWholeEarthBand(heldChrome, openPlaceCardBand());
+}
+
+/** Bottom of the Explore chips, or 0 when that row is hidden. */
+function phoneExploreBottom(): number {
+  const explore = document.querySelector<HTMLElement>("#explore");
+  if (!explore || explore.hidden) return 0;
+  const rect = explore.getBoundingClientRect();
+  return rect.height > 1 ? rect.bottom : 0;
+}
+
+/** Open searched-place card, so Whole Earth can sit the globe beside it. */
+function openPlaceCardBand(): { top: number; bottom: number } | null {
+  const card = document.querySelector<HTMLElement>(
+    ".searched-place:not(.whats-here):not([hidden])"
+  );
+  if (!card) return null;
+  const rect = card.getBoundingClientRect();
+  if (!(rect.height > 1) || !(rect.width > 1)) return null;
+  return { top: rect.top, bottom: rect.bottom };
+}
+
+/** Phone Whole Earth distance for the current chrome, or null off a phone. */
+function phoneFittedWholeEarthDistance(): number | null {
+  if (!window.matchMedia("(max-width: 540px)").matches) return null;
+  const band = mobileGlobeChromeBand();
+  if (!band) return null;
+  const { width, height } = viewCssSize();
+  const distance = phoneWholeEarthClearDistance(
+    camera.fov,
+    width,
+    height,
+    band,
+    phoneTiltButtonBoxes()
+  );
+  return Math.max(minimumCameraDistance(0, 0), distance);
+}
+
+/** N, 3D, and Orbit here, when that stack is on screen. */
+function phoneTiltButtonBoxes(): {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}[] {
+  const tilt = document.querySelector(".tilt-dock");
+  if (!(tilt instanceof HTMLElement)) return [];
+  if (getComputedStyle(tilt).display === "none") return [];
+  const boxes: {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }[] = [];
+  for (const el of tilt.querySelectorAll(
+    ".tilt-dock__compass, .tilt-dock__3d, .tilt-dock__orbit"
+  )) {
+    if (!(el instanceof HTMLElement)) continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    boxes.push({
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+    });
+  }
+  return boxes;
+}
+
+/** After Whole Earth, keep the phone globe fitted while the place card moves. */
+let phoneWholeEarthHeld = false;
+
+function applyPhoneWholeEarthFit(): void {
+  if (!phoneWholeEarthHeld) return;
+  if (!window.matchMedia("(max-width: 540px)").matches) return;
+  if (flyer.isFlying || poseIsTilted()) return;
+  const distance = phoneFittedWholeEarthDistance();
+  if (distance == null) return;
+  controls.maxDistance = Math.max(MAX_CAMERA_DISTANCE, distance);
+  if (Math.abs(nadirDistance - distance) > 0.02) {
+    nadirDistance = distance;
+    camera.position.copy(latLngToVector3(nadirLat, nadirLon, nadirDistance));
+    camera.lookAt(0, 0, 0);
+    applyGaze();
+  }
+  syncMobileViewOffset();
 }
 
 /** NDC pan applied at draw time. 0 keeps the globe in the middle. */
@@ -2705,12 +2807,35 @@ function watchPhoneGlobeSeat(): void {
   if (!(tilt instanceof HTMLElement) || typeof ResizeObserver === "undefined") {
     return;
   }
-  new ResizeObserver(
-    afterResize(() => {
-      if (!window.matchMedia("(max-width: 540px)").matches) return;
-      syncMobileViewOffset();
-    })
-  ).observe(tilt);
+  const reseat = afterResize(() => {
+    if (!window.matchMedia("(max-width: 540px)").matches) return;
+    if (phoneWholeEarthHeld) applyPhoneWholeEarthFit();
+    else syncMobileViewOffset();
+  });
+  new ResizeObserver(reseat).observe(tilt);
+  const card = document.querySelector(".searched-place:not(.whats-here)");
+  if (card instanceof HTMLElement) {
+    new ResizeObserver(reseat).observe(card);
+    new MutationObserver(reseat).observe(card, {
+      attributes: true,
+      attributeFilter: ["hidden"],
+    });
+  } else {
+    const wait = new MutationObserver(() => {
+      const place = document.querySelector(".searched-place:not(.whats-here)");
+      if (!(place instanceof HTMLElement)) return;
+      wait.disconnect();
+      new ResizeObserver(reseat).observe(place);
+      new MutationObserver(reseat).observe(place, {
+        attributes: true,
+        attributeFilter: ["hidden"],
+      });
+    });
+    wait.observe(document.body, { childList: true });
+  }
+  canvas?.addEventListener("pointerdown", () => {
+    phoneWholeEarthHeld = false;
+  });
 }
 
 /** Slide applied while a story card covers part of the window. */
@@ -2828,10 +2953,15 @@ function fitMobileGlobeInChrome(flattenSkip = false): void {
     return;
   }
   const { width, height } = viewCssSize();
-  const marginPx = 16;
-  const boxW = Math.max(32, width - marginPx * 2);
-  const boxH = Math.max(32, band.bottom - band.top - marginPx * 2);
-  let distance = phoneGlobeFitDistance(camera.fov, width, height, boxW, boxH);
+  let distance = phoneWholeEarthHeld
+    ? phoneWholeEarthClearDistance(
+        camera.fov,
+        width,
+        height,
+        band,
+        phoneTiltButtonBoxes()
+      )
+    : phoneWholeEarthDistance(camera.fov, width, height, band);
   const floor = minimumCameraDistance(0, 0);
   distance = Math.max(floor, distance);
   controls.maxDistance = Math.max(MAX_CAMERA_DISTANCE, distance);
@@ -3433,6 +3563,9 @@ function flyToView(
   easing?: FlightEasing,
   keepStationFollow = false
 ): void {
+  // A close flight leaves the Whole Earth seat. The next Whole Earth press
+  // measures the phone chrome again.
+  if (distance < 2.2) phoneWholeEarthHeld = false;
   // A story's own shots pass keepStationFollow. The story already claimed
   // the camera, and a later shot must not cancel a follow asked for mid-tour.
   if (!keepStationFollow) cameraHandoff.claimFlight();
@@ -3724,9 +3857,26 @@ requestAnimationFrame(() => {
           if (orbitArmed) cancelOrbit(true);
           gazePitch = 0;
           gazeHeading = 0;
+          const phone = window.matchMedia("(max-width: 540px)").matches;
+          // Measure after the hold flag, so the band includes the chips.
+          phoneWholeEarthHeld = phone;
+          const fitted = phone ? phoneFittedWholeEarthDistance() : null;
+          const distance = wholeEarthDistance(phone, fitted);
+          if (phone) {
+            controls.maxDistance = Math.max(MAX_CAMERA_DISTANCE, distance);
+          }
           // Duration is seconds. 1100 left the camera on a close-up for
           // many minutes, so Whole Earth looked stuck.
-          flyToView(aim.lat, aim.lon, 3.2, 1.1, { pitch: 0, heading: 0 });
+          flyToView(
+            aim.lat,
+            aim.lon,
+            distance,
+            1.1,
+            { pitch: 0, heading: 0 },
+            () => {
+              applyPhoneWholeEarthFit();
+            }
+          );
         },
       });
       watchPhoneGlobeSeat();
