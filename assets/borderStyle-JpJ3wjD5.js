@@ -1,0 +1,1 @@
+var e=`#f4f1ea`,t=`#10141c`,n=2.4,r=.78,i=1.7,a=1.45,o=.64,s=.46,c=`Country borders and coasts`;export{n as a,a as c,c as i,i as l,e as n,s as o,t as r,o as s,r as t};

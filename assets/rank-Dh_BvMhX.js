@@ -1,0 +1,1 @@
+function e(e){return e.normalize(`NFD`).replace(/[\u0300-\u036f]/g,``).toLowerCase()}function t(t,n){let r=e(t).trim(),i=e(n);return r.length<2||!i.includes(r)?null:i===r?1e3:i.startsWith(r)?800:i.split(/[^a-z0-9]+/).some(e=>e.startsWith(r))?600:400}export{t as n,e as t};

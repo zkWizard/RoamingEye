@@ -1,0 +1,1 @@
+export{f as poseForQuakeAnswer}from"./quakeFrame-DiyAnNB8.js";

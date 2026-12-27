@@ -1,0 +1,1 @@
+var e=[`wonders`,`lights`,`guess`,`daynight`,`countries`,`station`,`tours`,`happening`,`extremes`,`wheretogo`,`clocks`,`compare`,`measure`,`places`,`whatshere`],t=new Map,n=!1,r=null;function i(e,n){t.set(e,n)}function a(e){if(!n){n=!0;try{for(let[n,r]of t)n!==e&&r();r=e}finally{n=!1}}}function o(){return r}function s(){t.clear(),n=!1,r=null}export{s as a,i,a as n,o as r,e as t};

@@ -1,0 +1,1 @@
+function e(e){let t=0;return()=>{t===0&&(t=requestAnimationFrame(()=>{t=0,e()}))}}export{e as t};

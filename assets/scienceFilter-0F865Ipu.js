@@ -1,0 +1,1 @@
+function e(e){return e===`swe`}export{e as t};

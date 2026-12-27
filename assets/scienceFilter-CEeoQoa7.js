@@ -1,0 +1,1 @@
+function e(e){return e===`swe`||e===`water`}export{e as t};

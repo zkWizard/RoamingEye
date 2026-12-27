@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sahel summer rains on a 3D globe</title>
+    <meta name="description" content="The Sahel is the dry land just south of the Sahara. Summer rain pushes a green band north, then the land fades when the rains end." />
+    <link rel="canonical" href="https://roamingeye.org/sahel-summer-rains/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RoamingEye" />
+    <meta property="og:url" content="https://roamingeye.org/sahel-summer-rains/" />
+    <meta property="og:title" content="Sahel summer rains on a 3D globe" />
+    <meta property="og:description" content="The Sahel is the dry land just south of the Sahara. Summer rain pushes a green band north, then the land fades when the rains end." />
+    <meta property="og:image" content="https://roamingeye.org/og/sahel-summer-rains.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A 3D globe showing the green band of summer rain across the Sahel." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sahel summer rains on a 3D globe" />
+    <meta name="twitter:description" content="The Sahel is the dry land just south of the Sahara. Summer rain pushes a green band north, then the land fades when the rains end." />
+    <meta name="twitter:image" content="https://roamingeye.org/og/sahel-summer-rains.jpg" />
+    <meta name="twitter:image:alt" content="A 3D globe showing the green band of summer rain across the Sahel." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #05070d;
+        --ink: #f4f7fb;
+        --muted: #b7c3d4;
+        --accent: #7eb6ff;
+        --card: #101622;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--ink);
+        font-family:
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(760px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 28px 0 48px;
+      }
+      .brand {
+        margin: 0 0 18px;
+        font-size: 15px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: clamp(28px, 5vw, 40px);
+        line-height: 1.15;
+      }
+      .summary {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.45;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        background: var(--card);
+      }
+      .cta {
+        display: inline-block;
+        margin-top: 22px;
+        padding: 14px 18px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #061018;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      .cta:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p class="brand">RoamingEye</p>
+      <h1>Rain greens the Sahel</h1>
+      <p class="summary">The Sahel is the dry land just south of the Sahara. Summer rain pushes a green band north, then the land fades when the rains end.</p>
+      <img
+        src="/og/sahel-summer-rains.jpg"
+        width="1200"
+        height="630"
+        alt="A 3D globe showing the green band of summer rain across the Sahel."
+      />
+      <p>
+        <a class="cta" href="/#story=sahel-monsoon-2024">Open interactive 3D globe</a>
+      </p>
+    </main>
+    <script>
+      (function () {
+        var hash = "story=sahel-monsoon-2024";
+        try {
+          var params = new URLSearchParams(location.search);
+          if (params.get("preview") === "1") return;
+          var ua = navigator.userAgent || "";
+          if (
+            /bot|crawl|spider|slurp|facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|embedly|pinterest|redditbot|applebot|bingpreview|googlebot|bingbot|yandex|duckduckbot|whatsapp|telegrambot/i.test(
+              ua
+            )
+          ) {
+            return;
+          }
+          location.replace("/#" + hash);
+        } catch (err) {
+          location.replace("/#" + hash);
+        }
+      })();
+    </script>
+  </body>
+</html>

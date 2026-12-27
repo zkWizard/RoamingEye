@@ -1,0 +1,1 @@
+export{t as loadActiveFires}from"./load-BG3__tlc.js";

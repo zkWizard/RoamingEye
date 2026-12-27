@@ -1,0 +1,1 @@
+var e=/^#sources(?:\/([a-z0-9-]+))?$/;function t(t){let n=e.exec(t);if(n)return n[1]??null}function n(e){return e?`#sources/${e}`:`#sources`}export{n,t};

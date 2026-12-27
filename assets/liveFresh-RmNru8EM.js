@@ -1,0 +1,1 @@
+import{r as e}from"./dataDelay-k2f4I4EC.js";var t=3e5;function n(t,n,r){let i=e(t);return i===null||!Number.isFinite(r)||!Number.isFinite(n)?!1:r-i<=n}function r(e,n=Date.now()){let r=e.indexOf(`#`),i=r>=0?e.slice(r):``,a=r>=0?e.slice(0,r):e,o=Math.floor(n/t);return`${a}${a.includes(`?`)?`&`:`?`}fresh=${o}${i}`}export{n,r as t};
