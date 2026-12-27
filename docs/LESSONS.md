@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. After My Places landed starter spots, the README still said only "save spots to return to." The Measure half of that bullet already named sample routes, so the rewrite kept that clause and added Save this view, the three starters, and copy share link. CONTRIBUTING and the layer guide never mentioned saved spots.
+
 - 2026-12-27. After Save this view, the desktop Save button restored its label from plain text, so Save spot and the hidden phone word Save ran together as Save spotSave. The flash now puts the two label spans back.
 
 - 2026-12-27. My Places opened on raw Current view titles, Tokyo and Hawaii starters, and a drawer that sat on Explore and the camera row. Save this view now names the place and the plain layer, the empty drawer offers Grand Canyon, Nile Delta at night, and Lake Mead, and the panel stays under Explore on a laptop and above the timeline, beside the camera stack, on a phone.

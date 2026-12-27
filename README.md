@@ -55,7 +55,7 @@ It is built for, and by, the research community: every data source is open and c
 - 🧭 **A live coordinate readout** — hover anywhere to read latitude/longitude and the country/territory under the cursor.
 - 🗺️ **Map details, live layers, and settings** — **Map details:** Borders, Cities, Earth's plates, Volcanoes, Earthquakes, Time zones, and Ocean currents. **Live:** Today's Earth, Weather now, Cyclones, and Active fires. **Settings:** Sky glow and Clearer close-up (tile streaming, on by default).
 - ⚖️ **Compare places** — two cities side by side, with local time, weather, sunrise and sunset, population, and a short difference line.
-- 📌 **My Places** and **Measure**: save spots to return to, and measure distance and flight time between two places. Open Measure for sample routes, or tap two spots on the globe.
+- 📌 **My Places** and **Measure**: Save this view, try starter spots for Grand Canyon, Nile Delta at night, and Lake Mead, copy a share link, and measure distance and flight time between two places. Open Measure for sample routes, or tap two spots on the globe.
 - 🏳️ **Countries** — a fact card with the flag, region, capital, local time, population, languages, currency, and what the country is known for.
 - 🌞 **Day and Night** — live sunlight on the globe, with a 24-hour sun scrubber, Play 24h, and city chips for who is in day or night.
 - **Space Station live** (ISS Live): fly to the station, see where it is in plain words, and follow it.

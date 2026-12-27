@@ -65,3 +65,9 @@ the change, then the same sections after the rewrite.
 - `then-now-chip-strip-lake-mead-1440.png`: Lake Mead open from that strip,
   with the chips still up.
 - `then-now-chip-strip-390.png`: the same chip strip on a 390x844 phone.
+- `my-places-readme-before.png` / `my-places-readme-after.png`: the README
+  "What it does" list before and after the My Places bullet.
+- `my-places-drawer-starters-1440.png`: a first visit My Places drawer with
+  Save this view and the three starter spots.
+- `my-places-drawer-saved-1440.png`: a saved spot with its layer badge,
+  Copy share link, and Remove.
