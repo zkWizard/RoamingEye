@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. The Tours picker sat in the middle of the globe and covered Explore, search, and the timeline. A phone sheet also hid N, 3D, Whole Earth, and Orbit here. The picker and player now use the same left column as Happening now, and the phone sheet parks above the camera stack.
 - 2026-12-27. Batch 4 live QA found a ResizeObserver loop toast on Surprise me, a 1px parked Surprise me pill on a phone, the welcome line covering Draw region at 1280, and a Tokyo hash that still said Greenery after the picker switched to Satellite photo. Phone Austin also opened 20 year history on search, which hid today's low and high. The toast filter, a visible phone pill, a lower welcome line, photo=1 on the hash, and a closed phone history card cover those four.
 - 2026-12-27. NASA EONET volcano JSON arrives with an rss+xml content type, so Happening now reads the text itself. A stray quote in the over-time button template made the live attribute unreadable, and the 1280 drawer had to sit below Explore and above the camera and timeline.
 - 2026-12-27. The empty-storm toast sat on the Then and Now chips because the notice stack only measured the dock. On a phone that same toast hid behind the story caption. The Houston comparison card still used a 4.6rem top, so it covered Explore. Both now use the measured left-column and lower-band offsets.

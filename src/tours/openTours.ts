@@ -1,22 +1,28 @@
 import { record, track } from "../analytics";
+import { rainRecordEnd } from "../lib/rainTimeline";
 import {
   clearLinkedHash,
   flashShareLabel,
   shareOrCopy,
-  tourShareUrl,
+  spotShareUrl,
   writeLinkedHash,
 } from "../lib/shareLink";
-import type { LayerId } from "../lib/timeline";
+import { LAYERS, type LayerId, type YearMonth } from "../lib/timeline";
 import { decodeViewState } from "../lib/viewState";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 import {
   GUIDED_TOURS,
+  HEADLINE_TOUR_ID,
   guidedTourById,
+  stopAnnounceLabel,
   stopProgressLabel,
   type GuidedTour,
   type TourStop,
 } from "./catalog";
+import { stopCountLabel } from "./copy";
+import { tourKeyAction, tourKeyTargetBlocked } from "./keys";
 import { TourPath } from "./path";
+import { syncTourStack, watchTourStack } from "./stack";
 import {
   AUTO_PLAY_HOLD_MS,
   autoPlayTick,
@@ -43,6 +49,7 @@ export interface TourHost {
   whenFlightDone: () => Promise<void>;
   showPhoto: () => void;
   showLayer: (id: LayerId) => void;
+  showDate?: (ym: YearMonth) => void;
   pressOverlay: (id: string) => void;
   dismissChrome: () => void;
   announce: (message: string) => void;
@@ -73,6 +80,7 @@ export async function openTours(host: TourHost): Promise<void> {
   path ??= new TourPath();
   if (!path.object.parent) host.attach(path.object);
   ensureUi();
+  watchTourStack();
   const linked = decodeViewState(location.hash).tour;
   if (
     linked &&
@@ -84,7 +92,7 @@ export async function openTours(host: TourHost): Promise<void> {
   }
   session = openTourPicker(session);
   paint();
-  host.announce("Guided tours");
+  host.announce("Tours");
 }
 
 function ensureUi(): void {
@@ -115,7 +123,7 @@ function buildPicker(): HTMLElement {
   root.className = "guided-tours";
   root.hidden = true;
   root.setAttribute("role", "dialog");
-  root.setAttribute("aria-modal", "true");
+  root.setAttribute("aria-modal", "false");
   root.setAttribute("aria-labelledby", "guided-tours-title");
 
   const panel = document.createElement("div");
@@ -127,10 +135,10 @@ function buildPicker(): HTMLElement {
   const title = document.createElement("h2");
   title.id = "guided-tours-title";
   title.className = "guided-tours__title";
-  title.textContent = "Guided tours";
+  title.textContent = "Tours";
   const lead = document.createElement("p");
   lead.className = "guided-tours__lead";
-  lead.textContent = "Pick a trip and the globe will fly from stop to stop.";
+  lead.textContent = "Pick a trip and the globe flies from stop to stop.";
   titles.append(title, lead);
   const close = document.createElement("button");
   close.type = "button";
@@ -147,9 +155,6 @@ function buildPicker(): HTMLElement {
 
   panel.append(head, list);
   root.append(panel);
-  root.addEventListener("click", (event) => {
-    if (event.target === root) closeAll();
-  });
   document.body.append(root);
   return root;
 }
@@ -158,6 +163,9 @@ function tourCard(tour: GuidedTour): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "guided-tours__card";
+  if (tour.id === HEADLINE_TOUR_ID) {
+    button.classList.add("guided-tours__card--featured");
+  }
   button.dataset.tour = tour.id;
   const badge = document.createElement("span");
   badge.className = "guided-tours__badge";
@@ -171,7 +179,7 @@ function tourCard(tour: GuidedTour): HTMLButtonElement {
   sub.textContent = tour.subtitle;
   const count = document.createElement("span");
   count.className = "guided-tours__count";
-  count.textContent = `${tour.stops.length} stops`;
+  count.textContent = stopCountLabel(tour.stops.length);
   button.append(badge, name, sub, count);
   button.addEventListener("click", () => {
     beginTour(tour.id);
@@ -185,18 +193,21 @@ function buildBar(): HTMLElement {
   root.className = "tour-bar";
   root.hidden = true;
   root.setAttribute("role", "region");
-  root.setAttribute("aria-label", "Active guided tour");
+  root.setAttribute("aria-label", "Active tour");
 
   const top = document.createElement("div");
   top.className = "tour-bar__top";
-  const title = document.createElement("p");
-  title.className = "tour-bar__title";
-  title.dataset.role = "title";
   const progress = document.createElement("p");
   progress.className = "tour-bar__progress";
   progress.dataset.role = "progress";
   progress.setAttribute("aria-live", "polite");
-  top.append(title, progress);
+  const title = document.createElement("p");
+  title.className = "tour-bar__title";
+  title.dataset.role = "title";
+  const region = document.createElement("p");
+  region.className = "tour-bar__region";
+  region.dataset.role = "region";
+  top.append(progress, title, region);
 
   const story = document.createElement("p");
   story.className = "tour-bar__story";
@@ -207,29 +218,26 @@ function buildBar(): HTMLElement {
   const nav = document.createElement("div");
   nav.className = "tour-bar__nav";
   nav.append(
-    barButton("Previous", "prev", () => step(-1)),
+    barButton("Back", "prev", () => step(-1)),
     barButton("Next", "next", () => step(1)),
-    barButton("Auto play", "auto", () => togglePlay()),
+    barButton("Share this stop", "share", () => {
+      void shareStop();
+    }),
     barButton("Close", "close", () => closeAll())
   );
-  const end = document.createElement("div");
-  end.className = "tour-bar__end";
-  end.append(
-    barButton("Share this tour", "share", () => {
-      void shareTour();
-    }),
-    barButton("Save postcard", "postcard", () => savePostcard()),
+  const extra = document.createElement("div");
+  extra.className = "tour-bar__end";
+  extra.append(
+    barButton("Auto play", "auto", () => togglePlay()),
     barButton("Next tour", "next-tour", () => startNextTour())
   );
-  actions.append(nav, end);
+  actions.append(nav, extra);
 
   root.append(top, story, actions);
-  for (const role of ["share", "postcard", "next-tour"] as const) {
-    const button = root.querySelector<HTMLButtonElement>(
-      `[data-role='${role}']`
-    );
-    if (button) button.hidden = true;
-  }
+  const nextTour = root.querySelector<HTMLButtonElement>(
+    "[data-role='next-tour']"
+  );
+  if (nextTour) nextTour.hidden = true;
   document.body.append(root);
   return root;
 }
@@ -317,16 +325,26 @@ async function flyCurrent(): Promise<void> {
     heading: stop.heading,
   });
   const tour = currentTour();
-  if (tour) host.announce(stopProgressLabel(tour, session.stopIndex));
+  if (tour) host.announce(stopAnnounceLabel(tour, session.stopIndex));
   await host.whenFlightDone();
   if (token !== flightToken) return;
   if (session.autoPlay) scheduleHold();
   markTourComplete();
 }
 
+function dateFor(stop: TourStop): YearMonth | undefined {
+  if (stop.latest && stop.layer === "precip") return rainRecordEnd();
+  if (stop.latest && stop.layer && stop.layer !== "photo") {
+    return LAYERS[stop.layer].latest;
+  }
+  return stop.date;
+}
+
 function applyHint(stop: TourStop, host: TourHost): void {
   if (stop.layer === "photo" || stop.layer === undefined) host.showPhoto();
   else host.showLayer(stop.layer);
+  const date = dateFor(stop);
+  if (date) host.showDate?.(date);
   for (const id of stop.overlays ?? []) host.pressOverlay(id);
 }
 
@@ -360,18 +378,30 @@ function paint(): void {
     "guided-tours-picker",
     session.view === "picker"
   );
+  syncTourStack();
+  window.requestAnimationFrame(() => syncTourStack());
   if (!active || !tour || !stop) return;
   const title = bar.querySelector("[data-role='title']");
+  const region = bar.querySelector("[data-role='region']");
   const progress = bar.querySelector("[data-role='progress']");
   const story = bar.querySelector("[data-role='story']");
   const auto = bar.querySelector<HTMLButtonElement>("[data-role='auto']");
-  if (title) title.textContent = tour.title;
+  const prev = bar.querySelector<HTMLButtonElement>("[data-role='prev']");
+  const next = bar.querySelector<HTMLButtonElement>("[data-role='next']");
+  const nextTour = bar.querySelector<HTMLButtonElement>(
+    "[data-role='next-tour']"
+  );
+  if (title) title.textContent = stop.name;
+  if (region) region.textContent = `${stop.region} · ${tour.title}`;
   if (progress) {
     progress.textContent = stopProgressLabel(tour, session.stopIndex);
   }
   if (story) story.textContent = stop.story;
+  const onFirst = session.stopIndex <= 0;
   const onLast = session.stopIndex >= session.stopCount - 1;
   const done = session.ended || onLast;
+  if (prev) prev.disabled = onFirst;
+  if (next) next.disabled = onLast;
   if (auto) {
     auto.textContent = session.autoPlay
       ? "Pause"
@@ -380,12 +410,7 @@ function paint(): void {
         : "Auto play";
     auto.setAttribute("aria-pressed", session.autoPlay ? "true" : "false");
   }
-  for (const role of ["share", "postcard", "next-tour"] as const) {
-    const button = bar.querySelector<HTMLButtonElement>(
-      `[data-role='${role}']`
-    );
-    if (button) button.hidden = !done;
-  }
+  if (nextTour) nextTour.hidden = !done;
 }
 
 function markTourComplete(): void {
@@ -397,20 +422,16 @@ function markTourComplete(): void {
   track("tour_complete", { tour: session.tourId });
 }
 
-async function shareTour(): Promise<void> {
-  const tour = currentTour();
-  if (!tour) return;
-  const url = tourShareUrl(tour.id);
-  const result = await shareOrCopy(url, tour.title);
+async function shareStop(): Promise<void> {
+  const stop = currentStop();
+  if (!stop) return;
+  const url = spotShareUrl(stop.lat, stop.lon);
+  const result = await shareOrCopy(url, `${stop.name}, ${stop.region}`);
   if (result === "cancelled") return;
   const button = bar?.querySelector<HTMLElement>("[data-role='share']");
-  if (button) flashShareLabel(button, "Share this tour", result);
+  if (button) flashShareLabel(button, "Share this stop", result);
   record("share");
   hostRef?.announce(result === "shared" ? "Shared" : "Link copied");
-}
-
-function savePostcard(): void {
-  document.querySelector<HTMLButtonElement>("#postcard-link")?.click();
 }
 
 function startNextTour(): void {
@@ -421,9 +442,18 @@ function startNextTour(): void {
 }
 
 function onKey(event: KeyboardEvent): void {
-  if (event.key !== "Escape") return;
   if (session.view === "closed") return;
   if (document.querySelector(".postcard.is-open")) return;
+  if (tourKeyTargetBlocked(event.target)) return;
+  const action = tourKeyAction(event.key);
+  if (!action) return;
+  if (action === "close") {
+    event.preventDefault();
+    closeAll();
+    return;
+  }
+  if (session.view !== "tour") return;
   event.preventDefault();
-  closeAll();
+  if (action === "next") step(1);
+  else step(-1);
 }

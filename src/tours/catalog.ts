@@ -1,7 +1,12 @@
-import type { LayerId } from "../lib/timeline";
+import type { LayerId, YearMonth } from "../lib/timeline";
+import {
+  WATER_SHOWCASE_LAT,
+  WATER_SHOWCASE_LON,
+  WATER_SHOWCASE_MONTH,
+} from "../lib/waterTimeline";
 
 /**
- * Curated multi-stop globe trips. Lat and lon are WGS84 geodetic degrees.
+ * Curated multi-stop globe trips. Lat and lon are ordinary map degrees.
  * Distance is the camera radius flyTo uses. Pitch is degrees from straight
  * down. Copy stays in everyday language so a first visit can follow along.
  */
@@ -12,7 +17,7 @@ export interface TourStop {
   id: string;
   name: string;
   region: string;
-  /** One or two everyday sentences about what you are looking at. */
+  /** One everyday sentence about what you are looking at. */
   story: string;
   lat: number;
   lon: number;
@@ -22,6 +27,10 @@ export interface TourStop {
   /** Photo, or a science colour when that picture tells the story. */
   layer?: TourLayerHint;
   overlays?: readonly string[];
+  /** Pin a known good month when the newest picture is blank or sparse. */
+  date?: YearMonth;
+  /** Use the newest published day, for daily rain and snow. */
+  latest?: boolean;
 }
 
 export interface GuidedTour {
@@ -33,11 +42,94 @@ export interface GuidedTour {
   stops: readonly TourStop[];
 }
 
+export const HEADLINE_TOUR_ID = "earth-in-a-minute";
+
 export const GUIDED_TOURS: readonly GuidedTour[] = [
   {
+    id: HEADLINE_TOUR_ID,
+    title: "See Earth in one minute",
+    subtitle:
+      "Night lights, river water, today's storms, mountain snow, and green forest.",
+    badge: "Start here",
+    accent: "#7eb6ff",
+    stops: [
+      {
+        id: "nile-night-lights",
+        name: "Nile lights at night",
+        region: "Egypt",
+        story: "City lights trace the Nile Delta and Cairo after dark.",
+        lat: 30.05,
+        lon: 31.24,
+        distance: 1.38,
+        pitch: 28,
+        heading: 8,
+        layer: "nightlights",
+        date: { year: 2016, month: 1 },
+      },
+      {
+        id: "lake-mead-water",
+        name: "Lake Mead",
+        region: "Nevada and Arizona, United States",
+        story:
+          "Lake Mead and the Colorado River show as blue water against pale desert.",
+        lat: WATER_SHOWCASE_LAT,
+        lon: WATER_SHOWCASE_LON,
+        distance: 1.18,
+        pitch: 26,
+        heading: 10,
+        layer: "water",
+        date: {
+          year: WATER_SHOWCASE_MONTH.year,
+          month: WATER_SHOWCASE_MONTH.month,
+        },
+      },
+      {
+        id: "pacific-northwest-rain",
+        name: "Pacific Northwest rain",
+        region: "Washington and Oregon, United States",
+        story:
+          "Today's rain and snow paint a live storm map over the Pacific Northwest.",
+        lat: 47.2,
+        lon: -122.4,
+        distance: 1.58,
+        pitch: 22,
+        heading: 6,
+        layer: "precip",
+        latest: true,
+      },
+      {
+        id: "rockies-snow-water",
+        name: "Rockies snow water",
+        region: "Western United States and Canada",
+        story:
+          "Winter snow in the Rockies holds water that later feeds rivers and towns.",
+        lat: 44.5,
+        lon: -110.5,
+        distance: 1.62,
+        pitch: 22,
+        heading: 8,
+        layer: "swe",
+        date: { year: 2025, month: 2 },
+      },
+      {
+        id: "amazon-greenery",
+        name: "Amazon greenery",
+        region: "Brazil",
+        story: "The Amazon basin stays deep green when seen from space.",
+        lat: -3.1,
+        lon: -60.0,
+        distance: 1.55,
+        pitch: 18,
+        heading: 4,
+        layer: "ndvi",
+        date: { year: 2026, month: 11 },
+      },
+    ],
+  },
+  {
     id: "ring-of-fire",
-    title: "Ring of Fire Volcanoes",
-    subtitle: "A loop of famous peaks around the Pacific.",
+    title: "Volcanoes around the Pacific",
+    subtitle: "A loop of famous peaks around the Pacific Ocean.",
     badge: "Volcanoes",
     accent: "#ff8a4c",
     stops: [
@@ -46,7 +138,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Mount Fuji",
         region: "Japan",
         story:
-          "A near perfect snow cone stands alone above the green country around it. On a clear day the peak is easy to pick out from far away.",
+          "A near perfect snow cone stands alone above the green country around it.",
         lat: 35.3606,
         lon: 138.7274,
         distance: 1.36,
@@ -60,7 +152,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Krakatau",
         region: "Indonesia",
         story:
-          "This island volcano sits in a sea strait between Java and Sumatra. The dark cone and the water around it show how close the peak is to busy shores.",
+          "This island volcano sits in a sea strait between Java and Sumatra.",
         lat: -6.102,
         lon: 105.423,
         distance: 1.4,
@@ -74,7 +166,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Mount Pinatubo",
         region: "Philippines",
         story:
-          "A wide mountain west of Manila still shows the pale scar of a huge blast. Rivers of light ash run down toward the farms below.",
+          "A wide mountain west of Manila still shows the pale scar of a huge blast.",
         lat: 15.13,
         lon: 120.35,
         distance: 1.38,
@@ -85,10 +177,10 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
       },
       {
         id: "st-helens",
-        name: "Mount St. Helens",
+        name: "Mount Saint Helens",
         region: "Washington, United States",
         story:
-          "The north side of this peak is a pale open bowl facing a blue lake. Forest grows back around the edges of the blast.",
+          "The north side of this peak is a pale open bowl facing a blue lake.",
         lat: 46.191,
         lon: -122.194,
         distance: 1.34,
@@ -102,7 +194,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Popocatepetl",
         region: "Mexico",
         story:
-          "A snowy volcano rises beside Mexico City, close enough that the city lights sit at its feet. The summit often wears a thin white cap.",
+          "A snowy volcano rises beside Mexico City, close enough that the city lights sit at its feet.",
         lat: 19.023,
         lon: -98.622,
         distance: 1.36,
@@ -115,8 +207,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "villarrica",
         name: "Villarrica",
         region: "Chile",
-        story:
-          "A steep cone stands over lakes and forest in southern Chile. Snow on the top makes the mountain easy to spot against the dark trees.",
+        story: "A steep cone stands over lakes and forest in southern Chile.",
         lat: -39.42,
         lon: -71.93,
         distance: 1.38,
@@ -129,7 +220,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
   },
   {
     id: "great-rivers",
-    title: "Great Rivers of Earth",
+    title: "Great rivers",
     subtitle: "Follow famous rivers from high country to the sea.",
     badge: "Rivers",
     accent: "#4ea1ff",
@@ -139,7 +230,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Nile Delta",
         region: "Egypt",
         story:
-          "The Nile spreads into a green fan just before it meets the sea. Desert sits right beside the farms, so the river looks like a bright ribbon.",
+          "The Nile spreads into a green fan just before it meets the sea.",
         lat: 30.9,
         lon: 31.2,
         distance: 1.55,
@@ -151,8 +242,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "amazon-mouth",
         name: "Amazon River Mouth",
         region: "Brazil",
-        story:
-          "The Amazon pours a wide brown flood into the Atlantic. Green forest crowds both banks until the water takes over.",
+        story: "The Amazon pours a wide brown flood into the Atlantic.",
         lat: -0.1,
         lon: -50.0,
         distance: 1.7,
@@ -165,7 +255,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Mississippi Delta",
         region: "Louisiana, United States",
         story:
-          "The river splits into fingers of land and water on the Gulf coast. Muddy channels cut through marsh that looks like lace from above.",
+          "The river splits into fingers of land and water on the Gulf coast.",
         lat: 29.15,
         lon: -89.25,
         distance: 1.48,
@@ -177,8 +267,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "ganges-delta",
         name: "Ganges Delta",
         region: "Bangladesh",
-        story:
-          "Many rivers braid together into the world's largest delta. Water, farms, and forest mix in a maze that reaches the Bay of Bengal.",
+        story: "Many rivers braid together into the world's largest delta.",
         lat: 22.0,
         lon: 89.5,
         distance: 1.62,
@@ -190,8 +279,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "three-gorges",
         name: "Three Gorges",
         region: "China",
-        story:
-          "The Yangtze cuts a deep path through steep hills. The river looks like a dark thread pulled through folded green land.",
+        story: "The Yangtze cuts a deep path through steep green hills.",
         lat: 30.82,
         lon: 111.0,
         distance: 1.46,
@@ -204,20 +292,21 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Congo River",
         region: "Democratic Republic of the Congo",
         story:
-          "A huge brown river winds through thick rainforest near Kinshasa. The water stays wide even far inland from the ocean.",
+          "A huge brown river winds through thick rainforest near Kinshasa.",
         lat: -4.3,
         lon: 15.3,
         distance: 1.58,
         pitch: 18,
         heading: 8,
         layer: "ndvi",
+        date: { year: 2026, month: 11 },
       },
     ],
   },
   {
     id: "natural-wonders",
-    title: "Natural Wonders of the World",
-    subtitle: "Canyons, falls, peaks, and bays you can spot from orbit.",
+    title: "Famous natural wonders",
+    subtitle: "Canyons, falls, peaks, and bays you can spot from above.",
     badge: "Wonders",
     accent: "#5fd38a",
     stops: [
@@ -225,8 +314,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "grand-canyon",
         name: "Grand Canyon",
         region: "Arizona, United States",
-        story:
-          "A huge red crack cuts across the high desert. The river is a thin dark line at the bottom of the layered walls.",
+        story: "A huge red crack cuts across the high desert.",
         lat: 36.1069,
         lon: -112.1129,
         distance: 1.4,
@@ -239,7 +327,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Victoria Falls",
         region: "Zambia and Zimbabwe",
         story:
-          "The Zambezi drops into a narrow gorge and throws up a long white mist. Dry woodland sits right beside the spray.",
+          "The Zambezi drops into a narrow gorge and throws up a long white mist.",
         lat: -17.924,
         lon: 25.857,
         distance: 1.36,
@@ -251,8 +339,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "everest",
         name: "Mount Everest",
         region: "Nepal",
-        story:
-          "The highest peak on Earth sits in a sea of white ridges. Snow and ice make the summit stand out from the darker valleys.",
+        story: "The highest peak on Earth sits in a sea of white ridges.",
         lat: 27.988,
         lon: 86.925,
         distance: 1.42,
@@ -264,8 +351,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "uluru",
         name: "Uluru",
         region: "Australia",
-        story:
-          "A lone red rock rises from a flat desert plain. The stone looks like a warm island in a sea of sand and scrub.",
+        story: "A lone red rock rises from a flat desert plain.",
         lat: -25.344,
         lon: 131.036,
         distance: 1.34,
@@ -278,7 +364,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Iguazu Falls",
         region: "Argentina and Brazil",
         story:
-          "A wide horseshoe of white water drops through thick green forest. Two countries share the falls and the river around them.",
+          "A wide horseshoe of white water drops through thick green forest.",
         lat: -25.695,
         lon: -54.437,
         distance: 1.36,
@@ -291,7 +377,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Ha Long Bay",
         region: "Vietnam",
         story:
-          "Hundreds of steep green islands rise straight out of blue water. From above they look like stones scattered on a pond.",
+          "Hundreds of steep green islands rise straight out of blue water.",
         lat: 20.91,
         lon: 107.18,
         distance: 1.4,
@@ -303,7 +389,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
   },
   {
     id: "islands-reefs",
-    title: "Iconic Islands and Reefs",
+    title: "Islands and reefs",
     subtitle: "Bright lagoons, coral edges, and island rings.",
     badge: "Islands",
     accent: "#3ec6c6",
@@ -313,7 +399,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Great Barrier Reef",
         region: "Australia",
         story:
-          "Turquoise reefs draw a long bright edge beside the deep blue Coral Sea. Pale sand and coral sit in clear shallow water.",
+          "Turquoise reefs draw a long bright edge beside the deep blue Coral Sea.",
         lat: -18.287,
         lon: 147.699,
         distance: 1.5,
@@ -325,8 +411,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "bora-bora",
         name: "Bora Bora",
         region: "French Polynesia",
-        story:
-          "A steep green island sits inside a ring of pale reef. The lagoon turns electric blue where the water is shallow.",
+        story: "A steep green island sits inside a ring of pale reef.",
         lat: -16.5004,
         lon: -151.7415,
         distance: 1.28,
@@ -338,8 +423,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "maldives",
         name: "Maldives",
         region: "Maldives",
-        story:
-          "Tiny islands sit in rings of reef across the Indian Ocean. White sand and bright lagoons make each ring easy to see.",
+        story: "Tiny islands sit in rings of reef across the Indian Ocean.",
         lat: 3.2,
         lon: 73.22,
         distance: 1.52,
@@ -352,7 +436,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Santorini",
         region: "Greece",
         story:
-          "A drowned volcano left a crescent island around a deep blue bay. White towns sit on the high rim above the water.",
+          "A drowned volcano left a crescent island around a deep blue bay.",
         lat: 36.3932,
         lon: 25.4615,
         distance: 1.3,
@@ -365,7 +449,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Galapagos Islands",
         region: "Ecuador",
         story:
-          "Dark volcanic islands rise from the Pacific far off South America. Black rock, pale beaches, and blue water sit side by side.",
+          "Dark volcanic islands rise from the Pacific far off South America.",
         lat: -0.74,
         lon: -90.31,
         distance: 1.58,
@@ -377,8 +461,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "hawaii",
         name: "Hawaii Island",
         region: "Hawaii, United States",
-        story:
-          "The largest Hawaiian island is built from huge volcanoes. Green windward slopes face dry lava fields on the other side.",
+        story: "The largest Hawaiian island is built from huge volcanoes.",
         lat: 19.6,
         lon: -155.5,
         distance: 1.48,
@@ -391,7 +474,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
   },
   {
     id: "extreme-deserts",
-    title: "Extreme Weather and Deserts",
+    title: "Deserts and icy places",
     subtitle: "Hot sand, cold ice, and some of the driest places on Earth.",
     badge: "Deserts",
     accent: "#ffb454",
@@ -400,8 +483,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "sahara",
         name: "Sahara Desert",
         region: "North Africa",
-        story:
-          "A sea of sand and rock stretches across North Africa. From above, dunes draw long pale lines with almost no green in sight.",
+        story: "A sea of sand and rock stretches across North Africa.",
         lat: 23.4,
         lon: 12.0,
         distance: 1.85,
@@ -413,8 +495,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "atacama",
         name: "Atacama Desert",
         region: "Chile",
-        story:
-          "This high desert is one of the driest places on Earth. Bare hills sit between the Pacific and the Andes with almost no plants.",
+        story: "This high desert is one of the driest places on Earth.",
         lat: -24.5,
         lon: -69.25,
         distance: 1.55,
@@ -426,8 +507,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "death-valley",
         name: "Death Valley",
         region: "California, United States",
-        story:
-          "A long dry basin sits below nearby mountains. Pale salt flats and brown rock bake in some of the hottest air on the planet.",
+        story: "A long dry basin sits below nearby mountains.",
         lat: 36.46,
         lon: -116.87,
         distance: 1.42,
@@ -439,8 +519,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "namib",
         name: "Namib Desert",
         region: "Namibia",
-        story:
-          "Red dunes run right up to the cold Atlantic coast. Fog from the sea is often the only water this desert gets.",
+        story: "Red dunes run right up to the cold Atlantic coast.",
         lat: -24.7,
         lon: 15.3,
         distance: 1.58,
@@ -452,8 +531,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "dry-valleys",
         name: "Dry Valleys",
         region: "Antarctica",
-        story:
-          "These valleys stay almost free of ice, even in Antarctica. Bare rock and frozen lakes sit between white glaciers.",
+        story: "These valleys stay almost free of ice, even in Antarctica.",
         lat: -77.6,
         lon: 161.0,
         distance: 1.62,
@@ -466,7 +544,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Arabian Desert",
         region: "Saudi Arabia",
         story:
-          "Pale dunes and hard desert cover much of the Arabian Peninsula. The land looks smooth and bright from high above.",
+          "Pale dunes and hard desert cover much of the Arabian Peninsula.",
         lat: 23.0,
         lon: 45.0,
         distance: 1.8,
@@ -478,7 +556,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
   },
   {
     id: "ancient-cities",
-    title: "Ancient Cities from Space",
+    title: "Ancient cities",
     subtitle: "Old capitals, temples, and stone wonders still easy to find.",
     badge: "Cities",
     accent: "#c9a36a",
@@ -487,8 +565,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "giza",
         name: "Giza Pyramids",
         region: "Egypt",
-        story:
-          "Three sharp stone triangles stand at the edge of Cairo. The desert begins right beside the city and the old tombs.",
+        story: "Three sharp stone triangles stand at the edge of Cairo.",
         lat: 29.9792,
         lon: 31.1342,
         distance: 1.28,
@@ -501,7 +578,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Rome",
         region: "Italy",
         story:
-          "The old city sits on the Tiber, with parks and pale stone in the middle of a modern capital. The river bends through the heart of town.",
+          "The old city sits on the Tiber, with parks and pale stone in the middle of a modern capital.",
         lat: 41.8902,
         lon: 12.4922,
         distance: 1.32,
@@ -514,7 +591,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Athens",
         region: "Greece",
         story:
-          "A rocky hill with ancient temples rises above a dense city by the sea. The old stones sit in the middle of today's streets.",
+          "A rocky hill with ancient temples rises above a dense city by the sea.",
         lat: 37.9715,
         lon: 23.7267,
         distance: 1.3,
@@ -526,8 +603,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "machu-picchu",
         name: "Machu Picchu",
         region: "Peru",
-        story:
-          "Stone terraces cling to a steep green ridge high in the Andes. Clouds often wrap the ruins and the peaks around them.",
+        story: "Stone terraces cling to a steep green ridge high in the Andes.",
         lat: -13.163,
         lon: -72.545,
         distance: 1.32,
@@ -539,8 +615,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "angkor",
         name: "Angkor Wat",
         region: "Cambodia",
-        story:
-          "A huge temple sits inside a wide moat in the forest. From above, the square of water and stone is easy to pick out.",
+        story: "A huge temple sits inside a wide moat in the forest.",
         lat: 13.4125,
         lon: 103.867,
         distance: 1.3,
@@ -553,7 +628,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         name: "Petra",
         region: "Jordan",
         story:
-          "An old city was carved into rose colored cliffs in a dry canyon. The rock walls hide the site until you look closely.",
+          "An old city was carved into rose colored cliffs in a dry canyon.",
         lat: 30.3285,
         lon: 35.4444,
         distance: 1.3,
@@ -574,5 +649,11 @@ export function guidedTourById(id: string): GuidedTour | undefined {
 export function stopProgressLabel(tour: GuidedTour, stopIndex: number): string {
   const stop = tour.stops[stopIndex];
   if (!stop) return tour.title;
-  return `Stop ${stopIndex + 1} of ${tour.stops.length}: ${stop.name}, ${stop.region}`;
+  return `Stop ${stopIndex + 1} of ${tour.stops.length}`;
+}
+
+export function stopAnnounceLabel(tour: GuidedTour, stopIndex: number): string {
+  const stop = tour.stops[stopIndex];
+  if (!stop) return tour.title;
+  return `${stopProgressLabel(tour, stopIndex)}: ${stop.name}, ${stop.region}`;
 }

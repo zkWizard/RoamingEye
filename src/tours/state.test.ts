@@ -38,12 +38,23 @@ describe("guided tour state", () => {
     expect(session.stopIndex).toBe(1);
   });
 
-  it("wraps next from the last stop and previous from the first", () => {
+  it("stays on the first stop when Back is pressed", () => {
     let session = startTour(closedTourSession(), "islands", 6);
     session = prevStop(session);
+    expect(session.stopIndex).toBe(0);
+  });
+
+  it("stays on the last stop when Next is pressed", () => {
+    let session = startTour(closedTourSession(), "islands", 6);
+    session = nextStop(session);
+    session = nextStop(session);
+    session = nextStop(session);
+    session = nextStop(session);
+    session = nextStop(session);
     expect(session.stopIndex).toBe(5);
     session = nextStop(session);
-    expect(session.stopIndex).toBe(0);
+    expect(session.stopIndex).toBe(5);
+    expect(session.ended).toBe(false);
   });
 
   it("toggles auto play and ends it on the last stop", () => {
