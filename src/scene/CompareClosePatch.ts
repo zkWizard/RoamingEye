@@ -39,6 +39,7 @@ export class CompareClosePatch {
   private readonly nowMesh: Mesh;
   private bounds: Bounds | undefined;
   private key = "";
+  private monthsKey = "";
   private failedKey = "";
   private seq = 0;
   private abort: AbortController | undefined;
@@ -76,24 +77,28 @@ export class CompareClosePatch {
     camera: Camera,
     layer: LayerConfig | undefined,
     pinned: YearMonth | undefined,
-    live: YearMonth | undefined
+    live: YearMonth | undefined,
+    aim?: { lat: number; lon: number }
   ): void {
     const distance = camera.position.length();
     if (!layer || !pinned || !live || !compareCloseWanted(distance)) {
       this.clear();
       return;
     }
-    const aim = vector3ToLatLng(camera.position);
+    const point = aim ?? vector3ToLatLng(camera.position);
     const view = cameraView(camera);
     const monthsKey = viewKey(layer, pinned, live);
+    if (this.monthsKey && this.monthsKey !== monthsKey) {
+      this.dropPatch();
+    }
+    this.monthsKey = monthsKey;
     if (
       this.bounds &&
       this.ready &&
-      this.key.startsWith(monthsKey) &&
       compareCloseCovers(
         this.bounds,
-        aim.lat,
-        aim.lon,
+        point.lat,
+        point.lon,
         distance,
         view.fov,
         view.aspect
@@ -102,18 +107,19 @@ export class CompareClosePatch {
       this.object.visible = true;
       return;
     }
-    const nextKey = `${monthsKey}:${aim.lat.toFixed(2)}:${aim.lon.toFixed(2)}:${distance.toFixed(2)}`;
+    const nextKey = `${monthsKey}:${point.lat.toFixed(4)}:${point.lon.toFixed(4)}:${distance.toFixed(4)}:${view.fov.toFixed(1)}:${view.aspect.toFixed(3)}`;
     if (this.key === nextKey || this.queued?.key === nextKey) return;
     if (this.failedKey === nextKey) return;
     // A flight keeps changing the aim. Wait until the camera settles, then
-    // ask for one close picture of each month.
+    // ask for one close picture of each month. The current patch stays up
+    // until that replacement arrives, so a pan does not flash coarse cells.
     this.queued = {
       layer,
       pinned,
       live,
       bounds: compareCloseBounds(
-        aim.lat,
-        aim.lon,
+        point.lat,
+        point.lon,
         distance,
         view.fov,
         view.aspect
@@ -153,12 +159,28 @@ export class CompareClosePatch {
     this.pending = undefined;
     this.queued = undefined;
     this.key = "";
+    this.monthsKey = "";
     this.failedKey = "";
     this.bounds = undefined;
     this.ready = false;
     this.hideSides();
     clearMap(this.thenMesh);
     clearMap(this.nowMesh);
+  }
+
+  /** Hide the current patch at once when the layer or months change. */
+  private dropPatch(): void {
+    this.seq++;
+    this.abort?.abort();
+    this.abort = undefined;
+    if (this.pending) clearTimeout(this.pending);
+    this.pending = undefined;
+    this.queued = undefined;
+    this.key = "";
+    this.failedKey = "";
+    this.bounds = undefined;
+    this.ready = false;
+    this.hideSides();
   }
 
   private load(
@@ -172,22 +194,48 @@ export class CompareClosePatch {
     this.abort?.abort();
     this.abort = new AbortController();
     const signal = this.abort.signal;
-    this.ready = false;
-    this.hideSides();
+    const keep = this.ready && this.monthsKey === viewKey(layer, pinned, live);
+    if (!keep) {
+      this.ready = false;
+      this.hideSides();
+    }
     const thenUrl = compareCloseUrl(layer, pinned, bounds);
     const nowUrl = compareCloseUrl(layer, live, bounds);
-    void Promise.all([
+    void Promise.allSettled([
       loadAbortableTexture(thenUrl, { signal, retries: 2 }),
       loadAbortableTexture(nowUrl, { signal, retries: 2 }),
     ])
-      .then(async ([thenTexture, nowTexture]) => {
+      .then(async (results) => {
+        const thenResult = results[0];
+        const nowResult = results[1];
+        const thenTexture =
+          thenResult.status === "fulfilled" ? thenResult.value : undefined;
+        const nowTexture =
+          nowResult.status === "fulfilled" ? nowResult.value : undefined;
         if (seq !== this.seq) {
-          thenTexture.dispose();
-          nowTexture.dispose();
+          thenTexture?.dispose();
+          nowTexture?.dispose();
           return;
         }
-        await paintCloseTexture(layer, thenTexture);
-        await paintCloseTexture(layer, nowTexture);
+        if (!thenTexture || !nowTexture) {
+          thenTexture?.dispose();
+          nowTexture?.dispose();
+          const reason =
+            thenResult.status === "rejected"
+              ? thenResult.reason
+              : nowResult.status === "rejected"
+                ? nowResult.reason
+                : new Error("close picture failed");
+          throw reason;
+        }
+        try {
+          await paintCloseTexture(layer, thenTexture, bounds);
+          await paintCloseTexture(layer, nowTexture, bounds);
+        } catch (err) {
+          thenTexture.dispose();
+          nowTexture.dispose();
+          throw err;
+        }
         if (seq !== this.seq) {
           thenTexture.dispose();
           nowTexture.dispose();
@@ -207,18 +255,19 @@ export class CompareClosePatch {
         this.onReady?.();
       })
       .catch((err: unknown) => {
-        if (
-          signal.aborted ||
-          isAbortError(err) ||
-          isBenignGlobeError(err) ||
-          seq !== this.seq
-        ) {
+        if (seq !== this.seq) return;
+        if (signal.aborted || isAbortError(err) || isBenignGlobeError(err)) {
+          // A cancelled or transient miss must not pin this key with the
+          // patch still missing. The next settled frame can ask again.
+          if (this.key === key) this.key = "";
           return;
         }
-        this.ready = false;
         this.failedKey = key;
         this.key = "";
-        this.hideSides();
+        if (!keep) {
+          this.ready = false;
+          this.hideSides();
+        }
       });
   }
 
@@ -332,16 +381,26 @@ function clearMap(mesh: Mesh): void {
 
 async function paintCloseTexture(
   layer: LayerConfig,
-  texture: Texture
+  texture: Texture,
+  bounds: Bounds
 ): Promise<void> {
-  if (layer.id === "water") {
-    const { paintWaterTexture } = await import("../lib/waterPaint");
-    paintWaterTexture(texture);
-    return;
-  }
-  if (layer.id === "aerosol") {
-    const { paintAerosolTexture } = await import("../lib/aerosolPaint");
-    paintAerosolTexture(texture);
+  try {
+    if (layer.id === "precip") {
+      const { recolorRainTexture } = await import("../lib/rainRecolor");
+      recolorRainTexture(texture);
+      return;
+    }
+    if (layer.id === "water") {
+      const { paintWaterTexture } = await import("../lib/waterPaint");
+      await paintWaterTexture(texture, bounds);
+      return;
+    }
+    if (layer.id === "aerosol") {
+      const { paintAerosolTexture } = await import("../lib/aerosolPaint");
+      paintAerosolTexture(texture);
+    }
+  } catch {
+    // The NASA colours still draw. A tint failure is not a missing month.
   }
 }
 

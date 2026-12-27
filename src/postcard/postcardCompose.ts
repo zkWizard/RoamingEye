@@ -7,6 +7,7 @@ import {
   coverSourceRect,
   postcardLayout,
   squareCropAround,
+  closeCropSize,
   wideCropAround,
   type CoverRect,
 } from "./postcardLayout";
@@ -133,11 +134,15 @@ export function cropCloseViewFromSnapshot(
     previewWidth,
     previewHeight
   );
-  const sw = Math.min(
-    crop.sw,
-    tight * (previewWidth / Math.max(1, previewHeight))
+  const sized = closeCropSize(
+    tight,
+    previewWidth,
+    previewHeight,
+    Math.min(crop.sw, source.width),
+    Math.min(crop.sh, source.height)
   );
-  const sh = Math.min(crop.sh, tight);
+  const sw = sized.sw;
+  const sh = sized.sh;
   const sx = Math.min(Math.max(0, cx - sw / 2), Math.max(0, source.width - sw));
   const sy = Math.min(
     Math.max(0, cy - sh / 2),

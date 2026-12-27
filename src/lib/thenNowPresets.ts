@@ -127,7 +127,7 @@ export const THEN_NOW_PRESETS: readonly ThenNowPreset[] = [
     place: "Las Vegas",
     lat: 36.17,
     lon: -115.14,
-    distance: 1.09,
+    distance: 1.045,
     layerId: "nightlights",
     earlier: { year: 2012, month: 1 },
     later: { year: 2016, month: 1 },

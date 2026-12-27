@@ -96,7 +96,25 @@ export function compareCloseUrl(
   );
 }
 
-/** True when the loaded box still covers this aim and zoom. */
+/** Half of the view the camera sees, in geodetic degrees. */
+export function compareCloseViewHalf(
+  globeLat: number,
+  distance: number,
+  fovDeg = 45,
+  aspect = 1
+): { lat: number; lon: number } {
+  const altitude = Math.max(0.004, distance - 1);
+  const half = (Math.max(fovDeg, 1) * Math.PI) / 360;
+  const verticalDeg = (2 * altitude * Math.tan(half) * 180) / Math.PI;
+  const lat = geodeticLatitude(globeLat);
+  const cos = Math.max(0.15, Math.cos((lat * Math.PI) / 180));
+  return {
+    lat: verticalDeg / 2,
+    lon: (verticalDeg * Math.max(aspect, 0.2)) / 2 / cos,
+  };
+}
+
+/** True when the loaded box still covers the visible view. */
 export function compareCloseCovers(
   bounds: Bounds,
   globeLat: number,
@@ -106,11 +124,12 @@ export function compareCloseCovers(
   aspect = 1
 ): boolean {
   const lat = geodeticLatitude(globeLat);
-  const latPad = (bounds.north - bounds.south) * 0.18;
-  const lonPad = (bounds.east - bounds.west) * 0.18;
-  if (lat < bounds.south + latPad || lat > bounds.north - latPad) return false;
-  if (lon < bounds.west + lonPad || lon > bounds.east - lonPad) return false;
-  const loaded = bounds.north - bounds.south;
-  const wanted = compareCloseSpanDeg(distance, fovDeg, aspect);
-  return Math.abs(loaded - wanted) / Math.max(wanted, 0.1) < 0.28;
+  const view = compareCloseViewHalf(globeLat, distance, fovDeg, aspect);
+  if (lat - view.lat < bounds.south || lat + view.lat > bounds.north) {
+    return false;
+  }
+  if (lon - view.lon < bounds.west || lon + view.lon > bounds.east) {
+    return false;
+  }
+  return true;
 }

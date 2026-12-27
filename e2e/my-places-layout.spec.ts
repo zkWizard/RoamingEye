@@ -128,7 +128,9 @@ test("My Places stays clear and offers starter spots", async ({ page }) => {
     await expect(page.locator(".my-places__name")).toHaveText(
       "Earth · Greenery"
     );
-    await expect(page.locator(".my-places__date")).toContainText("2026");
+    await expect(page.locator(".my-places__date")).toHaveText(
+      /^(?:[A-Z][a-z]{2}(?: \d{1,2},)? )?\d{4}$/
+    );
     await expect(page.locator("[data-copy-spot]")).toHaveText(
       "Copy share link"
     );

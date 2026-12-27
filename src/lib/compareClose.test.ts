@@ -68,9 +68,20 @@ describe("compareCloseUrl", () => {
 });
 
 describe("compareCloseCovers", () => {
-  it("keeps the loaded picture while the aim stays inside it", () => {
+  it("keeps the loaded picture while the visible view stays inside it", () => {
     const bounds = compareCloseBounds(35.97, -114.4, 1.028, 45, 1);
     expect(compareCloseCovers(bounds, 35.97, -114.4, 1.028, 45, 1)).toBe(true);
     expect(compareCloseCovers(bounds, 20, -114.4, 1.028, 45, 1)).toBe(false);
+  });
+
+  it("reloads once the visible view would leave the box", () => {
+    const bounds = compareCloseBounds(35.97, -114.4, 1.028, 45, 1);
+    const span = bounds.north - bounds.south;
+    // An aim still inside the old 18 percent pad can already show coarse
+    // globe pixels at the edge of the view.
+    const drifted = 35.97 + span * 0.2;
+    expect(compareCloseCovers(bounds, drifted, -114.4, 1.028, 45, 1)).toBe(
+      false
+    );
   });
 });

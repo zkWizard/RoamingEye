@@ -18511,7 +18511,8 @@ body.search-open .discover-panel {
 }
 
 body:has(#close-place:not([hidden])) .explore__line[data-kind="hint"],
-body:has(.city-label) .explore__line[data-kind="hint"] {
+body:has(.city-labels:not([hidden]) .city-label:not([hidden]))
+  .explore__line[data-kind="hint"] {
   display: none;
 }
 

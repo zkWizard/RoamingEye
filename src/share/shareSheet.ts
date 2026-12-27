@@ -235,6 +235,10 @@ export class ShareSheet {
     try {
       await this.waitForView(token, SHARE_SETTLE_MS, false);
       if (token !== this.renderToken || !this.state.open) return;
+      // The camera may still have been flying when the sheet opened. Read
+      // the place, caption, and link again now that the view has landed.
+      this.facts = this.host.facts();
+      this.paint();
       const source = await captureGlobeSnapshotAfterFrame(() =>
         this.host.captureGlobe()
       );

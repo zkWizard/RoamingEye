@@ -17,7 +17,8 @@ export interface CompareSplit {
     renderer: WebGLRenderer,
     scene: Scene,
     camera: Camera,
-    liveOnly?: Object3D[]
+    liveOnly?: Object3D[],
+    aim?: { lat: number; lon: number }
   ): void;
 }
 
@@ -52,9 +53,10 @@ export const compareGate = {
     renderer: WebGLRenderer,
     scene: Scene,
     camera: Camera,
-    liveOnly?: Object3D[]
+    liveOnly?: Object3D[],
+    aim?: { lat: number; lon: number }
   ): void {
-    impl?.renderSplit(renderer, scene, camera, liveOnly);
+    impl?.renderSplit(renderer, scene, camera, liveOnly, aim);
   },
   attach(next: CompareSplit): void {
     impl = next;

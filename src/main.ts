@@ -1628,6 +1628,14 @@ whenFirstGlobe(() => {
         : scrubberIndex(months, selected);
       buildTimeline();
       refreshGlobe();
+      // The slider rebuild does not fire its listener. A comparison that
+      // followed the newest rain day has to rename the live chip itself.
+      if (compare.showing) {
+        compareControls?.setLiveMonth(
+          LAYERS[currentLayer],
+          months[currentIndex]
+        );
+      }
       resetPrefetch();
       scheduleHashSync();
       setStatus("");
@@ -2622,13 +2630,35 @@ function syncShotFrame(): void {
   shotFraming = true;
 }
 
+const phoneStoryMedia = window.matchMedia("(max-width: 540px)");
+let storyPanDirty = true;
+let storyPanValue = 0;
+let storyPanToken = "";
+
+function markStoryPanDirty(): void {
+  storyPanDirty = true;
+}
+
+window.addEventListener("resize", markStoryPanDirty);
+phoneStoryMedia.addEventListener("change", markStoryPanDirty);
+
 function thenNowStoryPan(): number {
-  if (!window.matchMedia("(max-width: 540px)").matches) return 0;
+  if (!phoneStoryMedia.matches) return 0;
   const banner = document.querySelector<HTMLElement>(".then-now-banner");
   const picker = document.querySelector<HTMLElement>(".then-now-picker");
   const bannerOpen = Boolean(banner && !banner.hidden);
   const pickerOpen = Boolean(picker && !picker.hidden);
-  if (!bannerOpen && !pickerOpen) return 0;
+  const token = `${bannerOpen}:${pickerOpen}:${banner?.textContent ?? ""}:${picker?.hidden ?? true}`;
+  if (token !== storyPanToken) {
+    storyPanToken = token;
+    storyPanDirty = true;
+  }
+  if (!storyPanDirty) return storyPanValue;
+  storyPanDirty = false;
+  if (!bannerOpen && !pickerOpen) {
+    storyPanValue = 0;
+    return 0;
+  }
   const { height } = viewCssSize();
   const explore = document.querySelector<HTMLElement>("#explore");
   const top =
@@ -2637,7 +2667,8 @@ function thenNowStoryPan(): number {
       : 120;
   const card = bannerOpen ? banner : picker;
   const bottom = card ? card.getBoundingClientRect().top - 8 : height * 0.42;
-  return thenNowPhonePan(height, top, bottom);
+  storyPanValue = thenNowPhonePan(height, top, bottom);
+  return storyPanValue;
 }
 
 function applyPhoneGlobeShift(): void {
@@ -2651,7 +2682,8 @@ function applyPhoneGlobeShift(): void {
   // pan that seats the globe between the header and the dock would slide
   // that place off a phone.
   const close = camera.position.length() < 2.2;
-  const storyPan = close && !tracking ? thenNowStoryPan() : 0;
+  const storyPan =
+    close && !tracking && !studyRegion.active ? thenNowStoryPan() : 0;
   const seated =
     studyRegion.active || tracking || close ? storyPan : phoneGlobeShift;
   const y = (shotFraming ? 0 : seated) + shotPanY;
@@ -6403,7 +6435,7 @@ function drawScene(): void {
   applyPhoneGlobeShift();
   const draw = (gl: WebGLRenderer): void => {
     if (compare.showing) {
-      compare.renderSplit(gl, scene, camera, [hdTiles.object]);
+      compare.renderSplit(gl, scene, camera, [hdTiles.object], aimLatLon());
     } else {
       gl.render(scene, camera);
     }

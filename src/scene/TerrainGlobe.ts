@@ -718,7 +718,8 @@ export class TerrainGlobe {
       this.syncFocusHint(
         lodMpp,
         groundLat ?? lat,
-        groundLon ?? vector3ToLatLng(this.camera.position).lon
+        groundLon ?? vector3ToLatLng(this.camera.position).lon,
+        comparing
       );
     } else {
       // Sampling pauses new downloads. The wait line still has to leave
@@ -726,7 +727,8 @@ export class TerrainGlobe {
       this.syncFocusHint(
         obliqueMpp,
         groundLat ?? lat,
-        groundLon ?? vector3ToLatLng(this.camera.position).lon
+        groundLon ?? vector3ToLatLng(this.camera.position).lon,
+        comparing
       );
     }
 
@@ -1493,7 +1495,8 @@ export class TerrainGlobe {
   private syncFocusHint(
     metresPerPixel: number,
     lat: number,
-    lon: number
+    lon: number,
+    comparing: boolean
   ): void {
     const tiles = this.tiles as unknown as {
       loadingTiles?: Iterable<unknown>;
@@ -1502,7 +1505,9 @@ export class TerrainGlobe {
       ? countInViewLoading(tiles.loadingTiles)
       : 0;
     const close = metresPerPixel > 0 && metresPerPixel < 500;
-    if (!close) {
+    // A comparison hides the close photo, so the sharpening line would sit
+    // on the two months. Clear the wait as soon as the swipe opens.
+    if (comparing || !close) {
       this.focusSince = 0;
       this.focusSettled = false;
       this.focusFailSince = 0;

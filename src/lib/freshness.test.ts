@@ -5,8 +5,10 @@ import {
   describeDomainsUrl,
   isObservableDay,
   isObservableMonth,
+  newestRainDayWithPicture,
   parseDomainEndDate,
   parseLatestFromDomains,
+  rainPixelsPresent,
   refreshDataLatest,
   FRESHNESS_FAMILIES,
   freshnessProbeFrom,
@@ -379,6 +381,18 @@ describe("refreshDataLatest (per-product families)", () => {
     expect(describeDomainsUrl("sst", from)).toContain(
       `TIME=${open.year}-${String(open.month).padStart(2, "0")}-01/`
     );
+  });
+
+  it("keeps the rain day already shown when the newer map is blank", async () => {
+    const rainNow = new Date("2026-12-27T00:00:00Z");
+    const pictured = await newestRainDayWithPicture(
+      { year: 2026, month: 12, day: 26 },
+      rainNow,
+      async (day) => day.day === 25
+    );
+    expect(pictured).toBeNull();
+    expect(rainPixelsPresent([0, 0, 0, 0, 10, 20, 30, 0])).toBe(false);
+    expect(rainPixelsPresent([0, 0, 0, 0, 10, 20, 30, 255])).toBe(true);
   });
 
   it("extends rain to a newer day inside the same month", async () => {

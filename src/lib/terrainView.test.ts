@@ -210,10 +210,12 @@ describe("scienceOverlayOpacity", () => {
 
   it("holds daily rain on at the rain-spot camera and lets it fade near a city", () => {
     const rainSpot = 0.58 * 6_378_137;
-    expect(scienceHoldForLayer("precip", false, rainSpot)).toBe(true);
-    expect(scienceHoldForLayer("precip", false, 40_000)).toBe(false);
-    expect(scienceHoldForLayer("ndvi", false, rainSpot)).toBe(false);
-    expect(scienceHoldForLayer("ndvi", true, 40_000)).toBe(true);
+    expect(scienceHoldForLayer("precip", false, rainSpot)).toBe(1);
+    expect(scienceHoldForLayer("precip", false, 40_000)).toBe(0);
+    expect(scienceHoldForLayer("precip", false, 140_000)).toBeGreaterThan(0);
+    expect(scienceHoldForLayer("precip", false, 140_000)).toBeLessThan(1);
+    expect(scienceHoldForLayer("ndvi", false, rainSpot)).toBe(0);
+    expect(scienceHoldForLayer("ndvi", true, 40_000)).toBe(1);
     const rainNative = 15654;
     expect(
       scienceOverlayOpacity({

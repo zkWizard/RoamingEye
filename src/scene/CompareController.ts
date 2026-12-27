@@ -129,6 +129,15 @@ export class CompareController {
             .catch(() => show());
           return;
         }
+        if (layer.id === "precip") {
+          void import("../lib/rainRecolor")
+            .then(({ recolorRainTexture }) => {
+              recolorRainTexture(texture);
+              show();
+            })
+            .catch(() => show());
+          return;
+        }
         if (layer.id !== "aerosol") {
           show();
           return;
@@ -188,7 +197,8 @@ export class CompareController {
     renderer: WebGLRenderer,
     scene: Scene,
     camera: Camera,
-    liveOnly: Object3D[] = []
+    liveOnly: Object3D[] = [],
+    aim?: { lat: number; lon: number }
   ): void {
     if (!this.texture) return;
     const size = renderer.getSize(new Vector2());
@@ -199,7 +209,7 @@ export class CompareController {
     const needsRebuild = live === null;
     const liveOnlyVisible = liveOnly.map((o) => o.visible);
     for (const o of liveOnly) o.visible = false;
-    this.close.sync(camera, this.layer, this._pinned, this.live);
+    this.close.sync(camera, this.layer, this._pinned, this.live, aim);
     setGlobePatchClip(this.material, this.close.clipBounds());
 
     renderer.setScissorTest(true);
