@@ -1,60 +1,46 @@
 import type { Bounds } from "./imagery";
+import {
+  decodeWaterKeepMask,
+  waterKeepBitAt,
+  type WaterKeepMask,
+} from "./waterKeepMaskCodec";
 
 /**
  * OPERA paints open-ocean swaths as hard blue blocks. A coarse 1:110 million
  * land outline would hide Chesapeake Bay, Puget Sound, and the Mississippi
  * delta. This mask is a 1:50 million land and lake outline with a 20 km
- * shore buffer, so bays, deltas, and lakes stay, and water far from land
- * drops away. The file loads only when surface water is painted.
+ * shore buffer, so bays, deltas, lakes, and inland seas stay, and water far
+ * from land drops away. The file loads only when surface water is painted.
  */
 
-export const WATER_KEEP_MASK_URL = "/data/water-keep-mask.png";
+export const WATER_KEEP_MASK_URL = "/data/water-keep-mask.bin";
 
-export interface WaterKeepMask {
-  width: number;
-  height: number;
-  /** One byte per pixel, 255 to keep water and 0 to drop open ocean. */
-  keep: Uint8Array;
-}
+export type { WaterKeepMask };
 
 let maskPromise: Promise<WaterKeepMask | null> | null = null;
 
-/** Load the keep mask once. A failed load leaves the water map unmasked. */
+/** Load the keep mask once. A failed load is not kept for the session. */
 export function loadWaterKeepMask(): Promise<WaterKeepMask | null> {
-  if (!maskPromise) maskPromise = readMask();
+  if (!maskPromise) {
+    maskPromise = readMask().then((mask) => {
+      if (!mask) maskPromise = null;
+      return mask;
+    });
+  }
   return maskPromise;
 }
 
 async function readMask(): Promise<WaterKeepMask | null> {
   if (typeof fetch !== "function") return null;
-  if (typeof createImageBitmap !== "function") return null;
-  if (typeof OffscreenCanvas === "undefined") return null;
   try {
     const response = await fetch(WATER_KEEP_MASK_URL);
     if (!response.ok) return null;
-    const bitmap = await createImageBitmap(await response.blob());
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) {
-      bitmap.close();
-      return null;
-    }
-    ctx.drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const keep = new Uint8Array(canvas.width * canvas.height);
-    for (let i = 0, p = 0; i < snap.data.length; i += 4, p += 1) {
-      keep[p] = snap.data[i] ?? 0;
-    }
-    return { width: canvas.width, height: canvas.height, keep };
+    const file = new Uint8Array(await response.arrayBuffer());
+    return await decodeWaterKeepMask(file);
   } catch {
+    maskPromise = null;
     return null;
   }
-}
-
-function wrapLon(lon: number): number {
-  const wrapped = ((((lon + 180) % 360) + 360) % 360) - 180;
-  return wrapped === -180 ? 180 : wrapped;
 }
 
 /** True when this place may keep surface water. */
@@ -63,16 +49,42 @@ export function waterKeepAt(
   lon: number,
   lat: number
 ): boolean {
-  if (mask.width < 1 || mask.height < 1) return true;
-  const x = Math.min(
-    mask.width - 1,
-    Math.max(0, Math.floor(((wrapLon(lon) + 180) / 360) * mask.width))
-  );
-  const y = Math.min(
-    mask.height - 1,
-    Math.max(0, Math.floor(((90 - lat) / 180) * mask.height))
-  );
-  return (mask.keep[y * mask.width + x] ?? 0) >= 128;
+  return waterKeepBitAt(mask, lon, lat);
+}
+
+export interface MaskWaterOptions {
+  /** True when row 0 of the picture is the south edge. */
+  southUp?: boolean;
+  /** Mercator tiles space latitude by the projection, not by equal degrees. */
+  projection?: "linear" | "mercator";
+}
+
+function mercatorY(lat: number): number {
+  const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat));
+  const rad = (clamped * Math.PI) / 180;
+  return Math.log(Math.tan(Math.PI / 4 + rad / 2));
+}
+
+function latFromMercatorY(y: number): number {
+  return ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
+}
+
+function rowLatitude(
+  y: number,
+  height: number,
+  bounds: Bounds,
+  southUp: boolean,
+  projection: "linear" | "mercator"
+): number {
+  const fromNorth = southUp ? height - 1 - y : y;
+  if (projection === "mercator") {
+    const northY = mercatorY(bounds.north);
+    const southY = mercatorY(bounds.south);
+    const t = (fromNorth + 0.5) / height;
+    return latFromMercatorY(northY + t * (southY - northY));
+  }
+  const latSpan = bounds.north - bounds.south;
+  return bounds.north - ((fromNorth + 0.5) / height) * latSpan;
 }
 
 /**
@@ -84,14 +96,17 @@ export function maskOpenOceanWater(
   width: number,
   height: number,
   bounds: Bounds,
-  mask: WaterKeepMask | null
+  mask: WaterKeepMask | null,
+  options: MaskWaterOptions = {}
 ): void {
   if (!mask || width < 1 || height < 1) return;
   const lonSpan = bounds.east - bounds.west;
   const latSpan = bounds.north - bounds.south;
   if (!(lonSpan > 0) || !(latSpan > 0)) return;
+  const southUp = options.southUp === true;
+  const projection = options.projection ?? "linear";
   for (let y = 0; y < height; y++) {
-    const lat = bounds.north - ((y + 0.5) / height) * latSpan;
+    const lat = rowLatitude(y, height, bounds, southUp, projection);
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
       if ((rgba[i + 3] ?? 0) < 16) continue;

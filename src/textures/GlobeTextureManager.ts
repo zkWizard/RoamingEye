@@ -527,7 +527,9 @@ export class GlobeTextureManager {
     }
     if (layer.id === "water") {
       return import("../lib/waterPaint")
-        .then(({ paintWaterTexture }) => paintWaterTexture(texture))
+        .then(async ({ paintWaterTexture, WATER_WORLD_BOUNDS }) => {
+          await paintWaterTexture(texture, WATER_WORLD_BOUNDS);
+        })
         .catch(() => {
           // The NASA colours still draw. A key failure is not a missing month.
         });

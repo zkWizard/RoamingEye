@@ -3,7 +3,10 @@ import {
   loadWaterKeepMask,
   maskOpenOceanWater,
   WATER_WORLD_BOUNDS,
+  type MaskWaterOptions,
 } from "./waterCoastMask";
+
+export { WATER_WORLD_BOUNDS };
 
 /**
  * OPERA surface water paints dry land as opaque white and cloud as opaque
@@ -13,6 +16,8 @@ import {
  *
  * After that key, a 1:50 million shore mask drops open-ocean swaths that
  * sit far from land. Bays, deltas, lakes, and a 20 km shore buffer stay.
+ * A texture with no bounds is keyed only, so a regional patch cannot pick
+ * up world bounds by accident.
  *
  * The live PNG uses the official GIBS colours exactly:
  * not water 255,255,255; cloud 175,175,175; open water 0,0,255;
@@ -66,6 +71,8 @@ export function paintWaterRgba(rgba: Uint8ClampedArray): void {
 interface Paintable {
   image: unknown;
   needsUpdate: boolean;
+  /** loadAbortableTexture sets this false after a decode-time flip. */
+  flipY?: boolean;
 }
 
 function paintableImage(
@@ -89,18 +96,24 @@ async function finishWaterPaint(
   rgba: Uint8ClampedArray,
   width: number,
   height: number,
-  bounds: Bounds | undefined
+  bounds: Bounds | undefined,
+  options: MaskWaterOptions = {}
 ): Promise<void> {
   paintWaterRgba(rgba);
   if (!bounds) return;
   const mask = await loadWaterKeepMask();
-  maskOpenOceanWater(rgba, width, height, bounds, mask);
+  maskOpenOceanWater(rgba, width, height, bounds, mask, options);
 }
 
-/** Key a globe or tile texture. No-op without a canvas. */
+/**
+ * Key a globe or tile texture. Textures from loadAbortableTexture are
+ * decoded with a vertical flip, so row 0 is the south edge. Masking runs
+ * only when bounds are given.
+ */
 export async function paintWaterTexture(
   texture: Paintable,
-  bounds: Bounds = WATER_WORLD_BOUNDS
+  bounds?: Bounds,
+  options: MaskWaterOptions = {}
 ): Promise<void> {
   const image = paintableImage(texture.image);
   if (!image || typeof OffscreenCanvas === "undefined") return;
@@ -109,7 +122,11 @@ export async function paintWaterTexture(
   if (!ctx) return;
   ctx.drawImage(image, 0, 0);
   const snap = ctx.getImageData(0, 0, image.width, image.height);
-  await finishWaterPaint(snap.data, image.width, image.height, bounds);
+  const southUp = options.southUp ?? texture.flipY === false;
+  await finishWaterPaint(snap.data, image.width, image.height, bounds, {
+    ...options,
+    southUp,
+  });
   ctx.putImageData(snap, 0, 0);
   texture.image = canvas.transferToImageBitmap();
   texture.needsUpdate = true;
@@ -119,7 +136,8 @@ export async function paintWaterTexture(
 /** Key a fetched tile. The original blob is returned if the canvas is missing. */
 export async function paintWaterBlob(
   blob: Blob,
-  bounds?: Bounds
+  bounds?: Bounds,
+  options: MaskWaterOptions = {}
 ): Promise<Blob> {
   if (typeof createImageBitmap !== "function") return blob;
   if (typeof OffscreenCanvas === "undefined") return blob;
@@ -133,7 +151,11 @@ export async function paintWaterBlob(
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
   const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  await finishWaterPaint(snap.data, canvas.width, canvas.height, bounds);
+  // Blob decode stays north-up. Card thumbnails and terrain tiles use this.
+  await finishWaterPaint(snap.data, canvas.width, canvas.height, bounds, {
+    ...options,
+    southUp: options.southUp === true,
+  });
   ctx.putImageData(snap, 0, 0);
   return canvas.convertToBlob({ type: "image/png" });
 }

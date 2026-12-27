@@ -17,6 +17,13 @@ export function hashHoldsIdleSpin(hash: string): boolean {
   const raw = hash.startsWith("#") ? hash.slice(1) : hash;
   if (!raw) return false;
   const params = new URLSearchParams(raw);
+  // A bare Snow water link frames the Rockies before the share link catches up.
+  if (
+    params.get("layer") === "swe" &&
+    (!params.has("lat") || !params.has("lon"))
+  ) {
+    return true;
+  }
   if (!params.has("lat") || !params.has("lon")) return false;
   const lat = Number(params.get("lat"));
   const lon = Number(params.get("lon"));
@@ -26,6 +33,14 @@ export function hashHoldsIdleSpin(hash: string): boolean {
     Math.abs(lat) <= 90 &&
     Math.abs(lon) <= 180
   );
+}
+
+/** A framed Snow water boot stays still until the visitor takes the camera. */
+export function bootHoldsIdleSpin(
+  hash: string,
+  holdFramedView: boolean
+): boolean {
+  return holdFramedView || hashHoldsIdleSpin(hash);
 }
 
 export function idleSpinRadians(input: {

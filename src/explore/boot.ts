@@ -22,7 +22,7 @@ import {
   type HighlightInput,
 } from "./highlights";
 import {
-  hashHoldsIdleSpin,
+  bootHoldsIdleSpin,
   idleSpinRadians,
   turnCamera,
   type TurnableCamera,
@@ -389,7 +389,10 @@ function mountRow(
 export function bootExplore(host: ExploreHost): (dt: number) => void {
   // A coordinate link already chose the view. Hold the idle turn until the
   // visitor pans, zooms, or presses a key, the same way a search flight does.
-  let lastTouch = hashHoldsIdleSpin(window.location.hash)
+  let lastTouch = bootHoldsIdleSpin(
+    window.location.hash,
+    document.documentElement.dataset.holdIdleSpin === "1"
+  )
     ? Number.POSITIVE_INFINITY
     : performance.now();
   const mark = (): void => {

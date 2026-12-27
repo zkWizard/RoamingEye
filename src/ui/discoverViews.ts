@@ -8,6 +8,8 @@ import type { DiscoverViewControl } from "./discoverCopy";
 import { surfaceWaterView, wholeEarthView } from "../lib/search/topicFly";
 import {
   SNOW_WATER_SHOWCASE_DISTANCE,
+  SNOW_WATER_SHOWCASE_LAT,
+  SNOW_WATER_SHOWCASE_LON,
   snowWaterShowcaseMonth,
 } from "../lib/snowWaterTimeline";
 import type { LayerId, YearMonth } from "../lib/timeline";
@@ -67,8 +69,8 @@ const europeNight = {
 } as const;
 
 const rockiesSnow = {
-  lat: 44.5,
-  lon: -110.5,
+  lat: SNOW_WATER_SHOWCASE_LAT,
+  lon: SNOW_WATER_SHOWCASE_LON,
   distance: SNOW_WATER_SHOWCASE_DISTANCE,
   pitch: 22,
   heading: 8,

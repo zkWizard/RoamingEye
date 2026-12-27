@@ -89,8 +89,21 @@ export class CompareController {
         };
         if (layer.id === "water") {
           void import("../lib/waterPaint")
-            .then(async ({ paintWaterTexture }) => {
-              await paintWaterTexture(texture);
+            .then(async ({ paintWaterTexture, WATER_WORLD_BOUNDS }) => {
+              await paintWaterTexture(texture, WATER_WORLD_BOUNDS);
+              show();
+            })
+            .catch(() => show());
+          return;
+        }
+        if (layer.id === "swe") {
+          void import("../lib/snowWaterPaint")
+            .then(({ snowWaterGlobeCellPixels, softenSnowWaterTexture }) => {
+              const image = texture.image as { width?: number } | null;
+              softenSnowWaterTexture(
+                texture,
+                snowWaterGlobeCellPixels(image?.width ?? 0)
+              );
               show();
             })
             .catch(() => show());

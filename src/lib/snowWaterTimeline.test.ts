@@ -7,6 +7,7 @@ import {
   snowWaterMonthHasLittleSnow,
   snowWaterMonthShowsSnowpack,
   snowWaterShowcaseMonth,
+  snowWaterShowsSparseNote,
 } from "./snowWaterTimeline";
 
 describe("snow water showcase month", () => {
@@ -43,9 +44,19 @@ describe("snow water showcase month", () => {
     expect(SNOW_WATER_SHOWCASE_DISTANCE).toBeLessThan(2.2);
   });
 
-  it("says so when a May through October month has little snow", () => {
+  it("says so when a July through September month has little snow", () => {
     expect(snowWaterMonthHasLittleSnow({ year: 2025, month: 8 })).toBe(true);
+    expect(snowWaterMonthHasLittleSnow({ year: 2025, month: 5 })).toBe(false);
     expect(snowWaterMonthHasLittleSnow({ year: 2025, month: 3 })).toBe(false);
+    expect(
+      snowWaterShowsSparseNote({ year: 2025, month: 8 }, 44.5, false)
+    ).toBe(true);
+    expect(snowWaterShowsSparseNote({ year: 2025, month: 8 }, -20, false)).toBe(
+      false
+    );
+    expect(snowWaterShowsSparseNote({ year: 2025, month: 8 }, 44.5, true)).toBe(
+      false
+    );
     expect(SNOW_WATER_SPARSE_NOTE).toBe(
       "This month has little snow. Try a winter month to see the snowpack."
     );

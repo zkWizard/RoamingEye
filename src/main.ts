@@ -61,11 +61,14 @@ import {
   scrubberMonths,
 } from "./lib/rainTimeline";
 import {
+  SNOW_WATER_SHOWCASE_DISTANCE,
+  SNOW_WATER_SHOWCASE_LAT,
+  SNOW_WATER_SHOWCASE_LON,
   SNOW_WATER_SPARSE_NOTE,
-  snowWaterMonthHasLittleSnow,
+  snowWaterMonthShowsSnowpack,
   snowWaterShowcaseMonth,
+  snowWaterShowsSparseNote,
 } from "./lib/snowWaterTimeline";
-import { snowWaterView } from "./lib/search/topicFly";
 import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
 import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { SearchHandlers } from "./ui/mountSearch";
@@ -732,28 +735,16 @@ if (initialView.camera) {
   const { lat, lon, alt } = initialView.camera;
   camera.position.copy(latLngToVector3(lat, lon, EARTH_RADIUS + alt));
 } else if (currentLayer === "swe") {
-  const view = snowWaterView();
   camera.position.copy(
-    latLngToVector3(globeLatitude(view.lat), view.lon, view.distance)
+    latLngToVector3(
+      globeLatitude(SNOW_WATER_SHOWCASE_LAT),
+      SNOW_WATER_SHOWCASE_LON,
+      SNOW_WATER_SHOWCASE_DISTANCE
+    )
   );
-  // Write the framed place into the link before the idle turn starts,
-  // so a Snow water visit stays on the Rockies until the visitor moves.
-  const placed = vector3ToLatLng(camera.position);
-  const hash = new URLSearchParams(
-    location.hash.startsWith("#") ? location.hash.slice(1) : location.hash
-  );
-  hash.set("layer", "swe");
-  const framedMonth = months[currentIndex];
-  if (!hash.get("t") && framedMonth) {
-    hash.set(
-      "t",
-      `${framedMonth.year}-${String(framedMonth.month).padStart(2, "0")}`
-    );
-  }
-  hash.set("lat", placed.lat.toFixed(2));
-  hash.set("lon", placed.lon.toFixed(2));
-  hash.set("alt", (camera.position.length() - EARTH_RADIUS).toFixed(2));
-  history.replaceState(null, "", `#${hash.toString()}`);
+  // The idle turn reads this hold. The share link is written later by
+  // scheduleHashSync, so a #sources hash stays put.
+  document.documentElement.dataset.holdIdleSpin = "1";
 }
 
 // The time-lapse (TimeSlider's play button). Playback holds on each month until
@@ -1317,7 +1308,6 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   compareControls?.exit();
   const selected = months[currentIndex];
   const wasAtEnd = currentIndex === months.length - 1;
-  const enteringSnowWater = id === "swe" && currentLayer !== "swe";
   currentLayer = id;
   legend?.setLayer(id);
   // A failed chunk already raised its own toast when the search ran.
@@ -1331,11 +1321,9 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   // annual layers step by year). Opening rain from the newest entry of
   // another layer lands on the newest rain day.
   currentIndex =
-    id === "swe"
-      ? nearestMonthIndex(months, snowWaterShowcaseMonth())
-      : id === "precip" && wasAtEnd
-        ? months.length - 1
-        : scrubberIndex(months, selected);
+    id === "precip" && wasAtEnd
+      ? months.length - 1
+      : scrubberIndex(months, selected);
   currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[id]);
   buildTimeline();
   if (studyRegion.active) studyRegion.setMonth(months[currentIndex]);
@@ -1343,19 +1331,33 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   resetPrefetch();
   scheduleHashSync();
   if (place) chartPlace?.(place);
-  // Frame the Rockies when Snow water opens without a story camera.
-  // A shared link that already named a place keeps that camera.
-  if (enteringSnowWater && !fromStory) {
-    const view = snowWaterView();
-    flyToView(globeLatitude(view.lat), view.lon, view.distance);
+}
+
+/** Plain layer selector: winter month and Rockies, unless a place is open. */
+function openSnowWaterFromSelector(): void {
+  const entering = currentLayer !== "swe";
+  const previous = months[currentIndex];
+  switchLayer("swe");
+  if (!entering) return;
+  if (!previous || !snowWaterMonthShowsSnowpack(previous.month)) {
+    timeSlider?.seek(nearestMonthIndex(months, snowWaterShowcaseMonth()));
   }
+  if (chartedPlace || studyRegion.active) return;
+  flyToView(
+    globeLatitude(SNOW_WATER_SHOWCASE_LAT),
+    SNOW_WATER_SHOWCASE_LON,
+    SNOW_WATER_SHOWCASE_DISTANCE
+  );
 }
 
 if (layerEl) {
   layerSelector = new LayerSelector(
     layerEl,
     currentLayer,
-    (id) => switchLayer(id),
+    (id) => {
+      if (id === "swe") openSnowWaterFromSelector();
+      else switchLayer(id);
+    },
     () => showPhotoBase()
   );
   if (linkedPhoto) layerSelector.setStandIn("Satellite photo");
@@ -6767,11 +6769,16 @@ function setStatus(text: string): void {
     utcYearMonth(),
     { capabilitiesPending }
   );
+  const month = months[currentIndex];
   const sparseSnow =
     !text &&
     currentLayer === "swe" &&
-    months[currentIndex] != null &&
-    snowWaterMonthHasLittleSnow(months[currentIndex]);
+    month != null &&
+    snowWaterShowsSparseNote(
+      month,
+      aimLatLon().lat,
+      photoBase || closePhotoOn || satelliteDock || todayEarthOn
+    );
   const next = text || (sparseSnow ? SNOW_WATER_SPARSE_NOTE : note.text);
   // The row is aria-live: rewriting identical text re-announces it, and this
   // runs on every settled imagery load (i.e. every scrub).
@@ -6785,6 +6792,6 @@ function setStatus(text: string): void {
   const currency = text ? "" : note.fresh ? "fresh" : "delayed";
   if (currency) statusEl.dataset.currency = currency;
   else delete statusEl.dataset.currency;
-  if (text) statusEl.dataset.transient = "1";
+  if (text || sparseSnow) statusEl.dataset.transient = "1";
   else delete statusEl.dataset.transient;
 }

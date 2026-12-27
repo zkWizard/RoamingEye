@@ -1,5 +1,7 @@
 import {
   SNOW_WATER_SHOWCASE_DISTANCE,
+  SNOW_WATER_SHOWCASE_LAT,
+  SNOW_WATER_SHOWCASE_LON,
   snowWaterShowcaseMonth,
 } from "../lib/snowWaterTimeline";
 import type { LayerId, YearMonth } from "../lib/timeline";
@@ -106,8 +108,8 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         region: "Western United States and Canada",
         story:
           "Winter snow in the Rockies holds water that later feeds rivers and towns.",
-        lat: 44.5,
-        lon: -110.5,
+        lat: SNOW_WATER_SHOWCASE_LAT,
+        lon: SNOW_WATER_SHOWCASE_LON,
         distance: SNOW_WATER_SHOWCASE_DISTANCE,
         pitch: 22,
         heading: 8,
