@@ -38,7 +38,7 @@ const measure = (page: import("@playwright/test").Page) =>
   });
 
 /**
- * Size is only half of a target-size claim — the box has to be pressable too.
+ * Size is only half of a target-size claim. The box has to be pressable too.
  * The panel scrolls, so an option below the fold is clipped rather than
  * covered; scroll it into view first, then hit-test its centre the way a tap
  * would land, and name whatever is really on top.
@@ -150,7 +150,7 @@ test.describe("layer options on a coarse pointer", () => {
 
   // Growing the options must not cost the globe any chrome. The panel is
   // absolutely positioned with its own scroll, which is what makes the height
-  // affordable — assert that rather than trusting it, because a later change
+  // affordable. Assert that rather than trusting it, because a later change
   // putting the panel back in flow would grow the HUD upward over the globe
   // and break the fixed-point specs instead of this one.
   test("the taller options grow the dropdown, not the HUD", async ({
@@ -215,6 +215,6 @@ test("a fine pointer shows the plain subtitle on each option", async ({
     "the subtitle must stay one short sentence, not a method paragraph"
   ).toBeLessThan(96);
   await expect(page.locator(".layer-selector__option-desc").first()).toHaveText(
-    "Where plants are thriving"
+    "A colour photo of the Earth"
   );
 });

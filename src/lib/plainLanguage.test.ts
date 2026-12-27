@@ -103,8 +103,8 @@ describe("plain section names", () => {
     expect(FRONT_LAYERS).toEqual([
       "ndvi",
       "precip",
-      "water",
       "nightlights",
+      "water",
       "aerosol",
       "snow",
       "sst",

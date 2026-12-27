@@ -2,10 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * View-card thumbnails are plain <img> GetMaps. When one fails — a lazy-load
- * abort, or GIBS returning something that is not a bitmap — the browser
+ * View-card thumbnails are plain <img> GetMaps. When one fails, a lazy-load
+ * abort, or GIBS returning something that is not a bitmap, the browser
  * paints its broken-image icon. The card must retry twice and then show the
- * layer gradient, with the <img> kept from painting, at the same 44px height.
+ * layer gradient, with the <img> kept from painting, at the same 38px height.
  *
  * Both cases stub the thumbnail URL (WIDTH=280) and let the globe's own GIBS
  * requests through, so the boot curtain can still lift.
@@ -22,7 +22,7 @@ function isThumbnail(url: string): boolean {
   return url.includes("WIDTH=280");
 }
 
-/** Images that failed decode and are still painted — the broken-icon state. */
+/** Images that failed decode and are still painted, the broken-icon state. */
 async function visibleBrokenThumbs(page: Page): Promise<number> {
   return page.evaluate(
     () =>
@@ -55,17 +55,17 @@ test("failed thumbnails retry twice and show the layer gradient", async ({
   await awaitAppInteractive(page);
   // Two spaced retries, 1.5s then 4s, before the card gives up.
   await expect(page.locator(".view-card__thumbbox.is-fallback")).toHaveCount(
-    11,
+    12,
     { timeout: 20_000 }
   );
 
-  // Each of the 11 cards asks once, then retries twice.
-  expect(requests).toBe(33);
-  expect(retries).toBe(22);
+  // Each of the 12 cards asks once, then retries twice.
+  expect(requests).toBe(36);
+  expect(retries).toBe(24);
   expect(await visibleBrokenThumbs(page)).toBe(0);
 
   const precip = page.locator('.view-card__thumbbox[data-layer="precip"]');
-  await expect(precip).toHaveCSS("height", "44px");
+  await expect(precip).toHaveCSS("height", "38px");
   const background = await precip.evaluate(
     (el) => getComputedStyle(el).backgroundImage
   );
@@ -88,7 +88,7 @@ test("a decoded thumbnail is shown over the gradient", async ({ page }) => {
 
   await page.goto("/");
   await awaitAppInteractive(page);
-  await expect(page.locator(".view-card__thumb.is-ready")).toHaveCount(11, {
+  await expect(page.locator(".view-card__thumb.is-ready")).toHaveCount(12, {
     timeout: 15_000,
   });
   expect(await visibleBrokenThumbs(page)).toBe(0);

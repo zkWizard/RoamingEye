@@ -1311,8 +1311,11 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
 }
 
 if (layerEl) {
-  layerSelector = new LayerSelector(layerEl, currentLayer, (id) =>
-    switchLayer(id)
+  layerSelector = new LayerSelector(
+    layerEl,
+    currentLayer,
+    (id) => switchLayer(id),
+    () => showPhotoBase()
   );
   if (linkedPhoto) layerSelector.setStandIn("Satellite photo");
 }
@@ -1915,9 +1918,11 @@ function applyView(
   extras?: { compare?: boolean; share?: boolean; clip?: boolean }
 ): void {
   dismissIntro();
-  if (card.layer) showThematicLayer();
+  if (card.photo) showPhotoBase();
+  else if (card.layer) showThematicLayer();
   if (card.layer && currentLayer !== card.layer) switchLayer(card.layer);
   else if (card.layer) syncActiveCard(card.layer);
+  else if (card.photo) syncActiveCard();
   if (card.year !== undefined && card.month !== undefined) {
     timeSlider?.seek(
       nearestMonthIndex(months, { year: card.year, month: card.month })

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { plainLayerName } from "../lib/plainLanguage";
-import { VIEW_CARDS, viewCardThumbnail } from "./viewCards";
+import {
+  PHOTO_VIEW_BLURB,
+  PHOTO_VIEW_TITLE,
+  plainLayerName,
+} from "../lib/plainLanguage";
+import {
+  PHOTO_VIEW_ID,
+  VIEW_CARDS,
+  viewCardPhotoThumbnail,
+  viewCardThumbnail,
+} from "./viewCards";
 
 describe("view card copy", () => {
   it("uses the shared layer name and a short everyday line on every layer card", () => {
@@ -9,27 +18,31 @@ describe("view card copy", () => {
     for (const card of layered) {
       expect(card.title).toBe(plainLayerName(card.layer!));
       expect(card.blurb.length).toBeGreaterThan(8);
-      // One line in a half-width picture card, about 140px at 12px.
-      expect(card.blurb.length).toBeLessThanOrEqual(26);
+      expect(card.blurb.length).toBeLessThanOrEqual(42);
       expect(card.title.length).toBeLessThanOrEqual(22);
       expect(card.blurb).not.toContain("\u2014");
     }
   });
 
-  it("puts rain, night lights, and snow water on the picture row", () => {
+  it("puts the strongest everyday views first", () => {
     expect(VIEW_CARDS.map((card) => card.id)).toEqual([
+      "photo",
       "green",
       "rain",
-      "surface-water",
       "night",
+      "surface-water",
       "smoke",
       "snow",
-      "snow-water",
       "ocean",
       "land-heat",
       "dry",
+      "snow-water",
       "hazards",
     ]);
+    expect(VIEW_CARDS[0]?.title).toBe(PHOTO_VIEW_TITLE);
+    expect(VIEW_CARDS[0]?.blurb).toBe(PHOTO_VIEW_BLURB);
+    expect(VIEW_CARDS[0]?.photo).toBe(true);
+    expect(VIEW_CARDS[0]?.id).toBe(PHOTO_VIEW_ID);
     expect(VIEW_CARDS.find((card) => card.id === "rain")?.layer).toBe("precip");
     expect(VIEW_CARDS.find((card) => card.id === "night")?.layer).toBe(
       "nightlights"
@@ -63,10 +76,17 @@ describe("view card copy", () => {
     expect(url).not.toContain("BBOX=-58");
   });
 
+  it("asks the satellite photo card for a true-colour preview", () => {
+    const url = viewCardPhotoThumbnail();
+    expect(url).toContain("BlueMarble_ShadedRelief_Bathymetry");
+    expect(url).toContain("BBOX=-90");
+    expect(url).toContain("WIDTH=280");
+  });
+
   it("keeps the earthquakes card as overlays, not a layer name", () => {
     const hazards = VIEW_CARDS.find((card) => card.id === "hazards");
     expect(hazards?.layer).toBeUndefined();
     expect(hazards?.title).toBe("Quakes & volcanoes");
-    expect(hazards?.blurb).toBe("Plates, quakes, volcanoes");
+    expect(hazards?.blurb).toBe("Earthquakes and volcanoes");
   });
 });

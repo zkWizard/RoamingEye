@@ -3,6 +3,8 @@ import {
   layerAdvancedLine,
   layerMethodNote,
   MORE_LAYERS,
+  PHOTO_VIEW_BLURB,
+  PHOTO_VIEW_TITLE,
   plainLayerName,
   plainLayerSubtitle,
 } from "../lib/plainLanguage";
@@ -21,6 +23,7 @@ export class LayerSelector {
   private readonly options = new Map<LayerId, HTMLButtonElement>();
   /** Option buttons in visual order, for arrow-key navigation. */
   private readonly optionOrder: HTMLButtonElement[] = [];
+  private photoOption: HTMLButtonElement | null = null;
   private selected: LayerId;
   /** Temporary pill name, such as Satellite photo. Null shows the layer. */
   private standIn: string | null = null;
@@ -28,7 +31,8 @@ export class LayerSelector {
   constructor(
     container: HTMLElement,
     initial: LayerId,
-    onChange: (id: LayerId) => void
+    onChange: (id: LayerId) => void,
+    onPhoto?: () => void
   ) {
     this.container = container;
     this.selected = initial;
@@ -109,6 +113,10 @@ export class LayerSelector {
       row.append(option, about);
       parent.appendChild(row);
     };
+    if (onPhoto) {
+      const photoId = this.addPhotoOption(list, onPhoto);
+      owned.push(photoId);
+    }
     for (const id of FRONT_LAYERS) addOption(list, id);
     listbox.setAttribute("aria-owns", owned.join(" "));
     this.panel.appendChild(listbox);
@@ -164,6 +172,35 @@ export class LayerSelector {
     this.select(initial);
   }
 
+  /** Satellite photo sits above the colour maps, with the same plain line. */
+  private addPhotoOption(list: HTMLElement, onPhoto: () => void): string {
+    const row = document.createElement("div");
+    row.className = "layer-selector__row";
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "layer-selector__option";
+    option.id = "layer-option-photo";
+    option.setAttribute("role", "option");
+    option.dataset.photo = "true";
+    const name = document.createElement("span");
+    name.className = "layer-selector__option-name";
+    name.textContent = PHOTO_VIEW_TITLE;
+    const description = document.createElement("span");
+    description.className = "layer-selector__option-desc";
+    description.textContent = PHOTO_VIEW_BLURB;
+    option.append(name, description);
+    option.title = PHOTO_VIEW_BLURB;
+    option.addEventListener("click", () => {
+      this.close({ restoreFocus: true });
+      onPhoto();
+    });
+    this.photoOption = option;
+    this.optionOrder.push(option);
+    row.append(option);
+    list.appendChild(row);
+    return option.id;
+  }
+
   private toggle(): void {
     if (this.panel.classList.contains("is-open")) this.close();
     else this.open();
@@ -178,7 +215,9 @@ export class LayerSelector {
   }
 
   private open(): void {
-    const selected = this.options.get(this.selected);
+    const selected = this.standIn
+      ? this.photoOption
+      : this.options.get(this.selected);
     const fold = selected?.closest("details");
     if (fold instanceof HTMLDetailsElement) fold.open = true;
     this.panel.classList.add("is-open");
@@ -213,6 +252,7 @@ export class LayerSelector {
     this.syncName(visible);
     if (label) this.trigger.title = label;
     else this.trigger.removeAttribute("title");
+    this.paintChoices();
   }
 
   /** True while the pill says Satellite photo instead of a colour layer. */
@@ -227,14 +267,24 @@ export class LayerSelector {
     const visible = plainLayerName(this.selected);
     this.current.textContent = visible;
     this.syncName(visible);
+    this.paintChoices();
+    this.container.dataset.category = LAYERS[id].category;
+  }
+
+  /** The photo row is chosen while a stand-in covers the colour layer. */
+  private paintChoices(): void {
+    const photoOn = this.standIn !== null;
+    if (this.photoOption) {
+      this.photoOption.classList.toggle("is-selected", photoOn);
+      this.photoOption.setAttribute("aria-selected", String(photoOn));
+    }
     for (const [optionId, button] of this.options) {
-      const on = optionId === id;
+      const on = !photoOn && optionId === this.selected;
       button.classList.toggle("is-selected", on);
       if (button.getAttribute("role") === "option") {
         button.setAttribute("aria-selected", String(on));
       }
     }
-    this.container.dataset.category = LAYERS[id].category;
   }
 
   /**

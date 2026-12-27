@@ -87,14 +87,14 @@ test("the phone layer list starts clear of the search bar", async ({
     .locator(".layer-selector__option-name")
     .allTextContents();
   expect(optionNames.map((name) => name.trim()).slice(0, 8)).toEqual([
+    "Satellite photo",
     "Greenery",
     "Rain & snow",
-    "Surface water",
     "Night lights",
+    "Surface water",
     "Smoke & dust",
     "Snow cover",
     "Ocean temperature",
-    "Land temperature",
   ]);
   expect(optionNames.map((name) => name.trim())).toContain("Surface water");
   expect(place!.about.map((item) => item.text)).toEqual(

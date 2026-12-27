@@ -136,9 +136,12 @@ test.describe("desktop", () => {
     await page.locator(".layer-selector__trigger").click();
     const desc = page.locator(".layer-selector__option-desc").first();
     await expect(desc).toBeVisible();
-    await expect(desc).toHaveText("Where plants are thriving");
+    await expect(desc).toHaveText("A colour photo of the Earth");
     await expect(page.locator(".view-card__blurb").first()).toHaveText(
-      "Where plants are thriving"
+      "A colour photo of the Earth"
     );
+    await expect(
+      page.locator('.view-card[data-card="green"] .view-card__blurb')
+    ).toHaveText("Where plants are thriving");
   });
 });

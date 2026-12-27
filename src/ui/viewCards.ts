@@ -1,4 +1,9 @@
-import { plainLayerName, plainLayerSubtitle } from "../lib/plainLanguage";
+import {
+  PHOTO_VIEW_BLURB,
+  PHOTO_VIEW_TITLE,
+  plainLayerName,
+  plainLayerSubtitle,
+} from "../lib/plainLanguage";
 import { surfaceWaterView } from "../lib/search/topicFly";
 import { LAYERS, type LayerId } from "../lib/timeline";
 import {
@@ -19,6 +24,8 @@ export interface ViewCard {
   blurb: string;
   /** Imagery to switch to. Omitted when the card only turns overlays on. */
   layer?: LayerId;
+  /** True for the plain satellite picture, which is not a colour layer. */
+  photo?: boolean;
   overlays?: readonly string[];
   thumbnailLayer: LayerId;
   /** Close camera after the card opens. Surface water needs this to read. */
@@ -27,7 +34,23 @@ export interface ViewCard {
   month?: number;
 }
 
+/** The card that is on while a satellite photo covers the colour maps. */
+export const PHOTO_VIEW_ID = "photo";
+
+export { PHOTO_VIEW_BLURB, PHOTO_VIEW_TITLE };
+
+/**
+ * Strongest everyday views first, so a first visit can pick one without
+ * scrolling past the quieter maps.
+ */
 export const VIEW_CARDS: readonly ViewCard[] = [
+  {
+    id: PHOTO_VIEW_ID,
+    title: PHOTO_VIEW_TITLE,
+    blurb: PHOTO_VIEW_BLURB,
+    photo: true,
+    thumbnailLayer: "terrain",
+  },
   {
     id: "green",
     title: plainLayerName("ndvi"),
@@ -38,9 +61,16 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: "rain",
     title: plainLayerName("precip"),
-    blurb: "Rain and snow today",
+    blurb: plainLayerSubtitle("precip"),
     layer: "precip",
     thumbnailLayer: "precip",
+  },
+  {
+    id: "night",
+    title: plainLayerName("nightlights"),
+    blurb: plainLayerSubtitle("nightlights"),
+    layer: "nightlights",
+    thumbnailLayer: "nightlights",
   },
   {
     id: "surface-water",
@@ -51,13 +81,6 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     view: surfaceWaterView(),
     year: WATER_SHOWCASE_MONTH.year,
     month: WATER_SHOWCASE_MONTH.month,
-  },
-  {
-    id: "night",
-    title: plainLayerName("nightlights"),
-    blurb: "Cities glow after dark",
-    layer: "nightlights",
-    thumbnailLayer: "nightlights",
   },
   {
     id: "smoke",
@@ -73,13 +96,6 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     blurb: plainLayerSubtitle("snow"),
     layer: "snow",
     thumbnailLayer: "snow",
-  },
-  {
-    id: "snow-water",
-    title: plainLayerName("swe"),
-    blurb: "Water stored in snow",
-    layer: "swe",
-    thumbnailLayer: "swe",
   },
   {
     id: "ocean",
@@ -103,13 +119,29 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     thumbnailLayer: "soil",
   },
   {
+    id: "snow-water",
+    title: plainLayerName("swe"),
+    blurb: "Water stored in snow",
+    layer: "swe",
+    thumbnailLayer: "swe",
+  },
+  {
     id: "hazards",
     title: "Quakes & volcanoes",
-    blurb: "Plates, quakes, volcanoes",
+    blurb: "Earthquakes and volcanoes",
     overlays: ["plates", "volcanoes", "quakes"],
     thumbnailLayer: "terrain",
   },
 ];
+
+/** The picture card for a colour layer, if that layer has one. */
+export function viewCardForLayer(layer: LayerId): ViewCard | undefined {
+  return VIEW_CARDS.find((card) => card.layer === layer);
+}
+
+export function viewCardById(id: string): ViewCard | undefined {
+  return VIEW_CARDS.find((card) => card.id === id);
+}
 
 function thumbnailTime(layerId: LayerId): string {
   const layer = LAYERS[layerId];
@@ -164,4 +196,28 @@ export function viewCardThumbnail(layerId: LayerId): string {
     params.set("TRANSPARENT", "TRUE");
   }
   return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params}`;
+}
+
+/** A small whole-Earth preview for the Satellite photo card. */
+export function viewCardPhotoThumbnail(): string {
+  const params = new URLSearchParams({
+    SERVICE: "WMS",
+    REQUEST: "GetMap",
+    VERSION: "1.3.0",
+    LAYERS: "BlueMarble_ShadedRelief_Bathymetry",
+    STYLES: "",
+    FORMAT: "image/jpeg",
+    CRS: "EPSG:4326",
+    BBOX: "-90,-180,90,180",
+    WIDTH: "280",
+    HEIGHT: "150",
+  });
+  return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params}`;
+}
+
+/** The preview URL for this card, including the satellite photo. */
+export function viewCardPreview(card: ViewCard): string {
+  return card.photo
+    ? viewCardPhotoThumbnail()
+    : viewCardThumbnail(card.thumbnailLayer);
 }
