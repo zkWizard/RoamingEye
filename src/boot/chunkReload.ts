@@ -45,10 +45,6 @@ export function chunkReloadSource(): string {
     // A chunk fetch that fails while the browser is offline is not a stale
     // deploy. Reloading then would drop the offline banner and the page.
     if (navigator.onLine === false) return;
-    // After the globe is up, a failed on-demand chunk is something the page
-    // can name. Reloading would wipe that message, including a land-cover
-    // read that asks the visitor to reload.
-    if (window.__APP_READY__ === true) return;
     try {
       if (sessionStorage.getItem(key) !== null) return;
       sessionStorage.setItem(key, "1");

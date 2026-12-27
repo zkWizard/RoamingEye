@@ -34,6 +34,11 @@ async function probeGlobe(page: Page, dx = 0, dy = 0): Promise<void> {
 test("a failed land-cover chunk names reload, and probing again re-requests it", async ({
   page,
 }) => {
+  // The first failed chunk reloads the tab. Mark that reload as already
+  // spent so this check sees the message on the second failure.
+  await page.addInitScript(() => {
+    sessionStorage.setItem("roamingeye:chunk-reload", "1");
+  });
   let attempts = 0;
   await page.route(CLASS_CHUNK, (route) => {
     attempts++;
@@ -105,6 +110,11 @@ test("a failed land-cover sampler still names retry, and probing again re-reques
 test("a failed land-cover chunk names reload for a drawn region too", async ({
   page,
 }) => {
+  // The first failed chunk reloads the tab. Mark that reload as already
+  // spent so this check sees the message on the second failure.
+  await page.addInitScript(() => {
+    sessionStorage.setItem("roamingeye:chunk-reload", "1");
+  });
   let attempts = 0;
   await page.route(REGION_CHUNK, (route) => {
     attempts++;

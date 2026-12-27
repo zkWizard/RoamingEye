@@ -5165,8 +5165,13 @@ const syncMobileCompact = (): void => {
 };
 
 mobileCompactMq?.addEventListener("change", syncMobileCompact);
-window.addEventListener("resize", syncMobileCompact);
-window.visualViewport?.addEventListener("resize", syncMobileCompact);
+const syncMobileCompactIfChanged = (): void => {
+  const on = mobileCompactMq?.matches ?? false;
+  const has = appShellEl?.classList.contains("mobile-compact-ui") ?? false;
+  if (on !== has) syncMobileCompact();
+};
+window.addEventListener("resize", syncMobileCompactIfChanged);
+window.visualViewport?.addEventListener("resize", syncMobileCompactIfChanged);
 syncMobileCompact();
 const calmPhoneHint = (): void => {
   if (!(mobileCompactMq?.matches ?? false)) return;
@@ -6354,6 +6359,7 @@ function updateCityCartography(): void {
 let hdHeldForDrape = false;
 let todayHeld = false;
 let atmosphereHeldForClose = false;
+let placeCompareEl: Element | null = null;
 const timer = new Timer();
 let signalledReady = false;
 let wasFlying = false;
@@ -6497,8 +6503,11 @@ const renderFrame = (): void => {
   const satellite = studyOpen;
   // A place comparison is about the rain on those two cities. Close zoom
   // must not hide the month steps or retitle the dock as a satellite photo.
+  if (placeCompareEl === null || !placeCompareEl.isConnected) {
+    placeCompareEl = document.querySelector(".place-compare");
+  }
   const placeCompareOpen =
-    document.querySelector(".place-compare.is-open") !== null;
+    placeCompareEl?.classList.contains("is-open") === true;
   const closePhoto =
     !studyOpen &&
     !photoBase &&

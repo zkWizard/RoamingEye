@@ -65,7 +65,7 @@ describe("decideChunkReload", () => {
 describe("chunk reload script", () => {
   const hash = "#lat=40.758&lon=-73.9855&alt=1800&layer=ndvi";
 
-  function install(storage: ChunkReloadStorage, online = true, ready = false) {
+  function install(storage: ChunkReloadStorage, online = true) {
     const reloads: string[] = [];
     const location = {
       hash,
@@ -77,7 +77,7 @@ describe("chunk reload script", () => {
     let handler: ((event: { preventDefault(): void }) => void) | undefined;
     vm.runInNewContext(chunkReloadSource(), {
       window: {
-        __APP_READY__: ready,
+        __APP_READY__: true,
         addEventListener(type: string, fn: typeof handler) {
           expect(type).toBe("vite:preloadError");
           handler = fn;
@@ -118,12 +118,12 @@ describe("chunk reload script", () => {
     expect(page.location.hash).toBe(hash);
   });
 
-  it("does not reload a failed chunk after the globe is ready", () => {
+  it("reloads a failed chunk after the globe is ready", () => {
     const storage = memoryStorage();
-    const page = install(storage, true, true);
-    expect(page.dispatch()).toBe(false);
-    expect(page.reloads).toEqual([]);
-    expect(storage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
+    const page = install(storage);
+    expect(page.dispatch()).toBe(true);
+    expect(page.reloads).toEqual([hash]);
+    expect(storage.getItem(CHUNK_RELOAD_KEY)).toBe("1");
   });
 
   it("does not reload while the browser is offline", () => {
@@ -154,6 +154,6 @@ describe("chunk reload script", () => {
     expect(source).toContain(JSON.stringify(CHUNK_RELOAD_KEY));
     expect(source).toContain("window.location.reload()");
     expect(source).toContain("navigator.onLine === false");
-    expect(source).toContain("window.__APP_READY__ === true");
+    expect(source).not.toContain("window.__APP_READY__");
   });
 });

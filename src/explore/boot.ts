@@ -461,7 +461,7 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
         holding() ||
         // A place comparison frames both cities. A drift would slide those
         // pins off the open map while the card is still being read.
-        document.querySelector(".place-compare.is-open") !== null ||
+        placeCompareIsOpen() ||
         // Keyboard aim names the point under the reticle. A drift would
         // rename that point while the visitor is still reading it.
         document.getElementById("globe")?.matches(":focus-visible") === true,
@@ -490,11 +490,20 @@ function orbiting(): boolean {
   return button?.getAttribute("aria-pressed") === "true";
 }
 
+let placeCompareEl: Element | null = null;
+
+function placeCompareIsOpen(): boolean {
+  if (placeCompareEl === null || !placeCompareEl.isConnected) {
+    placeCompareEl = document.querySelector(".place-compare");
+  }
+  return placeCompareEl?.classList.contains("is-open") === true;
+}
+
 /** A pair stays framed only while the idle turn leaves the camera alone. */
 function compareOpen(): boolean {
   return (
     document.body.classList.contains("compare-places-open") ||
-    document.querySelector(".place-compare.is-open") !== null
+    placeCompareIsOpen()
   );
 }
 

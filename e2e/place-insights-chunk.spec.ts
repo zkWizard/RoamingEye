@@ -69,6 +69,11 @@ test("a failed place-insights load is worded, and a reload recovers it", async (
   // Two boots. The reload restores the shared place, which is what opens the
   // panel again, so this no longer fits the default 30s budget on software GL.
   test.setTimeout(120_000);
+  // The first failed chunk reloads the tab. Mark that reload as already
+  // spent so this check sees the message on the second failure.
+  await page.addInitScript(() => {
+    sessionStorage.setItem("roamingeye:chunk-reload", "1");
+  });
   await stubAreaGeocoder(page);
   let blocked = 0;
   await page.route(CHUNK, (route) => {
