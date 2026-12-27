@@ -8,4 +8,9 @@ describe("scienceUsesNearest", () => {
     expect(scienceUsesNearest("ndvi")).toBe(false);
     expect(scienceUsesNearest(undefined)).toBe(false);
   });
+
+  it("keeps surface-water classes crisp after dry land is keyed out", () => {
+    expect(scienceUsesNearest("water")).toBe(true);
+    expect(scienceUsesNearest("landcover")).toBe(false);
+  });
 });

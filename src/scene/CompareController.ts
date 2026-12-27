@@ -5,16 +5,17 @@ import {
   SRGBColorSpace,
   Scene,
   Texture,
-  TextureLoader,
   Vector2,
   WebGLRenderer,
 } from "three";
+import { isAbortError, isBenignGlobeError } from "../lib/net";
+import { loadAbortableTexture } from "../lib/textures";
 import { gibsWmsUrl, type LayerConfig, type YearMonth } from "../lib/timeline";
 
 /**
  * Renders the A/B comparison: the same scene drawn twice per frame with the
  * globe texture swapped, each pass scissored to one side of the divider. No
- * second scene, no shader changes — the camera, overlays, and lighting are
+ * second scene, no shader changes. The camera, overlays, and lighting are
  * identical on both sides by construction.
  *
  * The pinned ("before") month owns its own full-resolution texture, loaded
@@ -25,11 +26,11 @@ export class CompareController {
   /** Divider position as a fraction of the viewport width. */
   split = 0.5;
 
-  private readonly loader = new TextureLoader();
   private texture: Texture | undefined;
   private _pinned: YearMonth | undefined;
   private _active = false;
   private seq = 0;
+  private loadAbort: AbortController | undefined;
 
   constructor(
     private readonly material: MeshStandardMaterial,
@@ -57,14 +58,21 @@ export class CompareController {
     this._active = true;
     this._pinned = ym;
     const seq = ++this.seq;
-    this.loader.load(
+    this.loadAbort?.abort();
+    this.loadAbort = new AbortController();
+    const signal = this.loadAbort.signal;
+    // The globe already retries a missed month. The Then side used a plain
+    // image load with no retry, so one slow NASA answer dropped the story.
+    void loadAbortableTexture(
       gibsWmsUrl(layer, ym, {
         width: 2048,
         height: 1024,
         format: "image/png",
         transparent: true,
       }),
-      (texture) => {
+      { signal, retries: 2 }
+    )
+      .then((texture) => {
         if (seq !== this.seq || !this._active) {
           texture.dispose();
           return;
@@ -79,6 +87,15 @@ export class CompareController {
           this.texture = texture;
           this.onReadyChange?.(true);
         };
+        if (layer.id === "water") {
+          void import("../lib/waterPaint")
+            .then(({ paintWaterTexture }) => {
+              paintWaterTexture(texture);
+              show();
+            })
+            .catch(() => show());
+          return;
+        }
         if (layer.id !== "aerosol") {
           show();
           return;
@@ -89,20 +106,26 @@ export class CompareController {
             show();
           })
           .catch(() => show());
-      },
-      undefined,
-      () => {
-        console.warn("RoamingEye: compare imagery failed to load");
-        if (seq === this.seq) {
-          this._active = false;
-          this.onReadyChange?.(false);
+      })
+      .catch((err: unknown) => {
+        if (
+          signal.aborted ||
+          isAbortError(err) ||
+          isBenignGlobeError(err) ||
+          seq !== this.seq
+        ) {
+          return;
         }
-      }
-    );
+        console.warn("RoamingEye: compare imagery failed to load");
+        this._active = false;
+        this.onReadyChange?.(false);
+      });
   }
 
   disable(): void {
     this.seq++;
+    this.loadAbort?.abort();
+    this.loadAbort = undefined;
     this._active = false;
     this._pinned = undefined;
     this.texture?.dispose();
@@ -121,7 +144,7 @@ export class CompareController {
    * subdivide toward the product's native resolution (overlays/
    * TiledImageryOverlay only activates past that base sharpness, MIN_LEVEL 2).
    * A coastline, snowline, or burn scar resolved on one side and smoothed away
-   * on the other is then a resampling difference read as change — the exact
+   * on the other is then a resampling difference read as change, the exact
    * error the swipe exists to avoid. Suppressing the tiles puts both months on
    * the same grid at the same resolution, which is what makes the difference
    * across the seam attributable to the months rather than to the renderer.

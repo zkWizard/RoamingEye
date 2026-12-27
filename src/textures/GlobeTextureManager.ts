@@ -490,8 +490,9 @@ export class GlobeTextureManager {
   }
 
   /**
-   * Rain and smoke are repainted before they are cached or shown.
-   * Rain was green. Smoke was a pale wash with a hard dark block.
+   * Rain, smoke, and surface water are painted before they are cached or shown.
+   * Rain was green. Smoke was a pale wash with a hard dark block. Dry land on
+   * the water map was an opaque white strip over the photo.
    */
   private paintField(
     layer: LayerConfig,
@@ -515,6 +516,15 @@ export class GlobeTextureManager {
         })
         .catch(() => {
           // The NASA colours still draw. A tint failure is not a missing month.
+        });
+    }
+    if (layer.id === "water") {
+      return import("../lib/waterPaint")
+        .then(({ paintWaterTexture }) => {
+          paintWaterTexture(texture);
+        })
+        .catch(() => {
+          // The NASA colours still draw. A key failure is not a missing month.
         });
     }
     return Promise.resolve();

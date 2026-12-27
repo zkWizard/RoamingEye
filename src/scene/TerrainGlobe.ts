@@ -853,7 +853,7 @@ export class TerrainGlobe {
    */
   private prioritizeImagery(
     overlay: XYZTilesOverlay,
-    paint: false | "rain" | "aerosol" = false
+    paint: false | "rain" | "aerosol" | "water" = false
   ): XYZTilesOverlay {
     const queued = overlay as unknown as {
       fetchOptions: RequestInit;
@@ -908,9 +908,13 @@ export class TerrainGlobe {
                       );
                     }
                   )
-                : await import("../lib/rainRecolor").then(
-                    ({ recolorRainBlob }) => recolorRainBlob(blob)
-                  );
+                : paint === "water"
+                  ? await import("../lib/waterPaint").then(
+                      ({ paintWaterBlob }) => paintWaterBlob(blob)
+                    )
+                  : await import("../lib/rainRecolor").then(
+                      ({ recolorRainBlob }) => recolorRainBlob(blob)
+                    );
             const headers = new Headers(response.headers);
             headers.set("content-type", "image/png");
             return new Response(painted, {
@@ -1068,7 +1072,9 @@ export class TerrainGlobe {
         ? "rain"
         : job.key.startsWith("aerosol:")
           ? "aerosol"
-          : false
+          : job.key.startsWith("water:")
+            ? "water"
+            : false
     ) as InitializableOverlay;
     this.pinOverlayResolution(next, resolution);
     this.imageOverlays.addOverlay(next);

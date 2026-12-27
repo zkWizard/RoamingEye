@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. OPERA surface water paints dry land as opaque white strips, which QA read as grey tape over the photo. The closed dock also clipped the class names, the same way land cover does. Lake Mead Then vs Now already loaded land cover 2001 and 2024 here, so the story path now retries the Then image the way the globe already retries a missed month.
 - 2026-12-27. The phone history card still said Sampling and none while the four readings loaded, and a wait that asked every extra tile to finish hung on snow. The summary waits only for greenery, rain, soil, and temperature, and the phone card grew so those four tiles stay above the place pill.
 - 2026-12-27. Adding that summary on a 1440 laptop squeezed the place card until See it over time clipped, and a close-up SwiftShader frame stalled Playwright until the renderer paused after the readings landed. The desktop stack now reserves the summary line and hides the extra weather rows while history is open.
 - 2026-12-27. After #1559 landed, the README provenance table still had no OPERA row, and the research examples never named surface water. DATA_SOURCES.md already pins that class map at 30 m from 2016, with June 2021 through December 2022 left out because the maps are blank.

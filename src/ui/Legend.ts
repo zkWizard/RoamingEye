@@ -254,6 +254,9 @@ export class Legend {
     this.activeLayer = id;
     // The haze sentence is too long to sit beside the year slider.
     this.root.classList.toggle("is-stacked-key", id === "aerosol");
+    // Surface water has four named colours. Land cover has too many to name
+    // in the dock, so only the short water key shows its words there.
+    this.root.classList.toggle("is-named-classes", id === "water");
     // The layer picker's swatch. Published on the root because the picker is a
     // sibling of the legend, not a descendant of it.
     document.documentElement.style.setProperty(

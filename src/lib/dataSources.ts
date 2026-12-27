@@ -817,7 +817,7 @@ export const DATA_ENTRIES: readonly SourceEntry[] = [
     licenceUrl: "https://doi.org/10.5067/OPDSW-PL3V1",
     citation: "Cite OPERA_L3_DSWX-HLS_V1 v1.0. DOI 10.5067/OPDSW-PL3V1.",
     citationUrl: "https://doi.org/10.5067/OPDSW-PL3V1",
-    note: "Cloud and snow or ice are their own classes, not dry land. A blank patch was not imaged that day.",
+    note: "Each day's satellite pass scans specific strips of land, so not every lake appears on every date. Dry land stays clear so the photo can show. Cloud is a light grey veil. Snow or ice is its own colour.",
     layerId: "water",
     feedIds: [],
     overlayIds: [],

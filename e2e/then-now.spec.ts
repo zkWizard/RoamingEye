@@ -203,6 +203,71 @@ test("Houston vs Austin rainfall 2026 offers a comparison while typing", async (
   await expect(panel.locator(".place-compare__sentence")).toBeHidden();
 });
 
+test("Lake Mead water drop loads land cover without a retry chip", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+
+  await page.locator(".search__input").fill("Lake Mead");
+  const row = page.locator(".search__result", {
+    hasText: "Lake Mead water drop",
+  });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator(".then-now-banner")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.locator(".then-now-banner")).toHaveAttribute(
+    "aria-label",
+    "Then vs Now story"
+  );
+  await expect(page.locator(".then-now-banner")).toContainText(
+    "Lake Mead pull back from its old shore from 2001 to 2024"
+  );
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Land cover",
+    { timeout: 20_000 }
+  );
+  await expect(page.locator(".compare-divider.is-visible")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
+    .toMatch(/layer=landcover/);
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
+    .toMatch(/pin=2001-01/);
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
+    .toMatch(/t=2024-01/);
+
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const status =
+            document.querySelector("#timeline-status")?.textContent ?? "";
+          const retry =
+            document.querySelector<HTMLButtonElement>(".status-retry");
+          return /failed/i.test(status) || Boolean(retry && !retry.hidden);
+        }),
+      { timeout: 30_000 }
+    )
+    .toBe(false);
+
+  await expect(page.locator("#timeline-status")).not.toContainText(
+    "Imagery failed to load"
+  );
+  await expect(page.locator("#timeline-status")).not.toContainText(
+    "Comparison imagery failed to load"
+  );
+  await expect(page.locator(".status-retry")).toBeHidden();
+});
+
 test("closing an Amazon Then vs Now story returns the newest month", async ({
   page,
 }) => {
