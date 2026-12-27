@@ -87,6 +87,20 @@ describe("cityWarmPlan", () => {
       /\/tile\/\d+\/\d+\/\d+$/
     );
   });
+
+  it("warms the zoom a close flight will actually use", () => {
+    const city = cityWarmPlan(35.687, 139.7495);
+    const higher = cityWarmPlan(35.687, 139.7495, { metresPerPixel: 40 });
+    const cityFine = Math.max(...city.map((tile) => tile.z));
+    const higherFine = Math.max(...higher.map((tile) => tile.z));
+    expect(higherFine).toBe(imageryZoom(40, 35.687));
+    expect(higherFine).toBeLessThan(cityFine);
+    const higherMiddle = higher[0];
+    expect(higherMiddle?.z).toBe(Math.max(2, higherFine - 2));
+    expect(higherMiddle).toEqual(
+      slippyTileAt(35.687, 139.7495, higherMiddle?.z ?? 0)
+    );
+  });
 });
 
 describe("cityLikePlace", () => {
@@ -98,8 +112,9 @@ describe("cityLikePlace", () => {
 });
 
 describe("warmCityPhoto", () => {
-  afterEach(() => {
+  afterEach(async () => {
     cancelCityWarm();
+    await Promise.resolve();
     vi.unstubAllGlobals();
   });
 
@@ -121,5 +136,54 @@ describe("warmCityPhoto", () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       "World_Imagery/MapServer/tile/"
     );
+  });
+
+  it("keeps the highlight warm when that same city is chosen", async () => {
+    const signals: AbortSignal[] = [];
+    let release: (() => void) | undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.signal) signals.push(init.signal);
+      await gate;
+      return new Response(null, { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    warmCityPhoto(35.687, 139.7495, { highlight: true });
+    await vi.waitFor(() => {
+      expect(signals.length).toBeGreaterThan(0);
+    });
+    const held = signals[0];
+    // Closing the list asks to cancel, then the pick keeps this city.
+    cancelCityWarm();
+    warmCityPhoto(35.687, 139.7495);
+    await Promise.resolve();
+    expect(held?.aborted).toBe(false);
+    release?.();
+    await vi.waitFor(() => {
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(
+        cityWarmCap({ highlight: true })
+      );
+    });
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(cityWarmCap());
+  });
+
+  it("stops a highlight warm when the list closes without a pick", async () => {
+    const signals: AbortSignal[] = [];
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      if (init?.signal) signals.push(init.signal);
+      return new Promise<Response>(() => {
+        // Hold the request open so the close can abort it.
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    warmCityPhoto(35.687, 139.7495, { highlight: true });
+    await vi.waitFor(() => {
+      expect(signals.length).toBeGreaterThan(0);
+    });
+    cancelCityWarm();
+    await Promise.resolve();
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
   });
 });

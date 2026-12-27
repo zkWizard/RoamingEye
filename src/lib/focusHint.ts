@@ -13,6 +13,12 @@ export const FOCUS_HINT_CLOSE_MPP = 500;
 export const FOCUS_HINT_SHOW_AFTER_MS = 700;
 /** Give a slow city swap time to paint before the wait line gives up. */
 export const FOCUS_HINT_SETTLE_MS = 20000;
+/**
+ * After close imagery has errored and nothing in view is still loading,
+ * wait this long before clearing the line. A coarse parent can sit alone
+ * for a moment while the street tiles are about to be asked for.
+ */
+export const FOCUS_HINT_FAIL_GRACE_MS = 1500;
 /** How long the timeout line stays up after the wait gives up. */
 export const FOCUS_HINT_FALLBACK_MS = 2800;
 export const FOCUS_HINT_WAIT_COPY = "Sharpening this photo…";
@@ -31,6 +37,22 @@ export interface FocusHintInput {
   closePhotoSharp?: boolean;
   /** True when the close photo cannot load, so the wait line should leave. */
   loadFailed?: boolean;
+}
+
+/**
+ * True once close imagery has actually failed and the view has stayed idle
+ * through the grace period. A quiet gap with no error is not a failure.
+ */
+export function closePhotoLoadFailed(input: {
+  closeImageryFailed: boolean;
+  inViewLoading: number;
+  failedForMs: number;
+  sharp: boolean;
+}): boolean {
+  if (input.sharp) return false;
+  if (!input.closeImageryFailed) return false;
+  if (input.inViewLoading > 0) return false;
+  return input.failedForMs >= FOCUS_HINT_FAIL_GRACE_MS;
 }
 
 /** True while the close photo is still worth a short wait line. */
