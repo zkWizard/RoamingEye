@@ -2072,12 +2072,18 @@ function placeWelcome(): void {
 
 setHideWelcome(() => {
   const intro = document.querySelector<HTMLElement>("#intro");
-  if (intro && !intro.hidden) dismissIntro();
+  // A place card, comparison, or drawn region hides the welcome. That hide
+  // must leave a city flight running: the card often opens after the fly
+  // has already started, and stopping story motion would cancel it.
+  if (intro && !intro.hidden) dismissIntro({ keepFlight: true });
 });
 
-function dismissIntro(options?: { flattenPhone?: boolean }): void {
+function dismissIntro(options?: {
+  flattenPhone?: boolean;
+  keepFlight?: boolean;
+}): void {
   cameraHandoff.setStoryPlaying(false);
-  stopStoryMotion();
+  if (options?.keepFlight !== true) stopStoryMotion();
   timeSlider?.pause();
   markStoriesWelcomed();
   clearWelcomePlacement();
@@ -3718,7 +3724,9 @@ requestAnimationFrame(() => {
           if (orbitArmed) cancelOrbit(true);
           gazePitch = 0;
           gazeHeading = 0;
-          flyToView(aim.lat, aim.lon, 3.2, 1100, { pitch: 0, heading: 0 });
+          // Duration is seconds. 1100 left the camera on a close-up for
+          // many minutes, so Whole Earth looked stuck.
+          flyToView(aim.lat, aim.lon, 3.2, 1.1, { pitch: 0, heading: 0 });
         },
       });
       watchPhoneGlobeSeat();
