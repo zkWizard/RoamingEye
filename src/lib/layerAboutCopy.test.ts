@@ -23,7 +23,7 @@ describe("aboutCopy", () => {
     const copy = aboutCopy("layer", "water");
     expect(copy.title).toBe("Surface water");
     expect(copy.body).toContain("not every lake appears on every date");
-    expect(copy.body).toContain("Dry land stays clear");
+    expect(copy.body).toContain("Dry land and cloud stay clear");
     expect(copy.body).not.toMatch(jargon);
   });
 

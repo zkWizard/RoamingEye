@@ -58,23 +58,31 @@ export function zoomFromCartographicSpan(span: number): number | null {
 
 /**
  * The close-up is sharp once a picture is on the mesh and the painted
- * tiles are near the zoom this view asked for.
+ * photo tiles covering the look-at point are near the zoom this view asked
+ * for. Terrain mesh zoom is the wrong signal: a coarse parent can already
+ * carry a stretched photo while the street tiles are still coming.
  */
 export function closePhotoPaintedSharp(input: {
   metresPerPixel: number;
   neededZoom: number;
   paintedZoom: number | null;
+  requestedZoom: number | null;
   hasPicture: boolean;
   photoResolution: number;
 }): boolean {
   if (!input.hasPicture) return false;
   if (!(input.metresPerPixel > 0)) return false;
   if (input.metresPerPixel < 80 && input.photoResolution < 512) return false;
-  if (input.paintedZoom == null) return input.metresPerPixel >= 80;
-  // Terrain tiles stop refining before the photo zoom. A city mesh near
-  // level 10 already carries the street picture once the canvas is 512.
-  const need = Math.min(input.neededZoom, 10);
-  return input.paintedZoom + 0.75 >= need;
+  if (input.paintedZoom == null || input.requestedZoom == null) {
+    return input.metresPerPixel >= 80;
+  }
+  // The overlay can ask for one zoom less than the raw metres-per-pixel
+  // guess. Stay unsharp while it is still requesting only a coarse parent.
+  if (input.requestedZoom < input.neededZoom - 2) return false;
+  // Sharp once the painted photo covering the look-at is near the level
+  // those meshes are asking for. A cached street tile does not count until
+  // that fine picture is on the mesh.
+  return input.paintedZoom >= input.requestedZoom - 1;
 }
 
 interface TileView {

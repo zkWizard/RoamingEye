@@ -1,8 +1,8 @@
 /**
  * OPERA surface water paints dry land as opaque white and cloud as opaque
  * grey. Those two classes cover the satellite photo in wide orbital strips.
- * Dry land is keyed out so the photo shows through. Cloud stays visible as
- * a light veil, not a solid block.
+ * Dry land, cloud, and no-data are keyed out so the photo shows through.
+ * Open water, partial water, and snow or ice stay on the map.
  *
  * The live PNG uses the official GIBS colours exactly:
  * not water 255,255,255; cloud 175,175,175; open water 0,0,255;
@@ -13,35 +13,43 @@
 export const WATER_NOT_WATER = { r: 255, g: 255, b: 255 } as const;
 /** Official GIBS "Cloud" grey. */
 export const WATER_CLOUD = { r: 175, g: 175, b: 175 } as const;
-/** Cloud stays on the map, but the land underneath still reads. */
-export const WATER_CLOUD_ALPHA = 108;
+/** Official GIBS open water. */
+export const WATER_OPEN = { r: 0, g: 0, b: 255 } as const;
+/** Official GIBS partial surface water. */
+export const WATER_PARTIAL = { r: 180, g: 213, b: 244 } as const;
+/** Official GIBS snow and ice. */
+export const WATER_SNOW = { r: 0, g: 255, b: 255 } as const;
 
-function sameRgb(
+const KEEP = [WATER_OPEN, WATER_PARTIAL, WATER_SNOW] as const;
+/** Allow a little conversion drift without keeping cloud or dry land. */
+const KEEP_TOLERANCE = 12;
+
+function nearRgb(
   r: number,
   g: number,
   b: number,
   target: { r: number; g: number; b: number }
 ): boolean {
-  return r === target.r && g === target.g && b === target.b;
+  return (
+    Math.abs(r - target.r) <= KEEP_TOLERANCE &&
+    Math.abs(g - target.g) <= KEEP_TOLERANCE &&
+    Math.abs(b - target.b) <= KEEP_TOLERANCE
+  );
+}
+
+function keepWaterClass(r: number, g: number, b: number): boolean {
+  return KEEP.some((target) => nearRgb(r, g, b, target));
 }
 
 /**
- * Key dry land out and soften cloud. Water, partial water, and snow or ice
- * stay fully opaque. Transparent no-data is left alone.
+ * Keep open water, partial water, and snow or ice. Dry land, cloud, fill,
+ * and no-data become clear so the satellite photo can show.
  */
 export function paintWaterRgba(rgba: Uint8ClampedArray): void {
   for (let i = 0; i < rgba.length; i += 4) {
     if (rgba[i + 3] < 16) continue;
-    const r = rgba[i];
-    const g = rgba[i + 1];
-    const b = rgba[i + 2];
-    if (sameRgb(r, g, b, WATER_NOT_WATER)) {
-      rgba[i + 3] = 0;
-      continue;
-    }
-    if (sameRgb(r, g, b, WATER_CLOUD)) {
-      rgba[i + 3] = WATER_CLOUD_ALPHA;
-    }
+    if (keepWaterClass(rgba[i], rgba[i + 1], rgba[i + 2])) continue;
+    rgba[i + 3] = 0;
   }
 }
 

@@ -22,6 +22,7 @@ import {
   type HighlightInput,
 } from "./highlights";
 import {
+  hashHoldsIdleSpin,
   idleSpinRadians,
   turnCamera,
   type TurnableCamera,
@@ -381,7 +382,11 @@ function mountRow(
  * row. The spin still runs, and it stops as soon as the page is touched.
  */
 export function bootExplore(host: ExploreHost): (dt: number) => void {
-  let lastTouch = performance.now();
+  // A coordinate link already chose the view. Hold the idle turn until the
+  // visitor pans, zooms, or presses a key, the same way a search flight does.
+  let lastTouch = hashHoldsIdleSpin(window.location.hash)
+    ? Number.POSITIVE_INFINITY
+    : performance.now();
   const mark = (): void => {
     lastTouch = performance.now();
   };

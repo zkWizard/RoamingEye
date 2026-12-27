@@ -91,7 +91,7 @@ const LAYER_ABOUT: Record<LayerId, AboutCopy> = {
   water: {
     title: "Surface water",
     lead: "Blue is open water. Pale blue is partly wet ground.",
-    body: "This is a 30 metre map of one day near the middle of the month, not a mask of the whole month. Each day's satellite pass scans specific strips of land, so not every lake appears on every date. Dry land stays clear so the photo underneath can show. Cyan is snow or ice. Grey is a light cloud veil.",
+    body: "This is a 30 metre map of one day near the middle of the month, not a mask of the whole month. Each day's satellite pass scans specific strips of land, so not every lake appears on every date. Dry land and cloud stay clear so the photo underneath can show. Cyan is snow or ice.",
     source: "NASA land satellites, one day near mid-month.",
     sourcesSlug: "water",
   },

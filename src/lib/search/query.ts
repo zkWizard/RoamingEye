@@ -1,4 +1,5 @@
 import { greatCircleDistance } from "../geo";
+import { parseIntent } from "./intents";
 import type { SearchHit, SearchProvider } from "./provider";
 import { fold } from "./rank";
 
@@ -185,16 +186,46 @@ export function shouldFetchWorldPlaces(
   return primary.length === 0 && secondary.length > 0;
 }
 
+/** True when this row is the same command the typed words already named. */
+export function hitMatchesIntent(hit: SearchHit, intent: SearchHit): boolean {
+  if (hit.id === intent.id) return true;
+  const action = hit.data;
+  const wanted = intent.data;
+  if (action.type !== wanted.type) return false;
+  if (action.type === "layer" && wanted.type === "layer") {
+    return action.layerId === wanted.layerId;
+  }
+  if (action.type === "overlay" && wanted.type === "overlay") {
+    return action.overlayId === wanted.overlayId;
+  }
+  return false;
+}
+
 /**
  * Keep the usual primary order, and leave a wildfire that only shares
- * the name until after those rows.
+ * the name until after those rows. An exact everyday command, such as
+ * "Lake Mead water", stays ahead of a story that only borrowed the words.
  */
 export function rankSearchHits(
   hits: readonly SearchHit[],
   query: string
 ): SearchHit[] {
   const { primary, secondary } = partitionHits(hits, query);
-  return [...primary, ...secondary];
+  const ranked = [...primary, ...secondary];
+  const intent = parseIntent(query);
+  if (!intent) return ranked;
+  let best = -1;
+  for (let i = 0; i < ranked.length; i += 1) {
+    const hit = ranked[i];
+    if (!hit || !hitMatchesIntent(hit, intent)) continue;
+    if (best < 0 || hit.score > ranked[best]!.score) best = i;
+  }
+  if (best <= 0) return ranked;
+  const next = ranked.slice();
+  const [winner] = next.splice(best, 1);
+  if (!winner) return ranked;
+  next.unshift(winner);
+  return next;
 }
 
 /**
@@ -212,6 +243,14 @@ export function enterTarget(
   if (rows.length === 0) return null;
   if (activeIndex >= 0 && activeIndex < rows.length) {
     return rows[activeIndex].kind === "explicit" ? "explicit" : activeIndex;
+  }
+  const intent = parseIntent(query);
+  if (intent) {
+    const named = rows.findIndex(
+      (row) =>
+        row.kind === "hit" && row.hit && hitMatchesIntent(row.hit, intent)
+    );
+    if (named >= 0) return named;
   }
   const command = rows.findIndex((row) => {
     if (row.kind !== "hit" || !row.hit) return false;

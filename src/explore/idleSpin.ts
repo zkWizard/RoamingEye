@@ -9,6 +9,25 @@ export const IDLE_SPIN_WAIT_MS = 2800;
 /** About one full turn in three minutes. Slow enough to watch. */
 export const IDLE_SPIN_RAD_PER_SEC = 0.034;
 
+/**
+ * A shared link that already names a place should stay on that place.
+ * Idle spin waits until the visitor takes the camera.
+ */
+export function hashHoldsIdleSpin(hash: string): boolean {
+  const raw = hash.startsWith("#") ? hash.slice(1) : hash;
+  if (!raw) return false;
+  const params = new URLSearchParams(raw);
+  if (!params.has("lat") || !params.has("lon")) return false;
+  const lat = Number(params.get("lat"));
+  const lon = Number(params.get("lon"));
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lon) <= 180
+  );
+}
+
 export function idleSpinRadians(input: {
   dtSec: number;
   idleForMs: number;

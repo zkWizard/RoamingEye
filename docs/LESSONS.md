@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Batch 3 live QA still saw OPERA cloud as dark boxes after dry land was keyed out, and a coordinate link drifted because idle spin ignored the hash. Lake Mead water also opened the land cover story, and the close-up wait judged sharpness from terrain zoom, so Tokyo could drop the pill while street tiles were still coming. SwiftShader can stall a close city frame for more than a minute, so the Tokyo wait needs a longer poll.
 - 2026-12-27. Surprise me still opened photo wonders, so Night lights, Surface water, Rain and snow, and Snow water never got a turn. A phone parks the Surprise me pill, so a capture has to open Discover first. The rain dock is taller, so the wonder card sat on the timeline until it followed the camera-row lift. Close SwiftShader shots hung until the card was captured as soon as it appeared.
 - 2026-12-27. CodeQL flagged the live weather helper for missing await because an in-flight lookup was stored as a promise and then checked or compared without awaiting it. The helper now keeps that lookup in a map, awaits the shared promise, and clears it with a token.
 - 2026-12-27. Live place weather stayed blank on a busy SwiftShader flight because the 4 second abort threw away a reply that had already arrived. The card now keeps that reply, and history-open hides Nearby so the weather line and See it over time stay on the card.

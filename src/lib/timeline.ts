@@ -480,7 +480,7 @@ export const LAYERS: Record<LayerId, LayerConfig> = {
     unpublished: WATER_UNPUBLISHED_MONTHS,
     categorical: true,
     description:
-      "A 30 m map of surface water for one day near mid-month, not a monthly water mask. Open water, partial water, snow or ice, and cloud each have their own colour. Dry land stays clear.",
+      "A 30 m map of surface water for one day near mid-month, not a monthly water mask. Open water, partial water, and snow or ice each have their own colour. Dry land and cloud stay clear.",
   },
   snow: {
     id: "snow",

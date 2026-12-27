@@ -209,4 +209,39 @@ describe("enterTarget", () => {
     ];
     expect(enterTarget(rows, -1, "France")).toBe(0);
   });
+
+  it("opens Surface water for Lake Mead water ahead of the Then vs Now story", () => {
+    const story = {
+      ...hit("Then vs Now", "Lake Mead water drop", 860),
+      data: { type: "then-now-preset" as const, presetId: "lake-mead" },
+    };
+    const water = {
+      ...hit("Show on the map", "Surface water", 1200),
+      data: {
+        type: "layer" as const,
+        layerId: "water" as const,
+        view: { lat: 36.14, lon: -114.46, distance: 1.2 },
+      },
+    };
+    const ranked = rankSearchHits([story, water], "Lake Mead water");
+    expect(ranked[0]?.title).toBe("Surface water");
+    expect(ranked[1]?.title).toBe("Lake Mead water drop");
+    const rows = ranked.map((item) => ({ kind: "hit" as const, hit: item }));
+    expect(enterTarget(rows, -1, "Lake Mead water")).toBe(0);
+  });
+
+  it("still opens the Lake Mead story when the query names the drop", () => {
+    const story = {
+      ...hit("Then vs Now", "Lake Mead water drop", 1000),
+      data: { type: "then-now-preset" as const, presetId: "lake-mead" },
+    };
+    const water = {
+      ...hit("Show on the map", "Surface water", 868),
+      data: { type: "layer" as const, layerId: "water" as const },
+    };
+    const ranked = rankSearchHits([story, water], "Lake Mead water drop");
+    expect(ranked[0]?.title).toBe("Lake Mead water drop");
+    const rows = ranked.map((item) => ({ kind: "hit" as const, hit: item }));
+    expect(enterTarget(rows, -1, "Lake Mead water drop")).toBe(0);
+  });
 });

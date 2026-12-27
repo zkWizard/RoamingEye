@@ -72,19 +72,17 @@ describe("LEGENDS", () => {
       "Open water",
       "Partial water",
       "Snow & ice",
-      "Cloud",
     ]);
     expect(spec.classes.map((entry) => entry.color)).toEqual([
       "#0000ff",
       "#b4d5f4",
       "#00ffff",
-      "#afafaf",
     ]);
     expect(
-      spec.classes.some((entry) => /no data|not water/i.test(entry.label))
+      spec.classes.some((entry) => /no data|not water|cloud/i.test(entry.label))
     ).toBe(false);
     expect(spec.interpretationNote).toContain("not every lake appears");
-    expect(spec.interpretationNote).toContain("Dry land stays clear");
+    expect(spec.interpretationNote).toContain("Dry land and cloud stay clear");
     expect(spec.interpretationNote).not.toMatch(/\u2014/);
   });
 
