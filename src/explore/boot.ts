@@ -522,7 +522,10 @@ export function mountExplore(
       storyOpen() ||
       document.documentElement.dataset.cinema === "1" ||
       document.body.classList.contains("iss-live-following") ||
-      compareOpen(),
+      compareOpen() ||
+      document
+        .querySelector(".measure-button")
+        ?.getAttribute("aria-pressed") === "true",
     welcomeOpen: introOpen,
     showOverlay: (id) => {
       pressOverlay(id, true);

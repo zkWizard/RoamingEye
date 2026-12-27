@@ -45,7 +45,7 @@ describe("pathDistanceMeters", () => {
 
 describe("formatDistanceCopy", () => {
   it("prints miles and kilometres together", () => {
-    expect(formatDistanceCopy(10_850_000)).toBe("6,742 miles (10,850 km)");
+    expect(formatDistanceCopy(10_850_000)).toBe("10,850 km (6,742 mi)");
   });
 });
 
@@ -71,9 +71,9 @@ describe("estimateFlightMinutes", () => {
 
 describe("formatFlightCopy", () => {
   it("uses hours and minutes", () => {
-    expect(formatFlightCopy(810)).toBe("About 13h 30m by plane");
-    expect(formatFlightCopy(120)).toBe("About 2h by plane");
-    expect(formatFlightCopy(40)).toBe("About 40m by plane");
+    expect(formatFlightCopy(810)).toBe("About 13 hr 30 min by plane");
+    expect(formatFlightCopy(120)).toBe("About 2 hr by plane");
+    expect(formatFlightCopy(40)).toBe("About 40 min by plane");
   });
 });
 
@@ -99,7 +99,8 @@ describe("summarizeMeasure", () => {
   it("includes the time-zone line only for two stops", () => {
     const pair = summarizeMeasure([TOKYO, NEW_YORK]);
     expect(pair?.timezoneCopy).toBe("About 14 hours apart");
-    expect(pair?.distanceCopy).toMatch(/miles/);
+    expect(pair?.distanceCopy).toMatch(/km/);
+    expect(pair?.distanceCopy).toMatch(/mi/);
     expect(pair?.flightCopy).toMatch(/by plane/);
     const trip = summarizeMeasure([TOKYO, PARIS, NEW_YORK]);
     expect(trip?.timezoneCopy).toBeNull();
@@ -128,10 +129,10 @@ describe("measureFrame", () => {
     );
   });
 
-  it("aims a phone view north of the path so the card stays clear", () => {
+  it("aims a phone view south of the path so the card stays clear", () => {
     const wide = measureFrame([LONDON, NEW_YORK]);
     const phone = measureFrame([LONDON, NEW_YORK], true);
-    expect(phone.lat).toBeGreaterThan(wide.lat);
+    expect(phone.lat).toBeLessThan(wide.lat);
     expect(phone.lon).toBeCloseTo(wide.lon, 5);
   });
 });

@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Measure opened on a short hint with no sample routes, and a phone card sat over the globe. Two canvas clicks also missed the second stop while the idle turn ran. The card now offers three one-tap routes, holds the idle turn, and sits under Explore on a laptop and above the timeline on a phone.
+
 - 2026-12-27. ISS Live still opened as Astronaut View, and a phone Orbit here button sat on the card. The live station feed also took about three seconds, so a four second timeout sometimes fell back with no retry. The card now says Space Station live, the fetch waits up to eight seconds, and the phone camera row lifts from the measured card top.
 
 - 2026-12-27. Then vs now opened as a long list that covered the globe. The first tap now shows This spot plus four chips. A close Lake Mead land cover swipe stalled a phone software renderer, so that camera stays a little farther out and unused sharp tiles stay hidden during the split.
