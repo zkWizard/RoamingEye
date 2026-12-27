@@ -369,9 +369,9 @@ export const EARTH_EXTREMES: readonly EarthExtreme[] = [
     region: "DR Congo",
     category: "water",
     badge: "Most water",
-    stat: "More water than any other waterfall",
+    stat: "About 910,000 cubic feet (25,800 cubic meters) a second",
     story:
-      "The Congo River rushes through rapids here. It moves more water than any other waterfall.",
+      "The Congo River drops through a long run of rapids here. Even with some water sent to the dams, more water passes than at any other waterfall.",
     lat: -5.52,
     lon: 13.62,
     distance: 1.34,

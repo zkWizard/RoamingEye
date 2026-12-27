@@ -13,7 +13,7 @@ export interface ExtremePanelHandlers {
 
 /**
  * Showcase panel: kind chips, a picture of the place, the record card,
- * a list of stops, and Previous, Next, and Another.
+ * a list of stops, and Previous, Next, and Any place.
  */
 export class ExtremePanel {
   readonly root: HTMLElement;
@@ -28,6 +28,11 @@ export class ExtremePanel {
   private readonly countEl: HTMLElement;
   private filter: ExtremeFilter = "all";
   private pictureFails = 0;
+  private pictureGen = 0;
+  private pictureUrl = "";
+  private pictureTimer = 0;
+  private pictureRetrying = false;
+  private pictureLoader: HTMLImageElement | null = null;
   private onKey: ((event: KeyboardEvent) => void) | null = null;
 
   constructor(private readonly handlers: ExtremePanelHandlers) {
@@ -77,13 +82,6 @@ export class ExtremePanel {
     this.pictureEl.className = "extremes__picture";
     this.pictureEl.alt = "";
     this.pictureEl.decoding = "async";
-    this.pictureEl.addEventListener("load", () => {
-      if (this.pictureEl.naturalWidth > 0) {
-        this.pictureWrap.classList.add("is-ready");
-        this.pictureWrap.classList.remove("is-fallback");
-      }
-    });
-    this.pictureEl.addEventListener("error", () => this.retryPicture());
     this.pictureWrap.append(this.pictureEl);
 
     const card = document.createElement("div");
@@ -94,19 +92,19 @@ export class ExtremePanel {
     this.nameEl.className = "extremes__name";
     this.regionEl = document.createElement("p");
     this.regionEl.className = "extremes__region";
+    this.countEl = document.createElement("span");
+    this.countEl.className = "extremes__count";
+    this.regionEl.append(this.countEl);
     this.statEl = document.createElement("p");
     this.statEl.className = "extremes__stat";
     this.storyEl = document.createElement("p");
     this.storyEl.className = "extremes__story";
-    this.countEl = document.createElement("p");
-    this.countEl.className = "extremes__count";
     card.append(
       this.badgeEl,
       this.nameEl,
       this.regionEl,
       this.statEl,
-      this.storyEl,
-      this.countEl
+      this.storyEl
     );
 
     this.listEl = document.createElement("div");
@@ -118,7 +116,9 @@ export class ExtremePanel {
     nav.className = "extremes__nav";
     nav.append(
       navButton("Previous", "extremes__prev", () => this.handlers.onPrev()),
-      navButton("Another", "extremes__random", () => this.handlers.onRandom()),
+      navButton("Any place", "extremes__random", () =>
+        this.handlers.onRandom()
+      ),
       navButton("Next", "extremes__next", () => this.handlers.onNext())
     );
 
@@ -169,6 +169,9 @@ export class ExtremePanel {
   hide(): void {
     this.root.hidden = true;
     document.body.classList.remove("extremes-open");
+    this.pictureGen += 1;
+    this.stopPictureLoader();
+    this.clearPictureRetry();
     this.unbindKeys();
   }
 
@@ -187,34 +190,80 @@ export class ExtremePanel {
   }
 
   private paintPicture(current: EarthExtreme): void {
+    this.clearPictureRetry();
+    this.stopPictureLoader();
+    this.pictureGen += 1;
     this.pictureFails = 0;
+    this.pictureRetrying = false;
     this.pictureWrap.classList.remove("is-ready", "is-fallback");
     this.pictureWrap.dataset.kind = current.pictureKind;
     this.pictureEl.alt = `${current.name}, ${current.region}`;
-    this.pictureEl.src = extremePictureUrl({
+    this.pictureEl.removeAttribute("src");
+    this.pictureUrl = extremePictureUrl({
       lat: current.pictureLat ?? current.lat,
       lon: current.pictureLon ?? current.lon,
       halfDeg: current.pictureHalfDeg,
       kind: current.pictureKind,
     });
+    this.loadPicture(this.pictureUrl, this.pictureGen);
   }
 
-  private retryPicture(): void {
+  private loadPicture(url: string, gen: number): void {
+    const loader = new Image();
+    this.pictureLoader = loader;
+    loader.decoding = "async";
+    loader.onload = () => {
+      if (gen !== this.pictureGen || this.root.hidden) return;
+      if (loader.naturalWidth < 1) {
+        this.retryPicture(gen);
+        return;
+      }
+      this.pictureEl.src = url;
+      this.pictureWrap.classList.add("is-ready");
+      this.pictureWrap.classList.remove("is-fallback");
+    };
+    loader.onerror = () => {
+      if (gen !== this.pictureGen || this.root.hidden) return;
+      this.retryPicture(gen);
+    };
+    loader.src = url;
+  }
+
+  private retryPicture(gen: number): void {
+    if (gen !== this.pictureGen) return;
+    if (this.pictureRetrying || this.root.hidden || !this.pictureUrl) return;
     this.pictureFails += 1;
     if (this.pictureFails > 2) {
       this.pictureWrap.classList.add("is-fallback");
       this.pictureEl.removeAttribute("src");
       return;
     }
-    const src = this.pictureEl.getAttribute("src");
-    if (!src) return;
-    const next = `${src}${src.includes("?") ? "&" : "?"}retry=${this.pictureFails}`;
-    window.setTimeout(
+    const url = this.pictureUrl;
+    const next = `${url}${url.includes("?") ? "&" : "?"}retry=${this.pictureFails}`;
+    this.pictureRetrying = true;
+    this.pictureTimer = window.setTimeout(
       () => {
-        if (!this.root.hidden) this.pictureEl.src = next;
+        this.pictureTimer = 0;
+        this.pictureRetrying = false;
+        if (gen !== this.pictureGen || this.root.hidden) return;
+        this.loadPicture(next, gen);
       },
       this.pictureFails === 1 ? 1200 : 2800
     );
+  }
+
+  private clearPictureRetry(): void {
+    if (this.pictureTimer) window.clearTimeout(this.pictureTimer);
+    this.pictureTimer = 0;
+    this.pictureRetrying = false;
+  }
+
+  private stopPictureLoader(): void {
+    if (!this.pictureLoader) return;
+    this.pictureLoader.onload = null;
+    this.pictureLoader.onerror = null;
+    this.pictureLoader.src = "";
+    this.pictureLoader = null;
   }
 
   private paintList(
@@ -240,18 +289,21 @@ export class ExtremePanel {
   ): void {
     this.badgeEl.textContent = current.badge;
     this.nameEl.textContent = current.name;
-    this.regionEl.textContent = current.region;
     this.statEl.textContent = current.stat;
     this.storyEl.textContent = current.story;
     const index = list.findIndex((extreme) => extreme.id === current.id);
     const place = index < 0 ? 1 : index + 1;
+    this.regionEl.replaceChildren(
+      document.createTextNode(current.region),
+      this.countEl
+    );
     this.countEl.textContent = `${place} of ${list.length}`;
   }
 
   private bindKeys(): void {
     if (this.onKey) return;
     this.onKey = (event: KeyboardEvent) => {
-      if (typingInField(event.target)) return;
+      if (!this.cardOwnsKeys(event)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -277,6 +329,28 @@ export class ExtremePanel {
     if (!this.onKey) return;
     window.removeEventListener("keydown", this.onKey, true);
     this.onKey = null;
+  }
+
+  /** True when the showcase is the control the visitor is using. */
+  private cardOwnsKeys(event: KeyboardEvent): boolean {
+    if (this.root.hidden) return false;
+    const active = document.activeElement;
+    if (typingInField(event.target) || typingInField(active)) return false;
+    const discover = document.getElementById("discover-panel");
+    if (discover && !discover.hidden) return false;
+    if (document.querySelector(".layer-selector__panel.is-open")) return false;
+    const nodes = [event.target, active].filter(
+      (node): node is Element => node instanceof Element
+    );
+    if (nodes.some((node) => node.closest(".extremes"))) return true;
+    const busy =
+      "#discover-panel, .layer-selector, #layer-selector, #controls, #timeline, .timeline, .search, #search, .toolbar, #actions, canvas, [role='dialog'], [role='listbox'], [role='menu']";
+    if (nodes.some((node) => node.closest(busy))) return false;
+    return (
+      active === document.body ||
+      active === document.documentElement ||
+      active === null
+    );
   }
 }
 

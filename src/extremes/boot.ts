@@ -1,5 +1,7 @@
 import type { PerspectiveCamera } from "three";
-import { Vector3 } from "three";
+import { Quaternion, Vector3 } from "three";
+import { applyPose } from "../lib/cameraPose";
+import { ellipsoidRadiusUnits } from "../lib/cameraZoom";
 import { globeLatitude, latLngToVector3 } from "../lib/geo";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
@@ -10,7 +12,6 @@ import {
   nearerPick,
   pickPointForBand,
   placeFitsBand,
-  placeMiss,
   screenToNdc,
   type ScreenBand,
   type ScreenPoint,
@@ -45,14 +46,20 @@ export interface ExtremeHost {
   canvas: HTMLCanvasElement;
 }
 
+interface SavedCamera {
+  position: Vector3;
+  quaternion: Quaternion;
+  up: Vector3;
+}
+
 let hostRef: ExtremeHost | undefined;
 let panel: ExtremePanel | undefined;
 let marker: ExtremeMarker | undefined;
 let filter: ExtremeFilter = "all";
 let currentId = EARTH_EXTREMES[0]?.id ?? "everest";
 let jumpToken = 0;
-let frameSeq = 0;
 let watching = false;
+let visitorMoved = false;
 const scratch = new Vector3();
 
 /**
@@ -95,13 +102,19 @@ export async function openExtremes(
   });
   marker ??= new ExtremeMarker(host.camera, host.canvas);
   watchChrome();
+  if (extremeId && extremeById(extremeId)) {
+    const chosen = extremeById(extremeId);
+    if (chosen && filter !== "all" && chosen.category !== filter) {
+      filter = chosen.category;
+    }
+  }
   const start = extremeId && extremeById(extremeId) ? extremeId : currentId;
   await goTo(start);
 }
 
 export function closeExtremes(): void {
   jumpToken += 1;
-  frameSeq += 1;
+  visitorMoved = false;
   panel?.hide();
   marker?.hide();
 }
@@ -119,93 +132,96 @@ async function goTo(id: string): Promise<void> {
     list[0] ??
     EARTH_EXTREMES[0];
   if (!extreme) return;
+  if (filter !== "all" && extreme.category !== filter) {
+    filter = extreme.category;
+  }
   currentId = extreme.id;
   const token = ++jumpToken;
+  visitorMoved = false;
   hostRef.showPhoto();
-  hostRef.flyTo(
-    extreme.lat,
-    extreme.lon,
-    flightDistance(extreme),
-    frameGaze(extreme)
-  );
   marker.show(extreme.name, extreme.lat, extreme.lon);
-  panel.show(extreme, list, filter);
+  panel.show(extreme, visible(), filter);
   hostRef.announce(`${extreme.badge}. ${extreme.name}. ${extreme.stat}`);
+  await settleCard(panel.root);
+  if (token !== jumpToken || visitorMoved || !hostRef || !panel) return;
+  const framed = framedAim(extreme);
+  if (token !== jumpToken || visitorMoved || !hostRef) return;
+  hostRef.flyTo(framed.lat, framed.lon, framed.distance, framed.gaze);
   await hostRef.whenFlightDone();
-  if (token !== jumpToken) return;
-  await framePlace(extreme, token);
 }
 
-async function framePlace(extreme: EarthExtreme, token: number): Promise<void> {
-  if (!hostRef || !panel) return;
-  const seq = ++frameSeq;
+/**
+ * Work out the look-at that puts the record in the open map, then fly there
+ * once. The trial poses stay off screen, so the visitor sees one flight.
+ */
+function framedAim(extreme: EarthExtreme): {
+  lat: number;
+  lon: number;
+  distance: number;
+  gaze: ExtremeGaze;
+} {
   const gaze = frameGaze(extreme);
-  const polar = Math.abs(extreme.lat) >= 68;
   let distance = flightDistance(extreme);
-  let damp = startDamp(extreme);
   let aim = { lat: extreme.lat, lon: extreme.lon };
-  const stale = () => token !== jumpToken || seq !== frameSeq || !panel?.isOpen;
-  for (let pass = 0; pass < 12; pass += 1) {
-    await nextFrame();
-    if (stale() || !hostRef || !panel) return;
-    const band = openMapBand(panel.root);
-    if (!bandIsUsable(band)) return;
-    const place = projectPlace(extreme);
-    if (!place) {
-      distance = Math.min(distance + 0.16, 2.4);
-      hostRef.flyTo(extreme.lat, extreme.lon, distance, gaze);
-      aim = { lat: extreme.lat, lon: extreme.lon };
-      damp = Math.max(0.18, damp * 0.7);
-      await hostRef.whenFlightDone();
-      if (stale()) return;
-      continue;
-    }
-    if (placeFitsBand(place, band)) return;
-    const before = placeMiss(place, band);
-    const rect = hostRef.canvas.getBoundingClientRect();
-    const view = { x: rect.width / 2, y: rect.height / 2 };
-    const pickAt = nearerPick(pickPointForBand(place, band, view), view, damp);
-    const hit = pickOnGlobe(pickAt, view, rect);
-    if (hit) {
-      hostRef.flyTo(hit.lat, hit.lon, distance, gaze);
-    } else {
-      distance = Math.min(distance + 0.16, 2.4);
-      hostRef.flyTo(aim.lat, aim.lon, distance, gaze);
-    }
-    await hostRef.whenFlightDone();
-    if (stale() || !hostRef) return;
-    if (!hit) {
-      damp = Math.max(0.18, damp * 0.7);
-      continue;
-    }
-    await nextFrame();
-    const after = projectPlace(extreme);
-    const afterBand = openMapBand(panel.root);
-    const sidewaysLimit = polar ? 72 : 42;
-    const sideways =
-      !!after &&
-      place.x >= band.left &&
-      place.x <= band.right &&
-      Math.abs(after.x - place.x) > sidewaysLimit;
-    const afterMiss = after ? placeMiss(after, afterBand) : before + 99;
-    const improved = !!after && afterMiss < before - 4;
-    const drifted =
-      !after ||
-      after.x < -20 ||
-      after.y < -20 ||
-      after.x > rect.width + 20 ||
-      after.y > rect.height + 20 ||
-      (!improved && (sideways || afterMiss > before + 12));
-    if (!drifted) {
-      aim = hit;
-      damp = Math.min(1, damp + 0.12);
-      continue;
-    }
-    hostRef.flyTo(aim.lat, aim.lon, distance, gaze);
-    damp = Math.max(0.16, damp * 0.55);
-    await hostRef.whenFlightDone();
-    if (stale()) return;
+  if (!hostRef || !panel) {
+    return { ...aim, distance, gaze };
   }
+  const saved = saveCamera(hostRef.camera);
+  try {
+    for (let pass = 0; pass < 8; pass += 1) {
+      poseLanding(aim.lat, aim.lon, distance, gaze);
+      const band = openMapBand(panel.root);
+      if (!bandIsUsable(band)) continue;
+      const place = projectPlace(extreme);
+      if (!place) {
+        distance = Math.min(distance + 0.16, 2.4);
+        aim = { lat: extreme.lat, lon: extreme.lon };
+        continue;
+      }
+      if (placeFitsBand(place, band)) break;
+      const rect = hostRef.canvas.getBoundingClientRect();
+      const view = { x: rect.width / 2, y: rect.height / 2 };
+      const pickAt = nearerPick(pickPointForBand(place, band, view), view, 1);
+      const hit = pickOnGlobe(pickAt, view, rect);
+      if (!hit) {
+        distance = Math.min(distance + 0.16, 2.4);
+        continue;
+      }
+      aim = hit;
+    }
+  } finally {
+    restoreCamera(hostRef.camera, saved);
+  }
+  return { lat: aim.lat, lon: aim.lon, distance, gaze };
+}
+
+/** Wait until the card and open map stop moving, then measure once. */
+function settleCard(card: HTMLElement): Promise<void> {
+  return new Promise((resolve) => {
+    let last = "";
+    let stable = 0;
+    let left = 24;
+    const tick = (): void => {
+      const box = card.getBoundingClientRect();
+      const band = openMapBand(card);
+      const key = [
+        Math.round(box.top),
+        Math.round(box.bottom),
+        Math.round(band.top),
+        Math.round(band.bottom),
+      ].join(":");
+      if (key === last && box.height > 2 && bandIsUsable(band)) stable += 1;
+      else stable = 0;
+      last = key;
+      left -= 1;
+      if (stable >= 3 || left <= 0) {
+        resolve();
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
 }
 
 function flightDistance(extreme: EarthExtreme): number {
@@ -225,10 +241,42 @@ function frameGaze(extreme: EarthExtreme): ExtremeGaze {
   };
 }
 
-function startDamp(extreme: EarthExtreme): number {
-  const phone = window.matchMedia("(max-width: 540px)").matches;
-  if (Math.abs(extreme.lat) >= 68) return phone ? 0.24 : 0.55;
-  return phone ? 0.62 : 0.88;
+function poseLanding(
+  lat: number,
+  lon: number,
+  distance: number,
+  gaze: ExtremeGaze
+): void {
+  if (!hostRef) return;
+  const globeLat = globeLatitude(lat);
+  const surface = ellipsoidRadiusUnits(globeLat);
+  applyPose(
+    hostRef.camera,
+    {
+      lat: globeLat,
+      lon,
+      distance,
+      pitch: gaze.pitch,
+      heading: gaze.heading,
+    },
+    surface
+  );
+  hostRef.camera.updateMatrixWorld();
+}
+
+function saveCamera(camera: PerspectiveCamera): SavedCamera {
+  return {
+    position: camera.position.clone(),
+    quaternion: camera.quaternion.clone(),
+    up: camera.up.clone(),
+  };
+}
+
+function restoreCamera(camera: PerspectiveCamera, saved: SavedCamera): void {
+  camera.position.copy(saved.position);
+  camera.quaternion.copy(saved.quaternion);
+  camera.up.copy(saved.up);
+  camera.updateMatrixWorld();
 }
 
 function pickOnGlobe(
@@ -287,16 +335,16 @@ function openMapBand(card: HTMLElement): ScreenBand {
   };
   consider(".overlay--top", "top");
   consider(".search", "top");
+  consider("#actions", "top");
   consider("#controls", "bottom");
   consider(".overlay--bottom", "bottom");
   const phone = window.matchMedia("(max-width: 540px)").matches;
   if (phone) {
     consider(".extremes", "bottom");
-    consider(".satellite-status, .photo-status, #imagery-status", "top");
   } else {
     consider(".extremes", "left");
     consider(".toolbar", "right");
-    consider(".view-cards, #view-cards, .card-rail", "right");
+    consider(".view-cards", "right");
   }
   if (card && !phone) {
     const box = card.getBoundingClientRect();
@@ -308,10 +356,27 @@ function openMapBand(card: HTMLElement): ScreenBand {
 function watchChrome(): void {
   if (watching) return;
   watching = true;
-  window.addEventListener("resize", () => {
+  const markVisitor = (event: Event) => {
     if (!panel?.isOpen) return;
+    if (event.target !== hostRef?.canvas) return;
+    visitorMoved = true;
+  };
+  window.addEventListener("pointerdown", markVisitor, true);
+  window.addEventListener("wheel", markVisitor, {
+    capture: true,
+    passive: true,
+  });
+  window.addEventListener("resize", () => {
+    if (!panel?.isOpen || visitorMoved || !hostRef) return;
     const extreme = extremeById(currentId);
-    if (extreme) void framePlace(extreme, jumpToken);
+    if (!extreme) return;
+    const place = projectPlace(extreme);
+    const band = openMapBand(panel.root);
+    if (place && placeFitsBand(place, band)) return;
+    const token = jumpToken;
+    const framed = framedAim(extreme);
+    if (token !== jumpToken || visitorMoved || !hostRef) return;
+    hostRef.flyTo(framed.lat, framed.lon, framed.distance, framed.gaze);
   });
   document.addEventListener(
     "click",
@@ -330,10 +395,4 @@ function watchChrome(): void {
     },
     true
   );
-}
-
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => {
-    window.requestAnimationFrame(() => resolve());
-  });
 }

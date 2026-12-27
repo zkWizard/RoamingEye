@@ -52,7 +52,16 @@ describe("Earth's Extremes dataset", () => {
         "nile",
         "grand-canyon",
         "commonwealth-bay",
+        "inga-falls",
       ])
+    );
+  });
+
+  it("gives Inga Falls a water number instead of repeating the badge", () => {
+    const inga = extremeById("inga-falls");
+    expect(inga?.stat).toMatch(/25,800/);
+    expect(inga?.story.includes("More water than any other waterfall")).toBe(
+      false
     );
   });
 });

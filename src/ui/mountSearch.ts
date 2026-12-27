@@ -176,6 +176,11 @@ async function closeOpenExtremes(): Promise<void> {
   closeExtremes();
 }
 
+function keepsExtremesOpen(data: SearchAction): boolean {
+  if (data.type === "extremes") return true;
+  return data.type === "chrome" && data.control === "extremes";
+}
+
 function isStormSearch(data: SearchAction): boolean {
   return data.type === "overlay" && data.focus === "storm";
 }
@@ -304,7 +309,7 @@ export async function performSearchAction(
   if (!isStormSearch(data)) dismissStormCard(handlers);
   if (data.type !== "answer") handlers.onClearAnswer?.();
   if (data.type !== "place") closeSearchedPlace();
-  if (data.type !== "extremes") await closeOpenExtremes();
+  if (!keepsExtremesOpen(data)) await closeOpenExtremes();
   if (data.type !== "compare-places") {
     void import("./comparePlacesBridge").then((bridge) => {
       bridge.dismissComparePlaces();
