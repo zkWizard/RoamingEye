@@ -118,6 +118,7 @@ export class GlobeTextureManager {
   private heldAbort: AbortController | undefined;
   private prefetchSeq = 0;
   private prefetchAbort: AbortController | undefined;
+  private readonly warming = new Set<string>();
 
   constructor(
     material: MeshStandardMaterial,
@@ -291,6 +292,38 @@ export class GlobeTextureManager {
     };
 
     pump();
+  }
+
+  /**
+   * Warm a few upcoming playback frames without dropping the months already
+   * in flight for scrubbing. A miss just means that frame loads on demand.
+   */
+  warmPreviews(layer: LayerConfig, months: YearMonth[]): void {
+    for (const raw of months) {
+      const ym = pictureDate(layer, raw);
+      const key = this.keyFor(layer, ym);
+      if (this.previewCache.has(key) || this.warming.has(key)) continue;
+      this.warming.add(key);
+      loadAbortableTexture(
+        gibsWmsUrl(layer, ym, { ...this.preview, ...GLOBE_IMAGE }),
+        { retries: 0, priority: "low" }
+      )
+        .then((texture) => {
+          void this.paintField(layer, texture, key).then(() => {
+            this.warming.delete(key);
+            if (this.previewCache.has(key)) {
+              texture.dispose();
+              return;
+            }
+            this.prep(texture, true);
+            this.previewCache.set(key, texture);
+            this.evictPreviews();
+          });
+        })
+        .catch(() => {
+          this.warming.delete(key);
+        });
+    }
   }
 
   dispose(): void {

@@ -151,4 +151,34 @@ describe("TimePlayer", () => {
     expect(player.playing).toBe(false);
     expect(state.changes).toEqual([]);
   });
+
+  it("follows a same-month run and starts it again from the first frame", () => {
+    const { host, state } = fakeHost(30, 28);
+    const player = new TimePlayer(host, { frameMs: 100 });
+    player.play(undefined, undefined, { steps: [4, 16, 28] });
+    expect(state.index).toBe(4);
+    vi.advanceTimersByTime(100);
+    expect(state.index).toBe(16);
+    vi.advanceTimersByTime(100);
+    expect(state.index).toBe(28);
+    vi.advanceTimersByTime(100);
+    expect(player.playing).toBe(false);
+    expect(state.visits).toEqual([28, 4, 16, 28]);
+  });
+
+  it("tells the host when a waited frame is on screen", () => {
+    const { host, state } = fakeHost(6, 0);
+    const shown: number[] = [];
+    host.onFrameShown = () => shown.push(state.index);
+    state.loaded.delete(1);
+    const player = new TimePlayer(host, { frameMs: 100, pollMs: 40 });
+    player.play();
+    vi.advanceTimersByTime(100);
+    expect(state.index).toBe(1);
+    vi.advanceTimersByTime(100);
+    expect(shown).toEqual([]);
+    state.loaded.add(1);
+    vi.advanceTimersByTime(40);
+    expect(shown).toEqual([1]);
+  });
 });

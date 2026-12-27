@@ -8,7 +8,23 @@ import {
   labeledTimelineYears,
   yearsOnTimeline,
 } from "../lib/timelineYearLabels";
-import { recentReplayIndex, TimePlayer } from "../lib/timePlayer";
+import {
+  monthlyPlayNeedsChoice,
+  playCaption,
+  playHoldMs,
+  playModeForUnit,
+  playReadout,
+  upcomingPlaySteps,
+  visitorPlaySteps,
+  DEFAULT_MONTHLY_PLAY,
+  PLAY_AGAIN_LABEL,
+  type PlayMode,
+} from "../lib/timePlay";
+import {
+  DEFAULT_FRAME_MS,
+  recentReplayIndex,
+  TimePlayer,
+} from "../lib/timePlayer";
 import { ICONS } from "./icons";
 
 export interface TimeSliderOptions {
@@ -31,6 +47,8 @@ export interface TimeSliderOptions {
    * playback. Story playback and programmatic seeks do not call this.
    */
   onUserScrub?: () => void;
+  /** Warm the next few playback frames so the run stays smooth. */
+  prefetchFrames?: (indexes: number[]) => void;
 }
 
 /**
@@ -66,6 +84,8 @@ export class TimeSlider {
   private readonly onUserScrub?: () => void;
   private readonly replayFrom?: () => number;
   private readonly stepBetween?: (from: YearMonth, to: YearMonth) => string;
+  private readonly isFrameReady?: () => boolean;
+  private readonly prefetchFrames?: (indexes: number[]) => void;
   /** A drag counts as one scrub, on the first month it actually changes. */
   private scrubNoted = false;
   /**
@@ -73,6 +93,16 @@ export class TimeSlider {
    * shows that day instead of the monthly record.
    */
   private held = false;
+  /** Last month whose picture is on the globe. Labels follow this, not a load. */
+  private shownIndex: number;
+  private holdingLabel = false;
+  private visitorRun = false;
+  private lastMode: PlayMode | undefined;
+  private runSteps: number[] = [];
+  private endedNaturally = false;
+  private playUi: typeof import("./playStage") | undefined;
+  private playUiLoad: Promise<typeof import("./playStage")> | undefined;
+  private revealTimer: number | undefined;
 
   constructor(
     container: HTMLElement,
@@ -97,6 +127,9 @@ export class TimeSlider {
     this.onUserScrub = options.onUserScrub;
     this.replayFrom = options.replayFrom;
     this.stepBetween = options.stepBetween;
+    this.isFrameReady = options.isFrameReady;
+    this.prefetchFrames = options.prefetchFrames;
+    this.shownIndex = this.index;
 
     container.classList.add("timeline");
     container.innerHTML = "";
@@ -109,7 +142,7 @@ export class TimeSlider {
     this.playBtn = document.createElement("button");
     this.playBtn.type = "button";
     this.playBtn.className = "timeline__play";
-    this.playBtn.addEventListener("click", () => this.toggle());
+    this.playBtn.addEventListener("click", () => this.onPlayPress());
     container.appendChild(this.playBtn);
 
     this.track = document.createElement("div");
@@ -154,7 +187,9 @@ export class TimeSlider {
       // A layer switch rebuilds the slider into the same container; the old
       // one's track is detached then, and its playback ends with it.
       alive: () => this.track.isConnected,
+      onFrameShown: () => this.revealShown(),
       onPlayingChange: (playing) => {
+        if (!playing) this.onPlaybackStopped();
         this.reflectPlaying(playing);
         options.onPlayingChange?.(playing);
       },
@@ -164,6 +199,8 @@ export class TimeSlider {
     this.observeWidth();
     this.update(this.index, false);
     this.reflectPlaying(false);
+    document.querySelector(".play-stage")?.setAttribute("hidden", "");
+    document.querySelector(".play-choice")?.setAttribute("hidden", "");
   }
 
   get playing(): boolean {
@@ -171,8 +208,15 @@ export class TimeSlider {
   }
 
   play(): void {
+    this.visitorRun = false;
+    this.endedNaturally = false;
+    this.runSteps = [];
+    this.hideVisitorUi();
     this.rewindForReplay();
+    this.holdingLabel = true;
+    this.warmUpcoming();
     this.player.play();
+    this.revealShown();
   }
 
   /**
@@ -198,9 +242,16 @@ export class TimeSlider {
    */
   playRange(from: number, to: number, frameMs?: number): void {
     const last = this.months.length - 1;
+    this.visitorRun = false;
+    this.endedNaturally = false;
+    this.runSteps = [];
+    this.hideVisitorUi();
     this.player.pause();
+    this.holdingLabel = true;
     this.update(Math.min(last, Math.max(0, from)), true);
+    this.warmUpcoming();
     this.player.play(Math.min(last, Math.max(0, to)), frameMs);
+    this.revealShown();
   }
 
   /**
@@ -228,6 +279,7 @@ export class TimeSlider {
   goTo(index: number): void {
     const last = this.months.length - 1;
     this.player.pause();
+    this.dismissVisitorChrome();
     this.update(Math.min(last, Math.max(0, index)), true);
   }
 
@@ -237,7 +289,10 @@ export class TimeSlider {
    */
   setHeld(held: boolean, caption = ""): void {
     this.held = held;
-    if (held) this.player.pause();
+    if (held) {
+      this.player.pause();
+      this.hideVisitorUi();
+    }
     for (const el of [this.track, this.playBtn, this.prevBtn, this.nextBtn]) {
       if (held) el.setAttribute("aria-hidden", "true");
       else el.removeAttribute("aria-hidden");
@@ -252,11 +307,154 @@ export class TimeSlider {
   }
 
   toggle(): void {
+    this.onPlayPress();
+  }
+
+  /** Play, Pause, or the monthly choice. Save video still calls play(). */
+  onPlayPress(): void {
     if (this.held) return;
-    const starting = !this.playing;
-    if (starting) this.rewindForReplay();
-    this.player.toggle();
-    if (starting && this.playing) this.onUserScrub?.();
+    if (this.playing) {
+      this.player.pause();
+      return;
+    }
+    if (this.playUi?.playChoiceOpen()) {
+      this.playUi.closePlayChoice();
+      return;
+    }
+    if (monthlyPlayNeedsChoice(this.stepUnit)) {
+      void this.loadPlayUi().then((ui) => {
+        ui.bindPlayStage({
+          onYears: () => this.startVisitorPlay("years"),
+          onSeasons: () => this.startVisitorPlay("seasons"),
+          onAgain: () =>
+            this.startVisitorPlay(this.lastMode ?? DEFAULT_MONTHLY_PLAY),
+        });
+        ui.openPlayChoice();
+      });
+      return;
+    }
+    this.startVisitorPlay(
+      this.endedNaturally && this.lastMode
+        ? this.lastMode
+        : playModeForUnit(this.stepUnit)
+    );
+  }
+
+  private startVisitorPlay(mode: PlayMode): void {
+    if (this.held || this.playing) return;
+    const rainFrom = this.replayFrom ? this.replayFrom() : 0;
+    const steps = visitorPlaySteps(
+      this.months,
+      this.index,
+      this.stepUnit,
+      mode,
+      rainFrom
+    );
+    if (steps.length < 2) return;
+    this.visitorRun = true;
+    this.endedNaturally = false;
+    this.lastMode = mode;
+    this.runSteps = steps;
+    this.holdingLabel = true;
+    const first = steps[0]!;
+    if (this.index !== first) this.update(first, true);
+    this.warmUpcoming();
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.player.play(undefined, undefined, {
+      steps,
+      holdMs: playHoldMs(reduce, DEFAULT_FRAME_MS),
+    });
+    this.revealShown();
+    this.onUserScrub?.();
+    void this.loadPlayUi().then((ui) => {
+      ui.bindPlayStage({
+        onYears: () => this.startVisitorPlay("years"),
+        onSeasons: () => this.startVisitorPlay("seasons"),
+        onAgain: () =>
+          this.startVisitorPlay(this.lastMode ?? DEFAULT_MONTHLY_PLAY),
+      });
+      this.paintVisitorStage(ui, false);
+    });
+  }
+
+  private loadPlayUi(): Promise<typeof import("./playStage")> {
+    this.playUiLoad ??= import("./playStage").then((ui) => {
+      this.playUi = ui;
+      return ui;
+    });
+    return this.playUiLoad;
+  }
+
+  private paintVisitorStage(
+    ui: typeof import("./playStage"),
+    ended: boolean
+  ): void {
+    if (!this.visitorRun && !ended) return;
+    const ym = this.months[this.shownIndex];
+    if (!ym) return;
+    const mode = this.lastMode ?? playModeForUnit(this.stepUnit);
+    const date = playReadout(ym, this.stepUnit, mode);
+    const line = playCaption(this.months, this.runSteps, this.stepUnit, mode);
+    if (ended) ui.finishPlayStage(date, line);
+    else ui.showPlayStage(date, line);
+  }
+
+  private hideVisitorUi(): void {
+    this.playUi?.closePlayChoice();
+    this.playUi?.hidePlayStage();
+  }
+
+  private onPlaybackStopped(): void {
+    const ended =
+      this.visitorRun &&
+      this.runSteps.length > 0 &&
+      this.index === this.runSteps[this.runSteps.length - 1];
+    this.holdingLabel = false;
+    this.revealShown();
+    if (ended) {
+      this.endedNaturally = true;
+      void this.loadPlayUi().then((ui) => this.paintVisitorStage(ui, true));
+      return;
+    }
+    this.visitorRun = false;
+    this.hideVisitorUi();
+  }
+
+  private warmUpcoming(): void {
+    const steps =
+      this.runSteps.length > 0
+        ? this.runSteps
+        : Array.from({ length: this.months.length }, (_, i) => i);
+    this.prefetchFrames?.(upcomingPlaySteps(steps, this.index, 4));
+  }
+
+  private frameReady(): boolean {
+    return this.isFrameReady ? this.isFrameReady() : true;
+  }
+
+  private revealShown(): void {
+    if (!this.track.isConnected) return;
+    if (this.holdingLabel && !this.frameReady()) {
+      window.clearTimeout(this.revealTimer);
+      this.revealTimer = window.setTimeout(() => this.revealShown(), 60);
+      return;
+    }
+    this.shownIndex = this.index;
+    this.paintShown();
+    if (this.visitorRun && this.playing) {
+      this.warmUpcoming();
+      if (this.playUi) this.paintVisitorStage(this.playUi, false);
+    }
+  }
+
+  private dismissVisitorChrome(): void {
+    this.endedNaturally = false;
+    this.visitorRun = false;
+    this.holdingLabel = false;
+    this.hideVisitorUi();
+    this.reflectPlaying(false);
   }
 
   /**
@@ -266,13 +464,17 @@ export class TimeSlider {
    * slider's own value would read out only while the track held focus.
    */
   private reflectPlaying(playing: boolean): void {
-    const label = playing ? "Pause (P)" : "Play (P)";
+    const label = playing
+      ? "Pause (P)"
+      : this.endedNaturally
+        ? `${PLAY_AGAIN_LABEL} (P)`
+        : "Play (P)";
     this.playBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
     this.playBtn.setAttribute("aria-label", label);
     this.playBtn.title = label;
     this.playBtn.classList.toggle("is-playing", playing);
     if (!this.announce || !this.track.isConnected) return;
-    const at = this.formatLabel(this.months[this.index]);
+    const at = this.formatLabel(this.months[this.shownIndex]);
     if (playing) this.announce(`Playing from ${at}`);
     else if (this.announcedStart) {
       this.announce(
@@ -301,6 +503,7 @@ export class TimeSlider {
       // still receives the press: and has to decline it here.
       if (btn.getAttribute("aria-disabled") === "true") return;
       this.pause();
+      this.dismissVisitorChrome();
       const before = this.index;
       const next = this.index + delta;
       this.update(Math.min(this.months.length - 1, Math.max(0, next)), true);
@@ -370,6 +573,7 @@ export class TimeSlider {
     this.track.addEventListener("pointerdown", (e) => {
       if (this.held) return;
       this.pause();
+      this.dismissVisitorChrome();
       this.dragging = true;
       this.track.setPointerCapture(e.pointerId);
       this.setFromClientX(e.clientX);
@@ -392,7 +596,7 @@ export class TimeSlider {
       if (this.held) return;
       if (e.key === " ") {
         e.preventDefault(); // Space would otherwise scroll the page
-        this.toggle();
+        this.onPlayPress();
         return;
       }
       let next: number;
@@ -422,6 +626,7 @@ export class TimeSlider {
       }
       e.preventDefault();
       this.pause();
+      this.dismissVisitorChrome();
       const before = this.index;
       this.update(Math.min(this.months.length - 1, Math.max(0, next)), true);
       if (this.index !== before) this.onUserScrub?.();
@@ -478,6 +683,7 @@ export class TimeSlider {
    */
   seek(index: number): void {
     this.player.pause();
+    this.dismissVisitorChrome();
     this.update(Math.min(this.months.length - 1, Math.max(0, index)), true);
   }
 
@@ -498,24 +704,38 @@ export class TimeSlider {
     return delta < 0 ? `Previous ${word} (←)` : `Next ${word} (→)`;
   }
 
+  private paintShown(): void {
+    const ym = this.months[this.shownIndex];
+    if (!ym) return;
+    const fraction = indexToFraction(this.shownIndex, this.months.length);
+    this.handle.style.left = `${fraction * 100}%`;
+    this.readout.textContent = this.formatLabel(ym);
+    this.track.setAttribute("aria-valuenow", String(this.shownIndex));
+    this.track.setAttribute("aria-valuetext", this.formatLabel(ym));
+  }
+
   private update(index: number, emit: boolean): void {
     const changed = index !== this.index;
     this.index = index;
     const ym = this.months[index];
-    const fraction = indexToFraction(index, this.months.length);
 
-    this.handle.style.left = `${fraction * 100}%`;
-    this.readout.textContent = this.formatLabel(ym);
-    this.track.setAttribute("aria-valuenow", String(index));
-    this.track.setAttribute("aria-valuetext", this.formatLabel(ym));
+    if (this.holdingLabel && emit) {
+      if (emit && changed) this.onChange(index, ym);
+      this.revealShown();
+    } else {
+      this.shownIndex = index;
+      this.paintShown();
+      if (emit && changed) this.onChange(index, ym);
+    }
     // `disabled` would drop the stepper out of the tab ring at the very moment
     // the user's own press reached the end of the record: the browser blurs a
     // control it disables, so focus fell to <body> and the explanation below
     // went with it: unreachable, since Tab skips disabled buttons. Grey it out
     // with `aria-disabled` instead: same announced state, but the button keeps
     // focus and the reason stays where the user just pressed.
-    this.prevBtn.setAttribute("aria-disabled", String(index === 0));
-    const atRecordEnd = index === this.months.length - 1;
+    const shown = this.holdingLabel ? this.shownIndex : index;
+    this.prevBtn.setAttribute("aria-disabled", String(shown === 0));
+    const atRecordEnd = shown === this.months.length - 1;
     this.nextBtn.setAttribute("aria-disabled", String(atRecordEnd));
     const previous = this.stepName(-1, `Previous ${this.stepUnitWord()} (←)`);
     this.prevBtn.setAttribute("aria-label", previous);
@@ -529,7 +749,5 @@ export class TimeSlider {
       : nextBase;
     this.nextBtn.setAttribute("aria-label", nextLabel);
     this.nextBtn.title = nextLabel;
-
-    if (emit && changed) this.onChange(index, ym);
   }
 }

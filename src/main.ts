@@ -756,6 +756,8 @@ if (initialView.camera) {
 // aria-live row on every uncached month, so that line waits for it to stop.
 let imageryReady = true;
 let playing = false;
+/** Month whose picture is on the globe. Labels follow this during playback. */
+let shownIndex = currentIndex;
 let timeSlider: TimeSlider | undefined;
 /** Today's Earth is on, so the month slider names that day instead. */
 let todayEarthOn = false;
@@ -832,6 +834,12 @@ const textures = new GlobeTextureManager(
     },
     onLoadingChange: (loading) => {
       imageryReady = !loading;
+      if (!loading) {
+        shownIndex = currentIndex;
+        // The citation line is wired after the first picture. Later frames
+        // can refresh it as soon as they land, including during playback.
+        if (firstLoadDone) updateProvenance();
+      }
       // A later month that does arrive clears a chip left by one that did
       // not. onError runs after this on a real failure and shows it again.
       if (!loading) retryBtn.hidden = true;
@@ -991,6 +999,14 @@ function buildTimeline(): void {
     (message) => announcer.announce(message),
     {
       isFrameReady: () => imageryReady,
+      prefetchFrames: (indexes) => {
+        const upcoming = indexes
+          .map((index) => months[index])
+          .filter((ym): ym is YearMonth => ym !== undefined);
+        if (upcoming.length > 0) {
+          textures.warmPreviews(LAYERS[currentLayer], upcoming);
+        }
+      },
       replayFrom:
         LAYERS[currentLayer].id === "precip"
           ? () => rainDailyStartIndex(months)
@@ -1658,9 +1674,10 @@ function updateProvenance(): void {
     return;
   }
   const layer = LAYERS[currentLayer];
+  const labelIndex = playing ? shownIndex : currentIndex;
   provenanceEl.textContent = `${plainSourceName(currentLayer)} · ${provenanceMonths(
     layer,
-    months[currentIndex],
+    months[labelIndex],
     pinnedComparisonMonth()
   )}`;
 }

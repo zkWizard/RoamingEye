@@ -25,7 +25,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["←", "→"], does: "Step a month back / forward (also ↓ / ↑)" },
       { keys: ["PgDn", "PgUp"], does: "Jump a year back / forward" },
       { keys: ["Home", "End"], does: "Jump to the oldest / newest month" },
-      { keys: ["Space"], does: "Play or pause" },
+      { keys: ["Space"], does: "Play, pause, or choose how to watch" },
     ],
   },
   {
