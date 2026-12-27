@@ -13464,6 +13464,10 @@ body.search-open .explore {
   gap: 0.4rem;
 }
 
+.tour-bar__end {
+  margin-top: 0.45rem;
+}
+
 .tour-bar__end:not(:has(.tour-bar__button:not([hidden]))) {
   display: none;
 }
@@ -13603,6 +13607,27 @@ body.guided-tour-open .wonder-card {
 
   .guided-tours__panel {
     max-height: var(--tour-phone-max, 16rem);
+    padding: 0.55rem 0.7rem 0.6rem;
+  }
+
+  .guided-tours__head {
+    margin-bottom: 0.45rem;
+  }
+
+  .guided-tours__lead {
+    font-size: 0.8rem;
+  }
+
+  .guided-tours__card {
+    padding: 0.42rem 0.6rem;
+    gap: 0.12rem;
+  }
+
+  .guided-tours__sub {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .tour-bar__nav {
@@ -13631,26 +13656,86 @@ body.guided-tour-open .wonder-card {
     top: auto;
     left: max(0.55rem, env(safe-area-inset-left, 0px));
     right: max(0.55rem, env(safe-area-inset-right, 0px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 0.45rem;
     width: auto;
-    max-height: min(
-      16.5rem,
-      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 14rem)
+    max-height: var(
+      --tour-bar-max,
+      min(12.6rem, calc(100dvh - var(--phone-readout-gap, 10.5rem) - 18rem))
     );
     /* Sit just above the timeline so the middle of the globe stays clear. */
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
-    padding: 0.55rem 0.7rem 0.6rem;
+    padding: 0.42rem 0.65rem 0.48rem;
+  }
+
+  .tour-bar__top {
+    grid-column: 1;
+  }
+
+  .tour-bar__story,
+  .tour-bar__actions {
+    grid-column: 1 / -1;
+  }
+
+  .tour-bar__end {
+    grid-column: 2;
+    grid-row: 1;
+    justify-content: flex-end;
+    margin-top: 0;
+  }
+
+  .tour-bar:has([data-role="next-tour"]:not([hidden])) .tour-bar__end {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin-top: 0.3rem;
+  }
+
+  .tour-bar__end .tour-bar__button {
+    min-height: 36px;
+    padding: 0.2rem 0.65rem;
+  }
+
+  .tour-bar__region {
+    display: none;
+  }
+
+  .tour-bar__story {
+    margin-top: 0.28rem;
+    font-size: 0.8rem;
+  }
+
+  .tour-bar__actions {
+    margin-top: 0.4rem;
+    gap: 0.3rem;
   }
 
   body:has(.tour-bar:not([hidden])) .tilt-dock,
   body:has(.tour-bar:not([hidden])) .corner-stack {
-    bottom: calc(
-      var(--phone-readout-gap, 10.5rem) + var(--tour-bar-height, 13.6rem) +
-        0.7rem
+    bottom: var(
+      --tour-camera-bottom,
+      calc(
+        var(--phone-readout-gap, 10.5rem) + var(--tour-bar-height, 12.6rem) +
+          0.55rem
+      )
     );
   }
 
-  .tour-bar__story {
-    font-size: 0.82rem;
+  body:has(.tour-bar:not([hidden])) .tilt-dock {
+    gap: 0.2rem;
+  }
+
+  body:has(.tour-bar:not([hidden])) .tilt-dock__compass,
+  body:has(.tour-bar:not([hidden])) .tilt-dock__3d {
+    width: 40px;
+    height: 40px;
+  }
+
+  body:has(.tour-bar:not([hidden])) .tilt-dock__orbit,
+  body:has(.tour-bar:not([hidden])) .tilt-dock__earth {
+    min-height: 40px;
+    padding: 0.28rem 0.5rem;
   }
 }
 
