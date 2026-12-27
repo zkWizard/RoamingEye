@@ -21,17 +21,16 @@ import {
   formatTemp,
   fullMonthLabel,
   isPointClimateLayer,
-  measureName,
   monthValue,
-  rainSentence,
-  scaledSentence,
-  tempSentence,
+  selectPairMonth,
+  shortMonthLabel,
   valueChart,
   variableForLayer,
   type ChartPoint,
   type ClimateQuery,
   type MonthClimate,
 } from "./compareClimate";
+import { compareTakeaway } from "./compareTakeaway";
 import { loadMonthlyClimate } from "./openMeteoClimate";
 import { PROBE_SCALES, scaleValue } from "./probe";
 import {
@@ -112,6 +111,8 @@ export interface ComparisonHost {
   /** Remember the comparison query so the share link reopens it. */
   noteQuery(query: string): void;
   scheduleHashSync(): void;
+  /** Reopen the Compare picker so a person can tap another pair. */
+  openPicker?(): void;
 }
 
 let generation = 0;
@@ -159,6 +160,10 @@ function comparisonPanel(host: ComparisonHost): PlaceComparePanel {
       scrub = undefined;
       host.clearSharedSearch();
       host.scheduleHashSync();
+    });
+    panel.setOnSwitchPair(() => {
+      panel?.hide();
+      host.openPicker?.();
     });
     onDismissPlaceCompare(() => onGlobeDismiss());
     watchTimeline();
@@ -311,7 +316,7 @@ export async function openPlaceCompare(
   view.show({
     title: `${pick.placeA} vs ${pick.placeB}`,
     meta: "",
-    sentence: `Reading ${pick.placeA} and ${pick.placeB}…`,
+    sentence: `Reading ${pick.placeA} and ${pick.placeB}...`,
     note: "",
     source: "",
     mapNote: "",
@@ -352,13 +357,7 @@ export async function openPlaceCompare(
     return;
   }
 
-  const pose = framePair(
-    { lat: placeA.lat, lon: placeA.lon },
-    { lat: placeB.lat, lon: placeB.lon },
-    compareViewport()
-  );
-  host.endFlight();
-  host.fly(pose.lat, pose.lon, pose.distance);
+  frameComparePair(host, placeA, placeB);
   if (!still(token)) return;
   placePins(host).show(
     { name: placeA.name, lat: placeA.lat, lon: placeA.lon },
@@ -419,13 +418,33 @@ export async function openPlaceCompare(
     }
     if (!still(token) || !active || active.token !== token) return;
     const followed = scrub?.token === token ? scrub.month : null;
-    const month = followed ?? choice.month;
-    const note = followed ? "" : (choice.note ?? "");
+    let month = followed ?? choice.month;
+    let note = followed ? "" : (choice.note ?? "");
+    // Rain and heat numbers need a finished ERA5 month. The globe can
+    // already be on the current month, which is still filling in.
+    if (!followed && active.climate) {
+      const pair = selectPairMonth(
+        active.climate.monthsA,
+        active.climate.monthsB,
+        {
+          requested: { year: month.year, month: month.month },
+          defaultMonth: pick.defaultMonth,
+        },
+        variableForLayer(layerId),
+        utcYearMonth()
+      );
+      if (pair && !ymEqual(pair.month, month)) {
+        month = pair.month;
+        note = pair.note ?? note;
+      }
+    }
     // The scrub already moved the globe. Seeking again would undo it.
     if (!followed) seekImagery(host, month);
     active.shown = month;
     const card = cardFor(active, month, note);
     view.show(card);
+    // The filled card is taller than the reading card, so frame again.
+    frameComparePair(host, placeA, placeB);
     host.announce(card.note ? `${card.note} ${card.sentence}` : card.sentence);
   } catch (err) {
     if (!still(token) || abort.signal.aborted) return;
@@ -501,9 +520,9 @@ function cardFor(
   return baseCard(
     session.placeA,
     session.placeB,
-    measureName(session.layerId),
+    everydayMeasure(session.layerId),
     "",
-    `Reading ${session.placeA.name} and ${session.placeB.name}…`,
+    `Reading ${session.placeA.name} and ${session.placeB.name}...`,
     null,
     "",
     ""
@@ -521,17 +540,21 @@ function climateView(
   const valueA = monthValue(bundle.monthsA, month, variable);
   const valueB = monthValue(bundle.monthsB, month, variable);
   const prose = fullMonthLabel(month);
-  const short = formatTimelineLabel(LAYERS[layerId], month);
-  const sentence =
-    layerId === "precip"
-      ? rainSentence(placeA.name, placeB.name, prose, valueA, valueB)
-      : tempSentence(placeA.name, placeB.name, prose, valueA, valueB);
+  const short = shortMonthLabel(month);
+  const sentence = compareTakeaway({
+    placeA: placeA.name,
+    placeB: placeB.name,
+    layer: layerId,
+    monthLabel: prose,
+    valueA,
+    valueB,
+  });
   const window = chartWindow(month, bundle.monthsA, bundle.monthsB, variable);
   return {
     ...baseCard(
       placeA,
       placeB,
-      measureName(layerId),
+      everydayMeasure(layerId),
       short,
       sentence,
       [
@@ -545,7 +568,7 @@ function climateView(
     chart: {
       ...window,
       zeroBased: layerId === "precip",
-      label: `${measureName(layerId)} for the 12 months ending ${prose}. ${placeA.name} in blue, ${placeB.name} in gold.`,
+      label: `${everydayMeasure(layerId)} for the 12 months ending ${prose}. ${placeA.name} in blue, ${placeB.name} in gold.`,
     },
   };
 }
@@ -565,16 +588,15 @@ function probeView(
   const chart = valueChart(month, bundle.seriesA, bundle.seriesB);
   return {
     title: `${placeA.name} vs ${placeB.name}`,
-    meta: `${layer.label} · ${monthLabel}`,
-    sentence: scaledSentence(
-      layerId,
-      placeA.name,
-      placeB.name,
+    meta: `${everydayMeasure(layerId)} · ${monthLabel}`,
+    sentence: compareTakeaway({
+      placeA: placeA.name,
+      placeB: placeB.name,
+      layer: layerId,
       monthLabel,
       valueA,
       valueB,
-      scale
-    ),
+    }),
     note,
     source: "Approximate, read from the map colors.",
     mapNote: "",
@@ -585,7 +607,7 @@ function probeView(
     chart: {
       ...chart,
       zeroBased: scale.unit !== "°C",
-      label: `${layer.label} for the 12 months ending ${monthLabel}. ${placeA.name} in blue, ${placeB.name} in gold.`,
+      label: `${everydayMeasure(layerId)} for the 12 months ending ${monthLabel}. ${placeA.name} in blue, ${placeB.name} in gold.`,
     },
   };
 }
@@ -626,13 +648,23 @@ function figure(
     const temp = formatTemp(value);
     return { name, primary: temp.primary, secondary: temp.secondary };
   }
+  if (layerId === "ndvi" || layerId === "evi") {
+    return { name, primary: value.toFixed(2), secondary: "greenness" };
+  }
   const scaled = formatScaled(value, PROBE_SCALES[layerId]);
   return { name, primary: scaled.primary, secondary: scaled.secondary };
 }
 
+function everydayMeasure(layerId: LayerId): string {
+  if (layerId === "precip") return "Rainfall";
+  if (layerId === "lst" || layerId === "airtemp") return "Temperature";
+  if (layerId === "ndvi" || layerId === "evi") return "Greenery";
+  return LAYERS[layerId].label;
+}
+
 function climateSource(layerId: LayerId): string {
-  if (layerId === "precip") return "ERA5 reanalysis via Open-Meteo";
-  return "ERA5 reanalysis via Open-Meteo · 2 m air temperature";
+  if (layerId === "precip") return "Monthly rain from Open-Meteo";
+  return "Monthly temperature from Open-Meteo";
 }
 
 function seekImagery(host: ComparisonHost, month: YearMonth): void {
@@ -704,6 +736,20 @@ function watchTimeline(): void {
   });
 }
 
+function frameComparePair(
+  host: ComparisonHost,
+  placeA: GeoResult,
+  placeB: GeoResult
+): void {
+  const pose = framePair(
+    { lat: placeA.lat, lon: placeA.lon },
+    { lat: placeB.lat, lon: placeB.lon },
+    compareViewport()
+  );
+  host.endFlight();
+  host.fly(pose.lat, pose.lon, pose.distance);
+}
+
 /** Globe camera field of view. Kept in step with the camera in main.ts. */
 const GLOBE_FOV = 45;
 
@@ -728,6 +774,10 @@ function compareViewport(): {
   take(".toolbar:not(.is-collapsed)");
   // A collapsed phone sheet is only a handle, but it still covers the bottom.
   take(".toolbar.is-collapsed");
+  if (w <= 540) {
+    // Keep the pins under the phone search and Explore chips.
+    occlude.top = Math.max(occlude.top, 0.24);
+  }
   // Pin markers are drawn larger than the point. A bottom sheet that ends
   // exactly at the label still covers the circle.
   if (occlude.bottom > 0.35)

@@ -45,7 +45,9 @@ export class PlaceComparePanel {
   private readonly chart: HTMLElement;
   private readonly source: HTMLParagraphElement;
   private readonly mapNote: HTMLParagraphElement;
+  private readonly switchPair: HTMLButtonElement;
   private onClose = (): void => {};
+  private onSwitchPair = (): void => {};
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement("aside");
@@ -91,6 +93,11 @@ export class PlaceComparePanel {
     this.source.className = "place-compare__source";
     this.mapNote = document.createElement("p");
     this.mapNote.className = "place-compare__map-note";
+    this.switchPair = document.createElement("button");
+    this.switchPair.type = "button";
+    this.switchPair.className = "place-compare__switch";
+    this.switchPair.textContent = "Try another pair";
+    this.switchPair.addEventListener("click", () => this.onSwitchPair());
     body.append(
       this.meta,
       this.sentence,
@@ -98,7 +105,8 @@ export class PlaceComparePanel {
       this.places,
       this.chart,
       this.source,
-      this.mapNote
+      this.mapNote,
+      this.switchPair
     );
 
     this.root.append(header, body);
@@ -122,6 +130,10 @@ export class PlaceComparePanel {
 
   setOnClose(fn: () => void): void {
     this.onClose = fn;
+  }
+
+  setOnSwitchPair(fn: () => void): void {
+    this.onSwitchPair = fn;
   }
 
   show(card: PlaceCompareCard): void {

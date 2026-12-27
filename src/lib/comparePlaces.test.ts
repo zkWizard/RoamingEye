@@ -71,6 +71,12 @@ describe("plain place facts", () => {
     expect(populationWords(12_400_000)).toBe("12.4 million");
   });
 
+  it("prints Fahrenheit beside Celsius for the live weather", async () => {
+    const { weatherLine } = await import("./comparePlaces");
+    expect(weatherLine(7, "overcast")).toBe("7\u00b0C (45\u00b0F), overcast");
+    expect(weatherLine(null, "rain")).toBe("rain");
+  });
+
   it("reads country and region from a geocoder line", () => {
     expect(
       regionFromDisplayName(

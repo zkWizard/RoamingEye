@@ -4323,6 +4323,14 @@ function comparisonHost() {
       sharedQuery = query;
     },
     scheduleHashSync: () => scheduleHashSync(),
+    openPicker: () => {
+      void import("./place/comparePlacesController").then(
+        ({ openComparePlaces }) => {
+          openComparePlaces(null, null, comparePlacesHost());
+        },
+        (err) => console.warn("RoamingEye: compare places failed to load", err)
+      );
+    },
   };
 }
 
@@ -4353,6 +4361,31 @@ function comparePlacesHost() {
         endFlight();
         flyToView(globeLatitude(pose.lat), pose.lon, pose.distance);
       });
+    },
+    openMetric: (preset: {
+      placeA: string;
+      placeB: string;
+      layerId: string;
+      defaultMonth: number;
+      query: string;
+    }) => {
+      void import("./lib/openComparisons").then(
+        ({ openPlaceCompare }) => {
+          void openPlaceCompare(
+            {
+              placeA: preset.placeA,
+              placeB: preset.placeB,
+              layerId: preset.layerId,
+              year: null,
+              month: null,
+              defaultMonth: preset.defaultMonth,
+              query: preset.query,
+            },
+            comparisonHost()
+          );
+        },
+        (err) => console.warn("RoamingEye: comparison failed to load", err)
+      );
     },
   };
 }

@@ -10,6 +10,7 @@ export interface ComparePlacesCardHost {
   onSwap(): void;
   onPick(side: "left" | "right", query: string): void;
   onChoose(placeA: string, placeB: string): void;
+  onPreset(id: string): void;
 }
 
 /**
@@ -89,7 +90,11 @@ export class ComparePlacesCard {
     }
     if (target.closest("[data-swap]")) {
       this.host.onSwap();
+      return;
     }
+    const preset = target.closest<HTMLElement>("[data-preset]");
+    const id = preset?.dataset.preset;
+    if (id) this.host.onPreset(id);
   }
 
   private onSubmit(event: Event): void {

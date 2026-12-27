@@ -9,6 +9,7 @@ import {
   pointClimateSuggestion,
   rainSentence,
   selectCompareMonth,
+  selectPairMonth,
   tempSentence,
 } from "./compareClimate";
 import { formatProbeValue, PROBE_SCALES, scaleValue } from "./probe";
@@ -177,6 +178,32 @@ describe("Houston and Austin rainfall", () => {
       rainSentence("Houston", "Austin", "August 2026", 40, 0)
     ).not.toContain("×");
     expect(formatTimes(2)).toBe("2");
+  });
+
+  it("falls back when the globe month is still filling in", () => {
+    const full = (month: number, precipMm: number, days: number) => ({
+      year: 2026,
+      month,
+      precipMm,
+      tempC: 20,
+      precipDays: days,
+      tempDays: days,
+      expectedDays: month === 11 ? 30 : 31,
+    });
+    const pair = selectPairMonth(
+      [full(11, 79, 30), full(12, 10, 12)],
+      [full(11, 32, 30), full(12, 4, 12)],
+      {
+        requested: { year: 2026, month: 12 },
+        defaultMonth: 9,
+      },
+      "precipMm",
+      { year: 2026, month: 12 }
+    );
+    expect(pair?.month).toEqual({ year: 2026, month: 11 });
+    expect(pair?.valueA).toBe(79);
+    expect(pair?.valueB).toBe(32);
+    expect(pair?.note).toContain("November 2026");
   });
 });
 
