@@ -14,16 +14,14 @@ const VIEWS = [
 ] as const;
 
 async function openSurprise(page: Page, phone: boolean): Promise<void> {
-  if (phone) {
-    await page.locator("#discover-open").click();
-    await expect(page.locator("#discover-panel")).toBeVisible();
-    await page
-      .locator("#discover-panel")
-      .getByRole("button", { name: "Surprise me" })
-      .click();
-  } else {
-    await page.locator("#surprise-me").click();
-  }
+  const button = page.locator("#surprise-me");
+  await expect(button).toBeVisible();
+  const box = await button.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeGreaterThan(phone ? 72 : 40);
+  expect(box!.height).toBeGreaterThan(phone ? 28 : 24);
+  await expect(button).toHaveCSS("opacity", "1");
+  await button.click();
 }
 
 async function cardName(page: Page): Promise<string> {

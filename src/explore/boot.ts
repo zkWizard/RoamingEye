@@ -360,7 +360,6 @@ function mountRow(
   };
   window.addEventListener("resize", scheduleFit);
   const chipsWatch = new MutationObserver(() => {
-    fit();
     scheduleFit();
   });
   chipsWatch.observe(chips, { childList: true });

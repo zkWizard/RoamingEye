@@ -130,6 +130,8 @@ function watchCornerStack(stack: HTMLElement): void {
   };
   publish();
   if (typeof ResizeObserver === "undefined") return;
-  const observer = new ResizeObserver(publish);
+  const observer = new ResizeObserver(() => {
+    window.requestAnimationFrame(publish);
+  });
   observer.observe(stack);
 }

@@ -16,6 +16,16 @@ describe("encodeViewState", () => {
     expect(encodeViewState({ layer: "snow" })).toBe("layer=snow");
   });
 
+  it("keeps a city close-up photo on the link", () => {
+    expect(encodeViewState({ layer: "ndvi", photo: true })).toBe(
+      "layer=ndvi&photo=1"
+    );
+    expect(decodeViewState("#layer=ndvi&photo=1")).toEqual({
+      layer: "ndvi",
+      photo: true,
+    });
+  });
+
   it("writes a look and leaves Natural off the link", () => {
     expect(encodeViewState({ look: "thermal" })).toBe("look=thermal");
     expect(encodeViewState({ look: "natural" })).toBe("");

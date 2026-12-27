@@ -14,6 +14,7 @@ import {
   type LayerConfig,
   type YearMonth,
 } from "../lib/timeline";
+import { afterResize } from "../lib/resizeFrame";
 
 /**
  * Comparison-mode UI: the toggle button (top-right cluster) and, while
@@ -380,7 +381,8 @@ export class CompareControls {
   }
 
   private watchChrome(): void {
-    const watch = new ResizeObserver(() => this.place());
+    const schedulePlace = afterResize(() => this.place());
+    const watch = new ResizeObserver(schedulePlace);
     for (const sel of [
       ".controls",
       ".toolbar",
@@ -394,8 +396,8 @@ export class CompareControls {
       const el = document.querySelector(sel);
       if (el) watch.observe(el);
     }
-    window.addEventListener("resize", () => this.place());
-    new MutationObserver(() => this.place()).observe(document.body, {
+    window.addEventListener("resize", schedulePlace);
+    new MutationObserver(schedulePlace).observe(document.body, {
       childList: true,
       attributes: true,
       attributeFilter: ["class", "hidden"],

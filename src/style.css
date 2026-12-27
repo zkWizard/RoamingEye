@@ -11669,22 +11669,22 @@ body:has(.wonders-visit:not([hidden])) .live-key {
      the action labels do not wrap in a narrow strip beside N. */
   .searched-place:not(.whats-here) {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-        var(--explore-chip-row, 44px) + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
     max-height: min(
-      17.6rem,
+      22rem,
       calc(
         100dvh -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-              var(--explore-chip-row, 44px) + 0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+              0.45rem + var(--explore-chip-row, 44px) + 0.55rem
           ) -
-          (var(--phone-readout-gap, 8.5rem) + 13.4rem)
+          (var(--phone-readout-gap, 8.5rem) + 8.2rem)
       )
     );
     padding-top: 0.5rem;
@@ -11727,8 +11727,8 @@ body:has(.wonders-visit:not([hidden])) .live-key {
      the action row and the 20 year values stay readable. */
   body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-        var(--explore-chip-row, 44px) + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
     left: max(0.6rem, env(safe-area-inset-left, 0px));
@@ -11739,8 +11739,8 @@ body:has(.wonders-visit:not([hidden])) .live-key {
       calc(
         100dvh -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-              var(--explore-chip-row, 44px) + 0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+              0.45rem + var(--explore-chip-row, 44px) + 0.55rem
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
@@ -11905,8 +11905,25 @@ body.search-open .explore {
   }
 
   #app.is-welcome .explore {
-    top: 9.4rem;
+    top: 11.55rem;
     right: 1rem;
+  }
+
+  /* At 1280 the welcome line is wide enough to cover Draw region.
+     Drop that line under the actions pill, then keep Explore under it. */
+  #app.is-welcome .stories {
+    top: 7.7rem;
+  }
+
+  #app.is-welcome:has(#explore:not([hidden])) .measure-ui {
+    top: 14.4rem;
+  }
+
+  #app.is-welcome
+    .near-here:not(.is-chip):not(.near-here--with-insights):not(
+      .near-here--beside-card
+    ) {
+    top: max(14.5rem, var(--top-stack-floor, 0px));
   }
 
   #app:has(#today-earth-label:not([hidden])) .explore {
@@ -12629,9 +12646,13 @@ body.search-open .explore {
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    /* Leave the left N, 3D, and Orbit stack tappable under the card.
-       The close-place pill can lift that stack, so keep extra room. */
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 16.8rem);
+    /* Sit under Surprise me and the Explore chips, and leave the left
+       N, 3D, and Orbit stack tappable under the card. */
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.55rem
+    );
+    bottom: auto;
   }
 
   .wonder-card__close,
@@ -16818,7 +16839,6 @@ body.compare-places-open .ocean-currents {
 }
 
 @media (max-width: 540px) {
-  .surprise-me,
   .tours-open,
   .happening-now {
     position: absolute !important;
@@ -16833,6 +16853,23 @@ body.compare-places-open .ocean-currents {
     border: 0 !important;
     opacity: 0 !important;
     pointer-events: none !important;
+  }
+
+  .surprise-me {
+    position: absolute;
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem);
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    right: auto;
+    width: auto;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 0.85rem;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    opacity: 1;
+    pointer-events: auto;
+    font-size: 0.78rem;
   }
 
   .discover-open {
@@ -16866,45 +16903,51 @@ body.compare-places-open .ocean-currents {
   .explore,
   #app.is-welcome .explore,
   #app:has(#today-earth-label:not([hidden])) .explore {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem);
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px + 0.45rem
+    );
   }
 
   #app:has(#explore:not([hidden])) .today-earth-label {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-        var(--explore-chip-row, 44px) + 0.45rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.45rem
     );
   }
 
   .measure-ui {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.55rem);
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.55rem + 36px + 0.45rem
+    );
   }
 
   #app:has(#explore:not([hidden])) .measure-ui {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-        var(--explore-chip-row, 44px) + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
   }
 
   .day-night-strip,
   #app.mobile-compact-ui .day-night-strip {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-        var(--explore-chip-row, 44px) + 0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.4rem
     );
   }
 
   #app:not(:has(#explore:not([hidden]))) .day-night-strip,
   #app.mobile-compact-ui:not(:has(#explore:not([hidden]))) .day-night-strip {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem);
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px + 0.45rem
+    );
   }
 
   .compare-places,
   #app:has(#today-earth-label:not([hidden])) .compare-places {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-        var(--explore-chip-row, 44px) + 0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.4rem
     );
   }
 
@@ -16914,8 +16957,8 @@ body.compare-places-open .ocean-currents {
       calc(
         100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-              var(--explore-chip-row, 44px) + 0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+              0.45rem + var(--explore-chip-row, 44px) + 0.55rem
           )
       )
     );
@@ -16993,6 +17036,12 @@ body.search-open .discover-panel {
   #app:has(#today-earth-label:not([hidden])) .astronaut-card,
   #app:has(#today-earth-label:not([hidden])) .compare-places {
     top: 13.4rem;
+  }
+
+  #app.is-welcome .country-explorer,
+  #app.is-welcome .compare-places,
+  #app.is-welcome .astronaut-card {
+    top: 14.5rem;
   }
 }
 
@@ -17157,8 +17206,8 @@ body.search-open .discover-panel {
 @media (max-width: 540px) {
   body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-        var(--explore-chip-row, 44px) + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
     left: max(0.6rem, env(safe-area-inset-left, 0px));
@@ -17169,8 +17218,8 @@ body.search-open .discover-panel {
       calc(
         100dvh -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-              var(--explore-chip-row, 44px) + 0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+              0.45rem + var(--explore-chip-row, 44px) + 0.55rem
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
@@ -17244,8 +17293,8 @@ body.search-open .discover-panel {
     max-height: calc(
       100dvh -
         (
-          clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
-            var(--explore-chip-row, 44px) + 0.55rem
+          clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+            0.45rem + var(--explore-chip-row, 44px) + 0.55rem
         ) -
         (var(--phone-readout-gap, 10.5rem) + 3.85rem) -
         min(

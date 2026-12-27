@@ -6,6 +6,7 @@ import { formatYm } from "../lib/timeline";
 import { tourProgress } from "../lib/tourRecord";
 import { mountCuteIcon } from "./cuteIcon";
 import { ICONS } from "./icons";
+import { afterResize } from "../lib/resizeFrame";
 import { markStoriesWelcomed } from "../lib/storiesWelcome";
 
 /**
@@ -365,9 +366,11 @@ export class StoryCard {
     });
     const dock = document.querySelector(".overlay--bottom");
     if (dock && typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(() => {
-        if (this.index >= 0 && this.wantsStrip()) this.syncChrome();
-      }).observe(dock);
+      new ResizeObserver(
+        afterResize(() => {
+          if (this.index >= 0 && this.wantsStrip()) this.syncChrome();
+        })
+      ).observe(dock);
     }
   }
 

@@ -440,17 +440,19 @@ export class TimeSlider {
   private observeWidth(): void {
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      if (!this.track.isConnected) {
-        observer.disconnect();
-        return;
-      }
-      // A resize fires continuously while a window is dragged, and most of
-      // those widths land on the same answer: ask before rebuilding.
-      if (this.labelsForWidth().join(",") === this.labelKey) return;
-      this.renderTicks();
-      // Ticks are appended, so they now sit above the handle in paint order.
-      // Put the handle back on top without disturbing its position.
-      this.track.appendChild(this.handle);
+      window.requestAnimationFrame(() => {
+        if (!this.track.isConnected) {
+          observer.disconnect();
+          return;
+        }
+        // A resize fires continuously while a window is dragged, and most of
+        // those widths land on the same answer: ask before rebuilding.
+        if (this.labelsForWidth().join(",") === this.labelKey) return;
+        this.renderTicks();
+        // Ticks are appended, so they now sit above the handle in paint order.
+        // Put the handle back on top without disturbing its position.
+        this.track.appendChild(this.handle);
+      });
     });
     observer.observe(this.track);
   }

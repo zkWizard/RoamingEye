@@ -3,6 +3,7 @@
  * script so the app chunk stays under its size cap. A phone grid does not
  * overflow sideways, so the arrows stay hidden there.
  */
+import { afterResize } from "../lib/resizeFrame";
 import type { LayerId } from "../lib/timeline";
 import type { ViewCard } from "./viewCards";
 import {
@@ -64,7 +65,7 @@ function attachCardRail(rail: HTMLElement): void {
   const update = (): void => syncCardRail(rail, scroller);
   rail.addEventListener("scroll", update, { passive: true });
   if (typeof ResizeObserver !== "undefined") {
-    new ResizeObserver(update).observe(rail);
+    new ResizeObserver(afterResize(update)).observe(rail);
   }
   if (typeof MutationObserver !== "undefined") {
     new MutationObserver(update).observe(rail, { childList: true });

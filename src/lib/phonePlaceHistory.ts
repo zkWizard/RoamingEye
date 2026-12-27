@@ -17,6 +17,8 @@ export interface PhonePlaceHistoryLayout {
   compactPlace: boolean;
   hidePlaceActions: boolean;
   hidePlaceDetails: boolean;
+  /** Full card keeps today's low/high and sunrise/sunset in view. */
+  showDayWeather: boolean;
 }
 
 /** Phone sheets compact the place card only while the history card is open. */
@@ -29,5 +31,11 @@ export function phonePlaceHistoryLayout(
     compactPlace: compact,
     hidePlaceActions: compact,
     hidePlaceDetails: compact,
+    showDayWeather: !compact,
   };
+}
+
+/** A phone city search keeps the 20 year history closed until See it over time. */
+export function phoneSearchOpensHistory(viewportWidth: number): boolean {
+  return viewportWidth > PHONE_PLACE_HISTORY_MAX;
 }
