@@ -71,6 +71,7 @@ export function plainLayerSubtitle(id: LayerId): string {
 export const FRONT_LAYERS: readonly LayerId[] = [
   "ndvi",
   "precip",
+  "water",
   "nightlights",
   "aerosol",
   "snow",
@@ -82,7 +83,6 @@ export const MORE_LAYERS: readonly LayerId[] = [
   "evi",
   "airtemp",
   "soil",
-  "water",
   "swe",
   "landcover",
   "terrain",

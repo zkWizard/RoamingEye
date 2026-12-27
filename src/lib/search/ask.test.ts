@@ -74,6 +74,21 @@ describe("ask phrase table", () => {
       detail: { layerId: "swe" },
     },
     {
+      query: "Lake Mead water",
+      type: "layer",
+      detail: { layerId: "water", year: 2026, month: 8 },
+    },
+    {
+      query: "lakes and rivers",
+      type: "layer",
+      detail: { layerId: "water" },
+    },
+    {
+      query: "reservoirs in Nevada",
+      type: "layer",
+      detail: { layerId: "water", flyQuery: "nevada" },
+    },
+    {
       query: "snow in Alaska",
       type: "layer",
       detail: { layerId: "snow", flyQuery: "alaska" },

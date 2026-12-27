@@ -1821,6 +1821,14 @@ function applyView(
   if (card.layer) showThematicLayer();
   if (card.layer && currentLayer !== card.layer) switchLayer(card.layer);
   else if (card.layer) syncActiveCard(card.layer);
+  if (card.year !== undefined && card.month !== undefined) {
+    timeSlider?.seek(
+      nearestMonthIndex(months, { year: card.year, month: card.month })
+    );
+  }
+  if (card.view) {
+    flyToView(globeLatitude(card.view.lat), card.view.lon, card.view.distance);
+  }
   for (const id of card.overlays ?? []) toolbar?.press(id, true);
   if (extras?.compare) {
     void loadCompare().then(() => {

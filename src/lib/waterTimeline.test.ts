@@ -8,8 +8,11 @@ import {
 } from "./timeline";
 import {
   isWaterUnpublished,
+  WATER_CARD_BBOX,
+  WATER_CARD_TIME,
   WATER_FALLBACK_DAYS,
   WATER_MID_MONTH_DAY,
+  WATER_SHOWCASE_MONTH,
   WATER_UNPUBLISHED_MONTHS,
   waterAddress,
   waterMonths,
@@ -108,6 +111,13 @@ describe("water layer dates", () => {
     const url = gibsWmsUrl(LAYERS.water, { year: 2019, month: 6 });
     expect(url).toContain("TIME=2019-06-15");
     expect(url).toContain("LAYERS=OPERA_L3_Dynamic_Surface_Water_Extent-HLS");
+  });
+
+  it("pins a close Lake Mead preview and a month that paints the lake", () => {
+    expect(WATER_CARD_TIME).toBe("2025-03-15");
+    expect(WATER_CARD_BBOX).toBe("35.9,-114.9,36.4,-114.2");
+    expect(WATER_SHOWCASE_MONTH).toEqual({ year: 2026, month: 8 });
+    expect(waterAddress(WATER_SHOWCASE_MONTH)?.day).toBe(15);
   });
 
   it("keeps waterMonths aligned with the catalog range", () => {

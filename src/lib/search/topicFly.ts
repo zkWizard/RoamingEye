@@ -1,5 +1,10 @@
 import { flyToDistance } from "../placeFrame";
 import { subsolarPoint } from "../solar";
+import {
+  WATER_SHOWCASE_BOX,
+  WATER_SHOWCASE_LAT,
+  WATER_SHOWCASE_LON,
+} from "../waterTimeline";
 
 /** Where a topic search should look. Distances are from the centre of Earth. */
 export interface TopicView {
@@ -40,6 +45,15 @@ export function wholeEarthView(): TopicView {
 /** Northern winter snow, where the water in the snow is easiest to see. */
 export function snowWaterView(): TopicView {
   return { lat: 50, lon: -105, distance: 1.7 };
+}
+
+/** Lake Mead, close enough that the 30 m water map reads as a lake. */
+export function surfaceWaterView(): TopicView {
+  return {
+    lat: WATER_SHOWCASE_LAT,
+    lon: WATER_SHOWCASE_LON,
+    distance: round2(flyToDistance(WATER_SHOWCASE_BOX)),
+  };
 }
 
 /** A snowy landscape for that month. `month` is 0 for January. */

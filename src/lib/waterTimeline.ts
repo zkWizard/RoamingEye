@@ -22,6 +22,28 @@ import type { YearMonth } from "./timeline";
 /** Mid-month day used when that day has a usable map. */
 export const WATER_MID_MONTH_DAY = 15;
 
+/**
+ * Lake Mead on 15 March 2025. A world GetMap of this daily swath layer is
+ * mostly empty strips, so the picture card uses this close preview instead.
+ */
+export const WATER_CARD_TIME = "2025-03-15";
+/** South, west, north, east. WMS 1.3 EPSG:4326 uses latitude first. */
+export const WATER_CARD_BBOX = "35.9,-114.9,36.4,-114.2";
+
+/**
+ * August 2026 paints Lake Mead without a missing half of the reservoir.
+ * Everyday Surface water searches open this month so the close view is water,
+ * not a blank swath.
+ */
+export const WATER_SHOWCASE_MONTH = { year: 2026, month: 8 } as const;
+
+/** Lake Mead and the Colorado River, framed for a close surface-water view. */
+export const WATER_SHOWCASE_BOX: [number, number, number, number] = [
+  35.95, 36.38, -114.82, -114.12,
+];
+export const WATER_SHOWCASE_LAT = 36.14;
+export const WATER_SHOWCASE_LON = -114.46;
+
 /** First month the product can offer. The advertised record starts 2016-01-07. */
 export const WATER_START: YearMonth = { year: 2016, month: 1 };
 

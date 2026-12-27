@@ -54,6 +54,15 @@ const FRAMES: Record<string, CityFrame> = {
     west: -74.02,
     east: -74.002,
   },
+  "lake mead": {
+    name: "Lake Mead",
+    lat: 36.14,
+    lon: -114.46,
+    south: 35.95,
+    north: 36.38,
+    west: -114.82,
+    east: -114.12,
+  },
 };
 
 export function cityFrameForQuery(query: string): CityFrame | null {

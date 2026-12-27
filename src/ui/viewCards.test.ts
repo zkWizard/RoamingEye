@@ -20,6 +20,7 @@ describe("view card copy", () => {
     expect(VIEW_CARDS.map((card) => card.id)).toEqual([
       "green",
       "rain",
+      "surface-water",
       "night",
       "smoke",
       "snow",
@@ -36,6 +37,13 @@ describe("view card copy", () => {
     expect(VIEW_CARDS.find((card) => card.id === "snow-water")?.layer).toBe(
       "swe"
     );
+    const water = VIEW_CARDS.find((card) => card.id === "surface-water");
+    expect(water?.layer).toBe("water");
+    expect(water?.blurb).toBe("Lakes and rivers up close");
+    expect(water?.view?.lat).toBeGreaterThan(35);
+    expect(water?.view?.lon).toBeLessThan(-114);
+    expect(water?.year).toBe(2026);
+    expect(water?.month).toBe(8);
   });
 
   it("asks night lights for a published year", () => {
@@ -43,6 +51,16 @@ describe("view card copy", () => {
     expect(url).toContain("TIME=2016-01-01");
     expect(url).toContain("FORMAT=image%2Fpng");
     expect(url).not.toContain("TIME=2024-06-01");
+  });
+
+  it("asks surface water for a close Lake Mead preview", () => {
+    const url = viewCardThumbnail("water");
+    expect(url).toContain("TIME=2025-03-15");
+    expect(url).toContain("FORMAT=image%2Fpng");
+    expect(url).toContain("BBOX=35.9%2C-114.9%2C36.4%2C-114.2");
+    expect(url).toContain("TRANSPARENT=TRUE");
+    expect(url).not.toContain("TIME=2024-06-01");
+    expect(url).not.toContain("BBOX=-58");
   });
 
   it("keeps the earthquakes card as overlays, not a layer name", () => {

@@ -5,6 +5,9 @@ import { awaitAppInteractive } from "./boot";
  * Surface water used to paint dry land as opaque strips, and the dock showed
  * five colour chips with no names. The key now names the four colours a
  * visitor can still see, on a laptop and on a phone.
+ *
+ * Everyday visitors should also find the map on the picture row, in search,
+ * and on the phone layer sheet.
  */
 
 async function openSurfaceWater(page: Page): Promise<void> {
@@ -64,4 +67,67 @@ test("a phone surface-water dock names every colour", async ({ page }) => {
   expect(classesBox!.x + classesBox!.width).toBeLessThanOrEqual(
     dockBox!.x + dockBox!.width + 1
   );
+});
+
+test("the picture row offers Surface water", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const card = page.locator('.view-card[data-card="surface-water"]');
+  await expect(card).toHaveCount(1);
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.locator(".view-card__title")).toHaveText("Surface water");
+  await expect(card.locator(".view-card__blurb")).toHaveText(
+    "Lakes and rivers up close"
+  );
+  const thumb = card.locator("img.view-card__thumb");
+  await expect(thumb).toHaveClass(/is-ready/, { timeout: 20_000 });
+  expect(
+    await thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)
+  ).toBe(280);
+});
+
+test("lakes and rivers opens Surface water", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".search__input").fill("lakes and rivers");
+  const row = page.locator(".search__result", { hasText: "Surface water" });
+  await expect(row.first()).toBeVisible({ timeout: 10_000 });
+  await row.first().click();
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Surface water",
+    { timeout: 15_000 }
+  );
+  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+  await expect
+    .poll(
+      async () => {
+        // A long flight can outlast the idle pause, so keep the globe still.
+        await page.keyboard.press("Shift");
+        const hash = await page.evaluate(() => location.hash);
+        const lat = Number(/lat=([-0-9.]+)/.exec(hash)?.[1]);
+        const lon = Number(/lon=([-0-9.]+)/.exec(hash)?.[1]);
+        return (
+          hash.includes("layer=water") &&
+          lat > 35.5 &&
+          lat < 36.5 &&
+          lon < -114.2 &&
+          lon > -114.8
+        );
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+});
+
+test("the phone layer sheet lists Surface water", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".layer-selector__trigger").click();
+  await expect(page.locator(".layer-selector__panel.is-open")).toBeVisible();
+  await expect(
+    page.locator(".layer-selector__option-name", { hasText: "Surface water" })
+  ).toBeVisible();
 });

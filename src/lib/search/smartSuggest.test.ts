@@ -77,6 +77,11 @@ describe("suggestionsForCategory", () => {
       )
     ).toBe(true);
     expect(
+      suggestionsForCategory("weather").some(
+        (hit) => hit.data.type === "layer" && hit.data.layerId === "water"
+      )
+    ).toBe(true);
+    expect(
       suggestionsForCategory("compare").some(
         (hit) => hit.data.type === "compare-places"
       )
@@ -89,6 +94,7 @@ describe("matchSmartSuggest", () => {
     expect(matchSmartSuggest("tok")[0]?.title).toBe("Tokyo");
     expect(matchSmartSuggest("tok")[0]?.subtitle).toBe("Capital of Japan");
     expect(matchSmartSuggest("canyon")[0]?.title).toBe("Grand Canyon");
+    expect(matchSmartSuggest("lake mead")[0]?.title).toBe("Lake Mead");
     expect(matchSmartSuggest("jap").some((hit) => hit.title === "Japan")).toBe(
       true
     );
@@ -103,6 +109,11 @@ describe("matchSmartSuggest", () => {
     expect(
       matchSmartSuggest("live weather").some(
         (hit) => hit.title === "Weather now"
+      )
+    ).toBe(true);
+    expect(
+      matchSmartSuggest("lakes and rivers").some(
+        (hit) => hit.data.type === "layer" && hit.data.layerId === "water"
       )
     ).toBe(true);
   });
