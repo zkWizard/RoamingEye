@@ -9,6 +9,7 @@ import { awaitAppInteractive } from "./boot";
 
 const PHONES = [
   { name: "390x844", width: 390, height: 844 },
+  { name: "360x640", width: 360, height: 640 },
   { name: "360x780", width: 360, height: 780 },
 ];
 
@@ -26,13 +27,16 @@ for (const phone of PHONES) {
     const box = await page.evaluate(() => {
       const el = document.querySelector(".layer-selector__panel");
       const dock = document.querySelector(".overlay--bottom");
-      if (!el || !dock) return null;
+      const search = document.querySelector(".search");
+      if (!el || !dock || !search) return null;
       const r = el.getBoundingClientRect();
       const d = dock.getBoundingClientRect();
+      const s = search.getBoundingClientRect();
       return {
         left: r.left,
         rightGap: window.innerWidth - r.right,
         gapAboveDock: d.top - r.bottom,
+        gapBelowSearch: r.top - s.bottom,
         height: r.height,
       };
     });
@@ -40,8 +44,9 @@ for (const phone of PHONES) {
     expect(box!.left).toBeLessThanOrEqual(1);
     expect(box!.rightGap).toBeLessThanOrEqual(1);
     expect(Math.abs(box!.gapAboveDock)).toBeLessThanOrEqual(2);
+    expect(box!.gapBelowSearch).toBeGreaterThanOrEqual(40);
     expect(box!.height).toBeGreaterThan(160);
-    expect(box!.height).toBeLessThan(phone.height * 0.55);
+    expect(box!.height).toBeLessThan(phone.height - 160);
   });
 }
 
@@ -58,6 +63,7 @@ test("the phone layer list starts clear of the search bar", async ({
   const place = await page.evaluate(() => {
     const sheet = document.querySelector(".layer-selector__panel");
     const search = document.querySelector(".search");
+    const discover = document.querySelector("#discover-open");
     if (!sheet || !search) return null;
     const sheetBox = sheet.getBoundingClientRect();
     const searchBox = search.getBoundingClientRect();
@@ -70,14 +76,30 @@ test("the phone layer list starts clear of the search bar", async ({
       text: (el.textContent ?? "").replace(/\s+/g, " ").trim(),
       label: el.getAttribute("aria-label"),
     }));
+    const searchHit = document.elementFromPoint(
+      searchBox.left + searchBox.width / 2,
+      searchBox.top + searchBox.height / 2
+    );
+    const discoverBox = discover?.getBoundingClientRect();
+    const discoverHit = discoverBox
+      ? document.elementFromPoint(
+          discoverBox.left + discoverBox.width / 2,
+          discoverBox.top + discoverBox.height / 2
+        )
+      : null;
     return {
       gap: sheetBox.top - searchBox.bottom,
       titles,
       about,
+      searchClear: !!searchHit && search.contains(searchHit),
+      discoverClear:
+        !!discover && !!discoverHit && discover.contains(discoverHit),
     };
   });
   expect(place).not.toBeNull();
   expect(place!.gap).toBeGreaterThanOrEqual(40);
+  expect(place!.searchClear).toBe(true);
+  expect(place!.discoverClear).toBe(true);
   expect(place!.titles).toEqual([]);
   await expect(page.locator(".layer-selector__close")).toBeVisible();
   await expect(page.locator(".layer-selector__more > summary")).toHaveText(
@@ -102,6 +124,128 @@ test("the phone layer list starts clear of the search bar", async ({
   );
   expect(place!.about.map((item) => item.label)).toContain("About Greenery");
   expect(place!.about).toHaveLength(14);
+});
+
+for (const phone of [
+  { name: "390x844", width: 390, height: 844 },
+  { name: "360x640", width: 360, height: 640 },
+]) {
+  test(`more phone views are fully on screen at ${phone.name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: phone.width, height: phone.height });
+    await page.goto("/");
+    await awaitAppInteractive(page);
+    await page.locator(".layer-selector__trigger").click();
+    const panel = page.locator(".layer-selector__panel.is-open");
+    await expect(panel).toBeVisible();
+
+    const seen = await page.evaluate(() => {
+      const sheet = document.querySelector(".layer-selector__panel");
+      const dock = document.querySelector(".overlay--bottom");
+      if (!sheet || !dock) return null;
+      const sheetBox = sheet.getBoundingClientRect();
+      const dockTop = dock.getBoundingClientRect().top;
+      const names = [
+        ...sheet.querySelectorAll<HTMLElement>(".layer-selector__option"),
+      ]
+        .filter((el) => el.closest("details:not([open])") === null)
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          const name =
+            el.querySelector(".layer-selector__option-name")?.textContent ?? "";
+          return {
+            name: name.trim(),
+            fully:
+              r.top >= sheetBox.top - 0.5 &&
+              r.bottom <= sheetBox.bottom + 0.5 &&
+              r.bottom <= dockTop + 0.5,
+            height: r.height,
+          };
+        });
+      const about = sheet.querySelector<HTMLElement>(
+        '.layer-selector__about[aria-label="About Greenery"]'
+      );
+      const aboutBox = about?.getBoundingClientRect();
+      const aboutHit = aboutBox
+        ? document.elementFromPoint(
+            aboutBox.left + aboutBox.width / 2,
+            aboutBox.top + aboutBox.height / 2
+          )
+        : null;
+      const cue = sheet.querySelector(".layer-selector__more-cue");
+      const lastFull = names.filter((row) => row.fully).at(-1);
+      const lastEl = [
+        ...sheet.querySelectorAll<HTMLElement>(".layer-selector__option"),
+      ].find(
+        (el) =>
+          (el.querySelector(".layer-selector__option-name")?.textContent ??
+            "") === lastFull?.name
+      );
+      const lastBox = lastEl?.getBoundingClientRect();
+      const lastHit = lastBox
+        ? document.elementFromPoint(
+            lastBox.left + 24,
+            lastBox.top + lastBox.height / 2
+          )
+        : null;
+      return {
+        fully: names.filter((row) => row.fully).map((row) => row.name),
+        minHeight: Math.min(...names.map((row) => row.height)),
+        aboutReachable: !!about && !!aboutHit && about.contains(aboutHit),
+        lastReachable: !!lastEl && !!lastHit && lastEl.contains(lastHit),
+        cueVisible:
+          !!cue &&
+          getComputedStyle(cue).display !== "none" &&
+          sheet.classList.contains("is-more"),
+        cueText: (cue?.textContent ?? "").trim(),
+      };
+    });
+    expect(seen).not.toBeNull();
+    expect(seen!.fully).toContain("Satellite photo");
+    expect(seen!.fully).toContain("Greenery");
+    expect(seen!.fully).toContain("Rain & snow");
+    expect(seen!.fully).toContain("Night lights");
+    if (phone.height >= 844) {
+      expect(seen!.fully).toContain("Surface water");
+      expect(seen!.fully).toContain("Smoke & dust");
+      expect(seen!.fully).toContain("Snow cover");
+    } else {
+      expect(seen!.fully.length).toBeGreaterThanOrEqual(4);
+    }
+    expect(seen!.minHeight).toBeGreaterThanOrEqual(44);
+    expect(seen!.aboutReachable).toBe(true);
+    expect(seen!.lastReachable).toBe(true);
+    expect(seen!.cueVisible).toBe(true);
+    expect(seen!.cueText).toBe("More views");
+    expect(seen!.cueText).not.toContain("\u2014");
+  });
+}
+
+test("the phone sheet says when more views sit below", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".layer-selector__trigger").click();
+  const panel = page.locator(".layer-selector__panel.is-open");
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveClass(/is-more/);
+  await expect(page.locator(".layer-selector__more-cue")).toBeVisible();
+
+  await panel.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(panel).not.toHaveClass(/is-more/);
+
+  await panel.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await page
+    .locator(".layer-selector__about[aria-label='About Greenery']")
+    .click();
+  await expect(page.locator(".layer-selector__panel")).not.toHaveClass(
+    /is-open/
+  );
 });
 
 test("lower layer rows scroll clear of the timeline", async ({ page }) => {
@@ -160,4 +304,9 @@ test("lower layer rows scroll clear of the timeline", async ({ page }) => {
     return problems;
   });
   expect(reached).toEqual([]);
+
+  await page.locator(".layer-selector__advanced summary").click();
+  await expect(
+    page.locator(".layer-selector__advanced-line").first()
+  ).toBeVisible();
 });
