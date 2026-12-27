@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. My Places opened on raw Current view titles, Tokyo and Hawaii starters, and a drawer that sat on Explore and the camera row. Save this view now names the place and the plain layer, the empty drawer offers Grand Canyon, Nile Delta at night, and Lake Mead, and the panel stays under Explore on a laptop and above the timeline, beside the camera stack, on a phone.
+
 - 2026-12-27. Measure opened on a short hint with no sample routes, and a phone card sat over the globe. Two canvas clicks also missed the second stop while the idle turn ran. The card now offers three one-tap routes, holds the idle turn, and sits under Explore on a laptop and above the timeline on a phone.
 
 - 2026-12-27. ISS Live still opened as Astronaut View, and a phone Orbit here button sat on the card. The live station feed also took about three seconds, so a four second timeout sometimes fell back with no retry. The card now says Space Station live, the fetch waits up to eight seconds, and the phone camera row lifts from the measured card top.

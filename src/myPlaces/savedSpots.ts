@@ -37,27 +37,53 @@ export interface StarterSuggestion {
   id: string;
   title: string;
   detail: string;
-  /** When set, fly here and save. Otherwise save the current view. */
-  fly?: { lat: number; lon: number; alt: number; label: string };
+  view: SavedSpotView & { label: string };
 }
 
 export const STARTER_SUGGESTIONS: readonly StarterSuggestion[] = [
   {
-    id: "now",
-    title: "Save where you're looking now",
-    detail: "Keep this view so you can jump back in one tap.",
+    id: "grand-canyon",
+    title: "Grand Canyon",
+    detail: "Satellite photo",
+    view: {
+      lat: 36.1069,
+      lon: -112.1129,
+      alt: 0.38,
+      pitch: 30,
+      hdg: -25,
+      photoBase: true,
+      label: "Grand Canyon · Satellite photo",
+    },
   },
   {
-    id: "tokyo",
-    title: "Tokyo, Japan",
-    detail: "Fly there and save a city view.",
-    fly: { lat: 35.68, lon: 139.76, alt: 1.15, label: "Tokyo, Japan" },
+    id: "nile-delta-night",
+    title: "Nile Delta at night",
+    detail: "Night lights",
+    view: {
+      lat: 30.05,
+      lon: 31.24,
+      alt: 0.38,
+      pitch: 28,
+      hdg: 8,
+      layer: "nightlights",
+      month: { year: 2016, month: 1 },
+      label: "Nile Delta · Night lights",
+    },
   },
   {
-    id: "hawaii",
-    title: "Hawaii",
-    detail: "A dream island view, saved for later.",
-    fly: { lat: 20.8, lon: -156.33, alt: 1.8, label: "Hawaii" },
+    id: "lake-mead",
+    title: "Lake Mead",
+    detail: "Surface water",
+    view: {
+      lat: 36.14,
+      lon: -114.46,
+      alt: 0.16,
+      pitch: 26,
+      hdg: 10,
+      layer: "water",
+      month: { year: 2026, month: 8 },
+      label: "Lake Mead · Surface water",
+    },
   },
 ];
 
@@ -337,13 +363,27 @@ export function shareLinkForSpot(spot: SavedSpotView, baseUrl: string): string {
   return hash ? `${trimmed}#${hash}` : trimmed;
 }
 
+function usablePlaceName(value: string | null | undefined): string | null {
+  const name = cleanLabel(value ?? "");
+  if (!name) return null;
+  if (name === "Open ocean") return null;
+  return name.replaceAll("United States of America", "United States");
+}
+
+/** Everyday title: place or region when known, then the plain layer name. */
 export function defaultSpotLabel(input: {
   placeName?: string | null;
   closePlace?: string | null;
+  regionName?: string | null;
+  layerName?: string | null;
 }): string {
-  const close = cleanLabel(input.closePlace ?? "");
-  if (close) return close;
-  const place = cleanLabel(input.placeName ?? "");
+  const place =
+    usablePlaceName(input.placeName) ??
+    usablePlaceName(input.closePlace) ??
+    usablePlaceName(input.regionName);
+  const layer = cleanLabel(input.layerName ?? "");
+  if (place && layer) return `${place} · ${layer}`;
   if (place) return place;
+  if (layer) return `Current view · ${layer}`;
   return "Current view";
 }
