@@ -1,5 +1,6 @@
 import { record, track } from "../../analytics";
 import type { CountryExplorerHandle, CountryExplorerHost } from "./drawer";
+import "./countries.css";
 
 let host: CountryExplorerHost | undefined;
 let drawer: Promise<CountryExplorerHandle> | undefined;

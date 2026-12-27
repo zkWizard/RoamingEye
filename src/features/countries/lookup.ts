@@ -57,6 +57,29 @@ export function allCountries(): readonly CountryFact[] {
   return COUNTRIES;
 }
 
+/** One-tap countries a first visit is likely to try. */
+export const STARTER_COUNTRY_IDS = [
+  "japan",
+  "egypt",
+  "brazil",
+  "france",
+  "australia",
+  "kenya",
+] as const;
+
+export function starterCountries(): CountryFact[] {
+  return STARTER_COUNTRY_IDS.map((id) => countryById(id)).filter(
+    (country): country is CountryFact => country != null
+  );
+}
+
+export function countriesOnContinent(
+  continent: Continent | null
+): CountryFact[] {
+  if (!continent) return [...COUNTRIES];
+  return COUNTRIES.filter((country) => country.continent === continent);
+}
+
 export function continentsCovered(): Continent[] {
   const seen = new Set(COUNTRIES.map((country) => country.continent));
   return CONTINENTS.filter((continent) => seen.has(continent));
