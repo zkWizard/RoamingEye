@@ -60,22 +60,63 @@ interface RangeBox {
   north: number;
   west: number;
   east: number;
+  /** Lowest height that still counts as these mountains, in metres. */
+  minElevationM: number;
 }
 
-/** Coarse boxes for a short mountain line. Land is decided before this. */
+/**
+ * Mountain cores only. A city in the same country, or a low valley beside
+ * the range, stays outside. Height is checked before the name is used.
+ */
 const RANGES: readonly RangeBox[] = [
-  { name: "the Alps", south: 43.6, north: 48.3, west: 5.0, east: 16.2 },
-  { name: "the Rockies", south: 35.0, north: 55.0, west: -122.5, east: -104.0 },
-  { name: "the Himalayas", south: 26.8, north: 35.8, west: 74.0, east: 96.5 },
-  { name: "the Andes", south: -55.0, north: 11.0, west: -79.5, east: -66.0 },
+  {
+    name: "the Alps",
+    south: 45.6,
+    north: 47.6,
+    west: 6.0,
+    east: 13.8,
+    minElevationM: 900,
+  },
+  {
+    name: "the Rockies",
+    south: 36.5,
+    north: 54.5,
+    west: -116.8,
+    east: -105.0,
+    minElevationM: 1600,
+  },
+  {
+    name: "the Himalayas",
+    south: 27.4,
+    north: 34.8,
+    west: 76.0,
+    east: 95.0,
+    minElevationM: 2000,
+  },
+  {
+    name: "the Andes",
+    south: -52.0,
+    north: 8.0,
+    west: -78.8,
+    east: -68.2,
+    minElevationM: 2000,
+  },
   {
     name: "the Cascades",
-    south: 40.0,
-    north: 49.5,
-    west: -122.8,
-    east: -120.4,
+    south: 41.4,
+    north: 49.0,
+    west: -122.0,
+    east: -120.7,
+    minElevationM: 900,
   },
-  { name: "the Pyrenees", south: 42.2, north: 43.3, west: -1.8, east: 3.2 },
+  {
+    name: "the Pyrenees",
+    south: 42.4,
+    north: 43.1,
+    west: -1.2,
+    east: 2.6,
+    minElevationM: 900,
+  },
 ];
 
 export type DayPart = "morning" | "afternoon" | "evening" | "night";
@@ -87,6 +128,7 @@ export interface WhatsHerePlaceInput {
   region: string | null;
   nearest: NearestCity | null;
   reverseName?: string | null;
+  elevationM?: number | null;
 }
 
 export interface WhatsHereClock {
@@ -165,7 +207,7 @@ export function oceanDisplayName(lat: number, lon: number): string {
     lat >= 33.5 &&
     lat <= 41.6
   ) {
-    return lat >= 0 ? "North Pacific Ocean" : "South Pacific Ocean";
+    return "North Pacific Ocean";
   }
   if (sea) return sea;
   const ocean = oceanAt(lat, lon);
@@ -188,14 +230,26 @@ export function nearestNamedCity(
   return nearestCity(lat, lon, [...cities, ...OCEAN_MARKS]);
 }
 
-export function rangeAt(lat: number, lon: number): string | null {
+export function rangeAt(
+  lat: number,
+  lon: number,
+  elevationM: number | null | undefined
+): string | null {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (
+    elevationM === null ||
+    elevationM === undefined ||
+    !Number.isFinite(elevationM)
+  ) {
+    return null;
+  }
   for (const range of RANGES) {
     if (
       lat >= range.south &&
       lat <= range.north &&
       lon >= range.west &&
-      lon <= range.east
+      lon <= range.east &&
+      elevationM >= range.minElevationM
     ) {
       return range.name;
     }
@@ -242,7 +296,7 @@ export function whatsHereTitle(input: WhatsHerePlaceInput): string {
       const home = plainCountry(city.city.country) ?? country;
       return `Near ${city.city.name}, ${home}`;
     }
-    const range = rangeAt(input.lat, input.lon);
+    const range = rangeAt(input.lat, input.lon, input.elevationM);
     if (range) return `${capitalize(range)}, ${country}`;
     if (reverse && isPlainPlaceName(reverse)) return `${reverse}, ${country}`;
     if (region && isPlainPlaceName(region)) {
@@ -320,12 +374,15 @@ export function sunriseLocal(
 }
 
 export function polarSunLine(lat: number, date: Date): string | null {
-  if (!Number.isFinite(lat) || Math.abs(lat) < 66.5) return null;
-  const declination = solarDeclination(date);
-  const sunUp = lat >= 0 ? declination > 0 : declination < 0;
-  return sunUp
-    ? "The sun stays up here today."
-    : "The sun stays down here today.";
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) return null;
+  const declination = solarDeclination(date) * DEG;
+  const latitude = lat * DEG;
+  const cosHour =
+    Math.cos(SUN_ZENITH * DEG) / (Math.cos(latitude) * Math.cos(declination)) -
+    Math.tan(latitude) * Math.tan(declination);
+  if (cosHour > 1) return "The sun stays down here today.";
+  if (cosHour < -1) return "The sun stays up here today.";
+  return null;
 }
 
 export function daylightLine(
@@ -378,19 +435,6 @@ export function seasonWord(lat: number, month: number): string {
   return "Autumn";
 }
 
-export function weatherFallback(
-  lat: number,
-  month: number,
-  clock: WhatsHereClock | null
-): string {
-  const season = seasonWord(lat, month);
-  const part = clock?.dayPart ?? "day";
-  if (season === "Warm season") {
-    return `A warm ${part} here.`;
-  }
-  return `${season} ${part} here.`;
-}
-
 export function tempWord(celsius: number): string {
   if (celsius < 0) return "Freezing";
   if (celsius < 8) return "Cold";
@@ -407,7 +451,7 @@ export function instantSummary(
 ): string {
   const part = dayPart ?? "day";
   const season = seasonWord(lat, month);
-  if (season === "Warm season") return `A warm ${part} here.`;
+  if (season === "Warm season") return `${capitalize(part)} here.`;
   return `${season} ${part} here.`;
 }
 
@@ -442,8 +486,7 @@ export function whatsHereSummary(input: {
       input.tempC !== null ? `${tempWord(input.tempC)} ${part}. ` : "";
     return `${cold}Ice and snow, far from any town.`.trim();
   }
-  const range = rangeAt(input.lat, input.lon);
-  const place = range ?? shortPlace(input.title);
+  const place = shortPlace(input.title);
   const head =
     input.tempC !== null
       ? `${tempWord(input.tempC)} ${part} in ${place}.`
@@ -547,8 +590,8 @@ function elevationNote(elevationM: number | null): string | null {
   ) {
     return null;
   }
-  const metres = Math.round(elevationM / 50) * 50;
-  return `About ${metres.toLocaleString("en-US")} m up.`;
+  const feet = Math.round((elevationM * 3.28084) / 100) * 100;
+  return `About ${feet.toLocaleString("en-US")} ft up.`;
 }
 
 function minutesFromIso(value: string | null | undefined): number | null {

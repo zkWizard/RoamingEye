@@ -10,7 +10,6 @@ import {
   rangeAt,
   seasonWord,
   sunriseLocal,
-  weatherFallback,
   whatsHereSummary,
   whatsHereTitle,
   whatsHereView,
@@ -122,7 +121,13 @@ describe("ocean and land naming", () => {
         reverseName: "Kalaallit Nunaat",
       })
     ).toBe("Ice in Greenland");
-    expect(rangeAt(46.2, 7.75)).toBe("the Alps");
+    expect(rangeAt(46.2, 7.75, 2800)).toBe("the Alps");
+    expect(rangeAt(46.2, 7.75, null)).toBeNull();
+    expect(rangeAt(45.46, 9.19, 131)).toBeNull();
+    expect(rangeAt(48.14, 11.58, 521)).toBeNull();
+    expect(rangeAt(47.61, -122.33, 79)).toBeNull();
+    expect(rangeAt(40.76, -111.89, 1315)).toBeNull();
+    expect(rangeAt(-3.75, -73.25, 93)).toBeNull();
     expect(
       whatsHereTitle({
         lat: 46.2,
@@ -134,8 +139,22 @@ describe("ocean and land naming", () => {
           distanceKm: 86,
         },
         reverseName: "Ergisch",
+        elevationM: 2800,
       })
     ).toBe("The Alps, Switzerland");
+    expect(
+      whatsHereTitle({
+        lat: 46.95,
+        lon: 7.45,
+        country: "Switzerland",
+        region: "Bern",
+        nearest: {
+          city: { name: "Bern", lat: 46.95, lon: 7.45, country: "Switzerland" },
+          distanceKm: 2,
+        },
+        elevationM: 540,
+      })
+    ).toBe("Bern, Switzerland");
   });
 });
 
@@ -190,18 +209,10 @@ describe("local time and daylight copy", () => {
   });
 
   it("falls back to the season when live weather is missing", () => {
-    const clock = clockAt(Date.parse("2026-12-20T10:00:00Z"), 9);
     expect(seasonWord(35, 12)).toBe("Winter");
-    expect(weatherFallback(35, 12, clock)).toBe("Winter evening here.");
     expect(
       sunriseLocal(35.03, 135.75, new Date("2026-12-20T03:00:00Z"))
     ).not.toBeNull();
-  });
-
-  it("uses a warm line in the warm belt when weather is missing", () => {
-    const afternoon = clockAt(Date.parse("2026-12-20T05:00:00Z"), 9);
-    expect(afternoon?.dayPart).toBe("afternoon");
-    expect(weatherFallback(1.3, 12, afternoon)).toBe("A warm afternoon here.");
   });
 });
 
@@ -252,6 +263,23 @@ describe("summary and card rendering", () => {
         lon: 139.7,
       })
     ).toBe("Winter night here.");
+  });
+
+  it("keeps a city summary on the city, even in the mountains", () => {
+    expect(
+      whatsHereSummary({
+        title: "Near Bern, Switzerland",
+        onLand: true,
+        landKnown: true,
+        nearestKm: 20,
+        dayPart: "evening",
+        tempC: null,
+        month: 12,
+        lat: 46.7,
+        lon: 7.5,
+        elevationM: 1800,
+      })
+    ).toBe("Winter evening in Bern. About 5,900 ft up.");
   });
 
   it("says the United States with the article people expect", () => {

@@ -393,8 +393,18 @@ function mountRow(
  * row. The spin still runs, and it stops as soon as the pointer moves.
  */
 export function bootExplore(host: ExploreHost): (dt: number) => void {
-  // Warm the tapped-spot card so the first tap does not wait on a download.
-  void import("../place/whatsHereController");
+  // Warm the tapped-spot card after the first view settles, so startup
+  // does not wait on that download. A failed warm-up still loads on tap.
+  const warmWhatsHere = (): void => {
+    void import("../place/whatsHereController").catch((error: unknown) => {
+      console.warn("RoamingEye: what's here card failed to load", error);
+    });
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(() => warmWhatsHere(), { timeout: 4000 });
+  } else {
+    window.setTimeout(warmWhatsHere, 1500);
+  }
   // A coordinate link already chose the view. Hold the idle turn until the
   // visitor pans, zooms, or presses a key, the same way a search flight does.
   let lastTouch = bootHoldsIdleSpin(

@@ -5,7 +5,12 @@ import type {
   RegionIndex,
 } from "../lib/countryIndex";
 import { fetchJson, isAbortError } from "../lib/net";
-import { celsiusToFahrenheit } from "../lib/placeWeather";
+import {
+  PLACE_WEATHER_TTL_MS,
+  celsiusToFahrenheit,
+  placeWeatherCacheKey,
+  weatherLabelFromCode,
+} from "../lib/placeWeather";
 import {
   clockAt,
   daylightLine,
@@ -14,7 +19,6 @@ import {
   localTimeLine,
   nearestNamedCity,
   plainCountry,
-  weatherFallback,
   whatsHereSummary,
   whatsHereTitle,
   whatsHereView,
@@ -49,40 +53,10 @@ interface SpotWeather {
   tempC: number | null;
 }
 
-const SKY_WORDS: Record<number, string> = {
-  0: "Clear",
-  1: "Mostly clear",
-  2: "Partly cloudy",
-  3: "Overcast",
-  45: "Fog",
-  48: "Fog",
-  51: "Light rain",
-  53: "Light rain",
-  55: "Rain",
-  56: "Freezing rain",
-  57: "Freezing rain",
-  61: "Light rain",
-  63: "Rain",
-  65: "Heavy rain",
-  66: "Freezing rain",
-  67: "Freezing rain",
-  71: "Light snow",
-  73: "Snow",
-  75: "Heavy snow",
-  77: "Snow",
-  80: "Light rain",
-  81: "Rain",
-  82: "Heavy rain",
-  85: "Light snow",
-  86: "Snow",
-  95: "Thunderstorm",
-  96: "Thunderstorm",
-  99: "Thunderstorm",
-};
-
 let citiesCache: Promise<City[]> | null = null;
 let countryCache: Promise<CountryIndex> | null = null;
 let adminCache: Promise<RegionIndex<Admin1Region>> | null = null;
+const weatherCache = new Map<string, { at: number; weather: SpotWeather }>();
 
 /**
  * Instant lines first, then country, city, weather, and a place name.
@@ -109,28 +83,31 @@ export async function loadWhatsHere(
   let cities: City[] = [];
   let land: LandGuess = { country: null, region: null };
   let landReady = false;
+  let landFailed = false;
   let reverseName: string | null = null;
   let weather: SpotWeather | null = null;
-  let weatherDone = false;
   let offsetHours = instantOffsetHours(spot.lon);
 
   const paint = (): WhatsHereView => {
     const nearest = nearestNamedCity(spot.lat, spot.lon, cities);
     const onLand = land.country !== null;
-    const title = landReady
-      ? whatsHereTitle({
-          lat: spot.lat,
-          lon: spot.lon,
-          country: land.country,
-          region: land.region,
-          nearest,
-          reverseName,
-        })
-      : nearest && nearest.distanceKm < 8
-        ? nearest.city.country
-          ? `${nearest.city.name}, ${plainCountry(nearest.city.country)}`
-          : nearest.city.name
-        : "Finding this place";
+    const title = landFailed
+      ? "This spot"
+      : landReady
+        ? whatsHereTitle({
+            lat: spot.lat,
+            lon: spot.lon,
+            country: land.country,
+            region: land.region,
+            nearest,
+            reverseName,
+            elevationM: weather?.elevationM ?? null,
+          })
+        : nearest && nearest.distanceKm < 8
+          ? nearest.city.country
+            ? `${nearest.city.name}, ${plainCountry(nearest.city.country)}`
+            : nearest.city.name
+          : "Finding this place";
     const clock = clockAt(now, weather?.offsetHours ?? offsetHours);
     const time = clock
       ? localTimeLine(clock)
@@ -138,29 +115,27 @@ export async function loadWhatsHere(
     const month = date.getUTCMonth() + 1;
     const view = whatsHereView({
       title,
-      summary: landReady
-        ? whatsHereSummary({
-            title,
-            onLand,
-            landKnown: true,
-            nearestKm: nearest?.distanceKm ?? null,
-            nearestName: nearest?.city.name ?? null,
-            nearestLat: nearest?.city.lat ?? null,
-            nearestLon: nearest?.city.lon ?? null,
-            dayPart: clock?.dayPart ?? null,
-            tempC: weather?.tempC ?? null,
-            month,
-            lat: spot.lat,
-            lon: spot.lon,
-            elevationM: weather?.elevationM ?? null,
-          })
-        : instantSummary(spot.lat, month, clock?.dayPart ?? null),
+      summary: landFailed
+        ? "The place name did not load."
+        : landReady
+          ? whatsHereSummary({
+              title,
+              onLand,
+              landKnown: true,
+              nearestKm: nearest?.distanceKm ?? null,
+              nearestName: nearest?.city.name ?? null,
+              nearestLat: nearest?.city.lat ?? null,
+              nearestLon: nearest?.city.lon ?? null,
+              dayPart: clock?.dayPart ?? null,
+              tempC: weather?.tempC ?? null,
+              month,
+              lat: spot.lat,
+              lon: spot.lon,
+              elevationM: weather?.elevationM ?? null,
+            })
+          : instantSummary(spot.lat, month, clock?.dayPart ?? null),
       time,
-      weather: weather?.line
-        ? weather.line
-        : weatherDone
-          ? weatherFallback(spot.lat, month, clock)
-          : "",
+      weather: weather?.line ?? "",
       sun:
         weather?.sunrise || weather?.sunset
           ? daylightLine(
@@ -181,7 +156,7 @@ export async function loadWhatsHere(
 
   paint();
 
-  const cityTask = loadCities(fetchBody, deps.signal)
+  const cityTask = loadCities(fetchBody)
     .then((list) => {
       cities = list;
       paint();
@@ -228,6 +203,7 @@ export async function loadWhatsHere(
       await Promise.all([regionTask, reverseTask]);
     })
     .catch((error: unknown) => {
+      landFailed = true;
       landReady = true;
       paint();
       if (!isAbortError(error)) {
@@ -235,20 +211,15 @@ export async function loadWhatsHere(
       }
     });
 
-  const weatherTask = fetchWeather(
-    whatsHereWeatherUrl(spot.lat, spot.lon),
-    deps.signal
-  )
-    .then((json) => {
-      weather = parseSpotWeather(json);
+  const weatherTask = loadSpotWeather(spot, fetchWeather, deps.signal, now)
+    .then((next) => {
+      weather = next;
       if (weather?.offsetHours !== null && weather?.offsetHours !== undefined) {
         offsetHours = weather.offsetHours;
       }
-      weatherDone = true;
       paint();
     })
     .catch((error: unknown) => {
-      weatherDone = true;
       paint();
       if (!isAbortError(error)) {
         console.warn("RoamingEye: what's here weather failed", error);
@@ -275,7 +246,7 @@ export function parseSpotWeather(json: unknown): SpotWeather | null {
   const wind = asNumber(current?.wind_speed_10m);
   const offsetSeconds = asNumber(row.utc_offset_seconds);
   const elevation = asNumber(row.elevation);
-  const sky = code === null ? null : (SKY_WORDS[code] ?? null);
+  const sky = code === null ? null : weatherLabelFromCode(code);
   let line: string | null = null;
   if (temp !== null) {
     const tempC = Math.round(temp);
@@ -295,8 +266,7 @@ export function parseSpotWeather(json: unknown): SpotWeather | null {
 }
 
 async function loadCities(
-  fetchBody: (url: string, signal: AbortSignal) => Promise<unknown>,
-  signal: AbortSignal
+  fetchBody: (url: string, signal: AbortSignal) => Promise<unknown>
 ): Promise<City[]> {
   if (!citiesCache) {
     // Keep the shared list even if this tap is cancelled. A later tap
@@ -309,7 +279,6 @@ async function loadCities(
         throw error;
       });
   }
-  if (signal.aborted) return citiesCache;
   return citiesCache;
 }
 
@@ -442,4 +411,26 @@ export function clearWhatsHereCaches(): void {
   citiesCache = null;
   countryCache = null;
   adminCache = null;
+  weatherCache.clear();
+}
+
+async function loadSpotWeather(
+  spot: WhatsHereSpot,
+  fetchWeather: (url: string, signal: AbortSignal) => Promise<unknown>,
+  signal: AbortSignal,
+  now: number
+): Promise<SpotWeather | null> {
+  const key = placeWeatherCacheKey(spot.lat, spot.lon);
+  const cached = weatherCache.get(key);
+  if (cached && now - cached.at <= PLACE_WEATHER_TTL_MS) {
+    return cached.weather;
+  }
+  if (cached) weatherCache.delete(key);
+  const json = await fetchWeather(
+    whatsHereWeatherUrl(spot.lat, spot.lon),
+    signal
+  );
+  const parsed = parseSpotWeather(json);
+  if (parsed) weatherCache.set(key, { at: now, weather: parsed });
+  return parsed;
 }
