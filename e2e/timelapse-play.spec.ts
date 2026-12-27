@@ -77,12 +77,14 @@ test("played at the newest month, years starts at the first published year", asy
   const newest = await readout(page).textContent();
 
   await startYears(page);
+  // The date stays on the newest year until the first picture lands, then
+  // holds that year long enough to read. Wait for 2000 itself.
+  await expect(page.locator(".play-stage__date")).toHaveText("2000", {
+    timeout: 20_000,
+  });
   await expect(page.locator(".play-stage__line")).toHaveText(
     /Every \w+, 2000 to 202|^\w+, 2000 to 202/
   );
-  await expect(page.locator(".play-stage__date")).toHaveText(/2000|2001/, {
-    timeout: 20_000,
-  });
   await expect(readout(page)).not.toHaveText(newest ?? "");
   await play(page).click();
 });

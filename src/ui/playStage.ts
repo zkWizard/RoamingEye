@@ -130,9 +130,9 @@ function ensureStage(): void {
 
   const actions = document.createElement("div");
   actions.className = "play-stage__actions";
-  cardEl.append(dateEl, lineEl);
   actions.append(againEl, closeEl);
-  stageEl.append(cardEl, actions);
+  cardEl.append(dateEl, lineEl, actions);
+  stageEl.append(cardEl);
   document.body.append(stageEl);
   watchPlacement();
 }

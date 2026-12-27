@@ -85,12 +85,15 @@
 }
 
 .play-stage__card {
-  display: inline-block;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
   max-width: 100%;
   padding: 0.5rem 0.8rem 0.55rem;
   border-radius: 14px;
   background: rgba(8, 12, 18, 0.88);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
 }
 
 .play-stage__date {
@@ -115,6 +118,10 @@
   display: flex;
   justify-content: center;
   gap: 0.4rem;
+}
+
+.play-stage__actions:not(:has(button:not([hidden]))) {
+  display: none;
 }
 
 .play-stage__again,
@@ -157,6 +164,10 @@
   }
 
   .play-stage {
+    align-items: flex-end;
+  }
+
+  .play-stage__card {
     align-items: flex-end;
   }
 
