@@ -1,5 +1,6 @@
 import {
   Camera,
+  Group,
   MeshStandardMaterial,
   Object3D,
   SRGBColorSpace,
@@ -11,6 +12,7 @@ import {
 import { isAbortError, isBenignGlobeError } from "../lib/net";
 import { loadAbortableTexture } from "../lib/textures";
 import { gibsWmsUrl, type LayerConfig, type YearMonth } from "../lib/timeline";
+import { CompareClosePatch, setGlobePatchClip } from "./CompareClosePatch";
 
 /**
  * Renders the A/B comparison: the same scene drawn twice per frame with the
@@ -31,13 +33,24 @@ export class CompareController {
   private _active = false;
   private seq = 0;
   private loadAbort: AbortController | undefined;
+  private layer: LayerConfig | undefined;
+  private live: YearMonth | undefined;
+  private readonly close: CompareClosePatch;
+
+  /** Close pictures for both months. Added to the scene with the compare chunk. */
+  readonly object: Group;
 
   constructor(
     private readonly material: MeshStandardMaterial,
     private readonly maxAnisotropy: number,
     /** Fires when the pinned texture finishes loading (or fails). */
-    private readonly onReadyChange?: (ready: boolean) => void
-  ) {}
+    private readonly onReadyChange?: (ready: boolean) => void,
+    /** Fires when a close picture finishes, so the globe can draw it. */
+    onCloseReady?: () => void
+  ) {
+    this.close = new CompareClosePatch(maxAnisotropy, onCloseReady);
+    this.object = this.close.object;
+  }
 
   get active(): boolean {
     return this._active;
@@ -52,11 +65,18 @@ export class CompareController {
     return this._active && this.texture !== undefined;
   }
 
+  /** The month on the live side, so a close picture can match it. */
+  setLiveMonth(layer: LayerConfig, ym: YearMonth): void {
+    this.layer = layer;
+    this.live = ym;
+  }
+
   /** Pin `ym` of `layer` as the left ("before") side. */
   enable(layer: LayerConfig, ym: YearMonth): void {
     this.disable();
     this._active = true;
     this._pinned = ym;
+    this.layer = layer;
     const seq = ++this.seq;
     this.loadAbort?.abort();
     this.loadAbort = new AbortController();
@@ -109,6 +129,15 @@ export class CompareController {
             .catch(() => show());
           return;
         }
+        if (layer.id === "precip") {
+          void import("../lib/rainRecolor")
+            .then(({ recolorRainTexture }) => {
+              recolorRainTexture(texture);
+              show();
+            })
+            .catch(() => show());
+          return;
+        }
         if (layer.id !== "aerosol") {
           show();
           return;
@@ -143,6 +172,7 @@ export class CompareController {
     this._pinned = undefined;
     this.texture?.dispose();
     this.texture = undefined;
+    this.close.clear();
   }
 
   /**
@@ -167,7 +197,8 @@ export class CompareController {
     renderer: WebGLRenderer,
     scene: Scene,
     camera: Camera,
-    liveOnly: Object3D[] = []
+    liveOnly: Object3D[] = [],
+    aim?: { lat: number; lon: number }
   ): void {
     if (!this.texture) return;
     const size = renderer.getSize(new Vector2());
@@ -178,21 +209,27 @@ export class CompareController {
     const needsRebuild = live === null;
     const liveOnlyVisible = liveOnly.map((o) => o.visible);
     for (const o of liveOnly) o.visible = false;
+    this.close.sync(camera, this.layer, this._pinned, this.live, aim);
+    setGlobePatchClip(this.material, this.close.clipBounds());
 
     renderer.setScissorTest(true);
 
     this.material.map = this.texture;
     if (needsRebuild) this.material.needsUpdate = true;
+    this.close.showSide("then");
     renderer.setScissor(0, 0, splitX, size.y);
     renderer.render(scene, camera);
 
     this.material.map = live;
     if (needsRebuild) this.material.needsUpdate = true;
+    this.close.showSide("now");
     renderer.setScissor(splitX, 0, size.x - splitX, size.y);
     renderer.render(scene, camera);
 
     renderer.setScissorTest(false);
     renderer.setScissor(0, 0, size.x, size.y);
+    this.close.hideSides();
+    setGlobePatchClip(this.material, undefined);
     liveOnly.forEach((o, i) => (o.visible = liveOnlyVisible[i]));
   }
 }

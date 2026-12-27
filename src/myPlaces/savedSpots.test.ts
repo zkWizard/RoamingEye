@@ -13,6 +13,8 @@ import {
   shareLinkForSpot,
   writeSavedSpots,
   defaultSpotLabel,
+  formatSpotWhen,
+  spotIsWholeGlobe,
   STARTER_SUGGESTIONS,
   type SavedSpot,
 } from "./savedSpots";
@@ -184,6 +186,73 @@ describe("saved spot titles", () => {
       })
     ).toBe("Current view · Greenery");
     expect(defaultSpotLabel({})).toBe("Current view");
+  });
+
+  it("names a whole-globe spot Earth and dates the view", () => {
+    expect(spotIsWholeGlobe(2.19)).toBe(true);
+    expect(spotIsWholeGlobe(0.28)).toBe(false);
+    expect(
+      defaultSpotLabel({
+        wholeGlobe: true,
+        layerName: "Greenery",
+      })
+    ).toBe("Earth · Greenery");
+    expect(
+      formatSpotWhen({
+        lat: 0,
+        lon: 0,
+        alt: 2.2,
+        month: { year: 2026, month: 11 },
+        savedAt: new Date(2026, 11, 27).getTime(),
+      })
+    ).toBe("Nov 2026");
+  });
+
+  it("keeps the saved day for a satellite photo and Today's Earth", () => {
+    const savedAt = new Date(2026, 11, 20).getTime();
+    expect(
+      formatSpotWhen({
+        lat: 36.1,
+        lon: -112.1,
+        alt: 0.38,
+        photoBase: true,
+        month: { year: 2026, month: 11 },
+        savedAt,
+      })
+    ).toBe("Dec 20, 2026");
+    expect(
+      formatSpotWhen({
+        lat: 0,
+        lon: 0,
+        alt: 2.2,
+        todayEarth: true,
+        month: { year: 2026, month: 11 },
+        savedAt,
+      })
+    ).toBe("Dec 20, 2026");
+  });
+
+  it("shows only the year for a yearly layer", () => {
+    expect(
+      formatSpotWhen({
+        lat: 36.17,
+        lon: -115.14,
+        alt: 0.4,
+        layer: "landcover",
+        month: { year: 2024, month: 1 },
+        savedAt: new Date(2026, 11, 27).getTime(),
+      })
+    ).toBe("2024");
+    expect(
+      formatSpotWhen({
+        lat: 36.17,
+        lon: -115.14,
+        alt: 0.4,
+        layer: "nightlights",
+        month: { year: 2016, month: 1 },
+        savedAt: new Date(2026, 11, 27).getTime(),
+      })
+    ).toBe("2016");
   });
 });
 

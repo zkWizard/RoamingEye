@@ -208,10 +208,10 @@ test.describe("desktop story layout", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openLakeMead(page);
     await expect
-      .poll(async () => (await yearLabelGap(page)).labels.length, {
+      .poll(async () => (await yearLabelGap(page)).minGap ?? 0, {
         timeout: 8_000,
       })
-      .toBeGreaterThan(2);
+      .toBeGreaterThan(0);
     expectYearLabelsClear(await yearLabelGap(page));
   });
 });
@@ -232,5 +232,14 @@ test("Lake Mead story caption stays clear at 390x844", async ({ page }) => {
       { timeout: 8_000 }
     )
     .toBe("clear");
+  await expect
+    .poll(async () => (await yearLabelGap(page)).minGap ?? 0, {
+      timeout: 8_000,
+    })
+    .toBeGreaterThan(0);
   expectYearLabelsClear(await yearLabelGap(page));
+  await expect(page.locator(".then-now-picker__swipe")).toBeVisible();
+  await expect(page.locator(".then-now-picker__swipe")).toHaveText(
+    "Swipe sideways for more places"
+  );
 });

@@ -181,6 +181,7 @@ import {
   minimumCameraDistance,
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
+  thenNowPhonePan,
   storyStripBandBottom,
   pinchAltitudeFactor,
   wheelAltitudeFactor,
@@ -907,6 +908,7 @@ function refreshGlobe(): void {
   const ym = currentLayer === "precip" ? rainFetchDate(raw) : raw;
   textures.show(layer, ym);
   hdTiles.setView(layer, ym);
+  compare.setLiveMonth(layer, ym);
   terrainView = { layer, ym };
   terrainGlobe?.setScience(layer, ym);
   updateProvenance();
@@ -1626,6 +1628,14 @@ whenFirstGlobe(() => {
         : scrubberIndex(months, selected);
       buildTimeline();
       refreshGlobe();
+      // The slider rebuild does not fire its listener. A comparison that
+      // followed the newest rain day has to rename the live chip itself.
+      if (compare.showing) {
+        compareControls?.setLiveMonth(
+          LAYERS[currentLayer],
+          months[currentIndex]
+        );
+      }
       resetPrefetch();
       scheduleHashSync();
       setStatus("");
@@ -2620,6 +2630,47 @@ function syncShotFrame(): void {
   shotFraming = true;
 }
 
+const phoneStoryMedia = window.matchMedia("(max-width: 540px)");
+let storyPanDirty = true;
+let storyPanValue = 0;
+let storyPanToken = "";
+
+function markStoryPanDirty(): void {
+  storyPanDirty = true;
+}
+
+window.addEventListener("resize", markStoryPanDirty);
+phoneStoryMedia.addEventListener("change", markStoryPanDirty);
+
+function thenNowStoryPan(): number {
+  if (!phoneStoryMedia.matches) return 0;
+  const banner = document.querySelector<HTMLElement>(".then-now-banner");
+  const picker = document.querySelector<HTMLElement>(".then-now-picker");
+  const bannerOpen = Boolean(banner && !banner.hidden);
+  const pickerOpen = Boolean(picker && !picker.hidden);
+  const token = `${bannerOpen}:${pickerOpen}:${banner?.textContent ?? ""}:${picker?.hidden ?? true}`;
+  if (token !== storyPanToken) {
+    storyPanToken = token;
+    storyPanDirty = true;
+  }
+  if (!storyPanDirty) return storyPanValue;
+  storyPanDirty = false;
+  if (!bannerOpen && !pickerOpen) {
+    storyPanValue = 0;
+    return 0;
+  }
+  const { height } = viewCssSize();
+  const explore = document.querySelector<HTMLElement>("#explore");
+  const top =
+    explore && !explore.hidden
+      ? explore.getBoundingClientRect().bottom + 8
+      : 120;
+  const card = bannerOpen ? banner : picker;
+  const bottom = card ? card.getBoundingClientRect().top - 8 : height * 0.42;
+  storyPanValue = thenNowPhonePan(height, top, bottom);
+  return storyPanValue;
+}
+
 function applyPhoneGlobeShift(): void {
   // A drawn close-up is already framed into the open screen. The pan that
   // seats the whole Earth between the header and the dock pushes that photo
@@ -2631,7 +2682,10 @@ function applyPhoneGlobeShift(): void {
   // pan that seats the globe between the header and the dock would slide
   // that place off a phone.
   const close = camera.position.length() < 2.2;
-  const seated = studyRegion.active || tracking || close ? 0 : phoneGlobeShift;
+  const storyPan =
+    close && !tracking && !studyRegion.active ? thenNowStoryPan() : 0;
+  const seated =
+    studyRegion.active || tracking || close ? storyPan : phoneGlobeShift;
   const y = (shotFraming ? 0 : seated) + shotPanY;
   const x = shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
@@ -3104,6 +3158,8 @@ function shareViewHost() {
     regionName: () => inspector?.placeName(aimLatLon()) ?? null,
     aim: aimLatLon,
     cameraDistance: () => camera.position.length(),
+    viewReady: () => !flyer.isFlying,
+    photoSharpening: () => terrainGlobe?.photoSharpening === true,
     layerName: postcardLayerName,
     dateLabel: postcardDateLabel,
     dateStamp: postcardDateStamp,
@@ -4450,9 +4506,15 @@ function loadCompare(): Promise<void> {
         // actually drawn: and a load failure drops the comparison, so the line
         // falls back to the one month still on screen.
         updateProvenance();
+      },
+      () => {
+        if (document.hidden) return;
+        renderer.setAnimationLoop(renderFrame);
+        window.__RENDER_ACTIVE__ = true;
       }
     );
     compare.attach(controller);
+    scene.add(controller.object);
     if (!compareEl || !compareDividerEl) return;
     compareControls = new Controls(
       compareEl,
@@ -4472,6 +4534,7 @@ function loadCompare(): Promise<void> {
           }
           const pinned = months[sides.thenIndex];
           compare.enable(layer, pinned);
+          compare.setLiveMonth(layer, months[currentIndex]!);
           record("compare");
           compareControls?.showDivider(layer, pinned, compare.split);
           compareControls?.setLiveMonth(layer, months[currentIndex]);
@@ -4497,6 +4560,7 @@ function loadCompare(): Promise<void> {
       const pinned = resolvePinnedMonth(months, pin);
       if (pinned) {
         compare.enable(LAYERS[currentLayer], pinned);
+        compare.setLiveMonth(LAYERS[currentLayer], months[currentIndex]!);
         compareControls.restore(LAYERS[currentLayer], pinned, compare.split);
         compareControls.setLiveMonth(
           LAYERS[currentLayer],
@@ -4563,6 +4627,12 @@ function comparisonHost() {
     enableMonthCompare: (earlier: YearMonth) => {
       void loadCompare().then(() => {
         compare.enable(LAYERS[currentLayer], earlier);
+        compare.setLiveMonth(
+          LAYERS[currentLayer],
+          currentLayer === "precip"
+            ? rainFetchDate(months[currentIndex]!)
+            : months[currentIndex]!
+        );
         record("compare");
         compareControls?.restore(LAYERS[currentLayer], earlier, compare.split);
         compareControls?.setLiveMonth(
@@ -6365,7 +6435,7 @@ function drawScene(): void {
   applyPhoneGlobeShift();
   const draw = (gl: WebGLRenderer): void => {
     if (compare.showing) {
-      compare.renderSplit(gl, scene, camera, [hdTiles.object]);
+      compare.renderSplit(gl, scene, camera, [hdTiles.object], aimLatLon());
     } else {
       gl.render(scene, camera);
     }
@@ -6525,7 +6595,10 @@ const renderFrame = (): void => {
     camera.position.length() < 1 || terrainDrawn ? "terrain" : "sphere";
   // HD tiles only hold the live month. Hide them before the overlay tick
   // so a close phone comparison does not keep streaming unused patches.
-  if (compare.showing) {
+  // The pinned picture can still be loading after the camera has landed.
+  // Treat that wait as a comparison too, or a close story flips to the
+  // satellite photo and the land-cover years collapse.
+  if (compare.active) {
     hdTiles.object.visible = false;
     hdHeldForDrape = true;
   }
@@ -6540,7 +6613,7 @@ const renderFrame = (): void => {
   const groundAim = aimLatLon();
   const scienceDraped =
     terrainGlobe?.update(
-      compare.showing,
+      compare.active,
       !overlayState.has("hd"),
       zoomTarget,
       gazePitch,
@@ -6553,7 +6626,7 @@ const renderFrame = (): void => {
   earth.material.colorWrite = !scienceDraped && !photoCover;
   earth.material.depthWrite = !scienceDraped && !photoCover;
   terrainDrawn = scienceDraped || photoCover;
-  compareShowing = compare.showing;
+  compareShowing = compare.active;
   const globe = terrainGlobe;
   const sharpCover = globe?.sharpMonthOpacity;
   const keepSharp =
@@ -6561,7 +6634,7 @@ const renderFrame = (): void => {
     sharpCover != null &&
     sharpCover > 0 &&
     overlayState.has("hd");
-  if (compare.showing) {
+  if (compare.active) {
     hdTiles.object.visible = false;
     hdTiles.setCoverOpacity(1);
     hdHeldForDrape = true;
@@ -6597,7 +6670,7 @@ const renderFrame = (): void => {
   // time bar. The picture can still go sharp. The controls stay put, and
   // a place name (syncClosePlace) says where the ground is.
   const zoomPhoto =
-    !studyOpen && photo && !photoBase && !compare.showing && !todayEarthOn;
+    !studyOpen && photo && !photoBase && !compare.active && !todayEarthOn;
   if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
   else if (zoomPhotoOn) syncClosePlace(true);
   const satellite = studyOpen;
@@ -6611,7 +6684,7 @@ const renderFrame = (): void => {
   const closePhoto =
     !studyOpen &&
     !photoBase &&
-    !compare.showing &&
+    !compare.active &&
     !placeCompareOpen &&
     !todayEarthOn &&
     terrainGlobe?.closePhoto === true;
@@ -6654,7 +6727,7 @@ const renderFrame = (): void => {
   }
   // A live command keeps the daily photo up even when the camera is close
   // enough to drape. Hiding it there left a blurry base under the marks.
-  const holdToday = (scienceDraped && !photoBase) || compare.showing;
+  const holdToday = (scienceDraped && !photoBase) || compare.active;
   if (holdToday) {
     liveToday.object.visible = false;
     todayHeld = true;

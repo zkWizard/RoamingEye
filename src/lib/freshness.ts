@@ -1,5 +1,10 @@
 import { fetchWithRetry } from "./net";
-import { setRainLatestDay } from "./rainTimeline";
+import {
+  compareDays,
+  lastPublishedRainDay,
+  rainLatestDayStamp,
+  setRainLatestDay,
+} from "./rainTimeline";
 import {
   LAYERS,
   DATA_LATEST,
@@ -207,6 +212,95 @@ function dayStamp(day: YearMonth): number {
   return Date.UTC(day.year, day.month - 1, day.day ?? 1);
 }
 
+/** How many advertised rain days to open before keeping the day already shown. */
+const RAIN_PICTURE_WALK_DAYS = 7;
+
+function shiftRainDay(day: YearMonth, delta: number): YearMonth {
+  const date = new Date(Date.UTC(day.year, day.month - 1, day.day ?? 1));
+  date.setUTCDate(date.getUTCDate() + delta);
+  return {
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
+  };
+}
+
+/** True when a decoded rain map has at least one painted pixel. */
+export function rainPixelsPresent(rgba: ArrayLike<number>): boolean {
+  for (let i = 3; i < rgba.length; i += 4) {
+    if ((rgba[i] ?? 0) > 8) return true;
+  }
+  return false;
+}
+
+/**
+ * GIBS can advertise an IMERG day whose GetMap is a blank PNG. A blank
+ * newest day would wipe the rain comparison, so the day is kept only when
+ * the world picture actually has rain or snow on it.
+ */
+export async function rainDayHasPicture(day: YearMonth): Promise<boolean> {
+  if (
+    typeof createImageBitmap !== "function" ||
+    typeof OffscreenCanvas === "undefined"
+  ) {
+    return true;
+  }
+  const layer = LAYERS.precip;
+  const params = new URLSearchParams({
+    SERVICE: "WMS",
+    REQUEST: "GetMap",
+    VERSION: "1.3.0",
+    LAYERS: layer.wmsLayer,
+    CRS: "EPSG:4326",
+    BBOX: "-90,-180,90,180",
+    WIDTH: "128",
+    HEIGHT: "64",
+    FORMAT: "image/png",
+    TRANSPARENT: "TRUE",
+    TIME: `${day.year}-${String(day.month).padStart(2, "0")}-${String(day.day ?? 1).padStart(2, "0")}`,
+  });
+  try {
+    const res = await fetchWithRetry(
+      `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params.toString()}`,
+      { retries: 1, timeoutMs: 10_000 }
+    );
+    const bitmap = await createImageBitmap(await res.blob());
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) {
+      bitmap.close();
+      return false;
+    }
+    ctx.drawImage(bitmap, 0, 0);
+    const snap = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    bitmap.close();
+    return rainPixelsPresent(snap.data);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Newest advertised rain day that still has a picture. Walks back across a
+ * blank day, and stops at the day already on the scrubber.
+ */
+export async function newestRainDayWithPicture(
+  end: YearMonth,
+  now: Date,
+  hasPicture: (day: YearMonth) => Promise<boolean> = rainDayHasPicture
+): Promise<YearMonth | null> {
+  const floor = rainLatestDayStamp();
+  let cursor = lastPublishedRainDay(end);
+  for (let step = 0; step < RAIN_PICTURE_WALK_DAYS; step++) {
+    if (compareDays(cursor, floor) <= 0) return null;
+    if (isObservableDay(cursor, now) && (await hasPicture(cursor))) {
+      return cursor;
+    }
+    cursor = lastPublishedRainDay(shiftRainDay(cursor, -1));
+  }
+  return null;
+}
+
 /** Walk a declared domain end back off any month the layer never served. */
 function lastPublishedMonth(id: LayerId, ym: YearMonth): YearMonth {
   const layer = LAYERS[id];
@@ -341,16 +435,21 @@ export async function refreshDataLatest(
   );
   let grew = false;
   let globalMax = global;
+  const rainIndex = FRESHNESS_FAMILIES.findIndex(
+    (family) => family.probe === "precip"
+  );
+  const rainResult = rainIndex >= 0 ? results[rainIndex] : undefined;
+  if (rainResult?.status === "fulfilled") {
+    const end = parseDomainEndDate(rainResult.value.text);
+    if (end && isObservableDay(end, now)) {
+      const pictured = await newestRainDayWithPicture(end, now);
+      if (pictured && setRainLatestDay(pictured)) grew = true;
+    }
+  }
   results.forEach((result, i) => {
     const family = FRESHNESS_FAMILIES[i];
     const floor = floorFor(family);
     const answered = result.status === "fulfilled" ? result.value.month : null;
-    if (family.probe === "precip" && result.status === "fulfilled") {
-      const end = parseDomainEndDate(result.value.text);
-      if (end && isObservableDay(end, now) && setRainLatestDay(end)) {
-        grew = true;
-      }
-    }
     // Discard rather than clamp: if the declared domain runs past what could
     // have been observed, we don't know which of its months are backed by a
     // granule, so we claim none of them.

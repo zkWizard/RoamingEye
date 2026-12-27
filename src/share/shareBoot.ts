@@ -13,6 +13,8 @@ export interface ShareBootHost {
   regionName: () => string | null;
   aim: () => { lat: number; lon: number };
   cameraDistance: () => number;
+  viewReady?: () => boolean;
+  photoSharpening?: () => boolean;
   layerName: () => string;
   dateLabel: () => string;
   dateStamp: () => string;
@@ -31,6 +33,8 @@ function sheetHost(host: ShareBootHost): ShareSheetHost {
   return {
     captureGlobe: host.captureGlobe,
     cameraDistance: host.cameraDistance,
+    viewReady: host.viewReady,
+    photoSharpening: host.photoSharpening,
     facts: () => {
       const aim = host.aim();
       return {

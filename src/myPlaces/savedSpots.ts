@@ -337,6 +337,45 @@ export function formatSavedDate(savedAt: number): string {
   });
 }
 
+/** Date of the saved view, not the day the visitor pressed Save. */
+export function formatSpotWhen(
+  spot: SavedSpotView & { savedAt?: number }
+): string {
+  if (spot.photoBase || spot.todayEarth) {
+    if (typeof spot.savedAt === "number") return formatSavedDate(spot.savedAt);
+    return "Saved";
+  }
+  const month = spot.month;
+  if (month && spot.layer && LAYERS[spot.layer]?.cadence === "annual") {
+    return String(month.year);
+  }
+  if (month) {
+    const date = new Date(
+      month.year,
+      month.month - 1,
+      month.day && month.day >= 1 ? month.day : 1
+    );
+    if (month.day) {
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    }
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      year: "numeric",
+    });
+  }
+  if (typeof spot.savedAt === "number") return formatSavedDate(spot.savedAt);
+  return "Saved";
+}
+
+/** Whole-globe cameras sit far enough out that the view is Earth. */
+export function spotIsWholeGlobe(alt: number): boolean {
+  return Number.isFinite(alt) && alt >= 1.2;
+}
+
 export function viewStateForSpot(spot: SavedSpotView): ViewState {
   const state: ViewState = {
     camera: {
@@ -376,12 +415,17 @@ export function defaultSpotLabel(input: {
   closePlace?: string | null;
   regionName?: string | null;
   layerName?: string | null;
+  wholeGlobe?: boolean;
 }): string {
+  const layer = cleanLabel(input.layerName ?? "");
+  if (input.wholeGlobe) {
+    if (layer) return `Earth · ${layer}`;
+    return "Earth";
+  }
   const place =
     usablePlaceName(input.placeName) ??
     usablePlaceName(input.closePlace) ??
     usablePlaceName(input.regionName);
-  const layer = cleanLabel(input.layerName ?? "");
   if (place && layer) return `${place} · ${layer}`;
   if (place) return place;
   if (layer) return `Current view · ${layer}`;

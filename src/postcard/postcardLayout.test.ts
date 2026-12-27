@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  closeCropSize,
   coverSourceRect,
   postcardLayout,
   squareCropAround,
@@ -48,6 +49,15 @@ describe("wideCropAround", () => {
     expect(crop.sw).toBe(390);
     expect(crop.sh).toBeCloseTo(390 / (350 / 123));
     expect(crop.sy).toBeCloseTo(280 - crop.sh / 2);
+  });
+});
+
+describe("closeCropSize", () => {
+  it("keeps the preview aspect when one side has to shrink", () => {
+    const size = closeCropSize(200, 320, 140, 180, 400);
+    expect(size.sw / size.sh).toBeCloseTo(320 / 140);
+    expect(size.sw).toBeLessThanOrEqual(180);
+    expect(size.sh).toBeLessThanOrEqual(400);
   });
 });
 

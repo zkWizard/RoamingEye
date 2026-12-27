@@ -1,6 +1,6 @@
 import {
   STARTER_SUGGESTIONS,
-  formatSavedDate,
+  formatSpotWhen,
   layerTag,
   type SavedSpot,
 } from "./savedSpots";
@@ -31,7 +31,7 @@ function spotRow(spot: SavedSpot, model: MyPlacesDrawerModel): string {
       : "Copy share link";
   const name = renaming
     ? `<input class="my-places__rename" data-rename-input="${escapeHtml(spot.id)}" value="${escapeHtml(spot.label)}" maxlength="80" aria-label="Rename ${escapeHtml(spot.label)}" />`
-    : `<button type="button" class="my-places__open" data-open-spot="${escapeHtml(spot.id)}" aria-label="Jump to ${escapeHtml(spot.label)}"><span class="my-places__name">${escapeHtml(spot.label)}</span><span class="my-places__meta"><span class="my-places__tag">${escapeHtml(layerTag(spot))}</span><span class="my-places__date">${escapeHtml(formatSavedDate(spot.savedAt))}</span></span></button>`;
+    : `<button type="button" class="my-places__open" data-open-spot="${escapeHtml(spot.id)}" aria-label="Jump to ${escapeHtml(spot.label)}"><span class="my-places__name">${escapeHtml(spot.label)}</span><span class="my-places__meta"><span class="my-places__tag">${escapeHtml(layerTag(spot))}</span><span class="my-places__date">${escapeHtml(formatSpotWhen(spot))}</span></span></button>`;
   return `<li class="my-places__item" data-spot-id="${escapeHtml(spot.id)}">${name}<div class="my-places__row-actions"><button type="button" class="my-places__tiny" data-rename-spot="${escapeHtml(spot.id)}">${renaming ? "Save name" : "Rename"}</button><button type="button" class="my-places__tiny" data-copy-spot="${escapeHtml(spot.id)}">${copyLabel}</button><button type="button" class="my-places__tiny my-places__tiny--danger" data-delete-spot="${escapeHtml(spot.id)}">Remove</button></div></li>`;
 }
 
@@ -40,7 +40,7 @@ function emptyState(): string {
     (item) =>
       `<div class="my-places__starter"><button type="button" class="my-places__starter-jump" data-starter="${escapeHtml(item.id)}"><span class="my-places__starter-title">${escapeHtml(item.title)}</span><span class="my-places__starter-detail">${escapeHtml(item.detail)}</span></button><button type="button" class="my-places__tiny" data-starter-save="${escapeHtml(item.id)}">Save</button></div>`
   ).join("");
-  return `<div class="my-places__empty"><p class="my-places__empty-copy">Save spots you want to revisit, or jump to a starter spot:</p><div class="my-places__starters">${starters}</div></div>`;
+  return `<div class="my-places__empty"><p class="my-places__empty-copy">Jump to a starter spot:</p><div class="my-places__starters">${starters}</div></div>`;
 }
 
 /** Drawer body HTML. Labels are escaped so a renamed spot cannot inject markup. */

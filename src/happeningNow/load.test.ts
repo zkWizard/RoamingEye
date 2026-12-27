@@ -156,4 +156,39 @@ describe("happening now feed loading", () => {
     expect(pulseFeedsAllFailed(snapshot)).toBe(true);
     expect(snapshot.items).toEqual([]);
   });
+
+  it("retries volcanoes and the station after a first miss", async () => {
+    let volcanoTries = 0;
+    let stationTries = 0;
+    const snapshot = await loadPulseSnapshot({
+      ...quietLoaders,
+      loadVolcanoes: async () => {
+        volcanoTries += 1;
+        if (volcanoTries === 1) throw new Error("eonet slow");
+        return [
+          {
+            id: "EONET_1",
+            name: "Karangtang",
+            place: "Indonesia",
+            lat: 2.78,
+            lon: 125.4,
+            time: NOW - 2 * 24 * 60 * 60_000,
+          },
+        ];
+      },
+      loadStation: async () => {
+        stationTries += 1;
+        if (stationTries === 1) throw new Error("station slow");
+        return { lat: -12, lon: -15, place: "Atlantic Ocean" };
+      },
+    });
+    expect(volcanoTries).toBe(2);
+    expect(stationTries).toBe(2);
+    expect(snapshot.items.some((item) => item.category === "volcano")).toBe(
+      true
+    );
+    expect(snapshot.items.some((item) => item.category === "station")).toBe(
+      true
+    );
+  });
 });

@@ -3,6 +3,7 @@
  */
 
 import {
+  categoryForFilter,
   detailWhenLabel,
   emptyDrawerHint,
   emptyDrawerMessage,
@@ -36,14 +37,38 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function feedReady(snapshot: PulseSnapshot, filter: PulseFilter): boolean {
+  if (filter === "all") {
+    return snapshot.feeds.length >= 5;
+  }
+  const category = categoryForFilter(filter);
+  return snapshot.feeds.some((feed) => feed.category === category);
+}
+
+function feedUnavailable(
+  snapshot: PulseSnapshot,
+  filter: PulseFilter
+): boolean {
+  const category = categoryForFilter(filter);
+  if (!category) return false;
+  return snapshot.feeds.some(
+    (feed) => feed.category === category && feed.status === "unavailable"
+  );
+}
+
 function filterTabs(
   active: PulseFilter,
-  snapshot: PulseSnapshot | null
+  snapshot: PulseSnapshot | null,
+  loading: boolean
 ): string {
   const counts = snapshot ? countPulseItems(snapshot.items) : null;
   return PULSE_FILTERS.map((tab) => {
     const pressed = tab.id === active ? "true" : "false";
-    const count = counts ? counts[tab.id] : null;
+    const pending = Boolean(
+      snapshot && loading && !feedReady(snapshot, tab.id)
+    );
+    const missing = Boolean(snapshot && feedUnavailable(snapshot, tab.id));
+    const count = !counts || pending || missing ? null : counts[tab.id];
     const label = filterTabLabel(tab.label, count);
     return `<button type="button" class="happening-now__tab" data-filter="${tab.id}" aria-pressed="${pressed}">${escapeHtml(label)}</button>`;
   }).join("");
@@ -99,7 +124,7 @@ export function renderPulseDrawer(model: PulseDrawerModel): string {
     : model.loading
       ? "Updating..."
       : "Not updated yet";
-  return `<div class="happening-now__panel" role="dialog" aria-modal="false" aria-labelledby="happening-now-title"><div class="happening-now__head"><div><h2 id="happening-now-title" class="happening-now__title">Happening now</h2><p class="happening-now__stamp">${escapeHtml(stamp)}</p></div><div class="happening-now__head-actions"><button type="button" class="happening-now__refresh" data-refresh>Refresh</button><button type="button" class="happening-now__close" data-close-pulse aria-label="Close Happening now">Close</button></div></div><div class="happening-now__tabs" role="group" aria-label="Filter live events">${filterTabs(model.filter, model.snapshot)}</div>${body(model)}</div>`;
+  return `<div class="happening-now__panel" role="dialog" aria-modal="false" aria-labelledby="happening-now-title"><div class="happening-now__head"><div><h2 id="happening-now-title" class="happening-now__title">Happening now</h2><p class="happening-now__stamp">${escapeHtml(stamp)}</p></div><div class="happening-now__head-actions"><button type="button" class="happening-now__refresh" data-refresh>Refresh</button><button type="button" class="happening-now__close" data-close-pulse aria-label="Close Happening now">Close</button></div></div><div class="happening-now__tabs" role="group" aria-label="Filter live events">${filterTabs(model.filter, model.snapshot, model.loading)}</div>${body(model)}</div>`;
 }
 
 /** Compact card after a fly-to. Actions stay on one short row. */

@@ -18,6 +18,7 @@ import {
   resolveGroundPoint,
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
+  thenNowPhonePan,
   storyStripBandBottom,
   photoOverlayResolution,
   scienceOverlayResolution,
@@ -508,6 +509,16 @@ describe("phoneGlobeClearAim", () => {
     const bar = { left: 0, top: 500, right: 390, bottom: 560 };
     const aim = phoneGlobeClearAim(74, 642, 195, 181, [bar]);
     expect(aim).toBeCloseTo(500 - (181 + 12), 4);
+  });
+});
+
+describe("thenNowPhonePan", () => {
+  it("lifts a close story into the open strip above the cards", () => {
+    expect(thenNowPhonePan(844, 180, 420)).toBeLessThan(0);
+  });
+
+  it("leaves the camera alone when the cards leave no strip", () => {
+    expect(thenNowPhonePan(844, 400, 420)).toBe(0);
   });
 });
 

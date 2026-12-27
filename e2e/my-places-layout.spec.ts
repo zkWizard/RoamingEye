@@ -107,7 +107,7 @@ test("My Places stays clear and offers starter spots", async ({ page }) => {
     await expect(page.locator("#my-places")).toBeVisible();
     await expect(page.locator("[data-save-now]")).toHaveText("Save this view");
     await expect(page.locator(".my-places__empty-copy")).toHaveText(
-      "Save spots you want to revisit, or jump to a starter spot:"
+      "Jump to a starter spot:"
     );
     await expect(page.locator("[data-starter='grand-canyon']")).toBeVisible();
     await expect(
@@ -125,8 +125,11 @@ test("My Places stays clear and offers starter spots", async ({ page }) => {
     await expect(
       page.locator("#save-spot-button .action-label-phone")
     ).toHaveText("Save");
-    await expect(page.locator(".my-places__name")).not.toHaveText(
-      "Current view"
+    await expect(page.locator(".my-places__name")).toHaveText(
+      "Earth · Greenery"
+    );
+    await expect(page.locator(".my-places__date")).toHaveText(
+      /^(?:[A-Z][a-z]{2}(?: \d{1,2},)? )?\d{4}$/
     );
     await expect(page.locator("[data-copy-spot]")).toHaveText(
       "Copy share link"

@@ -11,7 +11,21 @@ describe("My Places layout", () => {
       dockTop: 596,
     });
     expect(layout.top).toBe(175);
+    expect(layout.left).toBe(16);
     expect(layout.top + layout.maxHeight).toBeLessThanOrEqual(535);
+  });
+
+  it("moves the laptop drawer beside an open history card", () => {
+    const layout = myPlacesDesktopLayout({
+      viewportHeight: 800,
+      exploreBottom: 167,
+      actionsBottom: 114,
+      compassTop: 543,
+      dockTop: 596,
+      insightsLeft: 20,
+      insightsRight: 410,
+    });
+    expect(layout.left).toBe(418);
   });
 
   it("keeps a phone drawer above the timeline and beside the camera stack", () => {

@@ -52,6 +52,7 @@ import {
   closeUpPhotoAltitude,
   closeUpPhotoWanted,
   scienceDrapeAfterPhoto,
+  scienceHoldForLayer,
   scienceOverlayOpacity,
   scienceShouldDrape,
   sharpMonthOverTerrain,
@@ -144,6 +145,7 @@ interface ScienceRequest {
   levels: number;
   /** Ground metres per texel at the level the overlay is allowed to fetch. */
   nativeMetres: number;
+  layerId: string;
 }
 
 interface InitializableOverlay extends XYZTilesOverlay {
@@ -184,6 +186,8 @@ export class TerrainGlobe {
    * the ground, and the dock can say so.
    */
   closePhoto = false;
+  /** True while a close photo is still arriving. Share reads this, not the hint. */
+  photoSharpening = false;
   /** A drawn close-up is up, so the margin around it stays a photograph. */
   private studyBase = false;
 
@@ -418,6 +422,7 @@ export class TerrainGlobe {
       url: gibsMercatorTemplate(layer.wmsLayer, time, layer.wmts),
       levels: gibsMercatorLevels(layer.wmts),
       nativeMetres: gibsNativeMetresPerPixel(layer.wmts),
+      layerId: layer.id,
     };
     if (this.scienceKey !== key) this.retireScience();
   }
@@ -490,7 +495,7 @@ export class TerrainGlobe {
         this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
       viewportHeightPx: this.bufferSize.y,
       fovDeg: this.camera.fov,
-      hold: false,
+      hold: scienceHoldForLayer(this.desired?.layerId, false, photoAlt),
     });
     const photoMpp = nadirMetresPerPixel(
       photoAlt,
@@ -550,7 +555,7 @@ export class TerrainGlobe {
           this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
         viewportHeightPx: this.bufferSize.y,
         fovDeg: this.camera.fov,
-        hold: holdScience,
+        hold: scienceHoldForLayer(this.desired?.layerId, holdScience, metres),
       });
     const shown = fadeFor(altitudeM);
     const previewMetres =
@@ -713,7 +718,8 @@ export class TerrainGlobe {
       this.syncFocusHint(
         lodMpp,
         groundLat ?? lat,
-        groundLon ?? vector3ToLatLng(this.camera.position).lon
+        groundLon ?? vector3ToLatLng(this.camera.position).lon,
+        comparing
       );
     } else {
       // Sampling pauses new downloads. The wait line still has to leave
@@ -721,7 +727,8 @@ export class TerrainGlobe {
       this.syncFocusHint(
         obliqueMpp,
         groundLat ?? lat,
-        groundLon ?? vector3ToLatLng(this.camera.position).lon
+        groundLon ?? vector3ToLatLng(this.camera.position).lon,
+        comparing
       );
     }
 
@@ -1488,7 +1495,8 @@ export class TerrainGlobe {
   private syncFocusHint(
     metresPerPixel: number,
     lat: number,
-    lon: number
+    lon: number,
+    comparing: boolean
   ): void {
     const tiles = this.tiles as unknown as {
       loadingTiles?: Iterable<unknown>;
@@ -1497,10 +1505,13 @@ export class TerrainGlobe {
       ? countInViewLoading(tiles.loadingTiles)
       : 0;
     const close = metresPerPixel > 0 && metresPerPixel < 500;
-    if (!close) {
+    // A comparison hides the close photo, so the sharpening line would sit
+    // on the two months. Clear the wait as soon as the swipe opens.
+    if (comparing || !close) {
       this.focusSince = 0;
       this.focusSettled = false;
       this.focusFailSince = 0;
+      this.photoSharpening = false;
       if (this.focusEl) this.focusEl.hidden = true;
       return;
     }
@@ -1539,6 +1550,7 @@ export class TerrainGlobe {
       closePhotoSharp: sharp,
       loadFailed,
     });
+    this.photoSharpening = waiting;
     if (waiting) {
       if (waitingMs < FOCUS_HINT_SHOW_AFTER_MS) return;
       this.showFocusHint(FOCUS_HINT_WAIT_COPY);

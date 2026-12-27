@@ -3,7 +3,10 @@
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
 - 2026-12-27. The shore mask ran upside down on flipped globe textures and dropped inland water. Snow water now keeps a chosen month and camera, and a plain visit can still turn.
+- 2026-12-27. Batch 6 Then vs Now drifted off Lake Mead and the close swipe left the coarse globe picture, so the lake was hard to read. The story now holds a close camera, both months drape a picture of the place, and a comparison keeps that story while the pinned month loads.
+- 2026-12-27. Daily rain faded at the Pacific Northwest camera, a partial Happening now paint listed Station 0, and Austin vanished when place search failed. Rain stays painted, a blank advertised day stays off the scrubber, pending feeds keep their names, and a known-place fallback offers Austin, Texas.
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.
+
 - 2026-12-27. The Share this view README bullet said "Link copied!." and that Share on X posts. The copy flash is "Link copied!", and Share on X opens a prefilled post with the caption and view link.
 
 - 2026-12-27. After the view picker change, the README still described a generic card row, and the layer guide never said VIEW_CARDS order matters. Those two docs now name the four lead cards, More views, the On badge, This view, and the short blurb. The Snow water card is still in VIEW_CARDS.

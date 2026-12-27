@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   publicViewShareUrl,
+  sharePreviewUsesCloseCrop,
   sharePreviewUsesWideCrop,
   shareViewCaption,
   shareViewSummary,
@@ -31,6 +32,12 @@ describe("sharePreviewUsesWideCrop", () => {
   it("uses a wide crop when the visitor is zoomed in on a place", () => {
     expect(sharePreviewUsesWideCrop(1.4)).toBe(true);
     expect(sharePreviewUsesWideCrop(2.19)).toBe(true);
+  });
+
+  it("frames a city close-up tightly and leaves a whole globe alone", () => {
+    expect(sharePreviewUsesCloseCrop(1.04)).toBe(true);
+    expect(sharePreviewUsesCloseCrop(1.4)).toBe(false);
+    expect(sharePreviewUsesCloseCrop(3.2)).toBe(false);
   });
 });
 

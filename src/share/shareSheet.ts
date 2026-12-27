@@ -11,6 +11,7 @@ import {
   canvasToPngBlob,
   composePostcard,
   cropGlobeFromSnapshot,
+  cropCloseViewFromSnapshot,
   cropWideViewFromSnapshot,
   downloadPngBlob,
 } from "../postcard/postcardCompose";
@@ -20,8 +21,12 @@ import {
   COPY_LINK_LABEL,
   LINK_COPIED_LABEL,
   PREVIEW_FALLBACK_LABEL,
+  PREVIEW_WAIT_LABEL,
   SAVE_FAILED_LABEL,
   publicViewShareUrl,
+  SHARE_REFRESH_MS,
+  SHARE_SETTLE_MS,
+  sharePreviewUsesCloseCrop,
   sharePreviewUsesWideCrop,
   shareViewCaption,
   xShareIntentUrl,
@@ -46,6 +51,8 @@ export interface ShareSheetHost {
   captureGlobe: () => HTMLCanvasElement | null;
   cameraDistance: () => number;
   facts: () => ShareSheetFacts;
+  viewReady?: () => boolean;
+  photoSharpening?: () => boolean;
   announce?: (message: string) => void;
   fail?: (message: string) => void;
 }
@@ -59,6 +66,7 @@ export class ShareSheet {
   private snapshot: HTMLCanvasElement | null = null;
   private previewUrl: string | null = null;
   private renderToken = 0;
+  private refreshedPreview = false;
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly onResize = (): void => {
     if (this.state.open) placeShareSheet(this.root);
@@ -80,6 +88,7 @@ export class ShareSheet {
   open(): void {
     if (this.state.open) this.close();
     this.facts = this.host.facts();
+    this.refreshedPreview = false;
     this.state = reduceShareSheet(this.state, { type: "open" });
     this.paint();
     this.root.classList.add("is-open");
@@ -93,6 +102,25 @@ export class ShareSheet {
     copy?.focus({ preventScroll: true });
     window.addEventListener("resize", this.onResize);
     void this.renderPreview();
+  }
+
+  private async waitForView(
+    token: number,
+    limitMs: number,
+    waitForPhoto: boolean
+  ): Promise<void> {
+    const ready = this.host.viewReady;
+    if (!ready && !waitForPhoto) return;
+    const deadline = Date.now() + limitMs;
+    while (Date.now() < deadline) {
+      if (token !== this.renderToken || !this.state.open) return;
+      const cameraReady = ready ? ready() : true;
+      const photoReady = !waitForPhoto || !this.host.photoSharpening?.();
+      if (cameraReady && photoReady) return;
+      await new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 120);
+      });
+    }
   }
 
   close(): void {
@@ -175,10 +203,12 @@ export class ShareSheet {
       ".share-sheet__preview-wait"
     );
     if (wait) {
-      wait.hidden = this.state.status !== "preview" && Boolean(this.previewUrl);
       if (this.state.status === "preview-failed") {
         wait.hidden = false;
         wait.textContent = PREVIEW_FALLBACK_LABEL;
+      } else {
+        wait.hidden = Boolean(this.previewUrl);
+        wait.textContent = PREVIEW_WAIT_LABEL;
       }
     }
   }
@@ -203,6 +233,12 @@ export class ShareSheet {
     this.state = reduceShareSheet(this.state, { type: "preview-start" });
     this.paintStatus();
     try {
+      await this.waitForView(token, SHARE_SETTLE_MS, false);
+      if (token !== this.renderToken || !this.state.open) return;
+      // The camera may still have been flying when the sheet opened. Read
+      // the place, caption, and link again now that the view has landed.
+      this.facts = this.host.facts();
+      this.paint();
       const source = await captureGlobeSnapshotAfterFrame(() =>
         this.host.captureGlobe()
       );
@@ -212,18 +248,26 @@ export class ShareSheet {
         return;
       }
       this.snapshot = source;
-      const wide = sharePreviewUsesWideCrop(this.host.cameraDistance());
+      const distance = this.host.cameraDistance();
+      const wide = sharePreviewUsesWideCrop(distance);
+      const close = sharePreviewUsesCloseCrop(distance);
       this.root.classList.toggle("is-place-preview", wide);
       const wrap = this.root.querySelector(".share-sheet__preview-wrap");
       const box =
         wrap instanceof HTMLElement ? wrap.getBoundingClientRect() : null;
-      const previewCanvas = wide
-        ? cropWideViewFromSnapshot(
+      const previewCanvas = close
+        ? cropCloseViewFromSnapshot(
             source,
             box?.width || 320,
             box?.height || 140
           )
-        : cropGlobeFromSnapshot(source);
+        : wide
+          ? cropWideViewFromSnapshot(
+              source,
+              box?.width || 320,
+              box?.height || 140
+            )
+          : cropGlobeFromSnapshot(source);
       const previewBlob = await canvasToPngBlob(previewCanvas);
       if (token !== this.renderToken || !this.state.open) return;
       if (!previewBlob) {
@@ -236,10 +280,22 @@ export class ShareSheet {
       this.state = reduceShareSheet(this.state, { type: "preview-ready" });
       this.syncPreview();
       this.paintStatus();
+      if (!this.refreshedPreview && this.host.photoSharpening?.()) {
+        this.refreshedPreview = true;
+        void this.refreshPreviewWhenReady(token);
+      }
     } catch {
       if (token !== this.renderToken || !this.state.open) return;
       this.failPreview();
     }
+  }
+
+  private async refreshPreviewWhenReady(token: number): Promise<void> {
+    await this.waitForView(token, SHARE_REFRESH_MS, true);
+    if (token !== this.renderToken || !this.state.open) return;
+    if (this.host.photoSharpening?.()) return;
+    if (this.host.viewReady && !this.host.viewReady()) return;
+    void this.renderPreview();
   }
 
   private failPreview(): void {
@@ -296,10 +352,18 @@ export class ShareSheet {
   private async composePostcardBlob(): Promise<Blob | null> {
     if (!this.facts || !this.snapshot) return null;
     try {
+      const close = sharePreviewUsesCloseCrop(this.host.cameraDistance());
+      const framed = close
+        ? cropCloseViewFromSnapshot(
+            this.snapshot,
+            this.snapshot.width,
+            Math.round(this.snapshot.width * 0.62)
+          )
+        : this.snapshot;
       const canvas = composePostcard({
-        source: this.snapshot,
-        sourceWidth: this.snapshot.width,
-        sourceHeight: this.snapshot.height,
+        source: framed,
+        sourceWidth: framed.width,
+        sourceHeight: framed.height,
         frame: "dark",
         title: this.facts.place,
         layerName: this.facts.layerName,

@@ -5,6 +5,7 @@ import {
   omitCityStateTwins,
   partitionHits,
   rankSearchHits,
+  hasStrongPlaceMatch,
   shouldFetchWorldPlaces,
 } from "../lib/search/query";
 import { askHint } from "../lib/search/intents";
@@ -18,6 +19,7 @@ import {
   suggestionsForCategory,
   type SmartCategoryId,
 } from "../lib/search/smartSuggest";
+import { matchKnownPlaces } from "../lib/search/knownPlaces";
 import type { SearchHit, SearchProvider } from "../lib/search/provider";
 import type { ResultRow } from "../lib/search/query";
 import { sparklinePoints } from "../lib/search/sparkline";
@@ -343,13 +345,28 @@ export class SearchBox {
         ...extra,
       ]);
       const world = explicit.find((provider) => provider.id === "nominatim");
+      const known = world ? matchKnownPlaces(query) : [];
       let places: SearchHit[] = [];
       if (world && shouldFetchWorldPlaces(query, mergedLocal)) {
         this.armSlow(generation);
+        if (known.length > 0) {
+          this.renderList(
+            mergeSmartHits(matchSmartSuggest(query), [
+              ...hits,
+              ...known,
+              ...extra,
+            ]),
+            explicit,
+            query
+          );
+        }
         places = [
           ...(await Promise.resolve(world.search(query)).catch(() => [])),
         ];
+        if (places.length === 0) places = known;
         if (generation !== this.generation || this.submitOnArrival) return;
+      } else if (known.length > 0 && !hasStrongPlaceMatch(mergedLocal, query)) {
+        places = known;
       } else if (later.length === 0) {
         return;
       }
@@ -366,6 +383,14 @@ export class SearchBox {
     } catch (err) {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
+      const world = this.providers.some(
+        (provider) => provider.id === "nominatim"
+      );
+      const known = world ? matchKnownPlaces(query) : [];
+      if (known.length > 0) {
+        this.renderList(known, [], query);
+        return;
+      }
       console.warn("RoamingEye: search failed", err);
       this.renderMessage("Search unavailable: check connection");
     }
@@ -382,12 +407,24 @@ export class SearchBox {
       const hits = await provider.search(query);
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
-      if (hits.length === 0) this.renderMessage("No matches");
-      else this.renderList(hits, [], query);
+      const known =
+        provider.id === "nominatim" && hits.length === 0
+          ? matchKnownPlaces(query)
+          : [];
+      if (hits.length === 0 && known.length === 0) {
+        this.renderMessage("No matches");
+      } else {
+        this.renderList(hits.length > 0 ? hits : known, [], query);
+      }
     } catch (err) {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
       if (err instanceof DOMException && err.name === "AbortError") return;
+      const known = provider.id === "nominatim" ? matchKnownPlaces(query) : [];
+      if (known.length > 0) {
+        this.renderList(known, [], query);
+        return;
+      }
       console.warn("RoamingEye: search failed", err);
       this.renderMessage("Search unavailable: check connection");
     }

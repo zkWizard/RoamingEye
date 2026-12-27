@@ -96,6 +96,35 @@ export function wideCropAround(
   return { sx, sy, sw, sh };
 }
 
+/**
+ * Close-up crop whose width and height keep the preview box aspect.
+ * Shrinking one side alone would stretch the picture.
+ */
+export function closeCropSize(
+  tight: number,
+  previewWidth: number,
+  previewHeight: number,
+  maxWidth: number,
+  maxHeight: number
+): { sw: number; sh: number } {
+  const aspect = Math.max(previewWidth, 1) / Math.max(previewHeight, 1);
+  let sh = Math.max(1, tight);
+  let sw = sh * aspect;
+  if (sw > maxWidth) {
+    sw = Math.max(1, maxWidth);
+    sh = sw / aspect;
+  }
+  if (sh > maxHeight) {
+    sh = Math.max(1, maxHeight);
+    sw = sh * aspect;
+  }
+  if (sw > maxWidth) {
+    sw = Math.max(1, maxWidth);
+    sh = sw / aspect;
+  }
+  return { sw, sh };
+}
+
 /** Centre-crop a source so it covers the destination box. */
 export function coverSourceRect(
   srcW: number,

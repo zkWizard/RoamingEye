@@ -26,9 +26,7 @@ describe("My Places drawer rendering", () => {
   it("shows a warm empty state with three starter suggestions", () => {
     const html = renderMyPlacesDrawer({ spots: [] });
     expect(html).toContain("My Places");
-    expect(html).toContain(
-      "Save spots you want to revisit, or jump to a starter spot:"
-    );
+    expect(html).toContain("Jump to a starter spot:");
     expect(html).toContain("Grand Canyon");
     expect(html).toContain("Satellite photo");
     expect(html).toContain("Nile Delta at night");

@@ -444,6 +444,19 @@ export function phoneGlobeVerticalPan(
 }
 
 /**
+ * Pan a close phone Then vs Now view so the chosen place sits in the open
+ * strip above the story cards. A zero band leaves the camera where it is.
+ */
+export function thenNowPhonePan(
+  canvasHeight: number,
+  bandTop: number,
+  bandBottom: number
+): number {
+  if (!(bandBottom > bandTop + 40)) return 0;
+  return phoneGlobeVerticalPan(canvasHeight, (bandTop + bandBottom) / 2);
+}
+
+/**
  * Lower edge of the globe a reader can still see while a phone story strip
  * sits above the timeline. An open card is taller than that strip. Framing
  * keeps the strip's height so the subject does not jump when the card opens.

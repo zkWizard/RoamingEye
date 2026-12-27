@@ -59,7 +59,9 @@ export function renderThenNowPicker(
     `<div class="then-now-picker__chips" role="group" aria-label="Then vs now places">` +
     thisSpot +
     chips +
-    `</div></div>`
+    `</div>` +
+    `<p class="then-now-picker__swipe">Swipe sideways for more places</p>` +
+    `</div>`
   );
 }
 
