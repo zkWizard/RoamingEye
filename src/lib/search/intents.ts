@@ -191,7 +191,9 @@ function layerAction(layerId: LayerId): IntentAction {
     return {
       type: "layer",
       layerId,
-      view: smokeDustView(),
+      view: smokeDustView(
+        typeof window !== "undefined" && window.innerWidth <= 540
+      ),
       year: month.year,
       month: month.month,
     };

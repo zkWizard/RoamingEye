@@ -37,12 +37,15 @@ export const WATER_CARD_BBOX = "35.9,-114.9,36.4,-114.2";
  */
 export const WATER_SHOWCASE_MONTH = { year: 2026, month: 8 } as const;
 
-/** Lake Mead and the Colorado River, framed for a close surface-water view. */
-export const WATER_SHOWCASE_BOX: [number, number, number, number] = [
-  35.95, 36.38, -114.82, -114.12,
-];
 export const WATER_SHOWCASE_LAT = 36.14;
 export const WATER_SHOWCASE_LON = -114.46;
+/**
+ * Close enough that Lake Mead and the nearby rivers read, and far enough
+ * that the water map stays the picture. Closer than this, the close photo
+ * takes over and the lakes disappear into a blur. Stay inside 2.2 so a
+ * phone keeps this frame.
+ */
+export const WATER_SHOWCASE_DISTANCE = 1.82;
 
 /** First month the product can offer. The advertised record starts 2016-01-07. */
 export const WATER_START: YearMonth = { year: 2016, month: 1 };

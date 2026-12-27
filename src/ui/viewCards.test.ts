@@ -61,6 +61,8 @@ describe("view card copy", () => {
     expect(water?.blurb).toBe("Lakes and rivers");
     expect(water?.view?.lat).toBeGreaterThan(35);
     expect(water?.view?.lon).toBeLessThan(-114);
+    expect(water?.view?.distance).toBeGreaterThan(1.7);
+    expect(water?.view?.distance).toBeLessThan(1.9);
     expect(water?.year).toBe(2026);
     expect(water?.month).toBe(8);
   });

@@ -10,13 +10,16 @@ import {
   SNOW_COVER_SHOWCASE_LON,
 } from "../snowCoverTimeline";
 import {
+  SMOKE_DUST_PHONE_DISTANCE,
+  SMOKE_DUST_PHONE_LAT,
+  SMOKE_DUST_PHONE_LON,
   SMOKE_DUST_SHOWCASE_DISTANCE,
   SMOKE_DUST_SHOWCASE_LAT,
   SMOKE_DUST_SHOWCASE_LON,
 } from "../smokeDustTimeline";
 import { subsolarPoint } from "../solar";
 import {
-  WATER_SHOWCASE_BOX,
+  WATER_SHOWCASE_DISTANCE,
   WATER_SHOWCASE_LAT,
   WATER_SHOWCASE_LON,
 } from "../waterTimeline";
@@ -76,7 +79,14 @@ export function snowCoverView(): TopicView {
 }
 
 /** Summer dust stream over the tropical Atlantic. */
-export function smokeDustView(): TopicView {
+export function smokeDustView(phone = false): TopicView {
+  if (phone) {
+    return {
+      lat: SMOKE_DUST_PHONE_LAT,
+      lon: SMOKE_DUST_PHONE_LON,
+      distance: SMOKE_DUST_PHONE_DISTANCE,
+    };
+  }
   return {
     lat: SMOKE_DUST_SHOWCASE_LAT,
     lon: SMOKE_DUST_SHOWCASE_LON,
@@ -84,12 +94,12 @@ export function smokeDustView(): TopicView {
   };
 }
 
-/** Lake Mead, close enough that the 30 m water map reads as a lake. */
+/** Lake Mead and the nearby rivers, far enough out that the water map reads. */
 export function surfaceWaterView(): TopicView {
   return {
     lat: WATER_SHOWCASE_LAT,
     lon: WATER_SHOWCASE_LON,
-    distance: round2(flyToDistance(WATER_SHOWCASE_BOX)),
+    distance: WATER_SHOWCASE_DISTANCE,
   };
 }
 

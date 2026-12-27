@@ -82,6 +82,9 @@ import {
 } from "./lib/snowCoverTimeline";
 import { seasonOpeningMonth } from "./lib/seasonOpeningMonth";
 import {
+  SMOKE_DUST_PHONE_DISTANCE,
+  SMOKE_DUST_PHONE_LAT,
+  SMOKE_DUST_PHONE_LON,
   SMOKE_DUST_SHOWCASE_DISTANCE,
   SMOKE_DUST_SHOWCASE_LAT,
   SMOKE_DUST_SHOWCASE_LON,
@@ -90,6 +93,12 @@ import {
   smokeDustShowcaseMonth,
   smokeDustShowsSparseNote,
 } from "./lib/smokeDustTimeline";
+import {
+  WATER_SHOWCASE_DISTANCE,
+  WATER_SHOWCASE_LAT,
+  WATER_SHOWCASE_LON,
+  WATER_SHOWCASE_MONTH,
+} from "./lib/waterTimeline";
 import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
 import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { SearchHandlers } from "./ui/mountSearch";
@@ -783,6 +792,7 @@ if (initialView.camera) {
   currentLayer === "snow" ||
   currentLayer === "aerosol"
 ) {
+  const phone = window.innerWidth <= 540;
   const frame =
     currentLayer === "swe"
       ? {
@@ -796,11 +806,17 @@ if (initialView.camera) {
             lon: SNOW_COVER_SHOWCASE_LON,
             distance: SNOW_COVER_SHOWCASE_DISTANCE,
           }
-        : {
-            lat: SMOKE_DUST_SHOWCASE_LAT,
-            lon: SMOKE_DUST_SHOWCASE_LON,
-            distance: SMOKE_DUST_SHOWCASE_DISTANCE,
-          };
+        : phone
+          ? {
+              lat: SMOKE_DUST_PHONE_LAT,
+              lon: SMOKE_DUST_PHONE_LON,
+              distance: SMOKE_DUST_PHONE_DISTANCE,
+            }
+          : {
+              lat: SMOKE_DUST_SHOWCASE_LAT,
+              lon: SMOKE_DUST_SHOWCASE_LON,
+              distance: SMOKE_DUST_SHOWCASE_DISTANCE,
+            };
   camera.position.copy(
     latLngToVector3(globeLatitude(frame.lat), frame.lon, frame.distance)
   );
@@ -1410,22 +1426,70 @@ function thematicCoveredByPhoto(): boolean {
   );
 }
 
+function lonGap(a: number, b: number): number {
+  const delta = Math.abs(a - b) % 360;
+  return delta > 180 ? 360 - delta : delta;
+}
+
+/** True while the camera is still the one a shared link named. */
+function stillOnArrivalCamera(): boolean {
+  const named = initialView.camera;
+  if (!named) return false;
+  const here = aimLatLon();
+  const arrived = Math.max(
+    EARTH_RADIUS + named.alt,
+    minimumCameraDistance(named.lat)
+  );
+  return (
+    Math.abs(here.lat - named.lat) < 1.2 &&
+    lonGap(here.lon, named.lon) < 1.2 &&
+    Math.abs(camera.position.length() - arrived) < 0.08
+  );
+}
+
 /** Keep the camera when the visitor already chose a place or a close view. */
 function visitorHoldsCamera(): boolean {
   if (chartedPlace != null || sharedPlace != null || studyRegion.active) {
     return true;
   }
+  // A link that named a camera stays on that camera until the visitor moves.
+  if (stillOnArrivalCamera()) return true;
+  const distance = camera.position.length();
+  // Closer than the guided frames, the visitor is looking at a place. The
+  // close photo can still be off at that height, so distance is enough.
+  if (distance < 1.75) return true;
   // Inside 2.2 the picture is a place. A showcase can sit near that line, so a
   // close camera alone is not enough: the visitor also has to be on a place.
-  return camera.position.length() < 2.2 && (closePhotoOn || satelliteDock);
+  return distance < 2.2 && (closePhotoOn || satelliteDock);
+}
+
+/** Hold the idle turn after a guided view chooses the camera. */
+function holdGuidedIdleSpin(): void {
+  document.documentElement.dataset.holdIdleSpin = "1";
 }
 
 /** Winter month and Rockies, unless the visitor already chose a snowy month or place. */
 function applySnowWaterOpening(previous: YearMonth | undefined): void {
-  if (!previous || !snowWaterMonthShowsSnowpack(previous.month)) {
-    timeSlider?.seek(nearestMonthIndex(months, snowWaterShowcaseMonth()));
+  const latest = months[months.length - 1] ?? snowWaterShowcaseMonth();
+  const next = seasonOpeningMonth(
+    months,
+    previous,
+    arrivalMonth,
+    arrivedOnNewestMonth,
+    snowWaterShowcaseMonth(latest),
+    snowWaterMonthShowsSnowpack
+  );
+  if (
+    !previous ||
+    previous.year !== next.year ||
+    previous.month !== next.month
+  ) {
+    timeSlider?.seek(nearestMonthIndex(months, next));
   }
-  if (visitorHoldsCamera()) return;
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
   flyToView(
     globeLatitude(SNOW_WATER_SHOWCASE_LAT),
     SNOW_WATER_SHOWCASE_LON,
@@ -1451,7 +1515,10 @@ function applySnowCoverOpening(previous: YearMonth | undefined): void {
   ) {
     timeSlider?.seek(nearestMonthIndex(months, next));
   }
-  if (visitorHoldsCamera()) return;
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
   flyToView(
     globeLatitude(SNOW_COVER_SHOWCASE_LAT),
     SNOW_COVER_SHOWCASE_LON,
@@ -1477,11 +1544,36 @@ function applySmokeDustOpening(previous: YearMonth | undefined): void {
   ) {
     timeSlider?.seek(nearestMonthIndex(months, next));
   }
-  if (visitorHoldsCamera()) return;
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
+  const phone = window.innerWidth <= 540;
   flyToView(
-    globeLatitude(SMOKE_DUST_SHOWCASE_LAT),
-    SMOKE_DUST_SHOWCASE_LON,
-    SMOKE_DUST_SHOWCASE_DISTANCE
+    globeLatitude(phone ? SMOKE_DUST_PHONE_LAT : SMOKE_DUST_SHOWCASE_LAT),
+    phone ? SMOKE_DUST_PHONE_LON : SMOKE_DUST_SHOWCASE_LON,
+    phone ? SMOKE_DUST_PHONE_DISTANCE : SMOKE_DUST_SHOWCASE_DISTANCE
+  );
+}
+
+/** August water over Lake Mead, unless the visitor already chose a month or place. */
+function applySurfaceWaterOpening(previous: YearMonth | undefined): void {
+  const onNewest =
+    arrivedOnNewestMonth &&
+    previous != null &&
+    arrivalMonth.year === previous.year &&
+    arrivalMonth.month === previous.month;
+  if (!previous || onNewest) {
+    timeSlider?.seek(nearestMonthIndex(months, WATER_SHOWCASE_MONTH));
+  }
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
+  flyToView(
+    globeLatitude(WATER_SHOWCASE_LAT),
+    WATER_SHOWCASE_LON,
+    WATER_SHOWCASE_DISTANCE
   );
 }
 
@@ -2133,7 +2225,10 @@ function applyView(
     extras?.compare || extras?.share || extras?.clip
   );
   const guidedLayer =
-    card.layer === "swe" || card.layer === "snow" || card.layer === "aerosol"
+    card.layer === "swe" ||
+    card.layer === "snow" ||
+    card.layer === "aerosol" ||
+    card.layer === "water"
       ? card.layer
       : null;
   const guidedAlreadyOn = guidedLayer != null && currentLayer === guidedLayer;
@@ -2151,6 +2246,7 @@ function applyView(
     if (enteringGuided && !(extrasAction && guidedAlreadyOn)) {
       if (guidedLayer === "swe") applySnowWaterOpening(previousMonth);
       else if (guidedLayer === "snow") applySnowCoverOpening(previousMonth);
+      else if (guidedLayer === "water") applySurfaceWaterOpening(previousMonth);
       else applySmokeDustOpening(previousMonth);
     }
   } else {
@@ -3364,7 +3460,10 @@ toolbarEl?.addEventListener(
 // OrbitControls' own canvas listeners, which would otherwise drop the event
 // while the controls are still disabled.
 const takeBackCamera = (e: Event): void => {
-  if (e.target === canvas) endFlight();
+  if (e.target === canvas) {
+    endFlight();
+    delete document.documentElement.dataset.holdIdleSpin;
+  }
 };
 // An armed region drawer owns the drag, so a flight that ends (landing or
 // taken back) must leave the controls off rather than hand the drag back to
@@ -3438,6 +3537,7 @@ function flyToView(
   if (!keepStationFollow) cameraHandoff.claimFlight();
   const chainOrbit = orbitWhenFlightLands;
   orbitWhenFlightLands = false;
+  holdGuidedIdleSpin();
   restoreNadirCamera();
   flyer.armGaze(gazePitch, gazeHeading);
   flyer.flyTo(

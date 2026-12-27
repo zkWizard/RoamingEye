@@ -12,6 +12,7 @@ import {
   WATER_CARD_TIME,
   WATER_FALLBACK_DAYS,
   WATER_MID_MONTH_DAY,
+  WATER_SHOWCASE_DISTANCE,
   WATER_SHOWCASE_MONTH,
   WATER_UNPUBLISHED_MONTHS,
   waterAddress,
@@ -118,6 +119,8 @@ describe("water layer dates", () => {
     expect(WATER_CARD_BBOX).toBe("35.9,-114.9,36.4,-114.2");
     expect(WATER_SHOWCASE_MONTH).toEqual({ year: 2026, month: 8 });
     expect(waterAddress(WATER_SHOWCASE_MONTH)?.day).toBe(15);
+    expect(WATER_SHOWCASE_DISTANCE).toBeGreaterThan(1.7);
+    expect(WATER_SHOWCASE_DISTANCE).toBeLessThan(1.9);
   });
 
   it("keeps waterMonths aligned with the catalog range", () => {

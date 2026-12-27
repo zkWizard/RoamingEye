@@ -468,6 +468,9 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
         host.busy() ||
         host.welcomeOpen() ||
         holding() ||
+        // A guided card or search flight chose this camera. Stay still
+        // until the visitor takes the globe.
+        document.documentElement.dataset.holdIdleSpin === "1" ||
         // A place comparison frames both cities. A drift would slide those
         // pins off the open map while the card is still being read.
         placeCompareIsOpen() ||
