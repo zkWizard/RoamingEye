@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. After #1559 landed, the README provenance table still had no OPERA row, and the research examples never named surface water. DATA_SOURCES.md already pins that class map at 30 m from 2016, with June 2021 through December 2022 left out because the maps are blank.
 - 2026-12-26. A cold `#layer=swe` laptop boot treated 25 km snow-water cells as a close-up smear and swapped the dock to Satellite photo once terrain painted. August 2025 is still the newest published month, so the default view is sparse. Linear filtering and the coarse-cell blur washed the remaining cells, so snow water now stays nearest-filtered and unblurred. A Tokyo flight also cleared Sharpening this photo while the ground was still a coarse parent. Capping the wait clock to running frames then left that line stuck on a slow renderer, so the wait uses wall time and still hides only after the close photo is painted or the wait gives up.
 - 2026-12-26. Issue 1202 still described a September 2020 through 2022 hole, but live GIBS on 26 December 2026 painted real maps through May 2021. The blank span is June 2021 through December 2022, and January, March, and April 2024 need a fallback day because the 15th is empty.
 - 2026-12-26. A first-of-month TIME for OPERA surface water returns an empty picture rather than a 404, so the preload and tile paths have to name the addressed day.

@@ -91,7 +91,8 @@ A few examples it already supports:
 | **Drought & agriculture**           | Compare vegetation vigour between wet and dry years over a region.                                                                                    |
 | **Snow & cryosphere**               | Track seasonal snow advance and retreat with monthly snow-cover composites, and how much water the snowpack holds with monthly snow water equivalent. |
 | **Disaster & event assessment**     | Pull the clearest pre/post imagery for a study area after a fire or flood.                                                                            |
-| **Point time series**               | Click a site for a full-record chart and CSV. Monthly layers often span 26 years. Night lights has 2012 and 2016.                                     |
+| **Surface water**                   | Track floods, reservoirs, and lake levels with the 30 m OPERA surface water classes.                                                                  |
+| **Point time series**               | Click a site for a full-record chart and CSV. Monthly layers often span 26 years. Night lights has 2012 and 2016. Surface water reports a class name. |
 | **Plate tectonics & geohazards**    | Plate boundaries + Holocene volcanoes + live seismicity on the terrain.                                                                               |
 
 Every high-resolution scene is labelled with its **instrument and acquisition date** (e.g. _Sentinel-2 · HLS S30 · 30 m · 2024-08-05_) so observations are reproducible and citable.
@@ -102,23 +103,24 @@ Every high-resolution scene is labelled with its **instrument and acquisition da
 
 100% open, public-domain or open-licensed data:
 
-| Source                        | Product                                             | Native resolution | Coverage            | License       |
-| ----------------------------- | --------------------------------------------------- | ----------------- | ------------------- | ------------- |
-| **NASA GIBS** (MODIS/Terra)   | Monthly vegetation (NDVI, EVI)                      | 1 km              | 2000 → present      | Public domain |
-| **NASA GIBS** (MODIS/Terra)   | Monthly land surface temp                           | 1 km              | 2000 → present      | Public domain |
-| **NASA GIBS** (MERRA-2)       | Monthly 2 m air temperature                         | ~50 km            | 1980 → present      | Public domain |
-| **NASA GIBS** (MODIS/Aqua)    | Monthly sea surface temp                            | 9 km              | 2002 → present      | Public domain |
-| **NASA GIBS** (GPM IMERG)     | Daily rain and snow                                 | ~10 km            | 2000 → present      | Public domain |
-| **NASA GIBS** (GLDAS)         | Monthly soil moisture                               | ~25 km            | 2000 → present      | Public domain |
-| **NASA GIBS** (MODIS/Terra)   | Monthly snow cover                                  | 2 km              | 2000 → present      | Public domain |
-| **NASA GIBS** (AMSR2/GCOM-W1) | Monthly snow water equivalent                       | 25 km             | 2012-08 → 2025-08   | Public domain |
-| **NASA GIBS** (MERRA-2)       | Monthly aerosols (AOD)                              | ~50 km            | 1980 → present      | Public domain |
-| **NASA GIBS** (MODIS)         | Annual land cover (IGBP)                            | 500 m             | 2001 → 2024         | Public domain |
-| **NASA GIBS** (VIIRS)         | Night lights (Black Marble, 2012 and 2016)          | 500 m             | 2012 and 2016       | Public domain |
-| **NASA GIBS** (ASTER GDEM)    | Terrain shaded relief                               | ~31 m             | Static              | Public domain |
-| **NASA GIBS** (HLS)           | High-res true colour (Sentinel-2 S30 / Landsat L30) | ~30 m             | 2013/2015 → present | Public domain |
-| **Natural Earth**             | National borders, populated places                  | 1:110m            | —                   | Public domain |
-| **OpenStreetMap** (Nominatim) | Geocoding & administrative boundaries               | —                 | —                   | ODbL          |
+| Source                         | Product                                             | Native resolution | Coverage                  | License       |
+| ------------------------------ | --------------------------------------------------- | ----------------- | ------------------------- | ------------- |
+| **NASA GIBS** (MODIS/Terra)    | Monthly vegetation (NDVI, EVI)                      | 1 km              | 2000 → present            | Public domain |
+| **NASA GIBS** (MODIS/Terra)    | Monthly land surface temp                           | 1 km              | 2000 → present            | Public domain |
+| **NASA GIBS** (MERRA-2)        | Monthly 2 m air temperature                         | ~50 km            | 1980 → present            | Public domain |
+| **NASA GIBS** (MODIS/Aqua)     | Monthly sea surface temp                            | 9 km              | 2002 → present            | Public domain |
+| **NASA GIBS** (GPM IMERG)      | Daily rain and snow                                 | ~10 km            | 2000 → present            | Public domain |
+| **NASA GIBS** (GLDAS)          | Monthly soil moisture                               | ~25 km            | 2000 → present            | Public domain |
+| **NASA GIBS** (OPERA DSWx-HLS) | Surface water classes (single-day, mid-month pick)  | 30 m              | 2016 → present, with gaps | Public domain |
+| **NASA GIBS** (MODIS/Terra)    | Monthly snow cover                                  | 2 km              | 2000 → present            | Public domain |
+| **NASA GIBS** (AMSR2/GCOM-W1)  | Monthly snow water equivalent                       | 25 km             | 2012-08 → 2025-08         | Public domain |
+| **NASA GIBS** (MERRA-2)        | Monthly aerosols (AOD)                              | ~50 km            | 1980 → present            | Public domain |
+| **NASA GIBS** (MODIS)          | Annual land cover (IGBP)                            | 500 m             | 2001 → 2024               | Public domain |
+| **NASA GIBS** (VIIRS)          | Night lights (Black Marble, 2012 and 2016)          | 500 m             | 2012 and 2016             | Public domain |
+| **NASA GIBS** (ASTER GDEM)     | Terrain shaded relief                               | ~31 m             | Static                    | Public domain |
+| **NASA GIBS** (HLS)            | High-res true colour (Sentinel-2 S30 / Landsat L30) | ~30 m             | 2013/2015 → present       | Public domain |
+| **Natural Earth**              | National borders, populated places                  | 1:110m            | —                         | Public domain |
+| **OpenStreetMap** (Nominatim)  | Geocoding & administrative boundaries               | —                 | —                         | ODbL          |
 
 See [`DATA_SOURCES.md`](DATA_SOURCES.md) for the full catalogue, layer identifiers, and scientific notes.
 
