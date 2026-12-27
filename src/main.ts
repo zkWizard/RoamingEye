@@ -756,6 +756,10 @@ if (initialView.camera) {
 // aria-live row on every uncached month, so that line waits for it to stop.
 let imageryReady = true;
 let playing = false;
+/** Month whose picture is on the globe. Labels follow this during a visitor run. */
+let shownIndex = currentIndex;
+/** Visitor Play is on, so the citation follows the picture, not the playhead. */
+let visitorPlaying = false;
 let timeSlider: TimeSlider | undefined;
 /** Today's Earth is on, so the month slider names that day instead. */
 let todayEarthOn = false;
@@ -832,6 +836,12 @@ const textures = new GlobeTextureManager(
     },
     onLoadingChange: (loading) => {
       imageryReady = !loading;
+      if (!loading) {
+        shownIndex = currentIndex;
+        // The citation line is wired after the first picture. During a
+        // visitor run it follows the picture that just landed.
+        if (firstLoadDone && visitorPlaying) updateProvenance();
+      }
       // A later month that does arrive clears a chip left by one that did
       // not. onError runs after this on a real failure and shows it again.
       if (!loading) retryBtn.hidden = true;
@@ -964,6 +974,7 @@ function ensureWarm(index: number): void {
 // differs (its constructor clears the container).
 function buildTimeline(): void {
   if (!timelineEl) return;
+  visitorPlaying = false;
   timeSlider = new TimeSlider(
     timelineEl,
     months,
@@ -973,7 +984,9 @@ function buildTimeline(): void {
       // A place comparison follows the month on the timeline. The card
       // rewrites its sentence for the new date instead of closing.
       refreshGlobe();
-      ensureWarm(index);
+      // A years run jumps across the record. Warming from that jump would
+      // queue every later month. Visitor playback warms only upcoming frames.
+      if (!visitorPlaying) ensureWarm(index);
       // A drawn region re-resolves its own texture per month; at playback
       // speed that is a download a frame, so it holds and catches up on stop.
       if (studyRegion.active && !playing) {
@@ -991,6 +1004,11 @@ function buildTimeline(): void {
     (message) => announcer.announce(message),
     {
       isFrameReady: () => imageryReady,
+      visitorWarm: () => ({
+        textures,
+        layer: LAYERS[currentLayer],
+        monthAt: (index) => months[index],
+      }),
       replayFrom:
         LAYERS[currentLayer].id === "precip"
           ? () => rainDailyStartIndex(months)
@@ -1001,6 +1019,16 @@ function buildTimeline(): void {
         record("scrub");
         dismissTimeHint();
       },
+      staticLayer: LAYERS[currentLayer].static === true,
+      onVisitorRunChange: (active) => {
+        visitorPlaying = active;
+        if (active) {
+          textures.holdRefinement(true);
+          return;
+        }
+        if (!playing && !closePhotoOn) textures.holdRefinement(false);
+        if (firstLoadDone) updateProvenance();
+      },
       onPlayingChange: (isPlaying) => {
         playing = isPlaying;
         controlsEl?.classList.toggle("is-playing", isPlaying);
@@ -1010,8 +1038,9 @@ function buildTimeline(): void {
           for (const done of playbackEndWaiters.splice(0)) done();
         }
         // Frames show at preview resolution; the full-resolution load waits
-        // for the month the playback comes to rest on.
-        textures.holdRefinement(isPlaying);
+        // for the month the playback comes to rest on. A close photo still
+        // holds that upgrade after playback stops.
+        if (isPlaying || !closePhotoOn) textures.holdRefinement(isPlaying);
         if (!isPlaying) {
           // A failure still on screen keeps its own sentence. Clearing it
           // here used to leave the Retry chip beside "Newest data".
@@ -1658,9 +1687,10 @@ function updateProvenance(): void {
     return;
   }
   const layer = LAYERS[currentLayer];
+  const labelIndex = visitorPlaying ? shownIndex : currentIndex;
   provenanceEl.textContent = `${plainSourceName(currentLayer)} · ${provenanceMonths(
     layer,
-    months[currentIndex],
+    months[labelIndex],
     pinnedComparisonMonth()
   )}`;
 }

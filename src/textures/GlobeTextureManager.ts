@@ -86,12 +86,12 @@ export class GlobeTextureManager {
   private readonly previewCache = new Map<string, Texture>();
   private readonly sharpCache = new Map<string, Texture>();
 
-  private readonly preview: GibsImageOptions;
+  readonly preview: GibsImageOptions;
   private readonly sharp: GibsImageOptions;
   private readonly sharpCacheSize: number;
   private readonly previewCacheSize: number;
   private readonly debounceMs: number;
-  private readonly prefetchConcurrency: number;
+  readonly prefetchConcurrency: number;
   private readonly onLoadingChange?: (loading: boolean) => void;
   private readonly onError?: (key: string) => void;
   private readonly onDisplayed?: (quality: "prime" | "sharp") => void;
@@ -118,6 +118,12 @@ export class GlobeTextureManager {
   private heldAbort: AbortController | undefined;
   private prefetchSeq = 0;
   private prefetchAbort: AbortController | undefined;
+  private readonly prefetching = new Map<string, object>();
+  private readonly warming = new Map<string, object>();
+  private readonly fetching = new Map<string, object>();
+  private stopPlayWarm: (() => void) | undefined;
+  /** Playback is waiting on a preview that is already downloading. */
+  private awaitingPreview: string | undefined;
 
   constructor(
     material: MeshStandardMaterial,
@@ -189,6 +195,10 @@ export class GlobeTextureManager {
       // the time-lapse had already moved on. A preview is enough until the
       // playhead rests.
       this.onLoadingChange?.(true);
+      if (this.previewPending(key)) {
+        this.awaitingPreview = key;
+        return;
+      }
       this.loadHeldPreview(layer, ym, key);
       return;
     } else {
@@ -206,6 +216,67 @@ export class GlobeTextureManager {
   pausePrefetch(): void {
     this.prefetchSeq++;
     this.prefetchAbort?.abort();
+    this.stopPlayWarm?.();
+  }
+
+  previewCached(key: string): boolean {
+    return this.previewCache.has(key);
+  }
+
+  previewBusy(key: string): boolean {
+    return this.previewPending(key);
+  }
+
+  private previewPending(key: string): boolean {
+    return (
+      this.prefetching.has(key) ||
+      this.warming.has(key) ||
+      this.fetching.has(key)
+    );
+  }
+
+  markWarm(key: string, token: object): void {
+    this.warming.set(key, token);
+  }
+
+  clearWarm(key: string, token: object): void {
+    if (this.warming.get(key) === token) this.warming.delete(key);
+  }
+
+  async keepWarm(
+    layer: LayerConfig,
+    key: string,
+    texture: Texture,
+    alive: () => boolean
+  ): Promise<void> {
+    await this.paintField(layer, texture, key);
+    if (!alive() || (this.lastShown && this.lastShown.layer.id !== layer.id)) {
+      texture.dispose();
+      this.warmMissed(key);
+      return;
+    }
+    if (this.previewCache.has(key)) {
+      texture.dispose();
+      this.previewLanded(key);
+      return;
+    }
+    this.prep(texture, true);
+    this.previewCache.set(key, texture);
+    this.evictPreviews();
+    this.previewLanded(key);
+  }
+
+  warmMissed(key: string): void {
+    if (this.awaitingPreview !== key || this.currentKey !== key) return;
+    this.awaitingPreview = undefined;
+    const last = this.lastShown;
+    if (last && last.key === key && this.refinementHeld) {
+      this.loadHeldPreview(last.layer, last.ym, key);
+    }
+  }
+
+  onWarmStop(stop: () => void): void {
+    this.stopPlayWarm = stop;
   }
 
   /**
@@ -234,11 +305,13 @@ export class GlobeTextureManager {
    */
   prefetchPreviews(layer: LayerConfig, months: YearMonth[]): void {
     const seq = ++this.prefetchSeq;
-    // A superseded prefetch's downloads are pure waste — cancel them rather
+    // A superseded prefetch's downloads are pure waste. Cancel them rather
     // than letting them finish and be disposed.
     this.prefetchAbort?.abort();
     this.prefetchAbort = new AbortController();
     const signal = this.prefetchAbort.signal;
+    this.stopPlayWarm?.();
+    this.prefetching.clear();
     this.disposePreviewsExcept(layer.id);
 
     // Dedupe by cache key: a static layer maps every month to the same key, so
@@ -259,7 +332,12 @@ export class GlobeTextureManager {
       while (active < this.prefetchConcurrency && next < pending.length) {
         const ym = pictureDate(layer, pending[next++]);
         const key = this.keyFor(layer, ym);
+        if (this.previewCache.has(key) || this.previewPending(key)) {
+          continue;
+        }
         active++;
+        const token = {};
+        this.prefetching.set(key, token);
         loadAbortableTexture(
           gibsWmsUrl(layer, ym, { ...this.preview, ...GLOBE_IMAGE }),
           {
@@ -272,18 +350,23 @@ export class GlobeTextureManager {
             void this.paintField(layer, texture, key).then(() => {
               if (seq !== this.prefetchSeq) {
                 texture.dispose();
+                this.warmMissed(key);
                 return;
               }
               this.prep(texture, true);
               this.previewCache.set(key, texture);
               this.evictPreviews();
+              this.previewLanded(key);
             });
           })
           .catch(() => {
-            // Abort or network failure — either way the pump moves on; a
+            // Abort or network failure: either way the pump moves on; a
             // missing preview just means that month loads on demand.
+            this.warmMissed(key);
           })
           .finally(() => {
+            if (this.prefetching.get(key) === token)
+              this.prefetching.delete(key);
             active--;
             pump();
           });
@@ -291,6 +374,17 @@ export class GlobeTextureManager {
     };
 
     pump();
+  }
+
+  private previewLanded(key: string): void {
+    if (this.awaitingPreview !== key || this.currentKey !== key) return;
+    const preview = this.previewCache.get(key);
+    if (!preview) return;
+    this.awaitingPreview = undefined;
+    this.touchPreview(key, preview);
+    this.apply(preview, key);
+    this.discardPrime();
+    this.onLoadingChange?.(false);
   }
 
   dispose(): void {
@@ -301,6 +395,11 @@ export class GlobeTextureManager {
     this.discardPrime(true);
     this.prefetchSeq++; // stop any in-flight prefetch pumps
     this.prefetchAbort?.abort();
+    this.stopPlayWarm?.();
+    this.prefetching.clear();
+    this.warming.clear();
+    this.fetching.clear();
+    this.awaitingPreview = undefined;
     for (const texture of this.previewCache.values()) texture.dispose();
     for (const texture of this.sharpCache.values()) texture.dispose();
     this.previewCache.clear();
@@ -319,6 +418,8 @@ export class GlobeTextureManager {
     this.primeAbort?.abort();
     this.primeAbort = new AbortController();
     const signal = this.primeAbort.signal;
+    const token = {};
+    this.fetching.set(key, token);
     loadAbortableTexture(primeGlobeUrl(layer, ym), {
       signal,
       retries: 0,
@@ -351,6 +452,9 @@ export class GlobeTextureManager {
         // The small image missed. The sharp composite is the only way this
         // month arrives, held or not.
         this.loadSharpNow(layer, ym, key);
+      })
+      .finally(() => {
+        if (this.fetching.get(key) === token) this.fetching.delete(key);
       });
   }
 
@@ -467,6 +571,8 @@ export class GlobeTextureManager {
     const controller = new AbortController();
     this.heldAbort = controller;
     const signal = controller.signal;
+    const token = {};
+    this.fetching.set(key, token);
     loadAbortableTexture(
       gibsWmsUrl(layer, ym, { ...this.preview, ...GLOBE_IMAGE }),
       { signal }
@@ -493,6 +599,9 @@ export class GlobeTextureManager {
         this.currentKey = undefined;
         this.onLoadingChange?.(false);
         this.onError?.(key);
+      })
+      .finally(() => {
+        if (this.fetching.get(key) === token) this.fetching.delete(key);
       });
   }
 
@@ -632,7 +741,7 @@ export class GlobeTextureManager {
     }
   }
 
-  private keyFor(layer: LayerConfig, ym: YearMonth): string {
+  keyFor(layer: LayerConfig, ym: YearMonth): string {
     // Static (time-less) layers map every month to one cache entry, so scrubbing
     // never refetches them and prefetch fetches them exactly once.
     // Aerosol keeps the haze curve in the key. A smoke story and the plain

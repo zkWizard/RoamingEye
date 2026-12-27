@@ -2654,6 +2654,14 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+.timeline__play[aria-disabled="true"] {
+  cursor: default;
+}
+
+.timeline__play[aria-disabled="true"] svg {
+  opacity: 0.4;
+}
+
 /* A video is being recorded from this playback (ClipRecorder.ts): the
    universal recording red, as a ring, so it reads at a glance without a
    second control appearing. Still, so it needs no reduced-motion arm. */

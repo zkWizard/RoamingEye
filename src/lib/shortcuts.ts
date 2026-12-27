@@ -25,7 +25,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ["←", "→"], does: "Step a month back / forward (also ↓ / ↑)" },
       { keys: ["PgDn", "PgUp"], does: "Jump a year back / forward" },
       { keys: ["Home", "End"], does: "Jump to the oldest / newest month" },
-      { keys: ["Space"], does: "Play or pause" },
+      { keys: ["Space"], does: "Play, pause, or choose how to watch" },
     ],
   },
   {
@@ -93,7 +93,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "General",
     items: [
-      { keys: ["P"], does: "Play or pause, from anywhere" },
+      { keys: ["P"], does: "Play, pause, or choose how to watch" },
       { keys: ["?"], does: "Open this overlay" },
       { keys: ["Esc"], does: "Close open panels, pickers, and this overlay" },
     ],

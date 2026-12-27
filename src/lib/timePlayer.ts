@@ -27,6 +27,8 @@ export interface TimePlayerHost {
   alive?(): boolean;
   /** Told whenever playback starts or stops, for any reason. */
   onPlayingChange?(playing: boolean): void;
+  /** The entry last asked for is now on screen. */
+  onFrameShown?(): void;
 }
 
 export interface TimePlayerOptions {
@@ -64,6 +66,8 @@ export class TimePlayer {
   private waiting = false;
   /** Where this playback ends: the record's end, or a story's last month. */
   private stopAt = 0;
+  /** Visitor runs can skip to the same month each year. Stories stay consecutive. */
+  private steps: readonly number[] | undefined;
 
   constructor(
     private readonly host: TimePlayerHost,
@@ -86,18 +90,28 @@ export class TimePlayer {
    * A tour passes a long hold and moves the month itself when a shot arrives.
    * In that mode, starting on the last entry stays there instead of restarting.
    */
-  play(until?: number, frameMs?: number): void {
+  play(
+    until?: number,
+    frameMs?: number,
+    run?: { steps?: readonly number[]; holdMs?: number }
+  ): void {
     if (this.isPlaying || this.host.length() < 2) return;
     const last = this.host.length() - 1;
-    this.stopAt = Math.min(last, Math.max(0, until ?? last));
+    this.steps = run?.steps && run.steps.length >= 2 ? run.steps : undefined;
+    const end = this.steps ? this.steps[this.steps.length - 1]! : last;
+    this.stopAt = Math.min(last, Math.max(0, until ?? end));
     const custom = frameMs !== undefined && frameMs > 0;
-    this.stepMs = custom ? frameMs : this.frameMs;
+    this.stepMs = custom
+      ? frameMs
+      : run?.holdMs && run.holdMs > 0
+        ? run.holdMs
+        : this.frameMs;
     if (this.host.index() >= this.stopAt) {
       if (custom) {
         this.setPlaying(true);
         return;
       }
-      this.host.go(0);
+      this.host.go(this.steps ? this.steps[0]! : 0);
     }
     this.setPlaying(true);
     this.schedule(this.stepMs);
@@ -108,6 +122,7 @@ export class TimePlayer {
     clearTimeout(this.timer);
     this.timer = undefined;
     this.waiting = false;
+    this.steps = undefined;
     this.setPlaying(false);
   }
 
@@ -137,16 +152,31 @@ export class TimePlayer {
     }
     if (this.waiting) {
       this.waiting = false;
+      this.host.onFrameShown?.();
       this.schedule(this.stepMs);
       return;
     }
-    const next = this.host.index() + 1;
-    if (next > this.stopAt) {
+    const next = this.nextAfter(this.host.index());
+    if (next === null) {
       this.pause();
       return;
     }
     this.host.go(next);
     this.schedule(this.stepMs);
+  }
+
+  private nextAfter(index: number): number | null {
+    if (!this.steps) {
+      const next = index + 1;
+      return next > this.stopAt ? null : next;
+    }
+    const at = this.steps.indexOf(index);
+    if (at < 0) {
+      const found = this.steps.find((step) => step > index);
+      return found === undefined || found > this.stopAt ? null : found;
+    }
+    const next = this.steps[at + 1];
+    return next === undefined || next > this.stopAt ? null : next;
   }
 
   private setPlaying(playing: boolean): void {
