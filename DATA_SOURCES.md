@@ -75,7 +75,10 @@ Terrain height and city lights are separate sources, listed under
   DescribeDomains advertised 2016-01-07 through 2024-06-02 and 2024-06-04
   through 2026-12-24. Capabilities still list June 2021 through December
   2022, but every day in that span paints only a few leftover pixels, so
-  the timeline omits those months. Cite OPERA_L3_DSWX-HLS_V1 v1.0,
+  the timeline omits those months. Dry land is keyed out on the globe so
+  the satellite photo shows through the orbital strips. Cloud stays as a
+  light veil. Each day's pass only scans some strips, so not every lake
+  appears on every date. Cite OPERA_L3_DSWX-HLS_V1 v1.0,
   DOI 10.5067/OPDSW-PL3V1.
 - **High-resolution study patch** — HLS (Harmonized Landsat-Sentinel), ~30 m. HLS
   is per-scene daily imagery, so a given day may be cloudy or off-swath.

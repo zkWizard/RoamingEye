@@ -353,15 +353,15 @@ export const LEGENDS: Record<LayerId, LegendSpec> = {
     kind: "classes",
     measures: "Where surface water shows that day",
     interpretationNote:
-      "Cloud and snow or ice are their own colours, not dry land. Each month is one day near the middle of the month, not a picture of the whole month.",
+      "Each day's satellite pass scans specific strips of land, so not every lake appears on every date. Dry land stays clear so the photo underneath can show. Cloud is a light grey veil. Snow and ice are their own colour, not dry land.",
     // Official GIBS classification, colormaps/v1.3/OPERA_Dynamic_Surface_Water_Extent.xml.
-    // No Data is transparent and stays off the legend, as with land cover.
+    // No Data is transparent. Dry land is keyed out on the globe, so it stays
+    // off the legend with No Data. Cloud stays, as a labelled veil.
     classes: [
-      { color: "#0000ff", label: "Open Water" },
-      { color: "#b4d5f4", label: "Partial Surface Water" },
-      { color: "#00ffff", label: "Snow/Ice" },
+      { color: "#0000ff", label: "Open water" },
+      { color: "#b4d5f4", label: "Partial water" },
+      { color: "#00ffff", label: "Snow & ice" },
       { color: "#afafaf", label: "Cloud" },
-      { color: "#ffffff", label: "Not Water" },
     ],
   },
   landcover: {

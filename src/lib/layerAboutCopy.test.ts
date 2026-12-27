@@ -19,6 +19,14 @@ describe("aboutCopy", () => {
     ).not.toMatch(jargon);
   });
 
+  it("tells a first visit that surface water only covers the day's strips", () => {
+    const copy = aboutCopy("layer", "water");
+    expect(copy.title).toBe("Surface water");
+    expect(copy.body).toContain("not every lake appears on every date");
+    expect(copy.body).toContain("Dry land stays clear");
+    expect(copy.body).not.toMatch(jargon);
+  });
+
   it("explains smoke as dust in the air, not a sensor code", () => {
     const copy = aboutCopy("layer", "aerosol");
     expect(copy.title).toBe("Smoke & dust");

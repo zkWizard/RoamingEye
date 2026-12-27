@@ -393,6 +393,19 @@ export class TiledImageryOverlay implements MapOverlay {
                 // The NASA colours still draw. A tint failure is not a missing tile.
               }
             }
+            if (this.layer?.id === "water") {
+              try {
+                const { paintWaterTexture } = await import("../lib/waterPaint");
+                if (generation !== this.generation) {
+                  texture.dispose();
+                  this.pump();
+                  return;
+                }
+                paintWaterTexture(texture);
+              } catch {
+                // The NASA colours still draw. A key failure is not a missing tile.
+              }
+            }
             // Snow water is a 25 km grid. The coarse-cell blur rounds those
             // squares into a pale wash, so this layer keeps the hard cells.
             if (

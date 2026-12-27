@@ -2252,6 +2252,62 @@ a:focus-visible {
   color: var(--muted);
 }
 
+/* Surface water has four named colours. The closed dock can name them.
+   Land cover still uses the colour strip above, because 18 names will not
+   fit. */
+.legend.is-named-classes .legend__classes:not([hidden]),
+.controls:not(.is-details-open) .legend.is-named-classes .legend__classes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.18rem 0.55rem;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin-left: 0.35rem;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  color: var(--muted);
+}
+
+.controls:not(.is-details-open)
+  .legend.is-named-classes
+  .legend__classes
+  .legend__key-item {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.controls:not(.is-details-open)
+  .legend.is-named-classes
+  .legend__classes
+  .legend__swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex: 0 0 auto;
+  border: 1px solid var(--control-border);
+  border-radius: 2px;
+}
+
+.controls:not(.is-details-open)
+  .legend.is-named-classes
+  .legend__classes
+  .legend__key-item
+  > :not(.legend__swatch) {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: nowrap;
+}
+
 /* Color keys contributed by toggled-on overlays (quake depth, volcano recency) */
 .legend__keys {
   display: flex;
@@ -10066,6 +10122,15 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   #app.mobile-compact-ui .legend__classes {
     justify-self: stretch;
     margin: 0.2rem 0.15rem 0;
+  }
+
+  #app.mobile-compact-ui
+    .legend.is-named-classes
+    .legend__classes:not([hidden]) {
+    justify-self: stretch;
+    margin: 0.2rem 0.1rem 0.05rem;
+    gap: 0.16rem 0.45rem;
+    font-size: 0.66rem;
   }
 
   #app.mobile-compact-ui .legend__bar-wrap {
