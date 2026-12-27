@@ -2,6 +2,9 @@
  * Pull the live feeds the globe already uses, then name each place.
  * A feed that fails is marked unavailable. A feed that answers with
  * nothing is quiet. No sample events are filled in.
+ *
+ * Each source has its own timeout. Results paint as soon as one feed
+ * answers, so a hung request cannot leave the drawer on Checking.
  */
 
 import { placeOver } from "../ask/place";
@@ -31,14 +34,21 @@ import {
   type VolcanoSeed,
 } from "./volcanoes";
 
+export const PULSE_FEED_TIMEOUT_MS = 8000;
+
 export interface PulseLoaders {
   now?: () => number;
+  timeoutMs?: number;
   loadQuakes?: () => Promise<QuakeSeed[]>;
   loadStorms?: () => Promise<StormSeed[]>;
   loadFires?: () => Promise<FireSeed[]>;
   loadVolcanoes?: () => Promise<VolcanoSeed[]>;
   loadStation?: () => Promise<StationSeed | null>;
   nameAt?: (lat: number, lon: number) => NamedPlace;
+}
+
+export interface PulseLoadOptions {
+  onPartial?: (snapshot: PulseSnapshot) => void;
 }
 
 async function defaultNameAt(): Promise<
@@ -168,55 +178,202 @@ async function defaultStation(
   };
 }
 
+function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
+  const signal = AbortSignal.timeout(timeoutMs);
+  return new Promise<T>((resolve, reject) => {
+    const fail = (): void => {
+      reject(
+        signal.reason instanceof Error
+          ? signal.reason
+          : new Error("Live feed timed out")
+      );
+    };
+    if (signal.aborted) {
+      fail();
+      return;
+    }
+    signal.addEventListener("abort", fail, { once: true });
+    work.then(
+      (value) => {
+        signal.removeEventListener("abort", fail);
+        resolve(value);
+      },
+      (err: unknown) => {
+        signal.removeEventListener("abort", fail);
+        reject(err);
+      }
+    );
+  });
+}
+
 async function settle<T>(
-  work: () => Promise<T>
+  work: () => Promise<T>,
+  timeoutMs: number
 ): Promise<{ ok: true; value: T } | { ok: false }> {
   try {
-    return { ok: true, value: await work() };
+    return { ok: true, value: await withTimeout(work(), timeoutMs) };
   } catch (err) {
     console.warn("RoamingEye: happening now feed failed", err);
     return { ok: false };
   }
 }
 
-/** One snapshot from every live feed. Tests pass their own loaders. */
-export async function loadPulseSnapshot(
-  loaders: PulseLoaders = {}
-): Promise<PulseSnapshot> {
-  const now = loaders.now?.() ?? Date.now();
-  const namer = loaders.nameAt
-    ? async () => loaders.nameAt as (lat: number, lon: number) => NamedPlace
-    : defaultNameAt;
-  const nameAt = await namer();
+type FeedSlot<T> = { ok: true; value: T } | { ok: false } | null;
 
-  const [quakes, storms, fires, volcanoes, station] = await Promise.all([
-    settle(() => (loaders.loadQuakes ?? defaultQuakes)()),
-    settle(() =>
-      loaders.loadStorms ? loaders.loadStorms() : defaultStorms(nameAt)
-    ),
-    settle(() =>
-      loaders.loadFires ? loaders.loadFires() : defaultFires(nameAt)
-    ),
-    settle(() =>
-      loaders.loadVolcanoes ? loaders.loadVolcanoes() : defaultVolcanoes(now)
-    ),
-    settle(() =>
-      loaders.loadStation ? loaders.loadStation() : defaultStation(nameAt, now)
-    ),
-  ]);
-
-  return buildPulseSnapshot(
-    [
+function snapshotFromSlots(
+  now: number,
+  nameAt: (lat: number, lon: number) => NamedPlace,
+  slots: {
+    quakes: FeedSlot<QuakeSeed[]>;
+    storms: FeedSlot<StormSeed[]>;
+    fires: FeedSlot<FireSeed[]>;
+    volcanoes: FeedSlot<VolcanoSeed[]>;
+    station: FeedSlot<StationSeed | null>;
+  }
+): PulseSnapshot {
+  const feeds = [];
+  if (slots.quakes) {
+    feeds.push(
       quakeFeed(
-        quakes.ok ? quakes.value : null,
+        slots.quakes.ok ? slots.quakes.value : null,
         now,
         (lat, lon) => nameAt(lat, lon).place
-      ),
-      stormFeed(storms.ok ? storms.value : null),
-      fireFeed(fires.ok ? fires.value : null),
-      volcanoFeed(volcanoes.ok ? volcanoes.value : null, now),
-      stationFeed(station.ok ? station.value : undefined),
-    ],
-    now
-  );
+      )
+    );
+  }
+  if (slots.storms) {
+    feeds.push(stormFeed(slots.storms.ok ? slots.storms.value : null));
+  }
+  if (slots.fires) {
+    feeds.push(fireFeed(slots.fires.ok ? slots.fires.value : null));
+  }
+  if (slots.volcanoes) {
+    feeds.push(
+      volcanoFeed(slots.volcanoes.ok ? slots.volcanoes.value : null, now)
+    );
+  }
+  if (slots.station) {
+    feeds.push(stationFeed(slots.station.ok ? slots.station.value : undefined));
+  }
+  return buildPulseSnapshot(feeds, now);
+}
+
+/** One snapshot from every live feed. Tests pass their own loaders. */
+export async function loadPulseSnapshot(
+  loaders: PulseLoaders = {},
+  options: PulseLoadOptions = {}
+): Promise<PulseSnapshot> {
+  const now = loaders.now?.() ?? Date.now();
+  const timeoutMs = loaders.timeoutMs ?? PULSE_FEED_TIMEOUT_MS;
+  let nameAt: (lat: number, lon: number) => NamedPlace =
+    loaders.nameAt ??
+    (() => ({
+      place: "Earth",
+      onLand: false,
+    }));
+
+  const slots: {
+    quakes: FeedSlot<QuakeSeed[]>;
+    storms: FeedSlot<StormSeed[]>;
+    fires: FeedSlot<FireSeed[]>;
+    volcanoes: FeedSlot<VolcanoSeed[]>;
+    station: FeedSlot<StationSeed | null>;
+  } = {
+    quakes: null,
+    storms: null,
+    fires: null,
+    volcanoes: null,
+    station: null,
+  };
+
+  const publish = (): PulseSnapshot => {
+    const snapshot = snapshotFromSlots(now, nameAt, slots);
+    options.onPartial?.(snapshot);
+    return snapshot;
+  };
+
+  const namesReady = loaders.nameAt
+    ? Promise.resolve()
+    : withTimeout(defaultNameAt(), timeoutMs)
+        .then((resolved) => {
+          nameAt = resolved;
+        })
+        .catch(async (err: unknown) => {
+          console.warn("RoamingEye: happening now places failed", err);
+          try {
+            const { oceanAt } = await import("../ask/ocean");
+            nameAt = (lat, lon) => ({
+              place: oceanAt(lat, lon),
+              onLand: false,
+            });
+          } catch {
+            // Keep the Earth fallback. Feeds still name a place.
+          }
+        });
+
+  const quakes = settle(
+    () => (loaders.loadQuakes ?? defaultQuakes)(),
+    timeoutMs
+  ).then((result) => {
+    slots.quakes = result;
+    publish();
+    return result;
+  });
+  const storms = settle(
+    () => (loaders.loadStorms ? loaders.loadStorms() : defaultStorms(nameAt)),
+    timeoutMs
+  ).then((result) => {
+    slots.storms = result;
+    publish();
+    return result;
+  });
+  const fires = settle(
+    () => (loaders.loadFires ? loaders.loadFires() : defaultFires(nameAt)),
+    timeoutMs
+  ).then((result) => {
+    slots.fires = result;
+    publish();
+    return result;
+  });
+  const volcanoes = settle(
+    () =>
+      loaders.loadVolcanoes ? loaders.loadVolcanoes() : defaultVolcanoes(now),
+    timeoutMs
+  ).then((result) => {
+    slots.volcanoes = result;
+    publish();
+    return result;
+  });
+  const station = settle(
+    () =>
+      loaders.loadStation ? loaders.loadStation() : defaultStation(nameAt, now),
+    timeoutMs
+  ).then((result) => {
+    slots.station = result;
+    publish();
+    return result;
+  });
+
+  void namesReady.then(() => {
+    if (
+      slots.quakes ||
+      slots.storms ||
+      slots.fires ||
+      slots.volcanoes ||
+      slots.station
+    ) {
+      publish();
+    }
+  });
+
+  await Promise.allSettled([
+    namesReady,
+    quakes,
+    storms,
+    fires,
+    volcanoes,
+    station,
+  ]);
+
+  return snapshotFromSlots(now, nameAt, slots);
 }

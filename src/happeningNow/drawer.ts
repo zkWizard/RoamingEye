@@ -10,6 +10,7 @@ import type { PulseItem, PulseSnapshot } from "./aggregate";
 import type { PulseFilter } from "./copy";
 import { loadPulseSnapshot } from "./load";
 import { renderPulseDetail, renderPulseDrawer } from "./markup";
+import { watchHappeningNowStack } from "./stack";
 
 export interface HappeningNowHost {
   flyTo(lat: number, lon: number, distance: number): void;
@@ -69,6 +70,7 @@ export function mountHappeningNowDrawer(
       loading,
       now: Date.now(),
     });
+    watchHappeningNowStack();
   };
 
   const paintDetail = (): void => {
@@ -79,6 +81,7 @@ export function mountHappeningNowDrawer(
     }
     detail.hidden = false;
     detail.innerHTML = renderPulseDetail(selected, Date.now());
+    watchHappeningNowStack();
   };
 
   const closePlaces = (): void => {
@@ -92,6 +95,7 @@ export function mountHappeningNowDrawer(
   const hideDetail = (): void => {
     selected = null;
     paintDetail();
+    watchHappeningNowStack();
   };
 
   const close = (): void => {
@@ -100,6 +104,7 @@ export function mountHappeningNowDrawer(
     root.hidden = true;
     trigger?.setAttribute("aria-expanded", "false");
     trigger?.focus();
+    watchHappeningNowStack();
   };
 
   const refresh = async (): Promise<void> => {
@@ -107,7 +112,16 @@ export function mountHappeningNowDrawer(
     loading = true;
     paint();
     try {
-      const next = await loadPulseSnapshot();
+      const next = await loadPulseSnapshot(
+        {},
+        {
+          onPartial: (partial) => {
+            if (ticket !== loadTicket) return;
+            snapshot = partial;
+            if (!root.hidden) paint();
+          },
+        }
+      );
       if (ticket !== loadTicket) return;
       snapshot = next;
     } catch (err) {
@@ -212,6 +226,7 @@ export function mountHappeningNowDrawer(
   });
 
   paint();
+  watchHappeningNowStack();
 
   return {
     open,

@@ -150,6 +150,19 @@ export function pinRainLatestDayForTest(day: YearMonth): void {
 }
 
 /**
+ * Date the rain globe should ask GIBS for. A bare month is not a valid
+ * IMERG TIME, and a day past the published end answers 404. Surprise me
+ * and the scrubber both go through this so Pacific Northwest rain never
+ * requests precip as a month token.
+ */
+export function rainFetchDate(ym: YearMonth): YearMonth {
+  if (ym.day !== undefined) return lastPublishedRainDay(ym);
+  const latest = rainRecordEnd();
+  if (ym.year === latest.year && ym.month === latest.month) return latest;
+  return lastPublishedRainDay({ year: ym.year, month: ym.month, day: 1 });
+}
+
+/**
  * The last day the rain scrubber may offer. The compiled day and the layer's
  * latest month can move independently: a newer month with no parsed day ends
  * on that month's first day, and a day past the layer's latest month is not

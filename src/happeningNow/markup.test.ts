@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPulseSnapshot,
+  fireFeed,
   quakeFeed,
+  stationFeed,
   stormFeed,
   volcanoFeed,
 } from "./aggregate";
@@ -132,6 +134,24 @@ describe("happening now drawer rendering", () => {
     expect(failedHtml).toContain(
       "The earthquake list is unavailable right now."
     );
+
+    const allFailed = renderPulseDrawer({
+      snapshot: buildPulseSnapshot(
+        [
+          quakeFeed(null, NOW, () => "Tonga"),
+          stormFeed(null),
+          fireFeed(null),
+          volcanoFeed(null, NOW),
+          stationFeed(undefined),
+        ],
+        NOW
+      ),
+      filter: "all",
+      loading: false,
+      now: NOW,
+    });
+    expect(allFailed).toContain("The live events did not load. Try Refresh.");
+    expect(allFailed).not.toContain("Checking live events...");
 
     const quietVolcano = renderPulseDrawer({
       snapshot: buildPulseSnapshot([volcanoFeed([], NOW)], NOW),

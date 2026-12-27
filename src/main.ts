@@ -57,6 +57,7 @@ import {
   rainDailyStartIndex,
   rainStepWord,
   scrubberIndex,
+  rainFetchDate,
   scrubberMonths,
 } from "./lib/rainTimeline";
 import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
@@ -805,6 +806,7 @@ const textures = new GlobeTextureManager(
       // not. onError runs after this on a real failure and shows it again.
       if (!loading) retryBtn.hidden = true;
       setStatus(loading && !playing ? "Loading imagery…" : "");
+      syncImageryFailChip();
       if (!loading && !firstLoadDone) {
         firstLoadDone = true;
         clearSlowBootNotice();
@@ -821,6 +823,7 @@ const textures = new GlobeTextureManager(
       // Could be genuinely absent data or a GIBS hiccup: offer the retry.
       setStatus("Imagery failed to load");
       retryBtn.hidden = false;
+      syncImageryFailChip();
     },
   }
 );
@@ -839,10 +842,39 @@ retryBtn.hidden = true;
 statusEl?.insertAdjacentElement("afterend", retryBtn);
 retryBtn.addEventListener("click", () => refreshGlobe());
 
+// The dock blurs its own layer, so a Retry chip inside it paints behind the
+// place name. Park the failure line on the page itself, above that name.
+const imageryFailToast = document.createElement("div");
+imageryFailToast.className = "imagery-fail";
+imageryFailToast.hidden = true;
+document.body.append(imageryFailToast);
+const imageryMeta = statusEl?.parentElement ?? null;
+
+function syncImageryFailChip(): void {
+  if (!statusEl || !imageryMeta) return;
+  if (!retryBtn.hidden) {
+    imageryFailToast.hidden = false;
+    if (statusEl.parentElement !== imageryFailToast) {
+      imageryFailToast.append(statusEl, retryBtn);
+    }
+    return;
+  }
+  if (statusEl.parentElement === imageryFailToast) {
+    const cite = imageryMeta.querySelector("#provenance");
+    if (cite) imageryMeta.insertBefore(statusEl, cite);
+    else imageryMeta.prepend(statusEl);
+    statusEl.after(retryBtn);
+  }
+  imageryFailToast.hidden = true;
+}
+
 function refreshGlobe(): void {
   retryBtn.hidden = true;
+  syncImageryFailChip();
   const layer = LAYERS[currentLayer];
-  const ym = months[currentIndex];
+  const raw = months[currentIndex];
+  if (!raw) return;
+  const ym = currentLayer === "precip" ? rainFetchDate(raw) : raw;
   textures.show(layer, ym);
   hdTiles.setView(layer, ym);
   terrainView = { layer, ym };

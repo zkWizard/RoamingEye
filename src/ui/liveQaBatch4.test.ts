@@ -39,6 +39,7 @@ describe("Batch 4 live QA guards", () => {
       camera: { lat: 35.68, lon: 139.76, alt: 0.04 },
     });
     expect(hash).toContain("photo=1");
+    expect(hash).not.toContain("layer=ndvi");
     expect(decodeViewState(`#${hash}`).photo).toBe(true);
     expect(main).toContain("photoShowingOnDock");
     expect(main).toContain("scheduleHashSync()");

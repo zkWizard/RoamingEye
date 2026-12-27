@@ -11,7 +11,6 @@ describe("hashPictureFields", () => {
 
   it("marks a city close-up as the satellite photo", () => {
     expect(hashPictureFields({ layer: "ndvi", photoShowing: true })).toEqual({
-      layer: "ndvi",
       photo: true,
     });
   });
@@ -23,9 +22,11 @@ describe("hashPictureFields", () => {
       camera: { lat: 35.68, lon: 139.76, alt: 0.04 },
     });
     expect(hash).toContain("photo=1");
-    expect(hash).toContain("layer=ndvi");
+    expect(hash).not.toContain("layer=ndvi");
+    expect(hash).not.toContain("layer=");
     expect(decodeViewState(`#${hash}`).photo).toBe(true);
-    expect(decodeViewState(`#${hash}`).layer).toBe("ndvi");
+    expect(decodeViewState(`#${hash}`).layer).toBeUndefined();
+    expect(decodeViewState("#layer=ndvi&photo=1").photo).toBe(true);
   });
 });
 

@@ -4546,6 +4546,10 @@ body.search-open .answer-card {
   }
 }
 
+/* The dock is its own stacking layer, so a Retry chip inside it paints
+   behind the place name. The failure line parks on the page, above that
+   name, in the rules at the end of this file. */
+
 /* Touch devices have no hover: don't show a stuck readout. A keyboard is not
    a pointer, though: a tablet with one attached still matches `hover: none`,
    and the readout is that user's only way of knowing where the arrow keys have
@@ -10492,6 +10496,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     bottom: calc(100dvh - var(--then-now-banner-top, 32rem) + 0.65rem);
   }
 
+  /* The story chip sits above the caption so the swipe handle stays free. */
+  body:has(#app.mobile-compact-ui):has(.then-now-banner:not([hidden]))
+    .near-here.is-chip {
+    bottom: calc(100dvh - var(--then-now-banner-top, 32rem) + 0.65rem);
+  }
+
   /* N, 3D, and Orbit here sit in a slim stack on the left, just above
      the dock. A full-width card covered that stack, so the buttons
      disappeared and a tap there hit the card. Leave the stack clear. */
@@ -13202,17 +13212,17 @@ body:has(.then-now-banner:not([hidden])) .near-here {
 .happening-now-detail {
   position: fixed;
   z-index: 8;
-  top: 11.4rem;
+  top: var(--happening-now-top, 11.4rem);
   left: 1rem;
   width: min(24rem, calc(100vw - 22rem));
-  max-height: calc(100dvh - 11.4rem - 17.2rem);
+  max-height: var(--happening-now-max, calc(100dvh - 11.4rem - 17.2rem));
   pointer-events: auto;
 }
 
 #app:has(#explore[hidden]) .happening-now-drawer,
 #app:has(#explore[hidden]) .happening-now-detail {
-  top: 8.6rem;
-  max-height: calc(100dvh - 8.6rem - 17.2rem);
+  top: var(--happening-now-top, 8.6rem);
+  max-height: var(--happening-now-max, calc(100dvh - 8.6rem - 17.2rem));
 }
 
 .happening-now-drawer[hidden],
@@ -13746,6 +13756,10 @@ body.guided-tour-open .wonder-card {
   }
 
   body:has(.then-now-banner:not([hidden])) .near-here:not(.is-chip) {
+    bottom: calc(100dvh - var(--then-now-banner-top, 32rem) + 0.65rem);
+  }
+
+  body:has(.then-now-banner:not([hidden])) .near-here.is-chip {
     bottom: calc(100dvh - var(--then-now-banner-top, 32rem) + 0.65rem);
   }
 
@@ -17965,5 +17979,64 @@ body.search-open .discover-panel {
     .searched-place:not(.whats-here)
     .searched-place__quiet {
     display: none;
+  }
+}
+
+/* Keep Imagery failed to load and Retry above the place name. The chip
+   lives on the page, so the folded phone dock cannot hide it and the
+   dock blur cannot trap it under the place pill. */
+.imagery-fail {
+  position: fixed;
+  left: 50%;
+  bottom: 12.8rem;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.4rem 0.55rem 0.4rem 0.75rem;
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 16px;
+  box-shadow: var(--surface-edge), var(--surface-shadow);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.imagery-fail[hidden] {
+  display: none;
+}
+
+.imagery-fail .timeline-status {
+  display: block;
+  color: var(--fg);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.imagery-fail .status-retry:not([hidden]) {
+  display: inline-block;
+}
+
+body:has(#close-place:not([hidden])) .imagery-fail {
+  bottom: 15.4rem;
+}
+
+@media (max-width: 540px) {
+  .imagery-fail {
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.7rem);
+    right: 0.55rem;
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.55rem);
+    width: max-content;
+    max-width: calc(100vw - 8.7rem);
+    margin-inline: auto;
+    transform: none;
+  }
+
+  body:has(#close-place:not([hidden])) .imagery-fail {
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 4.6rem);
   }
 }

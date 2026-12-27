@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pulseFeedsAllFailed } from "./aggregate";
 import { loadPulseSnapshot } from "./load";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
@@ -109,5 +110,50 @@ describe("happening now feed loading", () => {
       "quiet",
       "quiet",
     ]);
+  });
+
+  it("paints a finished feed before a hung feed times out", async () => {
+    const seen: number[] = [];
+    const snapshot = await loadPulseSnapshot(
+      {
+        ...quietLoaders,
+        timeoutMs: 40,
+        loadQuakes: async () => [
+          {
+            lat: -21.1,
+            lon: -175.2,
+            magnitude: 5.4,
+            time: NOW - 2 * 60 * 60_000,
+            place: "Tonga",
+          },
+        ],
+        loadStorms: () => new Promise(() => undefined),
+      },
+      {
+        onPartial: (partial) => {
+          seen.push(partial.items.length);
+        },
+      }
+    );
+    expect(seen.some((count) => count > 0)).toBe(true);
+    expect(snapshot.items.some((item) => item.category === "quake")).toBe(true);
+    expect(
+      snapshot.feeds.find((feed) => feed.category === "storm")?.status
+    ).toBe("unavailable");
+  });
+
+  it("marks every hung feed unavailable instead of waiting forever", async () => {
+    const hang = () => new Promise<never>(() => undefined);
+    const snapshot = await loadPulseSnapshot({
+      ...quietLoaders,
+      timeoutMs: 30,
+      loadQuakes: hang,
+      loadStorms: hang,
+      loadFires: hang,
+      loadVolcanoes: hang,
+      loadStation: hang,
+    });
+    expect(pulseFeedsAllFailed(snapshot)).toBe(true);
+    expect(snapshot.items).toEqual([]);
   });
 });

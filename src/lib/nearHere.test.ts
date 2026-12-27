@@ -126,6 +126,22 @@ describe("near here radius", () => {
     ).toBe(false);
     expect(
       nearHereAsChip({
+        compactPhone: true,
+        altitudeM: 1_780_000,
+        studyCloseUp: false,
+        storyOpen: true,
+      })
+    ).toBe(true);
+    expect(
+      nearHereAsChip({
+        compactPhone: false,
+        altitudeM: 1_780_000,
+        studyCloseUp: false,
+        storyOpen: true,
+      })
+    ).toBe(false);
+    expect(
+      nearHereAsChip({
         compactPhone: false,
         altitudeM: 20_000,
         studyCloseUp: true,
