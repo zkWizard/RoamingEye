@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. After Save this view, the desktop Save button restored its label from plain text, so Save spot and the hidden phone word Save ran together as Save spotSave. The flash now puts the two label spans back.
+
 - 2026-12-27. My Places opened on raw Current view titles, Tokyo and Hawaii starters, and a drawer that sat on Explore and the camera row. Save this view now names the place and the plain layer, the empty drawer offers Grand Canyon, Nile Delta at night, and Lake Mead, and the panel stays under Explore on a laptop and above the timeline, beside the camera stack, on a phone.
 
 - 2026-12-27. Measure opened on a short hint with no sample routes, and a phone card sat over the globe. Two canvas clicks also missed the second stop while the idle turn ran. The card now offers three one-tap routes, holds the idle turn, and sits under Explore on a laptop and above the timeline on a phone.
