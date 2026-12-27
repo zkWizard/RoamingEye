@@ -98,7 +98,6 @@
 
 .play-stage__date {
   margin: 0;
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: clamp(1.7rem, 4.2vw, 2.6rem);
   font-weight: 650;
@@ -137,9 +136,9 @@
 }
 
 .play-stage__again {
-  border: 1px solid var(--fg);
-  background: var(--fg);
-  color: var(--bg);
+  border: 1px solid #f4f7fb;
+  background: #f4f7fb;
+  color: #081018;
 }
 
 .play-stage__close {
@@ -159,7 +158,7 @@
     left: auto;
     right: 0.7rem;
     transform: none;
-    max-width: min(17.5rem, calc(100vw - 5.6rem));
+    max-width: min(15.5rem, calc(100vw - 9.2rem));
     text-align: right;
   }
 

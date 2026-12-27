@@ -93,7 +93,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "General",
     items: [
-      { keys: ["P"], does: "Play or pause, from anywhere" },
+      { keys: ["P"], does: "Play, pause, or choose how to watch" },
       { keys: ["?"], does: "Open this overlay" },
       { keys: ["Esc"], does: "Close open panels, pickers, and this overlay" },
     ],

@@ -2,14 +2,11 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-27. Visitor Play had leaked label holding and a full-record prefetch into Save video and stories, and a years jump warmed every later month. Those paths stay as they were, a years run warms only its next frames, and Play after a pause continues from the month on screen.
+- 2026-12-27. Play on the newest month only replayed the last two years. Monthly Play now offers the same month across the years or about two years of seasons, the visitor run loads on the first Play press, and ordinary scrubbing no longer drops a close-photo hold.
 - 2026-12-27. The shore mask ran upside down on flipped globe textures and dropped inland water. Snow water now keeps a chosen month and camera, and a plain visit can still turn.
-- 2026-12-27. Play on the newest month only replayed the last two years, so the 25-year record never showed. Monthly Play now offers the same month across the years, and the date stays on the picture that is actually on the globe.
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.
 - 2026-12-27. The Share this view README bullet said "Link copied!." and that Share on X posts. The copy flash is "Link copied!", and Share on X opens a prefilled post with the caption and view link.
-
 - 2026-12-27. After the view picker change, the README still described a generic card row, and the layer guide never said VIEW_CARDS order matters. Those two docs now name the four lead cards, More views, the On badge, This view, and the short blurb. The Snow water card is still in VIEW_CARDS.
-
 - 2026-12-27. The Draw region card sat on the globe, and the answer opened a second card with a second Close. The open card now sits under Explore on a laptop and as a strip above the phone timeline, and the size and sentence sit on the history card. A mouse click also used the keyboard too-small line, and the change sentence named the whole record instead of the years it compared. The idle turn also slid the sample box off the view while the sentence was still loading, so the spin now waits while that card is open.
 - 2026-12-27. The close photo failure line never cleared early, because the failure check waited until the 20 second settle. Closing the search list also cancelled the city warm in the same turn the city was chosen. The line now leaves after close imagery has errored and the view stays idle, and a pick keeps the warm already running for that city.
 

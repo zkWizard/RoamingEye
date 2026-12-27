@@ -4,14 +4,14 @@
  *
  * Monthly layers offer two runs. "Watch the years change" keeps the same
  * calendar month and steps across the published record, so each picture is
- * the same season. "Watch the seasons" is the month-by-month run of the last
- * two years. Yearly layers play every published year. Daily rain keeps the
- * recent days.
+ * the same season. "Watch the seasons" is about two years of months, ending
+ * at the month on screen or shifted forward near the start of the record.
+ * Yearly layers play every published year. Daily rain keeps the recent days.
  *
  * This module loads with the Play UI, not with the entry chunk.
  */
 
-import { MONTH_NAMES, formatYm, type YearMonth } from "./timeline";
+import { MONTH_NAMES, formatYm, ymToIndex, type YearMonth } from "./timeline";
 
 export type PlayUnit = "month" | "year" | "day";
 export type PlayMode = "years" | "seasons" | "record" | "days";
@@ -19,7 +19,7 @@ export type PlayMode = "years" | "seasons" | "record" | "days";
 export const PLAY_YEARS_LABEL = "Watch the years change";
 export const PLAY_SEASONS_LABEL = "Watch the seasons";
 export const PLAY_AGAIN_LABEL = "Play again";
-export const PLAY_SEASONS_HINT = "The last two years, month by month";
+export const PLAY_SEASONS_HINT = "Month by month";
 
 const FULL_MONTHS = [
   "January",
@@ -82,9 +82,42 @@ export function sameMonthIndexes(
   return out;
 }
 
-function seasonsSteps(length: number, at: number): number[] {
-  const end = Math.min(length - 1, Math.max(0, at));
-  return span(Math.max(0, end - SEASONS_BACK), end);
+function calendarMonths(from: YearMonth, to: YearMonth): number {
+  return ymToIndex(to) - ymToIndex(from);
+}
+
+/**
+ * About 24 calendar months. When the month on screen has that much record
+ * behind it, the run ends there. Near the start, the window shifts forward
+ * so Play still has a full stretch to show.
+ */
+function seasonsSteps(months: readonly YearMonth[], at: number): number[] {
+  const last = months.length - 1;
+  if (last < 1) return months.length === 1 ? [0] : [];
+  const here = Math.min(last, Math.max(0, at));
+  const current = months[here];
+  if (!current) return [];
+
+  let start = here;
+  while (start > 0) {
+    const prev = months[start - 1];
+    if (!prev || calendarMonths(prev, current) > SEASONS_BACK) break;
+    start -= 1;
+  }
+
+  let end = here;
+  const first = months[start];
+  if (first) {
+    while (end < last) {
+      const next = months[end + 1];
+      if (!next || calendarMonths(first, next) > SEASONS_BACK) break;
+      if (calendarMonths(first, months[end]!) >= SEASONS_BACK) break;
+      end += 1;
+    }
+  }
+
+  const steps = span(start, end);
+  return steps.length >= 2 ? steps : span(0, last);
 }
 
 /**
@@ -113,10 +146,10 @@ export function visitorPlaySteps(
     const month = months[at]?.month ?? 1;
     const years = sameMonthIndexes(months, month);
     // A short same-month record cannot carry a years caption. Play seasons.
-    return years.length >= 2 ? years : seasonsSteps(months.length, at);
+    return years.length >= 2 ? years : seasonsSteps(months, at);
   }
 
-  return seasonsSteps(months.length, at);
+  return seasonsSteps(months, at);
 }
 
 /** Remaining frames of a paused run, starting at the month on screen. */
@@ -210,6 +243,15 @@ export function playYearsHint(
 ): string {
   const steps = visitorPlaySteps(months, index, "month", "years");
   return playCaption(months, steps, "month", "years");
+}
+
+/** Second line on the seasons choice, naming the window Play will show. */
+export function playSeasonsHint(
+  months: readonly YearMonth[],
+  index: number
+): string {
+  const steps = visitorPlaySteps(months, index, "month", "seasons");
+  return playCaption(months, steps, "month", "seasons");
 }
 
 /**

@@ -2,6 +2,7 @@ import { MeshStandardMaterial, Texture } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LAYERS, type YearMonth } from "../lib/timeline";
 import { GlobeTextureManager } from "./GlobeTextureManager";
+import { createPlayWarmer } from "../ui/playWarm";
 import "../lib/aerosolPaint";
 
 // The haze paint loads on demand. Evaluating it here means that import is
@@ -242,7 +243,8 @@ describe("GlobeTextureManager story loads", () => {
     await flush();
     expect(pending).toHaveLength(1);
 
-    textures.warmPreviews(LAYERS.ndvi, months);
+    const warmer = createPlayWarmer(textures);
+    warmer.warm(LAYERS.ndvi, months);
     await flush();
     const started = pending.filter((item) => widthOf(item.url) === "1024");
     // The January preview is already in flight, so the warm starts with
@@ -251,9 +253,68 @@ describe("GlobeTextureManager story loads", () => {
     textures.dispose();
   });
 
+  it("keeps a warm download that the next frame still wants", async () => {
+    const textures = manager();
+    const warmer = createPlayWarmer(textures);
+    warmer.warm(LAYERS.ndvi, [
+      { year: 2016, month: 1 },
+      { year: 2016, month: 2 },
+    ]);
+    await flush();
+    expect(pending).toHaveLength(2);
+    const january = pending[0];
+    const february = pending[1];
+    warmer.warm(LAYERS.ndvi, [
+      { year: 2016, month: 2 },
+      { year: 2016, month: 3 },
+    ]);
+    await flush();
+    expect(january?.signal?.aborted).toBe(true);
+    expect(february?.signal?.aborted).toBe(false);
+    january?.reject(new DOMException("aborted", "AbortError"));
+    await flush();
+    expect(pending).toHaveLength(3);
+    expect(february?.signal?.aborted).toBe(false);
+    textures.dispose();
+  });
+
+  it("reuses a warm download when playback reaches that month", async () => {
+    const textures = manager();
+    textures.holdRefinement(true);
+    const warmer = createPlayWarmer(textures);
+    warmer.warm(LAYERS.ndvi, [{ year: 2016, month: 2 }]);
+    await flush();
+    expect(pending).toHaveLength(1);
+    textures.show(LAYERS.ndvi, { year: 2016, month: 2 });
+    await flush();
+    expect(pending).toHaveLength(1);
+    pending[0]?.resolve(new Texture());
+    await flush();
+    expect(pending.filter((item) => widthOf(item.url) === "2048")).toHaveLength(
+      0
+    );
+    textures.dispose();
+  });
+
+  it("stops warming when prefetch pauses for a close photo", async () => {
+    const textures = manager();
+    const warmer = createPlayWarmer(textures);
+    warmer.warm(LAYERS.ndvi, [
+      { year: 2016, month: 1 },
+      { year: 2016, month: 2 },
+    ]);
+    await flush();
+    expect(pending).toHaveLength(2);
+    textures.pausePrefetch();
+    expect(pending[0]?.signal?.aborted).toBe(true);
+    expect(pending[1]?.signal?.aborted).toBe(true);
+    textures.dispose();
+  });
+
   it("drops a warmed preview that lands after dispose", async () => {
     const textures = manager();
-    textures.warmPreviews(LAYERS.ndvi, [
+    const warmer = createPlayWarmer(textures);
+    warmer.warm(LAYERS.ndvi, [
       { year: 2017, month: 1 },
       { year: 2017, month: 2 },
     ]);

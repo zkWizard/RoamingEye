@@ -1004,14 +1004,11 @@ function buildTimeline(): void {
     (message) => announcer.announce(message),
     {
       isFrameReady: () => imageryReady,
-      prefetchFrames: (indexes) => {
-        const upcoming = indexes
-          .map((index) => months[index])
-          .filter((ym): ym is YearMonth => ym !== undefined);
-        if (upcoming.length > 0) {
-          textures.warmPreviews(LAYERS[currentLayer], upcoming);
-        }
-      },
+      visitorWarm: () => ({
+        textures,
+        layer: LAYERS[currentLayer],
+        monthAt: (index) => months[index],
+      }),
       replayFrom:
         LAYERS[currentLayer].id === "precip"
           ? () => rainDailyStartIndex(months)
@@ -1023,16 +1020,14 @@ function buildTimeline(): void {
         dismissTimeHint();
       },
       staticLayer: LAYERS[currentLayer].static === true,
-      onVisitorPrepare: () => {
-        visitorPlaying = true;
-        textures.holdRefinement(true);
-      },
       onVisitorRunChange: (active) => {
         visitorPlaying = active;
-        if (!active) {
-          if (!playing) textures.holdRefinement(false);
-          if (firstLoadDone) updateProvenance();
+        if (active) {
+          textures.holdRefinement(true);
+          return;
         }
+        if (!playing && !closePhotoOn) textures.holdRefinement(false);
+        if (firstLoadDone) updateProvenance();
       },
       onPlayingChange: (isPlaying) => {
         playing = isPlaying;
@@ -1043,8 +1038,9 @@ function buildTimeline(): void {
           for (const done of playbackEndWaiters.splice(0)) done();
         }
         // Frames show at preview resolution; the full-resolution load waits
-        // for the month the playback comes to rest on.
-        textures.holdRefinement(isPlaying);
+        // for the month the playback comes to rest on. A close photo still
+        // holds that upgrade after playback stops.
+        if (isPlaying || !closePhotoOn) textures.holdRefinement(isPlaying);
         if (!isPlaying) {
           // A failure still on screen keeps its own sentence. Clearing it
           // here used to leave the Retry chip beside "Newest data".

@@ -7,6 +7,7 @@ import {
   playHoldMs,
   playModeForUnit,
   playReadout,
+  playSeasonsHint,
   playYearsHint,
   resumePlaySteps,
   sameMonthIndexes,
@@ -58,7 +59,7 @@ describe("visitor Play", () => {
     expect(sameMonthIndexes(months, 4)).toEqual(steps);
   });
 
-  it("keeps the seasons run on the last two years ending at the month on screen", () => {
+  it("keeps the seasons run on about two calendar years ending at the month on screen", () => {
     const months = monthsFrom({ year: 2000, month: 1 }, 40);
     const last = months.length - 1;
     const newest = visitorPlaySteps(months, last, "month", "seasons");
@@ -70,6 +71,21 @@ describe("visitor Play", () => {
     expect(nearEnd[0]).toBe(last - 2 - 24);
     expect(nearEnd[nearEnd.length - 1]).toBe(last - 2);
     expect(nearEnd).toHaveLength(25);
+  });
+
+  it("shifts the seasons window forward when fewer than two years sit behind the month", () => {
+    const months = monthsFrom({ year: 2000, month: 1 }, 40);
+    const oldest = visitorPlaySteps(months, 0, "month", "seasons");
+    expect(oldest[0]).toBe(0);
+    expect(oldest[oldest.length - 1]).toBe(24);
+    expect(oldest.length).toBeGreaterThanOrEqual(2);
+
+    const early = visitorPlaySteps(months, 3, "month", "seasons");
+    expect(early[0]).toBe(0);
+    expect(early[early.length - 1]).toBe(24);
+    expect(playSeasonsHint(months, 3)).toBe(
+      "Month by month from January 2000 to January 2002"
+    );
   });
 
   it("plays a yearly layer across the full record", () => {
@@ -136,6 +152,9 @@ describe("visitor Play", () => {
     );
     expect(playCaption(months, seasons, "month", "seasons")).toMatch(
       /^Month by month from /
+    );
+    expect(playSeasonsHint(months, months.length - 1)).toBe(
+      playCaption(months, seasons, "month", "seasons")
     );
     expect(playReadout(months[seasons[0]!]!, "month", "seasons")).toMatch(
       /^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/

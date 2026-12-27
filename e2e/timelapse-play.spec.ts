@@ -216,7 +216,12 @@ test("daily rain still replays the recent days", async ({ page }) => {
 test("terrain does not offer a playback choice", async ({ page }) => {
   await page.goto("/#layer=terrain&lat=8.00&lon=-72.00&alt=2.20");
   await awaitAppInteractive(page);
-  await play(page).click();
+  await expect(play(page)).toHaveAttribute("aria-disabled", "true");
+  await expect(play(page)).toHaveAttribute(
+    "aria-label",
+    "This picture stays the same"
+  );
+  await play(page).click({ force: true });
   await expect(page.locator(".play-choice")).toBeHidden();
   await expect(play(page)).not.toHaveClass(/is-playing/);
 });
