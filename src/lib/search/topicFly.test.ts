@@ -42,7 +42,8 @@ describe("seasonal showcases", () => {
   it("pulls back for rain and night lights, and looks north for snow water", () => {
     expect(wholeEarthView().distance).toBeGreaterThan(2);
     expect(snowWaterView().lat).toBeGreaterThan(40);
-    expect(snowWaterView().distance).toBeGreaterThan(1.4);
+    expect(snowWaterView().distance).toBeGreaterThanOrEqual(1.9);
+    expect(snowWaterView().distance).toBeLessThan(2.2);
   });
 
   it("closes in on Lake Mead for surface water", () => {

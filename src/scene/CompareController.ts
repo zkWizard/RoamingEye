@@ -89,8 +89,8 @@ export class CompareController {
         };
         if (layer.id === "water") {
           void import("../lib/waterPaint")
-            .then(({ paintWaterTexture }) => {
-              paintWaterTexture(texture);
+            .then(async ({ paintWaterTexture }) => {
+              await paintWaterTexture(texture);
               show();
             })
             .catch(() => show());

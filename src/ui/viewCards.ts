@@ -3,7 +3,12 @@ import {
   PHOTO_VIEW_TITLE,
   plainLayerName,
 } from "../lib/plainLanguage";
-import { surfaceWaterView } from "../lib/search/topicFly";
+import { snowWaterView, surfaceWaterView } from "../lib/search/topicFly";
+import {
+  SNOW_WATER_CARD_BBOX,
+  snowWaterCardTime,
+  snowWaterShowcaseMonth,
+} from "../lib/snowWaterTimeline";
 import { LAYERS, type LayerId } from "../lib/timeline";
 import {
   WATER_CARD_BBOX,
@@ -126,6 +131,9 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     blurb: "Water in snow",
     layer: "swe",
     thumbnailLayer: "swe",
+    view: snowWaterView(),
+    year: snowWaterShowcaseMonth().year,
+    month: snowWaterShowcaseMonth().month,
   },
   {
     id: "hazards",
@@ -154,6 +162,8 @@ function thumbnailTime(layerId: LayerId): string {
   if (layerId === "water") return WATER_CARD_TIME;
   // June snow is mostly gone, so the preview reads as a black box.
   if (layerId === "snow") return "2024-01-01";
+  // Late summer snow water is nearly empty. The card shows a winter month.
+  if (layerId === "swe") return snowWaterCardTime();
   return "2024-06-01";
 }
 
@@ -174,6 +184,8 @@ function thumbnailBbox(layerId: LayerId): string {
   // A whole-Earth snow map is mostly black ocean. January over Canada
   // fills the small card with snow.
   if (layerId === "snow") return "40,-140,72,-55";
+  // A world snow-water preview is mostly empty. The Rockies fill the card.
+  if (layerId === "swe") return SNOW_WATER_CARD_BBOX;
   return "-58,-170,72,180";
 }
 

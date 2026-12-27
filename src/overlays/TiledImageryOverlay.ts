@@ -21,6 +21,7 @@ import {
   ancestorUvRect,
   clampedTileBounds,
   gibsWmtsTileUrl,
+  tileSpanDegrees,
   meshSegmentsForSpan,
   selectLodTiles,
   sourceTileLevel,
@@ -401,13 +402,32 @@ export class TiledImageryOverlay implements MapOverlay {
                   this.pump();
                   return;
                 }
-                paintWaterTexture(texture);
+                await paintWaterTexture(texture, clampedTileBounds(job.tile));
               } catch {
                 // The NASA colours still draw. A key failure is not a missing tile.
               }
             }
-            // Snow water is a 25 km grid. The coarse-cell blur rounds those
-            // squares into a pale wash, so this layer keeps the hard cells.
+            // Snow water stays nearest-filtered so empty cells stay empty.
+            // A small opaque blur rounds the 25 km squares without filling gaps.
+            if (this.layer?.id === "swe") {
+              try {
+                const { snowWaterTileCellPixels, softenSnowWaterTexture } =
+                  await import("../lib/snowWaterPaint");
+                if (generation !== this.generation) {
+                  texture.dispose();
+                  this.pump();
+                  return;
+                }
+                softenSnowWaterTexture(
+                  texture,
+                  snowWaterTileCellPixels(tileSpanDegrees(job.tile.level))
+                );
+              } catch {
+                // The tile still draws. A soften failure is not a missing tile.
+              }
+            }
+            // Other coarse grids use the wider blur. Snow water and surface
+            // water stay nearest-filtered, so they skip that wash.
             if (
               this.layer?.wmts?.cellDegrees &&
               !scienceUsesNearest(this.layer.id)

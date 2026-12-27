@@ -48,9 +48,14 @@ describe("view card copy", () => {
     expect(VIEW_CARDS.find((card) => card.id === "night")?.layer).toBe(
       "nightlights"
     );
-    expect(VIEW_CARDS.find((card) => card.id === "snow-water")?.layer).toBe(
-      "swe"
-    );
+    const snowWater = VIEW_CARDS.find((card) => card.id === "snow-water");
+    expect(snowWater?.layer).toBe("swe");
+    expect(snowWater?.year).toBe(2025);
+    expect(snowWater?.month).toBe(3);
+    expect(snowWater?.view?.lat).toBeGreaterThan(40);
+    expect(snowWater?.view?.lon).toBeLessThan(-100);
+    expect(snowWater?.view?.distance).toBeGreaterThanOrEqual(1.9);
+    expect(snowWater?.view?.distance).toBeLessThan(2.2);
     const water = VIEW_CARDS.find((card) => card.id === "surface-water");
     expect(water?.layer).toBe("water");
     expect(water?.blurb).toBe("Lakes and rivers");
@@ -75,6 +80,13 @@ describe("view card copy", () => {
     expect(url).toContain("TRANSPARENT=TRUE");
     expect(url).not.toContain("TIME=2024-06-01");
     expect(url).not.toContain("BBOX=-58");
+  });
+
+  it("asks snow water for a March Rockies preview", () => {
+    const url = viewCardThumbnail("swe");
+    expect(url).toContain("TIME=2025-03-01");
+    expect(url).toContain("BBOX=40%2C-120%2C52%2C-102");
+    expect(url).not.toContain("TIME=2024-06-01");
   });
 
   it("asks snow cover for a winter Canada preview", () => {

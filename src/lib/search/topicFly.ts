@@ -1,4 +1,9 @@
 import { flyToDistance } from "../placeFrame";
+import {
+  SNOW_WATER_SHOWCASE_DISTANCE,
+  SNOW_WATER_SHOWCASE_LAT,
+  SNOW_WATER_SHOWCASE_LON,
+} from "../snowWaterTimeline";
 import { subsolarPoint } from "../solar";
 import {
   WATER_SHOWCASE_BOX,
@@ -44,7 +49,11 @@ export function wholeEarthView(): TopicView {
 
 /** Northern winter snow, where the water in the snow is easiest to see. */
 export function snowWaterView(): TopicView {
-  return { lat: 50, lon: -105, distance: 1.7 };
+  return {
+    lat: SNOW_WATER_SHOWCASE_LAT,
+    lon: SNOW_WATER_SHOWCASE_LON,
+    distance: SNOW_WATER_SHOWCASE_DISTANCE,
+  };
 }
 
 /** Lake Mead, close enough that the 30 m water map reads as a lake. */

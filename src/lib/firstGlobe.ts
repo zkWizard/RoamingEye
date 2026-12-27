@@ -18,6 +18,7 @@ import {
   type YearMonth,
 } from "./timeline";
 import { parseSession, SESSION_STORAGE_KEY } from "./sessionState";
+import { snowWaterShowcaseMonth } from "./snowWaterTimeline";
 import { decodeViewState } from "./viewState";
 
 export const FIRST_GLOBE_WIDTH = 512;
@@ -51,6 +52,9 @@ export function firstGlobeUrl(hash: string, sessionRaw: string | null): string {
   const layer = LAYERS[layerId ?? "ndvi"];
   const months = monthRangeForLayer(layer);
   let index = months.length - 1;
+  // Snow water's newest month is often late summer and nearly empty.
+  // A link or session that names a month still opens that month.
+  if (!month && layer.id === "swe") month = snowWaterShowcaseMonth();
   if (month) index = nearestMonthIndex(months, month);
   index = clampIndexToLayer(months, index, layer);
   const ym = months[index] ?? months[months.length - 1];

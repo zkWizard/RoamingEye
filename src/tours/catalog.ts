@@ -1,3 +1,7 @@
+import {
+  SNOW_WATER_SHOWCASE_DISTANCE,
+  snowWaterShowcaseMonth,
+} from "../lib/snowWaterTimeline";
 import type { LayerId, YearMonth } from "../lib/timeline";
 import {
   WATER_SHOWCASE_LAT,
@@ -104,11 +108,11 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
           "Winter snow in the Rockies holds water that later feeds rivers and towns.",
         lat: 44.5,
         lon: -110.5,
-        distance: 1.62,
+        distance: SNOW_WATER_SHOWCASE_DISTANCE,
         pitch: 22,
         heading: 8,
         layer: "swe",
-        date: { year: 2025, month: 2 },
+        date: snowWaterShowcaseMonth(),
       },
       {
         id: "amazon-greenery",

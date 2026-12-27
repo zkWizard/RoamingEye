@@ -38,6 +38,13 @@ describe("firstGlobeUrl", () => {
     expect(params.get("TIME")).toBe("2020-01-01");
   });
 
+  it("opens snow water on a winter or early spring month when no date is named", () => {
+    const url = firstGlobeUrl("#layer=swe", null);
+    expect(new URL(url).searchParams.get("TIME")).toBe("2025-03-01");
+    const august = firstGlobeUrl("#layer=swe&t=2025-08", null);
+    expect(new URL(august).searchParams.get("TIME")).toBe("2025-08-01");
+  });
+
   it("asks surface water for the mid-month day, or the fallback day", () => {
     const june = firstGlobeUrl("#layer=water&t=2024-06", null);
     expect(new URL(june).searchParams.get("TIME")).toBe("2024-06-15");

@@ -1,8 +1,18 @@
+import type { Bounds } from "./imagery";
+import {
+  loadWaterKeepMask,
+  maskOpenOceanWater,
+  WATER_WORLD_BOUNDS,
+} from "./waterCoastMask";
+
 /**
  * OPERA surface water paints dry land as opaque white and cloud as opaque
  * grey. Those two classes cover the satellite photo in wide orbital strips.
  * Dry land, cloud, and no-data are keyed out so the photo shows through.
  * Open water, partial water, and snow or ice stay on the map.
+ *
+ * After that key, a 1:50 million shore mask drops open-ocean swaths that
+ * sit far from land. Bays, deltas, lakes, and a 20 km shore buffer stay.
  *
  * The live PNG uses the official GIBS colours exactly:
  * not water 255,255,255; cloud 175,175,175; open water 0,0,255;
@@ -75,8 +85,23 @@ function paintableImage(
   };
 }
 
+async function finishWaterPaint(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  bounds: Bounds | undefined
+): Promise<void> {
+  paintWaterRgba(rgba);
+  if (!bounds) return;
+  const mask = await loadWaterKeepMask();
+  maskOpenOceanWater(rgba, width, height, bounds, mask);
+}
+
 /** Key a globe or tile texture. No-op without a canvas. */
-export function paintWaterTexture(texture: Paintable): void {
+export async function paintWaterTexture(
+  texture: Paintable,
+  bounds: Bounds = WATER_WORLD_BOUNDS
+): Promise<void> {
   const image = paintableImage(texture.image);
   if (!image || typeof OffscreenCanvas === "undefined") return;
   const canvas = new OffscreenCanvas(image.width, image.height);
@@ -84,7 +109,7 @@ export function paintWaterTexture(texture: Paintable): void {
   if (!ctx) return;
   ctx.drawImage(image, 0, 0);
   const snap = ctx.getImageData(0, 0, image.width, image.height);
-  paintWaterRgba(snap.data);
+  await finishWaterPaint(snap.data, image.width, image.height, bounds);
   ctx.putImageData(snap, 0, 0);
   texture.image = canvas.transferToImageBitmap();
   texture.needsUpdate = true;
@@ -92,7 +117,10 @@ export function paintWaterTexture(texture: Paintable): void {
 }
 
 /** Key a fetched tile. The original blob is returned if the canvas is missing. */
-export async function paintWaterBlob(blob: Blob): Promise<Blob> {
+export async function paintWaterBlob(
+  blob: Blob,
+  bounds?: Bounds
+): Promise<Blob> {
   if (typeof createImageBitmap !== "function") return blob;
   if (typeof OffscreenCanvas === "undefined") return blob;
   const bitmap = await createImageBitmap(blob);
@@ -105,7 +133,7 @@ export async function paintWaterBlob(blob: Blob): Promise<Blob> {
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
   const snap = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  paintWaterRgba(snap.data);
+  await finishWaterPaint(snap.data, canvas.width, canvas.height, bounds);
   ctx.putImageData(snap, 0, 0);
   return canvas.convertToBlob({ type: "image/png" });
 }

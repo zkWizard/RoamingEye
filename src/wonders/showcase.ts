@@ -1,4 +1,8 @@
 import {
+  SNOW_WATER_SHOWCASE_DISTANCE,
+  snowWaterShowcaseMonth,
+} from "../lib/snowWaterTimeline";
+import {
   WATER_SHOWCASE_LAT,
   WATER_SHOWCASE_LON,
   WATER_SHOWCASE_MONTH,
@@ -107,11 +111,11 @@ export const SHOWCASE_SPOTS: readonly Wonder[] = [
     blurb: "Winter snow in the Rockies holds water that later feeds rivers.",
     lat: 44.5,
     lon: -110.5,
-    distance: 1.62,
+    distance: SNOW_WATER_SHOWCASE_DISTANCE,
     pitch: 22,
     heading: 8,
     layer: "swe",
-    date: { year: 2025, month: 2 },
+    date: snowWaterShowcaseMonth(),
   },
   {
     id: "alps-snow-cover",
