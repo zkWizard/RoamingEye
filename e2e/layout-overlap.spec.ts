@@ -223,6 +223,29 @@ test.describe("layout overlap", () => {
   test("phone Austin card leaves the N button tappable", async ({ page }) => {
     test.setTimeout(60_000);
     await page.setViewportSize({ width: 390, height: 844 });
+    // The tall card is the one with today's range and sunrise. Pin that
+    // forecast so a slow lookup cannot hide a clipped action row.
+    await page.route("**/api.open-meteo.com/**", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          utc_offset_seconds: -21600,
+          current: {
+            temperature_2m: 7,
+            apparent_temperature: 6,
+            weather_code: 0,
+            wind_speed_10m: 11,
+            is_day: 1,
+          },
+          daily: {
+            temperature_2m_max: [17],
+            temperature_2m_min: [6],
+            sunrise: ["2026-12-27T07:26"],
+            sunset: ["2026-12-27T17:38"],
+          },
+        }),
+      })
+    );
     await page.goto("/");
     await awaitAppInteractive(page);
     await page.locator(".search__input").fill("Austin");
@@ -235,6 +258,37 @@ test.describe("layout overlap", () => {
     });
     await expect(page.locator("#close-place")).toBeVisible({ timeout: 25_000 });
     await expect(page.locator(".tilt-dock__compass")).toBeVisible();
+    // The forecast and facts lines make the card taller. Wait for them so a
+    // short first paint cannot hide a clipped action row.
+    await expect(page.locator(".searched-place__today")).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.locator(".searched-place__sun")).toBeVisible();
+    await expect(page.locator(".searched-place__facts")).toBeVisible({
+      timeout: 20_000,
+    });
+    const actionsInside = await page.evaluate(() => {
+      const card = document.querySelector(".searched-place:not(.whats-here)");
+      if (!(card instanceof HTMLElement) || card.hidden) return false;
+      const box = card.getBoundingClientRect();
+      const buttons = [
+        ...card.querySelectorAll<HTMLElement>(".searched-place__action"),
+      ];
+      if (buttons.length < 3) return false;
+      return buttons.every((button) => {
+        if (button.hidden) return false;
+        const rect = button.getBoundingClientRect();
+        return (
+          rect.width > 2 &&
+          rect.height > 2 &&
+          rect.top >= box.top - 0.5 &&
+          rect.bottom <= box.bottom + 0.5 &&
+          rect.left >= box.left - 0.5 &&
+          rect.right <= box.right + 0.5
+        );
+      });
+    });
+    expect(actionsInside).toBe(true);
     expect(
       await overlapArea(
         page,
@@ -328,6 +382,18 @@ test.describe("layout overlap", () => {
       );
     });
     expect(failClear).toBeGreaterThanOrEqual(0);
+    const hint = page.locator(".focus-hint");
+    const sawHint = await hint
+      .waitFor({ state: "visible", timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (sawHint) {
+      expect(await overlapArea(page, ".focus-hint", "#controls")).toBe(0);
+      expect(await overlapArea(page, ".focus-hint", ".overlay--bottom")).toBe(
+        0
+      );
+      expect(await overlapArea(page, ".focus-hint", "#close-place")).toBe(0);
+    }
   });
 
   test("desktop Austin history card stays above the camera row", async ({

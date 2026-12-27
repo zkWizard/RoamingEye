@@ -7887,7 +7887,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   position: fixed;
   z-index: 6;
   left: 50%;
-  bottom: calc(10.6rem + env(safe-area-inset-bottom, 0px));
+  /* Rain and snow grows the dock. Sit above that measured band. */
+  bottom: calc(
+    var(--timeline-dock-clear, 16rem) + 0.7rem +
+      env(safe-area-inset-bottom, 0px)
+  );
   transform: translateX(-50%);
   margin: 0;
   max-width: min(92vw, 18rem);
@@ -7904,6 +7908,17 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .focus-hint[hidden] {
   display: none;
+}
+
+/* The close place name follows the same dock. Keep the wait line above
+   that name so the two pills do not share a row. */
+@media (min-width: 541px) {
+  body:has(#close-place:not([hidden])) .focus-hint {
+    bottom: calc(
+      max(12.5rem, var(--timeline-dock-clear, 16rem)) + 2.5rem +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
 }
 
 /* On a phone the history card sits on the dock. Keep the wait line above
@@ -18489,6 +18504,32 @@ body.search-open .discover-panel {
     )
     .tilt-dock {
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.55rem);
+  }
+
+  /* The full search card needs the weather lines and the action row on
+     screen. Put N and 3D on one row so the stack is shorter, the card
+     can show those buttons, and N stays clear of the card and the dock. */
+  body:has(.searched-place:not(.whats-here):not([hidden])):not(
+      :has(.place-insights.is-open)
+    )
+    .tilt-dock {
+    display: grid;
+    grid-template-columns: 44px 44px;
+    justify-content: start;
+    align-items: start;
+    width: max-content;
+  }
+
+  body:has(.searched-place:not(.whats-here):not([hidden])):not(
+      :has(.place-insights.is-open)
+    )
+    .tilt-dock__earth,
+  body:has(.searched-place:not(.whats-here):not([hidden])):not(
+      :has(.place-insights.is-open)
+    )
+    .tilt-dock__orbit {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 }
 

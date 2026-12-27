@@ -96,7 +96,7 @@ export class WonderCard {
     this.unbindKeys();
     this.unwatchDock();
     this.root.style.removeProperty("bottom");
-    this.root.style.removeProperty("maxHeight");
+    this.root.style.removeProperty("max-height");
     this.clearPhoneCameraShift();
   }
 
@@ -143,12 +143,14 @@ export class WonderCard {
     const phone = window.matchMedia("(max-width: 540px)").matches;
     if (phone) {
       this.root.style.removeProperty("bottom");
-      this.root.style.removeProperty("maxHeight");
+      this.root.style.removeProperty("max-height");
       this.clearPhoneCameraShift();
       this.shiftPhoneCameraRow();
       this.capPhoneCardAboveCamera();
       return;
     }
+    // A phone cap must not stick after a resize to a laptop layout.
+    this.root.style.removeProperty("max-height");
     if (window.innerHeight <= 500) {
       this.root.style.removeProperty("bottom");
       return;
