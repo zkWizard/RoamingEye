@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Save video clips used the page theme, so a light page painted dark captions and pale bands, and a cover crop cut the whole Earth. The card also sat on the globe, and a satellite clip printed the timeline month. Plain clips now use light type on a dark shade, keep the whole globe in frame, and print the day the page shows. The laptop card sits on the left, and a phone card sits above the timeline.
+
 - 2026-12-27. Save video started recording as soon as the card opened, and Cancel left the globe on a later month. A phone card that sat above N also clipped Circle this spot. The card now names the place, the view, and the date, offers only the clips this view can make, and a phone card sits beside the camera buttons so both choices stay on screen.
 
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.

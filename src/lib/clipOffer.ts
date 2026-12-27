@@ -86,11 +86,41 @@ export function clipPlaceLabel(input: {
   region?: string | null;
   wholeEarth: boolean;
 }): string {
+  if (input.wholeEarth) return "Earth";
   const searched = (input.searched ?? "").replace(/\s+/g, " ").trim();
   if (searched) return searched;
-  if (input.wholeEarth) return "Earth";
   const region = (input.region ?? "").replace(/\s+/g, " ").trim();
   return region || "Earth";
+}
+
+/**
+ * The date a Save video clip should print. A satellite photo uses the day
+ * the page is showing. A month view keeps the timeline label.
+ */
+export function clipDateLabel(input: {
+  photoDate?: string | null;
+  monthLabel: string;
+}): string {
+  const photo = (input.photoDate ?? "").replace(/\s+/g, " ").trim();
+  if (photo) return photo;
+  return input.monthLabel.replace(/\s+/g, " ").trim();
+}
+
+/** The source line for a Save video clip. Story clips keep their own cite. */
+export function clipCiteLabel(input: {
+  todayEarth: boolean;
+  photo: boolean;
+  closePhoto: boolean;
+  studyClose: boolean;
+  layerCite: string;
+}): string {
+  if (input.todayEarth && !input.closePhoto) return "NASA GIBS true colour";
+  if (input.photo || input.closePhoto) {
+    return input.studyClose
+      ? "NASA, Sentinel-2 and Landsat"
+      : "Esri, Maxar, and others";
+  }
+  return input.layerCite;
 }
 
 export function clipCaptionLine(
@@ -204,3 +234,9 @@ export function clipStatusCopy(
 }
 
 export const CLIP_MAKE_ANOTHER = "Make another";
+export const CLIP_TRY_AGAIN = "Try again";
+
+export function clipAgainLabel(phase: ClipPhase): string {
+  if (phase === "cancelled" || phase === "failed") return CLIP_TRY_AGAIN;
+  return CLIP_MAKE_ANOTHER;
+}

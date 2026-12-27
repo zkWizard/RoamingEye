@@ -3,7 +3,9 @@ import {
   clipFilename,
   clipLayout,
   clipRecordingSupported,
+  clipShouldHold,
   clipSize,
+  containFit,
   coverCrop,
   pickClipMime,
 } from "./clipFrame";
@@ -51,6 +53,33 @@ describe("coverCrop", () => {
         expect(c.sw / c.sh).toBeCloseTo(size.width / size.height);
       }
     }
+  });
+});
+
+describe("containFit", () => {
+  it("keeps the whole source inside a landscape clip", () => {
+    const fit = containFit(1280, 800, { width: 1280, height: 720 });
+    expect(fit.dh).toBe(720);
+    expect(fit.dw).toBeCloseTo(1152);
+    expect(fit.dy).toBe(0);
+    expect(fit.dx).toBeCloseTo(64);
+  });
+
+  it("never draws outside the clip", () => {
+    const fit = containFit(390, 844, { width: 720, height: 1280 });
+    expect(fit.dx).toBeGreaterThanOrEqual(0);
+    expect(fit.dy).toBeGreaterThanOrEqual(0);
+    expect(fit.dx + fit.dw).toBeLessThanOrEqual(720 + 1e-9);
+    expect(fit.dy + fit.dh).toBeLessThanOrEqual(1280 + 1e-9);
+  });
+});
+
+describe("clipShouldHold", () => {
+  it("holds a loading picture only for a short time", () => {
+    expect(clipShouldHold(false, 0)).toBe(true);
+    expect(clipShouldHold(false, 1199)).toBe(true);
+    expect(clipShouldHold(false, 1200)).toBe(false);
+    expect(clipShouldHold(true, 0)).toBe(false);
   });
 });
 

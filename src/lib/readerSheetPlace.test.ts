@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   placeReaderSheet,
+  placeSaveVideoSheet,
   rectsOverlap,
   sheetRect,
   type Rect,
@@ -67,6 +68,45 @@ describe("placeReaderSheet", () => {
     expect(rectsOverlap(sheet, explore)).toBe(false);
     expect(sheet.top).toBeGreaterThanOrEqual(explore.bottom);
     expect(rectsOverlap(sheet, tilt)).toBe(false);
+    expect(rectsOverlap(sheet, dock)).toBe(false);
+  });
+
+  it("parks a laptop Save video card on the left, under Explore and above the camera buttons", () => {
+    const view = { width: 1280, height: 800 };
+    const dock: Rect = { top: 620, right: 1280, bottom: 800, left: 0 };
+    const tilt: Rect = { top: 544, right: 280, bottom: 588, left: 16 };
+    const explore: Rect = { top: 75, right: 430, bottom: 118, left: 16 };
+    const place = placeSaveVideoSheet(view, {
+      dock,
+      tilt,
+      explore,
+      headerBottom: 72,
+    });
+    const sheet = sheetRect(view.height, place);
+    expect(place.left).toBe(16);
+    expect(sheet.right).toBeLessThan(view.width / 2);
+    expect(sheet.top).toBeGreaterThanOrEqual(explore.bottom);
+    expect(sheet.bottom).toBeLessThanOrEqual(tilt.top);
+    expect(rectsOverlap(sheet, explore)).toBe(false);
+    expect(rectsOverlap(sheet, tilt)).toBe(false);
+    expect(rectsOverlap(sheet, dock)).toBe(false);
+  });
+
+  it("makes a phone Save video card a full-width strip above the timeline", () => {
+    const view = { width: 390, height: 844 };
+    const dock: Rect = { top: 640, right: 390, bottom: 844, left: 0 };
+    const explore: Rect = { top: 118, right: 378, bottom: 168, left: 12 };
+    const place = placeSaveVideoSheet(view, {
+      dock,
+      explore,
+      headerBottom: 96,
+    });
+    const sheet = sheetRect(view.height, place);
+    expect(place.left).toBe(12);
+    expect(place.width).toBe(366);
+    expect(sheet.bottom).toBeLessThanOrEqual(dock.top - 12);
+    expect(sheet.top).toBeGreaterThanOrEqual(explore.bottom);
+    expect(place.maxHeight).toBeLessThanOrEqual(280);
     expect(rectsOverlap(sheet, dock)).toBe(false);
   });
 

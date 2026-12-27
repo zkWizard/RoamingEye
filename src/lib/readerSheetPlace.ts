@@ -72,6 +72,47 @@ export function placeReaderSheet(
   return { left, width, bottom, maxHeight };
 }
 
+/**
+ * Save video sits off the middle of the globe. A laptop card stays on the
+ * left, under Explore and above the camera buttons. A phone card is a
+ * compact strip just above the timeline. About this layer keeps
+ * placeReaderSheet.
+ */
+export function placeSaveVideoSheet(
+  view: { width: number; height: number },
+  obstacles: {
+    dock?: Rect | null;
+    tilt?: Rect | null;
+    explore?: Rect | null;
+    headerBottom?: number;
+  }
+): SheetPlace {
+  const dock = usable(obstacles.dock);
+  const tilt = usable(obstacles.tilt);
+  const explore = usable(obstacles.explore);
+  const phone = view.width <= 540;
+  const left = phone
+    ? MARGIN
+    : Math.round(explore?.left ?? tilt?.left ?? MARGIN);
+  const width = phone
+    ? Math.max(160, view.width - MARGIN * 2)
+    : Math.min(MAX_WIDTH, Math.max(160, view.width - left - MARGIN));
+
+  let floor = view.height - MARGIN;
+  if (dock) floor = Math.min(floor, dock.top);
+  if (!phone && tilt) floor = Math.min(floor, tilt.top);
+
+  const bottom = Math.max(MARGIN, Math.round(view.height - floor + GAP));
+  let ceiling = Math.max(MARGIN, obstacles.headerBottom ?? 72);
+  if (explore && overlapsX(left, width, explore)) {
+    ceiling = Math.max(ceiling, Math.round(explore.bottom));
+  }
+  const sheetBottom = view.height - bottom;
+  const room = Math.max(120, Math.round(sheetBottom - ceiling - GAP));
+  const maxHeight = phone ? Math.min(room, 280) : room;
+  return { left, width, bottom, maxHeight };
+}
+
 /** The tallest box the sheet is allowed to occupy. */
 export function sheetRect(viewHeight: number, place: SheetPlace): Rect {
   const bottom = viewHeight - place.bottom;

@@ -12126,8 +12126,25 @@ html[data-tour-cinema="1"]
 /* Author display rules must not bring a hidden control back. */
 .reader-sheet__cancel[hidden],
 .reader-sheet__again[hidden],
-.reader-sheet__link[hidden] {
+.reader-sheet__link[hidden],
+.reader-sheet__body[hidden],
+.reader-sheet__note[hidden],
+.reader-sheet__status[hidden],
+.reader-sheet__meter[hidden] {
   display: none;
+}
+
+/* On a phone the Save video card is a compact strip above the timeline,
+   so the camera buttons step aside while it is open. */
+@media (max-width: 540px) {
+  body:has(.reader-sheet[data-kind="clip"]:not([hidden])) .tilt-dock {
+    display: none;
+  }
+
+  .reader-sheet[data-kind="clip"] {
+    gap: 6px;
+    padding: 10px 12px 12px;
+  }
 }
 
 /* A searched place. The name shows at once. The rest fills in.

@@ -5558,52 +5558,74 @@ function nextTourEnd(): Promise<void> {
   });
 }
 
-const ORBIT_CLIP_MS = 10_000;
-let orbitClipOn = false;
-let orbitClipStarted = 0;
-let orbitClipTimer = 0;
-const orbitClipEndWaiters: Array<() => void> = [];
+type OrbitClipRun = import("./lib/orbitClip").OrbitClipRun;
+type ClipOfferBits = typeof import("./lib/clipOffer");
+
+let orbitClipRun: OrbitClipRun | undefined;
+let clipOfferBits: ClipOfferBits | undefined;
+let orbitClipToken = 0;
 
 function finishOrbitClip(): void {
-  window.clearTimeout(orbitClipTimer);
-  orbitClipTimer = 0;
-  if (!orbitClipOn) {
-    for (const done of orbitClipEndWaiters.splice(0)) done();
-    return;
+  orbitClipToken += 1;
+  orbitClipRun?.finish(() => cancelOrbit(false));
+}
+
+function clipPhotoDate(): string {
+  if (
+    todayEarthDay &&
+    (todayEarthOn || photoBase || linkedPhoto || satelliteDock || closePhotoOn)
+  ) {
+    return todayEarthDay;
   }
-  orbitClipOn = false;
-  cancelOrbit(false);
-  for (const done of orbitClipEndWaiters.splice(0)) done();
+  const label = document.querySelector(
+    "#today-earth-label:not([hidden]) .today-earth-label__day"
+  )?.textContent;
+  const shown = (label ?? "").replace(/^Satellite view from\s+/i, "").trim();
+  return shown && shown !== "Satellite view unavailable" ? shown : "";
 }
 
-function startOrbitClip(): void {
-  window.clearTimeout(orbitClipTimer);
-  orbitClipOn = true;
-  orbitClipStarted = performance.now();
-  beginOrbit();
-  orbitClipTimer = window.setTimeout(() => finishOrbitClip(), ORBIT_CLIP_MS);
+function clipSaveDate(photoView: boolean): string {
+  const month = formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]);
+  const photo = photoView ? clipPhotoDate() : "";
+  if (!clipOfferBits) return photo || month;
+  return clipOfferBits.clipDateLabel({
+    photoDate: photo,
+    monthLabel: month,
+  });
 }
 
-function nextOrbitClipEnd(): Promise<void> {
-  return new Promise((resolve) => orbitClipEndWaiters.push(resolve));
+function clipSaveCite(): string {
+  const layerCite = clipLayerCaption().cite;
+  if (!clipOfferBits) return layerCite;
+  return clipOfferBits.clipCiteLabel({
+    todayEarth: todayEarthOn,
+    photo: photoBase || linkedPhoto || satelliteDock,
+    closePhoto: closePhotoOn,
+    studyClose: studyRegion.active,
+    layerCite,
+  });
 }
 
-function clipApp(orbit = false): ClipContext {
+function clipApp(orbit = false, saveVideo = false): ClipContext {
+  const caption = clipLayerCaption();
   return {
     source: renderer.domElement,
     onFrame: (draw) => {
       frameHooks.add(draw);
       return () => frameHooks.delete(draw);
     },
-    ...clipLayerCaption(),
+    ...caption,
+    cite: saveVideo ? clipSaveCite() : caption.cite,
     month: () => months[currentIndex],
     monthLabel: () =>
-      orbit
-        ? postcardDateLabel()
+      saveVideo
+        ? clipSaveDate(Boolean(clipPhotoDate()))
         : formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]),
-    isPlaying: () => (orbit ? orbitClipOn : playing),
-    playbackEnded: orbit ? nextOrbitClipEnd : nextPlaybackEnd,
-    ready: () => imageryReady,
+    isPlaying: () => (orbit ? orbitClipRun?.playing() === true : playing),
+    playbackEnded: orbit
+      ? () => orbitClipRun?.ended() ?? Promise.resolve()
+      : nextPlaybackEnd,
+    ready: saveVideo ? () => imageryReady : undefined,
     announce: (message) => announcer.announce(message),
     toast: (message) => errorToast.show(message),
     version: __APP_VERSION__,
@@ -5612,17 +5634,27 @@ function clipApp(orbit = false): ClipContext {
 
 function saveClip(
   subject: ClipSubject,
-  options?: { signal?: AbortSignal; quiet?: boolean; orbit?: boolean }
+  options?: {
+    signal?: AbortSignal;
+    quiet?: boolean;
+    orbit?: boolean;
+    saveVideo?: boolean;
+  }
 ): Promise<
   "saved" | "cancelled" | "unsupported" | "nothing" | "failed" | "busy"
 > {
   if (clipBusy) return Promise.resolve("busy");
   clipBusy = true;
   timelineEl?.classList.add("is-recording");
+  const saveVideo = options?.saveVideo === true || Boolean(subject.place);
   return import("./ui/ClipRecorder")
     .then(
       (clip) =>
-        clip.saveClip(clipApp(options?.orbit === true), subject, options),
+        clip.saveClip(
+          clipApp(options?.orbit === true, saveVideo),
+          subject,
+          options
+        ),
       () => {
         if (!options?.quiet) {
           errorToast.show(
@@ -5684,28 +5716,64 @@ function recordStoryTour(
 }
 
 function clipViewTitle(): string {
-  if (todayEarthOn && !photoBase) return "Today's Earth";
-  if (photoBase || satelliteDock || closePhotoOn) return "Satellite photo";
+  if (todayEarthOn && !photoBase && !linkedPhoto) return "Today's Earth";
+  if (photoBase || satelliteDock || closePhotoOn || linkedPhoto)
+    return "Satellite photo";
   return plainLayerName(currentLayer);
 }
 
-function clipPlaceName(): string {
-  const searched = sharedPlace?.name?.replace(/\s+/g, " ").trim() ?? "";
-  if (searched) return searched;
-  if (camera.position.length() >= 2.2) return "Earth";
-  return inspector?.placeName(aimLatLon())?.trim() || "Earth";
+function clipWholeEarth(): boolean {
+  return camera.position.length() >= 2.2;
+}
+
+async function startOrbitClip(): Promise<void> {
+  const bits = clipOfferBits;
+  const run = orbitClipRun;
+  if (!bits || !run) return;
+  const token = ++orbitClipToken;
+  beginOrbit();
+  const until = performance.now() + 4000;
+  while (orbitPending && performance.now() < until) {
+    await new Promise((resolve) => window.setTimeout(resolve, 40));
+  }
+  if (token !== orbitClipToken) return;
+  const orbit = await import("./lib/orbitClip");
+  if (token !== orbitClipToken) return;
+  if (!orbit.orbitClipStarted(orbitArmed, orbitPending)) {
+    cancelOrbit(false);
+    return;
+  }
+  run.begin(
+    () => true,
+    () => cancelOrbit(false)
+  );
 }
 
 document
   .querySelector<HTMLElement>("#clip-link")
   ?.addEventListener("click", () => {
     toolbar?.closeSheet();
-    void import("./ui/ReaderSheets").then((sheets) =>
+    void Promise.all([
+      import("./ui/ReaderSheets"),
+      import("./lib/clipOffer"),
+      import("./lib/orbitClip"),
+    ]).then(([sheets, offer, orbit]) => {
+      clipOfferBits = offer;
+      orbitClipRun ??= orbit.createOrbitClip(
+        {
+          now: () => performance.now(),
+          schedule: (fn, ms) => window.setTimeout(fn, ms),
+          cancel: (id) => window.clearTimeout(id),
+        },
+        offer.ORBIT_CLIP_MS
+      );
       sheets.openSaveVideo({
         facts: () => ({
           title: clipViewTitle(),
-          place: clipPlaceName(),
-          date: postcardDateLabel(),
+          searched: sharedPlace?.name ?? "",
+          region: inspector?.placeName(aimLatLon()) ?? "",
+          wholeEarth: clipWholeEarth(),
+          date: clipSaveDate(Boolean(clipPhotoDate())),
           length: months.length,
           index: currentIndex,
           restartFrom:
@@ -5719,6 +5787,7 @@ document
             LAYERS[currentLayer].static === true ||
             todayEarthOn ||
             photoBase ||
+            linkedPhoto ||
             satelliteDock ||
             closePhotoOn,
           daily: currentLayer === "precip",
@@ -5731,16 +5800,24 @@ document
         index: () => currentIndex,
         record: (choice, range, signal) => {
           const view = clipViewTitle();
-          const place = clipPlaceName();
+          const place = offer.clipPlaceLabel({
+            searched: sharedPlace?.name ?? "",
+            region: inspector?.placeName(aimLatLon()) ?? "",
+            wholeEarth: clipWholeEarth(),
+          });
+          const wholeEarth = clipWholeEarth();
           if (choice === "orbit") {
             return saveClip(
               {
                 title: view,
                 slug: `${currentLayer}-orbit`,
                 place,
-                play: () => startOrbitClip(),
+                wholeEarth,
+                play: () => {
+                  void startOrbitClip();
+                },
               },
-              { signal, quiet: true, orbit: true }
+              { signal, quiet: true, orbit: true, saveVideo: true }
             ).then((status) => (status === "busy" ? "failed" : status));
           }
           return saveClip(
@@ -5748,12 +5825,13 @@ document
               title: view,
               slug: currentLayer,
               place,
+              wholeEarth,
               play: () => {
                 timeSlider?.pause();
                 timeSlider?.playRange(range.from, range.to);
               },
             },
-            { signal, quiet: true }
+            { signal, quiet: true, saveVideo: true }
           ).then((status) => (status === "busy" ? "failed" : status));
         },
         stop: () => {
@@ -5779,17 +5857,11 @@ document
           });
           if (snap.orbit) beginOrbit();
         },
-        orbitProgress: () => {
-          if (!orbitClipStarted) return 0;
-          return Math.min(
-            1,
-            (performance.now() - orbitClipStarted) / ORBIT_CLIP_MS
-          );
-        },
+        orbitProgress: () => orbitClipRun?.progress() ?? 0,
         announce: (message) => announcer.announce(message),
         setAboutExpanded,
-      })
-    );
+      });
+    });
   });
 
 // --- Stories -------------------------------------------------------------------

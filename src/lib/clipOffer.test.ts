@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   CLIP_MAKE_ANOTHER,
+  CLIP_TRY_AGAIN,
+  clipAgainLabel,
   clipCaptionLine,
   clipChoices,
+  clipCiteLabel,
+  clipDateLabel,
   clipHasHistory,
   clipLengthPhrase,
   clipOfferCopy,
@@ -122,16 +126,58 @@ describe("clip offer copy", () => {
 });
 
 describe("clip place and caption", () => {
-  it("keeps a searched place and calls a wide view Earth", () => {
+  it("calls a wide view Earth, even after a place search", () => {
     expect(
       clipPlaceLabel({ searched: "Tokyo", region: "Japan", wholeEarth: true })
-    ).toBe("Tokyo");
+    ).toBe("Earth");
     expect(
       clipPlaceLabel({ searched: "", region: "Japan", wholeEarth: true })
     ).toBe("Earth");
     expect(
+      clipPlaceLabel({ searched: "Tokyo", region: "Japan", wholeEarth: false })
+    ).toBe("Tokyo");
+    expect(
       clipPlaceLabel({ searched: "", region: "Kenya", wholeEarth: false })
     ).toBe("Kenya");
+  });
+
+  it("uses the satellite day the page is showing", () => {
+    expect(clipDateLabel({ photoDate: "Dec 26", monthLabel: "Nov 2026" })).toBe(
+      "Dec 26"
+    );
+    expect(clipDateLabel({ photoDate: "", monthLabel: "Nov 2026" })).toBe(
+      "Nov 2026"
+    );
+  });
+
+  it("names the satellite source that is on screen", () => {
+    expect(
+      clipCiteLabel({
+        todayEarth: true,
+        photo: true,
+        closePhoto: false,
+        studyClose: false,
+        layerCite: "NASA GIBS · NDVI",
+      })
+    ).toBe("NASA GIBS true colour");
+    expect(
+      clipCiteLabel({
+        todayEarth: false,
+        photo: true,
+        closePhoto: false,
+        studyClose: false,
+        layerCite: "NASA GIBS · NDVI",
+      })
+    ).toBe("Esri, Maxar, and others");
+    expect(
+      clipCiteLabel({
+        todayEarth: false,
+        photo: false,
+        closePhoto: false,
+        studyClose: false,
+        layerCite: "NASA GIBS · NDVI",
+      })
+    ).toBe("NASA GIBS · NDVI");
   });
 
   it("writes one short caption line", () => {
@@ -159,6 +205,7 @@ describe("clip status", () => {
       clipStatusCopy("failed"),
       clipStatusCopy("busy"),
       CLIP_MAKE_ANOTHER,
+      CLIP_TRY_AGAIN,
     ];
     expect(lines.join(" ")).not.toContain(emDash);
     expect(clipStatusCopy("unsupported")).toBe(
@@ -168,6 +215,9 @@ describe("clip status", () => {
     expect(clipStatusCopy("cancelled")).toBe("Stopped. Nothing was saved.");
     expect(clipStatusCopy("saved")).toBe("The video is saved.");
     expect(clipStatusCopy("failed")).toBe("The video did not save. Try again.");
+    expect(clipAgainLabel("saved")).toBe("Make another");
+    expect(clipAgainLabel("cancelled")).toBe("Try again");
+    expect(clipAgainLabel("failed")).toBe("Try again");
   });
 
   it("moves the bar from the first picture to the last", () => {

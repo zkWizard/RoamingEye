@@ -2,12 +2,15 @@
  * The Save video sheet and the About this layer sheet.
  *
  * Loaded on the first open, so the entry chunk keeps only the click.
- * One card at a time, parked above the dock and the N, 3D, and Orbit buttons.
+ * One card at a time. Save video sits off the globe. About this layer keeps
+ * its own place above the dock and the camera buttons.
  */
 import { clipRecordingSupported } from "../lib/clipFrame";
 import {
   CLIP_MAKE_ANOTHER,
+  clipAgainLabel,
   clipOfferCopy,
+  clipPlaceLabel,
   clipProgressFraction,
   clipRange,
   clipStatusCopy,
@@ -16,13 +19,19 @@ import {
   type ClipSpan,
 } from "../lib/clipOffer";
 import { aboutCopy, type AboutMode } from "../lib/layerAboutCopy";
-import { placeReaderSheet, type Rect } from "../lib/readerSheetPlace";
+import {
+  placeReaderSheet,
+  placeSaveVideoSheet,
+  type Rect,
+} from "../lib/readerSheetPlace";
 import { afterResize } from "../lib/resizeFrame";
 import type { LayerId } from "../lib/timeline";
 
 export interface SaveVideoFacts {
   title: string;
-  place: string;
+  searched: string;
+  region: string;
+  wholeEarth: boolean;
   date: string;
   length: number;
   index: number;
@@ -137,15 +146,17 @@ function headerBottom(): number {
 }
 
 function place(root: HTMLElement): void {
-  const spot = placeReaderSheet(
-    { width: window.innerWidth, height: window.innerHeight },
-    {
-      dock: boxOf(".overlay--bottom"),
-      tilt: boxOf(".tilt-dock"),
-      explore: boxOf("#explore"),
-      headerBottom: headerBottom(),
-    }
-  );
+  const view = { width: window.innerWidth, height: window.innerHeight };
+  const obstacles = {
+    dock: boxOf(".overlay--bottom"),
+    tilt: boxOf(".tilt-dock"),
+    explore: boxOf("#explore"),
+    headerBottom: headerBottom(),
+  };
+  const spot =
+    root.dataset.kind === "clip"
+      ? placeSaveVideoSheet(view, obstacles)
+      : placeReaderSheet(view, obstacles);
   root.style.left = `${spot.left}px`;
   root.style.width = `${spot.width}px`;
   root.style.bottom = `${spot.bottom}px`;
@@ -320,8 +331,14 @@ function paintOffer(
 ): void {
   ui.title.textContent = offer.heading;
   ui.body.textContent = offer.body;
+  ui.body.hidden = offer.body.length === 0;
   ui.note.textContent = offer.note;
   ui.note.hidden = offer.note.length === 0;
+}
+
+function hideIntro(ui: SheetParts): void {
+  ui.body.hidden = true;
+  ui.note.hidden = true;
 }
 
 function paintStatus(ui: SheetParts, text: string): void {
@@ -335,6 +352,14 @@ function paintProgress(ui: SheetParts, fraction: number, label: string): void {
   ui.meterFill.style.width = `${percent}%`;
   ui.meter.setAttribute("aria-valuenow", String(percent));
   ui.meter.setAttribute("aria-valuetext", label);
+}
+
+function placeOf(facts: SaveVideoFacts): string {
+  return clipPlaceLabel({
+    searched: facts.searched,
+    region: facts.region,
+    wholeEarth: facts.wholeEarth,
+  });
 }
 
 function spanFrom(facts: SaveVideoFacts): {
@@ -386,7 +411,7 @@ function showChoices(host: SaveVideoHost): void {
   const planned = spanFrom(facts);
   range = { from: planned.from, to: planned.to };
   const offer = clipOfferCopy({
-    place: facts.place,
+    place: placeOf(facts),
     view: facts.title,
     date: facts.date,
     still: facts.still,
@@ -400,6 +425,7 @@ function showChoices(host: SaveVideoHost): void {
   ui.meter.hidden = true;
   ui.cancel.hidden = true;
   ui.again.hidden = true;
+  ui.again.textContent = CLIP_MAKE_ANOTHER;
   ui.link.hidden = true;
   show(ui.root);
   const first = ui.choices.querySelector("button");
@@ -414,13 +440,14 @@ function startChoice(host: SaveVideoHost, choice: ClipChoiceId): void {
   savedSnap = host.snapshot();
   ui.choices.hidden = true;
   ui.again.hidden = true;
+  hideIntro(ui);
   paintStatus(ui, clipStatusCopy("recording", "", choice));
   ui.meter.hidden = false;
   ui.cancel.hidden = false;
   paintProgress(ui, 0, clipStatusCopy("recording", "", choice));
   host.announce(
     choice === "orbit"
-      ? `Saving a video circling ${facts.place}`
+      ? `Saving a video circling ${placeOf(facts)}`
       : `Saving a video of ${facts.title}`
   );
   place(ui.root);
@@ -456,11 +483,13 @@ function startChoice(host: SaveVideoHost, choice: ClipChoiceId): void {
     const phase: ClipPhase =
       result === "nothing" ? "failed" : result === "busy" ? "busy" : result;
     const line = clipStatusCopy(phase);
+    hideIntro(ui);
     paintStatus(ui, line);
-    if (phase === "saved") paintProgress(ui, 1, line);
-    ui.meter.hidden = phase !== "saved";
-    ui.again.hidden =
-      phase !== "saved" && phase !== "cancelled" && phase !== "failed";
+    ui.meter.hidden = true;
+    const canAgain =
+      phase === "saved" || phase === "cancelled" || phase === "failed";
+    ui.again.hidden = !canAgain;
+    if (canAgain) ui.again.textContent = clipAgainLabel(phase);
     host.announce(line);
     place(ui.root);
     focusQuiet(ui.again.hidden ? ui.close : ui.again);
@@ -492,6 +521,7 @@ export function openSaveVideo(host: SaveVideoHost): void {
     ui.meter.hidden = true;
     ui.cancel.hidden = true;
     ui.again.hidden = true;
+    ui.again.textContent = CLIP_MAKE_ANOTHER;
     host.announce(clipStatusCopy("unsupported"));
     show(ui.root);
     focusQuiet(ui.close);

@@ -1,7 +1,10 @@
 import {
+  CLIP_READY_HOLD_MS,
   clipFilename,
   clipLayout,
+  clipShouldHold,
   clipSize,
+  containFit,
   coverCrop,
   pickClipMime,
   type ClipLayout,
@@ -20,7 +23,7 @@ interface YearMonth {
 
 /**
  * Records a time-lapse as a video file: the globe as it plays, with what a
- * viewer needs to read it once it has left the app — what they are looking at,
+ * viewer needs to read it once it has left the app: what they are looking at,
  * the month, the colour scale with its values, where the data comes from, and
  * where to find the rest.
  *
@@ -75,6 +78,8 @@ export interface ClipHost {
   playbackEnded(): Promise<void>;
   /** False while the picture on the globe is still loading. */
   ready?(): boolean;
+  /** True when the visitor is looking at the whole Earth. */
+  fitGlobe?(): boolean;
 }
 
 /** What a clip is of: its caption, its file name, and how to play it. */
@@ -87,6 +92,8 @@ export interface ClipSubject {
   play: () => void;
   /** Place name for a short caption. Turns the plain caption on. */
   place?: string;
+  /** Whole Earth views keep the full globe inside the frame. */
+  wholeEarth?: boolean;
 }
 
 /** What the app lends a recording (main.ts); the rest is decided here. */
@@ -163,7 +170,7 @@ export async function saveClip(
     ? {
         title: subject.place ?? subject.title,
         subtitle: subject.title,
-        cite: "",
+        cite: app.cite,
         plain: true as const,
       }
     : {
@@ -187,7 +194,8 @@ export async function saveClip(
           return playing;
         },
         playbackEnded: app.playbackEnded,
-        ready: app.ready,
+        ready: plain ? app.ready : undefined,
+        fitGlobe: plain ? () => subject.wholeEarth === true : undefined,
       },
       { signal }
     );
@@ -383,7 +391,7 @@ export async function recordClip(
   if (signal?.aborted) throw new ClipCancelledError();
 
   if (host.ready) {
-    await waitFor(() => host.ready?.() !== false, 8000, signal);
+    await waitFor(() => host.ready?.() !== false, 2000, signal);
   }
   if (signal?.aborted) throw new ClipCancelledError();
 
@@ -405,14 +413,41 @@ export async function recordClip(
   const ctx = out.getContext("2d");
   if (!ctx) throw new ClipUnsupportedError();
   const layout = clipLayout(size);
+  let heldSince = 0;
   const draw = () => {
-    if (host.ready && !host.ready()) return;
-    paintFrame(ctx, host.source, size, layout, host.caption(), host.theme());
+    const ready = !host.ready || host.ready();
+    if (!ready) {
+      if (!heldSince) heldSince = performance.now();
+      if (
+        clipShouldHold(false, performance.now() - heldSince, CLIP_READY_HOLD_MS)
+      ) {
+        return;
+      }
+    } else {
+      heldSince = 0;
+    }
+    paintFrame(
+      ctx,
+      host.source,
+      size,
+      layout,
+      host.caption(),
+      host.theme(),
+      host.fitGlobe?.() === true
+    );
   };
 
   draw();
   if (host.ready && !host.ready()) {
-    paintFrame(ctx, host.source, size, layout, host.caption(), host.theme());
+    paintFrame(
+      ctx,
+      host.source,
+      size,
+      layout,
+      host.caption(),
+      host.theme(),
+      host.fitGlobe?.() === true
+    );
   }
   const unhook = host.onFrame(draw);
   const stream = out.captureStream(30);
@@ -473,33 +508,52 @@ async function waitFor(
   return true;
 }
 
+/** Light type and a soft dark shade, so a plain clip reads on any page theme. */
+const PLAIN_CLIP_THEME = {
+  fg: "#f4f7fb",
+  muted: "#d5deea",
+  scrim: "rgba(5, 7, 13, 0.62)",
+  bg: "#05070d",
+};
+
 function paintFrame(
   ctx: CanvasRenderingContext2D,
   source: HTMLCanvasElement,
   size: ClipSize,
   l: ClipLayout,
   cap: ClipCaption,
-  theme: { fg: string; muted: string; scrim: string; bg: string }
+  theme: { fg: string; muted: string; scrim: string; bg: string },
+  fitGlobe = false
 ): void {
   const { width: W, height: H } = size;
   const u = l.unit;
-  ctx.fillStyle = theme.bg;
+  const ink = cap.plain ? PLAIN_CLIP_THEME : theme;
+  ctx.fillStyle = ink.bg;
   ctx.fillRect(0, 0, W, H);
-  const crop = coverCrop(source.width, source.height, size);
-  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+  if (fitGlobe) {
+    const fit = containFit(source.width, source.height, size);
+    ctx.drawImage(source, fit.dx, fit.dy, fit.dw, fit.dh);
+  } else {
+    const crop = coverCrop(source.width, source.height, size);
+    ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+  }
 
   // Scrims under the text at the top and bottom, so it reads over any
   // imagery; the middle, where the globe is, stays untouched.
   const topH = l.month.y + 40 * u;
   const top = ctx.createLinearGradient(0, 0, 0, topH);
-  top.addColorStop(0, theme.scrim);
+  top.addColorStop(0, ink.scrim);
   top.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, topH);
-  const botY = cap.line ? l.caption.y - 36 * u : l.legend.y - 70 * u;
+  const botY = cap.plain
+    ? H - Math.round(88 * u)
+    : cap.line
+      ? l.caption.y - 36 * u
+      : l.legend.y - 70 * u;
   const bot = ctx.createLinearGradient(0, botY, 0, H);
   bot.addColorStop(0, "rgba(0,0,0,0)");
-  bot.addColorStop(1, theme.scrim);
+  bot.addColorStop(1, ink.scrim);
   ctx.fillStyle = bot;
   ctx.fillRect(0, botY, W, H - botY);
 
@@ -511,10 +565,10 @@ function paintFrame(
   ctx.textAlign = "left";
   const titleRoom =
     l.month.align === "right" ? W - 2 * l.margin - 260 * u : W - 2 * l.margin;
-  ctx.fillStyle = theme.fg;
+  ctx.fillStyle = ink.fg;
   ctx.font = `600 ${l.title.size}px ${sans}`;
   ctx.fillText(fit(ctx, cap.title, titleRoom), l.title.x, l.title.y);
-  ctx.fillStyle = theme.muted;
+  ctx.fillStyle = ink.muted;
   ctx.font = `400 ${l.title.subtitleSize}px ${sans}`;
   ctx.fillText(
     fit(ctx, cap.subtitle, titleRoom),
@@ -524,14 +578,14 @@ function paintFrame(
 
   // The month.
   ctx.textAlign = l.month.align;
-  ctx.fillStyle = theme.fg;
+  ctx.fillStyle = ink.fg;
   ctx.font = `500 ${l.month.size}px ${mono}`;
   ctx.fillText(cap.month, l.month.x, l.month.y);
 
   // The shot line, when this frame is part of a tour.
   if (cap.line) {
     ctx.textAlign = "left";
-    ctx.fillStyle = theme.fg;
+    ctx.fillStyle = ink.fg;
     ctx.font = `500 ${l.caption.size}px ${sans}`;
     const lines = wrapCaption(
       cap.line,
@@ -547,9 +601,13 @@ function paintFrame(
   if (cap.plain) {
     const mark = cap.mark ?? "roamingeye.org";
     ctx.textAlign = "right";
-    ctx.fillStyle = theme.muted;
+    ctx.fillStyle = ink.fg;
     ctx.font = `600 ${l.credit.size}px ${sans}`;
     ctx.fillText(mark, l.credit.x, l.credit.y);
+    ctx.fillStyle = ink.muted;
+    ctx.font = `400 ${l.cite.size}px ${mono}`;
+    ctx.textAlign = l.cite.align;
+    ctx.fillText(fit(ctx, cap.cite, l.cite.room), l.cite.x, l.cite.y);
     return;
   }
 

@@ -116,6 +116,8 @@ test("Cancel stops the years clip and puts the month back", async ({
   await page.getByRole("button", { name: /Play over the years/ }).click();
   await expect(page.locator(".reader-sheet__cancel")).toBeVisible();
   await expect(page.locator(".reader-sheet__meter")).toBeVisible();
+  await expect(page.locator(".reader-sheet__body")).toBeHidden();
+  await expect(page.locator(".reader-sheet__note")).toBeHidden();
   await expect(page.locator(".timeline__readout")).not.toHaveText(before, {
     timeout: 20_000,
   });
@@ -126,9 +128,7 @@ test("Cancel stops the years clip and puts the month back", async ({
   await expect(page.locator(".timeline__readout")).toHaveText(before, {
     timeout: 10_000,
   });
-  await expect(
-    page.getByRole("button", { name: "Make another" })
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
 for (const size of [
@@ -147,5 +147,26 @@ for (const size of [
       page.getByRole("button", { name: /Circle this spot/ })
     ).toBeVisible();
     await expectClear(page, `${size.w}x${size.h}`);
+    if (size.phone) {
+      await expect(page.locator(".tilt-dock")).toBeHidden();
+      const card = await page.locator(".reader-sheet").boundingBox();
+      expect(card?.width ?? 0).toBeGreaterThan(340);
+    } else {
+      const card = await page.locator(".reader-sheet").boundingBox();
+      expect(card?.x ?? 999).toBeLessThan(80);
+    }
   });
 }
+
+test("a laptop Save video card stays on the left of the globe", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await openSaveVideo(page, false);
+  const card = await page.locator(".reader-sheet").boundingBox();
+  expect(card).not.toBeNull();
+  expect(card!.x + card!.width).toBeLessThan(640);
+  await expectClear(page, "1280x800 left");
+});
