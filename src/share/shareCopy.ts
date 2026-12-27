@@ -5,10 +5,17 @@
 
 import {
   clipPostcardLine,
+  defaultPostcardTitle,
   friendlyPostcardDate,
   postcardSubtitle,
   POSTCARD_TITLE_MAX,
 } from "../postcard/postcardMeta";
+
+/**
+ * Camera distance, in Earth radii, at which the whole disc still fills
+ * the view. Farther out, a share title stays "Earth".
+ */
+export const SHARE_WHOLE_EARTH_DISTANCE = 2.2;
 
 export const SHARE_SHEET_HEADING = "Share this view";
 export const COPY_LINK_LABEL = "Copy link";
@@ -30,6 +37,29 @@ const PUBLIC_HOST = "roamingeye.org";
 /** Plain layer and date line, such as "Satellite photo, Dec 20, 2026". */
 export function shareViewSummary(layerName: string, dateLabel: string): string {
   return postcardSubtitle(layerName, dateLabel);
+}
+
+/**
+ * Title for the sheet, the saved postcard, and the X caption.
+ * A searched place always wins. A zoomed-out globe stays "Earth".
+ * A closer view can name the place or ocean under the camera.
+ */
+export function shareViewTitle(input: {
+  searchedPlace?: string | null;
+  regionName?: string | null;
+  oceanName?: string | null;
+  cameraDistance: number;
+}): string {
+  const searched = clipPostcardLine(
+    input.searchedPlace ?? "",
+    POSTCARD_TITLE_MAX
+  );
+  if (searched) return searched;
+  if (input.cameraDistance >= SHARE_WHOLE_EARTH_DISTANCE) return "Earth";
+  return defaultPostcardTitle({
+    regionName: input.regionName,
+    oceanName: input.oceanName,
+  });
 }
 
 /**
@@ -58,12 +88,6 @@ export function publicViewShareUrl(url: string): string {
   } catch {
     return url;
   }
-}
-
-/** Quiet on-sheet preview of the view link. */
-export function displayShareLink(url: string): string {
-  void url;
-  return `${PUBLIC_HOST} view link`;
 }
 
 /** Prefilled X composer with the caption and the public view link. */

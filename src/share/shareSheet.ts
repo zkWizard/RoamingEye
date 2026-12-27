@@ -261,11 +261,6 @@ export class ShareSheet {
         this.root.querySelector<HTMLInputElement>(".share-sheet__url");
       field?.focus();
       field?.select();
-      try {
-        window.prompt("Copy this link:", url);
-      } catch {
-        // The box below still holds the link.
-      }
     }
   }
 

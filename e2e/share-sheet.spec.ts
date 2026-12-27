@@ -25,7 +25,6 @@ async function expectActionsInsidePanel(page: Page): Promise<void> {
       ".share-sheet__copy",
       ".share-sheet__save",
       ".share-sheet__x",
-      ".share-sheet__url-short",
       ".share-sheet__native",
     ]) {
       const node = document.querySelector(selector);
@@ -93,7 +92,9 @@ test("a laptop Share this view sheet stays clear of the chrome", async ({
   await expect(page.locator(".share-sheet__save")).toHaveText("Save postcard");
   await expect(page.locator(".share-sheet__x")).toBeVisible();
   await expect(page.locator(".share-sheet__x")).toHaveText("Share on X");
-  await expect(page.locator(".share-sheet__url-short")).toBeVisible();
+  await expect(page.locator(".share-sheet__place")).toHaveText("Earth");
+  await expect(page.locator(".share-sheet__url")).toBeHidden();
+  await expect(page.locator(".share-sheet__url-short")).toHaveCount(0);
   await expectActionsInsidePanel(page);
   const box = await sheetBox(page);
   expect(box.top).toBeGreaterThanOrEqual(box.chromeBottom - 1);
@@ -115,7 +116,8 @@ test("a tall laptop Share this view sheet keeps every action on screen", async (
   await expect(page.locator(".share-sheet__copy")).toBeVisible();
   await expect(page.locator(".share-sheet__save")).toBeVisible();
   await expect(page.locator(".share-sheet__x")).toBeVisible();
-  await expect(page.locator(".share-sheet__url-short")).toBeVisible();
+  await expect(page.locator(".share-sheet__place")).toHaveText("Earth");
+  await expect(page.locator(".share-sheet__url")).toBeHidden();
   await expectActionsInsidePanel(page);
   const box = await sheetBox(page);
   expect(box.top).toBeGreaterThanOrEqual(box.chromeBottom - 1);
@@ -134,7 +136,8 @@ test("a phone Share this view sheet stays clear of the chrome", async ({
   await expect(page.locator(".share-sheet__copy")).toBeVisible();
   await expect(page.locator(".share-sheet__save")).toBeVisible();
   await expect(page.locator(".share-sheet__x")).toBeVisible();
-  await expect(page.locator(".share-sheet__url-short")).toBeVisible();
+  await expect(page.locator(".share-sheet__place")).toHaveText("Earth");
+  await expect(page.locator(".share-sheet__url")).toBeHidden();
   await expectActionsInsidePanel(page);
   const box = await sheetBox(page);
   expect(box.top).toBeGreaterThanOrEqual(box.chromeBottom - 1);

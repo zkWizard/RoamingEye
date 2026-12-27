@@ -141,7 +141,12 @@ test("a copy the browser refuses stays silent", async ({ page }) => {
     "Copy it from the box below"
   );
 
-  // The prompt is a modal that takes focus and reads itself. Announcing here
-  // would talk over it.
+  const field = page.locator(".share-sheet__url");
+  await expect(field).toBeVisible();
+  await expect(field).toBeFocused();
+  expect(await field.inputValue()).toContain("roamingeye.org");
+
+  // The prompt is gone. The selected link box is the fallback, and the
+  // status line already names what to do.
   expect(await announced(page)).toEqual([]);
 });

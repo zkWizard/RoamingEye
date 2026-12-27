@@ -19,7 +19,9 @@ describe("Share this view sheet rendering", () => {
     expect(html).toContain("Copy link");
     expect(html).toContain("Save postcard");
     expect(html).toContain("Share on X");
-    expect(html).toContain("This view's link");
+    expect(html).toContain("share-sheet__url");
+    expect(html).not.toContain("roamingeye.org view link");
+    expect(html).not.toContain("share-sheet__url-short");
     expect(html).toContain("Close Share this view");
     expect(html).not.toContain("Share with your phone");
   });

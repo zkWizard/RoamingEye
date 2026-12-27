@@ -18186,45 +18186,23 @@ body:has(#close-place:not([hidden])) .imagery-fail {
   border-radius: 999px;
 }
 .share-sheet__link {
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 0.28rem;
   font-size: 0.78rem;
   color: var(--muted);
 }
-.share-sheet__url {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.share-sheet.is-copy-blocked .share-sheet__link {
+  display: flex;
 }
-.share-sheet__link:focus-within .share-sheet__url,
-.share-sheet.is-copy-blocked .share-sheet__url {
-  position: static;
-  width: auto;
-  height: auto;
+.share-sheet__url {
   min-height: 40px;
-  margin: 0;
   padding: 0 0.7rem;
-  clip: auto;
-  overflow: visible;
   font: inherit;
   color: var(--fg);
   background: var(--control-bg);
   border: 1px solid var(--control-border);
   border-radius: 10px;
-}
-.share-sheet__url-short {
-  font-size: 0.75rem;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .share-sheet__status {
   min-height: 0;
@@ -18273,12 +18251,5 @@ body:has(#close-place:not([hidden])) .imagery-fail {
   }
   .share-sheet.has-native-share .share-sheet__preview-wrap {
     height: 5.5rem;
-  }
-  .share-sheet.has-native-share .share-sheet__link > span:first-child {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
   }
 }
