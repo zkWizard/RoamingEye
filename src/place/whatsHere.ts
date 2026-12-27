@@ -1,4 +1,3 @@
-import { indefiniteArticle } from "./placeWords";
 import { oceanAt, seaAt } from "../ask/ocean";
 import { formatSunClock, sunsetLocal, type SunClock } from "../ask/sunset";
 import { formatLatLng, greatCircleDistance } from "../lib/geo";
@@ -17,12 +16,28 @@ const SUN_ZENITH = 90.833;
 const KM_TO_MILES = 0.621371;
 const NEAR_CITY_KM = 40;
 const AT_CITY_KM = 8;
-const FAR_FROM_LAND_MILES = 400;
+const ICE_CITY_KM = 80;
 
 const SHORT_COUNTRY: Record<string, string> = {
   "United States of America": "United States",
   "Russian Federation": "Russia",
 };
+
+const THE_COUNTRY = new Set([
+  "United States",
+  "United Kingdom",
+  "Netherlands",
+  "Philippines",
+  "Bahamas",
+  "Maldives",
+  "Gambia",
+  "Czech Republic",
+  "Dominican Republic",
+  "United Arab Emirates",
+]);
+
+/** Local or formal names that are a poor everyday title for the ice. */
+const ICE_ALIASES = new Set(["kalaallit nunaat", "greenland", "antarctica"]);
 
 /** Island and coastal cities the bundled list skips, used to name nearby water. */
 export const OCEAN_MARKS: readonly CityPoint[] = [
@@ -37,6 +52,30 @@ export const OCEAN_MARKS: readonly CityPoint[] = [
   { name: "Suva", lat: -18.1416, lon: 178.4419, country: "Fiji" },
   { name: "Reykjavik", lat: 64.1466, lon: -21.9426, country: "Iceland" },
   { name: "Male", lat: 4.1755, lon: 73.5093, country: "Maldives" },
+];
+
+interface RangeBox {
+  name: string;
+  south: number;
+  north: number;
+  west: number;
+  east: number;
+}
+
+/** Coarse boxes for a short mountain line. Land is decided before this. */
+const RANGES: readonly RangeBox[] = [
+  { name: "the Alps", south: 43.6, north: 48.3, west: 5.0, east: 16.2 },
+  { name: "the Rockies", south: 35.0, north: 55.0, west: -122.5, east: -104.0 },
+  { name: "the Himalayas", south: 26.8, north: 35.8, west: 74.0, east: 96.5 },
+  { name: "the Andes", south: -55.0, north: 11.0, west: -79.5, east: -66.0 },
+  {
+    name: "the Cascades",
+    south: 40.0,
+    north: 49.5,
+    west: -122.8,
+    east: -120.4,
+  },
+  { name: "the Pyrenees", south: 42.2, north: 43.3, west: -1.8, east: 3.2 },
 ];
 
 export type DayPart = "morning" | "afternoon" | "evening" | "night";
@@ -76,6 +115,11 @@ export function plainCountry(name: string | null): string | null {
   return SHORT_COUNTRY[name] ?? name;
 }
 
+export function countryInSentence(name: string): string {
+  const plain = plainCountry(name) ?? name;
+  return THE_COUNTRY.has(plain) ? `the ${plain}` : plain;
+}
+
 export function milesFromKm(km: number): number {
   if (!Number.isFinite(km) || km < 0) return 0;
   const miles = km * KM_TO_MILES;
@@ -113,6 +157,16 @@ export function compassFrom(
 
 export function oceanDisplayName(lat: number, lon: number): string {
   const sea = seaAt(lat, lon);
+  // The Sea of Japan box reaches the Pacific coast east of Honshu.
+  if (
+    sea === "Sea of Japan" &&
+    lon >= 140.2 &&
+    lon <= 146 &&
+    lat >= 33.5 &&
+    lat <= 41.6
+  ) {
+    return lat >= 0 ? "North Pacific Ocean" : "South Pacific Ocean";
+  }
   if (sea) return sea;
   const ocean = oceanAt(lat, lon);
   if (
@@ -134,23 +188,65 @@ export function nearestNamedCity(
   return nearestCity(lat, lon, [...cities, ...OCEAN_MARKS]);
 }
 
+export function rangeAt(lat: number, lon: number): string | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  for (const range of RANGES) {
+    if (
+      lat >= range.south &&
+      lat <= range.north &&
+      lon >= range.west &&
+      lon <= range.east
+    ) {
+      return range.name;
+    }
+  }
+  return null;
+}
+
+export function iceTitle(
+  country: string | null,
+  lat: number,
+  nearestKm: number | null
+): string | null {
+  const plain = plainCountry(country);
+  const far = nearestKm === null || nearestKm >= ICE_CITY_KM;
+  if (!far) return null;
+  if (plain === "Antarctica" || lat <= -66.5) return "Antarctic ice";
+  if (plain === "Greenland" && lat >= 66) return "Ice in Greenland";
+  if (lat >= 75 && plain) return `Polar ice in ${countryInSentence(plain)}`;
+  return null;
+}
+
+export function everydayPlaceName(name: string | null): string | null {
+  if (!name) return null;
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  if (ICE_ALIASES.has(trimmed.toLowerCase())) return null;
+  return trimmed;
+}
+
 export function whatsHereTitle(input: WhatsHerePlaceInput): string {
   const country = plainCountry(input.country);
   const city = input.nearest;
-  const reverse = input.reverseName?.trim() || null;
+  const reverse = everydayPlaceName(input.reverseName ?? null);
+  const region = everydayPlaceName(input.region);
 
   if (country) {
     if (city && city.distanceKm < AT_CITY_KM) {
       const home = plainCountry(city.city.country) ?? country;
       return `${city.city.name}, ${home}`;
     }
+    const ice = iceTitle(country, input.lat, city?.distanceKm ?? null);
+    if (ice) return ice;
     if (city && city.distanceKm <= NEAR_CITY_KM) {
       const home = plainCountry(city.city.country) ?? country;
       return `Near ${city.city.name}, ${home}`;
     }
+    const range = rangeAt(input.lat, input.lon);
+    if (range) return `${capitalize(range)}, ${country}`;
     if (reverse && isPlainPlaceName(reverse)) return `${reverse}, ${country}`;
-    if (input.region && isPlainPlaceName(input.region)) {
-      return `${input.region}, ${country}`;
+    if (region && isPlainPlaceName(region)) {
+      return `${region}, ${country}`;
     }
     if (city && city.distanceKm < 180) {
       const home = plainCountry(city.city.country) ?? country;
@@ -159,13 +255,7 @@ export function whatsHereTitle(input: WhatsHerePlaceInput): string {
     return country;
   }
 
-  const water = oceanDisplayName(input.lat, input.lon);
-  if (!city) return water;
-  const miles = milesFromKm(city.distanceKm);
-  if (city.distanceKm < 40) return `${water}, just off ${city.city.name}`;
-  const dir = compassFrom(city.city.lat, city.city.lon, input.lat, input.lon);
-  const mileWord = miles === 1 ? "mile" : "miles";
-  return `${water}, ${miles} ${mileWord} ${dir} of ${city.city.name}`;
+  return oceanDisplayName(input.lat, input.lon);
 }
 
 export function dayPartOf(hour24: number): DayPart {
@@ -229,6 +319,15 @@ export function sunriseLocal(
   return { minutes };
 }
 
+export function polarSunLine(lat: number, date: Date): string | null {
+  if (!Number.isFinite(lat) || Math.abs(lat) < 66.5) return null;
+  const declination = solarDeclination(date);
+  const sunUp = lat >= 0 ? declination > 0 : declination < 0;
+  return sunUp
+    ? "The sun stays up here today."
+    : "The sun stays down here today.";
+}
+
 export function daylightLine(
   lat: number,
   lon: number,
@@ -241,11 +340,16 @@ export function daylightLine(
     minutesFromIso(sunriseIso) ?? sunriseLocal(lat, lon, now)?.minutes ?? null;
   const set =
     minutesFromIso(sunsetIso) ?? sunsetLocal(lat, lon, now)?.minutes ?? null;
+  if (rise !== null && set !== null && rise === set) {
+    return (
+      polarSunLine(lat, now) ?? "The sun stays up or stays down here today."
+    );
+  }
   if (rise === null && set === null) {
-    if (lat >= 66.5 || lat <= -66.5) {
-      return "The sun stays up or stays down for a long stretch here today.";
-    }
-    return "Sunrise and sunset times are not available right now.";
+    return (
+      polarSunLine(lat, now) ??
+      "Sunrise and sunset times are not available right now."
+    );
   }
   const up = rise === null ? null : formatSunClock(rise);
   const down = set === null ? null : formatSunClock(set);
@@ -282,9 +386,9 @@ export function weatherFallback(
   const season = seasonWord(lat, month);
   const part = clock?.dayPart ?? "day";
   if (season === "Warm season") {
-    return `Live weather is unavailable. ${indefiniteArticle(part)} ${part} in the warm belt, with the usual tropical daylight.`;
+    return `A warm ${part} here.`;
   }
-  return `Live weather is unavailable. ${season} ${part} here, going by the season and the sun.`;
+  return `${season} ${part} here.`;
 }
 
 export function tempWord(celsius: number): string {
@@ -296,31 +400,56 @@ export function tempWord(celsius: number): string {
   return "Hot";
 }
 
+export function instantSummary(
+  lat: number,
+  month: number,
+  dayPart: DayPart | null
+): string {
+  const part = dayPart ?? "day";
+  const season = seasonWord(lat, month);
+  if (season === "Warm season") return `A warm ${part} here.`;
+  return `${season} ${part} here.`;
+}
+
 export function whatsHereSummary(input: {
   title: string;
   onLand: boolean;
+  landKnown: boolean;
   nearestKm: number | null;
+  nearestName?: string | null;
+  nearestLat?: number | null;
+  nearestLon?: number | null;
   dayPart: DayPart | null;
   tempC: number | null;
   month: number;
   lat: number;
+  lon: number;
+  elevationM?: number | null;
 }): string {
   const part = input.dayPart ?? "day";
+  if (!input.landKnown) {
+    return instantSummary(input.lat, input.month, input.dayPart);
+  }
   if (!input.onLand) {
-    const miles =
-      input.nearestKm === null ? null : milesFromKm(input.nearestKm);
-    if (miles === null || miles >= FAR_FROM_LAND_MILES) {
-      return "Open ocean, far from land.";
-    }
-    return `${capitalize(part)} on the water, with land not far away.`;
+    return waterSummary(input);
   }
-  const place = shortPlace(input.title);
-  if (input.tempC !== null) {
-    return `${tempWord(input.tempC)} ${part} in ${place}.`;
+  if (
+    input.title === "Antarctic ice" ||
+    input.title === "Ice in Greenland" ||
+    input.title.startsWith("Polar ice")
+  ) {
+    const cold =
+      input.tempC !== null ? `${tempWord(input.tempC)} ${part}. ` : "";
+    return `${cold}Ice and snow, far from any town.`.trim();
   }
-  const season = seasonWord(input.lat, input.month);
-  if (season === "Warm season") return `${capitalize(part)} in ${place}.`;
-  return `${season} ${part} in ${place}.`;
+  const range = rangeAt(input.lat, input.lon);
+  const place = range ?? shortPlace(input.title);
+  const head =
+    input.tempC !== null
+      ? `${tempWord(input.tempC)} ${part} in ${place}.`
+      : seasonPlaceLine(input.lat, input.month, part, place);
+  const high = elevationNote(input.elevationM ?? null);
+  return high ? `${head} ${high}` : head;
 }
 
 export function quietCoords(lat: number, lon: number): string {
@@ -363,6 +492,65 @@ export function distanceKm(
   return greatCircleDistance(lat1, lon1, lat2, lon2) / 1000;
 }
 
+function waterSummary(input: {
+  nearestKm: number | null;
+  nearestName?: string | null;
+  nearestLat?: number | null;
+  nearestLon?: number | null;
+  lat: number;
+  lon: number;
+  dayPart: DayPart | null;
+  tempC: number | null;
+}): string {
+  const part = input.dayPart ?? "day";
+  const weather =
+    input.tempC !== null
+      ? `${tempWord(input.tempC)} ${part} on the water. `
+      : "";
+  if (
+    input.nearestKm === null ||
+    !input.nearestName ||
+    input.nearestLat === null ||
+    input.nearestLat === undefined ||
+    input.nearestLon === null ||
+    input.nearestLon === undefined
+  ) {
+    return `${weather}Open water, far from any town.`.trim();
+  }
+  const miles = milesFromKm(input.nearestKm);
+  const dir = compassFrom(
+    input.nearestLat,
+    input.nearestLon,
+    input.lat,
+    input.lon
+  );
+  const mileWord = miles === 1 ? "mile" : "miles";
+  return `${weather}Open water, about ${miles} ${mileWord} ${dir} of ${input.nearestName}.`.trim();
+}
+
+function seasonPlaceLine(
+  lat: number,
+  month: number,
+  part: string,
+  place: string
+): string {
+  const season = seasonWord(lat, month);
+  if (season === "Warm season") return `${capitalize(part)} in ${place}.`;
+  return `${season} ${part} in ${place}.`;
+}
+
+function elevationNote(elevationM: number | null): string | null {
+  if (
+    elevationM === null ||
+    !Number.isFinite(elevationM) ||
+    elevationM < 1500
+  ) {
+    return null;
+  }
+  const metres = Math.round(elevationM / 50) * 50;
+  return `About ${metres.toLocaleString("en-US")} m up.`;
+}
+
 function minutesFromIso(value: string | null | undefined): number | null {
   if (!value) return null;
   const match = /T(\d{2}):(\d{2})/.exec(value);
@@ -380,8 +568,9 @@ function isPlainPlaceName(name: string): boolean {
 function shortPlace(title: string): string {
   const near = /^Near ([^,]+)/.exec(title);
   if (near) return near[1];
-  const first = title.split(",")[0]?.trim();
-  return first || title;
+  const first = title.split(",")[0]?.trim() || title;
+  if (THE_COUNTRY.has(first)) return `the ${first}`;
+  return first;
 }
 
 function capitalize(value: string): string {

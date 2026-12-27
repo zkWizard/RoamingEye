@@ -8,8 +8,8 @@ import {
   clockAt,
   daylightLine,
   instantOffsetHours,
+  instantSummary,
   localTimeLine,
-  weatherFallback,
   whatsHereView,
 } from "./whatsHere";
 
@@ -92,6 +92,7 @@ export function openWhatsHere(
     now: Date.now(),
     onUpdate(view) {
       if (gen !== generation) return;
+      if (!spot || spot.lat !== next.lat || spot.lon !== next.lon) return;
       card?.apply(view);
     },
   }).catch((error: unknown) => {
@@ -115,12 +116,16 @@ function instantView(next: WhatsHereSpot, now: number) {
   const clock = clockAt(now, instantOffsetHours(next.lon));
   const date = new Date(now);
   return whatsHereView({
-    title: "This spot",
-    summary: "Looking up this spot.",
+    title: "Finding this place",
+    summary: instantSummary(
+      next.lat,
+      date.getUTCMonth() + 1,
+      clock?.dayPart ?? null
+    ),
     time: clock
       ? localTimeLine(clock)
       : "Local time is not available right now.",
-    weather: weatherFallback(next.lat, date.getUTCMonth() + 1, clock),
+    weather: "",
     sun: daylightLine(next.lat, next.lon, date, clock),
     lat: next.lat,
     lon: next.lon,

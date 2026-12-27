@@ -80,6 +80,7 @@ export class WhatsHereCard {
 
   open(view: WhatsHereView): void {
     this.root.hidden = false;
+    this.root.scrollTop = 0;
     document.body.classList.add("searched-place-open");
     this.apply(view);
     this.listen();

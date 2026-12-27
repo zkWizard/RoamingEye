@@ -12572,25 +12572,57 @@ body:has(.wonders-visit:not([hidden])) .live-key {
     min-height: 44px;
   }
 
+  /* Full width under the chips, so the tapped middle of the globe stays
+     visible and a second tap can land on the map. */
   .whats-here.searched-place {
-    max-height: min(30rem, 68dvh);
-    padding: 0.55rem 0.7rem 0.5rem;
+    top: calc(
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
+        0.45rem + var(--explore-chip-row, 44px) + 0.55rem
+    );
+    bottom: auto;
+    left: max(0.6rem, env(safe-area-inset-left, 0px));
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
+    width: auto;
+    max-height: min(12.6rem, 28dvh);
+    padding: 0.38rem 0.55rem 0.36rem;
+  }
+
+  .whats-here .searched-place__close {
+    min-height: 32px;
+    padding: 0.12rem 0.5rem;
+  }
+
+  .whats-here .searched-place__name {
+    font-size: 0.98rem;
   }
 
   .whats-here .searched-place__description,
   .whats-here .searched-place__time,
   .whats-here .searched-place__weather,
   .whats-here .searched-place__sun {
-    margin-top: 0.2rem;
+    margin-top: 0.08rem;
+    font-size: 0.78rem;
+    line-height: 1.25;
   }
 
   .whats-here .whats-here__actions {
-    margin-top: 0.45rem;
-    gap: 0.3rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 0.28rem;
+    gap: 0.22rem;
+  }
+
+  .whats-here .whats-here__action {
+    width: 100%;
+    min-height: 34px;
+    padding: 0.12rem 0.2rem;
+    font-size: 0.68rem;
+    line-height: 1.15;
+    white-space: normal;
   }
 
   .whats-here .whats-here__coords {
-    margin-top: 0.3rem;
+    display: none;
   }
 
   /* The phone line is a toast in the same bottom slot as the card. */
@@ -12602,16 +12634,7 @@ body:has(.wonders-visit:not([hidden])) .live-key {
   /* Keep the taller What's here card under the Explore chips.
      Those chips now sit under Surprise me, Happening now, and Guess Where. */
   body:has(#explore:not([hidden])) .whats-here.searched-place {
-    max-height: min(
-      30rem,
-      calc(
-        100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
-          (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-              0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.55rem
-          )
-      )
-    );
+    max-height: min(12.6rem, 28dvh);
   }
 }
 
@@ -18114,16 +18137,7 @@ body.compare-places-open .ocean-currents {
   }
 
   body:has(#explore:not([hidden])) .whats-here.searched-place {
-    max-height: min(
-      30rem,
-      calc(
-        100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
-          (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-              0.45rem + var(--explore-chip-row, 44px) + 0.55rem
-          )
-      )
-    );
+    max-height: min(12.6rem, 28dvh);
   }
 
   .world-clocks,
@@ -18489,7 +18503,8 @@ body.search-open .discover-panel {
   }
 
   .whats-here.searched-place {
-    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 8.25rem);
+    left: max(0.6rem, env(safe-area-inset-left, 0px));
+    right: max(0.6rem, env(safe-area-inset-right, 0px));
   }
 }
 
