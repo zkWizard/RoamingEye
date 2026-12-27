@@ -8499,11 +8499,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 .place-compare {
   position: absolute;
   z-index: 5;
-  top: 4.6rem;
+  top: var(--place-compare-top, 4.6rem);
   left: 0.85rem;
   display: none;
   width: min(22rem, calc(100vw - 1.7rem));
-  max-height: calc(100vh - 14rem);
+  max-height: var(--place-compare-max, calc(100vh - 14rem));
   overflow: auto;
   padding: 0.75rem 0.8rem 0.85rem;
   color: var(--fg);
@@ -8682,6 +8682,34 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 .place-compare__source,
 .place-compare__map-note {
   font-size: 0.68rem;
+}
+
+/* Desktop comparison card sits under Explore, the same measured stack as
+   the story caption and This view. */
+@media (min-width: 541px) and (min-height: 461px) {
+  .place-compare {
+    top: var(
+      --place-compare-top,
+      max(11.4rem, calc(var(--top-stack-floor, 0px) + 3.4rem))
+    );
+    max-height: var(--place-compare-max, calc(100dvh - 11.4rem - 12rem));
+  }
+}
+
+@media (min-width: 1600px) {
+  .place-compare {
+    top: var(
+      --place-compare-top,
+      max(8.85rem, calc(var(--top-stack-floor, 0px) + 3.4rem))
+    );
+    max-height: var(--place-compare-max, calc(100dvh - 8.85rem - 12rem));
+  }
+}
+
+@media (min-width: 541px) and (min-height: 461px) {
+  .place-compare.is-collapsed {
+    max-height: none;
+  }
 }
 
 @media (max-width: 540px), (max-height: 460px) {

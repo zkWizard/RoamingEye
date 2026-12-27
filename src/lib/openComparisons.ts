@@ -13,6 +13,7 @@ import {
   onDismissPlaceCompare,
   onFrameComparePins,
 } from "../ui/placeCompareBridge";
+import { watchPlaceCompareStack } from "../ui/placeCompareStack";
 import {
   chartWindow,
   formatRain,
@@ -161,6 +162,7 @@ function comparisonPanel(host: ComparisonHost): PlaceComparePanel {
     });
     onDismissPlaceCompare(() => onGlobeDismiss());
     watchTimeline();
+    watchPlaceCompareStack();
   }
   return panel;
 }

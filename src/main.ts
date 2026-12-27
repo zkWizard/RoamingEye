@@ -103,6 +103,12 @@ import { createLiveFiresOverlay } from "./live/fires/menu";
 import { createTodayEarthOverlay } from "./live/today/menu";
 import { plainLayerName, plainSourceName } from "./lib/plainLanguage";
 import { timelineDockClearPx } from "./lib/toolbarDockClear";
+import {
+  STATUS_NOTICE_GAP,
+  statusNoticeBottom,
+  statusNoticeLimit,
+  type NoticeBox,
+} from "./lib/statusNotice";
 import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
 import {
@@ -4748,7 +4754,16 @@ const mobileCompactMq = window.matchMedia?.(MOBILE_COMPACT);
 type MountAnchor = { parent: Node; next: ChildNode | null };
 const mobileActionAnchors = new Map<HTMLElement, MountAnchor>();
 
-const STATUS_NOTICE_GAP_PX = 12;
+const STATUS_NOTICE_GAP_PX = STATUS_NOTICE_GAP;
+
+function noticeBox(el: Element | null): NoticeBox | null {
+  if (!(el instanceof HTMLElement) || el.hidden) return null;
+  const style = getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden") return null;
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return null;
+  return { top: rect.top, bottom: rect.bottom };
+}
 
 /**
  * A dock measurement writes a CSS variable, and the observer that called us
@@ -4771,26 +4786,29 @@ const oncePerTurn = (body: () => void): (() => void) => {
 const syncStatusNotices = oncePerTurn(() => {
   const dock = document.querySelector<HTMLElement>(".overlay--bottom");
   if (!dock) return;
-  let limit = dock.getBoundingClientRect().top;
-  const hint = document.getElementById("time-hint");
-  if (hint && !hint.hidden) {
-    limit = Math.min(limit, hint.getBoundingClientRect().top);
+  const boxes: Array<NoticeBox | null> = [
+    noticeBox(document.getElementById("time-hint")),
+    noticeBox(document.querySelector(".then-now-banner")),
+  ];
+  for (const chip of document.querySelectorAll(
+    ".compare-divider.is-visible .compare-divider__chip"
+  )) {
+    boxes.push(noticeBox(chip));
   }
   // Storm and fire keys share the phone's lower corner with the delay
   // pill. Measure the key so the pill sits above those sentences.
   if (mobileCompactMq?.matches ?? false) {
-    const liveKey = document.querySelector<HTMLElement>(
-      ".live-key:not([hidden])"
-    );
-    if (liveKey) {
-      const rect = liveKey.getBoundingClientRect();
-      if (rect.height > 8) limit = Math.min(limit, rect.top);
-    }
+    boxes.push(noticeBox(document.querySelector(".live-key:not([hidden])")));
   }
-  const bottom = Math.max(
-    STATUS_NOTICE_GAP_PX,
-    Math.round(window.innerHeight - limit + STATUS_NOTICE_GAP_PX)
-  );
+  const limit = statusNoticeLimit({
+    viewportHeight: window.innerHeight,
+    dockTop: dock.getBoundingClientRect().top,
+    boxes,
+  });
+  const bottom = statusNoticeBottom({
+    viewportHeight: window.innerHeight,
+    limitTop: limit,
+  });
   document.documentElement.style.setProperty(
     "--status-notice-bottom",
     `${bottom}px`
@@ -4900,6 +4918,7 @@ if (controlsEl) {
   window.addEventListener("resize", syncMobileDockHeight);
 }
 window.addEventListener("resize", syncStatusNotices);
+window.addEventListener("roamingeye:left-rail", syncStatusNotices);
 if (appShellEl) {
   new MutationObserver(syncStatusNotices).observe(appShellEl, {
     childList: true,
@@ -4920,6 +4939,21 @@ if (legendStackEl) {
     attributes: true,
     attributeFilter: ["hidden"],
   });
+}
+if (compareDividerEl) {
+  new MutationObserver(syncStatusNotices).observe(compareDividerEl, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  new ResizeObserver(syncStatusNotices).observe(compareDividerEl);
+}
+const thenNowBannerEl = document.querySelector(".then-now-banner");
+if (thenNowBannerEl) {
+  new MutationObserver(syncStatusNotices).observe(thenNowBannerEl, {
+    attributes: true,
+    attributeFilter: ["hidden"],
+  });
+  new ResizeObserver(syncStatusNotices).observe(thenNowBannerEl);
 }
 syncStatusNotices();
 
