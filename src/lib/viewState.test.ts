@@ -60,6 +60,10 @@ describe("decodeViewState", () => {
     expect(decodeViewState("#layer=snow")).toEqual({ layer: "snow" });
   });
 
+  it("opens a snow-water deep link", () => {
+    expect(decodeViewState("#layer=swe")).toEqual({ layer: "swe" });
+  });
+
   it("returns empty state for garbage", () => {
     expect(decodeViewState("")).toEqual({});
     expect(decodeViewState("#not&even&params")).toEqual({});

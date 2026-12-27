@@ -56,3 +56,20 @@ export function imageryRequestPriority(
   const distance = Math.hypot(dLat, dLon);
   return -now + distance * 80 - tile.z * 0.05;
 }
+
+/**
+ * Same queue order, with a stronger pull toward the fine tiles a city
+ * flight is waiting on. A coarse parent can still draw, but it must not
+ * sit ahead of the street tile under the camera.
+ */
+export function closeUpImageryPriority(
+  url: string,
+  latDeg: number,
+  lonDeg: number,
+  now: number
+): number {
+  const tile = slippyTileFromUrl(url);
+  const base = imageryRequestPriority(url, latDeg, lonDeg, now);
+  if (!tile) return base;
+  return base - tile.z * 0.35;
+}

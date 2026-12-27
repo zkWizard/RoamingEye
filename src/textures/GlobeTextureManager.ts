@@ -2,9 +2,11 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   MeshStandardMaterial,
+  NearestFilter,
   SRGBColorSpace,
   Texture,
 } from "three";
+import { scienceUsesNearest } from "../lib/scienceFilter";
 import { primeGlobeUrl } from "../lib/firstGlobe";
 import { isAbortError, isBenignGlobeError } from "../lib/net";
 import { loadAbortableTexture } from "../lib/textures";
@@ -192,6 +194,12 @@ export class GlobeTextureManager {
     }
 
     this.scheduleSharp(layer, ym, key);
+  }
+
+  /** Stop warming other months so a city photo can use the connections. */
+  pausePrefetch(): void {
+    this.prefetchSeq++;
+    this.prefetchAbort?.abort();
   }
 
   /**
@@ -383,7 +391,7 @@ export class GlobeTextureManager {
       gibsWmsUrl(layer, ym, { ...this.sharp, ...GLOBE_IMAGE }),
       {
         signal,
-        retries: 0,
+        retries: 2,
         priority: "high",
       }
     )
@@ -421,15 +429,18 @@ export class GlobeTextureManager {
         // A preview is already on the globe. The sharp image is only a
         // refinement, so its failure must not look like the month failed.
         if (this.previewCache.has(key)) return;
-        // External/network failure is recoverable — warn, don't error, so it
-        // doesn't trip the e2e "no console errors" smoke test.
-        console.warn(`RoamingEye: failed to load imagery for ${key}`);
-        this.onLoadingChange?.(false);
         // The small image or a preview for this same month is already up.
         // A failed upgrade is not a blank globe, and the retry button would
         // only confuse it. A picture left from an earlier layer or month
         // belongs to a different key, so this miss is still reported.
-        if (this.material.map && this.shownKey === key) return;
+        if (this.material.map && this.shownKey === key) {
+          this.onLoadingChange?.(false);
+          return;
+        }
+        // External/network failure is recoverable. Warn, don't error, so it
+        // doesn't trip the e2e "no console errors" smoke test.
+        console.warn(`RoamingEye: failed to load imagery for ${key}`);
+        this.onLoadingChange?.(false);
         // Forget the failed key so a retry of the same month reloads
         // instead of hitting the top-of-show() dedupe.
         this.currentKey = undefined;
@@ -514,7 +525,12 @@ export class GlobeTextureManager {
     // prefetched. A minified monthly colormap (land temperature especially)
     // shimmers without them, and an unshown preview should not pay for a
     // chain it may never display.
-    if (!texture.generateMipmaps) {
+    if (scienceUsesNearest(this.lastShown?.layer.id)) {
+      texture.generateMipmaps = false;
+      texture.minFilter = NearestFilter;
+      texture.magFilter = NearestFilter;
+      texture.needsUpdate = true;
+    } else if (!texture.generateMipmaps) {
       texture.generateMipmaps = true;
       texture.minFilter = LinearMipmapLinearFilter;
       texture.needsUpdate = true;
@@ -527,6 +543,12 @@ export class GlobeTextureManager {
 
   private prep(texture: Texture, isPreview: boolean): void {
     texture.colorSpace = SRGBColorSpace;
+    if (scienceUsesNearest(this.lastShown?.layer.id)) {
+      texture.generateMipmaps = false;
+      texture.minFilter = NearestFilter;
+      texture.magFilter = NearestFilter;
+      return;
+    }
     if (isPreview) {
       // Stay cheap in the cache. apply() builds the mip chain once this
       // texture is actually on the globe.

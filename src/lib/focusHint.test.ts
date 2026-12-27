@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  closePhotoPaintedSharp,
   countInViewLoading,
   FOCUS_HINT_SETTLE_MS,
   photoStillSharpening,
+  zoomFromCartographicSpan,
 } from "./focusHint";
 
 describe("photoStillSharpening", () => {
@@ -19,6 +21,33 @@ describe("photoStillSharpening", () => {
 
   it("hides once the tiles in view have settled", () => {
     expect(photoStillSharpening({ ...close, inViewLoading: 0 })).toBe(false);
+  });
+
+  it("keeps waiting when the close-up tiles are not painted yet", () => {
+    expect(
+      photoStillSharpening({
+        ...close,
+        inViewLoading: 0,
+        closePhotoSharp: false,
+      })
+    ).toBe(true);
+  });
+
+  it("hides once the close-up tiles are painted", () => {
+    expect(
+      photoStillSharpening({
+        ...close,
+        inViewLoading: 0,
+        closePhotoSharp: true,
+      })
+    ).toBe(false);
+    expect(
+      photoStillSharpening({
+        ...close,
+        inViewLoading: 2,
+        closePhotoSharp: true,
+      })
+    ).toBe(false);
   });
 
   it("hides after the wait cap even if a distant tile is still loading", () => {
@@ -48,5 +77,46 @@ describe("countInViewLoading", () => {
 
   it("counts a tile with no view flags so a missing flag cannot hide a real wait", () => {
     expect(countInViewLoading([{}])).toBe(1);
+  });
+});
+
+describe("closePhotoPaintedSharp", () => {
+  it("reads a city tile span as a close zoom", () => {
+    const z15 = (Math.PI * 2) / 2 ** 15;
+    expect(zoomFromCartographicSpan(z15)).toBeCloseTo(15, 5);
+    expect(zoomFromCartographicSpan(360 / 2 ** 6)).toBeCloseTo(6, 5);
+  });
+
+  it("stays unsharp while the city canvas or painted zoom is still coarse", () => {
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 16,
+        paintedZoom: 5,
+        hasPicture: true,
+        photoResolution: 512,
+      })
+    ).toBe(false);
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 16,
+        paintedZoom: 16,
+        hasPicture: true,
+        photoResolution: 256,
+      })
+    ).toBe(false);
+  });
+
+  it("is sharp once the painted city tiles match the view", () => {
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 16,
+        paintedZoom: 10,
+        hasPicture: true,
+        photoResolution: 512,
+      })
+    ).toBe(true);
   });
 });

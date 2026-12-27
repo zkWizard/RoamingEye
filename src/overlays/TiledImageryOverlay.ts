@@ -7,10 +7,12 @@ import {
   LinearMipmapLinearFilter,
   Mesh,
   MeshBasicMaterial,
+  NearestFilter,
   PerspectiveCamera,
   SRGBColorSpace,
   Texture,
 } from "three";
+import { scienceUsesNearest } from "../lib/scienceFilter";
 import { geodeticLatLngToVector3, vector3ToGeodeticLatLng } from "../lib/geo";
 import { SETTINGS_COPY } from "../ui/settingsCopy";
 import { loadAbortableTexture } from "../lib/textures";
@@ -391,7 +393,12 @@ export class TiledImageryOverlay implements MapOverlay {
                 // The NASA colours still draw. A tint failure is not a missing tile.
               }
             }
-            if (this.layer?.wmts?.cellDegrees) {
+            // Snow water is a 25 km grid. The coarse-cell blur rounds those
+            // squares into a pale wash, so this layer keeps the hard cells.
+            if (
+              this.layer?.wmts?.cellDegrees &&
+              !scienceUsesNearest(this.layer.id)
+            ) {
               try {
                 const { softenCoarseTexture } =
                   await import("../lib/gridSmooth");
@@ -410,10 +417,16 @@ export class TiledImageryOverlay implements MapOverlay {
             } else {
               this.retries.recordSuccess(job.key);
               texture.colorSpace = SRGBColorSpace;
-              texture.magFilter = LinearFilter;
-              texture.minFilter = LinearMipmapLinearFilter;
-              texture.generateMipmaps = true;
-              texture.anisotropy = this.maxAnisotropy;
+              if (scienceUsesNearest(this.layer?.id)) {
+                texture.magFilter = NearestFilter;
+                texture.minFilter = NearestFilter;
+                texture.generateMipmaps = false;
+              } else {
+                texture.magFilter = LinearFilter;
+                texture.minFilter = LinearMipmapLinearFilter;
+                texture.generateMipmaps = true;
+                texture.anisotropy = this.maxAnisotropy;
+              }
               this.touch(job.key, texture);
               // Only drape it if the view still wants it — the camera may have
               // moved on while the request was in flight (it stays cached).

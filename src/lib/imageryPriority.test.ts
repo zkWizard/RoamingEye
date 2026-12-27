@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  closeUpImageryPriority,
   imageryRequestPriority,
   slippyTileCenter,
   slippyTileFromUrl,
@@ -76,5 +77,21 @@ describe("slippy tile priority", () => {
       5_400
     );
     expect(newer).toBeLessThan(older);
+  });
+
+  it("pulls a city flight toward the street tile harder than the usual queue", () => {
+    const now = 10_000;
+    const fineUrl = "https://example.test/tile/16/27088/15406";
+    const parentUrl = "https://example.test/tile/12/1693/962";
+    const usualGap =
+      imageryRequestPriority(parentUrl, 29.76, -95.37, now) -
+      imageryRequestPriority(fineUrl, 29.76, -95.37, now);
+    const closeGap =
+      closeUpImageryPriority(parentUrl, 29.76, -95.37, now) -
+      closeUpImageryPriority(fineUrl, 29.76, -95.37, now);
+    expect(closeGap).toBeGreaterThan(usualGap);
+    expect(closeUpImageryPriority(fineUrl, 29.76, -95.37, now)).toBeLessThan(
+      closeUpImageryPriority(parentUrl, 29.76, -95.37, now)
+    );
   });
 });

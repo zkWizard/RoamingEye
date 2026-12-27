@@ -35,8 +35,11 @@ import {
   sharpenTerrainObject,
 } from "./terrainTextureSharpen";
 import { vector3ToLatLng } from "../lib/geo";
-import { flightTileUrls } from "../lib/flightTiles";
-import { imageryRequestPriority } from "../lib/imageryPriority";
+import { flightTileUrls, imageryZoom } from "../lib/flightTiles";
+import {
+  closeUpImageryPriority,
+  imageryRequestPriority,
+} from "../lib/imageryPriority";
 import { fetchTileWithFallback } from "../lib/tileFallback";
 import {
   gibsMercatorLevels,
@@ -44,6 +47,7 @@ import {
   gibsNativeMetresPerPixel,
 } from "../lib/tiles";
 import {
+  CLOSE_PHOTO_ENTER_MPP,
   closeUpPhotoAltitude,
   closeUpPhotoWanted,
   scienceDrapeAfterPhoto,
@@ -53,10 +57,15 @@ import {
   sphereStepsAside,
 } from "../lib/terrainView";
 import {
+  closePhotoPaintedSharp,
   countInViewLoading,
+  FOCUS_HINT_FALLBACK_COPY,
+  FOCUS_HINT_FALLBACK_MS,
   FOCUS_HINT_SETTLE_MS,
   FOCUS_HINT_SHOW_AFTER_MS,
+  FOCUS_HINT_WAIT_COPY,
   photoStillSharpening,
+  zoomFromCartographicSpan,
 } from "../lib/focusHint";
 import { photoCoverReady } from "../lib/photoCover";
 import { gibsTime, type LayerConfig, type YearMonth } from "../lib/timeline";
@@ -225,6 +234,8 @@ export class TerrainGlobe {
   private focusSince = 0;
   /** A stalled off-screen tile already used up the wait, so the line stays down. */
   private focusSettled = false;
+  private focusFallbackUntil = 0;
+  private photoCanvas = 256;
   /**
    * Day and night shading, installed when the sun chunk loads. Re-applied to
    * every tile: 3d-tiles-renderer builds a fresh material per model.
@@ -469,12 +480,18 @@ export class TerrainGlobe {
       fovDeg: this.camera.fov,
       hold: false,
     });
+    const photoMpp = nadirMetresPerPixel(
+      photoAlt,
+      Math.max(1, this.bufferSize.y),
+      this.camera.fov
+    );
     this.closePhoto = closeUpPhotoWanted({
       opacity: smear,
       wasPhoto: this.closePhoto,
       surfaceMeshes: this.surfaceMeshes,
       comparing,
       photoPainted: this.overlayHasPicture(this.baseImagery),
+      metresPerPixel: photoMpp,
     });
     // Recomputed every frame: an orbital target never requests z19, and a
     // street-level target from orbit would refine the whole disc.
@@ -486,10 +503,12 @@ export class TerrainGlobe {
     const photoResolution = this.studyBase
       ? studyPhotoResolution(obliqueMpp)
       : photoOverlayResolution(obliqueMpp);
-    const arrivingClose = this.closePhoto || smear < 0.35;
-    this.applyPhotoResolution(
-      arrivingClose ? Math.max(photoResolution, 512) : photoResolution
-    );
+    const arrivingClose =
+      this.closePhoto || (photoMpp > 0 && photoMpp < CLOSE_PHOTO_ENTER_MPP);
+    this.photoCanvas = arrivingClose
+      ? Math.max(photoResolution, 512)
+      : photoResolution;
+    this.applyPhotoResolution(this.photoCanvas);
     // A wide city view composites many tiles. The shared queue of 10 leaves
     // the ones on screen unfinished, so the mesh stays the flat base colour
     // after the image bytes have already arrived.
@@ -568,7 +587,10 @@ export class TerrainGlobe {
     if (!this.sampling) {
       const lodMpp = obliqueMpp;
       const street = lodMpp < 30;
-      const city = !holdCoarseParent(lodMpp);
+      const city =
+        !holdCoarseParent(lodMpp) ||
+        arrivingClose ||
+        currentFlightTarget() != null;
       // A city refine shows the tile under the camera once that tile has
       // loaded. An off-screen sibling still parsing must not keep the coarse
       // parent up, or the view stays one stretched texel.
@@ -847,17 +869,18 @@ export class TerrainGlobe {
     };
     queued.fetchOptions = { cache: "force-cache" };
     const camera = this.camera;
-    queued.fetch = function (
-      this: { downloadQueue: (typeof queued)["downloadQueue"] },
-      url: string,
-      options: RequestInit = {}
-    ) {
+    const downloadQueue = queued.downloadQueue;
+    queued.fetch = (url: string, options: RequestInit = {}) => {
       const { lat, lon } = vector3ToLatLng(camera.position);
-      const priority = imageryRequestPriority(url, lat, lon, performance.now());
+      const now = performance.now();
+      const priority =
+        this.closePhoto || currentFlightTarget() != null
+          ? closeUpImageryPriority(url, lat, lon, now)
+          : imageryRequestPriority(url, lat, lon, now);
       const request: RequestInit = { ...options, cache: "force-cache" };
       // options is null when a tile is dropped mid-load and the plugin
       // calls fetch again. `options.signal` was the page-level TypeError.
-      return this.downloadQueue.add(
+      return downloadQueue.add(
         url,
         { priority },
         async () => {
@@ -1247,6 +1270,67 @@ export class TerrainGlobe {
     return false;
   }
 
+  /** Finest painted photo tile under the camera, or null if none is named. */
+  private overlayPaintedZoom(overlay: XYZTilesOverlay): number | null {
+    const plugin = this.imageOverlays as unknown as {
+      overlayInfo?: Map<
+        XYZTilesOverlay,
+        { tileInfo?: Map<unknown, { target?: unknown }> }
+      >;
+    };
+    const info = plugin.overlayInfo?.get(overlay);
+    if (!info?.tileInfo) return null;
+    const { lat, lon } = vector3ToLatLng(this.camera.position);
+    let under: number | null = null;
+    let best: number | null = null;
+    for (const [tile, state] of info.tileInfo) {
+      if (!state.target) continue;
+      const range = (
+        tile as {
+          boundingVolume?: {
+            region?: number[];
+            cartographicRange?: number[];
+          };
+        }
+      ).boundingVolume;
+      const box = range?.region ?? range?.cartographicRange;
+      if (!box || box.length < 4) continue;
+      const zoom = zoomFromCartographicSpan(Math.abs(box[2] - box[0]));
+      if (zoom == null) continue;
+      best = best == null ? zoom : Math.max(best, zoom);
+      const deg = Math.abs(box[2]) > Math.PI;
+      const la = deg ? lat : (lat * Math.PI) / 180;
+      const lo = deg ? lon : (lon * Math.PI) / 180;
+      if (lo >= box[0] && lo <= box[2] && la >= box[1] && la <= box[3]) {
+        under = under == null ? zoom : Math.max(under, zoom);
+      }
+    }
+    return under ?? best;
+  }
+
+  private closePhotoIsSharp(metresPerPixel: number): boolean {
+    const { lat } = vector3ToLatLng(this.camera.position);
+    return closePhotoPaintedSharp({
+      metresPerPixel,
+      neededZoom: imageryZoom(metresPerPixel, lat),
+      paintedZoom: this.overlayPaintedZoom(this.baseImagery),
+      hasPicture: this.overlayHasPicture(this.baseImagery),
+      photoResolution: this.photoCanvas,
+    });
+  }
+
+  private showFocusHint(copy: string): void {
+    if (!this.focusEl) {
+      const el = document.createElement("p");
+      el.className = "focus-hint";
+      el.setAttribute("role", "status");
+      document.body.appendChild(el);
+      this.focusEl = el;
+    }
+    this.focusEl.textContent = copy;
+    this.focusEl.hidden = false;
+  }
+
   /**
    * A short line when a close photo is actually taking a moment.
    * A fast tile never shows it. The words stay off the search and the panel.
@@ -1258,16 +1342,19 @@ export class TerrainGlobe {
     const inViewLoading = tiles.loadingTiles
       ? countInViewLoading(tiles.loadingTiles)
       : 0;
-    const close =
-      metresPerPixel > 0 && metresPerPixel < 500 && inViewLoading > 0;
+    const close = metresPerPixel > 0 && metresPerPixel < 500;
     if (!close) {
       this.focusSince = 0;
       this.focusSettled = false;
+      this.focusFallbackUntil = 0;
       if (this.focusEl) this.focusEl.hidden = true;
       return;
     }
+    const sharp = this.closePhotoIsSharp(metresPerPixel);
     const now = performance.now();
     if (this.focusSince === 0) this.focusSince = now;
+    // Wall time, so a slow renderer still gives up. The line stays up until
+    // the close photo is painted, even if a hitch jumps this clock.
     const waitingMs = now - this.focusSince;
     if (waitingMs >= FOCUS_HINT_SETTLE_MS) this.focusSettled = true;
     const waiting = photoStillSharpening({
@@ -1275,21 +1362,23 @@ export class TerrainGlobe {
       inViewLoading,
       waitingMs,
       settled: this.focusSettled,
+      closePhotoSharp: sharp,
     });
-    if (!waiting) {
-      if (this.focusEl) this.focusEl.hidden = true;
+    if (waiting) {
+      if (waitingMs < FOCUS_HINT_SHOW_AFTER_MS) return;
+      this.showFocusHint(FOCUS_HINT_WAIT_COPY);
       return;
     }
-    if (waitingMs < FOCUS_HINT_SHOW_AFTER_MS) return;
-    if (!this.focusEl) {
-      const el = document.createElement("p");
-      el.className = "focus-hint";
-      el.textContent = "Sharpening this photo…";
-      el.setAttribute("role", "status");
-      document.body.appendChild(el);
-      this.focusEl = el;
+    if (this.focusSettled && !sharp) {
+      if (this.focusFallbackUntil === 0) {
+        this.focusFallbackUntil = now + FOCUS_HINT_FALLBACK_MS;
+      }
+      if (now < this.focusFallbackUntil) {
+        this.showFocusHint(FOCUS_HINT_FALLBACK_COPY);
+        return;
+      }
     }
-    this.focusEl.hidden = false;
+    if (this.focusEl) this.focusEl.hidden = true;
   }
 
   private deleteQuietly(overlay: XYZTilesOverlay): void {
