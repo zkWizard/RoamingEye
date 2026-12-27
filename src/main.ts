@@ -3947,6 +3947,9 @@ function openGuidedTours(trigger?: HTMLButtonElement | null): void {
           showThematicLayer();
           switchLayer(id);
         },
+        showDate: (ym) => {
+          timeSlider?.seek(nearestTimelineIndex(months, ym));
+        },
         pressOverlay: (id) => {
           toolbar?.press(id, true);
         },

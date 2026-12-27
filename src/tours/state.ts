@@ -1,5 +1,5 @@
 /**
- * Guided tour session. Pure state so Node tests can start, step, wrap,
+ * Guided tour session. Pure state so Node tests can start, step, clamp,
  * end auto play, and close without a globe.
  */
 
@@ -65,26 +65,26 @@ function clampIndex(index: number, stopCount: number): number {
   return index;
 }
 
-/** Step forward. The last stop wraps back to the first. */
+/** Step forward. The last stop stays put so Back and Next stay clear. */
 export function nextStop(session: TourSession): TourSession {
   if (session.view !== "tour" || session.stopCount < 1) return session;
-  const next = session.stopIndex + 1;
-  const wrapped = next >= session.stopCount;
+  if (session.stopIndex >= session.stopCount - 1) {
+    return session;
+  }
   return {
     ...session,
-    stopIndex: wrapped ? 0 : next,
+    stopIndex: session.stopIndex + 1,
     ended: false,
   };
 }
 
-/** Step back. The first stop wraps to the last. */
+/** Step back. The first stop stays put. */
 export function prevStop(session: TourSession): TourSession {
   if (session.view !== "tour" || session.stopCount < 1) return session;
-  const prev = session.stopIndex - 1;
-  const wrapped = prev < 0;
+  if (session.stopIndex <= 0) return { ...session, ended: false };
   return {
     ...session,
-    stopIndex: wrapped ? session.stopCount - 1 : prev,
+    stopIndex: session.stopIndex - 1,
     ended: false,
   };
 }
