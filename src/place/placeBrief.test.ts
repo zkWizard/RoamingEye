@@ -29,16 +29,14 @@ import {
 const NOW = Date.parse("2026-12-16T15:00:00Z");
 
 describe("instant place brief", () => {
-  it("shows local time and a weather fallback before the live feed answers", () => {
+  it("shows local time and waits for live weather before the feed answers", () => {
     const brief = instantPlaceBrief(
       { name: "Austin", lat: 30.27, lon: -97.74 },
       Date.parse("2026-12-16T20:00:00Z")
     );
     expect(brief.description).toBe(lookingUpLine("Austin"));
     expect(brief.localTime).toMatch(/^Local time is /);
-    expect(brief.weather).toMatch(/^Live weather is unavailable\./);
-    expect(brief.weather).not.toMatch(/\bA afternoon\b/);
-    expect(brief.weather).not.toMatch(/\bA evening\b/);
+    expect(brief.weather).toBeNull();
   });
 });
 

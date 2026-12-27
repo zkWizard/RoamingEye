@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { clearLivePlaceWeatherCache } from "../lib/placeWeather";
 import { loadWhatsHere, parseReverseName, reverseUrl } from "./whatsHereLoad";
+
+afterEach(() => {
+  clearLivePlaceWeatherCache();
+});
 
 function hostIs(url: string, host: string): boolean {
   try {

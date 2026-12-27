@@ -1,4 +1,5 @@
 import { fetchJson, isAbortError } from "../lib/net";
+import { fetchLivePlaceWeather } from "../lib/placeWeather";
 import {
   factsLine,
   instantPlaceBrief,
@@ -49,23 +50,26 @@ export async function loadPlaceBrief(
     ((url: string, next: AbortSignal) =>
       fetchJson<unknown>(url, { signal: next, retries: 1, timeoutMs: 8000 }));
   let brief = instantPlaceBrief(place, now);
-  const fallbackWeather = brief.weather;
   const publish = (patch: Partial<PlaceBrief>) => {
     if (signal.aborted) return;
     brief = { ...brief, ...patch, name: place.name };
     deps.onUpdate?.(brief);
   };
 
+  const liveWeatherTask = fetchLivePlaceWeather(place.lat, place.lon, {
+    signal,
+    now,
+    fetchJson: fetchBody,
+  }).then((line) => {
+    if (line) publish({ weather: line });
+  });
+
   const weatherTask = fetchBody(placeWeatherUrl(place.lat, place.lon), signal)
     .then((json) => {
       const weather = parseWeatherBrief(json, now);
-      if (!weather) {
-        publish({ weather: fallbackWeather });
-        return;
-      }
+      if (!weather) return;
       publish({
         localTime: weather.localTime ?? brief.localTime,
-        weather: weather.weather ?? fallbackWeather,
         today: weather.today,
         sun: weather.sun,
       });
@@ -73,7 +77,6 @@ export async function loadPlaceBrief(
     .catch((error: unknown) => {
       if (!isAbortError(error))
         console.warn("RoamingEye: place weather failed", error);
-      publish({ weather: fallbackWeather });
     });
 
   const wikiTask = loadWiki(place, fetchBody, signal)
@@ -109,11 +112,10 @@ export async function loadPlaceBrief(
       publish({ nearbyReady: true });
     });
 
-  await Promise.all([weatherTask, wikiTask, nearbyTask]);
+  await Promise.all([liveWeatherTask, weatherTask, wikiTask, nearbyTask]);
   if (!brief.description || brief.description === lookingUpLine(place.name)) {
     publish({ description: placeHighlightFallback(place.name) });
   }
-  if (!brief.weather) publish({ weather: fallbackWeather });
   return brief;
 }
 

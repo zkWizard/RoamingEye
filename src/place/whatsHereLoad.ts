@@ -1,5 +1,6 @@
 import { parseCityList, type City } from "../lib/cities";
 import { fetchJson, isAbortError } from "../lib/net";
+import { fetchLivePlaceWeather } from "../lib/placeWeather";
 import {
   parseWeatherBrief,
   placeWeatherUrl,
@@ -57,6 +58,7 @@ export async function loadWhatsHere(
   let landReady = false;
   let reverseName: string | null = null;
   let weather: WeatherBrief | null = null;
+  let liveWeather: string | null = null;
   let offsetHours = instantOffsetHours(spot.lon);
 
   const paint = (): WhatsHereView => {
@@ -83,14 +85,16 @@ export async function loadWhatsHere(
         onLand,
         nearestKm: nearest?.distanceKm ?? null,
         dayPart: clock?.dayPart ?? null,
-        tempC: tempFromWeather(weather?.weather ?? null),
+        tempC: tempFromWeather(liveWeather ?? weather?.weather ?? null),
         month: date.getUTCMonth() + 1,
         lat: spot.lat,
       }),
       time,
-      weather: weather?.weather
-        ? `Right now, ${weather.weather}.`
-        : weatherFallback(spot.lat, date.getUTCMonth() + 1, clock),
+      weather:
+        liveWeather ??
+        (weather?.weather
+          ? `Right now, ${weather.weather}.`
+          : weatherFallback(spot.lat, date.getUTCMonth() + 1, clock)),
       sun: weather?.sun ?? daylightLine(spot.lat, spot.lon, date, clock),
       lat: spot.lat,
       lon: spot.lon,
@@ -143,7 +147,16 @@ export async function loadWhatsHere(
       }
     });
 
-  await Promise.all([cityTask, landTask, weatherTask]);
+  const liveWeatherTask = fetchLivePlaceWeather(spot.lat, spot.lon, {
+    signal: deps.signal,
+    now,
+    fetchJson: fetchBody,
+  }).then((line) => {
+    liveWeather = line;
+    paint();
+  });
+
+  await Promise.all([cityTask, landTask, weatherTask, liveWeatherTask]);
   if (deps.signal.aborted) return paint();
 
   try {
@@ -237,7 +250,7 @@ async function reversePlaceName(
 
 function tempFromWeather(phrase: string | null): number | null {
   if (!phrase) return null;
-  const match = /^(-?\d+)/.exec(phrase);
+  const match = /(-?\d+)°C/.exec(phrase) ?? /^(-?\d+)/.exec(phrase);
   if (!match) return null;
   const value = Number(match[1]);
   return Number.isFinite(value) ? value : null;
