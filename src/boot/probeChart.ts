@@ -1268,6 +1268,8 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         history.onValue(index, value);
         if (index >= 0 && index < rawValues.length) rawValues[index] = value;
         if (place || abort.signal.aborted) return;
+        const now = performance.now();
+        if (now - lastSentence <= 150) return;
         const physical = rawValues.map((raw) =>
           raw === null ? null : notes.scaleValue(raw, scale)
         );
@@ -1277,11 +1279,8 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           values: physical,
         });
         if (sentence === REGION_CHECKING) return;
-        const now = performance.now();
-        if (now - lastSentence > 150) {
-          lastSentence = now;
-          setRegionSentence(sentence);
-        }
+        lastSentence = now;
+        setRegionSentence(sentence);
       },
       onProgress: history.onProgress,
     };

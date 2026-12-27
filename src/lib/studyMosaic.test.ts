@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   StudyMosaicQueue,
+  studyCloseUpAfterDownloadFail,
+  studyCloseUpAfterEmptyPick,
+  studyCloseUpKeepsPhoto,
   studyMeshMatchesView,
   studyMosaicFailureOnChip,
   studyMosaicMayCrop,
@@ -71,5 +74,68 @@ describe("study mosaic queue", () => {
     queue.painted = true;
     queue.finish();
     expect(queue.failureOnChip(false)).toBe(false);
+  });
+
+  it("keeps a close-up photo only for the same area", () => {
+    expect(studyCloseUpKeepsPhoto(drawn, drawn)).toBe(true);
+    expect(studyCloseUpKeepsPhoto(drawn, cropped)).toBe(false);
+    expect(studyCloseUpKeepsPhoto(undefined, drawn)).toBe(false);
+  });
+
+  it("clears loading when the last download for this resolve fails", () => {
+    expect(
+      studyCloseUpAfterDownloadFail({
+        aborted: false,
+        queued: false,
+        pickRunning: false,
+        paintedThisResolve: false,
+      })
+    ).toEqual({ showFailure: true, clearLoading: true });
+    expect(
+      studyCloseUpAfterDownloadFail({
+        aborted: false,
+        queued: false,
+        pickRunning: false,
+        paintedThisResolve: true,
+      })
+    ).toEqual({ showFailure: false, clearLoading: true });
+  });
+
+  it("does not flash a partial failure while the pick is still running", () => {
+    expect(
+      studyCloseUpAfterDownloadFail({
+        aborted: false,
+        queued: false,
+        pickRunning: true,
+        paintedThisResolve: false,
+      })
+    ).toEqual({ showFailure: false, clearLoading: false });
+  });
+
+  it("shows a failure when the pick ends with nothing and the partial also failed", () => {
+    expect(
+      studyCloseUpAfterEmptyPick({
+        partialStarted: true,
+        partialBusy: false,
+        paintedThisResolve: false,
+        partialFailed: true,
+      })
+    ).toBe("fail");
+    expect(
+      studyCloseUpAfterEmptyPick({
+        partialStarted: true,
+        partialBusy: true,
+        paintedThisResolve: false,
+        partialFailed: false,
+      })
+    ).toBe("wait");
+    expect(
+      studyCloseUpAfterEmptyPick({
+        partialStarted: true,
+        partialBusy: false,
+        paintedThisResolve: true,
+        partialFailed: false,
+      })
+    ).toBe("keep");
   });
 });

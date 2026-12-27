@@ -243,6 +243,7 @@ export class PlaceInsights {
     footer.append(note, this.downloadButton);
 
     container.append(header, this.takeaway, rangeBar, grid, hazards, footer);
+    window.dispatchEvent(new Event("roamingeye:left-rail"));
   }
 
   open(name: string, bounds: YearRange, range: YearRange): void {

@@ -27,6 +27,54 @@ export function studyMosaicFailureOnChip(input: {
   return true;
 }
 
+/**
+ * Keep a draped photo only when it belongs to the area now on screen.
+ * A mesh left from an earlier close-up is a different picture.
+ */
+export function studyCloseUpKeepsPhoto(
+  photoArea: Bounds | undefined,
+  nextArea: Bounds
+): boolean {
+  return studyMeshMatchesView(photoArea, nextArea);
+}
+
+/**
+ * What a failed close-up download should do. A photo from this same
+ * resolve can stay, but loading still has to end. A partial failure
+ * waits while the pick is still choosing a day.
+ */
+export function studyCloseUpAfterDownloadFail(input: {
+  aborted: boolean;
+  queued: boolean;
+  pickRunning: boolean;
+  paintedThisResolve: boolean;
+}): { showFailure: boolean; clearLoading: boolean } {
+  if (input.aborted) return { showFailure: false, clearLoading: false };
+  if (input.queued || input.pickRunning) {
+    return { showFailure: false, clearLoading: false };
+  }
+  if (input.paintedThisResolve) {
+    return { showFailure: false, clearLoading: true };
+  }
+  return { showFailure: true, clearLoading: true };
+}
+
+/**
+ * The pick found no finished day. Wait if the first day is still coming
+ * or already painted. If that first day also failed, show the failure.
+ */
+export function studyCloseUpAfterEmptyPick(input: {
+  partialStarted: boolean;
+  partialBusy: boolean;
+  paintedThisResolve: boolean;
+  partialFailed: boolean;
+}): "wait" | "keep" | "fail" | "none" {
+  if (input.partialStarted && input.paintedThisResolve) return "keep";
+  if (input.partialStarted && input.partialBusy) return "wait";
+  if (input.partialFailed) return "fail";
+  return "none";
+}
+
 /** True when the mesh already covers the box this photo was fetched for. */
 export function studyMeshMatchesView(
   mesh: Bounds | undefined,

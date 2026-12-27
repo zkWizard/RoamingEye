@@ -38,6 +38,7 @@ export function showStormSearchCard(copy: StormSearchCopy): void {
     root.setAttribute("role", "region");
     root.setAttribute("aria-label", "About this storm");
     document.body.append(root);
+    window.dispatchEvent(new Event("roamingeye:left-rail"));
   }
   root.replaceChildren();
   const head = document.createElement("div");
