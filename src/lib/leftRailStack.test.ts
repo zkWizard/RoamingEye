@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftRailLayout } from "./leftRailStack";
+import { LEFT_RAIL_HISTORY_SLOT, leftRailLayout } from "./leftRailStack";
 
 describe("leftRailLayout", () => {
   const desk = {
@@ -20,7 +20,9 @@ describe("leftRailLayout", () => {
     expect(layout!.historyTop).toBeGreaterThan(
       layout!.placeTop + Math.min(275, layout!.placeMaxHeight ?? 275)
     );
-    expect(layout!.historyMaxHeight).toBeGreaterThanOrEqual(200);
+    expect(layout!.historyMaxHeight).toBeGreaterThanOrEqual(
+      LEFT_RAIL_HISTORY_SLOT
+    );
     expect(layout!.historyTop + layout!.historyMaxHeight).toBeLessThanOrEqual(
       672 - 10
     );
