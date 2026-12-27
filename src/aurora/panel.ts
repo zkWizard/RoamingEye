@@ -2,13 +2,14 @@
  * Compact viewing panel for the Northern Lights view.
  */
 
-import { PREVIEW_NOTE } from "./copy";
+import { NEARBY_LABEL, nearbyChanceLine } from "./copy";
 import type { AuroraForecast } from "./forecast";
 
 export interface AuroraPanelHandlers {
   onClose(): void;
   onPreview(preview: boolean): void;
   onFly(lat: number, lon: number, name: string): void;
+  onRetry(): void;
 }
 
 export interface AuroraPanel {
@@ -17,6 +18,14 @@ export interface AuroraPanel {
   hide(): void;
   setLoading(loading: boolean): void;
   render(forecast: AuroraForecast, preview: boolean): void;
+}
+
+function chanceClass(chance: string | null): string {
+  if (chance === "Strong chance") return "is-strong";
+  if (chance === "Good chance") return "is-good";
+  if (chance === "Fair chance") return "is-fair";
+  if (chance === "Unlikely") return "is-unlikely";
+  return "is-unknown";
 }
 
 export function mountAuroraPanel(handlers: AuroraPanelHandlers): AuroraPanel {
@@ -32,30 +41,49 @@ export function mountAuroraPanel(handlers: AuroraPanelHandlers): AuroraPanel {
     preview: boolean,
     loading: boolean
   ): void => {
+    const kicker = forecast?.kicker ?? "Tonight";
     const rating = forecast?.ratingLine ?? "Checking tonight";
     const summary =
       forecast?.summary ??
       "Looking up tonight's sky. The glow will appear in a moment.";
+    const nearby = forecast?.nearbyLine ?? "";
+    const nearbyChance = forecast?.nearbyChance ?? null;
     const solar = forecast?.solar ?? "";
-    const best = forecast?.bestTime ?? "Best after 10 PM local time";
+    const best =
+      forecast?.bestTime ?? "Look after dark. Best after 10 PM local time.";
     const spots = forecast?.spots ?? [];
+    const unknown = forecast ? !forecast.tonightKnown : false;
+    root.classList.toggle("is-unknown", unknown);
+    root.classList.toggle("is-preview", preview);
     root.innerHTML = `
       <div class="aurora-panel__head">
         <div>
-          <p class="aurora-panel__kicker">Live aurora forecast</p>
+          <p class="aurora-panel__kicker">${kicker}</p>
           <h2 class="aurora-panel__title">Northern Lights</h2>
         </div>
         <button type="button" class="aurora-panel__close" aria-label="Close Northern Lights">Close</button>
       </div>
       <p class="aurora-panel__rating">${rating}</p>
+      ${
+        nearby
+          ? `<p class="aurora-panel__nearby ${chanceClass(nearbyChance)}"><span class="aurora-panel__nearby-label">${NEARBY_LABEL}</span><span class="aurora-panel__nearby-chance">${nearbyChanceLine(nearbyChance, preview)}</span></p>`
+          : ""
+      }
       <p class="aurora-panel__summary">${summary}</p>
-      <p class="aurora-panel__meta">${best}</p>
-      ${solar ? `<p class="aurora-panel__meta aurora-panel__solar">${solar}</p>` : ""}
-      ${preview ? `<p class="aurora-panel__preview-note">${PREVIEW_NOTE}</p>` : ""}
-      <div class="aurora-panel__toggle" role="group" aria-label="Tonight or a strong storm">
+      <p class="aurora-panel__meta aurora-panel__when">${best}</p>
+      ${solar && !unknown ? `<p class="aurora-panel__meta aurora-panel__solar">${solar}</p>` : ""}
+      ${
+        unknown
+          ? `<button type="button" class="aurora-panel__retry">Try tonight again</button>`
+          : ""
+      }
+      <div class="aurora-panel__toggle" role="group" aria-label="Tonight or a strong night">
         <button type="button" class="aurora-panel__mode" data-preview="false" aria-pressed="${preview ? "false" : "true"}">Tonight</button>
-        <button type="button" class="aurora-panel__mode" data-preview="true" aria-pressed="${preview ? "true" : "false"}">Strong storm preview</button>
+        <button type="button" class="aurora-panel__mode" data-preview="true" aria-pressed="${preview ? "true" : "false"}">See a strong night</button>
       </div>
+      ${
+        forecast
+          ? `<p class="aurora-panel__spots-label">Places to try</p>
       <ul class="aurora-panel__spots">
         ${spots
           .map(
@@ -63,14 +91,16 @@ export function mountAuroraPanel(handlers: AuroraPanelHandlers): AuroraPanel {
           <li class="aurora-panel__spot">
             <div>
               <p class="aurora-panel__place">${row.spot.name}</p>
-              <p class="aurora-panel__chance">${row.line}, ${row.spot.region}</p>
+              <p class="aurora-panel__chance ${chanceClass(row.chance)}">${row.line}, ${row.spot.region}</p>
             </div>
             <button type="button" class="aurora-panel__fly" data-lat="${row.spot.lat}" data-lon="${row.spot.lon}" data-name="${row.spot.name}">Fly there</button>
           </li>`
           )
           .join("")}
-      </ul>
-      ${loading ? `<p class="aurora-panel__meta">Updating the live sky…</p>` : ""}
+      </ul>`
+          : ""
+      }
+      ${loading ? `<p class="aurora-panel__meta">Updating tonight's sky...</p>` : ""}
     `;
   };
 
@@ -83,6 +113,10 @@ export function mountAuroraPanel(handlers: AuroraPanelHandlers): AuroraPanel {
     if (!(target instanceof Element)) return;
     if (target.closest(".aurora-panel__close")) {
       handlers.onClose();
+      return;
+    }
+    if (target.closest(".aurora-panel__retry")) {
+      handlers.onRetry();
       return;
     }
     const mode = target.closest<HTMLButtonElement>(".aurora-panel__mode");

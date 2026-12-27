@@ -1603,6 +1603,16 @@ function discoverFeatureHosts() {
           heading: gaze?.heading ?? 0,
         });
       },
+      readView: () => {
+        const aim = aimLatLon();
+        return {
+          lat: geodeticLatitude(aim.lat),
+          lon: aim.lon,
+          distance: poseIsTilted() ? nadirDistance : camera.position.length(),
+          pitch: gazePitch,
+          heading: gazeHeading,
+        };
+      },
       dismissWelcome: hideWelcome,
       announce: (message: string) => announcer.announce(message),
     },

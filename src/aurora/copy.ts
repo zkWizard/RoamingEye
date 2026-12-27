@@ -18,48 +18,79 @@ export function activityRating(kp: number): ActivityRating {
 }
 
 export function ratingHeadline(kp: number): string {
-  return `${activityRating(kp)} tonight`;
+  const rating = activityRating(kp);
+  if (rating === "Calm") return "Quiet night";
+  if (rating === "Moderate") return "A few places can see them";
+  if (rating === "Active") return "Good night for the lights";
+  return "Strong night";
 }
 
-export function chanceHeadline(chance: ViewingChance): string {
+export function chanceHeadline(chance: ViewingChance, preview = false): string {
+  if (preview) {
+    if (chance === "Strong chance") return "Strong chance";
+    if (chance === "Good chance") return "Good chance";
+    if (chance === "Fair chance") return "Fair chance";
+    return "Unlikely";
+  }
   if (chance === "Strong chance") return "Strong chance tonight";
   if (chance === "Good chance") return "Good chance tonight";
   if (chance === "Fair chance") return "Fair chance tonight";
   return "Unlikely tonight";
 }
 
+export const NEARBY_LABEL = "Near your last view";
+
+export function nearbyHeadline(chance: ViewingChance, preview = false): string {
+  return `${NEARBY_LABEL}: ${chanceHeadline(chance, preview)}`;
+}
+
+export function nearbyUnknownLine(): string {
+  return `${NEARBY_LABEL}: chance unknown`;
+}
+
+export function nearbyChanceLine(
+  chance: ViewingChance | null,
+  preview = false
+): string {
+  if (!chance) return "Chance unknown";
+  return chanceHeadline(chance, preview);
+}
+
+export const UNKNOWN_HEADLINE = "Tonight is unknown";
+
+export const UNKNOWN_SUMMARY =
+  "Tonight's sky did not load, so chances are unknown. The glow is a typical quiet picture.";
+
+export const UNKNOWN_SPOT_LINE = "Chance unknown";
+
 export function activitySummary(kp: number): string {
   const rating = activityRating(kp);
   if (rating === "Calm") {
-    return "The sky is quiet. Far north places like Tromso and Fairbanks can still see a faint glow if the night is dark and clear.";
+    return "The sky is quiet. Far north places can still see a faint glow if the night is dark and clear.";
   }
   if (rating === "Moderate") {
-    return "A fair night for the far north. Iceland, northern Norway, Alaska, and northern Canada are the best bets after dark.";
+    return "A fair night. After dark, Iceland, Norway, Alaska, and northern Canada are the best bets.";
   }
   if (rating === "Active") {
-    return "A good night. The lights can reach farther south, including parts of Scotland and the northern United States.";
+    return "A good night. After dark, the lights can reach farther south, including Scotland and the northern United States.";
   }
-  return "A strong storm. The lights can reach much farther south than usual. Look toward the pole after dark.";
+  return "A strong night. After dark, the lights can reach much farther south than usual.";
 }
 
-export function solarNote(kp: number, live: boolean): string {
-  const rating = activityRating(kp);
-  const source = live
-    ? "Live space weather is in."
-    : "Live space weather is slow, so this is a typical night.";
-  if (rating === "Calm") {
-    return `${source} The Sun is calm, so the glow stays close to the poles.`;
+export function skyNote(live: boolean): string {
+  if (live) {
+    return "Tonight's sky is in. Dark, clear nights are best.";
   }
-  if (rating === "Moderate") {
-    return `${source} The Sun is a bit unsettled, so the glow spreads a little.`;
-  }
-  if (rating === "Active") {
-    return `${source} The Sun is active, so the glow reaches farther from the poles.`;
-  }
-  return `${source} The Sun is stormy, so the glow can reach well south of the usual places.`;
+  return "Tonight's sky did not load.";
 }
 
-export const BEST_TIME_LINE = "Best after 10 PM local time";
+export const BEST_TIME_LINE = "Look after dark. Best after 10 PM local time.";
 
 export const PREVIEW_NOTE =
-  "This is a preview of a strong storm, not tonight's live sky.";
+  "This is a pretend strong night, not tonight's live sky.";
+
+export const LIVE_KICKER = "Tonight";
+
+export const UNKNOWN_KICKER = "Sky did not load";
+
+export const PREVIEW_KICKER = "Pretend strong night";

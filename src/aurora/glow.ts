@@ -57,8 +57,8 @@ void main() {
   vec3 green = vec3(0.25, 1.0, 0.48);
   vec3 violet = vec3(0.62, 0.38, 1.0);
   vec3 color = mix(violet, green, edge);
-  float alpha = glow * uBrightness * pulse * 0.82;
-  gl_FragColor = vec4(color * (0.75 + glow), alpha);
+  float alpha = glow * uBrightness * pulse * 1.08;
+  gl_FragColor = vec4(color * (0.9 + glow), alpha);
 }
 `;
 
