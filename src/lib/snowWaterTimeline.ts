@@ -46,9 +46,18 @@ export function snowWaterMonthShowsSnowpack(month: number): boolean {
   return month === 11 || month === 12 || (month >= 1 && month <= 3);
 }
 
-/** May through October, after the northern melt and before the next winter. */
+/** July through September, when the northern map is clearly empty. */
 export function snowWaterMonthHasLittleSnow(ym: YearMonth): boolean {
-  return ym.month >= 5 && ym.month <= 10;
+  return ym.month >= 7 && ym.month <= 9;
+}
+
+/** The sparse note belongs on a northern view of those empty months. */
+export function snowWaterShowsSparseNote(
+  ym: YearMonth,
+  lat: number,
+  photoShowing: boolean
+): boolean {
+  return !photoShowing && lat >= 0 && snowWaterMonthHasLittleSnow(ym);
 }
 
 /**

@@ -1,15 +1,23 @@
 /**
- * Rebuild public/data/water-keep-mask.png from Natural Earth 1:50 million
- * land and lakes. The mask keeps water on land, in lakes, and within 20 km
- * of the shore, and drops open-ocean swaths.
+ * Rebuild public/data/water-keep-mask.bin from Natural Earth 1:50 million
+ * land and lakes. The mask keeps water on land, in lakes, in inland seas
+ * that land treats as holes, and within 20 km of the shore. Open-ocean
+ * swaths drop away.
  *
  *   node scripts/build-water-keep-mask.mjs
  *
- * Natural Earth is public domain. The committed PNG is the runtime file;
- * this script is only for regenerating it.
+ * Natural Earth is public domain. The committed file is the runtime mask.
  */
 import { writeFileSync } from "node:fs";
-import { PNG } from "pngjs";
+import { gzipSync } from "node:zlib";
+import {
+  packWaterKeepBits,
+  readWaterKeepMaskFile,
+  unpackWaterKeepMask,
+  waterKeepBitAt,
+  writeWaterKeepMaskFile,
+} from "./waterKeepMaskCodec.mjs";
+import { gunzipSync } from "node:zlib";
 
 const WIDTH = 7200;
 const HEIGHT = 3600;
@@ -64,8 +72,8 @@ function fillRing(mask, ring, value) {
 
 function fillPolygons(mask, polys, landValue) {
   for (const poly of polys) {
+    // Land holes are inland water such as the Caspian Sea. Keep them.
     fillRing(mask, poly[0], landValue);
-    for (let h = 1; h < poly.length; h++) fillRing(mask, poly[h], 0);
   }
 }
 
@@ -105,15 +113,27 @@ for (let y = 0; y < HEIGHT; y++) {
   }
 }
 
-const png = new PNG({ width: WIDTH, height: HEIGHT });
-for (let i = 0; i < keep.length; i++) {
-  const v = keep[i] ? 255 : 0;
-  const o = i * 4;
-  png.data[o] = v;
-  png.data[o + 1] = v;
-  png.data[o + 2] = v;
-  png.data[o + 3] = 255;
+const packed = packWaterKeepBits(WIDTH, HEIGHT, keep);
+const file = writeWaterKeepMaskFile(WIDTH, HEIGHT, gzipSync(packed));
+const out = "public/data/water-keep-mask.bin";
+writeFileSync(out, file);
+
+const parsed = readWaterKeepMaskFile(file);
+if (!parsed) throw new Error("mask header did not read back");
+const bits = gunzipSync(parsed.payload);
+const mask = unpackWaterKeepMask(parsed.width, parsed.height, bits);
+const checks = [
+  ["Lake Mead", -114.46, 36.14, true],
+  ["Chesapeake Bay", -76.2, 38.0, true],
+  ["Puget Sound", -122.4, 47.6, true],
+  ["Mississippi delta", -89.3, 29.2, true],
+  ["Caspian Sea", 50.5, 42, true],
+  ["open Pacific", -140, 20, false],
+];
+for (const [name, lon, lat, want] of checks) {
+  const got = waterKeepBitAt(mask, lon, lat);
+  if (got !== want) {
+    throw new Error(`${name} keep=${got}, expected ${want}`);
+  }
 }
-const out = "public/data/water-keep-mask.png";
-writeFileSync(out, PNG.sync.write(png, { colorType: 0 }));
-console.log(`wrote ${out}`);
+console.log(`wrote ${out} (${file.length} bytes)`);

@@ -2,8 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-27. Snow water opened on August 2025, a nearly empty globe of coarse cells. Everyday opens now use the latest winter or early spring month and frame the Rockies far enough out that the snow map stays visible, while a named date stays put. A closer Rockies frame faded the 25 km cells and left the satellite photo. A 1:50 million shore mask with a 20 km buffer cleared open-ocean water blocks and kept Lake Mead, Chesapeake, Puget Sound, and the Mississippi delta. The 1:110 million outline stayed unused.
-
+- 2026-12-27. The first snow and water pass framed winter snow, then the shore mask ran upside down on flipped globe textures and dropped inland water over North America. The mask is now a compact bit file, sampled with the texture orientation and the real tile bounds, and Snow water no longer resets the month or camera from every switch. A closer Rockies frame still fades the 25 km cells, and the 1:110 million outline stayed unused.
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.
 - 2026-12-27. The Share this view README bullet said "Link copied!." and that Share on X posts. The copy flash is "Link copied!", and Share on X opens a prefilled post with the caption and view link.
 

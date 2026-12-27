@@ -3,14 +3,17 @@ import { softenOpaqueRgb } from "./gridSmooth";
 
 /**
  * Snow water is a 25 km grid. Nearest filtering keeps empty cells empty.
- * A small blur of the painted cells rounds the square edges. Transparent
- * pixels stay out of the average, so the blur does not invent snow where
- * the retrieval found none. The legend still reads the source colours
- * through the probe, which samples the NASA image, not this display copy.
+ * A small blur of the painted cells rounds the square edges. Edge pixels
+ * lose a little alpha so the stair softens, and empty pixels stay empty,
+ * so the display does not invent snow. Tile borders keep their alpha, so
+ * neighbouring tiles meet without a seam. The legend still reads the
+ * source colours through the probe, which samples the NASA image, not
+ * this display copy.
  */
 
 const CELL_DEGREES = 0.225;
 const MAX_RADIUS = 4;
+const EMPTY_ALPHA = 16;
 
 /** How far to soften one 25 km cell, in image pixels. */
 export function snowWaterBlurRadius(cellPixels: number): number {
@@ -32,6 +35,51 @@ export function snowWaterTileCellPixels(
 ): number {
   if (!(tileSpanDegrees > 0) || !(tileSize > 0)) return 1;
   return (CELL_DEGREES / tileSpanDegrees) * tileSize;
+}
+
+/**
+ * Soften snow colour, then fade painted pixels that sit on an empty edge.
+ * Empty pixels stay empty. Tile borders keep their alpha so tiles match.
+ */
+export function softenSnowRgba(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  radius: number,
+  tile = false
+): Uint8ClampedArray {
+  const soft = softenOpaqueRgb(rgba, width, height, radius);
+  const r = Math.max(0, radius | 0);
+  if (r === 0 || width < 1 || height < 1) return soft;
+  const out = new Uint8ClampedArray(soft);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if ((rgba[i + 3] ?? 0) < EMPTY_ALPHA) {
+        out[i + 3] = 0;
+        continue;
+      }
+      if (tile && (x === 0 || y === 0 || x === width - 1 || y === height - 1)) {
+        continue;
+      }
+      let empty = 0;
+      let seen = 0;
+      const y0 = Math.max(0, y - r);
+      const y1 = Math.min(height - 1, y + r);
+      const x0 = Math.max(0, x - r);
+      const x1 = Math.min(width - 1, x + r);
+      for (let yy = y0; yy <= y1; yy++) {
+        for (let xx = x0; xx <= x1; xx++) {
+          seen += 1;
+          if ((rgba[(yy * width + xx) * 4 + 3] ?? 0) < EMPTY_ALPHA) empty += 1;
+        }
+      }
+      if (empty === 0 || seen === 0) continue;
+      const fade = Math.max(0.45, 1 - empty / seen);
+      out[i + 3] = Math.round((rgba[i + 3] ?? 255) * fade);
+    }
+  }
+  return out;
 }
 
 interface Paintable {
@@ -59,7 +107,8 @@ function paintableImage(
 /** Soften a globe or tile texture. No-op without a canvas. */
 export function softenSnowWaterTexture(
   texture: Paintable | Texture,
-  cellPixels: number
+  cellPixels: number,
+  tile = false
 ): void {
   const image = paintableImage(texture.image);
   if (!image || typeof OffscreenCanvas === "undefined") return;
@@ -69,11 +118,12 @@ export function softenSnowWaterTexture(
   ctx.drawImage(image, 0, 0);
   const snap = ctx.getImageData(0, 0, image.width, image.height);
   snap.data.set(
-    softenOpaqueRgb(
+    softenSnowRgba(
       snap.data,
       image.width,
       image.height,
-      snowWaterBlurRadius(cellPixels)
+      snowWaterBlurRadius(cellPixels),
+      tile
     )
   );
   ctx.putImageData(snap, 0, 0);

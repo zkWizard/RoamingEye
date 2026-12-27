@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   IDLE_SPIN_RAD_PER_SEC,
   IDLE_SPIN_WAIT_MS,
+  bootHoldsIdleSpin,
   hashHoldsIdleSpin,
   idleSpinRadians,
   turnCamera,
@@ -34,6 +35,10 @@ describe("idle spin", () => {
     expect(hashHoldsIdleSpin("#layer=water")).toBe(false);
     expect(hashHoldsIdleSpin("")).toBe(false);
     expect(hashHoldsIdleSpin("#lat=nope&lon=-114.40")).toBe(false);
+    expect(hashHoldsIdleSpin("#layer=swe")).toBe(true);
+    expect(hashHoldsIdleSpin("#layer=swe&t=2025-08")).toBe(true);
+    expect(bootHoldsIdleSpin("", true)).toBe(true);
+    expect(bootHoldsIdleSpin("", false)).toBe(false);
   });
 
   it("does not jump after a stalled frame", () => {

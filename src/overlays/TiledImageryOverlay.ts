@@ -402,7 +402,7 @@ export class TiledImageryOverlay implements MapOverlay {
                   this.pump();
                   return;
                 }
-                await paintWaterTexture(texture, clampedTileBounds(job.tile));
+                await paintWaterTexture(texture, tileBounds(job.tile));
               } catch {
                 // The NASA colours still draw. A key failure is not a missing tile.
               }
@@ -420,7 +420,8 @@ export class TiledImageryOverlay implements MapOverlay {
                 }
                 softenSnowWaterTexture(
                   texture,
-                  snowWaterTileCellPixels(tileSpanDegrees(job.tile.level))
+                  snowWaterTileCellPixels(tileSpanDegrees(job.tile.level)),
+                  true
                 );
               } catch {
                 // The tile still draws. A soften failure is not a missing tile.

@@ -948,7 +948,8 @@ export class TerrainGlobe {
                           await import("../lib/waterCoastMask");
                         return paintWaterBlob(
                           blob,
-                          mercatorTileBoundsFromUrl(url) ?? undefined
+                          mercatorTileBoundsFromUrl(url) ?? undefined,
+                          { projection: "mercator" }
                         );
                       }
                     )
