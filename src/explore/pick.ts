@@ -144,3 +144,50 @@ export function pickFire(
     name: smaller.name.trim(),
   };
 }
+
+/**
+ * The cluster aim is the middle of a 12 degree cell, which can fall on
+ * water even when the hot spots are on land. Move that aim onto the land
+ * fires in the same cell so the chip can name the country.
+ */
+export function landFireAim(
+  pick: FirePick,
+  points: readonly FirePoint[],
+  onLand: (lat: number, lon: number) => boolean,
+  cellDeg = 12
+): FirePick | null {
+  if (onLand(pick.lat, pick.lon)) return pick;
+  const lon = wrapLon(pick.lon);
+  const col = Math.floor((lon + 180) / cellDeg);
+  const row = Math.floor((pick.lat + 90) / cellDeg);
+  let latSum = 0;
+  let lonSum = 0;
+  let count = 0;
+  let nearest: FirePoint | null = null;
+  let nearestGap = Number.POSITIVE_INFINITY;
+  for (const point of points) {
+    if (!finitePoint(point.lat, point.lon) || !onLand(point.lat, point.lon)) {
+      continue;
+    }
+    const pointLon = wrapLon(point.lon);
+    const pointCol = Math.floor((pointLon + 180) / cellDeg);
+    const pointRow = Math.floor((point.lat + 90) / cellDeg);
+    if (pointCol === col && pointRow === row) {
+      latSum += point.lat;
+      lonSum += pointLon;
+      count += 1;
+    }
+    const gap = (point.lat - pick.lat) ** 2 + (pointLon - lon) ** 2;
+    if (gap < nearestGap) {
+      nearestGap = gap;
+      nearest = { lat: point.lat, lon: pointLon };
+    }
+  }
+  if (count > 0) {
+    const lat = latSum / count;
+    const meanLon = lonSum / count;
+    if (onLand(lat, meanLon)) return { ...pick, lat, lon: meanLon };
+  }
+  if (!nearest) return null;
+  return { ...pick, lat: nearest.lat, lon: nearest.lon };
+}

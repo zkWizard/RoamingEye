@@ -46,13 +46,15 @@ test("activation events reach a mock provider", async ({ page }) => {
 
   await page.locator("#globe").click({ position: { x: 480, y: 400 } });
   await page.getByRole("button", { name: "See history chart" }).click();
+  // A city search opens Satellite photo and hides the month steps, so the
+  // scrub has to happen while the year bar is still on screen.
+  await page.getByRole("button", { name: /Previous month/ }).click();
   await page.locator(".search__input").fill("Quito");
   await expect(page.locator(".search__result-name").first()).toHaveText(
     "Quito",
     { timeout: 15_000 }
   );
   await page.locator(".search__result").first().click();
-  await page.getByRole("button", { name: /Previous month/ }).click();
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   await page.getByRole("button", { name: /Share view/ }).click();
   await page.locator(".share-sheet__copy").click();
@@ -65,8 +67,8 @@ test("activation events reach a mock provider", async ({ page }) => {
       "whats_here_action",
       "activated",
       "first_probe",
-      "first_search",
       "first_scrub",
+      "first_search",
       "compare",
       "share",
     ]);

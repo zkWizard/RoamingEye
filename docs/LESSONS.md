@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Explore dropped the fire chip when the busiest cell centre sat on water, and the rain wonder card sat on the taller rain dock. A city search now hides the month steps, and a failed place search tries Photon after Nominatim.
 - 2026-12-27. The DataCache release errors were blamed on sea-tile neighbour keys. The misses were region keys from ImageOverlayPlugin.disposeTile, because a close photo raised overlay resolution after the tile had locked a zoom and release then named a different key. The first Houston Compare Measure share pass also stayed quiet until tiles actually disposed.
 - 2026-12-27. The shore mask ran upside down on flipped globe textures and dropped inland water. Snow water now keeps a chosen month and camera, and a plain visit can still turn.
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.

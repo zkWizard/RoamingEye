@@ -20,6 +20,10 @@ export class WonderCard {
   private readonly shareBtn: HTMLButtonElement;
   private shareTimer: ReturnType<typeof setTimeout> | undefined;
   private onKey: ((event: KeyboardEvent) => void) | null = null;
+  private dockWatch: ResizeObserver | null = null;
+  private readonly placeOnDock = (): void => {
+    this.placeAboveDock();
+  };
 
   constructor(private readonly handlers: WonderCardHandlers) {
     const root = document.createElement("aside");
@@ -81,12 +85,16 @@ export class WonderCard {
     this.root.hidden = false;
     document.body.classList.add("wonder-card-open");
     this.bindKeys();
+    this.watchDock();
+    this.placeAboveDock();
   }
 
   hide(): void {
     this.root.hidden = true;
     document.body.classList.remove("wonder-card-open");
     this.unbindKeys();
+    this.unwatchDock();
+    this.root.style.removeProperty("bottom");
   }
 
   flashCopied(): void {
@@ -121,5 +129,35 @@ export class WonderCard {
     if (!this.onKey) return;
     window.removeEventListener("keydown", this.onKey);
     this.onKey = null;
+  }
+
+  /** Rain and snow grows the dock, so the card has to sit on the live top. */
+  private placeAboveDock(): void {
+    if (this.root.hidden) return;
+    const phone = window.matchMedia("(max-width: 540px)").matches;
+    if (phone || window.innerHeight <= 500) {
+      this.root.style.removeProperty("bottom");
+      return;
+    }
+    const dock = document.querySelector("#controls");
+    if (!(dock instanceof HTMLElement)) return;
+    const top = dock.getBoundingClientRect().top;
+    if (!(top > 0)) return;
+    const bottom = Math.max(16, Math.round(window.innerHeight - top + 12));
+    this.root.style.bottom = `${bottom}px`;
+  }
+
+  private watchDock(): void {
+    if (this.dockWatch) return;
+    this.dockWatch = new ResizeObserver(() => this.placeAboveDock());
+    const dock = document.querySelector("#controls");
+    if (dock) this.dockWatch.observe(dock);
+    window.addEventListener("resize", this.placeOnDock);
+  }
+
+  private unwatchDock(): void {
+    this.dockWatch?.disconnect();
+    this.dockWatch = null;
+    window.removeEventListener("resize", this.placeOnDock);
   }
 }

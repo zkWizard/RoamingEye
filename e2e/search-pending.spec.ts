@@ -76,6 +76,7 @@ test("a geocoder that never answers still ends in a message, not a busy list", a
   page,
 }) => {
   await page.route("**nominatim**", (route) => route.abort("failed"));
+  await page.route("**photon.komoot.io**", (route) => route.abort("failed"));
 
   await page.locator(".search__input").fill("Zzzq");
   await expect(page.locator(".search__result--world")).toBeVisible({
