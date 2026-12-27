@@ -5626,6 +5626,7 @@ function clipApp(orbit = false, saveVideo = false): ClipContext {
       ? () => orbitClipRun?.ended() ?? Promise.resolve()
       : nextPlaybackEnd,
     ready: saveVideo ? () => imageryReady : undefined,
+    failed: orbit ? () => orbitClipRun?.failed() === true : undefined,
     announce: (message) => announcer.announce(message),
     toast: (message) => errorToast.show(message),
     version: __APP_VERSION__,
@@ -5726,11 +5727,58 @@ function clipWholeEarth(): boolean {
   return camera.position.length() >= 2.2;
 }
 
+let clipZoomLimit: number | undefined;
+
+function restoreClipZoom(): void {
+  if (clipZoomLimit === undefined) return;
+  controls.maxDistance = clipZoomLimit;
+  clipZoomLimit = undefined;
+}
+
+/** Pull a whole Earth view back so a Save video clip keeps the full globe. */
+async function frameWholeEarthClip(orbit: boolean): Promise<void> {
+  if (!clipWholeEarth()) return;
+  const globe = await import("./lib/clipGlobe");
+  const pitch = orbit && gazePitch < 12 ? PITCH_3D_DEG : gazePitch;
+  const { width, height } = viewCssSize();
+  const need = globe.clipGlobeFitDistance(
+    {
+      fovDeg: camera.fov,
+      width,
+      height,
+      lat: nadirLat,
+      lon: nadirLon,
+      pitch,
+      heading: gazeHeading,
+      surface: ellipsoidRadiusUnits(nadirLat),
+    },
+    nadirDistance
+  );
+  if (need <= nadirDistance + 0.01) return;
+  clipZoomLimit ??= controls.maxDistance;
+  controls.maxDistance = Math.max(controls.maxDistance, need);
+  await new Promise<void>((resolve) => {
+    const timer = window.setTimeout(resolve, 1200);
+    flyToView(
+      nadirLat,
+      nadirLon,
+      need,
+      0.45,
+      { pitch: gazePitch, heading: gazeHeading },
+      () => {
+        window.clearTimeout(timer);
+        resolve();
+      }
+    );
+  });
+}
+
 async function startOrbitClip(): Promise<void> {
   const bits = clipOfferBits;
   const run = orbitClipRun;
   if (!bits || !run) return;
   const token = ++orbitClipToken;
+  run.arm();
   beginOrbit();
   const until = performance.now() + 4000;
   while (orbitPending && performance.now() < until) {
@@ -5741,6 +5789,7 @@ async function startOrbitClip(): Promise<void> {
   if (token !== orbitClipToken) return;
   if (!orbit.orbitClipStarted(orbitArmed, orbitPending)) {
     cancelOrbit(false);
+    run.fail();
     return;
   }
   run.begin(
@@ -5798,7 +5847,7 @@ document
           },
         }),
         index: () => currentIndex,
-        record: (choice, range, signal) => {
+        record: async (choice, range, signal) => {
           const view = clipViewTitle();
           const place = offer.clipPlaceLabel({
             searched: sharedPlace?.name ?? "",
@@ -5806,6 +5855,13 @@ document
             wholeEarth: clipWholeEarth(),
           });
           const wholeEarth = clipWholeEarth();
+          if (signal.aborted) return "cancelled";
+          try {
+            await frameWholeEarthClip(choice === "orbit");
+          } catch {
+            return "failed";
+          }
+          if (signal.aborted) return "cancelled";
           if (choice === "orbit") {
             return saveClip(
               {
@@ -5814,7 +5870,7 @@ document
                 place,
                 wholeEarth,
                 play: () => {
-                  void startOrbitClip();
+                  void startOrbitClip().catch(() => orbitClipRun?.fail());
                 },
               },
               { signal, quiet: true, orbit: true, saveVideo: true }
@@ -5851,10 +5907,17 @@ document
           timeSlider?.pause();
           finishOrbitClip();
           timeSlider?.goTo(snap.index);
-          flyToView(snap.lat, snap.lon, snap.distance, 0.05, {
-            pitch: snap.pitch,
-            heading: snap.heading,
-          });
+          flyToView(
+            snap.lat,
+            snap.lon,
+            snap.distance,
+            0.05,
+            {
+              pitch: snap.pitch,
+              heading: snap.heading,
+            },
+            () => restoreClipZoom()
+          );
           if (snap.orbit) beginOrbit();
         },
         orbitProgress: () => orbitClipRun?.progress() ?? 0,

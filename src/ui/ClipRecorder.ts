@@ -80,6 +80,8 @@ export interface ClipHost {
   ready?(): boolean;
   /** True when the visitor is looking at the whole Earth. */
   fitGlobe?(): boolean;
+  /** True when the circle could not start, so the save should stop. */
+  failed?(): boolean;
 }
 
 /** What a clip is of: its caption, its file name, and how to play it. */
@@ -111,6 +113,7 @@ export interface ClipContext {
   isPlaying(): boolean;
   playbackEnded(): Promise<void>;
   ready?(): boolean;
+  failed?(): boolean;
   announce(message: string): void;
   toast(message: string): void;
   version: string;
@@ -196,6 +199,7 @@ export async function saveClip(
         playbackEnded: app.playbackEnded,
         ready: plain ? app.ready : undefined,
         fitGlobe: plain ? () => subject.wholeEarth === true : undefined,
+        failed: app.failed,
       },
       { signal }
     );
@@ -230,6 +234,10 @@ export async function saveClip(
       tell("There are no months to play here, so there is nothing to record.");
       return "nothing";
     }
+    if (err instanceof ClipOrbitFailedError) {
+      tell("The video did not save. Try again.");
+      return "failed";
+    }
     tell("The video didn't save. Try again.");
     return "failed";
   }
@@ -237,6 +245,7 @@ export async function saveClip(
 
 export class ClipUnsupportedError extends Error {}
 export class ClipNothingToPlayError extends Error {}
+export class ClipOrbitFailedError extends Error {}
 export class ClipCancelledError extends Error {}
 
 /**
@@ -414,6 +423,7 @@ export async function recordClip(
   if (!ctx) throw new ClipUnsupportedError();
   const layout = clipLayout(size);
   let heldSince = 0;
+  let painted = false;
   const draw = () => {
     const ready = !host.ready || host.ready();
     if (!ready) {
@@ -435,21 +445,17 @@ export async function recordClip(
       host.theme(),
       host.fitGlobe?.() === true
     );
+    painted = true;
   };
 
-  draw();
-  if (host.ready && !host.ready()) {
-    paintFrame(
-      ctx,
-      host.source,
-      size,
-      layout,
-      host.caption(),
-      host.theme(),
-      host.fitGlobe?.() === true
-    );
-  }
+  // The WebGL buffer is only readable in the frame that drew it. Painting
+  // here, outside that frame, records a blank opening picture.
   const unhook = host.onFrame(draw);
+  const pictured = await waitFor(() => painted, 4000, signal);
+  if (!pictured) {
+    unhook();
+    throw new ClipNothingToPlayError();
+  }
   const stream = out.captureStream(30);
   const recorder = new MediaRecorder(stream, {
     mimeType: choice.mime,
@@ -473,7 +479,12 @@ export async function recordClip(
       host.play();
       // A story starts its playback once the camera has arrived (~1.5 s); a
       // layer with nothing to play (a static one) never starts at all.
-      const started = await waitFor(() => host.isPlaying(), 5000, signal);
+      const started = await waitFor(
+        () => host.isPlaying() || host.failed?.() === true,
+        6000,
+        signal
+      );
+      if (host.failed?.()) throw new ClipOrbitFailedError();
       if (!started) throw new ClipNothingToPlayError();
     }
     if (!ended) throw new ClipNothingToPlayError();

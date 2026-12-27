@@ -55,6 +55,18 @@ describe("orbit clip", () => {
     expect(stopped).toBe(0);
   });
 
+  it("ends the wait when the circle cannot start", async () => {
+    const time = clock();
+    const run = createOrbitClip(time, 10_000);
+    const ended = run.ended();
+    run.fail();
+    await ended;
+    expect(run.playing()).toBe(false);
+    expect(run.failed()).toBe(true);
+    run.arm();
+    expect(run.failed()).toBe(false);
+  });
+
   it("ends the circle after the clip length", async () => {
     const time = clock();
     const run = createOrbitClip(time, 10_000);

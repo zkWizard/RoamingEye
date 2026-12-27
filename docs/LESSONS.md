@@ -2,7 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-27. Save video clips used the page theme, so a light page painted dark captions and pale bands, and a cover crop cut the whole Earth. The card also sat on the globe, and a satellite clip printed the timeline month. Plain clips now use light type on a dark shade, keep the whole globe in frame, and print the day the page shows. The laptop card sits on the left, and a phone card sits above the timeline.
+- 2026-12-27. A Save video circle tilted to 3D and dropped the globe off the bottom of the canvas, and the first painted frame was a blank WebGL read. Whole Earth clips now pull back until the limb fits, and recording waits for a drawn frame. A circle that cannot start ends the save instead of holding a still globe.
 
 - 2026-12-27. Save video started recording as soon as the card opened, and Cancel left the globe on a later month. A phone card that sat above N also clipped Circle this spot. The card now names the place, the view, and the date, offers only the clips this view can make, and a phone card sits beside the camera buttons so both choices stay on screen.
 
