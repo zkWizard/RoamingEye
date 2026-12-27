@@ -134,7 +134,7 @@ describe("happening now copy", () => {
     expect(seeOverTimeLabel("station")).toBeNull();
     expect(filterTabLabel("Storms", 0)).toBe("No storms");
     expect(filterTabLabel("Quakes", 0)).toBe("No quakes");
-    expect(filterTabLabel("Station", 0)).toBe("Station quiet");
+    expect(filterTabLabel("Station", 0)).toBe("No station");
     expect(filterTabLabel("Storms", 2)).toBe("Storms 2");
     expect(filterTabLabel("Storms", null)).toBe("Storms");
     expect(filterTabLabel("All", 0)).toBe("All 0");

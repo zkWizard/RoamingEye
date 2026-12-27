@@ -259,7 +259,6 @@ export function emptyDrawerHint(filter: PulseFilter): string {
 export function filterTabLabel(label: string, count: number | null): string {
   if (count === null) return label;
   if (count === 0 && label !== "All") {
-    if (label === "Station") return "Station quiet";
     return `No ${label.toLowerCase()}`;
   }
   return `${label} ${count}`;

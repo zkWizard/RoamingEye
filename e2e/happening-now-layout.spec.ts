@@ -40,17 +40,26 @@ async function drawerLayout(page: Page) {
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
     };
     const tabs = document.querySelector(".happening-now__tabs");
-    const list = document.querySelector(".happening-now__list");
+    const body = document.querySelector(".happening-now__body");
     const first = document.querySelector(".happening-now__item");
     const firstBox = first?.getBoundingClientRect() ?? null;
     const drawer = box("#happening-now-drawer");
     const dock = box(".overlay--bottom");
+    const tabBoxes = [...document.querySelectorAll(".happening-now__tab")].map(
+      (el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      }
+    );
     return {
       drawer,
       dock,
       tabsHeight: tabs?.getBoundingClientRect().height ?? 0,
       tabsWrap: tabs ? getComputedStyle(tabs).flexWrap : "",
-      listOverflow: list ? getComputedStyle(list).overflowY : "",
+      tabsOverflow: tabs ? getComputedStyle(tabs).overflowX : "",
+      tabsFade:
+        tabs instanceof HTMLElement ? (tabs.dataset.overflow ?? "") : "",
+      bodyOverflow: body ? getComputedStyle(body).overflowY : "",
       firstCardVisible:
         !!drawer &&
         !!firstBox &&
@@ -63,6 +72,7 @@ async function drawerLayout(page: Page) {
       tabs: [...document.querySelectorAll(".happening-now__tab")].map(
         (el) => el.textContent ?? ""
       ),
+      tabBoxes,
     };
   });
 }
@@ -121,21 +131,145 @@ for (const phone of [
     expect(layout.drawer!.bottom).toBeLessThanOrEqual(layout.dock!.top + 1);
     expect(layout.tabsWrap).toBe("nowrap");
     expect(layout.tabsHeight).toBeLessThan(56);
-    expect(layout.listOverflow).toMatch(/auto|scroll/);
+    expect(layout.bodyOverflow).toMatch(/auto|scroll/);
     expect(layout.firstCardVisible).toBe(true);
     expect(layout.headlines.some((line) => /\bin Earth\b/i.test(line))).toBe(
       false
     );
     expect(layout.tabs.join(" ")).not.toMatch(/Storms 0/);
+    expect(layout.tabs.join(" ")).not.toMatch(/Station quiet/);
+    expect(["end", "both"]).toContain(layout.tabsFade);
 
-    const list = page.locator(".happening-now__list");
-    if (await list.count()) {
-      const scrolled = await list.evaluate((el) => {
+    const body = page.locator(".happening-now__body");
+    if (await body.count()) {
+      const scrolled = await body.evaluate((el) => {
         const before = el.scrollTop;
         el.scrollTop = 80;
         return { before, after: el.scrollTop, height: el.clientHeight };
       });
       expect(scrolled.height).toBeGreaterThan(40);
     }
+  });
+}
+
+test("desktop Happening now keeps every filter on screen", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await openHappeningNow(page, false);
+
+  const layout = await drawerLayout(page);
+  expect(layout.drawer).toBeTruthy();
+  expect(layout.tabsWrap).toBe("wrap");
+  expect(layout.tabsOverflow).not.toMatch(/auto|scroll/);
+  expect(layout.tabBoxes.length).toBe(6);
+  for (const tab of layout.tabBoxes) {
+    expect(tab.left).toBeGreaterThanOrEqual(layout.drawer!.left - 1);
+    expect(tab.right).toBeLessThanOrEqual(layout.drawer!.right + 1);
+  }
+  expect(layout.tabs.join(" ")).not.toMatch(/Station quiet/);
+});
+
+test("Happening now keeps list scroll across a refresh", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await openHappeningNow(page, true);
+
+  const body = page.locator(".happening-now__body");
+  await expect(body).toBeVisible();
+  const before = await body.evaluate((el) => {
+    if (el.scrollHeight <= el.clientHeight + 8) return 0;
+    el.scrollTop = 64;
+    return el.scrollTop;
+  });
+  test.skip(before < 20, "The live list is too short to scroll on this run.");
+  await page.locator("[data-refresh]").click();
+  await expect(page.locator(".happening-now__stamp")).toContainText("Updated", {
+    timeout: 25_000,
+  });
+  await expect
+    .poll(async () => body.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(20);
+});
+
+for (const view of [
+  { name: "1280x720", width: 1280, height: 720, phone: false },
+  { name: "360x640", width: 360, height: 640, phone: true },
+]) {
+  test(`Happening now detail card stays usable at ${view.name}`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: view.width, height: view.height });
+    await page.goto("/");
+    await awaitAppInteractive(page);
+    await openHappeningNow(page, view.phone);
+    await page.locator(".happening-now__item").first().click();
+    const detail = page.locator("#happening-now-detail");
+    await expect(detail).toBeVisible();
+    const share = page.locator("[data-share-spot]");
+    await expect(share).toBeVisible();
+    await expect
+      .poll(async () =>
+        page.evaluate(() => {
+          const card = document.querySelector(".happening-now__detail-card");
+          const dock = document.querySelector(".overlay--bottom");
+          if (
+            !(card instanceof HTMLElement) ||
+            !(dock instanceof HTMLElement)
+          ) {
+            return false;
+          }
+          return (
+            card.getBoundingClientRect().bottom <=
+            dock.getBoundingClientRect().top + 1
+          );
+        })
+      )
+      .toBe(true);
+    const layout = await page.evaluate(() => {
+      const card = document.querySelector(".happening-now__detail-card");
+      const host = document.querySelector("#happening-now-detail");
+      const shareBtn = document.querySelector("[data-share-spot]");
+      const over = document.querySelector("[data-over-time]");
+      if (
+        !(card instanceof HTMLElement) ||
+        !(host instanceof HTMLElement) ||
+        !(shareBtn instanceof HTMLElement)
+      ) {
+        return null;
+      }
+      const cardBox = card.getBoundingClientRect();
+      const shareBox = shareBtn.getBoundingClientRect();
+      const overBox =
+        over instanceof HTMLElement ? over.getBoundingClientRect() : null;
+      const dock = document.querySelector(".overlay--bottom");
+      const dockTop =
+        dock instanceof HTMLElement
+          ? dock.getBoundingClientRect().top
+          : window.innerHeight;
+      const hostStyle = getComputedStyle(host);
+      const usable = (box: DOMRect) =>
+        box.height > 20 &&
+        box.top >= cardBox.top - 1 &&
+        box.bottom <= cardBox.bottom + 1 &&
+        box.bottom <= dockTop + 1 &&
+        box.bottom <= window.innerHeight + 1 &&
+        box.top >= 0;
+      return {
+        hostOverflow: hostStyle.overflow,
+        cardAboveDock: cardBox.bottom <= dockTop + 1,
+        shareVisible: usable(shareBox),
+        overVisible: !overBox || usable(overBox),
+      };
+    });
+    expect(layout).toBeTruthy();
+    expect(layout!.hostOverflow).toBe("visible");
+    expect(layout!.cardAboveDock).toBe(true);
+    expect(layout!.shareVisible).toBe(true);
+    expect(layout!.overVisible).toBe(true);
   });
 }

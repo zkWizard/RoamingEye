@@ -74,6 +74,7 @@ describe("happening now drawer rendering", () => {
     expect(html).toContain("Volcanoes 1");
     expect(html).toContain("Station");
     expect(html).not.toContain("Station quiet");
+    expect(html).toContain("happening-now__body");
     expect(html).toContain("Moderate 5.4 earthquake near Tonga, 2 hours ago");
     expect(html).toContain("Active storm near Madagascar");
     expect(html).toContain(
@@ -167,6 +168,15 @@ describe("happening now drawer rendering", () => {
       now: NOW,
     });
     expect(quietVolcano).toContain("No volcanoes showing activity right now.");
+
+    const quietStation = renderPulseDrawer({
+      snapshot: buildPulseSnapshot([stationFeed(null)], NOW),
+      filter: "station",
+      loading: false,
+      now: NOW,
+    });
+    expect(quietStation).toContain("No station");
+    expect(quietStation).not.toContain("Station quiet");
   });
 
   it("escapes a headline so feed text cannot leak markup", () => {

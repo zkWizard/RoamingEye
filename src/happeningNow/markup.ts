@@ -88,23 +88,26 @@ function retryBlock(): string {
 }
 
 function body(model: PulseDrawerModel): string {
+  let inner: string;
   if (model.loading && (!model.snapshot || model.snapshot.items.length === 0)) {
-    return `<p class="happening-now__status">Checking live events...</p>`;
+    inner = `<p class="happening-now__status">Checking live events...</p>`;
+  } else if (!model.snapshot) {
+    inner = retryBlock();
+  } else if (!model.loading && pulseFeedsAllFailed(model.snapshot)) {
+    inner = retryBlock();
+  } else {
+    const items = filterPulseItems(model.snapshot.items, model.filter);
+    const notes = notesForFilter(
+      model.snapshot.feeds,
+      model.filter,
+      items.length > 0
+    );
+    inner =
+      items.length === 0
+        ? emptyBlock(model.filter, notes)
+        : `${notesBlock(notes)}<ul class="happening-now__list">${items.map(itemRow).join("")}</ul>`;
   }
-  if (!model.snapshot) {
-    return retryBlock();
-  }
-  if (!model.loading && pulseFeedsAllFailed(model.snapshot)) {
-    return retryBlock();
-  }
-  const items = filterPulseItems(model.snapshot.items, model.filter);
-  const notes = notesForFilter(
-    model.snapshot.feeds,
-    model.filter,
-    items.length > 0
-  );
-  if (items.length === 0) return emptyBlock(model.filter, notes);
-  return `${notesBlock(notes)}<ul class="happening-now__list">${items.map(itemRow).join("")}</ul>`;
+  return `<div class="happening-now__body">${inner}</div>`;
 }
 
 /** Drawer panel. Live rows come only from the snapshot the feeds built. */

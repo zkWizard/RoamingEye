@@ -10,6 +10,7 @@ import type { PulseItem, PulseSnapshot } from "./aggregate";
 import type { PulseFilter } from "./copy";
 import { loadPulseSnapshot } from "./load";
 import { renderPulseDetail, renderPulseDrawer } from "./markup";
+import { scrollToRevealTab, tabOverflow } from "./scroll";
 import { watchHappeningNowStack } from "./stack";
 
 export interface HappeningNowHost {
@@ -63,13 +64,54 @@ export function mountHappeningNowDrawer(
   let loadTicket = 0;
   let selected: PulseItem | null = null;
 
+  const syncTabRow = (tabs: HTMLElement): void => {
+    const overflow = tabOverflow(
+      tabs.scrollLeft,
+      tabs.scrollWidth,
+      tabs.clientWidth
+    );
+    if (overflow === "none") tabs.removeAttribute("data-overflow");
+    else tabs.dataset.overflow = overflow;
+  };
+
+  const keepSelectedTabInView = (tabs: HTMLElement): void => {
+    const selectedTab = tabs.querySelector<HTMLElement>(
+      '.happening-now__tab[aria-pressed="true"]'
+    );
+    if (!selectedTab) return;
+    const view = tabs.getBoundingClientRect();
+    const tab = selectedTab.getBoundingClientRect();
+    tabs.scrollLeft = scrollToRevealTab(
+      tabs.scrollLeft,
+      tab.left,
+      tab.right,
+      view.left,
+      view.right
+    );
+  };
+
   const paint = (): void => {
+    const tabs = root.querySelector<HTMLElement>(".happening-now__tabs");
+    const body = root.querySelector<HTMLElement>(".happening-now__body");
+    const tabScroll = tabs?.scrollLeft ?? 0;
+    const bodyScroll = body?.scrollTop ?? 0;
     root.innerHTML = renderPulseDrawer({
       snapshot,
       filter,
       loading,
       now: Date.now(),
     });
+    const nextTabs = root.querySelector<HTMLElement>(".happening-now__tabs");
+    const nextBody = root.querySelector<HTMLElement>(".happening-now__body");
+    if (nextTabs) {
+      nextTabs.scrollLeft = tabScroll;
+      keepSelectedTabInView(nextTabs);
+      syncTabRow(nextTabs);
+      nextTabs.addEventListener("scroll", () => syncTabRow(nextTabs), {
+        passive: true,
+      });
+    }
+    if (nextBody) nextBody.scrollTop = bodyScroll;
     watchHappeningNowStack();
   };
 
@@ -158,6 +200,8 @@ export function mountHappeningNowDrawer(
     trigger?.setAttribute("aria-expanded", "false");
     selected = item;
     paintDetail();
+    // The quake legend can grow the phone dock after the card opens.
+    window.dispatchEvent(new Event("resize"));
     detail.querySelector<HTMLButtonElement>("[data-close-detail]")?.focus();
   };
 
@@ -223,6 +267,13 @@ export function mountHappeningNowDrawer(
     }
     if (root.hidden) return;
     close();
+  });
+
+  window.addEventListener("resize", () => {
+    const tabs = root.querySelector<HTMLElement>(".happening-now__tabs");
+    if (!tabs || root.hidden) return;
+    keepSelectedTabInView(tabs);
+    syncTabRow(tabs);
   });
 
   paint();

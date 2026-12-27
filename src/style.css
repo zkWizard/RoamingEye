@@ -13827,8 +13827,11 @@ body:has(.then-now-banner:not([hidden])) .near-here {
   left: 1rem;
   width: min(24rem, calc(100vw - 22rem));
   max-height: var(--happening-now-max, calc(100dvh - 11.4rem - 17.2rem));
-  overflow: hidden;
   pointer-events: auto;
+}
+
+.happening-now-drawer {
+  overflow: hidden;
 }
 
 #app:has(#explore[hidden]) .happening-now-drawer,
@@ -13914,13 +13917,16 @@ body:has(.then-now-banner:not([hidden])) .near-here {
 .happening-now__tabs {
   display: flex;
   flex: none;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.35rem;
   min-height: 32px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding-bottom: 0.1rem;
-  scrollbar-width: thin;
+}
+
+.happening-now__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .happening-now__tab {
@@ -13952,10 +13958,7 @@ body:has(.then-now-banner:not([hidden])) .near-here {
 }
 
 .happening-now__list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  flex: none;
 }
 
 .happening-now__item {
@@ -14052,6 +14055,9 @@ body:has(.then-now-banner:not([hidden])) .near-here {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+  max-height: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 0.85rem 0.9rem 0.95rem;
   color: var(--fg);
   background: rgb(13, 15, 20);
@@ -14451,8 +14457,7 @@ body.guided-tour-open .wonder-card {
     gap: 0.45rem;
   }
 
-  .happening-now__list,
-  .happening-now__empty {
+  .happening-now__body {
     min-height: 0;
     overflow: auto;
   }
@@ -14469,16 +14474,67 @@ body.guided-tour-open .wonder-card {
     top: auto;
     left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.7rem);
     right: 0.55rem;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.55rem);
+    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.55rem);
     width: auto;
     max-height: min(
-      16rem,
-      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 14rem)
+      18rem,
+      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 11.2rem)
     );
   }
 
+  /* A short phone dock is tall, so the event card uses the full width
+     and keeps Share this spot and See over time above the timeline. */
+  @media (max-height: 700px) {
+    .happening-now-detail {
+      left: 0.55rem;
+      max-height: calc(100dvh - var(--phone-readout-gap, 10.5rem) - 10.2rem);
+    }
+  }
+
   .happening-now__tabs {
+    flex-wrap: nowrap;
     min-height: 44px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  /* A fade on the cut edge shows that more filters sit off to the side. */
+  .happening-now__tabs[data-overflow="end"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 1.6rem),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 1.6rem),
+      transparent
+    );
+  }
+
+  .happening-now__tabs[data-overflow="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 1.6rem);
+    mask-image: linear-gradient(to right, transparent, #000 1.6rem);
+  }
+
+  .happening-now__tabs[data-overflow="both"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.6rem,
+      #000 calc(100% - 1.6rem),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 1.6rem,
+      #000 calc(100% - 1.6rem),
+      transparent
+    );
   }
 
   .happening-now__refresh,
