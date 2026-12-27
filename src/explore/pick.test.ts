@@ -101,4 +101,34 @@ describe("fire pick", () => {
       )
     ).toBeNull();
   });
+
+  it("does not move a water cell aim onto a land fire in another cell", () => {
+    expect(
+      landFireAim(
+        { lat: 12, lon: 102, count: 80, name: null },
+        [
+          { lat: 11.2, lon: 102.1 },
+          { lat: 13.5, lon: 120 },
+        ],
+        (lat, lon) => lat > 12.5 && lon > 110
+      )
+    ).toBeNull();
+  });
+
+  it("leaves a named fire on land where it was picked", () => {
+    const pick = { lat: 40, lon: -122, count: 0, name: "PARK" };
+    expect(landFireAim(pick, [{ lat: 13.5, lon: 105 }], () => true)).toEqual(
+      pick
+    );
+  });
+
+  it("drops a named fire that sits off land", () => {
+    expect(
+      landFireAim(
+        { lat: 12, lon: 102, count: 0, name: "PARK" },
+        [{ lat: 13.5, lon: 105 }],
+        (lat, lon) => lat > 12.5 && lon > 104
+      )
+    ).toBeNull();
+  });
 });

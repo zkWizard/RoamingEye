@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Lifting the wonder card from the timeline alone dropped it onto the camera row. The fire aim also walked every hot spot on Earth. The card now stays above the live dock and the camera row, and a water cell only looks at fires in that cell.
 - 2026-12-27. Explore dropped the fire chip when the busiest cell centre sat on water, and the rain wonder card sat on the taller rain dock. A city search now hides the month steps, and a failed place search tries Photon after Nominatim.
 - 2026-12-27. The DataCache release errors were blamed on sea-tile neighbour keys. The misses were region keys from ImageOverlayPlugin.disposeTile, because a close photo raised overlay resolution after the tile had locked a zoom and release then named a different key. The first Houston Compare Measure share pass also stayed quiet until tiles actually disposed.
 - 2026-12-27. The shore mask ran upside down on flipped globe textures and dropped inland water. Snow water now keeps a chosen month and camera, and a plain visit can still turn.

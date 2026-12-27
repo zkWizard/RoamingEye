@@ -87,6 +87,7 @@ export class WonderCard {
     this.bindKeys();
     this.watchDock();
     this.placeAboveDock();
+    window.requestAnimationFrame(() => this.placeAboveDock());
   }
 
   hide(): void {
@@ -95,6 +96,7 @@ export class WonderCard {
     this.unbindKeys();
     this.unwatchDock();
     this.root.style.removeProperty("bottom");
+    this.clearPhoneCameraShift();
   }
 
   flashCopied(): void {
@@ -131,20 +133,73 @@ export class WonderCard {
     this.onKey = null;
   }
 
-  /** Rain and snow grows the dock, so the card has to sit on the live top. */
+  /**
+   * Rain and snow grows the dock, and the camera row lifts with it. Sit
+   * above both, and never below the CSS floor that already clears them.
+   */
   private placeAboveDock(): void {
     if (this.root.hidden) return;
     const phone = window.matchMedia("(max-width: 540px)").matches;
-    if (phone || window.innerHeight <= 500) {
+    if (phone) {
+      this.root.style.removeProperty("bottom");
+      this.clearPhoneCameraShift();
+      this.shiftPhoneCameraRow();
+      return;
+    }
+    if (window.innerHeight <= 500) {
       this.root.style.removeProperty("bottom");
       return;
     }
+    this.root.style.removeProperty("bottom");
+    const cssBottom = Number.parseFloat(getComputedStyle(this.root).bottom);
+    const floor = Number.isFinite(cssBottom) ? cssBottom : 16;
+    let clearanceTop = window.innerHeight;
+    const consider = (selector: string): void => {
+      const el = document.querySelector(selector);
+      if (!(el instanceof HTMLElement) || el.hidden) return;
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") return;
+      const box = el.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2 || !(box.top > 0)) return;
+      clearanceTop = Math.min(clearanceTop, box.top);
+    };
+    consider("#controls");
+    consider(".tilt-dock");
+    if (!(clearanceTop < window.innerHeight)) {
+      this.root.style.bottom = `${Math.round(floor)}px`;
+      return;
+    }
+    const measured = Math.round(window.innerHeight - clearanceTop + 12);
+    this.root.style.bottom = `${Math.max(floor, measured)}px`;
+  }
+
+  private clearPhoneCameraShift(): void {
+    const tilt = document.querySelector(".tilt-dock");
+    if (tilt instanceof HTMLElement) tilt.style.removeProperty("bottom");
+  }
+
+  /** Rain lifts the phone camera stack into the card. Slide it down, still above the dock. */
+  private shiftPhoneCameraRow(): void {
+    const tilt = document.querySelector(".tilt-dock");
+    if (!(tilt instanceof HTMLElement) || tilt.hidden) return;
+    const style = getComputedStyle(tilt);
+    if (style.display === "none" || style.visibility === "hidden") return;
+    const cardBox = this.root.getBoundingClientRect();
+    const tiltBox = tilt.getBoundingClientRect();
+    if (tiltBox.width < 2 || tiltBox.height < 2) return;
+    const need = cardBox.bottom + 8 - tiltBox.top;
+    if (!(need > 0)) return;
     const dock = document.querySelector("#controls");
-    if (!(dock instanceof HTMLElement)) return;
-    const top = dock.getBoundingClientRect().top;
-    if (!(top > 0)) return;
-    const bottom = Math.max(16, Math.round(window.innerHeight - top + 12));
-    this.root.style.bottom = `${bottom}px`;
+    const dockTop =
+      dock instanceof HTMLElement
+        ? dock.getBoundingClientRect().top
+        : window.innerHeight;
+    const room = dockTop - tiltBox.bottom - 8;
+    const shift = Math.min(need, Math.max(0, room));
+    if (!(shift > 0)) return;
+    const currentBottom = Number.parseFloat(style.bottom);
+    if (!Number.isFinite(currentBottom)) return;
+    tilt.style.bottom = `${Math.max(0, currentBottom - shift)}px`;
   }
 
   private watchDock(): void {
@@ -152,6 +207,8 @@ export class WonderCard {
     this.dockWatch = new ResizeObserver(() => this.placeAboveDock());
     const dock = document.querySelector("#controls");
     if (dock) this.dockWatch.observe(dock);
+    const tilt = document.querySelector(".tilt-dock");
+    if (tilt) this.dockWatch.observe(tilt);
     window.addEventListener("resize", this.placeOnDock);
   }
 
