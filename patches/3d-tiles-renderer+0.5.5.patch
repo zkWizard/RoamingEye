@@ -81,10 +81,87 @@ index 27475c1..7073ed7 100644
  			if ( ! childIsReady && ! c.traversal.allChildrenReady ) {
  
 diff --git a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js b/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
-index 13ff71e..fb1b27d 100644
+index 13ff71e..7488f8e 100644
 --- a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
 +++ b/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
-@@ -953,6 +953,14 @@ export class ImageOverlayPlugin {
+@@ -293,6 +293,38 @@ export class ImageOverlayPlugin {
+ 
+ 	}
+ 
++	// Lock the overlay texture and remember the zoom that went into the cache
++	// key. A later photo-resolution change must not pick a different zoom on
++	// release, or DataCache throws "Attempting to release key that does not exist".
++	_lockOverlayTexture( overlay, info, range ) {
++
++		info.range = range;
++		info.level = typeof overlay.calculateLevel === 'function' ? overlay.calculateLevel( range ) : null;
++		overlay.lockTextureSafe( range );
++
++	}
++
++	_releaseOverlayTexture( overlay, info ) {
++
++		const { range, level } = info;
++		if ( range === null ) {
++
++			return;
++
++		}
++
++		if ( level != null ) {
++
++			overlay.releaseTexture( range, level );
++
++		} else {
++
++			overlay.releaseTexture( range );
++
++		}
++
++	}
++
+ 	disposeTile( tile ) {
+ 
+ 		const { overlayInfo, tileControllers, processQueue, tileScenes, processedTiles } = this;
+@@ -318,11 +350,12 @@ export class ImageOverlayPlugin {
+ 
+ 			if ( tileInfo.has( tile ) ) {
+ 
+-				const { meshInfo, range } = tileInfo.get( tile );
++				const info = tileInfo.get( tile );
++				const { meshInfo, range } = info;
+ 
+ 				if ( range !== null ) {
+ 
+-					overlay.releaseTexture( range );
++					this._releaseOverlayTexture( overlay, info );
+ 
+ 				}
+ 
+@@ -858,11 +891,12 @@ export class ImageOverlayPlugin {
+ 
+ 				}
+ 
++				const info = tileInfo.get( tile );
+ 				const {
+ 					meshInfo,
+ 					range,
+ 					target,
+-				} = tileInfo.get( tile );
++				} = info;
+ 
+ 				// release the ranges
+ 				if ( range !== null ) {
+@@ -873,7 +907,7 @@ export class ImageOverlayPlugin {
+ 
+ 					}
+ 
+-					overlay.releaseTexture( range );
++					this._releaseOverlayTexture( overlay, info );
+ 
+ 				}
+ 
+@@ -953,6 +987,14 @@ export class ImageOverlayPlugin {
  
  			this._markNeedsUpdate();
  
@@ -99,7 +176,7 @@ index 13ff71e..fb1b27d 100644
  		} );
  
  	}
-@@ -987,7 +995,10 @@ export class ImageOverlayPlugin {
+@@ -987,7 +1029,10 @@ export class ImageOverlayPlugin {
  		// This function is resilient to multiple calls in case an overlay is added after a tile starts loading
  		// and before it is loaded, meaning this function needs to be called twice to ensure it's initialized.
  		const { overlayInfo } = this;
@@ -111,7 +188,15 @@ index 13ff71e..fb1b27d 100644
  
  			return;
  
-@@ -1000,10 +1011,7 @@ export class ImageOverlayPlugin {
+@@ -995,15 +1040,15 @@ export class ImageOverlayPlugin {
+ 
+ 		const info = {
+ 			range: null,
++			// Zoom used when this tile locked the overlay texture. Photo
++			// resolution can change later, and the cache key includes that zoom.
++			level: null,
+ 			target: null,
+ 			meshInfo: new Map(),
  			failed: false,
  		};
  
@@ -123,7 +208,17 @@ index 13ff71e..fb1b27d 100644
  
  		// if the overlay isn't ready then we can't convert the range correctly, yet
  		if ( overlay.isReady ) {
-@@ -1047,8 +1055,11 @@ export class ImageOverlayPlugin {
+@@ -1025,8 +1070,7 @@ export class ImageOverlayPlugin {
+ 					range = overlay.projection.clampToBounds( range );
+ 					range = overlay.projection.fromCartographicToNormalizedRange( range );
+ 
+-					info.range = range;
+-					overlay.lockTextureSafe( range );
++					this._lockOverlayTexture( overlay, info, range );
+ 
+ 				}
+ 
+@@ -1047,8 +1091,11 @@ export class ImageOverlayPlugin {
  
  		const { tiles, overlayInfo, tileControllers } = this;
  		const { surface } = tiles;
@@ -137,7 +232,7 @@ index 13ff71e..fb1b27d 100644
  
  		// wait for the overlay to be completely loaded so projection and tiling are available
  		if ( ! overlay.isReady ) {
-@@ -1057,9 +1068,11 @@ export class ImageOverlayPlugin {
+@@ -1057,9 +1104,11 @@ export class ImageOverlayPlugin {
  
  		}
  
@@ -150,7 +245,7 @@ index 13ff71e..fb1b27d 100644
  
  			return;
  
-@@ -1068,6 +1081,7 @@ export class ImageOverlayPlugin {
+@@ -1068,6 +1117,7 @@ export class ImageOverlayPlugin {
  		// find all meshes to project on and ensure matrices are up to date
  		// tile scenes have "matrixAutoUpdate" disabled so force the update
  		const meshes = [];
@@ -158,7 +253,17 @@ index 13ff71e..fb1b27d 100644
  		scene.updateMatrixWorld( true );
  		scene.traverse( c => {
  
-@@ -1154,15 +1168,18 @@ export class ImageOverlayPlugin {
+@@ -1120,8 +1170,7 @@ export class ImageOverlayPlugin {
+ 		// calculate the tiling level here if not already created
+ 		if ( info.range === null ) {
+ 
+-			info.range = range;
+-			overlay.lockTextureSafe( range );
++			this._lockOverlayTexture( overlay, info, range );
+ 
+ 		}
+ 
+@@ -1154,25 +1203,32 @@ export class ImageOverlayPlugin {
  	async _fetchTileOverlayTexture( tile, overlay, info ) {
  
  		const { tiles, overlayInfo, tileControllers, processQueue } = this;
@@ -181,9 +286,15 @@ index 13ff71e..fb1b27d 100644
  
  					return null;
  
-@@ -1171,8 +1188,9 @@ export class ImageOverlayPlugin {
- 				// Get the texture from the overlay
- 				const regionTarget = await overlay.getTexture( range );
+ 				}
+ 
+-				// Get the texture from the overlay
+-				const regionTarget = await overlay.getTexture( range );
++				// Get the texture from the overlay. Use the zoom stored at lock
++				// time so a later resolution change still finds that texture.
++				const regionTarget = info.level != null
++					? await overlay.getTexture( range, info.level )
++					: await overlay.getTexture( range );
  
 -				// check if the overlay has been disposed since starting this function
 -				if ( controller.signal.aborted || tileController.signal.aborted ) {
@@ -193,7 +304,7 @@ index 13ff71e..fb1b27d 100644
  
  					return null;
  
-@@ -1196,7 +1214,8 @@ export class ImageOverlayPlugin {
+@@ -1196,7 +1252,8 @@ export class ImageOverlayPlugin {
  			} );
  
  		// count the overlay texture memory against the tile. The overlay releases the texture itself.
@@ -203,7 +314,25 @@ index 13ff71e..fb1b27d 100644
  
  			tiles.resourceTracker.track( tile, info.target, {
  				label: 'ImageOverlayPlugin',
-@@ -1314,6 +1333,15 @@ export class ImageOverlayPlugin {
+@@ -1232,7 +1289,7 @@ export class ImageOverlayPlugin {
+ 				}
+ 
+ 				info.failed = false;
+-				overlay.releaseTexture( info.range );
++				this._releaseOverlayTexture( overlay, info );
+ 				failed.push( { tile, overlay, info } );
+ 
+ 			} );
+@@ -1245,7 +1302,7 @@ export class ImageOverlayPlugin {
+ 
+ 			failed.forEach( ( { tile, overlay, info } ) => {
+ 
+-				overlay.lockTextureSafe( info.range );
++				this._lockOverlayTexture( overlay, info, info.range );
+ 
+ 				this._fetchTileOverlayTexture( tile, overlay, info )
+ 					.then( () => {
+@@ -1314,6 +1371,15 @@ export class ImageOverlayPlugin {
  				layerMaps.value[ i ] = info ? target : null;
  				layerInfo.value[ i ] = overlay;
  
@@ -219,7 +348,7 @@ index 13ff71e..fb1b27d 100644
  				// mark per-layer defines
  				material.defines[ `LAYER_${ i }_EXISTS` ] = Number( Boolean( info ) && target !== null );
  				material.defines[ `LAYER_${ i }_ALPHA_INVERT` ] = Number( overlay.alphaInvert );
-@@ -1451,8 +1479,12 @@ export class ImageOverlay {
+@@ -1451,8 +1517,12 @@ export class ImageOverlay {
  
  		}
  
@@ -233,7 +362,7 @@ index 13ff71e..fb1b27d 100644
  
  	}
  
-@@ -1480,15 +1512,15 @@ export class ImageOverlay {
+@@ -1480,15 +1550,15 @@ export class ImageOverlay {
  
  	lockTextureSafe( range ) {
  
@@ -255,7 +384,7 @@ index 13ff71e..fb1b27d 100644
  
  		}
  
-@@ -2152,8 +2184,9 @@ export class CesiumIonOverlay extends TiledImageOverlay {
+@@ -2152,8 +2222,9 @@ export class CesiumIonOverlay extends TiledImageOverlay {
  		}
  
  		// TODO: we should provide a better way to sort these
@@ -266,7 +395,7 @@ index 13ff71e..fb1b27d 100644
  
  	}
  
-@@ -2227,8 +2260,9 @@ export class GoogleMapsOverlay extends TiledImageOverlay {
+@@ -2227,8 +2298,9 @@ export class GoogleMapsOverlay extends TiledImageOverlay {
  
  		}
  
