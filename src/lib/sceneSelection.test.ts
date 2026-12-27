@@ -16,7 +16,9 @@ import {
   plainMosaicStatus,
   plainSceneStatus,
   preferClearDay,
+  MIN_USABLE_SCORE,
   SCENE_LAYERS,
+  SCENE_PARTIAL_COVER,
   sceneGapFraction,
   sceneNeedsLandsat,
   sceneCloudSettled,
@@ -26,6 +28,13 @@ import {
   withCloudDonor,
   type DayCoverage,
 } from "./sceneSelection";
+
+describe("SCENE_PARTIAL_COVER", () => {
+  it("asks a first close-up photo to cover most of the drawn box", () => {
+    expect(SCENE_PARTIAL_COVER).toBeGreaterThan(MIN_USABLE_SCORE);
+    expect(SCENE_PARTIAL_COVER).toBe(0.5);
+  });
+});
 
 describe("candidateDates", () => {
   it("samples ~every third day, zero-padded", () => {

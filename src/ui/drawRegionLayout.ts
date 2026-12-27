@@ -98,8 +98,13 @@ export function placeDrawRegionChart(): void {
     const search = visibleBox(".search");
     const discover =
       visibleBox("#discover-open") ?? visibleBox(".discover-open");
+    const explore = visibleBox("#explore");
     const top = Math.round(
-      Math.max(search?.bottom ?? 0, discover?.bottom ?? 0) + GAP
+      Math.max(
+        search?.bottom ?? 0,
+        discover?.bottom ?? 0,
+        explore?.bottom ?? 0
+      ) + GAP
     );
     const floor = phoneFloor();
     setProbePlace(top, Math.max(160, Math.round(floor - top - GAP)));

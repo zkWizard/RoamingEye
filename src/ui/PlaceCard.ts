@@ -1,4 +1,5 @@
 import type { NearbyEvent, PlaceBrief } from "../place/placeBrief";
+import { hideWelcomeIfOpen } from "./hideWelcome";
 import { PanelFocus, visitorHasActed } from "./panelFocus";
 
 export interface PlaceCardHost {
@@ -113,8 +114,14 @@ export class PlaceCard {
   }
 
   open(name: string): void {
+    hideWelcomeIfOpen();
     const opening = this.root.hidden;
     this.root.hidden = false;
+    this.root.classList.toggle(
+      "is-compare-folded",
+      document.getElementById("app")?.classList.contains("is-comparing") ===
+        true
+    );
     document.body.classList.add("searched-place-open");
     this.nameEl.textContent = name;
     this.setLine(this.descriptionEl, null);

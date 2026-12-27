@@ -128,6 +128,21 @@ export function regionChangeSentence(input: RegionChangeInput): string {
   return `${now} ${change}`;
 }
 
+/**
+ * A sentence from the months that have already arrived. Uses only real
+ * readings. While the change line still needs more years, name the latest
+ * reading and say the earlier years are still loading.
+ */
+export function regionProgressSentence(input: RegionChangeInput): string {
+  const ready = regionChangeSentence(input);
+  if (ready !== REGION_TOO_FEW && ready !== REGION_NO_READING) return ready;
+  const points = readingPoints(input);
+  if (points.length === 0) return REGION_CHECKING;
+  const latest = points[points.length - 1];
+  if (!latest) return REGION_CHECKING;
+  return `${levelPhrase(input.layerId, latest.value)} Still reading the earlier years.`;
+}
+
 export function regionLayerLead(layerId: LayerId): string {
   return plainLayerName(layerId);
 }

@@ -41,6 +41,7 @@ import {
   type SharedPlace,
 } from "./lib/viewState";
 import { hashPictureFields, photoShowingOnDock } from "./lib/hashPicture";
+import { setHideWelcome } from "./ui/hideWelcome";
 import { phoneSearchOpensHistory } from "./lib/phonePlaceHistory";
 import { afterResize } from "./lib/resizeFrame";
 import type { LookId } from "./fx/looks";
@@ -567,6 +568,8 @@ function frameStudyBounds(bounds: Bounds): void {
 
 /** Drape a sharp photo on the box the visitor just drew, and frame it. */
 function openDrawnStudy(bounds: Bounds): void {
+  const intro = document.querySelector<HTMLElement>("#intro");
+  if (intro && !intro.hidden) dismissIntro();
   const ym = months[currentIndex];
   if (!ym) return;
   const generation = (studyGeneration += 1);
@@ -735,7 +738,11 @@ let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
 let gazeHeading = wrapHeading(initialView.camera?.hdg ?? 0);
 if (initialView.camera) {
   const { lat, lon, alt } = initialView.camera;
-  camera.position.copy(latLngToVector3(lat, lon, EARTH_RADIUS + alt));
+  // `alt` is geocentric distance minus 1. Adding it to the ellipsoid
+  // radius can put the eye inside the ground, which paints a black photo
+  // on a phone restore. Keep the eye above the local floor.
+  const distance = Math.max(EARTH_RADIUS + alt, minimumCameraDistance(lat));
+  camera.position.copy(latLngToVector3(lat, lon, distance));
 } else if (currentLayer === "swe") {
   camera.position.copy(
     latLngToVector3(
@@ -770,6 +777,7 @@ let satelliteDock = false;
 let closePhotoOn = false;
 /** A shared link asked for the satellite photo before the close tiles painted. */
 let linkedPhoto = initialView.photo === true;
+if (linkedPhoto) startTerrain();
 /** Close zoom is showing bare ground. The dock stays as it was. */
 let zoomPhotoOn = false;
 /** A drawn close-up is open, so the dock names that photo, not a city. */
@@ -1239,7 +1247,8 @@ function syncActiveCard(layer: LayerId = currentLayer): void {
     layer,
     dockPhotoCoversLayer({
       todayEarth: todayEarthOn,
-      photoBase: photoBase || closePhotoOn,
+      photoBase:
+        photoBase || closePhotoOn || satelliteDock || studyDock || linkedPhoto,
       satelliteLabel: layerSelector?.showsSatellitePhoto() === true,
     })
   );
@@ -1640,7 +1649,7 @@ whenFirstGlobe(() => {
 // --- Provenance & export ------------------------------------------------------
 function updateProvenance(): void {
   if (!provenanceEl) return;
-  if (satelliteDock || closePhotoOn || photoBase) {
+  if (satelliteDock || closePhotoOn || photoBase || linkedPhoto || studyDock) {
     // The pill already says Satellite photo. This line names the picture.
     // A drawn close-up is a NASA photo, not the city picture. Esri
     // publishes no single day for the whole Earth, so a city has no date.
@@ -1941,6 +1950,11 @@ function placeWelcome(): void {
   stories.style.maxHeight = `calc(100vh - ${floor + 12}px)`;
   stories.style.overflow = "auto";
 }
+
+setHideWelcome(() => {
+  const intro = document.querySelector<HTMLElement>("#intro");
+  if (intro && !intro.hidden) dismissIntro();
+});
 
 function dismissIntro(options?: { flattenPhone?: boolean }): void {
   cameraHandoff.setStoryPlaying(false);
@@ -2341,7 +2355,7 @@ let nadirDistance = camera.position.length();
     nadirLon = lon;
     // `alt` is geocentric distance minus 1, the same value the hash stores.
     // Adding it to the ellipsoid radius puts the eye inside the ground.
-    nadirDistance = EARTH_RADIUS + alt;
+    nadirDistance = Math.max(EARTH_RADIUS + alt, minimumCameraDistance(lat));
   } else {
     const boot = vector3ToLatLng(camera.position);
     nadirLat = boot.lat;
@@ -4718,6 +4732,10 @@ if (probeEl) {
       setTerrainSampling,
       exitStudyRegion,
       openDrawnStudy,
+      pauseHistoryPrefetch: (on) => {
+        if (on) textures.pausePrefetch();
+        else if (!playing) resetPrefetch();
+      },
       scheduleHashSync,
       clearSharedSearch,
       get foldHudForOverlay() {
@@ -6630,13 +6648,15 @@ const renderFrame = (): void => {
       textures.holdRefinement(false);
     }
     if (satellite) timeSlider?.pause();
-    legend?.setSatelliteView(satellite || closePhoto);
+    legend?.setSatelliteView(satellite || closePhoto || linkedPhoto);
     if (closePhoto) legend?.setClosePhotoNote(true);
     else if (!photoBase) legend?.setClosePhotoNote(false);
     if (closePhoto) linkedPhoto = false;
-    if (!photoBase && !todayEarthOn && !studyOpen) {
+    if (!photoBase && !todayEarthOn) {
       layerSelector?.setStandIn(
-        satellite || closePhoto || linkedPhoto ? "Satellite photo" : null
+        satellite || closePhoto || linkedPhoto || studyOpen
+          ? "Satellite photo"
+          : null
       );
     }
     updateProvenance();
@@ -6710,7 +6730,10 @@ document.querySelector("#look-link")?.addEventListener("click", () => {
 if (currentLook !== "natural" || cinematicOn) installLooks();
 renderer.setAnimationLoop(renderFrame);
 window.__RENDER_ACTIVE__ = true;
-if (initialView.camera) requestAnimationFrame(() => applyGaze());
+if (initialView.camera) {
+  applyGaze();
+  requestAnimationFrame(() => applyGaze());
+}
 // Only a boot that framed the Snow water showcase writes the share link here.
 // Any other visit leaves the hash alone, so a plain globe can still turn.
 if (framedSnowWaterBoot) scheduleHashSync();

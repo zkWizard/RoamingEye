@@ -7,6 +7,7 @@ import {
   boundsAreaKm2,
   formatRegionSize,
   regionChangeSentence,
+  regionProgressSentence,
 } from "./regionSummary";
 
 const amazon = { south: -5.4, west: -63.8, north: -2.2, east: -60.2 };
@@ -189,5 +190,35 @@ describe("regionChangeSentence", () => {
     ].join(" ");
     expect(blob).not.toMatch(/[\u2014\u2013]/);
     expect(blob).not.toMatch(/NDVI|GIBS|MODIS|bbox|anomaly/i);
+  });
+});
+
+describe("regionProgressSentence", () => {
+  it("keeps checking until a real month arrives", () => {
+    expect(
+      regionProgressSentence({
+        layerId: "ndvi",
+        months: monthsFrom(2026, 3, 9),
+        values: [null, null, null],
+      })
+    ).toBe(REGION_CHECKING);
+  });
+
+  it("names the latest real reading while earlier years are still loading", () => {
+    expect(
+      regionProgressSentence({
+        layerId: "ndvi",
+        months: monthsFrom(2026, 2, 10),
+        values: [0.8, 0.82],
+      })
+    ).toBe("This area is lush green. Still reading the earlier years.");
+  });
+
+  it("uses the full change line once enough real months are in", () => {
+    const months = monthsFrom(2000, 120);
+    const values = months.map(() => 0.78);
+    expect(regionProgressSentence({ layerId: "ndvi", months, values })).toBe(
+      regionChangeSentence({ layerId: "ndvi", months, values })
+    );
   });
 });

@@ -257,7 +257,7 @@ export class LayerSelector {
 
   /** True while the pill says Satellite photo instead of a colour layer. */
   showsSatellitePhoto(): boolean {
-    return this.standIn === "Satellite photo";
+    return this.standIn?.startsWith("Satellite photo") === true;
   }
 
   /** Show a layer as chosen without firing onChange (the app switched it). */

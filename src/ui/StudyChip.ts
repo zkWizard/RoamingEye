@@ -1,4 +1,5 @@
 import { ICONS } from "./icons";
+import { placeStudyChip } from "./studyChipPlace";
 
 /**
  * A small indicator shown while a high-resolution study region is active. Shows
@@ -37,17 +38,21 @@ export class StudyChip {
       this.hide();
     });
     this.hide();
+    window.addEventListener("resize", () => placeStudyChip(this.container));
   }
 
   show(name: string): void {
     this.container.classList.add("is-visible");
     this.nameEl.textContent = name;
     this.detailEl.textContent = "looking for a clear photo";
+    placeStudyChip(this.container);
+    requestAnimationFrame(() => placeStudyChip(this.container));
   }
 
   /** Update the trailing detail (e.g. resolved instrument + date). */
   setDetail(text: string): void {
     this.detailEl.textContent = text;
+    placeStudyChip(this.container);
   }
 
   /** A short line under the day. Null hides it. */
@@ -67,6 +72,7 @@ export class StudyChip {
 
   hide(): void {
     this.container.classList.remove("is-visible");
+    this.container.style.top = "";
     this.setGap(false);
   }
 }

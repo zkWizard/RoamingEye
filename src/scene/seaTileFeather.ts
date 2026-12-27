@@ -405,8 +405,8 @@ async function softenSeaTile(
     for (const [name, x, y] of neighbors) {
       if (y < 0 || y >= tileCountY) continue;
       const loaded = await source.lock(x, y, level);
-      if (signal?.aborted) return texture;
       locked.push([x, y, level]);
+      if (signal?.aborted) return texture;
       if (loaded?.image) images.set(name, loaded);
     }
     const home = await readPixels(image);
@@ -521,7 +521,14 @@ async function softenSeaTile(
     if (sameBytes(home.pixels, out)) return texture;
     return canvasTexture(out, width, height, texture);
   } finally {
-    for (const key of locked) source.release(...key);
+    for (const key of locked) {
+      try {
+        source.release(...key);
+      } catch {
+        // The overlay can drop its cache while a neighbour is still
+        // locked. Releasing a key that is already gone is not a failure.
+      }
+    }
   }
 }
 

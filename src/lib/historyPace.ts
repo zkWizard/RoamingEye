@@ -18,11 +18,11 @@ export const HISTORY_SERIES_MIN = 24;
 /**
  * In-flight months for one drawn chart.
  *
- * A browser keeps about six connections to one host. The globe's preview
- * prefetch already uses two of them. Four leaves that prefetch in place and
- * means one stuck month cannot occupy every worker.
+ * A browser keeps about six connections to one host. A drawn chart pauses
+ * the globe preview while it loads, so the history can use those connections
+ * and put a useful line on screen sooner.
  */
-export const HISTORY_CONCURRENCY = 4;
+export const HISTORY_CONCURRENCY = 6;
 
 /** Per attempt. A hung month must not sit on the worker for the default 15s twice. */
 export const HISTORY_ATTEMPT_MS = 8_000;

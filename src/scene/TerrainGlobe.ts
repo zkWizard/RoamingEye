@@ -1456,7 +1456,8 @@ export class TerrainGlobe {
   private closePhotoIsSharp(
     metresPerPixel: number,
     lat: number,
-    lon: number
+    lon: number,
+    inViewLoading = 0
   ): boolean {
     const cover = this.overlayPhotoCover(this.baseImagery, lat, lon);
     return closePhotoPaintedSharp({
@@ -1466,6 +1467,7 @@ export class TerrainGlobe {
       requestedZoom: cover.requested,
       hasPicture: this.overlayHasPicture(this.baseImagery),
       photoResolution: this.photoCanvas,
+      inViewLoading,
     });
   }
 
@@ -1497,7 +1499,9 @@ export class TerrainGlobe {
       ? countInViewLoading(tiles.loadingTiles)
       : 0;
     const close = metresPerPixel > 0 && metresPerPixel < 500;
-    if (!close) {
+    // A drawn close-up is the picture in view. Street tiles under that
+    // photo must not keep "Sharpening this photo" on a readable scene.
+    if (!close || this.studyBase) {
       this.focusSince = 0;
       this.focusSettled = false;
       this.focusFailSince = 0;
@@ -1512,7 +1516,12 @@ export class TerrainGlobe {
       this.focusSettled = false;
       this.focusFailSince = 0;
     }
-    const sharp = this.closePhotoIsSharp(metresPerPixel, lat, lon);
+    const sharp = this.closePhotoIsSharp(
+      metresPerPixel,
+      lat,
+      lon,
+      inViewLoading
+    );
     const now = performance.now();
     if (this.focusSince === 0) this.focusSince = now;
     // Wall time, so a slow renderer still gives up. The line stays up until
