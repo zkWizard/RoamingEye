@@ -215,6 +215,23 @@ describe("fetchLivePlaceWeather", () => {
     await expect(pending).resolves.toBeNull();
   });
 
+  it("shares one in-flight lookup for the same rounded place", async () => {
+    let calls = 0;
+    let release: ((value: typeof austin) => void) | undefined;
+    const fetchJson = () => {
+      calls += 1;
+      return new Promise<typeof austin>((resolve) => {
+        release = resolve;
+      });
+    };
+    const first = fetchLivePlaceWeather(30.27, -97.74, { fetchJson });
+    const second = fetchLivePlaceWeather(30.31, -97.71, { fetchJson });
+    expect(calls).toBe(1);
+    release?.(austin);
+    await expect(first).resolves.toBe("Clear sky, 20°C (68°F), wind 11 km/h");
+    await expect(second).resolves.toBe("Clear sky, 20°C (68°F), wind 11 km/h");
+  });
+
   it("aborts the previous place when a new lookup starts", async () => {
     let firstAborted = false;
     const first = fetchLivePlaceWeather(30.27, -97.74, {
