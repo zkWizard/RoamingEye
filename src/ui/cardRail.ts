@@ -141,7 +141,7 @@ function mountCard(
   const open = document.createElement("button");
   open.type = "button";
   open.className = "view-card__open";
-  open.setAttribute("aria-label", `${card.title}. ${card.blurb}`);
+  open.setAttribute("aria-label", `${card.title} ${card.blurb}`);
   const box = document.createElement("span");
   box.className = "view-card__thumbbox";
   box.dataset.layer = card.photo ? "photo" : card.thumbnailLayer;
@@ -161,12 +161,13 @@ function mountCard(
   title.textContent = card.title;
   const on = document.createElement("span");
   on.className = "view-card__on";
-  on.textContent = "On";
-  titleRow.append(title, on);
+  on.setAttribute("aria-hidden", "true");
+  on.hidden = true;
+  titleRow.append(title, document.createTextNode(" "), on);
   const blurb = document.createElement("span");
   blurb.className = "view-card__blurb";
   blurb.textContent = card.blurb;
-  copy.append(titleRow, blurb);
+  copy.append(titleRow, document.createTextNode(" "), blurb);
   open.append(box, copy);
   open.addEventListener("click", () => handlers.onView?.(card));
 
