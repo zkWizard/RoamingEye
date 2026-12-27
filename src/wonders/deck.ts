@@ -1,4 +1,7 @@
-import type { LayerId } from "../lib/timeline";
+import type { LayerId, YearMonth } from "../lib/timeline";
+
+/** Live marks a showcase spot can turn on with the picture. */
+export type WonderOverlay = "fires" | "quakes";
 
 /**
  * A curated place that reads clearly from orbit. Lat and lon are WGS84
@@ -18,6 +21,12 @@ export interface Wonder {
   heading: number;
   /** Satellite photo, or a science layer when that colour tells the story. */
   layer: "photo" | LayerId;
+  /** Known good month or day for a historical or swath layer. */
+  date?: YearMonth;
+  /** Use the newest published rain day instead of a fixed date. */
+  latest?: boolean;
+  /** Live marks to turn on after the camera starts moving. */
+  overlays?: readonly WonderOverlay[];
 }
 
 export const WONDERS: readonly Wonder[] = [

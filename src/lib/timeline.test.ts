@@ -15,6 +15,7 @@ import {
   clampIndexToLayer,
   monthRangeForLayer,
   nearestMonthIndex,
+  nearestTimelineIndex,
   neighboringPublishedMonths,
   formatTimelineLabel,
   utcYearMonth,
@@ -599,6 +600,17 @@ describe("annual cadence (land cover)", () => {
     expect(formatTimelineLabel(LAYERS.ndvi, { year: 2019, month: 6 })).toBe(
       "Jun 2019"
     );
+  });
+});
+
+describe("nearestTimelineIndex", () => {
+  it("lands on the named rain day instead of the first day of that month", () => {
+    const months = scrubberMonths(LAYERS.precip);
+    const latest = months[months.length - 1];
+    expect(latest.day).toBeDefined();
+    const index = nearestTimelineIndex(months, latest);
+    expect(months[index]).toEqual(latest);
+    expect(nearestMonthIndex(months, latest)).not.toBe(index);
   });
 });
 

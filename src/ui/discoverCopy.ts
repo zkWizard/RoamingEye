@@ -37,7 +37,7 @@ export const DISCOVER_ITEMS: readonly DiscoverItem[] = [
   {
     control: "surprise",
     label: "Surprise me",
-    hint: "Fly to a famous place",
+    hint: "Fly to a striking Earth view",
     selector: "#surprise-me",
     deskBar: true,
   },
