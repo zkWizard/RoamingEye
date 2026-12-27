@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   newestRainDayForRegion,
+  rainDateStillWanted,
   rainPixelsCoverRegion,
   rainWonderBlurb,
   rainWonderBounds,
@@ -91,6 +92,38 @@ describe("newest rain day for a region", () => {
         newest,
         "Rain and snow paint the Pacific Northwest on the newest daily map."
       ).includes("\u2014")
+    ).toBe(false);
+  });
+});
+
+describe("delayed rain day update", () => {
+  const setDate = { year: 2026, month: 12, day: 26 };
+  const found = { year: 2026, month: 12, day: 24 };
+  const rainView = {
+    dirty: false,
+    layerName: "Rain & snow",
+  };
+
+  it("lands only when Rain and snow is still up and the visitor has not moved", () => {
+    expect(rainDateStillWanted(setDate, found, rainView)).toBe(true);
+  });
+
+  it("skips when the lookup found the day already shown", () => {
+    expect(rainDateStillWanted(setDate, setDate, rainView)).toBe(false);
+  });
+
+  it("skips when the visitor changed the layer or the date", () => {
+    expect(
+      rainDateStillWanted(setDate, found, {
+        dirty: false,
+        layerName: "Greenery",
+      })
+    ).toBe(false);
+    expect(
+      rainDateStillWanted(setDate, found, {
+        dirty: true,
+        layerName: "Rain & snow",
+      })
     ).toBe(false);
   });
 });

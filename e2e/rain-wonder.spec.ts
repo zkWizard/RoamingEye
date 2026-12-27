@@ -55,6 +55,106 @@ function rainTilePng(): Buffer {
 
 const RAIN_TILE_PNG = rainTilePng();
 
+function rainPng(paint: boolean): Buffer {
+  const chunk = (tag: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(tag), data]);
+    const out = Buffer.alloc(12 + data.length);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body) >>> 0, 8 + data.length);
+    return out;
+  };
+  const width = 96;
+  const height = 64;
+  const raw = Buffer.alloc((1 + width * 4) * height);
+  for (let y = 0; y < height; y++) {
+    const row = y * (1 + width * 4);
+    for (let x = 0; x < width; x++) {
+      const i = row + 1 + x * 4;
+      raw[i] = 0;
+      raw[i + 1] = paint ? 118 : 0;
+      raw[i + 2] = paint ? 78 : 0;
+      raw[i + 3] = paint ? 255 : 0;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+const DRY_REGION_PNG = rainPng(false);
+const WET_REGION_PNG = rainPng(true);
+
+async function stubWalkBackRain(
+  page: Page
+): Promise<{ release: () => void; reads: () => number }> {
+  let newestTime = "";
+  let reads = 0;
+  let releaseHold: () => void = () => {};
+  const hold = new Promise<void>((resolve) => {
+    releaseHold = resolve;
+  });
+  await page.route(/IMERG_Precipitation_Rate/, async (route) => {
+    const url = route.request().url();
+    if (url.includes("DescribeDomains") || url.includes("GetCapabilities")) {
+      await route.continue();
+      return;
+    }
+    if (url.includes("wms.cgi") && url.includes("WIDTH=96")) {
+      const time = new URL(url).searchParams.get("TIME") ?? "";
+      if (!newestTime) newestTime = time;
+      reads += 1;
+      // The region read times out after 8 seconds, and a failed read counts
+      // as rain. Hold only until the visitor has changed the view.
+      await hold;
+      await route.fulfill({
+        status: 200,
+        contentType: "image/png",
+        headers: {
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "no-store",
+        },
+        body: time === newestTime ? DRY_REGION_PNG : WET_REGION_PNG,
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "image/png",
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-store",
+      },
+      body: RAIN_TILE_PNG,
+    });
+  });
+  return { release: () => releaseHold(), reads: () => reads };
+}
+
+async function pickLayer(page: Page, name: string): Promise<void> {
+  await page.locator(".layer-selector__trigger").click();
+  const more = page.locator(".layer-selector__more > summary");
+  const option = page.locator(".layer-selector__option", { hasText: name });
+  if (
+    (await more.isVisible().catch(() => false)) &&
+    !(await option
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await more.click();
+  }
+  await option.first().click();
+}
+
 async function stubRainPicture(page: Page): Promise<void> {
   // A glob such as **/*IMERG* misses WMTS tiles: * does not cross a slash,
   // so the layer segment matches and the rest of the path does not.
@@ -164,6 +264,69 @@ for (const view of VIEWS) {
       .toBeGreaterThan(2_000);
   });
 }
+
+test("a rain wonder leaves a date the visitor chose while the day lookup runs", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const lookup = await stubWalkBackRain(page);
+  await page.goto("/#wonder=pacific-northwest-rain");
+  await awaitAppInteractive(page);
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Rain & snow"
+  );
+  await expect(page.locator(".wonder-card")).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() => lookup.reads(), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+  const readout = page.locator(".timeline__readout");
+  await expect(readout).toContainText("Rain on");
+  const opened = ((await readout.textContent()) ?? "").trim();
+  await page.locator('.timeline__step[aria-label^="Previous"]').click();
+  await expect(readout).not.toHaveText(opened);
+  const chosen = ((await readout.textContent()) ?? "").trim();
+  lookup.release();
+  await expect
+    .poll(() => lookup.reads(), { timeout: 10_000 })
+    .toBeGreaterThan(1);
+  await page.waitForTimeout(1_000);
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Rain & snow"
+  );
+  await expect(readout).toHaveText(chosen);
+});
+
+test("a rain wonder leaves a layer the visitor chose while the day lookup runs", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const lookup = await stubWalkBackRain(page);
+  await page.goto("/#wonder=pacific-northwest-rain");
+  await awaitAppInteractive(page);
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Rain & snow"
+  );
+  await expect(page.locator(".wonder-card")).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() => lookup.reads(), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+  await pickLayer(page, "Greenery");
+  await expect(page.locator(".layer-selector__current")).toHaveText("Greenery");
+  const greenery = page.locator(".timeline__readout");
+  const latestGreenery = ((await greenery.textContent()) ?? "").trim();
+  await page.locator('.timeline__step[aria-label^="Previous"]').click();
+  await expect(greenery).not.toHaveText(latestGreenery);
+  const chosen = ((await greenery.textContent()) ?? "").trim();
+  lookup.release();
+  await expect
+    .poll(() => lookup.reads(), { timeout: 10_000 })
+    .toBeGreaterThan(1);
+  await page.waitForTimeout(1_000);
+  await expect(page.locator(".layer-selector__current")).toHaveText("Greenery");
+  await expect(page.locator(".timeline__readout")).toHaveText(chosen);
+});
 
 test("Amazon rain wonder shows a rain band", async ({ page }) => {
   test.setTimeout(120_000);

@@ -4360,6 +4360,9 @@ function openGuidedTours(trigger?: HTMLButtonElement | null): void {
           dismissIntro();
           storyCard?.dismiss();
           document
+            .querySelector<HTMLButtonElement>(".wonder-card__close")
+            ?.click();
+          document
             .querySelector<HTMLElement>(".wonder-card")
             ?.setAttribute("hidden", "");
           document.body.classList.remove("wonder-card-open");

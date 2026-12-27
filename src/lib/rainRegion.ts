@@ -129,6 +129,79 @@ export async function newestRainDayForRegion(
   return newest;
 }
 
+let rainVisitDirty = false;
+let rainVisitWatching = false;
+
+function rainVisitTarget(event: Event): boolean {
+  const target = event.target;
+  if (!(target instanceof Element)) return false;
+  return Boolean(
+    target.closest("#timeline") || target.closest(".layer-selector")
+  );
+}
+
+/** Watch for a visitor changing the timeline or the layer. */
+export function watchRainVisit(): void {
+  if (rainVisitWatching || typeof document === "undefined") return;
+  rainVisitWatching = true;
+  document.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (rainVisitTarget(event)) rainVisitDirty = true;
+    },
+    true
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      const active = document.activeElement;
+      if (
+        active instanceof Element &&
+        (active.closest("#timeline") || active.closest(".layer-selector"))
+      ) {
+        rainVisitDirty = true;
+      }
+    },
+    true
+  );
+}
+
+/** Start a rain visit. Later visitor timeline or layer input cancels the day update. */
+export function beginRainVisit(): void {
+  rainVisitDirty = false;
+  watchRainVisit();
+}
+
+/**
+ * A delayed rain-day update may land only when the visitor has not changed
+ * the layer or the date, Rain & snow is still up, and the lookup found a
+ * different day.
+ */
+export function rainDateStillWanted(
+  setDate: YearMonth,
+  found: YearMonth,
+  view: { dirty: boolean; layerName: string }
+): boolean {
+  if (view.dirty) return false;
+  if (sameDay(found, setDate)) return false;
+  return view.layerName === "Rain & snow";
+}
+
+/** Read the live visit, then apply rainDateStillWanted. */
+export function rainViewStillSet(
+  setDate: YearMonth,
+  found: YearMonth
+): boolean {
+  const layerName =
+    document.querySelector(".layer-selector__current")?.textContent?.trim() ??
+    "";
+  return rainDateStillWanted(setDate, found, {
+    dirty: rainVisitDirty,
+    layerName,
+  });
+}
+
 /** Plain day words, matching the rain dock: "26 Dec". */
 export function rainDayWords(day: YearMonth): string {
   const month = MONTH_NAMES[day.month - 1] ?? "";

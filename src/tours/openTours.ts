@@ -1,5 +1,10 @@
 import { record, track } from "../analytics";
-import { newestRainDayForRegion, rainWonderBounds } from "../lib/rainRegion";
+import {
+  beginRainVisit,
+  newestRainDayForRegion,
+  rainViewStillSet,
+  rainWonderBounds,
+} from "../lib/rainRegion";
 import { rainRecordEnd } from "../lib/rainTimeline";
 import {
   clearLinkedHash,
@@ -321,6 +326,7 @@ async function flyCurrent(): Promise<void> {
   if (!host || !stop) return;
   const token = ++flightToken;
   applyHint(stop, host);
+  beginRainVisit();
   if (token !== flightToken) return;
   host.flyTo(stop.lat, stop.lon, stop.distance, {
     pitch: stop.pitch,
@@ -357,11 +363,15 @@ async function refineRainDate(
   token: number
 ): Promise<void> {
   if (!(stop.latest && stop.layer === "precip")) return;
+  const setDate = dateFor(stop);
+  if (!setDate) return;
   const day = await newestRainDayForRegion(
     rainWonderBounds(stop.lat, stop.lon),
     rainRecordEnd()
   );
   if (token !== flightToken) return;
+  if (session.view !== "tour") return;
+  if (!rainViewStillSet(setDate, day)) return;
   host.showDate?.(day);
 }
 

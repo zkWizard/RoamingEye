@@ -1,6 +1,8 @@
 import { record, track } from "../analytics";
 import {
+  beginRainVisit,
   newestRainDayForRegion,
+  rainViewStillSet,
   rainWonderBlurb,
   rainWonderBounds,
 } from "../lib/rainRegion";
@@ -148,6 +150,7 @@ async function jump(wonderId?: string): Promise<void> {
   clearStaleLiveMarks(hostRef);
   applyLayer(picked, hostRef);
   applyDate(picked, hostRef);
+  beginRainVisit();
   for (const id of picked.overlays ?? []) hostRef.pressOverlay(id, true);
   writeLinkedHash({ wonder: picked.id }, ["tour"]);
   hostRef.flyTo(picked.lat, picked.lon, picked.distance, {
@@ -155,15 +158,19 @@ async function jump(wonderId?: string): Promise<void> {
     heading: picked.heading,
   });
   hostRef.announce(wonderAnnounce(picked));
-  const pictured = picturedRainWonder(picked);
-  void pictured
-    .then((wonder) => {
-      if (token !== jumpToken || !hostRef) return;
-      currentWonder = wonder;
-      applyDate(wonder, hostRef);
-      if (card && !card.root.hidden) card.show(wonder);
-    })
-    .catch(() => undefined);
+  const setDate = dateFor(picked);
+  if (picked.latest && picked.layer === "precip" && setDate) {
+    void picturedRainWonder(picked)
+      .then((wonder) => {
+        if (token !== jumpToken || !hostRef) return;
+        const found = wonder.date;
+        if (!found || !rainViewStillSet(setDate, found)) return;
+        currentWonder = wonder;
+        applyDate(wonder, hostRef);
+        if (card && !card.root.hidden) card.show(wonder);
+      })
+      .catch(() => undefined);
+  }
   await hostRef.whenFlightDone();
   if (token !== jumpToken) return;
   // Open after landing. A phone whole-Earth fit would otherwise snap the
