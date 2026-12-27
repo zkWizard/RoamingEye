@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   EVENT_LAYER,
   eventDetail,
+  eventTitle,
+  isBorrowedPlaceEvent,
   layerForEventCategory,
   parseEventIndex,
   searchEvents,
@@ -157,6 +159,51 @@ describe("searchEvents", () => {
     );
   });
 
+  it("still finds a borrowed incident name so the city lookup can run", () => {
+    const austin = event({
+      id: "austin-fire",
+      name: "Wildfire AUSTIN, Clackamas, Oregon (2026)",
+      aliases: ["wildfire austin, clackamas, oregon (2026)", "wildfire austin"],
+      category: "wildfire",
+      month: { year: 2026, month: 8 },
+      from: { year: 2026, month: 8 },
+      to: { year: 2026, month: 8 },
+    });
+    const miami = event({
+      id: "miami-fire",
+      name: "Wildfire Bluegill, Miami-Dade, Florida (2026)",
+      aliases: [
+        "wildfire bluegill, miami-dade, florida (2026)",
+        "wildfire bluegill",
+      ],
+      category: "wildfire",
+    });
+    expect(searchEvents([...INDEX, austin, miami], "Austin")[0]?.id).toBe(
+      "austin-fire"
+    );
+    expect(isBorrowedPlaceEvent(austin, "Austin")).toBe(true);
+    expect(isBorrowedPlaceEvent(miami, "Miami")).toBe(true);
+    expect(searchEvents([...INDEX, austin], "Austin wildfire")[0]?.id).toBe(
+      "austin-fire"
+    );
+    expect(searchEvents([...INDEX, austin], "Austin fire")[0]?.id).toBe(
+      "austin-fire"
+    );
+    expect(searchEvents([...INDEX, miami], "Miami fires")[0]?.id).toBe(
+      "miami-fire"
+    );
+  });
+
+  it("lists recent fires when someone searches for fires", () => {
+    const hits = searchEvents(INDEX, "fires");
+    expect(hits.map((hit) => hit.id)).toEqual(["black", "camp"]);
+    expect(
+      searchEvents(INDEX, "wildfire").every(
+        (hit) => hit.category === "wildfire"
+      )
+    ).toBe(true);
+  });
+
   it("ignores a query that is too short to be a search", () => {
     expect(searchEvents(INDEX, "a")).toEqual([]);
     expect(searchEvents(INDEX, "  ")).toEqual([]);
@@ -172,8 +219,51 @@ describe("searchEvents", () => {
 
 describe("eventDetail", () => {
   it("names the category and the span, or the single month", () => {
-    expect(eventDetail(INDEX[0])).toBe("Storm · Sep 2022 – Oct 2022");
-    expect(eventDetail(INDEX[3])).toBe("Wildfire · Nov 2018");
+    expect(eventDetail(INDEX[0])).toBe("Storm, Sep 2022 to Oct 2022");
+    expect(eventDetail(INDEX[3])).toBe("Wildfire, Nov 2018");
+  });
+});
+
+describe("eventTitle", () => {
+  it("turns incident titles into plain words", () => {
+    expect(
+      eventTitle(
+        event({
+          id: "austin",
+          name: "Wildfire AUSTIN, Clackamas, Oregon (2026)",
+          category: "wildfire",
+        })
+      )
+    ).toBe("Austin wildfire, Clackamas County, Oregon");
+    expect(
+      eventTitle(
+        event({
+          id: "austin-2",
+          name: "Wildfire Austin Non-Stat, Clackamas, Oregon (2026)",
+          category: "wildfire",
+        })
+      )
+    ).toBe("Austin wildfire, Clackamas County, Oregon");
+    expect(eventTitle(INDEX[3]!)).toBe("Camp Fire, California");
+    expect(eventTitle(INDEX[0]!)).toBe("Hurricane Ian");
+    expect(
+      eventTitle(
+        event({
+          id: "kikai",
+          name: "Kikai Volcano, Japan (2026)",
+          category: "volcano",
+        })
+      )
+    ).toBe("Kikai volcano, Japan");
+    expect(
+      eventTitle(
+        event({
+          id: "quake",
+          name: "M7.7 12 km WSW of Pitaloza Arriba, Panama (2026)",
+          category: "earthquake",
+        })
+      )
+    ).toBe("Magnitude 7.7 earthquake near Pitaloza Arriba, Panama");
   });
 });
 
@@ -264,6 +354,31 @@ describe("bundled events index", () => {
     expect(searchEvents(events, "Qui")).toEqual([]);
     // "quito" sits inside Mosquito Fire and Chiquitos; it is not its own event.
     expect(searchEvents(events, "Quito")).toEqual([]);
+  });
+
+  it("finds a story by the words a person would type", () => {
+    expect(searchEvents(events, "Black Summer")[0]?.storyId).toBe(
+      "black-summer-2019"
+    );
+  });
+
+  it("still finds a borrowed incident so a city lookup can run", () => {
+    const austin = searchEvents(events, "Austin");
+    expect(austin.length).toBeGreaterThan(0);
+    expect(austin.every((item) => isBorrowedPlaceEvent(item, "Austin"))).toBe(
+      true
+    );
+    const austinFire = searchEvents(events, "Austin wildfire");
+    expect(austinFire.length).toBeGreaterThan(0);
+    expect(austinFire.every((item) => item.category === "wildfire")).toBe(true);
+    expect(austinFire.every((item) => /austin/i.test(item.name))).toBe(true);
+    expect(searchEvents(events, "fires").length).toBeGreaterThan(0);
+    expect(
+      searchEvents(events, "fires").every(
+        (item) => item.category === "wildfire"
+      )
+    ).toBe(true);
+    expect(searchEvents(events, "Camp Fire")[0]?.name).toMatch(/Camp Fire/i);
   });
 
   it("covers every category the layer map names", () => {

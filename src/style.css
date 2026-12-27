@@ -12658,6 +12658,13 @@ body.search-open .explore {
     visibility: hidden;
     pointer-events: none;
   }
+
+  /* The open list drops over N, 3D, Whole Earth, and Orbit here. Hide
+     that stack while the list is up so every row stays readable and
+     tappable. The buttons return when the list closes. */
+  body.search-open .tilt-dock {
+    display: none;
+  }
 }
 
 /* The date line sits under the wordmark. Keep the Explore label off it. */

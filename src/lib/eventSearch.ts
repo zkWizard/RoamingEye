@@ -1,6 +1,7 @@
 import {
   cachedEvent,
   eventDetail,
+  eventTitle,
   loadEventIndex,
   searchEvents,
   type EarthEvent,
@@ -27,7 +28,7 @@ function toHit(event: EarthEvent, index: number): SearchHit {
   return {
     id: event.id,
     group: "Events",
-    title: event.name,
+    title: eventTitle(event),
     subtitle: eventDetail(event),
     // searchEvents already ordered these. A flat score would let the box
     // reshuffle a tie.

@@ -1,8 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  EVENT_LAYER,
+  primeEventCache,
+  resetEventIndexCache,
+  type EarthEvent,
+} from "../events";
 import type { SearchHit, SearchProvider } from "./provider";
 import {
   enterTarget,
   groupHits,
+  omitBorrowedPlaceEvents,
   omitCityStateTwins,
   partitionHits,
   rankSearchHits,
@@ -243,5 +250,71 @@ describe("enterTarget", () => {
     expect(ranked[0]?.title).toBe("Lake Mead water drop");
     const rows = ranked.map((item) => ({ kind: "hit" as const, hit: item }));
     expect(enterTarget(rows, -1, "Lake Mead water drop")).toBe(0);
+  });
+});
+
+function fireEvent(
+  id: string,
+  name: string,
+  aliases: readonly string[]
+): EarthEvent {
+  return {
+    id,
+    name,
+    aliases,
+    category: "wildfire",
+    lat: 45.1,
+    lon: -122.2,
+    from: { year: 2026, month: 8 },
+    to: { year: 2026, month: 8 },
+    month: { year: 2026, month: 8 },
+    layer: EVENT_LAYER.wildfire,
+  };
+}
+
+describe("city search and borrowed incident names", () => {
+  afterEach(() => {
+    resetEventIndexCache();
+  });
+
+  it("hides a fire that only borrowed the city name", () => {
+    const austin = fireEvent(
+      "austin-fire",
+      "Wildfire AUSTIN, Clackamas, Oregon (2026)",
+      ["wildfire austin"]
+    );
+    const camp = fireEvent("camp", "Camp Fire, California (2018)", [
+      "camp fire",
+    ]);
+    primeEventCache([austin, camp]);
+    const fireHit: SearchHit = {
+      id: austin.id,
+      group: "Events",
+      title: "Austin wildfire, Clackamas County, Oregon",
+      score: 600,
+      data: { type: "event", eventId: austin.id },
+    };
+    const texas = {
+      ...place("All places", "Austin", 30.27, -97.74),
+      subtitle: "Austin, Travis County, Texas, United States",
+    };
+    expect(shouldFetchWorldPlaces("Austin", [fireHit])).toBe(true);
+    expect(omitBorrowedPlaceEvents([fireHit, texas], "Austin")).toEqual([
+      texas,
+    ]);
+    expect(
+      rankSearchHits([fireHit, texas], "Austin").map((hit) => hit.title)
+    ).toEqual(["Austin"]);
+    expect(
+      omitBorrowedPlaceEvents([fireHit], "Austin wildfire").map((hit) => hit.id)
+    ).toEqual([austin.id]);
+    const campHit: SearchHit = {
+      id: camp.id,
+      group: "Events",
+      title: "Camp Fire, California",
+      score: 600,
+      data: { type: "event", eventId: camp.id },
+    };
+    expect(omitBorrowedPlaceEvents([campHit], "Camp")).toEqual([campHit]);
   });
 });
