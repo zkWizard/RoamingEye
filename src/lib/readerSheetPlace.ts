@@ -1,6 +1,6 @@
 /**
- * Where a Save video or About sheet sits so it clears the bottom dock
- * and the N, 3D, and Orbit here buttons.
+ * Where a Save video or About sheet sits so it clears the Explore chips,
+ * the bottom dock, and the N, 3D, and Orbit here buttons.
  *
  * The sheet is anchored by its bottom edge. A shorter card stays inside
  * the same gap, so checking the tallest allowed box is enough.
@@ -31,26 +31,42 @@ function usable(rect: Rect | null | undefined): Rect | null {
   return rect;
 }
 
+function overlapsX(left: number, width: number, rect: Rect): boolean {
+  return left < rect.right && left + width > rect.left;
+}
+
 export function placeReaderSheet(
   view: { width: number; height: number },
   obstacles: {
     dock?: Rect | null;
     tilt?: Rect | null;
+    explore?: Rect | null;
     /** Bottom of the wordmark and search, so the sheet starts below them. */
     headerBottom?: number;
   }
 ): SheetPlace {
-  const width = Math.min(MAX_WIDTH, Math.max(160, view.width - MARGIN * 2));
-  const left = Math.round((view.width - width) / 2);
-
-  let floor = view.height - MARGIN;
   const dock = usable(obstacles.dock);
   const tilt = usable(obstacles.tilt);
+  const phone = view.width <= 540;
+  let width = Math.min(MAX_WIDTH, Math.max(160, view.width - MARGIN * 2));
+  let left = Math.round((view.width - width) / 2);
+  // A phone stacks N, 3D, and Orbit on the left. Sitting the card beside
+  // that column leaves room for both video choices.
+  if (phone && tilt) {
+    left = Math.round(tilt.right + GAP);
+    width = Math.max(160, view.width - left - MARGIN);
+  }
+
+  let floor = view.height - MARGIN;
   if (dock) floor = Math.min(floor, dock.top);
-  if (tilt) floor = Math.min(floor, tilt.top);
+  if (tilt && !(phone && left >= tilt.right)) floor = Math.min(floor, tilt.top);
 
   const bottom = Math.max(MARGIN, Math.round(view.height - floor + GAP));
-  const ceiling = Math.max(MARGIN, obstacles.headerBottom ?? 72);
+  let ceiling = Math.max(MARGIN, obstacles.headerBottom ?? 72);
+  const explore = usable(obstacles.explore);
+  if (explore && overlapsX(left, width, explore)) {
+    ceiling = Math.max(ceiling, Math.round(explore.bottom));
+  }
   const sheetBottom = view.height - bottom;
   const maxHeight = Math.max(120, Math.round(sheetBottom - ceiling - GAP));
   return { left, width, bottom, maxHeight };

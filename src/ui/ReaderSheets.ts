@@ -6,10 +6,12 @@
  */
 import { clipRecordingSupported } from "../lib/clipFrame";
 import {
+  CLIP_MAKE_ANOTHER,
   clipOfferCopy,
   clipProgressFraction,
   clipRange,
   clipStatusCopy,
+  type ClipChoiceId,
   type ClipPhase,
   type ClipSpan,
 } from "../lib/clipOffer";
@@ -20,20 +22,42 @@ import type { LayerId } from "../lib/timeline";
 
 export interface SaveVideoFacts {
   title: string;
+  place: string;
+  date: string;
   length: number;
   index: number;
   restartFrom: number;
   still: boolean;
+  daily: boolean;
+  canOrbit: boolean;
   labelAt(index: number): string;
+}
+
+export interface ClipViewSnap {
+  index: number;
+  lat: number;
+  lon: number;
+  distance: number;
+  pitch: number;
+  heading: number;
+  orbit: boolean;
 }
 
 export interface SaveVideoHost {
   facts(): SaveVideoFacts;
   /**  The picture on screen while a save is running. */
   index(): number;
-  record(signal: AbortSignal): Promise<ClipPhase | "nothing">;
+  record(
+    choice: ClipChoiceId,
+    range: { from: number; to: number },
+    signal: AbortSignal
+  ): Promise<ClipPhase | "nothing">;
   /** Stop the playback. Cancel uses this so a stopped save is not kept. */
   stop(): void;
+  snapshot(): ClipViewSnap;
+  restore(snap: ClipViewSnap): void;
+  /** 0 at the start of a circle, 1 at the end. */
+  orbitProgress(): number;
   announce(message: string): void;
   setAboutExpanded(open: boolean): void;
 }
@@ -53,7 +77,9 @@ interface SheetParts {
   status: HTMLParagraphElement;
   meter: HTMLDivElement;
   meterFill: HTMLSpanElement;
+  choices: HTMLDivElement;
   cancel: HTMLButtonElement;
+  again: HTMLButtonElement;
   link: HTMLAnchorElement;
   close: HTMLButtonElement;
 }
@@ -64,6 +90,8 @@ let poll = 0;
 let recordAbort: AbortController | undefined;
 let setAboutExpanded: ((open: boolean) => void) | undefined;
 let range: { from: number; to: number } | null = null;
+let saveHost: SaveVideoHost | null = null;
+let savedSnap: ClipViewSnap | null = null;
 
 function browserCanRecord(): boolean {
   return clipRecordingSupported({
@@ -114,6 +142,7 @@ function place(root: HTMLElement): void {
     {
       dock: boxOf(".overlay--bottom"),
       tilt: boxOf(".tilt-dock"),
+      explore: boxOf("#explore"),
       headerBottom: headerBottom(),
     }
   );
@@ -129,8 +158,10 @@ function watch(root: HTMLElement): void {
   const observer = new ResizeObserver(apply);
   const dock = document.querySelector(".overlay--bottom");
   const tilt = document.querySelector(".tilt-dock");
+  const explore = document.querySelector("#explore");
   if (dock) observer.observe(dock);
   if (tilt) observer.observe(tilt);
+  if (explore) observer.observe(explore);
   window.addEventListener("resize", apply);
   stopWatch = () => {
     observer.disconnect();
@@ -198,6 +229,10 @@ function build(): SheetParts {
   const meterFill = document.createElement("span");
   meter.append(meterFill);
 
+  const choices = document.createElement("div");
+  choices.className = "reader-sheet__choices";
+  choices.hidden = true;
+
   const actions = document.createElement("div");
   actions.className = "reader-sheet__actions";
   const cancel = document.createElement("button");
@@ -208,12 +243,20 @@ function build(): SheetParts {
   cancel.addEventListener("click", () => {
     recordAbort?.abort();
   });
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "reader-sheet__again";
+  again.textContent = CLIP_MAKE_ANOTHER;
+  again.hidden = true;
+  again.addEventListener("click", () => {
+    if (saveHost) showChoices(saveHost);
+  });
   const link = document.createElement("a");
   link.className = "reader-sheet__link";
   link.hidden = true;
-  actions.append(cancel, link);
+  actions.append(cancel, again, link);
 
-  root.append(head, body, note, status, meter, actions);
+  root.append(head, body, note, choices, status, meter, actions);
   document.body.append(root);
   document.addEventListener("keydown", onEscape, true);
 
@@ -225,7 +268,9 @@ function build(): SheetParts {
     status,
     meter,
     meterFill,
+    choices,
     cancel,
+    again,
     link,
     close,
   };
@@ -241,6 +286,11 @@ function stopPoll(): void {
   poll = 0;
 }
 
+function restoreView(): void {
+  if (saveHost && savedSnap) saveHost.restore(savedSnap);
+  savedSnap = null;
+}
+
 function endRecording(): void {
   recordAbort?.abort();
   recordAbort = undefined;
@@ -250,7 +300,9 @@ function endRecording(): void {
 /** Hide the card. A save that is still running is stopped and not kept. */
 export function dismiss(): void {
   if (!parts) return;
+  const running = Boolean(recordAbort);
   endRecording();
+  if (running) restoreView();
   parts.root.hidden = true;
   stopWatch?.();
   setAboutExpanded?.(false);
@@ -303,54 +355,76 @@ function spanFrom(facts: SaveVideoFacts): {
   };
 }
 
-export function openSaveVideo(host: SaveVideoHost): void {
-  const ui = sheet();
-  if (!ui.root.hidden && ui.root.dataset.kind === "clip" && recordAbort) {
-    show(ui.root);
-    return;
+function paintChoices(
+  ui: SheetParts,
+  host: SaveVideoHost,
+  choices: { id: ClipChoiceId; label: string; detail: string }[]
+): void {
+  ui.choices.replaceChildren();
+  ui.choices.hidden = choices.length === 0;
+  for (const choice of choices) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "reader-sheet__choice";
+    button.dataset.choice = choice.id;
+    const label = document.createElement("span");
+    label.className = "reader-sheet__choice-label";
+    label.textContent = choice.label;
+    const detail = document.createElement("span");
+    detail.className = "reader-sheet__choice-detail";
+    detail.textContent = choice.detail;
+    button.append(label, detail);
+    button.addEventListener("click", () => startChoice(host, choice.id));
+    ui.choices.append(button);
   }
-  setAboutExpanded = host.setAboutExpanded;
-  host.setAboutExpanded(false);
-  endRecording();
-  ui.root.dataset.kind = "clip";
-  ui.link.hidden = true;
+}
+
+function showChoices(host: SaveVideoHost): void {
+  const ui = sheet();
+  saveHost = host;
   const facts = host.facts();
   const planned = spanFrom(facts);
   range = { from: planned.from, to: planned.to };
-  paintOffer(ui, clipOfferCopy(planned.span));
+  const offer = clipOfferCopy({
+    place: facts.place,
+    view: facts.title,
+    date: facts.date,
+    still: facts.still,
+    daily: facts.daily,
+    canOrbit: facts.canOrbit,
+    span: planned.span,
+  });
+  paintOffer(ui, offer);
+  paintChoices(ui, host, offer.choices);
+  paintStatus(ui, "");
+  ui.meter.hidden = true;
+  ui.cancel.hidden = true;
+  ui.again.hidden = true;
+  ui.link.hidden = true;
+  show(ui.root);
+  const first = ui.choices.querySelector("button");
+  focusQuiet(first ?? ui.close);
+}
 
-  if (!browserCanRecord()) {
-    paintOffer(ui, {
-      heading: "Save video",
-      body: clipStatusCopy("unsupported"),
-      note: "",
-    });
-    paintStatus(ui, "");
-    ui.meter.hidden = true;
-    ui.cancel.hidden = true;
-    host.announce(clipStatusCopy("unsupported"));
-    show(ui.root);
-    focusQuiet(ui.close);
-    return;
-  }
-
-  if (planned.span.steps < 2) {
-    paintStatus(ui, "");
-    ui.meter.hidden = true;
-    ui.cancel.hidden = true;
-    host.announce(planned.span.title + " has no time lapse to save");
-    show(ui.root);
-    focusQuiet(ui.close);
-    return;
-  }
-
-  paintStatus(ui, clipStatusCopy("recording"));
+function startChoice(host: SaveVideoHost, choice: ClipChoiceId): void {
+  const ui = sheet();
+  const facts = host.facts();
+  const planned = spanFrom(facts);
+  range = { from: planned.from, to: planned.to };
+  savedSnap = host.snapshot();
+  ui.choices.hidden = true;
+  ui.again.hidden = true;
+  paintStatus(ui, clipStatusCopy("recording", "", choice));
   ui.meter.hidden = false;
   ui.cancel.hidden = false;
-  paintProgress(ui, 0, clipStatusCopy("recording"));
-  host.announce(`Saving a video of ${facts.title}`);
-  show(ui.root);
-  focusQuiet(ui.close);
+  paintProgress(ui, 0, clipStatusCopy("recording", "", choice));
+  host.announce(
+    choice === "orbit"
+      ? `Saving a video circling ${facts.place}`
+      : `Saving a video of ${facts.title}`
+  );
+  place(ui.root);
+  focusQuiet(ui.cancel);
 
   const controller = new AbortController();
   recordAbort = controller;
@@ -359,26 +433,72 @@ export function openSaveVideo(host: SaveVideoHost): void {
 
   poll = window.setInterval(() => {
     if (ui.root.hidden || ui.root.dataset.kind !== "clip" || !range) return;
+    if (choice === "orbit") {
+      const line = clipStatusCopy("recording", "", "orbit");
+      paintStatus(ui, line);
+      paintProgress(ui, host.orbitProgress(), line);
+      return;
+    }
     const fraction = clipProgressFraction(host.index(), range.from, range.to);
     const month = facts.labelAt(host.index());
-    const line = clipStatusCopy("recording", month);
+    const line = clipStatusCopy("recording", month, "years");
     paintStatus(ui, line);
     paintProgress(ui, fraction, line);
   }, 200);
 
-  void host.record(signal).then((result) => {
+  void host.record(choice, range, signal).then((result) => {
     if (recordAbort !== controller) return;
     recordAbort = undefined;
     stopPoll();
     ui.cancel.hidden = true;
+    restoreView();
     if (ui.root.hidden || ui.root.dataset.kind !== "clip") return;
-    const phase: ClipPhase = result === "nothing" ? "failed" : result;
+    const phase: ClipPhase =
+      result === "nothing" ? "failed" : result === "busy" ? "busy" : result;
     const line = clipStatusCopy(phase);
     paintStatus(ui, line);
     if (phase === "saved") paintProgress(ui, 1, line);
-    ui.meter.hidden = phase !== "saved" && phase !== "recording";
+    ui.meter.hidden = phase !== "saved";
+    ui.again.hidden =
+      phase !== "saved" && phase !== "cancelled" && phase !== "failed";
     host.announce(line);
+    place(ui.root);
+    focusQuiet(ui.again.hidden ? ui.close : ui.again);
   });
+}
+
+export function openSaveVideo(host: SaveVideoHost): void {
+  const ui = sheet();
+  if (!ui.root.hidden && ui.root.dataset.kind === "clip" && recordAbort) {
+    show(ui.root);
+    return;
+  }
+  saveHost = host;
+  setAboutExpanded = host.setAboutExpanded;
+  host.setAboutExpanded(false);
+  endRecording();
+  ui.root.dataset.kind = "clip";
+  ui.link.hidden = true;
+
+  if (!browserCanRecord()) {
+    paintOffer(ui, {
+      heading: "Save video",
+      body: clipStatusCopy("unsupported"),
+      note: "",
+    });
+    ui.choices.hidden = true;
+    ui.choices.replaceChildren();
+    paintStatus(ui, "");
+    ui.meter.hidden = true;
+    ui.cancel.hidden = true;
+    ui.again.hidden = true;
+    host.announce(clipStatusCopy("unsupported"));
+    show(ui.root);
+    focusQuiet(ui.close);
+    return;
+  }
+
+  showChoices(host);
 }
 
 export function toggleAbout(host: AboutHost): void {
@@ -396,6 +516,9 @@ export function toggleAbout(host: AboutHost): void {
     body: copy.lead,
     note: copy.body,
   });
+  ui.choices.hidden = true;
+  ui.choices.replaceChildren();
+  ui.again.hidden = true;
   paintStatus(ui, copy.source);
   ui.title.textContent = copy.title;
   ui.meter.hidden = true;

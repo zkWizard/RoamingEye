@@ -38,6 +38,11 @@ export interface ClipCaption {
   title: string;
   subtitle: string;
   month: string;
+  /**
+   * A short caption: place, view, and date. Story clips leave this off and
+   * keep the colour scale and the source line.
+   */
+  plain?: boolean;
   legend?: {
     measures: string;
     stops: { color: string; at: number }[];
@@ -68,6 +73,8 @@ export interface ClipHost {
   isPlaying(): boolean;
   /** Resolves once a playback that started after this call has stopped. */
   playbackEnded(): Promise<void>;
+  /** False while the picture on the globe is still loading. */
+  ready?(): boolean;
 }
 
 /** What a clip is of: its caption, its file name, and how to play it. */
@@ -78,6 +85,8 @@ export interface ClipSubject {
   /** The file name's subject: a story id, or the layer id. */
   slug: string;
   play: () => void;
+  /** Place name for a short caption. Turns the plain caption on. */
+  place?: string;
 }
 
 /** What the app lends a recording (main.ts); the rest is decided here. */
@@ -94,6 +103,7 @@ export interface ClipContext {
   monthLabel(): string;
   isPlaying(): boolean;
   playbackEnded(): Promise<void>;
+  ready?(): boolean;
   announce(message: string): void;
   toast(message: string): void;
   version: string;
@@ -148,12 +158,20 @@ export async function saveClip(
   }
   app.announce(`Recording a video of ${subject.title}`);
   const theme = pageTheme();
-  const base = {
-    title: subject.title,
-    subtitle: subject.subtitle ?? app.measures,
-    legend: app.legend,
-    cite: app.cite,
-  };
+  const plain = Boolean(subject.place);
+  const base = plain
+    ? {
+        title: subject.place ?? subject.title,
+        subtitle: subject.title,
+        cite: "",
+        plain: true as const,
+      }
+    : {
+        title: subject.title,
+        subtitle: subject.subtitle ?? app.measures,
+        legend: app.legend,
+        cite: app.cite,
+      };
   let from: YearMonth | undefined;
   try {
     const { blob, ext } = await recordClip(
@@ -169,6 +187,7 @@ export async function saveClip(
           return playing;
         },
         playbackEnded: app.playbackEnded,
+        ready: app.ready,
       },
       { signal }
     );
@@ -363,6 +382,11 @@ export async function recordClip(
   ]).catch(() => undefined);
   if (signal?.aborted) throw new ClipCancelledError();
 
+  if (host.ready) {
+    await waitFor(() => host.ready?.() !== false, 8000, signal);
+  }
+  if (signal?.aborted) throw new ClipCancelledError();
+
   // A tour starts before the file opens, so the recording is the flight
   // itself. Fonts are already in, or the first caption would be a fallback.
   let ended: Promise<void> | undefined;
@@ -381,10 +405,15 @@ export async function recordClip(
   const ctx = out.getContext("2d");
   if (!ctx) throw new ClipUnsupportedError();
   const layout = clipLayout(size);
-  const draw = () =>
+  const draw = () => {
+    if (host.ready && !host.ready()) return;
     paintFrame(ctx, host.source, size, layout, host.caption(), host.theme());
+  };
 
   draw();
+  if (host.ready && !host.ready()) {
+    paintFrame(ctx, host.source, size, layout, host.caption(), host.theme());
+  }
   const unhook = host.onFrame(draw);
   const stream = out.captureStream(30);
   const recorder = new MediaRecorder(stream, {
@@ -513,6 +542,15 @@ function paintFrame(
     lines.forEach((line, i) => {
       ctx.fillText(line, l.caption.x, l.caption.y + i * l.caption.size * 1.35);
     });
+  }
+
+  if (cap.plain) {
+    const mark = cap.mark ?? "roamingeye.org";
+    ctx.textAlign = "right";
+    ctx.fillStyle = theme.muted;
+    ctx.font = `600 ${l.credit.size}px ${sans}`;
+    ctx.fillText(mark, l.credit.x, l.credit.y);
+    return;
   }
 
   // The colour scale, bottom left: what it measures, the bar, the values.

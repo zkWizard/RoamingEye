@@ -13,6 +13,10 @@ export const CLIP_FRAME_MS = 220;
 export const CLIP_HOLD_START_MS = 800;
 /** Quiet moment on the last picture before the file is saved. */
 export const CLIP_HOLD_END_MS = 1600;
+/** A short circle around the spot on screen. */
+export const ORBIT_CLIP_MS = 10_000;
+
+export type ClipChoiceId = "years" | "orbit";
 
 export interface ClipSpan {
   title: string;
@@ -71,45 +75,132 @@ export function clipLengthPhrase(steps: number): string {
   return minutes === 1 ? "about a minute" : `about ${minutes} minutes`;
 }
 
+export function orbitLengthPhrase(): string {
+  const seconds = Math.max(1, Math.round(ORBIT_CLIP_MS / 1000));
+  return `about ${seconds} seconds`;
+}
+
+/** Whole-Earth views stay "Earth". A closer view can keep a searched name. */
+export function clipPlaceLabel(input: {
+  searched?: string | null;
+  region?: string | null;
+  wholeEarth: boolean;
+}): string {
+  const searched = (input.searched ?? "").replace(/\s+/g, " ").trim();
+  if (searched) return searched;
+  if (input.wholeEarth) return "Earth";
+  const region = (input.region ?? "").replace(/\s+/g, " ").trim();
+  return region || "Earth";
+}
+
+export function clipCaptionLine(
+  place: string,
+  view: string,
+  date: string
+): string {
+  return [place, view, date]
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join(", ");
+}
+
+export interface ClipChoice {
+  id: ClipChoiceId;
+  label: string;
+  detail: string;
+}
+
+export interface ClipOfferInput {
+  place: string;
+  view: string;
+  date: string;
+  still: boolean;
+  daily: boolean;
+  canOrbit: boolean;
+  span: ClipSpan;
+}
+
 export interface ClipOffer {
   heading: string;
   body: string;
   note: string;
+  choices: ClipChoice[];
 }
 
-export function clipOfferCopy(span: ClipSpan): ClipOffer {
-  if (span.steps < 2) {
+export function clipHasHistory(span: ClipSpan, still: boolean): boolean {
+  return !still && span.steps >= 2;
+}
+
+export function clipChoices(input: ClipOfferInput): ClipChoice[] {
+  const choices: ClipChoice[] = [];
+  if (clipHasHistory(input.span, input.still)) {
+    const years = input.daily ? "Play the recent days" : "Play over the years";
+    choices.push({
+      id: "years",
+      label: years,
+      detail: `${input.view} from ${input.span.fromLabel} to ${input.span.toLabel}. ${sentenceCase(clipLengthPhrase(input.span.steps))}.`,
+    });
+  }
+  if (input.canOrbit) {
+    choices.push({
+      id: "orbit",
+      label: "Circle this spot",
+      detail: `A short turn around ${input.place}. ${sentenceCase(orbitLengthPhrase())}.`,
+    });
+  }
+  return choices;
+}
+
+export function clipOfferCopy(input: ClipOfferInput): ClipOffer {
+  const caption = clipCaptionLine(input.place, input.view, input.date);
+  const choices = clipChoices(input);
+  if (!clipHasHistory(input.span, input.still)) {
+    const orbitNote = input.canOrbit
+      ? "You can still circle this spot."
+      : "Circling stays off while reduced motion is on.";
     return {
       heading: "Save video",
-      body: `${span.title} is a single picture, so there is no time lapse to save.`,
-      note: "",
+      body: `${input.view} has no history to play.`,
+      note: orbitNote,
+      choices,
     };
   }
-  const length = clipLengthPhrase(span.steps);
-  const spoken = length.charAt(0).toUpperCase() + length.slice(1);
   return {
     heading: "Save video",
-    body: `A short video of ${span.title}, from ${span.fromLabel} to ${span.toLabel}.`,
-    note: `${spoken}, one picture at a time. It can take longer while the pictures load.`,
+    body: `This clip will show ${caption}.`,
+    note: "The video saves to your downloads.",
+    choices,
   };
+}
+
+function sentenceCase(text: string): string {
+  if (!text) return text;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export type ClipPhase =
   "recording" | "saved" | "cancelled" | "unsupported" | "failed" | "busy";
 
-export function clipStatusCopy(phase: ClipPhase, month = ""): string {
+export function clipStatusCopy(
+  phase: ClipPhase,
+  month = "",
+  choice: ClipChoiceId | "" = ""
+): string {
   switch (phase) {
     case "recording":
+      if (choice === "orbit") return "Circling this spot";
       return month ? `Playing ${month}` : "Starting the video";
     case "saved":
-      return "Saved. The video is in your downloads.";
+      return "The video is saved.";
     case "cancelled":
       return "Stopped. Nothing was saved.";
     case "unsupported":
-      return "This browser can't save a video. Chrome, Edge, Firefox, and Safari can.";
+      return "This browser cannot save a video.";
     case "failed":
-      return "The video didn't save. Try again.";
+      return "The video did not save. Try again.";
     case "busy":
       return "A video is already being saved.";
   }
 }
+
+export const CLIP_MAKE_ANOTHER = "Make another";

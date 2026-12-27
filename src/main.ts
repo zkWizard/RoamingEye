@@ -5558,7 +5558,37 @@ function nextTourEnd(): Promise<void> {
   });
 }
 
-function clipApp(): ClipContext {
+const ORBIT_CLIP_MS = 10_000;
+let orbitClipOn = false;
+let orbitClipStarted = 0;
+let orbitClipTimer = 0;
+const orbitClipEndWaiters: Array<() => void> = [];
+
+function finishOrbitClip(): void {
+  window.clearTimeout(orbitClipTimer);
+  orbitClipTimer = 0;
+  if (!orbitClipOn) {
+    for (const done of orbitClipEndWaiters.splice(0)) done();
+    return;
+  }
+  orbitClipOn = false;
+  cancelOrbit(false);
+  for (const done of orbitClipEndWaiters.splice(0)) done();
+}
+
+function startOrbitClip(): void {
+  window.clearTimeout(orbitClipTimer);
+  orbitClipOn = true;
+  orbitClipStarted = performance.now();
+  beginOrbit();
+  orbitClipTimer = window.setTimeout(() => finishOrbitClip(), ORBIT_CLIP_MS);
+}
+
+function nextOrbitClipEnd(): Promise<void> {
+  return new Promise((resolve) => orbitClipEndWaiters.push(resolve));
+}
+
+function clipApp(orbit = false): ClipContext {
   return {
     source: renderer.domElement,
     onFrame: (draw) => {
@@ -5568,9 +5598,12 @@ function clipApp(): ClipContext {
     ...clipLayerCaption(),
     month: () => months[currentIndex],
     monthLabel: () =>
-      formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]),
-    isPlaying: () => playing,
-    playbackEnded: nextPlaybackEnd,
+      orbit
+        ? postcardDateLabel()
+        : formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]),
+    isPlaying: () => (orbit ? orbitClipOn : playing),
+    playbackEnded: orbit ? nextOrbitClipEnd : nextPlaybackEnd,
+    ready: () => imageryReady,
     announce: (message) => announcer.announce(message),
     toast: (message) => errorToast.show(message),
     version: __APP_VERSION__,
@@ -5579,7 +5612,7 @@ function clipApp(): ClipContext {
 
 function saveClip(
   subject: ClipSubject,
-  options?: { signal?: AbortSignal; quiet?: boolean }
+  options?: { signal?: AbortSignal; quiet?: boolean; orbit?: boolean }
 ): Promise<
   "saved" | "cancelled" | "unsupported" | "nothing" | "failed" | "busy"
 > {
@@ -5588,7 +5621,8 @@ function saveClip(
   timelineEl?.classList.add("is-recording");
   return import("./ui/ClipRecorder")
     .then(
-      (clip) => clip.saveClip(clipApp(), subject, options),
+      (clip) =>
+        clip.saveClip(clipApp(options?.orbit === true), subject, options),
       () => {
         if (!options?.quiet) {
           errorToast.show(
@@ -5599,6 +5633,7 @@ function saveClip(
       }
     )
     .finally(() => {
+      if (options?.orbit) finishOrbitClip();
       clipBusy = false;
       timelineEl?.classList.remove("is-recording");
     });
@@ -5648,27 +5683,29 @@ function recordStoryTour(
     });
 }
 
+function clipViewTitle(): string {
+  if (todayEarthOn && !photoBase) return "Today's Earth";
+  if (photoBase || satelliteDock || closePhotoOn) return "Satellite photo";
+  return plainLayerName(currentLayer);
+}
+
+function clipPlaceName(): string {
+  const searched = sharedPlace?.name?.replace(/\s+/g, " ").trim() ?? "";
+  if (searched) return searched;
+  if (camera.position.length() >= 2.2) return "Earth";
+  return inspector?.placeName(aimLatLon())?.trim() || "Earth";
+}
+
 document
   .querySelector<HTMLElement>("#clip-link")
   ?.addEventListener("click", () => {
     toolbar?.closeSheet();
-    const subject: ClipSubject = {
-      title: plainLayerName(currentLayer),
-      slug: currentLayer,
-      play: () => {
-        timeSlider?.pause();
-        timeSlider?.play();
-      },
-    };
     void import("./ui/ReaderSheets").then((sheets) =>
       sheets.openSaveVideo({
         facts: () => ({
-          title:
-            todayEarthOn && !photoBase
-              ? "Today's Earth"
-              : photoBase || satelliteDock || closePhotoOn
-                ? "Satellite photo"
-                : plainLayerName(currentLayer),
+          title: clipViewTitle(),
+          place: clipPlaceName(),
+          date: postcardDateLabel(),
           length: months.length,
           index: currentIndex,
           restartFrom:
@@ -5684,17 +5721,71 @@ document
             photoBase ||
             satelliteDock ||
             closePhotoOn,
+          daily: currentLayer === "precip",
+          canOrbit: !reduceMotion,
           labelAt: (index) => {
             const ym = months[index] ?? months[0];
             return ym ? formatTimelineLabel(LAYERS[currentLayer], ym) : "";
           },
         }),
         index: () => currentIndex,
-        record: (signal) =>
-          saveClip(subject, { signal, quiet: true }).then((status) =>
-            status === "busy" ? "failed" : status
-          ),
-        stop: () => timeSlider?.pause(),
+        record: (choice, range, signal) => {
+          const view = clipViewTitle();
+          const place = clipPlaceName();
+          if (choice === "orbit") {
+            return saveClip(
+              {
+                title: view,
+                slug: `${currentLayer}-orbit`,
+                place,
+                play: () => startOrbitClip(),
+              },
+              { signal, quiet: true, orbit: true }
+            ).then((status) => (status === "busy" ? "failed" : status));
+          }
+          return saveClip(
+            {
+              title: view,
+              slug: currentLayer,
+              place,
+              play: () => {
+                timeSlider?.pause();
+                timeSlider?.playRange(range.from, range.to);
+              },
+            },
+            { signal, quiet: true }
+          ).then((status) => (status === "busy" ? "failed" : status));
+        },
+        stop: () => {
+          timeSlider?.pause();
+          finishOrbitClip();
+        },
+        snapshot: () => ({
+          index: currentIndex,
+          lat: nadirLat,
+          lon: nadirLon,
+          distance: nadirDistance,
+          pitch: gazePitch,
+          heading: gazeHeading,
+          orbit: orbitArmed,
+        }),
+        restore: (snap) => {
+          timeSlider?.pause();
+          finishOrbitClip();
+          timeSlider?.goTo(snap.index);
+          flyToView(snap.lat, snap.lon, snap.distance, 0.05, {
+            pitch: snap.pitch,
+            heading: snap.heading,
+          });
+          if (snap.orbit) beginOrbit();
+        },
+        orbitProgress: () => {
+          if (!orbitClipStarted) return 0;
+          return Math.min(
+            1,
+            (performance.now() - orbitClipStarted) / ORBIT_CLIP_MS
+          );
+        },
         announce: (message) => announcer.announce(message),
         setAboutExpanded,
       })

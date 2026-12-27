@@ -12007,6 +12007,62 @@ html[data-tour-cinema="1"]
   border-radius: inherit;
 }
 
+.reader-sheet__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reader-sheet__choices[hidden] {
+  display: none;
+}
+
+.reader-sheet__choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  text-align: left;
+  color: var(--fg);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.reader-sheet__choice:hover {
+  background: var(--accent-faint);
+}
+
+.reader-sheet__choice-label {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.reader-sheet__choice-detail {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.reader-sheet__again {
+  min-height: 36px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1;
+  color: var(--bg);
+  background: var(--fg);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
 .reader-sheet__actions {
   display: flex;
   flex-wrap: wrap;
@@ -12039,12 +12095,16 @@ html[data-tour-cinema="1"]
 
 .reader-sheet__close:focus:not(:focus-visible),
 .reader-sheet__cancel:focus:not(:focus-visible),
+.reader-sheet__again:focus:not(:focus-visible),
+.reader-sheet__choice:focus:not(:focus-visible),
 .reader-sheet__link:focus:not(:focus-visible) {
   outline: none;
 }
 
 .reader-sheet__close:focus-visible,
 .reader-sheet__cancel:focus-visible,
+.reader-sheet__again:focus-visible,
+.reader-sheet__choice:focus-visible,
 .reader-sheet__link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -12053,6 +12113,7 @@ html[data-tour-cinema="1"]
 @media (max-width: 540px) {
   .reader-sheet__close,
   .reader-sheet__cancel,
+  .reader-sheet__again,
   .reader-sheet__link {
     display: inline-flex;
     align-items: center;
@@ -12064,6 +12125,7 @@ html[data-tour-cinema="1"]
 
 /* Author display rules must not bring a hidden control back. */
 .reader-sheet__cancel[hidden],
+.reader-sheet__again[hidden],
 .reader-sheet__link[hidden] {
   display: none;
 }

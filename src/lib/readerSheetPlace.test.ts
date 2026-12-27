@@ -29,7 +29,7 @@ describe("placeReaderSheet", () => {
     const sheet = sheetRect(view.height, place);
     expect(rectsOverlap(sheet, dock)).toBe(false);
     expect(rectsOverlap(sheet, tilt)).toBe(false);
-    expect(gap(sheet, tilt)).toBeGreaterThanOrEqual(12);
+    expect(sheet.left).toBeGreaterThanOrEqual(tilt.right + 12);
     expect(gap(sheet, dock)).toBeGreaterThanOrEqual(12);
     expect(sheet.top).toBeGreaterThanOrEqual(96);
     expect(sheet.left).toBeGreaterThanOrEqual(0);
@@ -50,6 +50,24 @@ describe("placeReaderSheet", () => {
     expect(rectsOverlap(sheet, tilt)).toBe(false);
     expect(gap(sheet, dock)).toBeGreaterThanOrEqual(12);
     expect(place.width).toBeLessThanOrEqual(360);
+  });
+
+  it("starts below the Explore chips when they share the card's width", () => {
+    const view = { width: 390, height: 844 };
+    const dock: Rect = { top: 640, right: 390, bottom: 844, left: 0 };
+    const tilt: Rect = { top: 470, right: 110, bottom: 628, left: 8 };
+    const explore: Rect = { top: 118, right: 378, bottom: 168, left: 12 };
+    const place = placeReaderSheet(view, {
+      dock,
+      tilt,
+      explore,
+      headerBottom: 96,
+    });
+    const sheet = sheetRect(view.height, place);
+    expect(rectsOverlap(sheet, explore)).toBe(false);
+    expect(sheet.top).toBeGreaterThanOrEqual(explore.bottom);
+    expect(rectsOverlap(sheet, tilt)).toBe(false);
+    expect(rectsOverlap(sheet, dock)).toBe(false);
   });
 
   it("ignores a hidden button row", () => {

@@ -54,6 +54,8 @@ test("the More menu records the layer from the month on screen, until paused", a
   const download = page.waitForEvent("download", { timeout: 120_000 });
   await openMoreMenu(page);
   await page.locator("#clip-link").click();
+  await expect(page.locator(".reader-sheet")).toBeVisible();
+  await page.getByRole("button", { name: /Play over the years/ }).click();
   await expect(page.locator(".timeline__play")).toHaveClass(/is-playing/, {
     timeout: 10_000,
   });
