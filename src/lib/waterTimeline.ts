@@ -23,29 +23,29 @@ import type { YearMonth } from "./timeline";
 export const WATER_MID_MONTH_DAY = 15;
 
 /**
- * Lake Mead on 15 March 2025. A world GetMap of this daily swath layer is
- * mostly empty strips, so the picture card uses this close preview instead.
+ * Florida lakes on 15 August 2026. A world GetMap of this daily swath layer
+ * is mostly empty strips, so the picture card uses this close preview instead.
  */
-export const WATER_CARD_TIME = "2025-03-15";
+export const WATER_CARD_TIME = "2026-08-15";
 /** South, west, north, east. WMS 1.3 EPSG:4326 uses latitude first. */
-export const WATER_CARD_BBOX = "35.9,-114.9,36.4,-114.2";
+export const WATER_CARD_BBOX = "24.5,-83.5,31.0,-79.8";
 
 /**
- * August 2026 paints Lake Mead without a missing half of the reservoir.
- * Everyday Surface water searches open this month so the close view is water,
- * not a blank swath.
+ * August 2026 paints the Florida lakes, including Lake Okeechobee, without a
+ * missing half of the peninsula. Everyday Surface water searches open this
+ * month so the view is water, not a blank swath.
  */
 export const WATER_SHOWCASE_MONTH = { year: 2026, month: 8 } as const;
 
-export const WATER_SHOWCASE_LAT = 36.14;
-export const WATER_SHOWCASE_LON = -114.46;
+export const WATER_SHOWCASE_LAT = 27.8;
+export const WATER_SHOWCASE_LON = -84.2;
 /**
- * Close enough that Lake Mead and the nearby rivers read, and far enough
- * that the water map stays the picture. Closer than this, the close photo
- * takes over and the lakes disappear into a blur. Stay inside 2.2 so a
- * phone keeps this frame.
+ * Far enough out that Florida lakes and rivers read on the water map, and
+ * the peninsula sits in the open map beside the view picker. Closer than
+ * this, the close photo takes over and the lakes disappear into a blur.
+ * Stay inside 2.2 so a phone keeps this frame.
  */
-export const WATER_SHOWCASE_DISTANCE = 1.82;
+export const WATER_SHOWCASE_DISTANCE = 2.08;
 
 /** First month the product can offer. The advertised record starts 2016-01-07. */
 export const WATER_START: YearMonth = { year: 2016, month: 1 };

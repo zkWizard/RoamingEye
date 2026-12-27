@@ -105,7 +105,7 @@ export const DISCOVER_VIEWS: Record<DiscoverViewControl, DiscoverView> = {
     distance: lakeMead.distance,
     pitch: 26,
     heading: 10,
-    announce: "Lakes and rivers at Lake Mead.",
+    announce: "Lakes and rivers in Florida.",
   },
   rain: {
     kind: "layer",

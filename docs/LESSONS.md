@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Surface water over Lake Mead stayed a desert with tiny traces, and the sunlight wash warmed the official blue. The card now opens Florida lakes on August 2026. A reload of the whole globe still lets a card fly, Whole Earth can turn again, and a month a card chose does not stick when the next card opens.
 - 2026-12-27. Snow water from a picture card kept November greenery, then clamped to August, and the idle turn carried the Rockies east. Surface water flew into a close photo. A named city camera also flew away because the close photo stays off at that height. The cards now open the winter or lake view and stay still, a named camera stays put, and a phone smoke frame looks a little farther west so the dust sits in the open map.
 - 2026-12-27. A first visit city search opened the place card and left the globe on open ocean, because hiding the welcome stopped the flight that had already started. The suite never saw it: tests boot with the welcome already closed, and the smoke search does not read the camera. Whole Earth also passed 1100 as a duration, and the flyer treats that number as seconds.
 - 2026-12-27. The first snow and smoke frames sat under the open view picker on a laptop and cropped tight on a phone, and the plain sentence hid on the phone dock. A chosen earlier year also jumped to the latest showcase year. The frames now sit in the open map, the phone keeps that one sentence, and an earlier year stays on a nearby month in the same season.

@@ -166,7 +166,7 @@ function thumbnailTime(layerId: LayerId): string {
   if (layer.static) return "2000-03-01";
   // Night lights publishes 2012 and 2016 only. June 2024 is a missing year.
   if (layerId === "nightlights") return "2016-01-01";
-  // Surface water is a daily swath. March 2025 paints Lake Mead in full.
+  // Surface water is a daily swath. August 2026 paints the Florida lakes.
   if (layerId === "water") return WATER_CARD_TIME;
   // A summer snow month is mostly bare, so the card shows a winter month.
   if (layerId === "snow") return snowCoverCardTime();

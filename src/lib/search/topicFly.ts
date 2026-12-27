@@ -94,7 +94,7 @@ export function smokeDustView(phone = false): TopicView {
   };
 }
 
-/** Lake Mead and the nearby rivers, far enough out that the water map reads. */
+/** Florida lakes and rivers, far enough out that the water map reads. */
 export function surfaceWaterView(): TopicView {
   return {
     lat: WATER_SHOWCASE_LAT,

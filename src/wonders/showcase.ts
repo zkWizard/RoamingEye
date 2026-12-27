@@ -4,11 +4,7 @@ import {
   SNOW_WATER_SHOWCASE_LON,
   snowWaterShowcaseMonth,
 } from "../lib/snowWaterTimeline";
-import {
-  WATER_SHOWCASE_LAT,
-  WATER_SHOWCASE_LON,
-  WATER_SHOWCASE_MONTH,
-} from "../lib/waterTimeline";
+import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
 import { wonderById, type Wonder } from "./deck";
 
 /**
@@ -69,8 +65,8 @@ export const SHOWCASE_SPOTS: readonly Wonder[] = [
     region: "Nevada and Arizona, United States",
     blurb:
       "Lake Mead and the Colorado River show as blue water in August 2026.",
-    lat: WATER_SHOWCASE_LAT,
-    lon: WATER_SHOWCASE_LON,
+    lat: 36.14,
+    lon: -114.46,
     distance: 1.16,
     pitch: 26,
     heading: 10,

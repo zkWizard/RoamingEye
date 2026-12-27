@@ -272,8 +272,8 @@ describe("matchCommandIntents", () => {
       expect(parseIntent(query)?.data).toEqual(
         expect.objectContaining({
           view: expect.objectContaining({
-            lat: 36.14,
-            lon: -114.46,
+            lat: 27.8,
+            lon: -84.2,
           }),
         })
       );

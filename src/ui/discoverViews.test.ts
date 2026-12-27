@@ -62,8 +62,8 @@ describe("Discover featured actions", () => {
       expect(DISCOVER_VIEWS[item.control]).toBeDefined();
     }
     const lakes = layerOf(DISCOVER_VIEWS.lakes);
-    expect(lakes?.lat).toBeGreaterThan(35.9);
-    expect(lakes?.lat).toBeLessThan(36.4);
+    expect(lakes?.lat).toBeGreaterThan(26.5);
+    expect(lakes?.lat).toBeLessThan(29);
     expect(layerOf(DISCOVER_VIEWS.rain)?.distance).toBeGreaterThan(2);
     expect(layerOf(DISCOVER_VIEWS.nightlights)?.lon).toBeGreaterThan(0);
   });

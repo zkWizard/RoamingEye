@@ -57,14 +57,14 @@ describe("seasonal showcases", () => {
     expect(smokeDustView(true).distance).toBeLessThan(2.2);
   });
 
-  it("opens Lake Mead far enough out that lakes and rivers stay readable", () => {
+  it("opens Florida far enough out that lakes and rivers stay readable", () => {
     const view = surfaceWaterView();
-    expect(view.lat).toBeGreaterThan(35.9);
-    expect(view.lat).toBeLessThan(36.4);
-    expect(view.lon).toBeLessThan(-114);
-    expect(view.lon).toBeGreaterThan(-115);
-    expect(view.distance).toBeGreaterThan(1.7);
-    expect(view.distance).toBeLessThan(1.9);
+    expect(view.lat).toBeGreaterThan(26.5);
+    expect(view.lat).toBeLessThan(29);
+    expect(view.lon).toBeLessThan(-82);
+    expect(view.lon).toBeGreaterThan(-86);
+    expect(view.distance).toBeGreaterThan(1.9);
+    expect(view.distance).toBeLessThan(2.2);
   });
 });
 

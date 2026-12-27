@@ -5,11 +5,7 @@ import {
   snowWaterShowcaseMonth,
 } from "../lib/snowWaterTimeline";
 import type { LayerId, YearMonth } from "../lib/timeline";
-import {
-  WATER_SHOWCASE_LAT,
-  WATER_SHOWCASE_LON,
-  WATER_SHOWCASE_MONTH,
-} from "../lib/waterTimeline";
+import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
 
 /**
  * Curated multi-stop globe trips. Lat and lon are ordinary map degrees.
@@ -77,8 +73,8 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         region: "Nevada and Arizona, United States",
         story:
           "Lake Mead and the Colorado River show as blue water against pale desert.",
-        lat: WATER_SHOWCASE_LAT,
-        lon: WATER_SHOWCASE_LON,
+        lat: 36.14,
+        lon: -114.46,
         distance: 1.18,
         pitch: 26,
         heading: 10,

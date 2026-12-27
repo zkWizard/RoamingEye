@@ -112,12 +112,12 @@ test("lakes and rivers opens Surface water", async ({ page }) => {
         const alt = Number(/alt=([-0-9.]+)/.exec(hash)?.[1]);
         return (
           hash.includes("layer=water") &&
-          lat > 35.5 &&
-          lat < 36.5 &&
-          lon < -114.2 &&
-          lon > -114.8 &&
-          alt > 0.7 &&
-          alt < 0.95
+          lat > 26.5 &&
+          lat < 29 &&
+          lon < -82 &&
+          lon > -86 &&
+          alt > 0.95 &&
+          alt < 1.2
         );
       },
       { timeout: 20_000 }
@@ -173,12 +173,12 @@ test("Lake Mead water opens Surface water ahead of the land cover story", async 
         const alt = Number(/alt=([-0-9.]+)/.exec(hash)?.[1]);
         return (
           hash.includes("layer=water") &&
-          lat > 35.5 &&
-          lat < 36.5 &&
-          lon < -114.2 &&
-          lon > -114.8 &&
-          alt > 0.7 &&
-          alt < 0.95
+          lat > 26.5 &&
+          lat < 29 &&
+          lon < -82 &&
+          lon > -86 &&
+          alt > 0.95 &&
+          alt < 1.2
         );
       },
       { timeout: 20_000 }

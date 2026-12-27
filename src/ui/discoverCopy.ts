@@ -77,7 +77,7 @@ export const DISCOVER_FEATURED: readonly DiscoverItem[] = [
   {
     control: "lakes",
     label: "Lakes and rivers up close",
-    hint: "Lake Mead and the Colorado River show as blue water.",
+    hint: "Florida lakes and rivers show as blue water.",
     featured: true,
   },
   {

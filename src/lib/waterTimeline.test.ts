@@ -114,13 +114,13 @@ describe("water layer dates", () => {
     expect(url).toContain("LAYERS=OPERA_L3_Dynamic_Surface_Water_Extent-HLS");
   });
 
-  it("pins a close Lake Mead preview and a month that paints the lake", () => {
-    expect(WATER_CARD_TIME).toBe("2025-03-15");
-    expect(WATER_CARD_BBOX).toBe("35.9,-114.9,36.4,-114.2");
+  it("pins a Florida lakes preview and a month that paints those lakes", () => {
+    expect(WATER_CARD_TIME).toBe("2026-08-15");
+    expect(WATER_CARD_BBOX).toBe("24.5,-83.5,31.0,-79.8");
     expect(WATER_SHOWCASE_MONTH).toEqual({ year: 2026, month: 8 });
     expect(waterAddress(WATER_SHOWCASE_MONTH)?.day).toBe(15);
-    expect(WATER_SHOWCASE_DISTANCE).toBeGreaterThan(1.7);
-    expect(WATER_SHOWCASE_DISTANCE).toBeLessThan(1.9);
+    expect(WATER_SHOWCASE_DISTANCE).toBeGreaterThan(1.9);
+    expect(WATER_SHOWCASE_DISTANCE).toBeLessThan(2.2);
   });
 
   it("keeps waterMonths aligned with the catalog range", () => {

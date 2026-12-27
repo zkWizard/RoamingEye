@@ -109,7 +109,7 @@ test("a phone pick of Snow water from a picture card opens March over the Rockie
   });
 });
 
-test("picking Surface water from a picture card opens a clear Lake Mead view and stays", async ({
+test("picking Surface water from a picture card opens a clear Florida lake view and stays", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -126,12 +126,12 @@ test("picking Surface water from a picture card opens a clear Lake Mead view and
   await expectHeld(page, ({ hash, lat, lon, alt }) => {
     return (
       hash.includes("layer=water") &&
-      lat > 35.5 &&
-      lat < 36.8 &&
-      lon < -113.8 &&
-      lon > -115.2 &&
-      alt > 0.7 &&
-      alt < 0.95
+      lat > 26.5 &&
+      lat < 29 &&
+      lon < -82 &&
+      lon > -86 &&
+      alt > 0.95 &&
+      alt < 1.2
     );
   });
 });
@@ -148,12 +148,12 @@ test("a phone pick of Surface water from a picture card stays on a clear lake vi
   await expectHeld(page, ({ hash, lat, lon, alt }) => {
     return (
       hash.includes("layer=water") &&
-      lat > 35.5 &&
-      lat < 36.8 &&
-      lon < -113.8 &&
-      lon > -115.2 &&
-      alt > 0.7 &&
-      alt < 0.95
+      lat > 26.5 &&
+      lat < 29 &&
+      lon < -82 &&
+      lon > -86 &&
+      alt > 0.95 &&
+      alt < 1.2
     );
   });
 });
@@ -299,4 +299,86 @@ test("a chosen camera stays put when Surface water is picked from a card", async
       { timeout: 15_000 }
     )
     .toBe(true);
+});
+
+test("reloading the default view still lets a guided card fly", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await expect
+    .poll(
+      async () => (await page.evaluate(() => location.hash)).includes("lat="),
+      {
+        timeout: 20_000,
+      }
+    )
+    .toBe(true);
+  await page.reload();
+  await awaitAppInteractive(page);
+  await pickDesktopCard(page, "surface-water");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Surface water",
+    { timeout: 20_000 }
+  );
+  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+  await expect
+    .poll(
+      async () => {
+        const { hash, lat, lon, alt } = await hashParts(page);
+        return (
+          hash.includes("layer=water") &&
+          lat > 26.5 &&
+          lat < 29 &&
+          lon < -82 &&
+          lon > -86 &&
+          alt > 0.95 &&
+          alt < 1.2
+        );
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+});
+
+test("a month a guided card chose does not stick on the next card", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await pickDesktopCard(page, "snow-water");
+  await expect(page.locator(".timeline__readout")).toContainText("Mar 2025");
+  await pickDesktopCard(page, "surface-water");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Surface water",
+    { timeout: 20_000 }
+  );
+  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+});
+
+test("a month the visitor picked on the timeline stays when Surface water opens", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const before = (await page.locator(".timeline__readout").textContent()) ?? "";
+  await page.getByRole("button", { name: /Previous month/ }).click();
+  await expect
+    .poll(
+      async () => (await page.locator(".timeline__readout").textContent()) ?? ""
+    )
+    .not.toBe(before);
+  const chosen = (await page.locator(".timeline__readout").textContent()) ?? "";
+  await pickDesktopCard(page, "surface-water");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Surface water",
+    { timeout: 20_000 }
+  );
+  await expect(page.locator(".timeline__readout")).toContainText(chosen.trim());
 });

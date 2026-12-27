@@ -778,6 +778,15 @@ const arrivedOnNewestMonth =
   arrivalMonth.month === arrivalNewest.month;
 /** True only when this boot framed a guided showcase view. */
 let framedShowcaseBoot = false;
+/**
+ * True when a link named an earlier month, or the visitor moved the timeline.
+ * The share link always writes the newest month, so a reload of that month
+ * does not count. A month a guided card chose does not count either.
+ */
+let visitorChoseMonth =
+  initialView.month != null &&
+  (initialView.month.year !== arrivalNewest.year ||
+    initialView.month.month !== arrivalNewest.month);
 let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
 let gazeHeading = wrapHeading(initialView.camera?.hdg ?? 0);
 if (initialView.camera) {
@@ -1077,6 +1086,7 @@ function buildTimeline(): void {
       stepBetween:
         LAYERS[currentLayer].id === "precip" ? rainStepWord : undefined,
       onUserScrub: () => {
+        visitorChoseMonth = true;
         record("scrub");
         dismissTimeHint();
       },
@@ -1426,34 +1436,11 @@ function thematicCoveredByPhoto(): boolean {
   );
 }
 
-function lonGap(a: number, b: number): number {
-  const delta = Math.abs(a - b) % 360;
-  return delta > 180 ? 360 - delta : delta;
-}
-
-/** True while the camera is still the one a shared link named. */
-function stillOnArrivalCamera(): boolean {
-  const named = initialView.camera;
-  if (!named) return false;
-  const here = aimLatLon();
-  const arrived = Math.max(
-    EARTH_RADIUS + named.alt,
-    minimumCameraDistance(named.lat)
-  );
-  return (
-    Math.abs(here.lat - named.lat) < 1.2 &&
-    lonGap(here.lon, named.lon) < 1.2 &&
-    Math.abs(camera.position.length() - arrived) < 0.08
-  );
-}
-
 /** Keep the camera when the visitor already chose a place or a close view. */
 function visitorHoldsCamera(): boolean {
   if (chartedPlace != null || sharedPlace != null || studyRegion.active) {
     return true;
   }
-  // A link that named a camera stays on that camera until the visitor moves.
-  if (stillOnArrivalCamera()) return true;
   const distance = camera.position.length();
   // Closer than the guided frames, the visitor is looking at a place. The
   // close photo can still be off at that height, so distance is enough.
@@ -1468,17 +1455,24 @@ function holdGuidedIdleSpin(): void {
   document.documentElement.dataset.holdIdleSpin = "1";
 }
 
+/** Let the idle turn come back, including after Whole Earth. */
+function releaseIdleSpinHold(): void {
+  delete document.documentElement.dataset.holdIdleSpin;
+}
+
 /** Winter month and Rockies, unless the visitor already chose a snowy month or place. */
 function applySnowWaterOpening(previous: YearMonth | undefined): void {
   const latest = months[months.length - 1] ?? snowWaterShowcaseMonth();
-  const next = seasonOpeningMonth(
-    months,
-    previous,
-    arrivalMonth,
-    arrivedOnNewestMonth,
-    snowWaterShowcaseMonth(latest),
-    snowWaterMonthShowsSnowpack
-  );
+  const next = visitorChoseMonth
+    ? seasonOpeningMonth(
+        months,
+        previous,
+        arrivalMonth,
+        arrivedOnNewestMonth,
+        snowWaterShowcaseMonth(latest),
+        snowWaterMonthShowsSnowpack
+      )
+    : snowWaterShowcaseMonth(latest);
   if (
     !previous ||
     previous.year !== next.year ||
@@ -1500,14 +1494,16 @@ function applySnowWaterOpening(previous: YearMonth | undefined): void {
 /** Winter month and the snow line, unless the visitor already chose those. */
 function applySnowCoverOpening(previous: YearMonth | undefined): void {
   const latest = months[months.length - 1] ?? snowCoverShowcaseMonth();
-  const next = seasonOpeningMonth(
-    months,
-    previous,
-    arrivalMonth,
-    arrivedOnNewestMonth,
-    snowCoverShowcaseMonth(latest),
-    snowCoverMonthShowsSnow
-  );
+  const next = visitorChoseMonth
+    ? seasonOpeningMonth(
+        months,
+        previous,
+        arrivalMonth,
+        arrivedOnNewestMonth,
+        snowCoverShowcaseMonth(latest),
+        snowCoverMonthShowsSnow
+      )
+    : snowCoverShowcaseMonth(latest);
   if (
     !previous ||
     previous.year !== next.year ||
@@ -1529,14 +1525,16 @@ function applySnowCoverOpening(previous: YearMonth | undefined): void {
 /** Summer month and the Atlantic dust stream, unless the visitor already chose those. */
 function applySmokeDustOpening(previous: YearMonth | undefined): void {
   const latest = months[months.length - 1] ?? smokeDustShowcaseMonth();
-  const next = seasonOpeningMonth(
-    months,
-    previous,
-    arrivalMonth,
-    arrivedOnNewestMonth,
-    smokeDustShowcaseMonth(latest),
-    smokeDustMonthShowsStream
-  );
+  const next = visitorChoseMonth
+    ? seasonOpeningMonth(
+        months,
+        previous,
+        arrivalMonth,
+        arrivedOnNewestMonth,
+        smokeDustShowcaseMonth(latest),
+        smokeDustMonthShowsStream
+      )
+    : smokeDustShowcaseMonth(latest);
   if (
     !previous ||
     previous.year !== next.year ||
@@ -1556,14 +1554,11 @@ function applySmokeDustOpening(previous: YearMonth | undefined): void {
   );
 }
 
-/** August water over Lake Mead, unless the visitor already chose a month or place. */
+/** August water over Florida, unless the visitor already chose a month or place. */
 function applySurfaceWaterOpening(previous: YearMonth | undefined): void {
-  const onNewest =
-    arrivedOnNewestMonth &&
-    previous != null &&
-    arrivalMonth.year === previous.year &&
-    arrivalMonth.month === previous.month;
-  if (!previous || onNewest) {
+  if (!visitorChoseMonth) {
+    timeSlider?.seek(nearestMonthIndex(months, WATER_SHOWCASE_MONTH));
+  } else if (!previous) {
     timeSlider?.seek(nearestMonthIndex(months, WATER_SHOWCASE_MONTH));
   }
   if (visitorHoldsCamera()) {
@@ -3041,6 +3036,7 @@ canvas.addEventListener("keydown", (e) => {
   if (!next) return;
   e.preventDefault(); // arrows would otherwise scroll the page
   endFlight(); // step from wherever the flight or coast had got to
+  releaseIdleSpinHold();
   momentum.stop();
   zoomTarget = null; // a key zoom lands on its own step, not a leftover glide
   camera.position
@@ -3462,7 +3458,7 @@ toolbarEl?.addEventListener(
 const takeBackCamera = (e: Event): void => {
   if (e.target === canvas) {
     endFlight();
-    delete document.documentElement.dataset.holdIdleSpin;
+    releaseIdleSpinHold();
   }
 };
 // An armed region drawer owns the drag, so a flight that ends (landing or
@@ -3537,7 +3533,9 @@ function flyToView(
   if (!keepStationFollow) cameraHandoff.claimFlight();
   const chainOrbit = orbitWhenFlightLands;
   orbitWhenFlightLands = false;
-  holdGuidedIdleSpin();
+  // Framed flights stay still. A whole-Earth flight lets the idle turn return.
+  if (distance >= 2.3) releaseIdleSpinHold();
+  else holdGuidedIdleSpin();
   restoreNadirCamera();
   flyer.armGaze(gazePitch, gazeHeading);
   flyer.flyTo(
