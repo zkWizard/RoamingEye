@@ -50,18 +50,18 @@ npm run dev        # start the local dev server (http://localhost:5173)
 
 ### Useful scripts
 
-| Script                   | What it does                                                                  |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `npm run dev`            | Start the Vite dev server with hot reload                                     |
-| `npm run build`          | Type-check, write the sitemap, build, then check bundle size and SEO          |
-| `npm run typecheck`      | Type-check only (`npm run build` also type-checks first)                      |
-| `npm run lint`           | Run ESLint                                                                    |
-| `npm run format`         | Auto-format with Prettier                                                     |
-| `npm run test`           | Run unit tests (Vitest)                                                       |
-| `npm run test:e2e:smoke` | The required CI smoke: boot, globe, search, panel, timeline, phone            |
-| `npm run test:e2e`       | The full Playwright Chromium suite (advisory in CI, not the merge gate)       |
-| `npm run verify`         | Required CI checks except e2e (typecheck, lint, format, unit, catalog, build) |
-| `npm run verify:full`    | `verify` plus the full Playwright e2e suite                                   |
+| Script                   | What it does                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `npm run dev`            | Start the Vite dev server with hot reload                                            |
+| `npm run build`          | Type-check, write the sitemap and story pages, build, then check bundle size and SEO |
+| `npm run typecheck`      | Type-check only (`npm run build` also type-checks first)                             |
+| `npm run lint`           | Run ESLint                                                                           |
+| `npm run format`         | Auto-format with Prettier                                                            |
+| `npm run test`           | Run unit tests (Vitest)                                                              |
+| `npm run test:e2e:smoke` | The required CI smoke: boot, globe, search, panel, timeline, phone                   |
+| `npm run test:e2e`       | The full Playwright Chromium suite (advisory in CI, not the merge gate)              |
+| `npm run verify`         | Required CI checks except e2e (typecheck, lint, format, unit, catalog, build)        |
+| `npm run verify:full`    | `verify` plus the full Playwright e2e suite                                          |
 
 Before opening a PR, please run **`npm run verify`** locally — these are the
 fast required checks. Every PR then runs them on GitHub Actions

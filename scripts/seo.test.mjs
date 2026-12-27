@@ -1,11 +1,20 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { decodeViewState } from "../src/lib/viewState.ts";
 import {
   INDEXABLE_PAGES,
   SEO,
   SITE_ORIGIN,
   renderSitemap,
 } from "./site-index.mjs";
+import {
+  STORY_PAGES,
+  renderStoryPage,
+  storyGlobeHref,
+  storyImagePath,
+  storyPagePath,
+  storyPageUrl,
+} from "./story-pages.mjs";
 
 const EM_DASH = "\u2014";
 
@@ -30,6 +39,25 @@ function linkHrefs(html, rel) {
 function pngSize(buf) {
   expect(buf.toString("ascii", 12, 16)).toBe("IHDR");
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+function jpegSize(buf) {
+  expect(buf[0]).toBe(0xff);
+  expect(buf[1]).toBe(0xd8);
+  let offset = 2;
+  while (offset + 9 < buf.length) {
+    if (buf[offset] !== 0xff) break;
+    const marker = buf[offset + 1];
+    const size = buf.readUInt16BE(offset + 2);
+    if (marker === 0xc0 || marker === 0xc2) {
+      return {
+        height: buf.readUInt16BE(offset + 5),
+        width: buf.readUInt16BE(offset + 7),
+      };
+    }
+    offset += 2 + size;
+  }
+  throw new Error("JPEG has no size marker");
 }
 
 test("the search title is a plain sentence of about 50 to 60 characters", () => {
@@ -147,22 +175,22 @@ test("the committed sitemap lists today's canonical URLs", () => {
   const xml = renderSitemap(INDEXABLE_PAGES);
   expect(readFileSync("public/sitemap.xml", "utf8")).toBe(xml);
   expect(xml).toContain(`<loc>${SITE_ORIGIN}/</loc>`);
-  expect(INDEXABLE_PAGES.map((page) => page.path)).toEqual(["/"]);
+  expect(INDEXABLE_PAGES.map((page) => page.path)).toEqual([
+    "/",
+    ...STORY_PAGES.map((page) => storyPagePath(page.slug)),
+  ]);
+  for (const page of STORY_PAGES) {
+    expect(xml).toContain(`<loc>${storyPageUrl(page.slug)}</loc>`);
+  }
 });
 
-test("a future story page is one entry in the sitemap list", () => {
-  const xml = renderSitemap([
-    ...INDEXABLE_PAGES,
-    {
-      path: "/houston-vs-austin-rainfall",
-      changefreq: "monthly",
-      priority: "0.6",
-    },
-  ]);
-  expect(xml).toContain(`<loc>${SITE_ORIGIN}/</loc>`);
-  expect(xml).toContain(`<loc>${SITE_ORIGIN}/houston-vs-austin-rainfall</loc>`);
+test("a story page is one directory URL in the sitemap list", () => {
+  const xml = renderSitemap(INDEXABLE_PAGES);
+  expect(xml).toContain(
+    `<loc>${SITE_ORIGIN}/houston-vs-austin-rainfall/</loc>`
+  );
   expect(xml).toContain("<changefreq>monthly</changefreq>");
-  expect(xml).toContain("<priority>0.6</priority>");
+  expect(xml).toContain("<priority>0.8</priority>");
 });
 
 test("sitemap paths stay canonical", () => {
@@ -171,8 +199,8 @@ test("sitemap paths stay canonical", () => {
     /start with \//
   );
   expect(() =>
-    renderSitemap([{ ...home, path: "/houston-vs-austin-rainfall/" }])
-  ).toThrow(/trailing slash/);
+    renderSitemap([{ ...home, path: "/houston-vs-austin-rainfall//" }])
+  ).toThrow(/\/\//);
   expect(() => renderSitemap([{ ...home, path: "/houston?x=1" }])).toThrow(
     /bare path/
   );
@@ -183,4 +211,97 @@ test("sitemap paths stay canonical", () => {
   ]);
   expect(escaped).toContain(`<loc>${SITE_ORIGIN}/rain&amp;snow</loc>`);
   expect(escaped).not.toContain(`<loc>${SITE_ORIGIN}/rain&snow</loc>`);
+  const directory = renderSitemap([
+    {
+      path: "/houston-vs-austin-rainfall/",
+      changefreq: "monthly",
+      priority: "0.8",
+    },
+  ]);
+  expect(directory).toContain(
+    `<loc>${SITE_ORIGIN}/houston-vs-austin-rainfall/</loc>`
+  );
+});
+
+test("each story page is indexable, shareable, and opens a real hash", () => {
+  expect(STORY_PAGES.length).toBeGreaterThanOrEqual(4);
+  expect(STORY_PAGES.length).toBeLessThanOrEqual(5);
+  expect(STORY_PAGES.map((page) => page.slug)).toContain(
+    "houston-vs-austin-rainfall"
+  );
+
+  for (const page of STORY_PAGES) {
+    expect(page.title).not.toContain(EM_DASH);
+    expect(page.description).not.toContain(EM_DASH);
+    expect(page.summary).not.toContain(EM_DASH);
+    expect(page.imageAlt).not.toContain(EM_DASH);
+
+    const htmlPath = `public/${page.slug}/index.html`;
+    expect(existsSync(htmlPath), htmlPath).toBe(true);
+    const html = readFileSync(htmlPath, "utf8");
+    expect(html).toBe(renderStoryPage(page));
+    expect(html).not.toContain(EM_DASH);
+
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1];
+    expect(title).toBe(page.title);
+    expect(metaContents(html, "name", "description")).toEqual([
+      page.description,
+    ]);
+    expect(linkHrefs(html, "canonical")).toEqual([storyPageUrl(page.slug)]);
+    expect(metaContents(html, "property", "og:type")).toEqual(["website"]);
+    expect(metaContents(html, "property", "og:url")).toEqual([
+      storyPageUrl(page.slug),
+    ]);
+    expect(metaContents(html, "property", "og:title")).toEqual([page.title]);
+    expect(metaContents(html, "property", "og:description")).toEqual([
+      page.description,
+    ]);
+    expect(metaContents(html, "property", "og:image")).toEqual([
+      `${SITE_ORIGIN}${storyImagePath(page.slug)}`,
+    ]);
+    expect(metaContents(html, "property", "og:image:width")).toEqual(["1200"]);
+    expect(metaContents(html, "property", "og:image:height")).toEqual(["630"]);
+    expect(metaContents(html, "property", "og:image:alt")).toEqual([
+      page.imageAlt,
+    ]);
+    expect(metaContents(html, "name", "twitter:card")).toEqual([
+      "summary_large_image",
+    ]);
+    expect(metaContents(html, "name", "twitter:title")).toEqual([page.title]);
+    expect(metaContents(html, "name", "twitter:description")).toEqual([
+      page.description,
+    ]);
+    expect(metaContents(html, "name", "twitter:image")).toEqual([
+      `${SITE_ORIGIN}${storyImagePath(page.slug)}`,
+    ]);
+
+    expect(html).toContain(`href="${storyGlobeHref(page.hash)}"`);
+    expect(html).toContain("Open interactive 3D globe");
+    expect(html).toContain('params.get("preview") === "1"');
+    expect(html).toContain("location.replace");
+
+    const imagePath = `public${storyImagePath(page.slug)}`;
+    expect(existsSync(imagePath), imagePath).toBe(true);
+    expect(jpegSize(readFileSync(imagePath))).toEqual({
+      width: 1200,
+      height: 630,
+    });
+
+    const decoded = decodeViewState(`#${page.hash}`);
+    if (page.hash.startsWith("story=")) {
+      expect(decoded.story).toBe(page.hash.slice("story=".length));
+    } else if (page.hash.startsWith("q=")) {
+      expect(decoded.query).toBe("Houston vs Austin rainfall");
+      expect(decoded.month).toEqual({ year: 2026, month: 11 });
+    } else {
+      expect(decoded.layer).toBe("landcover");
+      expect(decoded.pin).toEqual({ year: 2001, month: 1 });
+      expect(decoded.month).toEqual({ year: 2024, month: 1 });
+      expect(decoded.camera).toMatchObject({
+        lat: 36.17,
+        lon: -115.14,
+        alt: 0.38,
+      });
+    }
+  }
 });

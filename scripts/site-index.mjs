@@ -1,17 +1,17 @@
 /**
  * Canonical URLs and the search copy for https://roamingeye.org.
  *
- * The shipped app is one page. When a story gets its own indexable URL, add
- * an entry to INDEXABLE_PAGES (and serve a real 200 at that path). Example:
- *
- *   { path: "/houston-vs-austin-rainfall", changefreq: "monthly", priority: "0.6" }
+ * Story pages live in scripts/story-pages.mjs. Each one is a real file at
+ * public/<slug>/index.html, and its sitemap path keeps the trailing slash
+ * GitHub Pages serves for that directory.
  *
  * scripts/write-sitemap.mjs rewrites public/sitemap.xml from this list.
  * index.html and public/manifest.json repeat the title and description by
  * hand; scripts/seo.test.mjs fails if they drift.
  */
+import { STORY_ORIGIN, STORY_PAGES, storyPagePath } from "./story-pages.mjs";
 
-export const SITE_ORIGIN = "https://roamingeye.org";
+export const SITE_ORIGIN = STORY_ORIGIN;
 
 export const SEO = {
   title: "RoamingEye: scrub decades of NASA data on a 3D globe",
@@ -36,6 +36,11 @@ const CHANGE_FREQ = new Set([
 /** @type {{ path: string, changefreq: string, priority: string }[]} */
 export const INDEXABLE_PAGES = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
+  ...STORY_PAGES.map((page) => ({
+    path: storyPagePath(page.slug),
+    changefreq: "monthly",
+    priority: "0.8",
+  })),
 ];
 
 function xmlEscape(value) {
@@ -58,10 +63,8 @@ export function renderSitemap(pages) {
     if (typeof page.path !== "string" || !page.path.startsWith("/")) {
       throw new Error(`Sitemap path must start with /: ${String(page.path)}`);
     }
-    if (page.path !== "/" && page.path.endsWith("/")) {
-      throw new Error(
-        `Sitemap path must not have a trailing slash: ${page.path}`
-      );
+    if (page.path.includes("//")) {
+      throw new Error(`Sitemap path must not contain //: ${page.path}`);
     }
     if (/[?#\s]/.test(page.path)) {
       throw new Error(`Sitemap path must be a bare path: ${page.path}`);

@@ -4,6 +4,13 @@
 # Generated datasets (scripts/prepare-data.mjs) -- kept minified on purpose.
 public/data/
 
+# Generated story landing pages (scripts/write-story-pages.mjs).
+public/houston-vs-austin-rainfall/
+public/arctic-ice/
+public/sahel-summer-rains/
+public/las-vegas-then-vs-now/
+public/canada-smoke-2023/
+
 # Third-party source, kept byte-for-byte as upstream formatted it so it can be
 # diffed against a new release (see src/vendor/*/README.md).
 src/vendor/
