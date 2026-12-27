@@ -10,11 +10,12 @@ import { LEGENDS, type GradientLegendSpec, type LegendStop } from "./legend";
  * yellow to deep brown. The picture uses that same ramp.
  *
  * Two opacity curves share that ramp. Dust, including the plain Smoke and
- * dust layer, eases in from 0.18 so a quiet continent stays clear and a thick
- * Saharan core is the dark end. A wildfire story uses the smoke curve: monthly
- * smoke over Canada sits near 0.4, far below that dust core, so the dust curve
- * leaves only a speck. The smoke curve stays clear through a quiet background
- * and is already easy to see by 0.42, then keeps climbing to 0.9. The colours
+ * dust layer, eases in from 0.18 so a quiet continent stays clear. A light
+ * haze stays faint through about 0.42, so a wildfire story can still lift
+ * that thinner smoke. From a typical summer dust stream, near 0.45, the
+ * plume climbs so it reads over the ocean, and a thick Saharan core is the
+ * dark end. A wildfire story uses the smoke curve: monthly smoke over Canada
+ * sits near 0.4, and that curve is already easy to see by 0.42. The colours
  * do not move, so the bar still names the same optical thickness.
  * A feather in ground distance softens the edge. The thick core, which is one
  * flat value, gets a wider shoulder so that edge fades instead of drawing a
@@ -41,6 +42,19 @@ export const HAZE_CAP_AOD = 0.9;
  * thick end is where the curve gets dense. It is still climbing through 0.9.
  */
 const HAZE_GAMMA = 1.55;
+/**
+ * A typical summer dust stream sits near here. Below it the old ease-in
+ * stays, so quiet land and a thin smoke body do not become a wash.
+ */
+const HAZE_STREAM_AOD = 0.42;
+/** By here a summer plume should read over the ocean. */
+const HAZE_PLUME_AOD = 0.55;
+/** Share of full opacity at the plume knee. The curve still climbs after it. */
+const HAZE_PLUME_ALPHA = 160;
+/** Below 1, so the plume body gets easier to see before the knee. */
+const HAZE_PLUME_GAMMA = 0.62;
+/** Still climbing from the plume knee to the open top. */
+const HAZE_TOP_GAMMA = 0.9;
 
 /**
  * Smoke stories only. Quiet air under this stays clear, so the United States
@@ -261,18 +275,35 @@ function pixelRadius(degrees: number, degreesPerPixel: number): number {
   return Math.max(1, Math.round(degrees / degreesPerPixel));
 }
 
+function hazeEaseAlpha(aod: number): number {
+  const span = HAZE_CAP_AOD - HAZE_CLEAR_AOD;
+  const t = Math.min(1, (aod - HAZE_CLEAR_AOD) / span);
+  return Math.round(255 * Math.pow(t, HAZE_GAMMA));
+}
+
 /**
  * How opaque the haze is, 0 to 255. Clear air, including a quiet continent,
- * is 0 so the photo shows. The curve eases in: a light haze stays faint, and
- * a thick column is dense. A thicker column is still denser, up to the open top.
+ * is 0 so the photo shows. A light haze stays faint. A summer dust stream
+ * is easy to see, and a thick column is dense. A thicker column is still
+ * denser, up to the open top.
  */
 export function aerosolHazeAlpha(byte: number): number {
   const clamped = Math.min(255, Math.max(0, byte));
   const aod = (clamped / 255) * HAZE_CAP_AOD;
   if (aod <= HAZE_CLEAR_AOD) return 0;
-  const span = HAZE_CAP_AOD - HAZE_CLEAR_AOD;
-  const t = Math.min(1, (aod - HAZE_CLEAR_AOD) / span);
-  return Math.round(255 * Math.pow(t, HAZE_GAMMA));
+  if (aod >= HAZE_CAP_AOD) return 255;
+  if (aod <= HAZE_STREAM_AOD) return hazeEaseAlpha(aod);
+  const start = hazeEaseAlpha(HAZE_STREAM_AOD);
+  if (aod <= HAZE_PLUME_AOD) {
+    const t = (aod - HAZE_STREAM_AOD) / (HAZE_PLUME_AOD - HAZE_STREAM_AOD);
+    return Math.round(
+      start + (HAZE_PLUME_ALPHA - start) * Math.pow(t, HAZE_PLUME_GAMMA)
+    );
+  }
+  const t = (aod - HAZE_PLUME_AOD) / (HAZE_CAP_AOD - HAZE_PLUME_AOD);
+  return Math.round(
+    HAZE_PLUME_ALPHA + (255 - HAZE_PLUME_ALPHA) * Math.pow(t, HAZE_TOP_GAMMA)
+  );
 }
 
 /**

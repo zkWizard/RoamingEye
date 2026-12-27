@@ -3,8 +3,16 @@ import { SETTINGS_COPY } from "../../ui/settingsCopy";
 import { plainLayerName, plainLayerSubtitle } from "../plainLanguage";
 import { LAYER_ORDER, type LayerId } from "../timeline";
 import { snowWaterShowcaseMonth } from "../snowWaterTimeline";
+import { snowCoverShowcaseMonth } from "../snowCoverTimeline";
+import { smokeDustShowcaseMonth } from "../smokeDustTimeline";
 import { WATER_SHOWCASE_MONTH } from "../waterTimeline";
-import { snowWaterView, surfaceWaterView, wholeEarthView } from "./topicFly";
+import {
+  snowCoverView,
+  smokeDustView,
+  snowWaterView,
+  surfaceWaterView,
+  wholeEarthView,
+} from "./topicFly";
 import {
   asksFor3d,
   defaultAskClock,
@@ -114,6 +122,7 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   vegetation: "ndvi",
   snow: "snow",
   "show snow": "snow",
+  "snow cover": "snow",
   "snow and ice": "snow",
   snowpack: "swe",
   "deep snow": "swe",
@@ -124,6 +133,8 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   "ocean temperature": "sst",
   smoke: "aerosol",
   dust: "aerosol",
+  "smoke and dust": "aerosol",
+  "smoke dust": "aerosol",
   "land cover": "landcover",
   "surface water": "water",
   lakes: "water",
@@ -163,6 +174,26 @@ function layerAction(layerId: LayerId): IntentAction {
       view: surfaceWaterView(),
       year: WATER_SHOWCASE_MONTH.year,
       month: WATER_SHOWCASE_MONTH.month,
+    };
+  }
+  if (layerId === "snow") {
+    const month = snowCoverShowcaseMonth();
+    return {
+      type: "layer",
+      layerId,
+      view: snowCoverView(),
+      year: month.year,
+      month: month.month,
+    };
+  }
+  if (layerId === "aerosol") {
+    const month = smokeDustShowcaseMonth();
+    return {
+      type: "layer",
+      layerId,
+      view: smokeDustView(),
+      year: month.year,
+      month: month.month,
     };
   }
   return { type: "layer", layerId };

@@ -45,6 +45,20 @@ describe("firstGlobeUrl", () => {
     expect(new URL(august).searchParams.get("TIME")).toBe("2025-08-01");
   });
 
+  it("opens snow cover on a winter month when no date is named", () => {
+    const url = firstGlobeUrl("#layer=snow", null);
+    expect(new URL(url).searchParams.get("TIME")).toBe("2026-11-01");
+    const july = firstGlobeUrl("#layer=snow&t=2026-07", null);
+    expect(new URL(july).searchParams.get("TIME")).toBe("2026-07-01");
+  });
+
+  it("opens smoke and dust on a summer month when no date is named", () => {
+    const url = firstGlobeUrl("#layer=aerosol", null);
+    expect(new URL(url).searchParams.get("TIME")).toBe("2026-08-01");
+    const october = firstGlobeUrl("#layer=aerosol&t=2026-10", null);
+    expect(new URL(october).searchParams.get("TIME")).toBe("2026-10-01");
+  });
+
   it("asks surface water for the mid-month day, or the fallback day", () => {
     const june = firstGlobeUrl("#layer=water&t=2024-06", null);
     expect(new URL(june).searchParams.get("TIME")).toBe("2024-06-15");

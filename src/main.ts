@@ -71,6 +71,24 @@ import {
   snowWaterShowcaseMonth,
   snowWaterShowsSparseNote,
 } from "./lib/snowWaterTimeline";
+import {
+  SNOW_COVER_SHOWCASE_DISTANCE,
+  SNOW_COVER_SHOWCASE_LAT,
+  SNOW_COVER_SHOWCASE_LON,
+  SNOW_COVER_SPARSE_NOTE,
+  snowCoverMonthShowsSnow,
+  snowCoverShowcaseMonth,
+  snowCoverShowsSparseNote,
+} from "./lib/snowCoverTimeline";
+import {
+  SMOKE_DUST_SHOWCASE_DISTANCE,
+  SMOKE_DUST_SHOWCASE_LAT,
+  SMOKE_DUST_SHOWCASE_LON,
+  SMOKE_DUST_SPARSE_NOTE,
+  smokeDustMonthShowsStream,
+  smokeDustShowcaseMonth,
+  smokeDustShowsSparseNote,
+} from "./lib/smokeDustTimeline";
 import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
 import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { SearchHandlers } from "./ui/mountSearch";
@@ -732,10 +750,16 @@ if (restoredMonth) {
 } else if (currentLayer === "swe") {
   // The newest snow-water month is often late summer and nearly empty.
   currentIndex = nearestMonthIndex(months, snowWaterShowcaseMonth());
+} else if (currentLayer === "snow") {
+  // A summer snow-cover month is mostly bare in the north.
+  currentIndex = nearestMonthIndex(months, snowCoverShowcaseMonth());
+} else if (currentLayer === "aerosol") {
+  // The newest smoke month is often autumn, when the dust stream is thin.
+  currentIndex = nearestMonthIndex(months, smokeDustShowcaseMonth());
 }
 currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[currentLayer]);
-/** True only when this boot framed the Snow water showcase. */
-let framedSnowWaterBoot = false;
+/** True only when this boot framed a guided showcase view. */
+let framedShowcaseBoot = false;
 let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
 let gazeHeading = wrapHeading(initialView.camera?.hdg ?? 0);
 if (initialView.camera) {
@@ -745,18 +769,36 @@ if (initialView.camera) {
   // restore. It only lifts a hash that would put the eye in the ground.
   const distance = Math.max(EARTH_RADIUS + alt, minimumCameraDistance(lat));
   camera.position.copy(latLngToVector3(lat, lon, distance));
-} else if (currentLayer === "swe") {
+} else if (
+  currentLayer === "swe" ||
+  currentLayer === "snow" ||
+  currentLayer === "aerosol"
+) {
+  const frame =
+    currentLayer === "swe"
+      ? {
+          lat: SNOW_WATER_SHOWCASE_LAT,
+          lon: SNOW_WATER_SHOWCASE_LON,
+          distance: SNOW_WATER_SHOWCASE_DISTANCE,
+        }
+      : currentLayer === "snow"
+        ? {
+            lat: SNOW_COVER_SHOWCASE_LAT,
+            lon: SNOW_COVER_SHOWCASE_LON,
+            distance: SNOW_COVER_SHOWCASE_DISTANCE,
+          }
+        : {
+            lat: SMOKE_DUST_SHOWCASE_LAT,
+            lon: SMOKE_DUST_SHOWCASE_LON,
+            distance: SMOKE_DUST_SHOWCASE_DISTANCE,
+          };
   camera.position.copy(
-    latLngToVector3(
-      globeLatitude(SNOW_WATER_SHOWCASE_LAT),
-      SNOW_WATER_SHOWCASE_LON,
-      SNOW_WATER_SHOWCASE_DISTANCE
-    )
+    latLngToVector3(globeLatitude(frame.lat), frame.lon, frame.distance)
   );
   // The idle turn reads this hold. The share link is written later by
   // scheduleHashSync, so a #sources hash stays put.
   document.documentElement.dataset.holdIdleSpin = "1";
-  framedSnowWaterBoot = true;
+  framedShowcaseBoot = true;
 }
 
 // The time-lapse (TimeSlider's play button). Playback holds on each month until
@@ -1349,8 +1391,8 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   if (place) chartPlace?.(place);
 }
 
-/** Photo or Today's Earth can cover Snow water without leaving that layer. */
-function snowWaterCoveredByPhoto(): boolean {
+/** Photo or Today's Earth can cover a colour map without leaving that layer. */
+function thematicCoveredByPhoto(): boolean {
   return (
     photoBase ||
     todayEarthOn ||
@@ -1360,11 +1402,11 @@ function snowWaterCoveredByPhoto(): boolean {
 }
 
 /** Keep the camera when the visitor already chose a place or a close view. */
-function snowWaterHoldsCamera(): boolean {
+function visitorHoldsCamera(): boolean {
   if (chartedPlace != null || sharedPlace != null || studyRegion.active) {
     return true;
   }
-  // Inside 2.2 the picture is a place. The snow showcase sits at 2.05, so a
+  // Inside 2.2 the picture is a place. A showcase can sit near that line, so a
   // close camera alone is not enough: the visitor also has to be on a place.
   return camera.position.length() < 2.2 && (closePhotoOn || satelliteDock);
 }
@@ -1374,7 +1416,7 @@ function applySnowWaterOpening(previous: YearMonth | undefined): void {
   if (!previous || !snowWaterMonthShowsSnowpack(previous.month)) {
     timeSlider?.seek(nearestMonthIndex(months, snowWaterShowcaseMonth()));
   }
-  if (snowWaterHoldsCamera()) return;
+  if (visitorHoldsCamera()) return;
   flyToView(
     globeLatitude(SNOW_WATER_SHOWCASE_LAT),
     SNOW_WATER_SHOWCASE_LON,
@@ -1382,14 +1424,42 @@ function applySnowWaterOpening(previous: YearMonth | undefined): void {
   );
 }
 
-/** Plain layer selector: winter month and Rockies, unless a place is open. */
-function openSnowWaterFromSelector(): void {
-  const entering = currentLayer !== "swe" || snowWaterCoveredByPhoto();
+/** Winter month and the snow line, unless the visitor already chose those. */
+function applySnowCoverOpening(previous: YearMonth | undefined): void {
+  if (!previous || !snowCoverMonthShowsSnow(previous.month)) {
+    timeSlider?.seek(nearestMonthIndex(months, snowCoverShowcaseMonth()));
+  }
+  if (visitorHoldsCamera()) return;
+  flyToView(
+    globeLatitude(SNOW_COVER_SHOWCASE_LAT),
+    SNOW_COVER_SHOWCASE_LON,
+    SNOW_COVER_SHOWCASE_DISTANCE
+  );
+}
+
+/** Summer month and the Atlantic dust stream, unless the visitor already chose those. */
+function applySmokeDustOpening(previous: YearMonth | undefined): void {
+  if (!previous || !smokeDustMonthShowsStream(previous.month)) {
+    timeSlider?.seek(nearestMonthIndex(months, smokeDustShowcaseMonth()));
+  }
+  if (visitorHoldsCamera()) return;
+  flyToView(
+    globeLatitude(SMOKE_DUST_SHOWCASE_LAT),
+    SMOKE_DUST_SHOWCASE_LON,
+    SMOKE_DUST_SHOWCASE_DISTANCE
+  );
+}
+
+function openGuidedLayerFromSelector(
+  id: "swe" | "snow" | "aerosol",
+  apply: (previous: YearMonth | undefined) => void
+): void {
+  const entering = currentLayer !== id || thematicCoveredByPhoto();
   const previous = months[currentIndex];
-  if (snowWaterCoveredByPhoto()) showThematicLayer();
-  switchLayer("swe");
+  if (thematicCoveredByPhoto()) showThematicLayer();
+  switchLayer(id);
   if (!entering) return;
-  applySnowWaterOpening(previous);
+  apply(previous);
 }
 
 if (layerEl) {
@@ -1397,7 +1467,12 @@ if (layerEl) {
     layerEl,
     currentLayer,
     (id) => {
-      if (id === "swe") openSnowWaterFromSelector();
+      if (id === "swe")
+        openGuidedLayerFromSelector("swe", applySnowWaterOpening);
+      else if (id === "snow")
+        openGuidedLayerFromSelector("snow", applySnowCoverOpening);
+      else if (id === "aerosol")
+        openGuidedLayerFromSelector("aerosol", applySmokeDustOpening);
       else switchLayer(id);
     },
     () => showPhotoBase()
@@ -2016,20 +2091,26 @@ function applyView(
   const extrasAction = Boolean(
     extras?.compare || extras?.share || extras?.clip
   );
-  const sweAlreadyOn = currentLayer === "swe";
-  const enteringSnowWater =
-    card.layer === "swe" && (!sweAlreadyOn || snowWaterCoveredByPhoto());
+  const guidedLayer =
+    card.layer === "swe" || card.layer === "snow" || card.layer === "aerosol"
+      ? card.layer
+      : null;
+  const guidedAlreadyOn = guidedLayer != null && currentLayer === guidedLayer;
+  const enteringGuided =
+    guidedLayer != null && (!guidedAlreadyOn || thematicCoveredByPhoto());
   const previousMonth = months[currentIndex];
   if (card.photo) showPhotoBase();
   else if (card.layer) showThematicLayer();
   if (card.layer && currentLayer !== card.layer) switchLayer(card.layer);
   else if (card.layer) syncActiveCard(card.layer);
   else if (card.photo) syncActiveCard();
-  if (card.layer === "swe") {
+  if (guidedLayer) {
     // Then & now, Share, and Save video reuse this card. They must not
     // reset a month or camera the visitor already chose.
-    if (enteringSnowWater && !(extrasAction && sweAlreadyOn)) {
-      applySnowWaterOpening(previousMonth);
+    if (enteringGuided && !(extrasAction && guidedAlreadyOn)) {
+      if (guidedLayer === "swe") applySnowWaterOpening(previousMonth);
+      else if (guidedLayer === "snow") applySnowCoverOpening(previousMonth);
+      else applySmokeDustOpening(previousMonth);
     }
   } else {
     if (card.year !== undefined && card.month !== undefined) {
@@ -6763,9 +6844,9 @@ if (initialView.camera) {
   applyGaze();
   requestAnimationFrame(() => applyGaze());
 }
-// Only a boot that framed the Snow water showcase writes the share link here.
+// Only a boot that framed a guided showcase writes the share link here.
 // Any other visit leaves the hash alone, so a plain globe can still turn.
-if (framedSnowWaterBoot) scheduleHashSync();
+if (framedShowcaseBoot) scheduleHashSync();
 
 // Stars, the scattering limb, measure, and filmic grading load after the
 // curtain, so they do not share the first picture's connection.
@@ -6877,29 +6958,36 @@ function setStatus(text: string): void {
     { capabilitiesPending }
   );
   const month = months[currentIndex];
-  const sparseSnow =
-    !text &&
-    currentLayer === "swe" &&
-    month != null &&
-    snowWaterShowsSparseNote(
-      month,
-      aimLatLon().lat,
-      photoBase || closePhotoOn || satelliteDock || todayEarthOn
-    );
-  const next = text || (sparseSnow ? SNOW_WATER_SPARSE_NOTE : note.text);
+  const photoCovering =
+    photoBase || closePhotoOn || satelliteDock || todayEarthOn;
+  const aim = aimLatLon();
+  const sparseNote =
+    !text && month != null
+      ? currentLayer === "swe" &&
+        snowWaterShowsSparseNote(month, aim.lat, photoCovering)
+        ? SNOW_WATER_SPARSE_NOTE
+        : currentLayer === "snow" &&
+            snowCoverShowsSparseNote(month, aim.lat, photoCovering)
+          ? SNOW_COVER_SPARSE_NOTE
+          : currentLayer === "aerosol" &&
+              smokeDustShowsSparseNote(month, aim.lat, aim.lon, photoCovering)
+            ? SMOKE_DUST_SPARSE_NOTE
+            : null
+      : null;
+  const next = text || sparseNote || note.text;
   // The row is aria-live: rewriting identical text re-announces it, and this
   // runs on every settled imagery load (i.e. every scrub).
   if (statusEl.textContent !== next) statusEl.textContent = next;
-  const detail = text || sparseSnow ? "" : note.detail;
+  const detail = text || sparseNote ? "" : note.detail;
   if (statusEl.title !== detail) statusEl.title = detail;
   // The status dot: green when the record is as new as the product can be,
   // amber for a publication delay, none while transient text holds the row.
   // `data-transient` is that same split for CSS: loading and failures need
   // a readable line, including on the phone dock that hides the resting note.
-  const currency = text || sparseSnow ? "" : note.fresh ? "fresh" : "delayed";
+  const currency = text || sparseNote ? "" : note.fresh ? "fresh" : "delayed";
   if (currency) statusEl.dataset.currency = currency;
   else delete statusEl.dataset.currency;
-  if (text || sparseSnow) statusEl.dataset.transient = "1";
+  if (text || sparseNote) statusEl.dataset.transient = "1";
   else delete statusEl.dataset.transient;
 }
 

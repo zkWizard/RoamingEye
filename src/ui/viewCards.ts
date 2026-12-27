@@ -9,6 +9,14 @@ import {
   snowWaterCardTime,
   snowWaterShowcaseMonth,
 } from "../lib/snowWaterTimeline";
+import {
+  SNOW_COVER_CARD_BBOX,
+  snowCoverCardTime,
+} from "../lib/snowCoverTimeline";
+import {
+  SMOKE_DUST_CARD_BBOX,
+  smokeDustCardTime,
+} from "../lib/smokeDustTimeline";
 import { LAYERS, type LayerId } from "../lib/timeline";
 import {
   WATER_CARD_BBOX,
@@ -160,10 +168,12 @@ function thumbnailTime(layerId: LayerId): string {
   if (layerId === "nightlights") return "2016-01-01";
   // Surface water is a daily swath. March 2025 paints Lake Mead in full.
   if (layerId === "water") return WATER_CARD_TIME;
-  // June snow is mostly gone, so the preview reads as a black box.
-  if (layerId === "snow") return "2024-01-01";
+  // A summer snow month is mostly bare, so the card shows a winter month.
+  if (layerId === "snow") return snowCoverCardTime();
   // Late summer snow water is nearly empty. The card shows a winter month.
   if (layerId === "swe") return snowWaterCardTime();
+  // Autumn dust is thin. The card shows a summer month over the Atlantic.
+  if (layerId === "aerosol") return smokeDustCardTime();
   return "2024-06-01";
 }
 
@@ -181,11 +191,13 @@ function thumbnailPng(layerId: LayerId): boolean {
 function thumbnailBbox(layerId: LayerId): string {
   // A world preview of surface water is mostly blank orbital strips.
   if (layerId === "water") return WATER_CARD_BBOX;
-  // A whole-Earth snow map is mostly black ocean. January over Canada
+  // A whole-Earth snow map is mostly black ocean. Winter over Canada
   // fills the small card with snow.
-  if (layerId === "snow") return "40,-140,72,-55";
+  if (layerId === "snow") return SNOW_COVER_CARD_BBOX;
   // A world snow-water preview is mostly empty. The Rockies fill the card.
   if (layerId === "swe") return SNOW_WATER_CARD_BBOX;
+  // A world dust preview is a pale wash. The Atlantic stream fills the card.
+  if (layerId === "aerosol") return SMOKE_DUST_CARD_BBOX;
   return "-58,-170,72,180";
 }
 

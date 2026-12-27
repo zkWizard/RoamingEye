@@ -147,27 +147,29 @@ describe("smoke and dust paint", () => {
     // curve painted these as a tan wash.
     expect(aerosolHazeAlpha(71)).toBeLessThan(20);
     const low = aerosolHazeAlpha(85);
+    const stream = aerosolHazeAlpha(128);
     const mid = aerosolHazeAlpha(142);
     const thick = aerosolHazeAlpha(198);
     const cap = aerosolHazeAlpha(255);
     expect(low).toBeLessThan(40);
-    expect(mid).toBeGreaterThan(low);
-    expect(mid).toBeLessThan(120);
-    expect(thick).toBeGreaterThan(mid + 40);
-    expect(thick).toBeLessThan(220);
+    expect(stream).toBeGreaterThan(low);
+    expect(mid).toBeGreaterThan(stream);
+    expect(mid).toBeGreaterThan(110);
+    expect(thick).toBeGreaterThan(mid);
+    expect(thick).toBeLessThan(240);
     expect(cap).toBe(255);
     // Optical thickness 0.42 must not already be a solid sticker.
     const early = aerosolHazeAlpha(119);
     expect(early).toBeGreaterThan(0);
     expect(early).toBeLessThan(80);
-    // Equal steps in optical thickness grow toward the thick end.
-    const steps = [51, 102, 153, 204, 255].map((byte) =>
+    // A typical summer stream, about 0.45, is easier to see than that body.
+    expect(stream).toBeGreaterThan(early + 20);
+    const climb = [51, 85, 119, 128, 142, 198, 255].map((byte) =>
       aerosolHazeAlpha(byte)
     );
-    const gaps = steps.slice(1).map((value, i) => value - steps[i]);
-    expect(gaps[1]).toBeGreaterThan(gaps[0]);
-    expect(gaps[2]).toBeGreaterThan(gaps[1]);
-    expect(gaps[3]).toBeGreaterThan(gaps[2]);
+    for (let i = 1; i < climb.length; i++) {
+      expect(climb[i]).toBeGreaterThan(climb[i - 1]);
+    }
   });
 
   it("lifts a monthly smoke body and leaves quiet air clear", () => {

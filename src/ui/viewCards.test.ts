@@ -91,8 +91,16 @@ describe("view card copy", () => {
 
   it("asks snow cover for a winter Canada preview", () => {
     const url = viewCardThumbnail("snow");
-    expect(url).toContain("TIME=2024-01-01");
+    expect(url).toContain("TIME=2026-11-01");
     expect(url).toContain("BBOX=40%2C-140%2C72%2C-55");
+    expect(url).not.toContain("TIME=2024-06-01");
+    expect(url).not.toContain("BBOX=-58");
+  });
+
+  it("asks smoke and dust for a summer Atlantic preview", () => {
+    const url = viewCardThumbnail("aerosol");
+    expect(url).toContain("TIME=2026-08-01");
+    expect(url).toContain("BBOX=2%2C-48%2C34%2C8");
     expect(url).not.toContain("TIME=2024-06-01");
     expect(url).not.toContain("BBOX=-58");
   });
