@@ -6079,6 +6079,12 @@ const renderFrame = (): void => {
     satelliteDock = satellite;
     studyDock = studyOpen;
     closePhotoOn = closePhoto;
+    if (closePhoto) {
+      textures.pausePrefetch();
+      if (!playing) textures.holdRefinement(true);
+    } else if (!playing) {
+      textures.holdRefinement(false);
+    }
     if (satellite) timeSlider?.pause();
     legend?.setSatelliteView(satellite || closePhoto);
     if (closePhoto) legend?.setClosePhotoNote(true);

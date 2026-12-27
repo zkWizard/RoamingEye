@@ -94,6 +94,15 @@ export function sphereStepsAside(input: {
 }
 
 /**
+ * Whole-Earth views keep the science colour. A 25 km snow-water cell is
+ * already larger than a screen pixel from orbit, and treating that as a
+ * smear used to swap the globe to the satellite photo on a cold start.
+ */
+export const CLOSE_PHOTO_ENTER_MPP = 1200;
+/** Leave the close photo only after the camera has backed out past this. */
+export const CLOSE_PHOTO_LEAVE_MPP = 2000;
+
+/**
  * A close city view should show the satellite photo, not a stretched
  * Greenery pixel. Enter once the month would smear, and leave only after
  * the camera has backed out, so the picture does not flicker.
@@ -110,8 +119,23 @@ export function closeUpPhotoWanted(input: {
    * does not flash white while the first photo tiles arrive.
    */
   photoPainted?: boolean;
+  /**
+   * Ground metres per screen pixel. A whole-Earth view stays on the
+   * science colour even when a coarse cell is larger than that pixel.
+   */
+  metresPerPixel?: number;
 }): boolean {
   if (input.comparing || input.surfaceMeshes < 1) return false;
+  if (
+    input.metresPerPixel != null &&
+    Number.isFinite(input.metresPerPixel) &&
+    input.metresPerPixel > 0
+  ) {
+    const wide = input.wasPhoto
+      ? input.metresPerPixel >= CLOSE_PHOTO_LEAVE_MPP
+      : input.metresPerPixel >= CLOSE_PHOTO_ENTER_MPP;
+    if (wide) return false;
+  }
   if (input.photoPainted === false) return input.wasPhoto;
   if (!Number.isFinite(input.opacity)) return input.wasPhoto;
   return input.wasPhoto ? input.opacity < 0.7 : input.opacity < 0.35;

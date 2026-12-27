@@ -149,6 +149,34 @@ describe("closeUpPhotoWanted", () => {
     ).toBe(true);
     expect(closeUpPhotoWanted({ ...ready, photoPainted: true })).toBe(true);
   });
+
+  it("keeps a coarse snow-water map on a whole-Earth view", () => {
+    expect(
+      closeUpPhotoWanted({ ...ready, metresPerPixel: 13_000, opacity: 0.12 })
+    ).toBe(false);
+    expect(
+      closeUpPhotoWanted({
+        ...ready,
+        metresPerPixel: 13_000,
+        opacity: 0.12,
+        wasPhoto: true,
+      })
+    ).toBe(false);
+  });
+
+  it("still asks for the satellite photo once a city view would smear", () => {
+    expect(
+      closeUpPhotoWanted({ ...ready, metresPerPixel: 40, opacity: 0.1 })
+    ).toBe(true);
+    expect(
+      closeUpPhotoWanted({
+        ...ready,
+        metresPerPixel: 1600,
+        opacity: 0.5,
+        wasPhoto: true,
+      })
+    ).toBe(true);
+  });
 });
 
 describe("closeUpPhotoAltitude", () => {

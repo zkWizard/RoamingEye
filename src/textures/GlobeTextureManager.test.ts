@@ -124,6 +124,7 @@ describe("GlobeTextureManager story loads", () => {
     sharp?.reject(new Error("HTTP 408"));
     await flush();
     expect(onError).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
     // The small image is the picture for this month, so the same selection
     // stays put instead of starting another download.
     const inflight = pending.length;

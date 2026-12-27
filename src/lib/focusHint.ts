@@ -4,18 +4,31 @@
  * A close city view keeps asking for sharper tiles. Counting every tile still
  * in flight, including ones the camera cannot see, left "Sharpening this
  * photo" on screen after the picture was already sharp. The hint follows the
- * tiles in view, and it gives up after a short wait if a distant tile stalls.
+ * tiles in view, and it gives up after a wait if a distant tile stalls.
+ * An empty download list is not enough: a coarse parent can already be on
+ * screen while the street tiles are still coming.
  */
 
 export const FOCUS_HINT_CLOSE_MPP = 500;
 export const FOCUS_HINT_SHOW_AFTER_MS = 700;
-export const FOCUS_HINT_SETTLE_MS = 8000;
+/** Give a slow city swap time to paint before the wait line gives up. */
+export const FOCUS_HINT_SETTLE_MS = 20000;
+/** How long the timeout line stays up after the wait gives up. */
+export const FOCUS_HINT_FALLBACK_MS = 2800;
+export const FOCUS_HINT_WAIT_COPY = "Sharpening this photo…";
+export const FOCUS_HINT_FALLBACK_COPY =
+  "Close-up photo is taking longer. Streets may stay soft for a moment.";
 
 export interface FocusHintInput {
   metresPerPixel: number;
   inViewLoading: number;
   waitingMs: number;
   settled: boolean;
+  /**
+   * True once the close-up tiles the camera needs are painted. Omit to
+   * keep the old in-view loading rule.
+   */
+  closePhotoSharp?: boolean;
 }
 
 /** True while the close photo is still worth a short wait line. */
@@ -23,9 +36,45 @@ export function photoStillSharpening(input: FocusHintInput): boolean {
   if (input.settled) return false;
   if (!(input.metresPerPixel > 0)) return false;
   if (input.metresPerPixel >= FOCUS_HINT_CLOSE_MPP) return false;
-  if (input.inViewLoading <= 0) return false;
   if (input.waitingMs >= FOCUS_HINT_SETTLE_MS) return false;
+  if (input.closePhotoSharp === true) return false;
+  if (input.closePhotoSharp === false) return true;
+  if (input.inViewLoading <= 0) return false;
   return true;
+}
+
+/**
+ * Slippy zoom implied by a tile's cartographic width. Bounds may be
+ * radians or degrees. Null when the span cannot name a zoom.
+ */
+export function zoomFromCartographicSpan(span: number): number | null {
+  if (!(span > 0) || !Number.isFinite(span)) return null;
+  // Terrain photo tiles store longitude in radians. A span wider than half
+  // a turn is a degree range from another tiling.
+  const radians = span > Math.PI ? (span * Math.PI) / 180 : span;
+  if (!(radians > 0) || radians > Math.PI * 2 + 1e-6) return null;
+  return Math.log2((Math.PI * 2) / radians);
+}
+
+/**
+ * The close-up is sharp once a picture is on the mesh and the painted
+ * tiles are near the zoom this view asked for.
+ */
+export function closePhotoPaintedSharp(input: {
+  metresPerPixel: number;
+  neededZoom: number;
+  paintedZoom: number | null;
+  hasPicture: boolean;
+  photoResolution: number;
+}): boolean {
+  if (!input.hasPicture) return false;
+  if (!(input.metresPerPixel > 0)) return false;
+  if (input.metresPerPixel < 80 && input.photoResolution < 512) return false;
+  if (input.paintedZoom == null) return input.metresPerPixel >= 80;
+  // Terrain tiles stop refining before the photo zoom. A city mesh near
+  // level 10 already carries the street picture once the canvas is 512.
+  const need = Math.min(input.neededZoom, 10);
+  return input.paintedZoom + 0.75 >= need;
 }
 
 interface TileView {
