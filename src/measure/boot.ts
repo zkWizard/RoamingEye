@@ -26,7 +26,7 @@ export function startMeasureSearch(from: string, to: string): Promise<boolean> {
     const b = await lookupPlace(to);
     if (!a || !b) {
       measure.enter();
-      host?.announce("Couldn't find both places. Click them on the globe.");
+      host?.announce("Couldn't find both places. Tap them on the globe.");
       return false;
     }
     measure.setStops([a, b], true);
