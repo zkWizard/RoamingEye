@@ -1,11 +1,16 @@
 /**
  * Phone Whole Earth framing. Desktop keeps the fixed orbital pullback.
- * A phone fits the globe in the chrome band, and an open place card
- * takes the larger gap that card leaves clear.
+ * Loaded only when a phone asks for Whole Earth, so the fit stays out of
+ * the entry chunk. The place card is closed before this measures, and the
+ * globe sits under the Explore chips and clear of the corner buttons.
  */
 
 import { phoneGlobeFitDistance } from "./cameraZoom";
-import { phoneGlobeClearAim, phoneGlobePixelRadius } from "./phoneGlobePlace";
+import {
+  phoneButtonBoxes,
+  phoneGlobeClearAim,
+  phoneGlobePixelRadius,
+} from "./phoneGlobePlace";
 
 /** Desktop Whole Earth distance. Altitude is this minus the unit sphere. */
 export const DESKTOP_WHOLE_EARTH_DISTANCE = 3.2;
@@ -15,29 +20,19 @@ export interface ViewBand {
   bottom: number;
 }
 
-const MIN_GAP = 64;
 const FIT_MARGIN = 16;
 
-/**
- * Band the whole globe should sit in. With no place card, that is the
- * chrome gap. An open card leaves the larger of the gaps above and below it.
- */
+/** Chrome gap, starting under the Explore chips when that row sits lower. */
 export function phoneWholeEarthBand(
   chrome: ViewBand,
-  place: ViewBand | null
+  exploreBottom: number
 ): ViewBand {
-  if (!place || !(place.bottom > place.top)) return chrome;
-  const belowTop = Math.max(chrome.top, place.bottom);
-  const aboveBottom = Math.min(chrome.bottom, place.top);
-  const below = chrome.bottom - belowTop;
-  const above = aboveBottom - chrome.top;
-  if (below >= above && below > MIN_GAP) {
-    return { top: belowTop, bottom: chrome.bottom };
-  }
-  if (above > MIN_GAP) {
-    return { top: chrome.top, bottom: aboveBottom };
-  }
-  return chrome;
+  const top =
+    exploreBottom > chrome.top
+      ? Math.min(exploreBottom, chrome.bottom)
+      : chrome.top;
+  if (!(chrome.bottom > top + 32)) return chrome;
+  return { top, bottom: chrome.bottom };
 }
 
 /** Geocentric distance that fits the globe in `band` on a phone canvas. */
@@ -52,14 +47,6 @@ export function phoneWholeEarthDistance(
   return phoneGlobeFitDistance(fovDeg, canvasWidth, canvasHeight, boxW, boxH);
 }
 
-/** A corner button the whole globe should not cover. */
-export interface PhoneObstacle {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
 /**
  * Phone Whole Earth distance that still fits after the globe is raised
  * to clear N, 3D, and Orbit here. A first-visit size can be lifted into
@@ -70,7 +57,12 @@ export function phoneWholeEarthClearDistance(
   canvasWidth: number,
   canvasHeight: number,
   band: ViewBand,
-  obstacles: readonly PhoneObstacle[]
+  obstacles: readonly {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }[]
 ): number {
   const base = phoneWholeEarthDistance(fovDeg, canvasWidth, canvasHeight, band);
   if (obstacles.length === 0) return base;
@@ -103,4 +95,29 @@ export function wholeEarthDistance(
     return phoneFit;
   }
   return DESKTOP_WHOLE_EARTH_DISTANCE;
+}
+
+function exploreBottom(): number {
+  const explore = document.querySelector<HTMLElement>("#explore");
+  if (!explore || explore.hidden) return 0;
+  const rect = explore.getBoundingClientRect();
+  return rect.height > 1 ? rect.bottom : 0;
+}
+
+/** Measure the phone Whole Earth band and distance from the current chrome. */
+export function measurePhoneWholeEarth(
+  fovDeg: number,
+  canvasWidth: number,
+  canvasHeight: number,
+  chrome: ViewBand
+): { band: ViewBand; distance: number } {
+  const band = phoneWholeEarthBand(chrome, exploreBottom());
+  const distance = phoneWholeEarthClearDistance(
+    fovDeg,
+    canvasWidth,
+    canvasHeight,
+    band,
+    phoneButtonBoxes()
+  );
+  return { band, distance };
 }

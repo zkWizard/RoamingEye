@@ -58,15 +58,13 @@ for (const frame of FRAMES) {
         return Number.isFinite(alt) ? alt : -1;
       };
       await expect.poll(readAlt, { timeout: 12_000 }).toBeGreaterThan(1.8);
-      // The place card stays open. Desktop still stops at the old pullback.
-      // A phone has to sit farther out, or the globe is wider than the screen.
-      await expect(
-        page.locator(".searched-place:not(.whats-here)")
-      ).toBeVisible();
       if (frame.touch) {
-        // The flight is still moving when altitude first passes 3.5.
-        // Wait until the phone fit has pulled far enough for the card gap.
-        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(8);
+        // Phone Whole Earth closes the place card and fits the whole globe.
+        await expect(
+          page.locator(".searched-place:not(.whats-here)")
+        ).toBeHidden();
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(4.4);
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeLessThan(8);
         const fit = await page.evaluate(() => {
           const hash = location.hash;
           const alt = Number(new URLSearchParams(hash.slice(1)).get("alt"));
@@ -75,31 +73,18 @@ for (const frame of FRAMES) {
           const diameter =
             (1 / Math.sqrt(distance * distance - 1) / tanHalf) *
             window.innerHeight;
-          const card = document
-            .querySelector(".searched-place:not(.whats-here)")
-            ?.getBoundingClientRect();
-          const dock = document
-            .querySelector(".overlay--bottom")
-            ?.getBoundingClientRect();
-          return {
-            diameter,
-            width: window.innerWidth,
-            cardBottom: card?.bottom ?? 0,
-            dockTop: dock?.top ?? window.innerHeight,
-          };
+          return { alt, diameter, width: window.innerWidth };
         });
         expect(fit.diameter).toBeLessThanOrEqual(fit.width);
-        expect(fit.diameter).toBeLessThanOrEqual(
-          fit.dockTop - fit.cardBottom + 8
-        );
-        // Closing the place card gives the first-visit whole-globe fit back.
-        await page.locator(".searched-place__close").click();
+        // The share link has to carry the distance the camera landed on.
+        const landedAlt = fit.alt;
+        await page.waitForTimeout(500);
+        expect(await readAlt()).toBeCloseTo(landedAlt, 2);
+      } else {
+        // Desktop keeps the place card and the old pullback.
         await expect(
           page.locator(".searched-place:not(.whats-here)")
-        ).toBeHidden();
-        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(4.4);
-        await expect.poll(readAlt, { timeout: 8_000 }).toBeLessThan(8);
-      } else {
+        ).toBeVisible();
         await expect.poll(readAlt, { timeout: 8_000 }).toBeLessThan(2.4);
         await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(2.0);
       }

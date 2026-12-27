@@ -11,22 +11,12 @@ import {
 describe("phoneWholeEarthBand", () => {
   const chrome = { top: 106, bottom: 670 };
 
-  it("keeps the chrome band when no place card is open", () => {
-    expect(phoneWholeEarthBand(chrome, null)).toEqual(chrome);
+  it("keeps the chrome band when the chips sit inside it", () => {
+    expect(phoneWholeEarthBand(chrome, 90)).toEqual(chrome);
   });
 
-  it("uses the gap under an open place card", () => {
-    expect(phoneWholeEarthBand(chrome, { top: 260, bottom: 505 })).toEqual({
-      top: 505,
-      bottom: 670,
-    });
-  });
-
-  it("uses the gap above the card when that gap is larger", () => {
-    expect(phoneWholeEarthBand(chrome, { top: 520, bottom: 640 })).toEqual({
-      top: 106,
-      bottom: 520,
-    });
+  it("starts under the Explore chips when that row sits lower", () => {
+    expect(phoneWholeEarthBand(chrome, 250)).toEqual({ top: 250, bottom: 670 });
   });
 });
 
@@ -37,16 +27,6 @@ describe("phoneWholeEarthDistance", () => {
     expect(distance).toBeGreaterThan(DESKTOP_WHOLE_EARTH_DISTANCE);
     const radius = phoneGlobePixelRadius(45, 844, distance);
     expect(radius * 2).toBeLessThanOrEqual(390 - 32 + 1);
-  });
-
-  it("fits the globe inside the gap under the place card", () => {
-    const band = phoneWholeEarthBand(
-      { top: 106, bottom: 670 },
-      { top: 260, bottom: 505 }
-    );
-    const distance = phoneWholeEarthDistance(45, 390, 844, band);
-    const diameter = phoneGlobePixelRadius(45, 844, distance) * 2;
-    expect(diameter).toBeLessThanOrEqual(band.bottom - band.top - 32 + 1);
   });
 });
 
