@@ -2,8 +2,9 @@ import { test, expect, type Page } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * "Share view" and "Copy picture link" both confirm a copy by swapping
- * their own visible label ("Link copied!", "Copied!") for 1.6 s.
+ * "Copy link" on the Share this view sheet and "Copy picture link" both
+ * confirm a copy by swapping their own visible label ("Link copied!",
+ * "Copied!") for 1.6 s.
  *
  * For a screen reader that confirmation does not exist. A copy flips no state,
  * so there is no `aria-pressed` or value change to ride on; the clipboard
@@ -65,32 +66,21 @@ test("copying the share link says so", async ({ page }) => {
   await awaitAppInteractive(page);
   await watchAnnouncements(page);
 
-  const button = page.locator(".share-button");
-  const nameBefore = await button.getAttribute("aria-label");
-
   await tabTo(page, ".share-button");
   await page.keyboard.press("Enter");
+  await expect(page.locator(".share-sheet.is-open")).toBeVisible();
+
+  const copy = page.locator(".share-sheet__copy");
+  await copy.click();
 
   // The premise: the copy really happened, and it really did leave nothing an
   // assistive technology could observe. Without these the announcement below
   // could be reporting a copy that never landed.
-  await expect(button.locator(".share-button__label")).toHaveText(
-    "Link copied!"
-  );
+  await expect(copy).toHaveText("Link copied!");
   expect(
     await page.evaluate(() => navigator.clipboard.readText()),
     "the clipboard did not receive the share URL"
   ).toContain("#layer=");
-  expect(
-    await button.getAttribute("aria-label"),
-    "the accessible name changed, so the label swap was not silent after all"
-  ).toBe(nameBefore);
-  expect(
-    await page.evaluate(() =>
-      Boolean(document.activeElement?.matches(".share-button"))
-    ),
-    "focus left the button, so its label change might have been read"
-  ).toBe(true);
 
   expect(await announced(page)).toEqual(["Link copied"]);
 });
@@ -100,7 +90,7 @@ test("copying the picture link names what was copied", async ({ page }) => {
   await awaitAppInteractive(page);
   await watchAnnouncements(page);
 
-  const button = page.locator('.export__button[aria-label*="picture link"]');
+  const button = page.locator('.export__button[aria-label*="picture\'s link"]');
   const nameBefore = await button.getAttribute("aria-label");
 
   // The exports sit in the actions pill's More menu: open it from the
@@ -108,7 +98,7 @@ test("copying the picture link names what was copied", async ({ page }) => {
   // label swap below is still on screen.
   await tabTo(page, "#more-button");
   await page.keyboard.press("Enter");
-  await tabTo(page, '.export__button[aria-label*="picture link"]');
+  await tabTo(page, '.export__button[aria-label*="picture\'s link"]');
   await page.keyboard.press("Enter");
 
   await expect(button.locator(".export__label")).toHaveText("Copied!");
@@ -142,9 +132,14 @@ test("a copy the browser refuses stays silent", async ({ page }) => {
 
   await tabTo(page, ".share-button");
   await page.keyboard.press("Enter");
+  await expect(page.locator(".share-sheet.is-open")).toBeVisible();
+  await page.locator(".share-sheet__copy").click();
 
   // The refusal took the fallback: no confirmation flashed.
-  await expect(page.locator(".share-button__label")).toHaveText("Share view");
+  await expect(page.locator(".share-sheet__copy")).toHaveText("Copy link");
+  await expect(page.locator(".share-sheet__status")).toContainText(
+    "Copy it from the box below"
+  );
 
   // The prompt is a modal that takes focus and reads itself. Announcing here
   // would talk over it.

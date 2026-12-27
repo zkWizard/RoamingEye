@@ -114,6 +114,25 @@ function fitLine(
   return `${cut}...`;
 }
 
+/** Square crop of the lit globe, for a compact share preview. */
+export function cropGlobeFromSnapshot(
+  source: HTMLCanvasElement
+): HTMLCanvasElement {
+  const crop = globeSquareCrop(source, source.width, source.height);
+  const canvas = document.createElement("canvas");
+  const side = Math.max(1, Math.round(Math.min(crop.sw, crop.sh)));
+  canvas.width = side;
+  canvas.height = side;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return source;
+  try {
+    ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, side, side);
+    return canvas;
+  } catch {
+    return source;
+  }
+}
+
 /** Paint a postcard onto a new canvas. */
 export function composePostcard(paint: PostcardPaint): HTMLCanvasElement {
   const layout = postcardLayout({

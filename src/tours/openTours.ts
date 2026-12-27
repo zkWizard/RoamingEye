@@ -444,6 +444,7 @@ function startNextTour(): void {
 function onKey(event: KeyboardEvent): void {
   if (session.view === "closed") return;
   if (document.querySelector(".postcard.is-open")) return;
+  if (document.querySelector(".share-sheet.is-open")) return;
   if (tourKeyTargetBlocked(event.target)) return;
   const action = tourKeyAction(event.key);
   if (!action) return;

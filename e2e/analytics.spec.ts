@@ -55,6 +55,7 @@ test("activation events reach a mock provider", async ({ page }) => {
   await page.getByRole("button", { name: /Previous month/ }).click();
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   await page.getByRole("button", { name: /Share view/ }).click();
+  await page.locator(".share-sheet__copy").click();
 
   await expect
     .poll(() => page.evaluate(() => window.__reLog ?? []))

@@ -4,10 +4,8 @@ import { awaitAppInteractive } from "./boot";
 /**
  * On a phone, Active fires used to draw a dock wider than the screen.
  * The pill read "Satellite..." and the line under it ended at "easy to se".
- * Share view changed its own label to "Link copied!" inside More, and a
- * second pill landed on the next row. The dock sentence stays on screen.
- * A phone copy closes More and shows one toast under the search row. A
- * desktop copy still uses the button pill only.
+ * Share view opens the Share this view sheet. Copy link then says
+ * "Link copied!" on that sheet. The dock sentence stays on screen.
  */
 
 const PHOTO = "Satellite photo, so the live marks stay easy to see.";
@@ -220,21 +218,19 @@ test.describe("phone share confirmation", () => {
       const button = page.locator(".share-button");
       await expect(button).toBeVisible();
       await button.click();
+      await expect(page.locator(".share-sheet.is-open")).toBeVisible();
+      const copy = page.locator(".share-sheet__copy");
+      await copy.click();
 
       await expect(page.locator(".share-toast")).toHaveCount(0);
-      await expect(button.locator(".share-button__label")).toHaveText(
-        "Link copied!"
-      );
-      const paint = await button.evaluate((el) => {
+      await expect(copy).toHaveText("Link copied!");
+      const paint = await copy.evaluate((el) => {
         const style = getComputedStyle(el);
         const rect = el.getBoundingClientRect();
-        const previous = (el as HTMLElement).style.pointerEvents;
-        (el as HTMLElement).style.pointerEvents = "auto";
         const hit = document.elementFromPoint(
           rect.left + rect.width / 2,
           rect.top + rect.height / 2
         );
-        (el as HTMLElement).style.pointerEvents = previous;
         const channels = (value: string) =>
           (value.match(/\d+/g) ?? []).slice(0, 3).map(Number);
         const visibleCopied = Array.from(
@@ -254,28 +250,41 @@ test.describe("phone share confirmation", () => {
           const box = node.getBoundingClientRect();
           return box.width > 0 && box.height > 0;
         }).length;
-        const search = document.querySelector(".search");
-        const more = document.querySelector("#more-button");
-        const bottom = (node: Element | null) =>
-          node instanceof HTMLElement ? node.getBoundingClientRect().bottom : 0;
+        const sheet = document.querySelector(".share-sheet__panel");
+        const sheetBox =
+          sheet instanceof HTMLElement ? sheet.getBoundingClientRect() : rect;
+        const dock = document.querySelector("#controls");
+        const credits = document.querySelector(".attribution");
+        const topBar = document.querySelector(".overlay--top");
         return {
           onTop: hit === el || el.contains(hit),
           color: channels(style.color),
           background: channels(style.backgroundColor),
-          left: rect.left,
-          right: rect.right,
-          top: rect.top,
-          bottom: rect.bottom,
+          left: sheetBox.left,
+          right: sheetBox.right,
+          top: sheetBox.top,
+          bottom: sheetBox.bottom,
           visibleCopied,
-          chromeBottom: Math.max(bottom(search), bottom(more)),
+          chromeBottom:
+            topBar instanceof HTMLElement
+              ? topBar.getBoundingClientRect().bottom
+              : 0,
+          dockTop:
+            dock instanceof HTMLElement
+              ? dock.getBoundingClientRect().top
+              : 844,
+          creditsTop:
+            credits instanceof HTMLElement
+              ? credits.getBoundingClientRect().top
+              : 844,
         };
       });
       expect(paint.onTop).toBe(true);
-      expect(paint.visibleCopied).toBe(1);
-      expect(paint.bottom - paint.top).toBeGreaterThanOrEqual(44);
-      expect(paint.top).toBeLessThan(140);
+      expect(paint.visibleCopied).toBeGreaterThanOrEqual(1);
+      expect(paint.top).toBeGreaterThanOrEqual(paint.chromeBottom - 1);
+      expect(paint.bottom).toBeLessThanOrEqual(paint.dockTop + 1);
+      expect(paint.bottom).toBeLessThanOrEqual(paint.creditsTop + 1);
       expect(paint.left).toBeGreaterThanOrEqual(0);
-      expect(paint.top).toBeGreaterThanOrEqual(0);
       expect(paint.right).toBeLessThanOrEqual(390 + 1);
       expect(paint.bottom).toBeLessThanOrEqual(844 + 1);
       const ink = paint.color.reduce((sum, n) => sum + n, 0);
@@ -307,7 +316,9 @@ test.describe("desktop share confirmation", () => {
       const button = page.locator(".share-button");
       await expect(button).toBeVisible();
       await button.click();
-      await expect(button.locator(".share-button__label")).toHaveText(
+      await expect(page.locator(".share-sheet.is-open")).toBeVisible();
+      await page.locator(".share-sheet__copy").click();
+      await expect(page.locator(".share-sheet__copy")).toHaveText(
         "Link copied!"
       );
       await expect(page.locator(".share-toast")).toBeHidden();

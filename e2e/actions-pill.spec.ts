@@ -80,7 +80,7 @@ const SEGMENTS = [
 const MENU_ROWS = [
   "#stories-link",
   '.export__button[aria-label*="Save picture"]',
-  '.export__button[aria-label*="picture link"]',
+  '.export__button[aria-label*="picture\'s link"]',
   "#clip-link",
   "#software-link",
   "#data-status-link",
@@ -351,7 +351,7 @@ test.describe("the More menu", () => {
 
   test("an export keeps the menu open to show its result", async ({ page }) => {
     await openMoreMenu(page);
-    const copy = page.locator('.export__button[aria-label*="picture link"]');
+    const copy = page.locator('.export__button[aria-label*="picture\'s link"]');
     await copy.click();
     // "Copied!" (or the refusal) reports in place, so the menu stays up.
     await expect(page.locator("#more-menu")).toBeVisible();
