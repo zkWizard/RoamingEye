@@ -1,9 +1,8 @@
 import {
   applyThenNowPreset,
-  nextThenNowPreset,
-  THEN_NOW_PRESETS,
+  thenNowFeaturedPresets,
   thenNowPresetById,
-  type ThenNowPreset,
+  THIS_SPOT_STORY,
   type ThenNowPresetHost,
 } from "../lib/thenNowPresets";
 import { renderThenNowBanner, renderThenNowPicker } from "./thenNowMarkup";
@@ -26,7 +25,7 @@ function ensureUi(): void {
   const picker = document.createElement("aside");
   picker.className = "then-now-picker";
   picker.hidden = true;
-  picker.setAttribute("aria-label", "Then vs Now stories");
+  picker.setAttribute("aria-label", "Then vs now places");
   const banner = document.createElement("aside");
   banner.className = "then-now-banner";
   banner.hidden = true;
@@ -40,7 +39,11 @@ function ensureUi(): void {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[data-close-picker]")) {
-      hidePicker();
+      closeAll();
+      return;
+    }
+    if (target.closest("[data-this-spot]")) {
+      openThisSpot();
       return;
     }
     const item = target.closest("[data-preset-id]");
@@ -53,32 +56,26 @@ function ensureUi(): void {
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[data-close-banner]")) {
-      closeBanner();
-      return;
-    }
-    if (target.closest("[data-next-story]") && activeId) {
-      openPreset(nextThenNowPreset(activeId).id);
+      closeAll();
     }
   });
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (pickerEl && !pickerEl.hidden) {
-      hidePicker();
-      return;
+    if ((pickerEl && !pickerEl.hidden) || (bannerEl && !bannerEl.hidden)) {
+      closeAll();
     }
-    if (bannerEl && !bannerEl.hidden) closeBanner();
   });
 }
 
 function paintPicker(): void {
   if (!pickerEl) return;
-  pickerEl.innerHTML = renderThenNowPicker(THEN_NOW_PRESETS, activeId);
+  pickerEl.innerHTML = renderThenNowPicker(thenNowFeaturedPresets(), activeId);
 }
 
-function paintBanner(preset: ThenNowPreset): void {
+function paintBanner(story: string): void {
   if (!bannerEl) return;
-  bannerEl.innerHTML = renderThenNowBanner(preset);
+  bannerEl.innerHTML = renderThenNowBanner({ story });
 }
 
 function hidePicker(): void {
@@ -89,14 +86,50 @@ function hidePicker(): void {
 function hideBanner(): void {
   if (!bannerEl) return;
   bannerEl.hidden = true;
+  setStoryMode(false);
   syncThenNowBannerStack();
 }
 
-function closeBanner(): void {
-  const hadStory = Boolean(bannerEl && !bannerEl.hidden && activeId);
+function setStoryMode(on: boolean): void {
+  pickerEl?.classList.toggle("is-story", on);
+}
+
+function showPicker(): void {
+  paintPicker();
+  if (pickerEl) pickerEl.hidden = false;
+  syncThenNowBannerStack();
+}
+
+function showBanner(story: string): void {
+  paintBanner(story);
+  if (bannerEl) bannerEl.hidden = false;
+  setStoryMode(true);
+  syncThenNowBannerStack();
+}
+
+function closeAll(): void {
+  const hadStory = Boolean(
+    (bannerEl && !bannerEl.hidden && activeId) || activeId
+  );
   hideBanner();
+  hidePicker();
   activeId = null;
   if (hadStory) hostRef?.leavePreset?.();
+}
+
+function openThisSpot(): void {
+  if (!hostRef) return;
+  const opened = hostRef.compareThisSpot?.() ?? false;
+  if (!opened) {
+    hostRef.announce(
+      "This picture stays the same in every month. Pick a place to see a change."
+    );
+    return;
+  }
+  activeId = "this-spot";
+  ensureUi();
+  showPicker();
+  showBanner(THIS_SPOT_STORY);
 }
 
 function openPreset(id: string): void {
@@ -107,10 +140,8 @@ function openPreset(id: string): void {
   if (!opened) return;
   activeId = preset.id;
   ensureUi();
-  hidePicker();
-  paintBanner(preset);
-  if (bannerEl) bannerEl.hidden = false;
-  syncThenNowBannerStack();
+  showPicker();
+  showBanner(preset.story);
 }
 
 /**
@@ -124,8 +155,11 @@ export function openThenNowUi(host: ThenNowUiHost, presetId?: string): void {
     openPreset(presetId);
     return;
   }
-  if (bannerEl && !bannerEl.hidden) closeBanner();
-  else hideBanner();
-  paintPicker();
-  if (pickerEl) pickerEl.hidden = false;
+  if ((pickerEl && !pickerEl.hidden) || (bannerEl && !bannerEl.hidden)) {
+    closeAll();
+    return;
+  }
+  hideBanner();
+  setStoryMode(false);
+  showPicker();
 }

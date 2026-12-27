@@ -27,6 +27,12 @@ export interface ThenNowPreset {
   /** One everyday sentence for the story banner. */
   story: string;
   aliases: readonly string[];
+  /** Short chip label. Falls back to the title. */
+  chip?: string;
+  /** Year pair or short hint under the chip. */
+  hint?: string;
+  /** Divider position so the line sits across the change. */
+  split?: number;
 }
 
 export const THEN_NOW_PICKER_PHRASES = [
@@ -93,9 +99,11 @@ export const THEN_NOW_PRESETS: readonly ThenNowPreset[] = [
     layerId: "ndvi",
     earlier: { year: 2000, month: 7 },
     later: { year: 2026, month: 7 },
-    story:
-      "Drag the slider to see the Amazon forest edge thin from July 2000 to July 2026.",
+    story: "The Amazon forest edge thinned from July 2000 to July 2026.",
     aliases: ["amazon", "rainforest", "amazon frontier"],
+    chip: "Amazon forest",
+    hint: "2000 vs 2026",
+    split: 0.5,
   },
   {
     id: "lake-mead",
@@ -103,13 +111,49 @@ export const THEN_NOW_PRESETS: readonly ThenNowPreset[] = [
     place: "Lake Mead",
     lat: 36.15,
     lon: -114.4,
-    distance: 1.28,
+    distance: 1.32,
     layerId: "landcover",
     earlier: { year: 2001, month: 1 },
     later: { year: 2024, month: 1 },
-    story:
-      "Drag the slider to see Lake Mead pull back from its old shore from 2001 to 2024.",
+    story: "Lake Mead pulled back from its old shore from 2001 to 2024.",
     aliases: ["lake mead", "mead", "hoover reservoir"],
+    chip: "Lake Mead",
+    hint: "2001 vs 2024",
+    split: 0.5,
+  },
+  {
+    id: "las-vegas-lights",
+    title: "Las Vegas city lights",
+    place: "Las Vegas",
+    lat: 36.17,
+    lon: -115.14,
+    distance: 1.42,
+    layerId: "nightlights",
+    earlier: { year: 2012, month: 1 },
+    later: { year: 2016, month: 1 },
+    story:
+      "Las Vegas city lights spread farther into the desert from 2012 to 2016.",
+    aliases: ["las vegas lights", "vegas lights", "vegas at night"],
+    chip: "Las Vegas lights",
+    hint: "2012 vs 2016",
+    split: 0.5,
+  },
+  {
+    id: "rockies-snow",
+    title: "Rockies snowpack",
+    place: "Rockies",
+    lat: 44.5,
+    lon: -110.5,
+    distance: 1.62,
+    layerId: "snow",
+    earlier: { year: 2015, month: 1 },
+    later: { year: 2023, month: 1 },
+    story:
+      "Rockies snow jumped from the dry January 2015 to the deep January 2023.",
+    aliases: ["rockies", "rockies snow", "rockies snowpack"],
+    chip: "Rockies snow",
+    hint: "2015 vs 2023",
+    split: 0.5,
   },
   {
     id: "greenland",
@@ -213,8 +257,36 @@ export const THEN_NOW_PRESETS: readonly ThenNowPreset[] = [
 
 const BY_ID = new Map(THEN_NOW_PRESETS.map((preset) => [preset.id, preset]));
 
+/** Four one-tap places a first visit can see at a glance. */
+export const THEN_NOW_FEATURED_IDS = [
+  "lake-mead",
+  "las-vegas-lights",
+  "amazon",
+  "rockies-snow",
+] as const;
+
+export const THIS_SPOT_STORY =
+  "Drag the line to compare this view with an earlier month.";
+
 export function thenNowPresetById(id: string): ThenNowPreset | undefined {
   return BY_ID.get(id);
+}
+
+export function thenNowFeaturedPresets(): ThenNowPreset[] {
+  return THEN_NOW_FEATURED_IDS.map((id) => {
+    const preset = BY_ID.get(id);
+    if (!preset) throw new Error(`missing featured Then vs Now preset ${id}`);
+    return preset;
+  });
+}
+
+export function thenNowChipLabel(preset: ThenNowPreset): string {
+  return preset.chip?.trim() || preset.title;
+}
+
+export function thenNowChipHint(preset: ThenNowPreset): string {
+  if (preset.hint?.trim()) return preset.hint;
+  return `${preset.earlier.year} vs ${preset.later.year}`;
 }
 
 function foldQuery(query: string): string {
@@ -256,11 +328,12 @@ export function matchThenNowPresets(query: string): ThenNowPreset[] {
     .map((hit) => hit.preset);
 }
 
-/** Next preset in catalog order. Wraps from the last story to the first. */
+/** Next featured chip. Wraps from the last featured place to the first. */
 export function nextThenNowPreset(id: string): ThenNowPreset {
-  const index = THEN_NOW_PRESETS.findIndex((preset) => preset.id === id);
-  const next = index < 0 ? 0 : (index + 1) % THEN_NOW_PRESETS.length;
-  return THEN_NOW_PRESETS[next];
+  const featured = thenNowFeaturedPresets();
+  const index = featured.findIndex((preset) => preset.id === id);
+  const next = index < 0 ? 0 : (index + 1) % featured.length;
+  return featured[next];
 }
 
 function monthInRecord(layerId: LayerId, month: YearMonth): boolean {
@@ -275,8 +348,12 @@ export function thenNowPresetProblems(preset: ThenNowPreset): string[] {
   if (!preset.id.trim()) problems.push("missing id");
   if (!preset.title.trim()) problems.push("missing title");
   if (!preset.story.trim()) problems.push("missing story");
-  if (preset.story.includes("\u2014") || preset.title.includes("\u2014")) {
+  const copy = `${preset.title} ${preset.story} ${preset.chip ?? ""} ${preset.hint ?? ""}`;
+  if (copy.includes("\u2014") || copy.includes("\u2013")) {
     problems.push("em dash in copy");
+  }
+  if (preset.split != null && (preset.split < 0.08 || preset.split > 0.92)) {
+    problems.push("split is outside the divider range");
   }
   if (!Number.isFinite(preset.lat) || Math.abs(preset.lat) > 90) {
     problems.push("latitude out of range");
@@ -331,6 +408,10 @@ export interface ThenNowPresetHost {
   scheduleHashSync(): void;
   /** Close of a Then vs Now story puts the newest month back. */
   leavePreset?(): void;
+  /** Park the swipe line across the change. */
+  setSplit?(fraction: number): void;
+  /** Compare the month already on screen with an earlier month. */
+  compareThisSpot?(): boolean;
 }
 
 /** Fly, switch layer, and pin Then vs Now. Does not geocode. */
@@ -357,6 +438,7 @@ export function applyThenNowPreset(
     return false;
   }
   host.seek(nearestMonthIndex([...host.months()], pair.later));
+  host.setSplit?.(preset.split ?? 0.5);
   host.enableMonthCompare(pair.earlier);
   host.scheduleHashSync();
   host.announce(preset.story);
