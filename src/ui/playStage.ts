@@ -5,23 +5,53 @@
 
 import {
   PLAY_AGAIN_LABEL,
+  PLAY_SEASONS_HINT,
   PLAY_SEASONS_LABEL,
   PLAY_YEARS_LABEL,
+  playYearsHint,
 } from "../lib/timePlay";
+import type { YearMonth } from "../lib/timeline";
 import "./playStage.css";
+
+export {
+  DEFAULT_MONTHLY_PLAY,
+  PLAY_AGAIN_LABEL,
+  monthlyPlayNeedsChoice,
+  playCaption,
+  playHoldMs,
+  playModeForUnit,
+  playReadout,
+  prefersReducedMotion,
+  resumePlaySteps,
+  upcomingPlaySteps,
+  visitorPlaySteps,
+  type PlayMode,
+} from "../lib/timePlay";
 
 export interface PlayStageHandlers {
   onYears: () => void;
   onSeasons: () => void;
   onAgain: () => void;
+  onDismiss: () => void;
 }
 
 let choiceEl: HTMLDivElement | undefined;
 let stageEl: HTMLDivElement | undefined;
+let cardEl: HTMLDivElement | undefined;
 let dateEl: HTMLParagraphElement | undefined;
 let lineEl: HTMLParagraphElement | undefined;
 let againEl: HTMLButtonElement | undefined;
+let closeEl: HTMLButtonElement | undefined;
+let yearsHintEl: HTMLSpanElement | undefined;
+let seasonsHintEl: HTMLSpanElement | undefined;
 let handlers: PlayStageHandlers | undefined;
+let finishTimer: number | undefined;
+let placed = false;
+
+function playButton(): HTMLButtonElement | null {
+  const btn = document.querySelector(".timeline__play");
+  return btn instanceof HTMLButtonElement ? btn : null;
+}
 
 function dockTop(): number {
   const dock = document.querySelector("#controls");
@@ -30,9 +60,41 @@ function dockTop(): number {
 }
 
 function place(el: HTMLElement): void {
-  const gap = 12;
+  const gap = el.classList.contains("play-stage") ? 28 : 12;
   const bottom = Math.max(gap, window.innerHeight - dockTop() + gap);
   el.style.bottom = `${bottom}px`;
+}
+
+function replaceVisible(): void {
+  if (choiceEl && !choiceEl.hidden) place(choiceEl);
+  if (stageEl && !stageEl.hidden) place(stageEl);
+}
+
+function watchPlacement(): void {
+  if (placed) return;
+  placed = true;
+  window.addEventListener("resize", replaceVisible);
+  const dock = document.querySelector("#controls");
+  if (dock instanceof HTMLElement && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => replaceVisible()).observe(dock);
+  }
+}
+
+function setChoiceOpen(open: boolean): void {
+  const btn = playButton();
+  if (!btn) return;
+  btn.setAttribute("aria-haspopup", "dialog");
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function focusPlay(): void {
+  playButton()?.focus();
+}
+
+function clearFinishTimer(): void {
+  if (finishTimer === undefined) return;
+  window.clearTimeout(finishTimer);
+  finishTimer = undefined;
 }
 
 function ensureStage(): void {
@@ -40,7 +102,9 @@ function ensureStage(): void {
   stageEl = document.createElement("div");
   stageEl.className = "play-stage";
   stageEl.hidden = true;
-  stageEl.setAttribute("aria-live", "polite");
+
+  cardEl = document.createElement("div");
+  cardEl.className = "play-stage__card";
 
   dateEl = document.createElement("p");
   dateEl.className = "play-stage__date";
@@ -53,8 +117,44 @@ function ensureStage(): void {
   againEl.hidden = true;
   againEl.addEventListener("click", () => handlers?.onAgain());
 
-  stageEl.append(dateEl, lineEl, againEl);
+  closeEl = document.createElement("button");
+  closeEl.type = "button";
+  closeEl.className = "play-stage__close";
+  closeEl.textContent = "Close";
+  closeEl.hidden = true;
+  closeEl.addEventListener("click", () => {
+    hidePlayStage();
+    handlers?.onDismiss();
+    focusPlay();
+  });
+
+  const actions = document.createElement("div");
+  actions.className = "play-stage__actions";
+  cardEl.append(dateEl, lineEl);
+  actions.append(againEl, closeEl);
+  stageEl.append(cardEl, actions);
   document.body.append(stageEl);
+  watchPlacement();
+}
+
+function choiceButton(
+  title: string,
+  hintClass: string,
+  isDefault: boolean
+): { btn: HTMLButtonElement; hint: HTMLSpanElement } {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = isDefault
+    ? "play-choice__btn is-default"
+    : "play-choice__btn";
+  btn.setAttribute("aria-label", title);
+  const name = document.createElement("span");
+  name.className = "play-choice__title";
+  name.textContent = title;
+  const hint = document.createElement("span");
+  hint.className = `play-choice__hint ${hintClass}`;
+  btn.append(name, hint);
+  return { btn, hint };
 }
 
 function ensureChoice(): void {
@@ -65,31 +165,49 @@ function ensureChoice(): void {
   choiceEl.setAttribute("role", "dialog");
   choiceEl.setAttribute("aria-label", "How to watch the Earth change");
 
-  const years = document.createElement("button");
-  years.type = "button";
-  years.className = "play-choice__btn is-default";
-  years.textContent = PLAY_YEARS_LABEL;
-  years.addEventListener("click", () => {
+  const years = choiceButton(PLAY_YEARS_LABEL, "play-choice__years", true);
+  yearsHintEl = years.hint;
+  years.btn.addEventListener("click", () => {
     closePlayChoice();
     handlers?.onYears();
+    focusPlay();
   });
 
-  const seasons = document.createElement("button");
-  seasons.type = "button";
-  seasons.className = "play-choice__btn";
-  seasons.textContent = PLAY_SEASONS_LABEL;
-  seasons.addEventListener("click", () => {
+  const seasons = choiceButton(
+    PLAY_SEASONS_LABEL,
+    "play-choice__seasons",
+    false
+  );
+  seasonsHintEl = seasons.hint;
+  seasons.btn.addEventListener("click", () => {
     closePlayChoice();
     handlers?.onSeasons();
+    focusPlay();
   });
 
-  choiceEl.append(years, seasons);
+  choiceEl.append(years.btn, seasons.btn);
   document.body.append(choiceEl);
+  watchPlacement();
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !choiceEl || choiceEl.hidden) return;
-    event.preventDefault();
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape" || !choiceEl || choiceEl.hidden) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closePlayChoice();
+      focusPlay();
+    },
+    true
+  );
+
+  document.addEventListener("pointerdown", (event) => {
+    if (!choiceEl || choiceEl.hidden) return;
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    if (choiceEl.contains(target) || playButton()?.contains(target)) return;
     closePlayChoice();
+    focusPlay();
   });
 }
 
@@ -97,17 +215,24 @@ export function bindPlayStage(next: PlayStageHandlers): void {
   handlers = next;
 }
 
-export function openPlayChoice(): void {
+export function openPlayChoice(
+  months: readonly YearMonth[],
+  index: number
+): void {
   ensureChoice();
   hidePlayStage();
   if (!choiceEl) return;
+  if (yearsHintEl) yearsHintEl.textContent = playYearsHint(months, index);
+  if (seasonsHintEl) seasonsHintEl.textContent = PLAY_SEASONS_HINT;
   choiceEl.hidden = false;
   place(choiceEl);
+  setChoiceOpen(true);
   choiceEl.querySelector<HTMLButtonElement>(".play-choice__btn")?.focus();
 }
 
 export function closePlayChoice(): void {
   if (choiceEl) choiceEl.hidden = true;
+  setChoiceOpen(false);
 }
 
 export function playChoiceOpen(): boolean {
@@ -117,32 +242,35 @@ export function playChoiceOpen(): boolean {
 export function showPlayStage(date: string, line: string): void {
   ensureStage();
   closePlayChoice();
-  if (!stageEl || !dateEl || !lineEl || !againEl) return;
+  clearFinishTimer();
+  if (!stageEl || !dateEl || !lineEl || !againEl || !closeEl) return;
   dateEl.textContent = date;
   lineEl.textContent = line;
   againEl.hidden = true;
+  closeEl.hidden = true;
   stageEl.hidden = false;
-  place(stageEl);
-}
-
-export function updatePlayStage(date: string, line: string): void {
-  if (!stageEl || stageEl.hidden || !dateEl || !lineEl) return;
-  dateEl.textContent = date;
-  lineEl.textContent = line;
   place(stageEl);
 }
 
 export function finishPlayStage(date: string, line: string): void {
   ensureStage();
-  if (!stageEl || !dateEl || !lineEl || !againEl) return;
+  clearFinishTimer();
+  if (!stageEl || !dateEl || !lineEl || !againEl || !closeEl) return;
   dateEl.textContent = date;
   lineEl.textContent = line;
   againEl.hidden = false;
+  closeEl.hidden = false;
   stageEl.hidden = false;
   place(stageEl);
+  finishTimer = window.setTimeout(() => {
+    hidePlayStage();
+    handlers?.onDismiss();
+  }, 8000);
 }
 
 export function hidePlayStage(): void {
+  clearFinishTimer();
   if (stageEl) stageEl.hidden = true;
   if (againEl) againEl.hidden = true;
+  if (closeEl) closeEl.hidden = true;
 }

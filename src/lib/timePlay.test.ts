@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { YearMonth } from "./timeline";
-import { recentReplayIndex } from "./timePlayer";
 import {
   DEFAULT_MONTHLY_PLAY,
+  monthlyPlayNeedsChoice,
   playCaption,
   playHoldMs,
   playModeForUnit,
   playReadout,
+  playYearsHint,
+  resumePlaySteps,
   sameMonthIndexes,
   upcomingPlaySteps,
   visitorPlaySteps,
+  YEARS_HOLD_MS,
 } from "./timePlay";
 
 function monthsFrom(
@@ -55,13 +58,18 @@ describe("visitor Play", () => {
     expect(sameMonthIndexes(months, 4)).toEqual(steps);
   });
 
-  it("keeps the seasons run on the last two years of months", () => {
+  it("keeps the seasons run on the last two years ending at the month on screen", () => {
     const months = monthsFrom({ year: 2000, month: 1 }, 40);
     const last = months.length - 1;
-    const steps = visitorPlaySteps(months, last, "month", "seasons");
-    expect(steps[0]).toBe(recentReplayIndex(months.length, "month"));
-    expect(steps[steps.length - 1]).toBe(last);
-    expect(steps).toHaveLength(25);
+    const newest = visitorPlaySteps(months, last, "month", "seasons");
+    expect(newest[0]).toBe(last - 24);
+    expect(newest[newest.length - 1]).toBe(last);
+    expect(newest).toHaveLength(25);
+
+    const nearEnd = visitorPlaySteps(months, last - 2, "month", "seasons");
+    expect(nearEnd[0]).toBe(last - 2 - 24);
+    expect(nearEnd[nearEnd.length - 1]).toBe(last - 2);
+    expect(nearEnd).toHaveLength(25);
   });
 
   it("plays a yearly layer across the full record", () => {
@@ -85,6 +93,15 @@ describe("visitor Play", () => {
     expect(visitorPlaySteps(months, 4, "day", "days", 2)).toEqual([2, 3, 4]);
   });
 
+  it("skips the years choice when that month has fewer than two years", () => {
+    const months = monthsFrom({ year: 2025, month: 11 }, 8);
+    const last = months.length - 1;
+    expect(monthlyPlayNeedsChoice("month", months, last)).toBe(false);
+    expect(visitorPlaySteps(months, last, "month", "years")).toEqual(
+      visitorPlaySteps(months, last, "month", "seasons")
+    );
+  });
+
   it("names the run in plain words and warms the next few frames", () => {
     const months = monthsFrom({ year: 2000, month: 11 }, 26);
     const lastNovember = months.findIndex(
@@ -92,10 +109,24 @@ describe("visitor Play", () => {
     );
     const years = visitorPlaySteps(months, lastNovember, "month", "years");
     expect(playCaption(months, years, "month", "years")).toBe(
-      "Every November from 2000 to 2002"
+      "Every November, 2000 to 2002"
+    );
+    expect(playYearsHint(months, lastNovember)).toBe(
+      "Every November, 2000 to 2002"
     );
     expect(playReadout(months[0]!, "month", "years")).toBe("2000");
     expect(upcomingPlaySteps(years, years[0]!, 3)).toEqual(years.slice(1, 4));
+
+    const gapped = monthsFrom({ year: 2000, month: 11 }, 26, [
+      { year: 2001, month: 11 },
+    ]);
+    const gappedLast = gapped.findIndex(
+      (ym) => ym.year === 2002 && ym.month === 11
+    );
+    const gappedYears = visitorPlaySteps(gapped, gappedLast, "month", "years");
+    expect(playCaption(gapped, gappedYears, "month", "years")).toBe(
+      "November, 2000 to 2002"
+    );
 
     const seasons = visitorPlaySteps(
       months,
@@ -111,8 +142,32 @@ describe("visitor Play", () => {
     );
   });
 
-  it("holds each picture longer when reduced motion is on", () => {
-    expect(playHoldMs(false, 220)).toBe(220);
-    expect(playHoldMs(true, 220)).toBe(900);
+  it("does not call a mixed rain run Day by day, and dates days like Dec 26", () => {
+    const months: YearMonth[] = [
+      { year: 2026, month: 3 },
+      { year: 2026, month: 4 },
+      { year: 2026, month: 12, day: 25 },
+      { year: 2026, month: 12, day: 26 },
+    ];
+    expect(playReadout(months[0]!, "day", "days")).toBe("Mar 2026");
+    expect(playReadout(months[3]!, "day", "days")).toBe("Dec 26");
+    expect(playCaption(months, [0, 1, 2, 3], "day", "days")).toBe(
+      "From Mar 2026 to Dec 26"
+    );
+    expect(playCaption(months, [2, 3], "day", "days")).toBe(
+      "Day by day from Dec 25 to Dec 26"
+    );
+  });
+
+  it("resumes a paused years run from the month on screen", () => {
+    expect(resumePlaySteps([2, 14, 26, 38], 14)).toEqual([14, 26, 38]);
+    expect(resumePlaySteps([2, 14, 26, 38], 15)).toEqual([26, 38]);
+  });
+
+  it("holds each year long enough to follow, and longer with reduced motion", () => {
+    expect(playHoldMs(false, "years", 220)).toBe(YEARS_HOLD_MS);
+    expect(playHoldMs(false, "seasons", 220)).toBe(220);
+    expect(playHoldMs(true, "years", 220)).toBe(1100);
+    expect(playHoldMs(true, "seasons", 220)).toBe(900);
   });
 });

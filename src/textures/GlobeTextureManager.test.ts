@@ -231,4 +231,40 @@ describe("GlobeTextureManager story loads", () => {
     expect(started).toHaveLength(2);
     textures.dispose();
   });
+
+  it("warms upcoming frames two at a time and skips a month already loading", async () => {
+    const textures = manager();
+    const months = Array.from({ length: 6 }, (_, index) => ({
+      year: 2018,
+      month: index + 1,
+    }));
+    textures.prefetchPreviews(LAYERS.ndvi, [months[0]!]);
+    await flush();
+    expect(pending).toHaveLength(1);
+
+    textures.warmPreviews(LAYERS.ndvi, months);
+    await flush();
+    const started = pending.filter((item) => widthOf(item.url) === "1024");
+    // The January preview is already in flight, so the warm starts with
+    // February and March, two at a time.
+    expect(started).toHaveLength(3);
+    textures.dispose();
+  });
+
+  it("drops a warmed preview that lands after dispose", async () => {
+    const textures = manager();
+    textures.warmPreviews(LAYERS.ndvi, [
+      { year: 2017, month: 1 },
+      { year: 2017, month: 2 },
+    ]);
+    await flush();
+    const first = pending[0];
+    expect(first).toBeDefined();
+    textures.dispose();
+    const texture = new Texture();
+    const dispose = vi.spyOn(texture, "dispose");
+    first?.resolve(texture);
+    await flush();
+    expect(dispose).toHaveBeenCalled();
+  });
 });

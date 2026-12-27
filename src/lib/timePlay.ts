@@ -7,10 +7,11 @@
  * the same season. "Watch the seasons" is the month-by-month run of the last
  * two years. Yearly layers play every published year. Daily rain keeps the
  * recent days.
+ *
+ * This module loads with the Play UI, not with the entry chunk.
  */
 
-import { MONTH_NAMES, type YearMonth } from "./timeline";
-import { recentReplayIndex } from "./timePlayer";
+import { MONTH_NAMES, formatYm, type YearMonth } from "./timeline";
 
 export type PlayUnit = "month" | "year" | "day";
 export type PlayMode = "years" | "seasons" | "record" | "days";
@@ -18,6 +19,7 @@ export type PlayMode = "years" | "seasons" | "record" | "days";
 export const PLAY_YEARS_LABEL = "Watch the years change";
 export const PLAY_SEASONS_LABEL = "Watch the seasons";
 export const PLAY_AGAIN_LABEL = "Play again";
+export const PLAY_SEASONS_HINT = "The last two years, month by month";
 
 const FULL_MONTHS = [
   "January",
@@ -37,14 +39,27 @@ const FULL_MONTHS = [
 /** First visit starts here: the long record, same month, year after year. */
 export const DEFAULT_MONTHLY_PLAY: PlayMode = "years";
 
+/** About two years of months, ending at the month on screen. */
+const SEASONS_BACK = 24;
+
+/** Years and yearly records hold long enough to follow. */
+export const YEARS_HOLD_MS = 550;
+
 export function playModeForUnit(unit: PlayUnit): PlayMode {
   if (unit === "year") return "record";
   if (unit === "day") return "days";
   return DEFAULT_MONTHLY_PLAY;
 }
 
-export function monthlyPlayNeedsChoice(unit: PlayUnit): boolean {
-  return unit === "month";
+export function monthlyPlayNeedsChoice(
+  unit: PlayUnit,
+  months: readonly YearMonth[],
+  index: number
+): boolean {
+  if (unit !== "month") return false;
+  const month = months[Math.min(months.length - 1, Math.max(0, index))]?.month;
+  if (month === undefined) return false;
+  return sameMonthIndexes(months, month).length >= 2;
 }
 
 function span(from: number, to: number): number[] {
@@ -65,6 +80,11 @@ export function sameMonthIndexes(
     if (months[i]?.month === month) out.push(i);
   }
   return out;
+}
+
+function seasonsSteps(length: number, at: number): number[] {
+  const end = Math.min(length - 1, Math.max(0, at));
+  return span(Math.max(0, end - SEASONS_BACK), end);
 }
 
 /**
@@ -92,11 +112,22 @@ export function visitorPlaySteps(
   if (mode === "years") {
     const month = months[at]?.month ?? 1;
     const years = sameMonthIndexes(months, month);
-    return years.length >= 2 ? years : span(0, last);
+    // A short same-month record cannot carry a years caption. Play seasons.
+    return years.length >= 2 ? years : seasonsSteps(months.length, at);
   }
 
-  const from = at >= last ? recentReplayIndex(months.length, "month") : at;
-  return span(from, last);
+  return seasonsSteps(months.length, at);
+}
+
+/** Remaining frames of a paused run, starting at the month on screen. */
+export function resumePlaySteps(
+  steps: readonly number[],
+  index: number
+): number[] {
+  const at = steps.indexOf(index);
+  if (at >= 0) return steps.slice(at);
+  const next = steps.findIndex((step) => step >= index);
+  return next < 0 ? [] : steps.slice(next);
 }
 
 export function upcomingPlaySteps(
@@ -113,9 +144,19 @@ function fullMonth(ym: YearMonth): string {
   return FULL_MONTHS[ym.month - 1] ?? MONTH_NAMES[ym.month - 1] ?? "";
 }
 
-function shortDay(ym: YearMonth): string {
-  const day = ym.day ?? 1;
-  return `${day} ${MONTH_NAMES[ym.month - 1]}`;
+function rainDayLabel(ym: YearMonth): string {
+  const mon = MONTH_NAMES[ym.month - 1] ?? "";
+  return ym.day !== undefined ? `${mon} ${ym.day}` : formatYm(ym);
+}
+
+function yearsHaveGaps(
+  months: readonly YearMonth[],
+  steps: readonly number[]
+): boolean {
+  const first = months[steps[0] ?? 0];
+  const last = months[steps[steps.length - 1] ?? 0];
+  if (!first || !last) return false;
+  return steps.length < last.year - first.year + 1;
 }
 
 /** Large readout while a run is on screen. */
@@ -127,7 +168,7 @@ export function playReadout(
   if (unit === "year" || mode === "record" || mode === "years") {
     return String(ym.year);
   }
-  if (unit === "day" || mode === "days") return shortDay(ym);
+  if (unit === "day" || mode === "days") return rainDayLabel(ym);
   return `${fullMonth(ym)} ${ym.year}`;
 }
 
@@ -146,15 +187,50 @@ export function playCaption(
     return `Every year from ${first.year} to ${last.year}`;
   }
   if (unit === "day" || mode === "days") {
-    return `Day by day from ${shortDay(first)} to ${shortDay(last)}`;
+    const allDays = steps.every((i) => months[i]?.day !== undefined);
+    if (allDays) {
+      return `Day by day from ${rainDayLabel(first)} to ${rainDayLabel(last)}`;
+    }
+    return `From ${rainDayLabel(first)} to ${rainDayLabel(last)}`;
   }
   if (mode === "years") {
-    return `Every ${fullMonth(first)} from ${first.year} to ${last.year}`;
+    const month = fullMonth(first);
+    const spanYears = `${first.year} to ${last.year}`;
+    return yearsHaveGaps(months, steps)
+      ? `${month}, ${spanYears}`
+      : `Every ${month}, ${spanYears}`;
   }
   return `Month by month from ${fullMonth(first)} ${first.year} to ${fullMonth(last)} ${last.year}`;
 }
 
-/** Reduced motion still plays, with a longer hold so pictures do not flash. */
-export function playHoldMs(reduceMotion: boolean, baseMs: number): number {
-  return reduceMotion ? Math.max(baseMs, 900) : baseMs;
+/** Second line on the years choice. */
+export function playYearsHint(
+  months: readonly YearMonth[],
+  index: number
+): string {
+  const steps = visitorPlaySteps(months, index, "month", "years");
+  return playCaption(months, steps, "month", "years");
+}
+
+/**
+ * Hold for one picture. Years stay long enough to follow. Reduced motion
+ * holds longer still, and never flashes.
+ */
+export function playHoldMs(
+  reduceMotion: boolean,
+  mode: PlayMode,
+  baseMs: number
+): number {
+  const years = mode === "years" || mode === "record";
+  const hold = years ? Math.max(baseMs, YEARS_HOLD_MS) : baseMs;
+  if (!reduceMotion) return hold;
+  return Math.max(hold, years ? 1100 : 900);
+}
+
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }

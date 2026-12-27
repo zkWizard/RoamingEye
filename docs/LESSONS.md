@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Visitor Play had leaked label holding and a full-record prefetch into Save video and stories, and a years jump warmed every later month. Those paths stay as they were, a years run warms only its next frames, and Play after a pause continues from the month on screen.
 - 2026-12-27. The shore mask ran upside down on flipped globe textures and dropped inland water. Snow water now keeps a chosen month and camera, and a plain visit can still turn.
 - 2026-12-27. Play on the newest month only replayed the last two years, so the 25-year record never showed. Monthly Play now offers the same month across the years, and the date stays on the picture that is actually on the globe.
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.
