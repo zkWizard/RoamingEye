@@ -201,6 +201,10 @@ test("an example search opens Houston and Austin rainfall", async ({
   await watchEvents(page);
   await page.goto("/");
   await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  // The welcome stays one line while Explore is up. The examples return
+  // after that row is hidden.
+  await page.getByRole("button", { name: "Hide highlights" }).click();
+  await expect(page.locator(".intro__examples")).toBeVisible();
   await page
     .locator(".intro__example", { hasText: "Houston vs Austin rainfall" })
     .click();
@@ -220,6 +224,8 @@ test("an example search opens Houston and Austin rainfall", async ({
 test("Watch the Arctic ice plays that story", async ({ page }) => {
   await page.goto("/");
   await awaitAppInteractive(page, 30_000, { keepIntro: true });
+  await page.getByRole("button", { name: "Hide highlights" }).click();
+  await expect(page.locator(".intro__examples")).toBeVisible();
   await page
     .locator(".intro__example", { hasText: "Watch the Arctic ice" })
     .click();
@@ -267,6 +273,9 @@ test("a phone welcome keeps 44px targets off the middle of the globe", async ({
   await page.goto("/");
   await awaitAppInteractive(page, 30_000, { keepIntro: true });
   await expect(page.locator("#intro")).toBeVisible();
+  await expect(page.locator(".intro__examples")).toBeHidden();
+  await page.getByRole("button", { name: "Hide highlights" }).click();
+  await expect(page.locator(".intro__examples")).toBeVisible();
 
   for (const name of [
     "Close",
@@ -327,7 +336,7 @@ function frames(page: Page, count = 2): Promise<void> {
   );
 }
 
-test("a phone Stop lands flat, and the loading chip stays off the welcome card", async ({
+test("a phone welcome stays flat, and the loading chip stays off the welcome card", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -368,11 +377,8 @@ test("a phone Stop lands flat, and the loading chip stays off the welcome card",
   expect(chip.hidden).toBe(true);
   expect(chip.onCard).toBe(false);
 
-  await expect
-    .poll(() => page.evaluate(() => window.__VIEW_PITCH__ ?? 0), {
-      timeout: 15_000,
-    })
-    .toBeGreaterThan(5);
+  // A first visit no longer plays the welcome story, so the globe stays flat.
+  expect(await page.evaluate(() => window.__VIEW_PITCH__ ?? 0)).toBeLessThan(1);
 
   await page.locator("#intro-skip").click();
   await expect(page.locator("#intro")).toBeHidden();
@@ -416,21 +422,15 @@ test("a phone Stop lands flat, and the loading chip stays off the welcome card",
   await expect(page.locator("#legend")).toBeVisible();
 });
 
-test("stopping the welcome on a desktop keeps the story tilt", async ({
+test("closing the welcome on a desktop keeps the view flat", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await awaitAppInteractive(page, 30_000, { keepIntro: true });
-  await expect
-    .poll(() => page.evaluate(() => window.__VIEW_PITCH__ ?? 0), {
-      timeout: 15_000,
-    })
-    .toBeGreaterThan(5);
+  expect(await page.evaluate(() => window.__VIEW_PITCH__ ?? 0)).toBeLessThan(1);
   await page.locator("#intro-skip").click();
   await expect(page.locator("#intro")).toBeHidden();
   await frames(page);
-  expect(await page.evaluate(() => window.__VIEW_PITCH__ ?? 0)).toBeGreaterThan(
-    5
-  );
+  expect(await page.evaluate(() => window.__VIEW_PITCH__ ?? 0)).toBeLessThan(1);
 });

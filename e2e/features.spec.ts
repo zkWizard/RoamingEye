@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { awaitAppInteractive, awaitLiveMenu } from "./boot";
 import { chooseFromMoreMenu } from "./actions";
-import { globePoint } from "./globe";
+import { globePoint, holdIdleSpin, readLiveCamera } from "./globe";
 
 /**
  * Behavioural e2e for the interactive surfaces that don't depend on external
@@ -84,26 +84,29 @@ test(
     await page.locator(".toolbar__fold--settings summary").click();
     const last = page.locator(".toolbar .toolbar__item").last();
     await expect(last).toHaveAttribute("data-overlay", "atmosphere");
-    await last.scrollIntoViewIfNeeded();
-    // Extra picture cards make the sheet longer, so the last toggle can
-    // land in view while Stories still sits below the fold.
-    await page.locator(".toolbar__body").evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-    });
+    // Extra picture cards and an opening Settings fold can grow the sheet
+    // after the first scroll. Keep bringing the last toggle back until it
+    // stays on screen, then park the sheet at the end.
+    await expect
+      .poll(async () => {
+        await last.scrollIntoViewIfNeeded();
+        await page.locator(".toolbar__body").evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+        });
+        const box = await last.boundingBox();
+        if (!box) return null;
+        return page.evaluate(
+          ([x, y]) =>
+            document
+              .elementFromPoint(x, y)
+              ?.closest(".toolbar__item")
+              ?.getAttribute("data-overlay") ?? null,
+          [box.x + box.width / 2, box.y + box.height / 2] as [number, number]
+        );
+      })
+      .toBe("atmosphere");
 
     await expect(toolbar).toHaveAttribute("data-overflow", "start");
-
-    const box = await last.boundingBox();
-    if (!box) throw new Error("last toolbar item has no bounding box");
-    const hit = await page.evaluate(
-      ([x, y]) =>
-        document
-          .elementFromPoint(x, y)
-          ?.closest(".toolbar__item")
-          ?.getAttribute("data-overlay") ?? null,
-      [box.x + box.width / 2, box.y + box.height / 2] as [number, number]
-    );
-    expect(hit).toBe("atmosphere");
   }
 );
 
@@ -151,28 +154,66 @@ test("hovering the globe shows a coordinate readout", async ({ page }) => {
   await expect(tooltip).toContainText("°");
 });
 
+/** Globe angle for a WGS84 latitude. Markers sit on this angle. */
+function globeLatitude(geodeticDeg: number): number {
+  const polar = (1 - 1 / 298.257223563) ** 2;
+  const phi = (geodeticDeg * Math.PI) / 180;
+  return (Math.atan(Math.tan(phi) * polar) * 180) / Math.PI;
+}
+
 /**
- * Screen position of a lat/lon on the default view (camera at (0, 0, 3.2)
- * looking at the origin, fov 45°) — mirrors lib/geo.latLngToVector3 plus a
- * standard perspective projection, so tests can aim the mouse at a marker.
+ * Screen position of a catalog lat/lon. The camera looks at the origin
+ * from `cameraLat`/`cameraLon`, fov 45°. Catalog markers use the globe
+ * angle, so the latitude is converted before it is projected.
  */
 function screenPointFor(
   lat: number,
   lon: number,
   width: number,
-  height: number
+  height: number,
+  distance: number,
+  cameraLat: number,
+  cameraLon: number
 ): { x: number; y: number } {
   const DEG2RAD = Math.PI / 180;
-  const phi = (90 - lat) * DEG2RAD;
+  const phi = (90 - globeLatitude(lat)) * DEG2RAD;
   const theta = (lon + 180) * DEG2RAD;
-  const r = 1.005; // marker altitude — close enough for both overlays
-  const x = -r * Math.sin(phi) * Math.cos(theta);
-  const y = r * Math.cos(phi);
-  const z = r * Math.sin(phi) * Math.sin(theta);
+  const r = 1.005; // marker altitude, close enough for both overlays
+  const marker = {
+    x: -r * Math.sin(phi) * Math.cos(theta),
+    y: r * Math.cos(phi),
+    z: r * Math.sin(phi) * Math.sin(theta),
+  };
+  const camPhi = (90 - cameraLat) * DEG2RAD;
+  const camTheta = (cameraLon + 180) * DEG2RAD;
+  const cam = {
+    x: -distance * Math.sin(camPhi) * Math.cos(camTheta),
+    y: distance * Math.cos(camPhi),
+    z: distance * Math.sin(camPhi) * Math.sin(camTheta),
+  };
+  const fl = Math.hypot(cam.x, cam.y, cam.z) || 1;
+  const fwd = { x: -cam.x / fl, y: -cam.y / fl, z: -cam.z / fl };
+  let rx = fwd.y * 0 - fwd.z * 1;
+  let ry = fwd.z * 0 - fwd.x * 0;
+  let rz = fwd.x * 1 - fwd.y * 0;
+  const rl = Math.hypot(rx, ry, rz) || 1;
+  rx /= rl;
+  ry /= rl;
+  rz /= rl;
+  const ux = ry * fwd.z - rz * fwd.y;
+  const uy = rz * fwd.x - rx * fwd.z;
+  const uz = rx * fwd.y - ry * fwd.x;
+  const rel = {
+    x: marker.x - cam.x,
+    y: marker.y - cam.y,
+    z: marker.z - cam.z,
+  };
+  const vx = rel.x * rx + rel.y * ry + rel.z * rz;
+  const vy = rel.x * ux + rel.y * uy + rel.z * uz;
+  const vz = rel.x * fwd.x + rel.y * fwd.y + rel.z * fwd.z;
   const f = 1 / Math.tan((45 / 2) * DEG2RAD);
-  const zCam = z - 3.2;
-  const ndcX = (f / (width / height)) * (x / -zCam);
-  const ndcY = f * (y / -zCam);
+  const ndcX = (f / (width / height)) * (vx / vz);
+  const ndcY = f * (vy / vz);
   return { x: ((ndcX + 1) / 2) * width, y: ((1 - ndcY) / 2) * height };
 }
 
@@ -321,7 +362,9 @@ test("toggling volcanoes surfaces its color key in the legend", async ({
   page,
 }) => {
   const volcanoes = page.locator('.toolbar__item[data-overlay="volcanoes"]');
-  const key = page.locator(".legend__key");
+  // Borders already draw a key on a science layer. The volcano key is the
+  // one this press has to add and then take away.
+  const key = page.locator(".legend__key", { hasText: "Last eruption" });
 
   await expect(key).toHaveCount(0);
   await volcanoes.click();
@@ -329,6 +372,9 @@ test("toggling volcanoes surfaces its color key in the legend", async ({
   await expect(key).toContainText("Last eruption");
   await expect(key).toContainText("Since 1900");
 
+  // A second press while the overlay is still loading is ignored, so wait
+  // until that load finishes before asking the key to leave.
+  await expect(volcanoes).not.toHaveAttribute("aria-busy", "true");
   await volcanoes.click();
   await expect(key).toHaveCount(0);
 });
@@ -337,13 +383,24 @@ test("hovering a volcano marker shows its details", async ({ page }) => {
   const volcanoesLoaded = page.waitForResponse("**/data/volcanoes.json");
   await page.locator('.toolbar__item[data-overlay="volcanoes"]').click();
   await volcanoesLoaded;
+  await holdIdleSpin(page);
+  const camera = await readLiveCamera(page);
+  await holdIdleSpin(page);
 
   const viewport = page.viewportSize();
   if (!viewport) throw new Error("no viewport");
-  // Acatenango, Guatemala (14.501, -90.876) — facing the default camera and
+  // Acatenango, Guatemala (14.501, -90.876), facing the default camera and
   // clear of the bottom-centre HUD stack (layer selector + legend), whose
   // height varies with the active layer's legend content.
-  const pt = screenPointFor(14.501, -90.876, viewport.width, viewport.height);
+  const pt = screenPointFor(
+    14.501,
+    -90.876,
+    viewport.width,
+    viewport.height,
+    camera.distance,
+    camera.lat,
+    camera.lon
+  );
 
   // A HUD panel over this point would swallow the pointermove and make the
   // hover assertion below fail for a reason that has nothing to do with
@@ -447,15 +504,26 @@ test("hovering a city dot shows its name", async ({ page }) => {
   const citiesLoaded = page.waitForResponse("**/data/cities.json");
   await page.locator('.toolbar__item[title="Cities"]').click();
   await citiesLoaded;
+  await holdIdleSpin(page);
+  const camera = await readLiveCamera(page);
+  await holdIdleSpin(page);
 
   const viewport = page.viewportSize();
   if (!viewport) throw new Error("no viewport");
-  // Denver (39.741, -104.986) — facing the default camera, the most isolated
+  // Denver (39.741, -104.986), facing the default camera, the most isolated
   // dot in view (~52 px from its nearest neighbour against a ~5 px pick
   // radius), and high above the bottom-centre HUD stack. Quito was the old
   // target, but it projects a pixel below the vertical centre, which the
   // growing HUD stack now covers.
-  const pt = screenPointFor(39.741, -104.986, viewport.width, viewport.height);
+  const pt = screenPointFor(
+    39.741,
+    -104.986,
+    viewport.width,
+    viewport.height,
+    camera.distance,
+    camera.lat,
+    camera.lon
+  );
 
   // A HUD panel over this point would swallow the pointermove and make the
   // hover assertion below fail for a reason that has nothing to do with
@@ -614,6 +682,7 @@ test("an overlay whose feed fails says so and can be retried", async ({
 test("search shows failure and no-results states", async ({ page }) => {
   // Force a network failure without touching the real geocoder.
   await page.route("**nominatim**", (route) => route.abort());
+  await page.route("**photon.komoot.io**", (route) => route.abort());
   const input = page.locator(".search__input");
   await input.fill("zzzznotaplace");
   await expect(page.locator(".search__result--world")).toBeVisible({
@@ -667,6 +736,26 @@ test(
         ]),
       })
     );
+    await page.route("**photon.komoot.io**", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [-118, 34] },
+              properties: {
+                name: "Exactville",
+                state: "Example State",
+                country: "Example Country",
+                extent: [-118.2, 34.1, -117.8, 33.9],
+              },
+            },
+          ],
+        }),
+      })
+    );
 
     const input = page.locator(".search__input");
     await input.fill("Exactville");
@@ -674,6 +763,9 @@ test(
       timeout: 15_000,
     });
     await input.press("Enter");
+    await expect(
+      page.locator(".search__result", { hasText: "Exactville" })
+    ).toBeVisible({ timeout: 15_000 });
     await page.locator(".search__result", { hasText: "Exactville" }).click();
 
     await expect(input).toHaveValue("Exactville");
@@ -724,6 +816,28 @@ test("the place panel counts earthquakes inside the boundary for the chosen year
       ]),
     })
   );
+  // Nominatim is the first try. Photon answers only when that body is empty
+  // or refused, and a live Photon lookup has no Exactville.
+  await page.route("**photon.komoot.io**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [-118, 34] },
+            properties: {
+              name: "Exactville",
+              state: "Example State",
+              country: "Example Country",
+              extent: [-118.2, 34.1, -117.8, 33.9],
+            },
+          },
+        ],
+      }),
+    })
+  );
   const starts: string[] = [];
   await page.route("**earthquake.usgs.gov/fdsnws/**", (route) => {
     starts.push(
@@ -748,6 +862,9 @@ test("the place panel counts earthquakes inside the boundary for the chosen year
     timeout: 15_000,
   });
   await page.locator(".search__input").press("Enter");
+  await expect(
+    page.locator(".search__result", { hasText: "Exactville" })
+  ).toBeVisible({ timeout: 15_000 });
   await page.locator(".search__result", { hasText: "Exactville" }).click();
 
   const hazards = page.locator('[aria-label="Hazards"]');
@@ -837,8 +954,12 @@ test("restores the last session; a URL hash still wins", async ({ page }) => {
 });
 
 test("imagery failure offers a retry that recovers", async ({ page }) => {
-  // Kill GIBS, then step to a month whose sharp texture isn't loaded yet.
+  // Prefetch warms the neighbouring month while the page is idle, and a
+  // cached preview counts as that month arriving. Abort before the reload
+  // so the step has no picture to fall back on.
   await page.route("**gibs.earthdata.nasa.gov**", (route) => route.abort());
+  await page.reload({ waitUntil: "commit" });
+  await awaitAppInteractive(page);
   await page.locator(".timeline__track").focus();
   await page.keyboard.press("ArrowLeft");
 

@@ -755,13 +755,21 @@ body:has(#app.mobile-compact-ui) .share-toast {
   cursor: progress;
 }
 
-/* A phone: the pill runs gutter to gutter under the wordmark and the search
-   field, its three actions sharing it as words. With icons as well the row
-   needs ~368px and overflows a 375px phone; words alone need ~286px, which
-   holds down to a 320px one. */
+/* A phone: the pill sits on the wordmark row, and the search field drops
+   under it. Words alone keep the first actions readable down to a 320px
+   phone. The compact class then tucks the rest behind More. */
 @media (max-width: 540px) {
   .actions {
-    left: clamp(0.75rem, 2vw, 1.25rem);
+    /* Search drops under the wordmark as soon as the window is phone-wide.
+       Keep the pill on that wordmark row in the same frame, or Measure sits
+       on the field until the compact class catches up. */
+    left: auto;
+    top: clamp(0.75rem, 2vw, 1.25rem);
+    right: clamp(0.75rem, 2vw, 1.25rem);
+  }
+
+  .search {
+    z-index: 5;
   }
 
   .draw-button,
@@ -798,7 +806,7 @@ body:has(#app.mobile-compact-ui) .share-toast {
    would sit across the top of it. Icons alone keep it to the corner. The words
    stay the accessible names, and hover still shows each title. "Copied!"
    returns for the moment it is up, since it is the only report a share gets. */
-@media (max-height: 500px) {
+@media (max-height: 500px), (max-width: 1023px) and (min-width: 541px) {
   .actions {
     left: auto;
   }
@@ -865,6 +873,53 @@ body:has(#app.mobile-compact-ui) .share-toast {
   .share-button--copied {
     width: auto;
     padding: 0 0.8rem;
+  }
+}
+
+/* A short window wider than a phone keeps Draw, Compare, Share, and More
+   in the pill. Measure, Save, Places, and the station button move into
+   More so the icon row stays off the middle of the globe. */
+@media (max-height: 500px) and (min-width: 541px) {
+  .actions > #iss-live-button {
+    display: none;
+  }
+
+  .actions__menu > #measure,
+  .actions__menu > #save-spot-button,
+  .actions__menu > #my-places-button {
+    display: block;
+  }
+
+  .actions__menu .measure-button,
+  .actions__menu .save-spot-button,
+  .actions__menu .my-places-button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .actions__menu .measure-button__icon,
+  .actions__menu .save-spot-button__icon,
+  .actions__menu .my-places-button__icon {
+    display: flex;
+    flex: none;
+  }
+
+  .actions__menu .measure-button__label,
+  .actions__menu .save-spot-button__label,
+  .actions__menu .my-places-button__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
   }
 }
 
@@ -1667,7 +1722,19 @@ a:focus-visible {
 }
 
 #app.dock-over-header
-  :is(.overlay--top, .search, .actions, .stories, .explore) {
+  :is(
+    .overlay--top,
+    .search,
+    .actions,
+    .stories,
+    .explore,
+    .surprise-me,
+    .discover-open,
+    .tours-open,
+    .happening-now,
+    .guess-where-button,
+    .wonders-toggle
+  ) {
   opacity: 0;
   visibility: hidden;
   transition:
@@ -1769,9 +1836,27 @@ a:focus-visible {
 }
 
 .layer-selector__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15rem 0.45rem;
+}
+
+/* A phone sheet is one column. Two columns of subtitles do not fit the
+   narrow rows, and the touch sweep expects that single column. */
+@media (max-width: 540px) {
+  .layer-selector__list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The listbox owns the choices through aria-owns. It stays in the tree and
+   out of the layout, because the visible rows also hold the About links. */
+#layer-selector-list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 
 .layer-selector__close {
@@ -3120,6 +3205,16 @@ body.search-open .answer-card {
 @media (min-width: 541px) and (max-width: 700px) and (min-height: 461px) {
   .toolbar {
     width: min(16rem, calc(50vw - 2.75rem));
+  }
+
+  /* The stacked dock puts the month buttons on the right. A centred dock
+     with a 6.5rem gutter still runs under that narrower toolbar, and the
+     previous-month button loses the tap. Keep the dock on the left and
+     leave the toolbar its own column. */
+  .controls {
+    width: min(860px, calc(100vw - min(16rem, calc(50vw - 2.75rem)) - 2.5rem));
+    margin-left: 0.75rem;
+    margin-right: auto;
   }
 }
 
@@ -5527,8 +5622,10 @@ body.search-open .answer-card {
    chart's top sat on the wordmark. Narrower windows keep that rule, because
    there a chart let down from the top still lands on the dock. 5.5rem is the
    wordmark's own height plus a gap. 13rem is the dock, the credits and a
-   margin, so a chart that grows to the cap still stops above the ramp. */
-@media (min-width: 1200px) and (max-height: 720px) {
+   margin, so a chart that grows to the cap still stops above the ramp.
+   1366x768 is inside this band: a centred chart stood on the dock.
+   800px stays out, so a window with that much height keeps the centred chart. */
+@media (min-width: 1200px) and (max-height: 768px) {
   .probe {
     top: 5.5rem;
     max-height: calc(100vh - 5.5rem - 13rem);
@@ -5716,14 +5813,16 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   .attribution__long {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    max-width: min(100%, 72rem);
+    display: block;
+    width: auto;
+    /* A percentage max-width makes this box depend on the row, and the row
+       then stretches to the overlay. Cap against the window instead, so the
+       row can shrink to the credits. */
+    max-width: min(72rem, calc(100vw - 4rem));
     font-size: 0.7rem;
     line-height: 1.35;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
+    text-align: center;
   }
 
   .attribution__actions {
@@ -9356,20 +9455,20 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 }
 
 /* From 900px up the row is long enough (Whole Earth plus Orbit here) to
-   run into the timeline. 11.5rem lifts it clear. Phones park the row on
-   the left and keep 7.5rem. The place card stops 15.5rem up in this band:
-   the row's top (11.5rem + 2.75rem) plus a 1.25rem gap. Short landscape
-   windows already restack the dock and are left alone. */
+   run into the timeline. 13.25rem lifts it clear of the dock. Phones park
+   the row on the left and keep 7.5rem. The place card stops 17.25rem up
+   in this band: the row's top (13.25rem + 2.75rem) plus a 1.25rem gap.
+   Short landscape windows already restack the dock and are left alone. */
 @media (min-width: 900px) and (min-height: 461px) {
   #app {
-    --tilt-dock-bottom: 11.5rem;
+    --tilt-dock-bottom: 13.25rem;
   }
 }
 
 @media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
   .place-insights {
     max-height: calc(
-      100vh - clamp(13rem, 30vh, 18rem) - 15.5rem - var(--tilt-dock-lift, 0px)
+      100vh - clamp(13rem, 30vh, 18rem) - 17.25rem - var(--tilt-dock-lift, 0px)
     );
   }
 }
@@ -9377,7 +9476,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 @media (min-width: 1280px) and (min-height: 640px) {
   .place-insights {
     max-height: calc(
-      100vh - clamp(13rem, 30vh, 18rem) - 15.5rem - var(--tilt-dock-lift, 0px)
+      100vh - clamp(13rem, 30vh, 18rem) - 17.25rem - var(--tilt-dock-lift, 0px)
     );
   }
 }
@@ -9410,8 +9509,13 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   display: none;
 }
 
-.attribution__long {
-  display: inline;
+/* Desktop credits stack the citation and the project links, so the plate
+   hugs that block. A later inline rule used to flatten the stack and the
+   row grew to the whole footer. Short windows keep the citation inline. */
+@media (max-width: 540px), (max-height: 460px) {
+  .attribution__long {
+    display: inline;
+  }
 }
 
 @media (max-width: 540px) {
@@ -9895,11 +9999,12 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
       auto;
     grid-template-areas:
       "layer play month spacer fold"
-      "track track track track track";
+      "track track track track track"
+      "cite cite cite cite cite";
     padding: 0.35rem 0.35rem 0.35rem;
     min-height: 64px;
-    /* Room for the year numbers under the scrubber. */
-    max-height: 100px;
+    /* Room for the year numbers, the scrubber, and the citation. */
+    max-height: none;
   }
 
   /* An Ask answer on a phone keeps one line: the layer pill and the fold.
@@ -9927,7 +10032,19 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     display: none;
   }
 
+  /* Folding keeps the citation. The freshness note stays off the short bar
+     unless a load or a failure needs the row. */
   #app.mobile-compact-ui .controls.is-collapsed .controls__meta {
+    display: flex;
+    grid-area: cite;
+    justify-content: flex-end;
+    margin: 0.1rem 0.15rem 0;
+  }
+
+  #app.mobile-compact-ui
+    .controls.is-collapsed
+    .controls__meta:not(:has(.timeline-status[data-transient]))
+    > :not(#provenance) {
     display: none;
   }
 
@@ -10012,8 +10129,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     display: none;
   }
 
-  #app.mobile-compact-ui .controls.is-collapsed #legend,
-  #app.mobile-compact-ui .controls.is-collapsed .controls__meta {
+  #app.mobile-compact-ui .controls.is-collapsed #legend {
     display: none;
   }
 
@@ -11602,7 +11718,7 @@ html[data-tour-cinema="1"]
   top: var(--place-card-top, max(4.75rem, var(--top-stack-floor, 0px)));
   left: 1rem;
   width: min(24.75rem, calc(100vw - 2rem));
-  max-height: min(52dvh, 28rem);
+  max-height: var(--place-card-max, min(52dvh, 28rem));
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0.75rem 0.8rem 0.7rem;
@@ -12444,12 +12560,17 @@ body.search-open .explore {
   }
 }
 
+/* A short window keeps the icon pill in the top right. The Explore row
+   used to share that line, and Hide sat on Draw and Compare. Drop the
+   row under the pill and give it the full width. */
 @media (max-height: 460px) {
   .explore,
-  #app.is-welcome .explore {
-    top: 3.5rem;
-    right: 12rem;
-    max-width: min(36rem, 70vw);
+  #app.is-welcome .explore,
+  #app:has(#today-earth-label:not([hidden])) .explore {
+    top: 7.4rem;
+    left: 1rem;
+    right: 1rem;
+    max-width: none;
   }
 }
 

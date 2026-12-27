@@ -170,13 +170,12 @@ function distanceKmBetween(
 
 function onAMappedFire(
   candidate: NearCandidate,
-  candidates: readonly NearCandidate[]
+  mappedFires: readonly NearCandidate[]
 ): boolean {
   if (!candidate.id.startsWith("fire-hot:")) return false;
-  for (const other of candidates) {
-    if (!other.id.startsWith("fire-line:")) continue;
+  for (const fire of mappedFires) {
     if (
-      distanceKmBetween(candidate.lat, candidate.lon, other.lat, other.lon) <=
+      distanceKmBetween(candidate.lat, candidate.lon, fire.lat, fire.lon) <=
       HOTSPOT_ON_FIRE_KM
     ) {
       return true;
@@ -198,13 +197,18 @@ export function listNearHere(
   if (!Number.isFinite(focus.lat) || !Number.isFinite(focus.lon)) return [];
   if (!Number.isFinite(radiusKm) || radiusKm <= 0) return [];
   const buckets = new Map<NearKind, NearItem[]>();
+  // A worldwide fire day can hold tens of thousands of hot spots. Checking
+  // each one against every other row freezes the map. Keep the named fires
+  // once, and only ask that question for a hot spot already inside the radius.
+  const mappedFires = candidates.filter((candidate) =>
+    candidate.id.startsWith("fire-line:")
+  );
   for (const candidate of candidates) {
     if (!Number.isFinite(candidate.lat) || !Number.isFinite(candidate.lon)) {
       continue;
     }
     if (Math.abs(candidate.lat) > 90 || Math.abs(candidate.lon) > 180) continue;
     if (focus.id && candidate.id === focus.id) continue;
-    if (onAMappedFire(candidate, candidates)) continue;
     const distanceKm = distanceKmBetween(
       focus.lat,
       focus.lon,
@@ -212,6 +216,7 @@ export function listNearHere(
       candidate.lon
     );
     if (distanceKm > radiusKm) continue;
+    if (onAMappedFire(candidate, mappedFires)) continue;
     if (
       focus.kind &&
       candidate.kind === focus.kind &&

@@ -54,14 +54,16 @@ export function leftRailLayout(input: LeftRailInput): LeftRailLayout | null {
       : input.viewportHeight - 120;
   let placeMaxHeight: number | null = null;
   let usedPlace = Math.max(0, input.placeHeight);
+  const compassClear = compass - LEFT_RAIL_GAP;
   if (input.historyOpen) {
     const room =
-      compass -
-      LEFT_RAIL_GAP -
-      LEFT_RAIL_HISTORY_SLOT -
-      LEFT_RAIL_GAP -
-      placeTop;
+      compassClear - LEFT_RAIL_HISTORY_SLOT - LEFT_RAIL_GAP - placeTop;
     placeMaxHeight = Math.max(LEFT_RAIL_MIN_PLACE, room);
+    usedPlace = Math.min(usedPlace, placeMaxHeight);
+  } else if (placeTop + usedPlace > compassClear) {
+    // The readings can fill the card past N, 3D, and Orbit here. Cap it
+    // so those buttons stay reachable, and let the card scroll.
+    placeMaxHeight = Math.max(LEFT_RAIL_MIN_PLACE, compassClear - placeTop);
     usedPlace = Math.min(usedPlace, placeMaxHeight);
   }
   const historyTop = placeTop + usedPlace + LEFT_RAIL_GAP;

@@ -58,4 +58,18 @@ describe("leftRailLayout", () => {
     expect(layout!.placeTop).toBe(266);
     expect(layout!.historyTop).toBeGreaterThan(266);
   });
+
+  it("caps a tall place card above the compass when history is closed", () => {
+    const layout = leftRailLayout({
+      ...desk,
+      viewportHeight: 720,
+      placeHeight: 420,
+      compassTop: 464,
+      historyOpen: false,
+    });
+    expect(layout!.placeMaxHeight).not.toBeNull();
+    expect(
+      layout!.placeTop + (layout!.placeMaxHeight ?? 0)
+    ).toBeLessThanOrEqual(464 - 10);
+  });
 });

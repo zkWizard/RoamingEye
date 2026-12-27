@@ -5,6 +5,10 @@ import { awaitAppInteractive } from "./boot";
  * After a search the pin and the camera sit on the globe latitude. The big
  * city name has to land on that same point. A geodetic placement sits about
  * 20 km north, which is well over a hundred pixels at this zoom.
+ *
+ * A city search now lands close and tilted, and the big name hands off to
+ * the street labels. Level the camera, zoom out until that name is back,
+ * then check the name still sits on the pin.
  */
 test("the Tokyo city label sits on the search pin", async ({ page }) => {
   await page.goto("/#do=fly:tokyo");
@@ -23,8 +27,41 @@ test("the Tokyo city label sits on the search pin", async ({ page }) => {
     )
     .toBe(true);
 
+  const cities = page.locator('.toolbar__item[title="Cities"]');
+  if ((await cities.getAttribute("aria-pressed")) !== "true") {
+    await cities.click();
+  }
+
   const label = page.locator(".city-label", { hasText: /^Tokyo$/ });
-  await expect(label).toBeVisible({ timeout: 20_000 });
+  await page.locator("#globe").focus();
+  await expect(async () => {
+    const tilted =
+      (await page.locator(".tilt-dock__3d").getAttribute("aria-pressed")) ===
+      "true";
+    if (tilted) {
+      await page.locator(".tilt-dock__3d").click();
+      await expect(page.locator(".tilt-dock__3d")).toHaveAttribute(
+        "aria-pressed",
+        "false"
+      );
+      await page.locator("#globe").focus();
+    }
+    if (!(await label.isVisible())) {
+      const alt = Number(
+        new URLSearchParams(
+          (await page.evaluate(() => location.hash)).slice(1)
+        ).get("alt")
+      );
+      expect(alt, "still inside the close city view").toBeLessThan(2.5);
+      await page.keyboard.press("Minus");
+    }
+    await expect(label).toBeVisible({ timeout: 500 });
+    expect(
+      new URLSearchParams(
+        (await page.evaluate(() => location.hash)).slice(1)
+      ).has("pitch")
+    ).toBe(false);
+  }).toPass({ timeout: 20_000 });
 
   // The name is drawn above its anchor. Recover that anchor and compare it
   // to the centre of the globe canvas. With the camera looking straight down

@@ -69,7 +69,7 @@ export class FleetDashboard {
             </p>
           </div>
         </header>
-        <div class="providers__body fleet__body">
+        <div class="providers__body fleet__body" tabindex="0">
           <div class="fleet__toolbar">
             <p class="fleet__status" aria-live="polite">Checking each source...</p>
             <button class="fleet__refresh" type="button" disabled>Check again in a few minutes</button>

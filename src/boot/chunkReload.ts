@@ -42,6 +42,9 @@ export function chunkReloadSource(): string {
   return `(function () {
   var key = ${JSON.stringify(CHUNK_RELOAD_KEY)};
   window.addEventListener("vite:preloadError", function (event) {
+    // A chunk fetch that fails while the browser is offline is not a stale
+    // deploy. Reloading then would drop the offline banner and the page.
+    if (navigator.onLine === false) return;
     try {
       if (sessionStorage.getItem(key) !== null) return;
       sessionStorage.setItem(key, "1");

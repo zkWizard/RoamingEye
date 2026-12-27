@@ -449,10 +449,23 @@ export class ProbePanel {
     text: string,
     options?: { announce?: boolean; busy?: boolean }
   ): void {
-    this.status.setAttribute(
-      "aria-live",
-      options?.announce === false ? "off" : "polite"
-    );
+    const live = options?.announce === false ? "off" : "polite";
+    // Rewriting the same sentence announces it again. The opening line is
+    // spoken once, and a later progress write that still says the same
+    // words stays silent.
+    if (
+      this.status.textContent === text &&
+      this.status.getAttribute("aria-live") === live
+    ) {
+      this.setBusy(options?.busy === true);
+      return;
+    }
+    // A live region announces a text change. Rewriting aria-live with the
+    // value it already has is a second mutation of the same sentence, and
+    // the opening line would be spoken twice.
+    if (this.status.getAttribute("aria-live") !== live) {
+      this.status.setAttribute("aria-live", live);
+    }
     this.status.textContent = text;
     // Busy is a property of the line, not a separate state to keep in step:
     // the sampling lines pass it, and anything else written here (the reading,

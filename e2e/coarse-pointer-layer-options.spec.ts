@@ -22,7 +22,11 @@ const measure = (page: import("@playwright/test").Page) =>
   page.evaluate(() => {
     const opts = [
       ...document.querySelectorAll<HTMLElement>(".layer-selector__option"),
-    ];
+    ].filter(
+      (el) =>
+        el.getClientRects().length > 0 &&
+        el.closest("details:not([open])") === null
+    );
     return opts.map((el) => {
       const r = el.getBoundingClientRect();
       return {
@@ -44,7 +48,11 @@ const reachAll = (page: import("@playwright/test").Page) =>
     const bad: string[] = [];
     const opts = [
       ...document.querySelectorAll<HTMLElement>(".layer-selector__option"),
-    ];
+    ].filter(
+      (el) =>
+        el.getClientRects().length > 0 &&
+        el.closest("details:not([open])") === null
+    );
     for (const el of opts) {
       el.scrollIntoView({ block: "center" });
       const r = el.getBoundingClientRect();

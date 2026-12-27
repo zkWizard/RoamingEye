@@ -708,13 +708,24 @@ function followMonth(month: YearMonth): void {
 function readTimelineMonth(): YearMonth | null {
   const text =
     document.querySelector(".timeline__readout")?.textContent?.trim() ?? "";
-  const match = /^([A-Za-z]{3}) (\d{4})$/.exec(text);
-  if (!match) return null;
-  const month = (MONTH_NAMES as readonly string[]).indexOf(match[1]) + 1;
+  const monthly = /^([A-Za-z]{3}) (\d{4})$/.exec(text);
+  if (monthly) {
+    const month = (MONTH_NAMES as readonly string[]).indexOf(monthly[1]) + 1;
+    if (month < 1) return null;
+    const year = Number(monthly[2]);
+    if (!Number.isInteger(year)) return null;
+    return { year, month };
+  }
+  // Daily rain names the day. An older month is only its first day, and
+  // that label carries the year. A recent day uses the year already shown.
+  const rain =
+    /^Rain on (\d{1,2}) ([A-Za-z]{3})(?: (\d{4}))?(?:, one day)?$/.exec(text);
+  if (!rain) return null;
+  const month = (MONTH_NAMES as readonly string[]).indexOf(rain[2]) + 1;
   if (month < 1) return null;
-  const year = Number(match[2]);
+  const year = rain[3] ? Number(rain[3]) : new Date().getUTCFullYear();
   if (!Number.isInteger(year)) return null;
-  return { year, month };
+  return { year, month, day: Number(rain[1]) };
 }
 
 function watchTimeline(): void {

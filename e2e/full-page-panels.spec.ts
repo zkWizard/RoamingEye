@@ -49,15 +49,13 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function followIss(page: Page): Promise<void> {
+async function followIss(page: Page, title: string): Promise<void> {
   const input = page.locator(".search__input");
   await input.fill("where is the ISS");
   await page
     .getByRole("option", { name: "ISS Follow the space station" })
     .click();
-  await expect(page.locator(".entity-card__title")).toHaveText(
-    "International Space Station"
-  );
+  await expect(page.locator(".entity-card__title")).toHaveText(title);
   await expect(page.locator(".entity-card__follow")).toHaveText("Following");
 }
 
@@ -92,7 +90,10 @@ for (const view of VIEWS) {
     await page.setViewportSize({ width: view.width, height: view.height });
     await page.goto("/");
     await awaitAppInteractive(page);
-    await followIss(page);
+    await followIss(
+      page,
+      view.width <= 540 ? "ISS" : "International Space Station"
+    );
     await chooseFromMoreMenu(page, "#sources-link");
     await expect(page.locator("#providers-page")).toHaveClass(/is-open/);
     await expect(page.locator("#sources-title")).toBeVisible();

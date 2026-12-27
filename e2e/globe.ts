@@ -34,6 +34,42 @@ export async function globePoint(
   return { x, y };
 }
 
+/** Stop the idle turn so a later aim still matches the camera. */
+export async function holdIdleSpin(page: Page): Promise<void> {
+  const pt = await globePoint(page);
+  await page.mouse.move(pt.x, pt.y);
+}
+
+/** Camera from the share hash, or the default whole-Earth pose. */
+export async function readLiveCamera(page: Page): Promise<{
+  lat: number;
+  lon: number;
+  distance: number;
+}> {
+  // The hash waits 400ms after the camera moves. A longer wait lets the
+  // idle turn start again, and then the share link never sits still.
+  await page.waitForTimeout(500);
+  return page.evaluate(() => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const read = (key: string): number => {
+      const raw = params.get(key);
+      if (raw === null || raw === "") return Number.NaN;
+      return Number(raw);
+    };
+    const lat = read("lat");
+    const lon = read("lon");
+    const alt = read("alt");
+    const compact = document
+      .getElementById("app")
+      ?.classList.contains("mobile-compact-ui");
+    return {
+      lat: Number.isFinite(lat) ? lat : 0,
+      lon: Number.isFinite(lon) ? lon : compact ? 0 : -90,
+      distance: Number.isFinite(alt) ? 1 + alt : compact ? 5.78 : 3.2,
+    };
+  });
+}
+
 /** A globe click now opens What's here. The history chart is one more tap. */
 export async function openHistoryChart(page: Page): Promise<void> {
   const card = page.locator(".whats-here");

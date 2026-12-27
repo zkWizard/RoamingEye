@@ -1,4 +1,5 @@
 import type { NearbyEvent, PlaceBrief } from "../place/placeBrief";
+import { PanelFocus, visitorHasActed } from "./panelFocus";
 
 export interface PlaceCardHost {
   showOnGlobe(kind: NearbyEvent["kind"], lat: number, lon: number): void;
@@ -32,7 +33,7 @@ export class PlaceCard {
   private readonly nearbyList: HTMLUListElement;
   private readonly nearbyEmpty: HTMLElement;
   private readonly shareBtn: HTMLButtonElement;
-  private onKey: ((event: KeyboardEvent) => void) | null = null;
+  private readonly focus: PanelFocus;
 
   constructor(private readonly host: PlaceCardHost) {
     const root = document.createElement("aside");
@@ -108,9 +109,11 @@ export class PlaceCard {
     );
     document.body.append(root);
     this.root = root;
+    this.focus = new PanelFocus(root, () => this.close());
   }
 
   open(name: string): void {
+    const opening = this.root.hidden;
     this.root.hidden = false;
     document.body.classList.add("searched-place-open");
     this.nameEl.textContent = name;
@@ -126,7 +129,19 @@ export class PlaceCard {
     this.nearbyTitle.hidden = true;
     this.nearbyList.replaceChildren();
     this.setLine(this.nearbyEmpty, null);
-    this.listen();
+    // A search pick is a visitor action, so Close takes the keyboard.
+    // A shared link opens before anyone has acted, and focus stays put.
+    if (opening) {
+      // A search that also opens the place numbers keeps the keyboard there.
+      // A city search leaves that panel shut, so Close takes the keyboard.
+      const insightsOpen =
+        document
+          .getElementById("place-insights")
+          ?.classList.contains("is-open") === true;
+      this.focus.enter(
+        visitorHasActed() && !insightsOpen ? undefined : { takeFocus: false }
+      );
+    }
   }
 
   apply(brief: PlaceBrief): void {
@@ -164,28 +179,9 @@ export class PlaceCard {
   }
 
   close(): void {
+    this.focus.leave();
     this.root.hidden = true;
     document.body.classList.remove("searched-place-open");
-    if (this.onKey) {
-      document.removeEventListener("keydown", this.onKey);
-      this.onKey = null;
-    }
-  }
-
-  private listen(): void {
-    if (this.onKey) return;
-    this.onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || this.root.hidden) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA")
-      ) {
-        return;
-      }
-      this.close();
-    };
-    document.addEventListener("keydown", this.onKey);
   }
 
   private nearbyButton(item: NearbyEvent): HTMLLIElement {

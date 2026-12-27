@@ -94,12 +94,12 @@ test("Enter takes the highlighted match without a mouse", async ({ page }) => {
   await expect(input).toHaveAttribute("aria-expanded", "false");
   expect(await activeDescendant(page)).toBeNull();
 
-  // A city frame sits close enough that the hash keeps four decimal places.
-  // Those digits are the shipped Quito (−0.213, −78.502), not the geocoder's
-  // point a few kilometres away.
+  // A city frame sits close enough that the hash keeps five decimal places.
+  // The camera latitude is the globe angle of the shipped Quito (−0.213),
+  // not the geocoder's point a few kilometres away.
   await expect
     .poll(() => page.evaluate(() => location.hash), { timeout: 20_000 })
-    .toContain("lat=-0.2130&lon=-78.5020");
+    .toContain("lat=-0.21157&lon=-78.5020");
 });
 
 test("Enter with nothing highlighted takes the top match", async ({ page }) => {
@@ -113,7 +113,7 @@ test("Enter with nothing highlighted takes the top match", async ({ page }) => {
   await expect(input).toHaveAttribute("aria-expanded", "false");
   await expect
     .poll(() => page.evaluate(() => location.hash), { timeout: 20_000 })
-    .toContain("lat=-0.2130&lon=-78.5020");
+    .toContain("lat=-0.21157&lon=-78.5020");
 });
 
 test("picking a place jumps to the newest published month", async ({
@@ -206,13 +206,15 @@ test("a date, a layer, and a story resolve without the geocoder", async ({
   );
 
   await input.fill("Sahel");
-  // The story, the 2024 event, and the Sahel change place all contain this
-  // word. Enter takes the first row, which is the story.
-  const story = page.locator(".search__result-name", {
-    hasText: /^Rain greens the Sahel$/,
+  // The story, the Then vs Now comparison, and the Sahel place all contain
+  // this word. The comparison can rank first, so choose the story row.
+  const story = page.locator(".search__result", {
+    has: page.locator(".search__result-name", {
+      hasText: /^Rain greens the Sahel$/,
+    }),
   });
   await expect(story).toBeVisible();
-  await input.press("Enter");
+  await story.click();
   await expect(page.locator(".stories__title")).toContainText("Sahel");
 });
 

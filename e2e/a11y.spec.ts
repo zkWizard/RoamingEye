@@ -256,12 +256,19 @@ test("an overlay toggle reports that it is waiting on its data", async ({
     release = resolve;
   });
 
+  // Search already fetched cities.json during boot. Hold the overlay's own
+  // request, and skip the browser cache so that press still waits on it.
+  let holdCities = false;
   await page.route("**/data/cities.json", async (route) => {
-    await held;
+    if (holdCities) await held;
     await route.continue();
   });
+  const cache = await page.context().newCDPSession(page);
+  await cache.send("Network.setCacheDisabled", { cacheDisabled: true });
 
+  await page.goto("/");
   await awaitAppInteractive(page);
+  holdCities = true;
 
   // Borders now load on their own for a science layer. Cities still wait
   // for a press, which is the wait this test watches.
@@ -537,6 +544,14 @@ test.describe("touch target size", () => {
   test("timeline steppers clear AA without reaching the scrubber", async ({
     page,
   }) => {
+    // The phone hides month arrows. Rain keeps the day arrows, and those
+    // are the steppers this check measures.
+    await page.locator(".layer-selector__trigger").click();
+    await page
+      .locator(".layer-selector__option", { hasText: "Rain & snow" })
+      .click();
+    await expect(page.locator("#controls")).toHaveClass(/is-daily/);
+
     const geo = await page.evaluate(() => {
       const steps = [
         ...document.querySelectorAll<HTMLElement>(".timeline__step"),
@@ -603,7 +618,7 @@ test("the actions pill and its menu meet the 24px AA target floor", async ({
 test.describe("layer picker focus return", () => {
   const openByKeyboard = async (page: Page): Promise<void> => {
     await page.evaluate(() => document.body.focus());
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 120; i++) {
       await page.keyboard.press("Tab");
       const at = await page.evaluate(() =>
         document.activeElement?.classList.contains("layer-selector__trigger")

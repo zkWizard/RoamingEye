@@ -66,6 +66,16 @@ export class SearchBox {
   private activeHitId: string | null = null;
   private generation = 0;
   private query = "";
+  /** Query and mode of the rows now on screen, so a redraw can keep the highlight. */
+  private listedQuery = "";
+  private listedMode: "matches" | "suggestions" = "matches";
+  /** True when the highlight came from the arrow keys, not a resting pointer. */
+  private highlightFromKeyboard = false;
+  /**
+   * A redraw can slide a row under a pointer that has not moved. That hover
+   * must not steal Enter from the top match. Arm hover again on the next move.
+   */
+  private pointerHighlightArmed = true;
   /** Category chip chosen on an empty field. Null shows the starter list. */
   private activeCategory: SmartCategoryId | null = null;
   /** Enter arrived before the rows did: take the top hit once they land. */
@@ -117,6 +127,15 @@ export class SearchBox {
     this.input.addEventListener("focus", () => this.onFocus());
     this.input.addEventListener("click", () => this.onFocus());
     this.input.addEventListener("keydown", (e) => this.onKeydown(e));
+    this.results.addEventListener("pointermove", (e) => {
+      this.pointerHighlightArmed = true;
+      const row = (e.target as Element | null)?.closest(".search__result");
+      if (!(row instanceof HTMLLIElement)) return;
+      const index = this.options.indexOf(row);
+      if (index < 0) return;
+      this.highlightFromKeyboard = false;
+      this.setActive(index);
+    });
     document.addEventListener("pointerdown", (e) => {
       if (!container.contains(e.target as Node)) this.closeResults();
     });
@@ -155,6 +174,7 @@ export class SearchBox {
     const next = nextOptionIndex(this.activeIndex, count, e.key);
     if (next === null) return;
     e.preventDefault();
+    this.highlightFromKeyboard = true;
     this.setActive(next);
   }
 
@@ -387,6 +407,14 @@ export class SearchBox {
     query: string,
     mode: "matches" | "suggestions" = "matches"
   ): void {
+    const previous =
+      this.highlightFromKeyboard &&
+      query === this.listedQuery &&
+      mode === this.listedMode &&
+      this.activeIndex >= 0
+        ? this.rows[this.activeIndex]
+        : undefined;
+    this.pointerHighlightArmed = false;
     this.clearPending();
     this.results.innerHTML = "";
     this.options = [];
@@ -409,7 +437,14 @@ export class SearchBox {
     }
     this.appendHitGroups(parts.secondary);
 
-    this.setActive(-1);
+    this.listedQuery = query;
+    this.listedMode = mode;
+    const restored =
+      previous === undefined
+        ? -1
+        : this.rows.findIndex((row) => sameResultRow(row, previous));
+    if (restored < 0) this.highlightFromKeyboard = false;
+    this.setActive(restored);
     if (mode === "suggestions") this.renderCategoryChips();
     else this.renderChips();
     this.showHint(hint);
@@ -473,8 +508,13 @@ export class SearchBox {
         : "");
     li.addEventListener("click", () => this.activate(index));
     // Track the pointer with the same highlight the arrows move, so hovering
-    // and arrowing cannot leave two rows looking equally chosen.
-    li.addEventListener("pointerenter", () => this.setActive(index));
+    // and arrowing cannot leave two rows looking equally chosen. A row that
+    // appears under a resting pointer does not count as a hover.
+    li.addEventListener("pointerenter", () => {
+      if (!this.pointerHighlightArmed) return;
+      this.highlightFromKeyboard = false;
+      this.setActive(index);
+    });
     this.results.appendChild(li);
     this.options.push(li);
     this.rows.push(row);
@@ -589,6 +629,9 @@ export class SearchBox {
     this.options = [];
     this.rows = [];
     this.activeIndex = -1;
+    this.listedQuery = "";
+    this.listedMode = "matches";
+    this.highlightFromKeyboard = false;
     this.input.removeAttribute("aria-activedescendant");
 
     const li = document.createElement("li");
@@ -711,6 +754,10 @@ export class SearchBox {
     this.options = [];
     this.rows = [];
     this.activeIndex = -1;
+    this.listedQuery = "";
+    this.listedMode = "matches";
+    this.highlightFromKeyboard = false;
+    this.pointerHighlightArmed = true;
     this.input.removeAttribute("aria-activedescendant");
     this.setOpen(false);
     this.activeCategory = null;
@@ -748,4 +795,13 @@ function escapeHtml(text: string): string {
   const div = document.createElement("div");
   div.textContent = text;
   return div.innerHTML;
+}
+
+/** True when a redraw still shows the row the keyboard had highlighted. */
+function sameResultRow(row: ResultRow, previous: ResultRow): boolean {
+  if (row.kind !== previous.kind) return false;
+  if (row.kind === "explicit") {
+    return row.provider?.id === previous.provider?.id;
+  }
+  return row.hit?.id !== undefined && row.hit.id === previous.hit?.id;
 }

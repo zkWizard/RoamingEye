@@ -38,7 +38,7 @@ const LANDSCAPE = [
  * Space Station, Today's Earth, Weather now, Cyclones, Active fires, six
  * satellite classes, and the settings toggles including real light.
  */
-const OVERLAY_COUNT = 20;
+const OVERLAY_COUNT = 22;
 
 /* A control is reached when a tap aimed at it lands on it. The point aimed at
    is the centre of a LINE box rather than the centre of the union box
@@ -61,6 +61,9 @@ const hitTest = (page: import("@playwright/test").Page, selector: string) =>
       const lines = Array.from(el.getClientRects()).filter(
         (r) => r.width > 0 && r.height > 0
       );
+      // The phone info button stays in the credits markup and is hidden on
+      // a wider landscape window. A control with no box is not a tap target.
+      if (!lines.length) continue;
       const reached = lines.some((line) => {
         const at = document.elementFromPoint(
           Math.round(line.left + line.width / 2),
@@ -81,6 +84,11 @@ for (const size of LANDSCAPE) {
     await page.goto("/");
     await awaitAppInteractive(page);
     await awaitLiveMenu(page);
+    // Day and night sunlight arrives with the sun chunk, just after the
+    // first frame. Counting before that lands reads 20 toggles, not 22.
+    await expect(
+      page.locator('.toolbar__item[data-overlay="real-light"]')
+    ).toHaveCount(1);
 
     await page.locator(".toolbar__handle").click();
     await page.locator(".toolbar__fold--settings summary").click();
@@ -93,24 +101,26 @@ for (const size of LANDSCAPE) {
     const count = await items.count();
     for (let i = 0; i < count; i++) {
       const item = items.nth(i);
-      await item.scrollIntoViewIfNeeded();
       const label =
         (await item.locator(".toolbar__label").textContent()) ?? "?";
-      const box = await item.boundingBox();
-      if (!box) {
-        missed.push(label);
-        continue;
+      // The sheet can still grow after the first scroll. Bring the toggle
+      // back until its centre is the point a tap would land on.
+      let hit = false;
+      for (let attempt = 0; attempt < 5 && !hit; attempt++) {
+        await item.scrollIntoViewIfNeeded();
+        const box = await item.boundingBox();
+        if (!box) continue;
+        hit = await page.evaluate(
+          ([x, y]) => {
+            const at = document.elementFromPoint(x, y);
+            return Boolean(at?.closest(".toolbar__item"));
+          },
+          [
+            Math.round(box.x + box.width / 2),
+            Math.round(box.y + box.height / 2),
+          ] as [number, number]
+        );
       }
-      const hit = await page.evaluate(
-        ([x, y]) => {
-          const at = document.elementFromPoint(x, y);
-          return Boolean(at?.closest(".toolbar__item"));
-        },
-        [
-          Math.round(box.x + box.width / 2),
-          Math.round(box.y + box.height / 2),
-        ] as [number, number]
-      );
       if (!hit) missed.push(label);
     }
     expect(

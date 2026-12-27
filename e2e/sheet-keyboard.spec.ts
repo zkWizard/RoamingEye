@@ -2,11 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import { awaitAppInteractive } from "./boot";
 
 /**
- * Near here, the selected-thing card, and the place-numbers panel used to
- * open under the pointer and leave the keyboard where it was. Escape did
- * nothing. A search pick or a click moves focus into the panel, and Escape
- * gives it back. A shared link opens Near here on its own, so focus stays
- * on the page, and Escape still closes the card.
+ * Near here, the selected-thing card, the place card, and the place-numbers
+ * panel used to open under the pointer and leave the keyboard where it was.
+ * Escape did nothing. A search pick or a click moves focus into the panel,
+ * and Escape gives it back. A shared link opens Near here on its own, so
+ * focus stays on the page, and Escape still closes the card.
  */
 
 const ISS = {
@@ -71,7 +71,7 @@ test("a shared link opens Near here without moving focus, and Escape closes it",
   expect(await where(), "Escape moved focus").toBe(before);
 });
 
-test("a search pick moves Near here focus to Close", async ({ page }) => {
+test("a search pick moves place card focus to Close", async ({ page }) => {
   const input = page.locator(".search__input");
   await input.fill("Paris");
   await expect(
@@ -79,10 +79,17 @@ test("a search pick moves Near here focus to Close", async ({ page }) => {
   ).toBeVisible({ timeout: 15_000 });
   await input.press("Enter");
 
-  const close = page.locator(".near-here__close");
-  await expect(page.locator(".near-here")).toBeVisible({ timeout: 20_000 });
+  // The searched place card owns the corner. Near here stays hidden until
+  // that card closes, so the keyboard lands on the place card.
+  const card = page.locator(".searched-place:not(.whats-here)");
+  const close = page.getByRole("button", { name: "Close place card" });
+  await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(close).toBeFocused();
   await expect(close).toHaveCSS("border-radius", "999px");
+
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await expect(input).toBeFocused();
 });
 
 test("the place panel takes focus and Escape returns it", async ({ page }) => {
@@ -113,6 +120,26 @@ test("the place panel takes focus and Escape returns it", async ({ page }) => {
       ]),
     })
   );
+  await page.route("**photon.komoot.io**", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [-118, 34] },
+            properties: {
+              name: "Exactville",
+              state: "Example State",
+              country: "Example Country",
+              extent: [-118.2, 34.1, -117.8, 33.9],
+            },
+          },
+        ],
+      }),
+    })
+  );
 
   const input = page.locator(".search__input");
   await input.fill("Exactville");
@@ -120,6 +147,9 @@ test("the place panel takes focus and Escape returns it", async ({ page }) => {
     timeout: 15_000,
   });
   await input.press("Enter");
+  await expect(
+    page.locator(".search__result", { hasText: "Exactville" })
+  ).toBeVisible({ timeout: 15_000 });
   await page.locator(".search__result", { hasText: "Exactville" }).click();
 
   const insights = page.locator("#place-insights");

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { chooseFromMoreMenu } from "./actions";
 import { awaitAppInteractive } from "./boot";
 
 /**
@@ -72,7 +73,11 @@ async function openProviders(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await page.goto("/");
   await awaitAppInteractive(page);
-  await page.locator("#providers-link").click();
+  // On a phone the long credits line is hidden, so Data sources is the
+  // More row. A wider window still opens it from the credits.
+  const credits = page.locator("#providers-link");
+  if (await credits.isVisible()) await credits.click();
+  else await chooseFromMoreMenu(page, "#sources-link");
   await expect(page.locator("#providers-page")).toHaveClass(/is-open/);
   await page.waitForTimeout(200);
 }

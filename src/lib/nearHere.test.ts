@@ -275,6 +275,43 @@ describe("list near here", () => {
       "fire-hot:other",
     ]);
   });
+
+  it("still answers when a fire day has tens of thousands of hot spots", () => {
+    const candidates = [
+      {
+        id: "fire-line:ca-1",
+        kind: "fire" as const,
+        title: "Canyon fire",
+        detail: "Active fire",
+        lat: 34.2,
+        lon: -118.2,
+      },
+    ];
+    for (let i = 0; i < 20_000; i++) {
+      candidates.push({
+        id: `fire-hot:${i}`,
+        kind: "fire",
+        title: "Hot spot",
+        detail: "Seen from space",
+        lat: -40 + (i % 80),
+        lon: -170 + (i % 160),
+      });
+    }
+    const started = Date.now();
+    const items = listNearHere({ lat: 34, lon: -118, title: "Here" }, 200, [
+      ...candidates,
+      {
+        id: "fire-hot:near",
+        kind: "fire",
+        title: "Hot spot",
+        detail: "Seen from space",
+        lat: 34.21,
+        lon: -118.2,
+      },
+    ]);
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(items.map((item) => item.id)).toEqual(["fire-line:ca-1"]);
+  });
 });
 
 describe("city under the view", () => {

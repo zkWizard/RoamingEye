@@ -631,12 +631,16 @@ if (tooltipEl) {
         .then(({ loadCountryIndex, loadAdmin1Index }) =>
           loadCountryIndex().then((index) => {
             hover.setCountryIndex(index);
+            // The aim is rewritten when the camera moves. A name that lands
+            // after Tab would otherwise stay as bare coordinates.
+            syncKeyboardAim(false);
             if (zoomPhotoOn) syncClosePlace(true);
             // Admin-1 (province/state) is ~1.3 MB gzipped: load it only after the
             // small country index has landed, so it never competes with boot. The
             // hover upgrades in place: coords, then country, then province.
             return loadAdmin1Index().then((admin1) => {
               hover.setAdmin1Index(admin1);
+              syncKeyboardAim(false);
               if (zoomPhotoOn) syncClosePlace(true);
             });
           })
@@ -940,9 +944,8 @@ function buildTimeline(): void {
     currentIndex,
     (index) => {
       currentIndex = index;
-      // A place comparison names one month. Scrubbing leaves that sentence
-      // behind, so the panel closes instead of describing the wrong date.
-      dismissPlaceCompare();
+      // A place comparison follows the month on the timeline. The card
+      // rewrites its sentence for the new date instead of closing.
       refreshGlobe();
       ensureWarm(index);
       // A drawn region re-resolves its own texture per month; at playback
@@ -2219,12 +2222,15 @@ function pickViewGround(ndcX: number, ndcY: number) {
   );
 }
 
-/** Put the nadir camera back so OrbitControls can orbit the ground point. */
-function restoreNadirCamera(): void {
+/** Put the nadir camera back so OrbitControls can orbit the ground point.
+ *  Leveling clears the pitch before this runs, so the usual guard would
+ *  leave the camera on the tilted eye and the next frame would treat that
+ *  subpoint as the new aim. Pass true when the pitch has just been cleared. */
+function restoreNadirCamera(evenIfLevel = false): void {
   // A tilted frame points camera.up at the local sky. Looking at the origin
   // with that up is parallel to the view, so the nadir pose starts from world up.
   camera.up.set(0, 1, 0);
-  if (!poseIsTilted()) return;
+  if (!evenIfLevel && !poseIsTilted()) return;
   camera.position.copy(latLngToVector3(nadirLat, nadirLon, nadirDistance));
   camera.lookAt(0, 0, 0);
 }
@@ -2447,6 +2453,24 @@ function liftPhoneGlobeClearOfOrbit(
 window.addEventListener("roamingeye-story-chrome", () => {
   syncMobileViewOffset();
 });
+
+/**
+ * The map sheet hides N, 3D, and Orbit here. Closing it shows them again
+ * without always resizing the dock, so the globe has to seat itself again
+ * or the limb stays on those buttons.
+ */
+function watchPhoneGlobeSeat(): void {
+  const tilt = document.querySelector(".tilt-dock");
+  if (!(tilt instanceof HTMLElement) || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  new ResizeObserver(
+    afterResize(() => {
+      if (!window.matchMedia("(max-width: 540px)").matches) return;
+      syncMobileViewOffset();
+    })
+  ).observe(tilt);
+}
 
 /** Slide applied while a story card covers part of the window. */
 let shotPanX = 0;
@@ -2787,15 +2811,24 @@ function currentViewState() {
 }
 
 let hashTimer: ReturnType<typeof setTimeout> | undefined;
+/** Wall time when the pending share-link write must land. */
+let hashDueAt = 0;
 /** While the sources page is open, the globe must not overwrite `#sources`. */
 let holdViewHash = sourceSlugFromHash(location.hash) !== undefined;
 function scheduleHashSync(): void {
   if (holdViewHash) return;
-  clearTimeout(hashTimer);
+  // A drag, or the idle turn, keeps calling this. Restarting the wait on
+  // every call meant the share link never caught up while the globe moved.
+  // Keep the first deadline so a moving view still writes.
+  const now = performance.now();
+  if (hashTimer === undefined) hashDueAt = now + 400;
+  else clearTimeout(hashTimer);
+  const wait = Math.max(0, Math.min(400, hashDueAt - now));
   hashTimer = setTimeout(() => {
+    hashTimer = undefined;
     history.replaceState(null, "", `#${encodeViewState(currentViewState())}`);
     saveSession();
-  }, 400);
+  }, wait);
 }
 
 /** Aim at the station. A tilted frame would keep the old point and zoom in. */
@@ -3375,7 +3408,7 @@ function ensureTiltHazeLoaded(): void {
 }
 
 function commitTilt(): void {
-  restoreNadirCamera();
+  restoreNadirCamera(true);
   enforceCameraLimits();
   maybeCollapseHudForTilt();
   ensureTiltHazeLoaded();
@@ -3450,6 +3483,7 @@ requestAnimationFrame(() => {
           flyToView(aim.lat, aim.lon, 3.2, 1100, { pitch: 0, heading: 0 });
         },
       });
+      watchPhoneGlobeSeat();
     })
     .catch((err: unknown) => {
       console.warn("RoamingEye: tilt controls failed to load", err);
@@ -4662,8 +4696,24 @@ function lazyPanel(
       );
     }
     void panel.then(
-      (p) => p.open(),
+      (p) => {
+        p.open();
+        if (
+          link === providersLinkEl &&
+          sourceSlugFromHash(location.hash) === undefined
+        ) {
+          history.replaceState(null, "", sourcesHash());
+        }
+      },
       () => {
+        if (link === providersLinkEl) {
+          holdViewHash = false;
+          history.replaceState(
+            null,
+            "",
+            `#${encodeViewState(currentViewState())}`
+          );
+        }
         errorToast.show(`Couldn't load ${name}. Reload the page to try again.`);
       }
     );
@@ -4722,7 +4772,16 @@ if (hudCollapseEl && controlsEl) {
   // so the measurement never feeds back into itself.
   const appEl = document.querySelector<HTMLElement>("#app");
   const brandEl = document.querySelector(".brand");
-  const headerParts = [".search__field", "#actions"]
+  const headerParts = [
+    ".search__field",
+    "#actions",
+    "#surprise-me",
+    "#discover-open",
+    "#tours-open",
+    "#happening-now",
+    "#guess-where",
+    "#wonders-toggle",
+  ]
     .map((sel) => document.querySelector<HTMLElement>(sel))
     .filter((el): el is HTMLElement => el !== null);
   const syncHeader = (): void => {
@@ -4916,14 +4975,14 @@ if (providersPageEl && providersLinkEl) {
   const holdSources = (): void => {
     holdViewHash = true;
     clearTimeout(hashTimer);
+    hashTimer = undefined;
   };
   providersLinkEl.addEventListener(
     "click",
     () => {
+      // Hold the globe hash while the page is opening. Write #sources only
+      // after the chunk lands, so a failed load does not reopen on reload.
       holdSources();
-      if (sourceSlugFromHash(location.hash) === undefined) {
-        history.replaceState(null, "", sourcesHash());
-      }
     },
     true
   );
@@ -4937,6 +4996,7 @@ if (providersPageEl && providersLinkEl) {
       (event as CustomEvent<{ restore?: boolean }>).detail?.restore !== false;
     holdViewHash = false;
     clearTimeout(hashTimer);
+    hashTimer = undefined;
     if (restore) {
       history.replaceState(null, "", `#${encodeViewState(currentViewState())}`);
     }
@@ -4946,6 +5006,7 @@ if (providersPageEl && providersLinkEl) {
     if (!Number.isInteger(noradId)) return;
     holdViewHash = false;
     clearTimeout(hashTimer);
+    hashTimer = undefined;
     history.replaceState(null, "", `#${encodeViewState(currentViewState())}`);
     void ensureLiveSatellites().then((api) => api.followNorad(noradId));
   });
@@ -4961,6 +5022,8 @@ const attributionInfoEl =
   document.querySelector<HTMLElement>("#attribution-info");
 const MOBILE_COMPACT = "(max-width: 540px)";
 const mobileCompactMq = window.matchMedia?.(MOBILE_COMPACT);
+const SHORT_PILL = "(max-height: 500px) and (min-width: 541px)";
+const shortPillMq = window.matchMedia?.(SHORT_PILL);
 
 type MountAnchor = { parent: Node; next: ChildNode | null };
 const mobileActionAnchors = new Map<HTMLElement, MountAnchor>();
@@ -5102,6 +5165,13 @@ const syncMobileCompact = (): void => {
 };
 
 mobileCompactMq?.addEventListener("change", syncMobileCompact);
+const syncMobileCompactIfChanged = (): void => {
+  const on = mobileCompactMq?.matches ?? false;
+  const has = appShellEl?.classList.contains("mobile-compact-ui") ?? false;
+  if (on !== has) syncMobileCompact();
+};
+window.addEventListener("resize", syncMobileCompactIfChanged);
+window.visualViewport?.addEventListener("resize", syncMobileCompactIfChanged);
 syncMobileCompact();
 const calmPhoneHint = (): void => {
   if (!(mobileCompactMq?.matches ?? false)) return;
@@ -5115,8 +5185,39 @@ whenFirstGlobe(() => {
   calmPhoneHint();
   void import("./ui/dockClearance").then((m) => m.watchDockClearance());
 });
+/** Keep N, 3D, and Orbit here above the data dock. A fixed offset sat on
+ * the layer button and the citation once the dock grew, and on a short
+ * window the same row covered the folded panel. */
+function syncTiltDockClearance(): void {
+  const app = document.querySelector<HTMLElement>("#app");
+  if (!app || !controlsEl) return;
+  if (window.matchMedia("(max-width: 540px)").matches) {
+    app.style.removeProperty("--tilt-dock-bottom");
+    return;
+  }
+  if (document.querySelector(".stories__card.is-strip")) {
+    app.style.removeProperty("--tilt-dock-bottom");
+    return;
+  }
+  const dock = controlsEl.getBoundingClientRect();
+  if (!(dock.height > 1)) return;
+  const rem =
+    Number.parseFloat(getComputedStyle(document.documentElement).fontSize) ||
+    16;
+  const wide = window.matchMedia(
+    "(min-width: 900px) and (min-height: 461px)"
+  ).matches;
+  const floor = (wide ? 13.25 : 7.5) * rem;
+  const needed = window.innerHeight - dock.top + 12;
+  const bottom = Math.max(floor, needed);
+  app.style.setProperty("--tilt-dock-bottom", `${Math.round(bottom)}px`);
+}
+
 if (controlsEl) {
-  const scheduleDockHeight = afterResize(syncMobileDockHeight);
+  const scheduleDockHeight = afterResize(() => {
+    syncMobileDockHeight();
+    syncTiltDockClearance();
+  });
   const dockResize = new ResizeObserver(() => scheduleDockHeight());
   dockResize.observe(controlsEl, { box: "border-box" });
   // The credits sit beside the timeline, not inside it. Wrapping them
@@ -5131,6 +5232,35 @@ if (controlsEl) {
 }
 window.addEventListener("resize", syncStatusNotices);
 window.addEventListener("roamingeye:left-rail", syncStatusNotices);
+window.addEventListener("resize", syncTiltDockClearance);
+window.visualViewport?.addEventListener("resize", syncTiltDockClearance);
+// A viewport change can lay the dock out before the window resize event.
+// Watching the root catches that frame, so N, 3D, and Orbit stay above Play.
+new ResizeObserver(afterResize(syncTiltDockClearance)).observe(
+  document.documentElement
+);
+syncTiltDockClearance();
+let tiltViewportW = window.innerWidth;
+let tiltViewportH = window.innerHeight;
+/** The viewport can reach its new size before the resize event. The next
+ * frame then lifts N, 3D, and Orbit off the dock. */
+function syncTiltDockClearanceForViewport(): void {
+  if (
+    window.innerWidth === tiltViewportW &&
+    window.innerHeight === tiltViewportH
+  ) {
+    return;
+  }
+  tiltViewportW = window.innerWidth;
+  tiltViewportH = window.innerHeight;
+  // The compact class can lag the size change. Catch it on the next frame
+  // so phone chrome matches the window the visitor already sees.
+  const compactOn = mobileCompactMq?.matches ?? false;
+  const compactHas =
+    appShellEl?.classList.contains("mobile-compact-ui") ?? false;
+  if (compactOn !== compactHas) syncMobileCompact();
+  syncTiltDockClearance();
+}
 if (appShellEl) {
   new MutationObserver(syncStatusNotices).observe(appShellEl, {
     childList: true,
@@ -5301,6 +5431,36 @@ if (moreButtonEl && moreMenuEl) {
   };
   mobileCompactMq?.addEventListener("change", syncMobileActions);
   syncMobileActions();
+  const shortActionAnchors = new Map<HTMLElement, MountAnchor>();
+  const syncShortActions = (): void => {
+    if (!actionsEl) return;
+    const on =
+      (shortPillMq?.matches ?? false) && !(mobileCompactMq?.matches ?? false);
+    const mounts = ["#measure", "#save-spot-button", "#my-places-button"]
+      .map((sel) => document.querySelector<HTMLElement>(sel))
+      .filter((el): el is HTMLElement => el !== null);
+    if (on) {
+      for (const el of mounts) {
+        if (!shortActionAnchors.has(el)) {
+          shortActionAnchors.set(el, {
+            parent: el.parentNode!,
+            next: el.nextSibling,
+          });
+        }
+        moreMenuEl.insertBefore(el, moreMenuEl.firstChild);
+      }
+    } else {
+      // Put the last moved control back first. Save sits before Places, so
+      // restoring Save while Places is still in the menu would follow it there.
+      for (const el of [...mounts].reverse()) {
+        const anchor = shortActionAnchors.get(el);
+        if (anchor) anchor.parent.insertBefore(el, anchor.next);
+      }
+    }
+  };
+  shortPillMq?.addEventListener("change", syncShortActions);
+  mobileCompactMq?.addEventListener("change", syncShortActions);
+  syncShortActions();
   mapOverlaysLinkEl?.addEventListener("click", () => {
     toolbar?.openSheet();
     // The menu already closed itself before this handler (ActionMenu closes
@@ -6199,10 +6359,12 @@ function updateCityCartography(): void {
 let hdHeldForDrape = false;
 let todayHeld = false;
 let atmosphereHeldForClose = false;
+let placeCompareEl: Element | null = null;
 const timer = new Timer();
 let signalledReady = false;
 let wasFlying = false;
 const renderFrame = (): void => {
+  syncTiltDockClearanceForViewport();
   timer.update();
   // A stalled frame (imagery, a screenshot, a hidden tab) must not skip a
   // tour. A quarter-second is enough for a slow machine and short of a shot.
@@ -6339,10 +6501,18 @@ const renderFrame = (): void => {
   if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
   else if (zoomPhotoOn) syncClosePlace(true);
   const satellite = studyOpen;
+  // A place comparison is about the rain on those two cities. Close zoom
+  // must not hide the month steps or retitle the dock as a satellite photo.
+  if (placeCompareEl === null || !placeCompareEl.isConnected) {
+    placeCompareEl = document.querySelector(".place-compare");
+  }
+  const placeCompareOpen =
+    placeCompareEl?.classList.contains("is-open") === true;
   const closePhoto =
     !studyOpen &&
     !photoBase &&
     !compare.showing &&
+    !placeCompareOpen &&
     !todayEarthOn &&
     terrainGlobe?.closePhoto === true;
   if (
@@ -6526,6 +6696,9 @@ window.visualViewport?.addEventListener("resize", onViewportChange);
  */
 function setStatus(text: string): void {
   if (!statusEl) return;
+  // A failed month keeps its sentence and the Retry chip. A later resting
+  // caption must not replace "Imagery failed to load" while Retry is up.
+  if (!text && !retryBtn.hidden) return;
   if (!text && todayEarthOn) {
     const next =
       todayEarthHeard && !todayEarthDay

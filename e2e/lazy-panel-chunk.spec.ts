@@ -17,6 +17,11 @@ test.use({ viewport: { width: 1280, height: 900 } });
 test("a failed panel chunk names reload, and pressing again re-requests it", async ({
   page,
 }) => {
+  // The first failed chunk reloads the tab. Mark that reload as already
+  // spent so this check sees the message on the second failure.
+  await page.addInitScript(() => {
+    sessionStorage.setItem("roamingeye:chunk-reload", "1");
+  });
   let attempts = 0;
   await page.route(CHUNK, (route) => {
     attempts++;
@@ -32,7 +37,7 @@ test("a failed panel chunk names reload, and pressing again re-requests it", asy
 
   const toast = page.locator(".error-toast");
   await expect(toast).toContainText(
-    "Couldn't load the data providers. Reload the page to try again.",
+    "Couldn't load the data sources. Reload the page to try again.",
     { timeout: 15_000 }
   );
   // The reader is not handed a hashed bundle URL.

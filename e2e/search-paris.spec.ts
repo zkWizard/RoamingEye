@@ -21,7 +21,7 @@ for (const phone of PHONES) {
       page.locator(".search__group", { hasText: "Cities" })
     ).toBeVisible();
     await expect(
-      page.locator(".search__result-name", { hasText: "Paris" })
+      page.locator(".search__result-name", { hasText: /^Paris$/ })
     ).toHaveCount(1);
     await expect(
       page.locator(".search__group", { hasText: "States" })

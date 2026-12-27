@@ -123,9 +123,16 @@ export class Toolbar {
 
     container.append(this.handle, this.body);
 
-    this.body.addEventListener("scroll", () => this.updateOverflow(), {
-      passive: true,
-    });
+    this.body.addEventListener(
+      "scroll",
+      () => {
+        this.updateOverflow();
+        // The last scroll step can land after this event. Read the fade again
+        // on the next frame so the end of the sheet is marked correctly.
+        requestAnimationFrame(() => this.updateOverflow());
+      },
+      { passive: true }
+    );
     if (typeof ResizeObserver !== "undefined") {
       new ResizeObserver(
         afterResize(() => {
@@ -133,6 +140,13 @@ export class Toolbar {
           this.publishHeight();
         })
       ).observe(container, { box: "border-box" });
+      // The sheet keeps a fixed height. Opening a fold grows the content
+      // inside it, which does not resize the sheet, so the fade has to
+      // follow each section.
+      const contentResize = new ResizeObserver(
+        afterResize(() => this.updateOverflow())
+      );
+      for (const child of this.body.children) contentResize.observe(child);
     }
     this.phone.addEventListener("change", () => this.applySheetMode());
     this.applySheetMode();

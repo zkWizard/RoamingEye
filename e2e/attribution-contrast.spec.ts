@@ -253,14 +253,14 @@ test.describe("attribution contrast", () => {
       await page.waitForTimeout(400);
     };
 
-    // The canvas is space in both themes, so the plate stays on past the
-    // phone breakpoint. Light chrome no longer means a pale page behind
-    // the credits.
+    // Compact phone credits sit on the dock, so that layout leaves the
+    // plate off. Past 540px the globe is the backdrop again and the plate
+    // comes back in both themes.
     await setWidth(540);
     expect(
       await plateOn(),
-      "no plate at the top of the light phone layout"
-    ).toBe(true);
+      "the compact phone dock still paints the old credits plate"
+    ).toBe(false);
     await setWidth(541);
     expect(
       await plateOn(),

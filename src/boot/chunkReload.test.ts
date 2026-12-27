@@ -65,7 +65,7 @@ describe("decideChunkReload", () => {
 describe("chunk reload script", () => {
   const hash = "#lat=40.758&lon=-73.9855&alt=1800&layer=ndvi";
 
-  function install(storage: ChunkReloadStorage) {
+  function install(storage: ChunkReloadStorage, online = true) {
     const reloads: string[] = [];
     const location = {
       hash,
@@ -77,12 +77,14 @@ describe("chunk reload script", () => {
     let handler: ((event: { preventDefault(): void }) => void) | undefined;
     vm.runInNewContext(chunkReloadSource(), {
       window: {
+        __APP_READY__: true,
         addEventListener(type: string, fn: typeof handler) {
           expect(type).toBe("vite:preloadError");
           handler = fn;
         },
         location,
       },
+      navigator: { onLine: online },
       sessionStorage: storage,
     });
     if (!handler)
@@ -116,6 +118,22 @@ describe("chunk reload script", () => {
     expect(page.location.hash).toBe(hash);
   });
 
+  it("reloads a failed chunk after the globe is ready", () => {
+    const storage = memoryStorage();
+    const page = install(storage);
+    expect(page.dispatch()).toBe(true);
+    expect(page.reloads).toEqual([hash]);
+    expect(storage.getItem(CHUNK_RELOAD_KEY)).toBe("1");
+  });
+
+  it("does not reload while the browser is offline", () => {
+    const storage = memoryStorage();
+    const page = install(storage, false);
+    expect(page.dispatch()).toBe(false);
+    expect(page.reloads).toEqual([]);
+    expect(storage.getItem(CHUNK_RELOAD_KEY)).toBeNull();
+  });
+
   it("does not reload when storage is unavailable", () => {
     const page = install({
       getItem() {
@@ -135,5 +153,7 @@ describe("chunk reload script", () => {
     expect(source).toContain('window.addEventListener("vite:preloadError"');
     expect(source).toContain(JSON.stringify(CHUNK_RELOAD_KEY));
     expect(source).toContain("window.location.reload()");
+    expect(source).toContain("navigator.onLine === false");
+    expect(source).not.toContain("window.__APP_READY__");
   });
 });

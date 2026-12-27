@@ -5,8 +5,8 @@ import { awaitAppInteractive } from "./boot";
  * A fresh load of `#do=layer:<id>` has to turn on the layer that id names.
  * Fires, earthquakes, cyclones, and Today's Earth are live overlays. Their
  * toolbar ids were rejected, so the link toasted "Couldn't find that layer"
- * and left the monthly map alone. Rain and wind are the controls: rain is a
- * monthly layer, wind an overlay that already resolved.
+ * and left the monthly map alone. Live marks put the satellite photo on
+ * the pill so the marks stay easy to see. Rain is the colour layer control.
  */
 
 const SIZES = [
@@ -24,25 +24,25 @@ const LINKS: ReadonlyArray<{
     id: "fires",
     hash: "#do=layer:fires",
     overlay: "fires",
-    layer: "Greenery",
+    layer: "Satellite photo",
   },
   {
     id: "quakes",
     hash: "#do=layer:quakes",
     overlay: "quakes",
-    layer: "Greenery",
+    layer: "Satellite photo",
   },
   {
     id: "earthquakes",
     hash: "#do=layer:earthquakes",
     overlay: "quakes",
-    layer: "Greenery",
+    layer: "Satellite photo",
   },
   {
     id: "cyclones",
     hash: "#do=layer:cyclones",
     overlay: "cyclones",
-    layer: "Greenery",
+    layer: "Satellite photo",
   },
   {
     id: "today-earth",
@@ -61,7 +61,7 @@ const LINKS: ReadonlyArray<{
     id: "wind",
     hash: "#do=layer:wind",
     overlay: "weather",
-    layer: "Greenery",
+    layer: "Satellite photo",
   },
 ];
 

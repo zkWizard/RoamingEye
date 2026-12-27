@@ -40,7 +40,7 @@ for (const phone of PHONES) {
     expect(reading).not.toBeNull();
     expect(reading!.color).toBe(reading!.dockColor);
     expect(reading!.whiteSpace).not.toBe("nowrap");
-    expect(reading!.text).toContain("NIFC");
+    expect(reading!.text).toContain("fires from public services");
     expect(reading!.fontSize).toBeGreaterThanOrEqual(12);
     expect(reading!.lines).toBeGreaterThan(16);
   });

@@ -4,8 +4,8 @@ import { awaitAppInteractive } from "./boot";
 /**
  * On a window about 1024 to 1200px wide the centred timeline runs under
  * the compass row. Orbit here used to sit on the layer chip and take the
- * click. At 1280 and above the chip has slid clear, and a phone parks the
- * row on the right. Those two stay put.
+ * click. The compass row lifts above the dock from 900px up, and a phone
+ * parks the row on the left. The chip stays hittable at every size.
  */
 
 const COVERED = [
@@ -31,7 +31,7 @@ test("the compass row clears the layer chip where the timeline used to run under
     await expect
       .poll(
         () =>
-          page.evaluate(({ width }) => {
+          page.evaluate(() => {
             const trigger = document.querySelector(".layer-selector__trigger");
             const tilt = document.querySelector(".tilt-dock");
             const dock = document.querySelector("#controls");
@@ -49,20 +49,18 @@ test("the compass row clears the layer chip where the timeline used to run under
               tr.left < tl.right &&
               tl.top < tr.bottom &&
               tr.top < tl.bottom;
-            const raised = width < 1280;
             const dockClear = tl.bottom <= dk.top + 1;
-            const bottom = getComputedStyle(tilt).bottom;
-            return onChip && !rowsOverlap && dockClear === raised && bottom;
-          }, size),
+            return onChip && !rowsOverlap && dockClear;
+          }),
         {
           message: `compass row covers the layer chip at ${size.width}x${size.height}`,
         }
       )
-      .toBe(size.width < 1280 ? "160px" : "120px");
+      .toBe(true);
   }
 });
 
-test("a phone keeps the compass column on the right of the timeline", async ({
+test("a phone keeps the compass column on the left of the timeline", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -80,13 +78,10 @@ test("a phone keeps the compass column on the right of the timeline", async ({
     );
     return {
       chipHit: !!hit?.closest(".layer-selector__trigger"),
-      orbitRightOfChip: ob.left >= tr.right - 1,
-      bottom: getComputedStyle(document.querySelector(".tilt-dock")!).bottom,
+      orbitOnLeft: ob.left < window.innerWidth / 2,
     };
   });
 
   expect(layout.chipHit).toBe(true);
-  expect(layout.orbitRightOfChip).toBe(true);
-  expect(layout.bottom).not.toBe("160px");
-  expect(layout.bottom).not.toBe("120px");
+  expect(layout.orbitOnLeft).toBe(true);
 });
