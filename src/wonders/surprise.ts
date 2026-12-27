@@ -1,4 +1,9 @@
 import { record, track } from "../analytics";
+import {
+  newestRainDayForRegion,
+  rainWonderBlurb,
+  rainWonderBounds,
+} from "../lib/rainRegion";
 import { rainRecordEnd } from "../lib/rainTimeline";
 import { decodeViewState } from "../lib/viewState";
 import {
@@ -137,7 +142,9 @@ function clearStaleLiveMarks(host: WonderHost): void {
 async function jump(wonderId?: string): Promise<void> {
   if (!deck || !card || !hostRef) return;
   const token = ++jumpToken;
-  const wonder = (wonderId && spotById(wonderId)) || deck.next();
+  const picked = (wonderId && spotById(wonderId)) || deck.next();
+  const wonder = await picturedRainWonder(picked);
+  if (token !== jumpToken) return;
   currentWonder = wonder;
   clearStaleLiveMarks(hostRef);
   applyLayer(wonder, hostRef);
@@ -161,7 +168,23 @@ function applyLayer(wonder: Wonder, host: WonderHost): void {
   else host.showLayer(wonder.layer);
 }
 
+async function picturedRainWonder(wonder: Wonder): Promise<Wonder> {
+  if (!(wonder.latest && wonder.layer === "precip")) return wonder;
+  const newest = rainRecordEnd();
+  const day = await newestRainDayForRegion(
+    rainWonderBounds(wonder.lat, wonder.lon),
+    newest
+  );
+  return {
+    ...wonder,
+    latest: false,
+    date: day,
+    blurb: rainWonderBlurb(wonder.id, day, newest, wonder.blurb),
+  };
+}
+
 function dateFor(wonder: Wonder): YearMonth | undefined {
+  if (wonder.date) return wonder.date;
   if (wonder.latest && wonder.layer === "precip") return rainRecordEnd();
   if (wonder.latest && wonder.layer !== "photo") {
     return LAYERS[wonder.layer].latest;

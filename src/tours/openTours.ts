@@ -1,4 +1,5 @@
 import { record, track } from "../analytics";
+import { newestRainDayForRegion, rainWonderBounds } from "../lib/rainRegion";
 import { rainRecordEnd } from "../lib/rainTimeline";
 import {
   clearLinkedHash,
@@ -319,7 +320,8 @@ async function flyCurrent(): Promise<void> {
   const stop = currentStop();
   if (!host || !stop) return;
   const token = ++flightToken;
-  applyHint(stop, host);
+  await applyHint(stop, host);
+  if (token !== flightToken) return;
   host.flyTo(stop.lat, stop.lon, stop.distance, {
     pitch: stop.pitch,
     heading: stop.heading,
@@ -332,18 +334,23 @@ async function flyCurrent(): Promise<void> {
   markTourComplete();
 }
 
-function dateFor(stop: TourStop): YearMonth | undefined {
-  if (stop.latest && stop.layer === "precip") return rainRecordEnd();
+async function dateFor(stop: TourStop): Promise<YearMonth | undefined> {
+  if (stop.latest && stop.layer === "precip") {
+    return newestRainDayForRegion(
+      rainWonderBounds(stop.lat, stop.lon),
+      rainRecordEnd()
+    );
+  }
   if (stop.latest && stop.layer && stop.layer !== "photo") {
     return LAYERS[stop.layer].latest;
   }
   return stop.date;
 }
 
-function applyHint(stop: TourStop, host: TourHost): void {
+async function applyHint(stop: TourStop, host: TourHost): Promise<void> {
   if (stop.layer === "photo" || stop.layer === undefined) host.showPhoto();
   else host.showLayer(stop.layer);
-  const date = dateFor(stop);
+  const date = await dateFor(stop);
   if (date) host.showDate?.(date);
   for (const id of stop.overlays ?? []) host.pressOverlay(id);
 }
