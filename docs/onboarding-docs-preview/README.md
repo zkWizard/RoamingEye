@@ -51,3 +51,10 @@ the change, then the same sections after the rewrite.
 - `before-adding-a-data-layer-classes-surface-water.png` /
   `after-adding-a-data-layer-classes-surface-water.png`: the layer guide
   legend, unit-test step, and date-convention tip.
+- `before-readme-discover.png` / `after-readme-discover.png`: the README
+  "What it does" list, including the Discover bullet after featured Earth
+  views landed.
+- `before-discover-panel-1280.png` / `after-discover-panel-1280.png`: the
+  Discover panel at 1280x800, before and after the featured cards.
+- `after-discover-panel-1280-featured.png`: the same Discover panel scrolled
+  so 20 years of change and Happening now are in view.

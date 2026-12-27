@@ -59,7 +59,7 @@ It is built for, and by, the research community: every data source is open and c
 - 🏳️ **Countries** — a fact card with the flag, region, capital, local time, population, languages, currency, and what the country is known for.
 - 🌞 **Day and Night** — live sunlight on the globe, with a 24-hour sun scrubber, Play 24h, and city chips for who is in day or night.
 - 🛰️ **Astronaut View** — the live Space Station (ISS Live), with Follow station and Snap to ISS.
-- ✨ **Discover** — Surprise me, Happening now, Tours, Wonders, Northern Lights, Guess Where, Earth's Extremes, Where should I go, World clocks, and Cinema mode. **Then vs Now** drags a slider across a place over time.
+- ✨ **Discover**: opens on featured Earth views: See Earth in one minute, Night lights, Lakes and rivers up close, Rain & snow today, Mountain snowpack, 20 years of change, and Happening now. Each card opens the matching tour, map, Then vs Now story, or live feed in one tap and closes Discover. Discover also offers Surprise me, Tours, Wonders, Northern Lights, Guess Where, Day & Night, Countries, Space Station, Earth's Extremes, Where should I go, and World clocks.
 
 ---
 
