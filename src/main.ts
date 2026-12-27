@@ -2974,6 +2974,7 @@ function shareViewHost() {
     searchedPlace: () => sharedPlace?.name ?? null,
     regionName: () => inspector?.placeName(aimLatLon()) ?? null,
     aim: aimLatLon,
+    cameraDistance: () => camera.position.length(),
     layerName: postcardLayerName,
     dateLabel: postcardDateLabel,
     dateStamp: postcardDateStamp,

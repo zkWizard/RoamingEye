@@ -4,7 +4,7 @@
  */
 
 import { oceanAt, seaAt } from "../ask/ocean";
-import { defaultPostcardTitle } from "../postcard/postcardMeta";
+import { shareViewTitle } from "./shareCopy";
 import { ShareSheet, type ShareSheetHost } from "./shareSheet";
 
 export interface ShareBootHost {
@@ -12,6 +12,7 @@ export interface ShareBootHost {
   searchedPlace: () => string | null;
   regionName: () => string | null;
   aim: () => { lat: number; lon: number };
+  cameraDistance: () => number;
   layerName: () => string;
   dateLabel: () => string;
   dateStamp: () => string;
@@ -32,10 +33,11 @@ function sheetHost(host: ShareBootHost): ShareSheetHost {
     facts: () => {
       const aim = host.aim();
       return {
-        place: defaultPostcardTitle({
+        place: shareViewTitle({
           searchedPlace: host.searchedPlace(),
           regionName: host.regionName(),
           oceanName: oceanName(aim.lat, aim.lon),
+          cameraDistance: host.cameraDistance(),
         }),
         layerName: host.layerName(),
         dateLabel: host.dateLabel(),

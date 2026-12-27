@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  displayShareLink,
   publicViewShareUrl,
   shareViewCaption,
   shareViewSummary,
+  shareViewTitle,
   xShareIntentUrl,
 } from "./shareCopy";
 
@@ -18,6 +18,49 @@ describe("shareViewSummary", () => {
     expect(shareViewSummary("Rain & snow", "Nov 2026")).toBe(
       "Rain & snow, Nov 2026"
     );
+  });
+});
+
+describe("shareViewTitle", () => {
+  it("names a zoomed-out globe Earth, even over an ocean", () => {
+    expect(
+      shareViewTitle({
+        regionName: "Open ocean",
+        oceanName: "Pacific Ocean",
+        cameraDistance: 3.2,
+      })
+    ).toBe("Earth");
+  });
+
+  it("keeps a searched place on a whole-world view", () => {
+    expect(
+      shareViewTitle({
+        searchedPlace: "Tokyo",
+        regionName: "Japan",
+        oceanName: "Pacific Ocean",
+        cameraDistance: 3.2,
+      })
+    ).toBe("Tokyo");
+  });
+
+  it("names the ocean when the visitor is zoomed in on it", () => {
+    expect(
+      shareViewTitle({
+        regionName: "Open ocean",
+        oceanName: "Atlantic Ocean",
+        cameraDistance: 1.6,
+      })
+    ).toBe("Atlantic Ocean");
+  });
+
+  it("names the place under a close camera", () => {
+    expect(
+      shareViewTitle({
+        regionName: "Paris, France",
+        oceanName: "Atlantic Ocean",
+        cameraDistance: 1.4,
+      })
+    ).toBe("Paris, France");
   });
 });
 
@@ -42,6 +85,19 @@ describe("shareViewCaption", () => {
     ).toBe("Look at Earth from space. Satellite photo, Nov 2026");
   });
 
+  it("uses the whole-world title in the X caption", () => {
+    expect(
+      shareViewCaption({
+        place: shareViewTitle({
+          oceanName: "Pacific Ocean",
+          cameraDistance: 3.2,
+        }),
+        layerName: "Greenery",
+        dateLabel: "Nov 2026",
+      })
+    ).toBe("Look at Earth from space. Greenery, Nov 2026");
+  });
+
   it("stays free of em dashes", () => {
     const caption = shareViewCaption({
       place: "Lake Mead",
@@ -57,14 +113,6 @@ describe("publicViewShareUrl", () => {
     expect(
       publicViewShareUrl("http://localhost:5173/#lat=35.6&lon=139.7&layer=ndvi")
     ).toBe("https://roamingeye.org/#lat=35.6&lon=139.7&layer=ndvi");
-  });
-});
-
-describe("displayShareLink", () => {
-  it("shows a short public view link", () => {
-    expect(
-      displayShareLink("https://roamingeye.org/#lat=1&lon=2&layer=ndvi")
-    ).toBe("roamingeye.org view link");
   });
 });
 

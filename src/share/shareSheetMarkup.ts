@@ -11,7 +11,6 @@ import {
   SAVE_POSTCARD_LABEL,
   SHARE_ON_X_LABEL,
   SHARE_SHEET_HEADING,
-  displayShareLink,
   shareViewSummary,
 } from "./shareCopy";
 
@@ -39,7 +38,6 @@ export function renderShareSheet(model: ShareSheetModel): string {
     shareViewSummary(model.layerName, model.dateLabel)
   );
   const link = escapeShareHtml(model.shareUrl);
-  const shown = escapeShareHtml(displayShareLink(model.shareUrl));
   const copyLabel = escapeShareHtml(model.copyLabel ?? COPY_LINK_LABEL);
   const native = model.nativeShare
     ? `<button type="button" class="share-sheet__native">${NATIVE_SHARE_LABEL}</button>`
@@ -66,7 +64,6 @@ export function renderShareSheet(model: ShareSheetModel): string {
         <label class="share-sheet__link">
           <span>${LINK_FIELD_LABEL}</span>
           <input class="share-sheet__url" type="text" readonly value="${link}" aria-label="${LINK_FIELD_LABEL}" />
-          <span class="share-sheet__url-short">${shown}</span>
         </label>
         ${native}
         <p class="share-sheet__status" role="status"></p>
