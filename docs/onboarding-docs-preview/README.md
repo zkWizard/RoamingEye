@@ -58,3 +58,10 @@ the change, then the same sections after the rewrite.
   Discover panel at 1280x800, before and after the featured cards.
 - `after-discover-panel-1280-featured.png`: the same Discover panel scrolled
   so 20 years of change and Happening now are in view.
+- `before-readme-what-it-does-then-now.png` /
+  `after-readme-what-it-does-then-now.png`: the README "What it does" list
+  before and after the Then vs now bullet.
+- `then-now-chip-strip-1440.png`: the Then vs now chip strip at 1440x900.
+- `then-now-chip-strip-lake-mead-1440.png`: Lake Mead open from that strip,
+  with the chips still up.
+- `then-now-chip-strip-390.png`: the same chip strip on a 390x844 phone.
