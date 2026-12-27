@@ -11,7 +11,8 @@ import type { WonderLayerHost } from "../features/wonders/layer";
 import type { HappeningNowHost } from "../happeningNow/drawer";
 import type { WhereToGoHost } from "../whereToGo/drawer";
 import type { WorldClocksHost } from "../worldClocks/panel";
-import type { DiscoverControl } from "./discoverCopy";
+import type { DiscoverControl, DiscoverViewControl } from "./discoverCopy";
+import { isDiscoverView } from "./discoverCopy";
 
 export interface DiscoverFeatureHosts {
   happening: HappeningNowHost;
@@ -21,6 +22,7 @@ export interface DiscoverFeatureHosts {
   lights: AuroraHost;
   whereToGo: WhereToGoHost;
   dayNight: DayNightHost;
+  openFeatured: (control: DiscoverViewControl) => void;
 }
 
 let hosts: DiscoverFeatureHosts | undefined;
@@ -149,6 +151,7 @@ export function ensureDayNight(): Promise<void> {
 }
 
 export function ensureDiscoverFeature(control: DiscoverControl): Promise<void> {
+  if (isDiscoverView(control)) return requireHosts().then(() => undefined);
   switch (control) {
     case "happening":
       return ensureHappeningNow();
@@ -167,6 +170,13 @@ export function ensureDiscoverFeature(control: DiscoverControl): Promise<void> {
     default:
       return Promise.resolve();
   }
+}
+
+export async function openFeaturedDiscover(
+  control: DiscoverViewControl
+): Promise<void> {
+  const ready = await requireHosts();
+  ready.openFeatured(control);
 }
 
 /** Load the small boot files so a Discover tap is ready to open. */

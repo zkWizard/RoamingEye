@@ -16885,10 +16885,29 @@ body.compare-places-open .ocean-currents {
   background: inherit;
 }
 
+.discover-panel__titles {
+  min-width: 0;
+}
+
 .discover-panel__title {
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
+}
+
+.discover-panel__lead {
+  margin: 0.12rem 0 0;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.discover-panel__section {
+  margin: 0.18rem 0.2rem 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .discover-panel__close {
@@ -16940,6 +16959,12 @@ body.compare-places-open .ocean-currents {
   cursor: pointer;
 }
 
+.discover-panel__item.is-featured {
+  min-height: 52px;
+  border-color: rgba(126, 182, 255, 0.34);
+  background: rgba(78, 161, 255, 0.08);
+}
+
 .discover-panel__item[aria-pressed="true"] {
   border-color: var(--accent);
 }
@@ -16963,7 +16988,8 @@ body.compare-places-open .ocean-currents {
   .discover-panel {
     top: calc(clamp(0.75rem, 2vw, 1.25rem) + 52px + 48px + 56px);
     left: 15.6rem;
-    max-height: min(32rem, calc(100dvh - 11.5rem));
+    /* Stay under Explore and above the camera row and timeline dock. */
+    max-height: min(22rem, calc(100dvh - 22.4rem));
   }
 
   /* Day and Night now opens from Discover, so the live card sits under Explore. */
@@ -17044,6 +17070,16 @@ body.compare-places-open .ocean-currents {
       42dvh,
       calc(100dvh - var(--phone-readout-gap, 8.5rem) - 20.2rem)
     );
+  }
+
+  .discover-panel__item.is-featured {
+    min-height: 48px;
+  }
+
+  body.is-discover-open .explore,
+  body.is-discover-open .surprise-me {
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .explore,

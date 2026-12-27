@@ -62,6 +62,7 @@ import {
 import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
 import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { SearchHandlers } from "./ui/mountSearch";
+import type { DiscoverViewControl } from "./ui/discoverCopy";
 import { dismissPlaceCompare, frameComparePins } from "./ui/placeCompareBridge";
 import { compareGate as compare } from "./scene/compareGate";
 import type { CompareControls } from "./ui/CompareControls";
@@ -1380,6 +1381,28 @@ function discoverFeatureHosts() {
       onOpen: () => {
         dismissIntro();
       },
+    },
+    openFeatured: (control: DiscoverViewControl) => {
+      void import("./ui/discoverViews").then(({ openDiscoverView }) => {
+        void openDiscoverView(control, {
+          dismissWelcome: hideWelcome,
+          showLayer: (id) => {
+            showThematicLayer();
+            switchLayer(id);
+          },
+          showDate: (ym) => {
+            timeSlider?.seek(nearestTimelineIndex(months, ym));
+          },
+          showLatest: () => {
+            timeSlider?.seek(Math.max(0, months.length - 1));
+          },
+          flyTo: (lat, lon, distance, gaze) => {
+            flyToView(globeLatitude(lat), lon, distance, 1.6, gaze);
+          },
+          openThenNow: (presetId) => openThenNowStories(presetId),
+          announce: (message) => announcer.announce(message),
+        });
+      });
     },
   };
 }
