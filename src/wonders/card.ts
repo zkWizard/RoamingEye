@@ -96,6 +96,7 @@ export class WonderCard {
     this.unbindKeys();
     this.unwatchDock();
     this.root.style.removeProperty("bottom");
+    this.root.style.removeProperty("maxHeight");
     this.clearPhoneCameraShift();
   }
 
@@ -142,8 +143,10 @@ export class WonderCard {
     const phone = window.matchMedia("(max-width: 540px)").matches;
     if (phone) {
       this.root.style.removeProperty("bottom");
+      this.root.style.removeProperty("maxHeight");
       this.clearPhoneCameraShift();
       this.shiftPhoneCameraRow();
+      this.capPhoneCardAboveCamera();
       return;
     }
     if (window.innerHeight <= 500) {
@@ -187,7 +190,7 @@ export class WonderCard {
     const cardBox = this.root.getBoundingClientRect();
     const tiltBox = tilt.getBoundingClientRect();
     if (tiltBox.width < 2 || tiltBox.height < 2) return;
-    const need = cardBox.bottom + 8 - tiltBox.top;
+    const need = cardBox.bottom + 10 - tiltBox.top;
     if (!(need > 0)) return;
     const dock = document.querySelector("#controls");
     const dockTop =
@@ -200,6 +203,19 @@ export class WonderCard {
     const currentBottom = Number.parseFloat(style.bottom);
     if (!Number.isFinite(currentBottom)) return;
     tilt.style.bottom = `${Math.max(0, currentBottom - shift)}px`;
+  }
+
+  /** Rain can pin the camera stack on the dock. Keep 10px under the card. */
+  private capPhoneCardAboveCamera(): void {
+    const tilt = document.querySelector(".tilt-dock");
+    if (!(tilt instanceof HTMLElement) || tilt.hidden) return;
+    const style = getComputedStyle(tilt);
+    if (style.display === "none" || style.visibility === "hidden") return;
+    const cardBox = this.root.getBoundingClientRect();
+    const tiltBox = tilt.getBoundingClientRect();
+    if (tiltBox.width < 2 || tiltBox.height < 2) return;
+    const max = Math.round(tiltBox.top - cardBox.top - 10);
+    if (max > 96) this.root.style.maxHeight = `${max}px`;
   }
 
   private watchDock(): void {

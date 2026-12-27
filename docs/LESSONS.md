@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. After a close-up, Near here opened on the Draw region chart, and a phone Austin search lifted N into the place card. Draw now keeps Near here and the place name off that card, the phone camera row stays on its resting line, a named sample shows once, and the rain wonder label sits above the dock.
 - 2026-12-27. A first visit city search opened the place card and left the globe on open ocean, because hiding the welcome stopped the flight that had already started. The suite never saw it: tests boot with the welcome already closed, and the smoke search does not read the camera. Whole Earth also passed 1100 as a duration, and the flyer treats that number as seconds.
 - 2026-12-27. The first snow and smoke frames sat under the open view picker on a laptop and cropped tight on a phone, and the plain sentence hid on the phone dock. A chosen earlier year also jumped to the latest showcase year. The frames now sit in the open map, the phone keeps that one sentence, and an earlier year stays on a nearby month in the same season.
 - 2026-12-27. Batch 7 review: a second close-up reused the previous photo, and a failed download left the loading line up. The rail also resynced on every body change.

@@ -1,4 +1,4 @@
-import { leftRailLayout } from "../lib/leftRailStack";
+import { leftRailLayout, phonePlaceCardMaxHeight } from "../lib/leftRailStack";
 
 const PLACE_TOP = "--place-card-top";
 const PLACE_MAX = "--place-card-max";
@@ -56,6 +56,29 @@ export function syncLeftRail(): void {
   const pickerBox = visibleBox(picker);
   const stackBottom =
     Math.max(bannerBox?.bottom ?? 0, pickerBox?.bottom ?? 0) || null;
+  if (window.innerWidth < 541) {
+    const root = document.documentElement;
+    root.style.removeProperty(PLACE_TOP);
+    root.style.removeProperty(HISTORY_TOP);
+    root.style.removeProperty(HISTORY_MAX);
+    if (!placeBox) {
+      root.style.removeProperty(PLACE_MAX);
+      return;
+    }
+    const dock = document.querySelector<HTMLElement>("#controls");
+    const dockBox = visibleBox(dock);
+    const maxHeight = phonePlaceCardMaxHeight({
+      placeTop: placeBox.top,
+      compassTop: compassBox?.top ?? null,
+      dockTop: dockBox?.top ?? null,
+    });
+    if (maxHeight == null) {
+      root.style.removeProperty(PLACE_MAX);
+      return;
+    }
+    root.style.setProperty(PLACE_MAX, `${maxHeight}px`);
+    return;
+  }
   const layout = leftRailLayout({
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
@@ -99,6 +122,7 @@ const RAIL_WATCH = [
   ".tilt-dock",
   ".then-now-banner",
   ".then-now-picker",
+  "#close-place",
 ] as const;
 
 let railObserver: ResizeObserver | undefined;

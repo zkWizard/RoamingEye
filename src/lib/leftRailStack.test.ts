@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { LEFT_RAIL_HISTORY_SLOT, leftRailLayout } from "./leftRailStack";
+import {
+  LEFT_RAIL_HISTORY_SLOT,
+  leftRailLayout,
+  phonePlaceCardMaxHeight,
+} from "./leftRailStack";
 
 describe("leftRailLayout", () => {
   const desk = {
@@ -86,5 +90,37 @@ describe("leftRailLayout", () => {
     expect(
       layout!.placeTop + (layout!.placeMaxHeight ?? 0)
     ).toBeLessThanOrEqual(464 - 10);
+  });
+});
+
+describe("phonePlaceCardMaxHeight", () => {
+  it("stops the Austin card above the N button", () => {
+    expect(
+      phonePlaceCardMaxHeight({
+        placeTop: 260,
+        compassTop: 531,
+        dockTop: 714,
+      })
+    ).toBe(261);
+  });
+
+  it("uses the dock when the camera stack is hidden", () => {
+    expect(
+      phonePlaceCardMaxHeight({
+        placeTop: 260,
+        compassTop: null,
+        dockTop: 714,
+      })
+    ).toBe(444);
+  });
+
+  it("leaves the stylesheet cap when neither floor is on screen", () => {
+    expect(
+      phonePlaceCardMaxHeight({
+        placeTop: 260,
+        compassTop: null,
+        dockTop: null,
+      })
+    ).toBeNull();
   });
 });

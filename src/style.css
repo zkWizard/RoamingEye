@@ -4636,7 +4636,8 @@ body.search-open .answer-card {
   position: fixed;
   left: 50%;
   z-index: 6;
-  bottom: 12.5rem;
+  /* Rain and snow grows the dock. Sit above that measured band. */
+  bottom: max(12.5rem, var(--timeline-dock-clear, 16rem));
   margin: 0;
   padding: 0.35rem 0.85rem;
   font-size: 0.84rem;
@@ -5199,10 +5200,8 @@ body:has(#app.mobile-compact-ui.is-comparing)
   cursor: pointer;
 }
 
-@media (min-width: 541px) {
-  .probe.is-named-sample .probe__region-place {
-    display: none;
-  }
+.probe.is-named-sample .probe__region-place {
+  display: none;
 }
 
 .probe__region-again:focus-visible,
@@ -5426,14 +5425,6 @@ body:has(#app.mobile-compact-ui.is-comparing)
     padding: 0.5rem 0.7rem 0.55rem;
     gap: 0.3rem;
     transform: none;
-  }
-
-  #app.is-draw-summary .probe.is-chart-folded .probe__subtitle {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
 
   #app.is-draw-summary .probe.is-chart-folded .probe__region-size {
@@ -12171,7 +12162,11 @@ body.search-open .searched-place,
 body.searched-place-open .near-here,
 body.searched-place-open .today-earth-label,
 body:has(.wonder-card:not([hidden])) .near-here,
-body:has(.wonders-visit:not([hidden])) .near-here {
+body:has(.wonders-visit:not([hidden])) .near-here,
+body:has(#app.is-draw-card) .near-here,
+body:has(#app.is-draw-summary) .near-here,
+body:has(#app.is-draw-card) #close-place,
+body:has(#app.is-draw-summary) #close-place {
   display: none;
 }
 
@@ -12415,6 +12410,7 @@ body:has(.wonders-visit:not([hidden])) .live-key {
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
     max-height: min(
+      var(--place-card-max, 22rem),
       22rem,
       calc(
         100dvh -
@@ -13418,6 +13414,7 @@ body.search-open .explore {
         0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
+    overflow: auto;
   }
 
   .wonder-card__close,
@@ -18469,6 +18466,23 @@ body.search-open .discover-panel {
   body:has(#close-place:not([hidden])) .corner-stack,
   body:has(#close-place:not([hidden])) .data-delay-stack {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.7rem);
+  }
+
+  /* The search card is full width. Keep N on its resting row, beside the
+     place name, so the card does not cover the camera buttons. */
+  body:has(#close-place:not([hidden])):has(
+      .searched-place:not(.whats-here):not([hidden])
+    )
+    .tilt-dock,
+  body:has(#close-place:not([hidden])):has(
+      .searched-place:not(.whats-here):not([hidden])
+    )
+    .corner-stack,
+  body:has(#close-place:not([hidden])):has(
+      .searched-place:not(.whats-here):not([hidden])
+    )
+    .data-delay-stack {
+    bottom: calc(var(--tilt-dock-bottom) + var(--tilt-dock-lift, 0px));
   }
 }
 
