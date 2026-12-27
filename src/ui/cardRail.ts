@@ -319,20 +319,14 @@ function mountViewActions(
 }
 
 function placeViewActions(section: HTMLElement, row: HTMLElement): void {
+  const scroller = section.querySelector(".view-cards-scroller");
   const phone = window.matchMedia(PHONE_QUERY).matches;
   if (phone) {
-    const scroller = section.querySelector(".view-cards-scroller");
     if (scroller) section.insertBefore(row, scroller);
     else section.appendChild(row);
     return;
   }
-  // On a laptop the four toggles, Live, and Settings have to stay on
-  // screen. The shared actions sit under Settings so they stay available
-  // without pushing that chrome off the panel.
-  const settings = section.parentElement?.querySelector(
-    ".toolbar__fold--settings"
-  );
-  if (settings) settings.after(row);
+  if (scroller) scroller.after(row);
   else section.appendChild(row);
 }
 

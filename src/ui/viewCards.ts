@@ -63,7 +63,7 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: "rain",
     title: plainLayerName("precip"),
-    blurb: "Rain and snow",
+    blurb: "Where it fell today",
     layer: "precip",
     thumbnailLayer: "precip",
   },

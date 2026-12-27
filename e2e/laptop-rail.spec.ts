@@ -5,8 +5,9 @@ import { awaitAppInteractive } from "./boot";
  * A 900px laptop used to hide Borders, Cities, Volcanoes and Earthquakes
  * under the picture grid, and the credit line was one 16px grey run.
  * The top four pictures sit in two columns and More views holds the rest,
- * so those four toggles are on screen at 1440x900 and at 1280x720. The three
- * project links sit on their own row, tall enough to hit.
+ * so those four toggles are on screen at 1440x900 and at 1280x720. This view
+ * sits under the cards and stays inside the panel at 1280x800 and 1280x720.
+ * The three project links sit on their own row, tall enough to hit.
  */
 
 const LAYERS = ["Borders", "Cities", "Volcanoes", "Earthquakes"];
@@ -140,6 +141,36 @@ test("picture cards show the main views in a two-column grid", async ({
     await expect(
       page.locator('.view-card[data-card="green"] .view-card__on')
     ).toBeVisible();
+  }
+});
+
+test("This view stays inside the panel at laptop heights", async ({ page }) => {
+  for (const size of [
+    { w: 1280, h: 800 },
+    { w: 1280, h: 720 },
+  ]) {
+    await boot(page, size.w, size.h);
+    const row = await page.evaluate(() => {
+      const port = document
+        .querySelector("#toolbar-body")!
+        .getBoundingClientRect();
+      const actions = document
+        .querySelector(".view-cards__actions")!
+        .getBoundingClientRect();
+      const cards = document
+        .querySelector(".view-cards")!
+        .getBoundingClientRect();
+      return {
+        belowCards: actions.top >= cards.bottom - 1,
+        inView:
+          actions.top >= port.top - 1 && actions.bottom <= port.bottom + 1,
+      };
+    });
+    const at = `${size.w}x${size.h}`;
+    expect(row.belowCards, `This view is not under the cards at ${at}`).toBe(
+      true
+    );
+    expect(row.inView, `This view is clipped at ${at}`).toBe(true);
   }
 });
 
