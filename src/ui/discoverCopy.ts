@@ -142,8 +142,8 @@ export const DISCOVER_ITEMS: readonly DiscoverItem[] = [
   },
   {
     control: "daynight",
-    label: "Day & Night",
-    hint: "Watch sunlight move around Earth.",
+    label: "Day and night",
+    hint: "See where it is day and night right now.",
     selector: "#day-night-toggle",
   },
   {

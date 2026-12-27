@@ -1613,11 +1613,37 @@ function discoverFeatureHosts() {
       camera,
     },
     dayNight: {
-      flyTo: (lat: number, lon: number, distance: number) => {
-        flyToView(globeLatitude(lat), lon, distance);
+      flyTo: (
+        lat: number,
+        lon: number,
+        distance: number,
+        onDone?: () => void
+      ) => {
+        flyToView(globeLatitude(lat), lon, distance, 1.6, undefined, onDone);
       },
       onOpen: () => {
         dismissIntro();
+      },
+      readView: () => {
+        const pose = currentViewState().camera;
+        return {
+          lat: geodeticLatitude(pose.lat),
+          lon: pose.lon,
+          distance: EARTH_RADIUS + pose.alt,
+        };
+      },
+      pictureIsPhoto: () =>
+        todayEarthOn ||
+        photoShowingOnDock({
+          photoBase,
+          closePhoto: closePhotoOn,
+          satelliteDock,
+          linkedPhoto,
+        }),
+      showPhoto: () => showPhotoBase(),
+      restorePicture: () => clearPhotoBase(),
+      settleChrome: () => {
+        syncMobileViewOffset();
       },
     },
     openFeatured: (control: DiscoverViewControl) => {

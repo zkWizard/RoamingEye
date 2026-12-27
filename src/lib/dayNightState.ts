@@ -37,6 +37,16 @@ export function utcMinutesOfDay(date: Date): number {
   );
 }
 
+/** Minutes after local midnight, so the sun bar can follow the visitor clock. */
+export function localMinutesOfDay(date: Date): number {
+  return (
+    date.getHours() * 60 +
+    date.getMinutes() +
+    date.getSeconds() / 60 +
+    date.getMilliseconds() / 60000
+  );
+}
+
 export function wrapDayMinutes(minutes: number): number {
   if (!Number.isFinite(minutes)) return 0;
   const wrapped = minutes % DAY_MINUTES;
@@ -61,6 +71,22 @@ export function dateFromUtcMinutes(base: Date, minutes: number): Date {
   );
 }
 
+/** Instant on the local day of `base`, at `minutes` after local midnight. */
+export function dateFromLocalMinutes(base: Date, minutes: number): Date {
+  const wrapped = wrapDayMinutes(minutes);
+  const hour = Math.floor(wrapped / 60);
+  const minute = Math.floor(wrapped % 60);
+  const second = Math.round((wrapped - hour * 60 - minute) * 60);
+  return new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate(),
+    hour,
+    minute,
+    second
+  );
+}
+
 function clockParts(
   date: Date,
   utc: boolean
@@ -76,10 +102,10 @@ function formatClock(hour24: number, minute: number): string {
   return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
 
-/** "3:42 pm UTC" */
+/** "3:42 pm world time" */
 export function formatUtcClock(date: Date): string {
   const { hour, minute } = clockParts(date, true);
-  return `${formatClock(hour, minute)} UTC`;
+  return `${formatClock(hour, minute)} world time`;
 }
 
 /** "10:42 am your time" */
@@ -96,24 +122,48 @@ export function formatSliderClock(minutes: number): string {
   return formatClock(hour, minute);
 }
 
+/** Spoken slider value, "3:42 pm world time". */
+export function formatSliderWorldClock(minutes: number): string {
+  return `${formatSliderClock(minutes)} world time`;
+}
+
+/** Spoken slider value, "3:42 pm your time". */
+export function formatSliderLocalClock(minutes: number): string {
+  return `${formatSliderClock(minutes)} your time`;
+}
+
 /**
- * How far the simulated clock sits from real time.
- * "Live now", "2 hours ahead", "40 minutes behind".
+ * How far the shown clock sits from real time.
+ * "Live now", "2 hours later", "40 minutes earlier".
+ * Whole hours drop leftover minutes so the line stays easy to read.
  */
 export function formatTimeOffset(live: Date, shown: Date): string {
   const deltaMin = Math.round((shown.getTime() - live.getTime()) / 60000);
   if (Math.abs(deltaMin) < 1) return "Live now";
-  const ahead = deltaMin > 0;
+  const later = deltaMin > 0;
   const abs = Math.abs(deltaMin);
   const hours = Math.floor(abs / 60);
   const minutes = abs % 60;
-  const parts: string[] = [];
-  if (hours > 0) parts.push(hours === 1 ? "1 hour" : `${hours} hours`);
-  if (minutes > 0) {
-    parts.push(minutes === 1 ? "1 minute" : `${minutes} minutes`);
-  }
-  return `${parts.join(" ")} ${ahead ? "ahead" : "behind"}`;
+  const amount =
+    hours > 0
+      ? hours === 1
+        ? "1 hour"
+        : `${hours} hours`
+      : minutes === 1
+        ? "1 minute"
+        : `${minutes} minutes`;
+  return `${amount} ${later ? "later" : "earlier"}`;
 }
+
+/** One plain line under the title. */
+export const DAY_NIGHT_LEAD = "The bright side is day. The dark side is night.";
+
+/** Wide enough to keep a city and the day and night line in view. */
+export const CITY_FLY_DISTANCE = 2.4;
+
+/** Opening pull-back so both sides of Earth stay on screen. */
+export const OPEN_DISTANCE_DESK = 2.45;
+export const OPEN_DISTANCE_PHONE = 3.25;
 
 export function shownInstant(state: DayNightState, now: Date): Date {
   if (state.phase === "off" || state.phase === "live") return now;
@@ -164,5 +214,5 @@ export function isDayNightOpen(state: DayNightState): boolean {
 }
 
 export function playButtonLabel(state: DayNightState): string {
-  return state.phase === "play" ? "Pause" : "Play 24h";
+  return state.phase === "play" ? "Pause" : "Play the day";
 }

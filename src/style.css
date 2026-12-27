@@ -17062,7 +17062,7 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
   left: 50%;
   bottom: 13.4rem;
   transform: translateX(-50%);
-  z-index: 4;
+  z-index: 5;
   pointer-events: auto;
   width: min(34rem, calc(100vw - 2rem));
   padding: 0.7rem 0.8rem 0.75rem;
@@ -17112,6 +17112,14 @@ body.day-night-open .explore__next {
   display: none;
 }
 
+/* The dock already names the satellite picture. On a short phone the date
+   pill sits on the Day and night card. */
+@media (max-width: 540px) {
+  body.day-night-open #today-earth-label {
+    display: none;
+  }
+}
+
 /* Desk only. These offsets must not win on a phone, where Explore sits
    under the search field and the welcome is a line under those chips. */
 @media (min-width: 541px) {
@@ -17140,21 +17148,39 @@ body.day-night-open .explore__next {
   gap: 0.6rem;
 }
 
-.day-night-strip__clocks {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+.day-night-strip__intro {
   min-width: 0;
   flex: 1;
 }
 
-.day-night-strip__utc {
-  font-weight: 650;
-  font-size: 0.98rem;
+.day-night-strip__title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
 }
 
-.day-night-strip__local,
+.day-night-strip__lead {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.day-night-strip__clocks {
+  margin: 0.55rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.day-night-strip__local {
+  font-weight: 650;
+  font-size: 0.98rem;
+  color: var(--fg);
+}
+
+.day-night-strip__utc,
 .day-night-strip__offset,
 .day-night-strip__hint {
   color: var(--muted);
@@ -17163,7 +17189,6 @@ body.day-night-open .explore__next {
 
 .day-night-strip__offset {
   margin: 0.15rem 0 0;
-  white-space: nowrap;
 }
 
 .day-night-strip__close,
@@ -17192,7 +17217,15 @@ body.day-night-open .explore__next {
 
 .day-night-strip__range {
   width: 100%;
+  min-height: 28px;
   accent-color: #f0a14a;
+}
+
+.day-night-strip__marks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.72rem;
 }
 
 .day-night-strip__actions {
@@ -17219,6 +17252,7 @@ body.day-night-open .explore__next {
   min-height: 36px;
   padding: 0.28rem 0.7rem;
   font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 @media (max-width: 540px) {
@@ -17233,24 +17267,44 @@ body.day-night-open .explore__next {
   }
 
   .day-night-strip {
-    left: 0.6rem;
-    right: 0.6rem;
+    /* Whole Earth and Orbit here sit on the left. Keep the card beside them. */
+    left: calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.6rem);
+    right: 0.55rem;
     width: auto;
-    /* Guess Where pushed Explore down. Sit under those chips, above N and 3D. */
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.4rem
-    );
-    bottom: auto;
+    top: auto;
+    bottom: calc(var(--phone-readout-gap, 11.5rem) + 0.4rem);
     transform: none;
-    padding: 0.45rem 0.6rem 0.5rem;
+    padding: 0.4rem 0.55rem 0.45rem;
+  }
+
+  .day-night-strip__hint {
+    display: none;
+  }
+
+  .day-night-strip__lead {
+    font-size: 0.74rem;
+  }
+
+  .day-night-strip__clocks {
+    margin-top: 0.3rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.55rem;
+  }
+
+  .day-night-strip__slide {
+    margin-top: 0.3rem;
+  }
+
+  .day-night-strip__actions,
+  .day-night-strip__cities {
+    margin-top: 0.35rem;
   }
 
   #app:not(:has(#explore:not([hidden]))) .day-night-strip {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px +
-        0.45rem + 0.4rem
-    );
+    top: auto;
+    bottom: calc(var(--phone-readout-gap, 11.5rem) + 0.4rem);
   }
 
   .day-night-strip__close,
@@ -17258,11 +17312,42 @@ body.day-night-open .explore__next {
   .day-night-strip__now,
   .day-night-strip__city {
     min-height: 44px;
+    padding: 0.28rem 0.55rem;
+    font-size: 0.76rem;
   }
 
   .day-night-strip__cities {
     flex-wrap: nowrap;
     overflow-x: auto;
+  }
+
+  @media (min-height: 701px) {
+    .day-night-strip__cities {
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
+  }
+
+  .day-night-strip__range {
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 540px) and (max-height: 700px) {
+  .day-night-strip__lead,
+  .day-night-strip__hint,
+  .day-night-strip__marks,
+  .day-night-strip__utc {
+    display: none;
+  }
+
+  .day-night-strip,
+  #app.mobile-compact-ui .day-night-strip {
+    top: auto;
+    bottom: calc(var(--phone-readout-gap, 10.4rem) + 0.35rem);
+    max-height: none;
+    overflow: visible;
+    padding: 0.32rem 0.48rem 0.36rem;
   }
 }
 
@@ -17275,19 +17360,10 @@ body.day-night-open .explore__next {
 }
 
 @media (max-width: 540px) {
-  #app.mobile-compact-ui .day-night-strip {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.4rem
-    );
-    bottom: auto;
-  }
-
+  #app.mobile-compact-ui .day-night-strip,
   #app.mobile-compact-ui:not(:has(#explore:not([hidden]))) .day-night-strip {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.45rem + 36px +
-        0.45rem + 0.4rem
-    );
+    top: auto;
+    bottom: calc(var(--phone-readout-gap, 11.5rem) + 0.4rem);
   }
 }
 
@@ -18168,18 +18244,21 @@ body.compare-places-open .ocean-currents {
   }
 
   .day-night-strip,
-  #app.mobile-compact-ui .day-night-strip {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + var(--explore-chip-row, 44px) + 0.4rem
-    );
-  }
-
+  #app.mobile-compact-ui .day-night-strip,
   #app:not(:has(#explore:not([hidden]))) .day-night-strip,
   #app.mobile-compact-ui:not(:has(#explore:not([hidden]))) .day-night-strip {
-    top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px + 0.45rem
-    );
+    top: auto;
+    bottom: calc(var(--phone-readout-gap, 11.5rem) + 0.4rem);
+  }
+
+  @media (max-height: 700px) {
+    .day-night-strip,
+    #app.mobile-compact-ui .day-night-strip,
+    #app:not(:has(#explore:not([hidden]))) .day-night-strip,
+    #app.mobile-compact-ui:not(:has(#explore:not([hidden]))) .day-night-strip {
+      top: auto;
+      bottom: calc(var(--phone-readout-gap, 10.4rem) + 0.35rem);
+    }
   }
 
   .compare-places,
