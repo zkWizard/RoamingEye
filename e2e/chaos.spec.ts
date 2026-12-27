@@ -156,9 +156,15 @@ test("survives a seeded interaction storm and settles healthy", async ({
       .evaluate((el) => el.classList.contains("is-today-earth"))
   ) {
     await awaitLiveMenu(page);
-    await page
-      .locator('.toolbar__item[data-overlay="today-earth"]')
-      .click({ timeout: 2000 });
+    const todayEarth = page.locator(
+      '.toolbar__item[data-overlay="today-earth"]'
+    );
+    // The button ignores clicks while the photo is still loading.
+    await expect(todayEarth).not.toHaveAttribute("data-state", "pending", {
+      timeout: 30_000,
+    });
+    await todayEarth.click({ timeout: 5000 });
+    await expect(page.locator("#controls")).not.toHaveClass(/is-today-earth/);
   }
   await page.keyboard.press("Escape");
   const draw = page.locator(".draw-button");

@@ -5989,23 +5989,33 @@ body:has(#app.mobile-compact-ui.is-comparing)
    clears the colour ramp and the timeline, and the middle of the view stays
    on the globe. The rule above covers the name: measured at 1280x720 the
    chart's top sat on the wordmark. Narrower windows keep that rule, because
-   there a chart let down from the top still lands on the dock. 5.5rem is the
-   wordmark's own height plus a gap. 13rem is the dock, the credits and a
-   margin, so a chart that grows to the cap still stops above the ramp.
+   there a chart let down from the top still lands on the dock.
    1366x768 is inside this band: a centred chart stood on the dock.
    800px stays out, so a window with that much height keeps the centred chart.
-   5.5rem cleared the wordmark, but at 1280x720 the chart then covered Draw
-   region. Start below the actions pill so that button stays reachable. */
+   From 721 to 768 the 720px rule does not apply, so this one has to clear
+   the centre transform itself. Explore sits at 7.7rem and the chips are
+   44px tall. N, 3D, Whole Earth, and Orbit here sit 16.25rem up from the
+   bottom. Start under the chips and stop above that camera row. The chart
+   gives up its 150px and the card scrolls if the long readout still does
+   not fit. */
 @media (min-width: 1200px) and (max-height: 768px) {
   .probe {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 52px + 3.4rem);
-    max-height: calc(
-      100vh - (clamp(0.75rem, 2vw, 1.25rem) + 52px + 3.4rem) - 13rem
-    );
+    top: calc(7.7rem + 44px + 0.5rem);
+    bottom: auto;
+    left: clamp(0.75rem, 2vw, 1.25rem);
+    transform: none;
+    max-height: calc(100vh - (7.7rem + 44px + 0.5rem) - 16.25rem - 0.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .probe__chart {
-    height: 150px;
+    height: 96px;
+  }
+
+  #app:has(#today-earth-label:not([hidden])) .probe {
+    top: calc(8.85rem + 44px + 0.5rem);
+    max-height: calc(100vh - (8.85rem + 44px + 0.5rem) - 16.25rem - 0.5rem);
   }
 }
 

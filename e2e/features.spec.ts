@@ -32,16 +32,15 @@ test(
   "toolbar exposes overlay toggles and flips their state",
   { tag: "@smoke" },
   async ({ page }) => {
+    test.setTimeout(120_000);
     await awaitLiveMenu(page);
     const items = page.locator(".toolbar__item");
     // Real light arrives with the sun chunk, after the sharp globe picture.
-    // Slow imagery can push that past the default 5s expect timeout.
-    await page.waitForFunction(() => window.__Q__ === "sharp", null, {
-      timeout: 20_000,
-    });
+    // Boot already has its own 30s wait, so this test needs a budget that
+    // covers a slow NASA picture without failing the merge gate at 30s.
     await expect(
       page.locator('.toolbar__item[data-overlay="real-light"]')
-    ).toHaveCount(1, { timeout: 15_000 });
+    ).toHaveCount(1, { timeout: 45_000 });
     // Six map details, Ocean currents, Space Station, Today's Earth, Weather
     // now, Cyclones, Active fires, six satellite classes, plus Clearer
     // close-up, Day and night sunlight, Sunlight on the maps, and Sky glow
@@ -1083,6 +1082,5 @@ declare global {
   interface Window {
     __APP_READY__?: boolean;
     __RENDER_ACTIVE__?: boolean;
-    __Q__?: "prime" | "sharp";
   }
 }
