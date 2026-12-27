@@ -13,6 +13,7 @@ import {
 } from "./thumbnailFallback";
 
 const SHARP_WAIT_MS = 8000;
+const PHONE_QUERY = "(max-width: 540px), (max-height: 460px)";
 
 function globeQuality(): string | undefined {
   return (globalThis as { __Q__?: string }).__Q__;
@@ -50,13 +51,18 @@ export async function mountPictureCards(
   section?: HTMLElement
 ): Promise<Map<string, HTMLElement>> {
   attachCardRail(grid);
-  const { VIEW_CARDS, viewCardById, viewCardPreview } =
+  const { FRONT_VIEW_COUNT, VIEW_CARDS, viewCardById, viewCardPreview } =
     await import("./viewCards");
   const cards = new Map<string, HTMLElement>();
-  for (const card of VIEW_CARDS) {
-    cards.set(card.id, mountCard(grid, card, viewCardPreview, handlers));
+  for (const [index, card] of VIEW_CARDS.entries()) {
+    const article = mountCard(grid, card, viewCardPreview, handlers);
+    if (index >= FRONT_VIEW_COUNT) article.classList.add("view-card--extra");
+    cards.set(card.id, article);
   }
-  if (section) mountViewActions(section, handlers, viewCardById);
+  if (section) {
+    mountViewActions(section, handlers, viewCardById);
+    mountMoreViews(grid, section);
+  }
   return cards;
 }
 
@@ -306,9 +312,53 @@ function mountViewActions(
       if (card) handlers.onClip?.(card);
     })
   );
-  const scroller = section.querySelector(".view-cards-scroller");
-  if (scroller) section.insertBefore(row, scroller);
+  placeViewActions(section, row);
+  window.matchMedia(PHONE_QUERY).addEventListener("change", () => {
+    placeViewActions(section, row);
+  });
+}
+
+function placeViewActions(section: HTMLElement, row: HTMLElement): void {
+  const phone = window.matchMedia(PHONE_QUERY).matches;
+  if (phone) {
+    const scroller = section.querySelector(".view-cards-scroller");
+    if (scroller) section.insertBefore(row, scroller);
+    else section.appendChild(row);
+    return;
+  }
+  // On a laptop the four toggles, Live, and Settings have to stay on
+  // screen. The shared actions sit under Settings so they stay available
+  // without pushing that chrome off the panel.
+  const settings = section.parentElement?.querySelector(
+    ".toolbar__fold--settings"
+  );
+  if (settings) settings.after(row);
   else section.appendChild(row);
+}
+
+function mountMoreViews(grid: HTMLElement, section: HTMLElement): void {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "view-cards__more";
+  button.textContent = "More views";
+  button.setAttribute("aria-expanded", "false");
+  button.addEventListener("click", () => {
+    const open = !grid.classList.contains("is-expanded");
+    setMoreViews(grid, button, open);
+  });
+  const head = section.querySelector(".toolbar__views-head");
+  if (head) head.appendChild(button);
+  else section.appendChild(button);
+}
+
+function setMoreViews(
+  grid: HTMLElement,
+  button: HTMLButtonElement,
+  open: boolean
+): void {
+  grid.classList.toggle("is-expanded", open);
+  button.setAttribute("aria-expanded", String(open));
+  button.textContent = open ? "Fewer views" : "More views";
 }
 
 function viewAction(label: string, onClick: () => void): HTMLButtonElement {

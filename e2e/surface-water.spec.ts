@@ -75,10 +75,11 @@ test("the picture row offers Surface water", async ({ page }) => {
   await awaitAppInteractive(page);
   const card = page.locator('.view-card[data-card="surface-water"]');
   await expect(card).toHaveCount(1);
+  await page.getByRole("button", { name: "More views" }).click();
   await card.scrollIntoViewIfNeeded();
   await expect(card.locator(".view-card__title")).toHaveText("Surface water");
   await expect(card.locator(".view-card__blurb")).toHaveText(
-    "Lakes and rivers up close"
+    "Lakes and rivers"
   );
   const thumb = card.locator("img.view-card__thumb");
   await expect(thumb).toHaveClass(/is-ready/, { timeout: 20_000 });

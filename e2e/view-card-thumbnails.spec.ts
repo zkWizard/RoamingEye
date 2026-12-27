@@ -5,7 +5,7 @@ import { awaitAppInteractive } from "./boot";
  * View-card thumbnails are plain <img> GetMaps. When one fails, a lazy-load
  * abort, or GIBS returning something that is not a bitmap, the browser
  * paints its broken-image icon. The card must retry twice and then show the
- * layer gradient, with the <img> kept from painting, at the same 38px height.
+ * layer gradient, with the <img> kept from painting, at the same 44px height.
  *
  * Both cases stub the thumbnail URL (WIDTH=280) and let the globe's own GIBS
  * requests through, so the boot curtain can still lift.
@@ -65,7 +65,8 @@ test("failed thumbnails retry twice and show the layer gradient", async ({
   expect(await visibleBrokenThumbs(page)).toBe(0);
 
   const precip = page.locator('.view-card__thumbbox[data-layer="precip"]');
-  await expect(precip).toHaveCSS("height", "38px");
+  await expect(precip).toHaveCSS("height", "44px");
+  await expect(precip).toHaveCSS("width", "40px");
   const background = await precip.evaluate(
     (el) => getComputedStyle(el).backgroundImage
   );

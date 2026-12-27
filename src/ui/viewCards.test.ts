@@ -18,7 +18,7 @@ describe("view card copy", () => {
     for (const card of layered) {
       expect(card.title).toBe(plainLayerName(card.layer!));
       expect(card.blurb.length).toBeGreaterThan(8);
-      expect(card.blurb.length).toBeLessThanOrEqual(42);
+      expect(card.blurb.length).toBeLessThanOrEqual(22);
       expect(card.title.length).toBeLessThanOrEqual(22);
       expect(card.blurb).not.toContain("\u2014");
     }
@@ -40,7 +40,8 @@ describe("view card copy", () => {
       "hazards",
     ]);
     expect(VIEW_CARDS[0]?.title).toBe(PHOTO_VIEW_TITLE);
-    expect(VIEW_CARDS[0]?.blurb).toBe(PHOTO_VIEW_BLURB);
+    expect(VIEW_CARDS[0]?.blurb).toBe("Colour photo");
+    expect(PHOTO_VIEW_BLURB).toBe("A colour photo of the Earth");
     expect(VIEW_CARDS[0]?.photo).toBe(true);
     expect(VIEW_CARDS[0]?.id).toBe(PHOTO_VIEW_ID);
     expect(VIEW_CARDS.find((card) => card.id === "rain")?.layer).toBe("precip");
@@ -52,7 +53,7 @@ describe("view card copy", () => {
     );
     const water = VIEW_CARDS.find((card) => card.id === "surface-water");
     expect(water?.layer).toBe("water");
-    expect(water?.blurb).toBe("Lakes and rivers up close");
+    expect(water?.blurb).toBe("Lakes and rivers");
     expect(water?.view?.lat).toBeGreaterThan(35);
     expect(water?.view?.lon).toBeLessThan(-114);
     expect(water?.year).toBe(2026);
@@ -76,6 +77,14 @@ describe("view card copy", () => {
     expect(url).not.toContain("BBOX=-58");
   });
 
+  it("asks snow cover for a winter Canada preview", () => {
+    const url = viewCardThumbnail("snow");
+    expect(url).toContain("TIME=2024-01-01");
+    expect(url).toContain("BBOX=40%2C-140%2C72%2C-55");
+    expect(url).not.toContain("TIME=2024-06-01");
+    expect(url).not.toContain("BBOX=-58");
+  });
+
   it("asks the satellite photo card for a true-colour preview", () => {
     const url = viewCardPhotoThumbnail();
     expect(url).toContain("BlueMarble_ShadedRelief_Bathymetry");
@@ -87,6 +96,6 @@ describe("view card copy", () => {
     const hazards = VIEW_CARDS.find((card) => card.id === "hazards");
     expect(hazards?.layer).toBeUndefined();
     expect(hazards?.title).toBe("Quakes & volcanoes");
-    expect(hazards?.blurb).toBe("Earthquakes and volcanoes");
+    expect(hazards?.blurb).toBe("Quakes, volcanoes");
   });
 });
