@@ -4,8 +4,8 @@ import { awaitAppInteractive } from "./boot";
 /**
  * A 900px laptop used to hide Borders, Cities, Volcanoes and Earthquakes
  * under the picture grid, and the credit line was one 16px grey run.
- * The picture cards sit in two columns and the layer list is two columns, so
- * those four toggles stay reachable at 1440x900 and at 1280x720. The three
+ * The top four pictures sit in two columns and More views holds the rest,
+ * so those four toggles are on screen at 1440x900 and at 1280x720. The three
  * project links sit on their own row, tall enough to hit.
  */
 
@@ -48,36 +48,22 @@ async function layerReach(
 test("map layers are on screen without scrolling at laptop heights", async ({
   page,
 }) => {
-  await boot(page, 1440, 900);
-  const boxes = await layerReach(page);
-  for (const box of boxes) {
-    expect(box.inView, `${box.name} is off screen at 1440x900`).toBe(true);
-    expect(box.hit, `${box.name} is covered at 1440x900`).toBe(box.name);
-  }
-});
-
-test("map layers stay reachable on a short laptop", async ({ page }) => {
-  await boot(page, 1280, 720);
-  const missed = await page.evaluate((names) => {
-    const body = document.querySelector("#toolbar-body");
-    if (!body) return ["no body"];
-    const box = body.getBoundingClientRect();
-    const missed: string[] = [];
-    for (const name of names) {
-      const el = [...document.querySelectorAll(".toolbar__item")].find(
-        (node) => node.querySelector(".toolbar__label")?.textContent === name
+  for (const size of [
+    { w: 1440, h: 900 },
+    { w: 1280, h: 720 },
+  ]) {
+    await boot(page, size.w, size.h);
+    const boxes = await layerReach(page);
+    for (const box of boxes) {
+      expect(
+        box.inView,
+        `${box.name} is off screen at ${size.w}x${size.h}`
+      ).toBe(true);
+      expect(box.hit, `${box.name} is covered at ${size.w}x${size.h}`).toBe(
+        box.name
       );
-      if (!el) {
-        missed.push(name);
-        continue;
-      }
-      el.scrollIntoView({ block: "nearest" });
-      const r = el.getBoundingClientRect();
-      if (r.top < box.top - 1 || r.bottom > box.bottom + 1) missed.push(name);
     }
-    return missed;
-  }, LAYERS);
-  expect(missed).toEqual([]);
+  }
 });
 
 test("picture cards show the main views in a two-column grid", async ({
@@ -88,39 +74,50 @@ test("picture cards show the main views in a two-column grid", async ({
     { w: 1280, h: 800 },
   ]) {
     await boot(page, size.w, size.h);
-    await page.locator(".view-card").nth(7).waitFor();
+    await page.locator(".view-card").first().waitFor();
     const grid = await page.locator(".view-cards").evaluate((el) => {
-      const rail = el.getBoundingClientRect();
       const cards = [...el.querySelectorAll(".view-card")].map((card) => {
         const box = card.getBoundingClientRect();
         const title = card.querySelector(".view-card__title");
         const blurb = card.querySelector(".view-card__blurb");
+        const style = getComputedStyle(card);
         return {
           id: card.getAttribute("data-card"),
           titleText: title?.textContent ?? "",
           current: card.classList.contains("is-current"),
           top: Math.round(box.top),
-          fullyInside: box.left >= rail.left - 1 && box.right <= rail.right + 1,
+          visible: style.display !== "none" && box.height > 0,
           title: parseFloat(getComputedStyle(title!).fontSize),
           blurb: parseFloat(getComputedStyle(blurb!).fontSize),
+          blurbCut:
+            (blurb as HTMLElement).scrollWidth >
+            (blurb as HTMLElement).clientWidth + 1,
+          titleCut:
+            (title as HTMLElement).scrollWidth >
+            (title as HTMLElement).clientWidth + 1,
         };
       });
-      const tops = [...new Set(cards.map((box) => box.top))];
+      const shown = cards.filter((card) => card.visible);
+      const tops = [...new Set(shown.map((box) => box.top))];
       return {
         count: cards.length,
-        first: cards.slice(0, 4).map((card) => card.titleText),
+        shown: shown.map((card) => card.titleText),
         current: cards.find((card) => card.current)?.titleText ?? "",
-        columns: cards.filter((card) => card.top === cards[0]?.top).length,
+        columns: shown.filter((card) => card.top === shown[0]?.top).length,
         rows: tops.length,
-        sideways: el.scrollWidth - el.clientWidth,
-        whole: cards.filter((card) => card.fullyInside).length,
-        title: cards[0]?.title ?? 0,
-        blurb: cards[0]?.blurb ?? 0,
+        title: shown[0]?.title ?? 0,
+        blurb: shown[0]?.blurb ?? 0,
+        cut: shown
+          .filter((card) => card.blurbCut)
+          .map((card) => card.titleText),
+        titleCut: shown
+          .filter((card) => card.titleCut)
+          .map((card) => card.titleText),
       };
     });
     const at = `${size.w}x${size.h}`;
     expect(grid.count, at).toBeGreaterThanOrEqual(8);
-    expect(grid.first, at).toEqual([
+    expect(grid.shown, at).toEqual([
       "Satellite photo",
       "Greenery",
       "Rain & snow",
@@ -128,18 +125,44 @@ test("picture cards show the main views in a two-column grid", async ({
     ]);
     expect(grid.current, at).toBe("Greenery");
     expect(grid.columns, at).toBe(2);
-    expect(grid.rows, at).toBeGreaterThan(1);
-    expect(grid.sideways, at).toBeLessThanOrEqual(2);
-    expect(grid.whole, at).toBeGreaterThanOrEqual(6);
+    expect(grid.rows, at).toBe(2);
+    expect(grid.cut, at).toEqual([]);
+    expect(grid.titleCut, at).toEqual([]);
     await expect(page.locator(".view-cards__actions")).toBeVisible();
-    expect(grid.title, at).toBeGreaterThanOrEqual(12);
-    expect(grid.blurb, at).toBeGreaterThanOrEqual(11);
+    await expect(
+      page.getByRole("button", { name: "More views" })
+    ).toBeVisible();
+    expect(grid.title, at).toBeGreaterThanOrEqual(13);
+    expect(grid.blurb, at).toBeGreaterThanOrEqual(12);
     await expect(
       page.getByRole("button", { name: "Save video, Greenery" })
     ).toBeVisible();
     await expect(
       page.locator('.view-card[data-card="green"] .view-card__on')
     ).toBeVisible();
+  }
+});
+
+test("Live and Settings stay visible at 1280x800", async ({ page }) => {
+  await boot(page, 1280, 800);
+  const folds = await page.evaluate(() => {
+    const port = document
+      .querySelector("#toolbar-body")!
+      .getBoundingClientRect();
+    return ["Live", "Settings"].map((name) => {
+      const el = [...document.querySelectorAll(".toolbar__fold summary")].find(
+        (node) => node.textContent?.trim() === name
+      );
+      if (!el) return { name, inView: false };
+      const box = el.getBoundingClientRect();
+      return {
+        name,
+        inView: box.top >= port.top - 1 && box.bottom <= port.bottom + 1,
+      };
+    });
+  });
+  for (const fold of folds) {
+    expect(fold.inView, `${fold.name} is off screen at 1280x800`).toBe(true);
   }
 });
 

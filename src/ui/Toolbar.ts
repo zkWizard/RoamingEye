@@ -205,6 +205,21 @@ export class Toolbar {
         currentTitle ? `${action}, ${currentTitle}` : action
       );
     }
+    this.revealCurrentView();
+  }
+
+  /** A view behind More views has to open that fold, or the On badge is hidden. */
+  private revealCurrentView(): void {
+    const current = [...this.cards.values()].find((card) =>
+      card.classList.contains("is-current")
+    );
+    if (!current?.classList.contains("view-card--extra")) return;
+    this.container.querySelector(".view-cards")?.classList.add("is-expanded");
+    const more =
+      this.container.querySelector<HTMLButtonElement>(".view-cards__more");
+    if (!more) return;
+    more.setAttribute("aria-expanded", "true");
+    more.textContent = "Fewer views";
   }
 
   press(overlayId: string, on: boolean): boolean {
@@ -235,10 +250,13 @@ export class Toolbar {
   private buildViews(): HTMLElement {
     const section = document.createElement("section");
     section.className = "toolbar__views";
+    const head = document.createElement("div");
+    head.className = "toolbar__views-head";
     const heading = document.createElement("h2");
     heading.className = "toolbar__heading";
     heading.textContent = "What do you want to see?";
-    section.appendChild(heading);
+    head.appendChild(heading);
+    section.appendChild(head);
 
     const scroller = document.createElement("div");
     scroller.className = "view-cards-scroller";

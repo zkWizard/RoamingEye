@@ -138,10 +138,10 @@ test.describe("desktop", () => {
     await expect(desc).toBeVisible();
     await expect(desc).toHaveText("A colour photo of the Earth");
     await expect(page.locator(".view-card__blurb").first()).toHaveText(
-      "A colour photo of the Earth"
+      "Colour photo"
     );
     await expect(
       page.locator('.view-card[data-card="green"] .view-card__blurb')
-    ).toHaveText("Where plants are thriving");
+    ).toHaveText("Plants thriving");
   });
 });

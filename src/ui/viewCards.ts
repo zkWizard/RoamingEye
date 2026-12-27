@@ -2,7 +2,6 @@ import {
   PHOTO_VIEW_BLURB,
   PHOTO_VIEW_TITLE,
   plainLayerName,
-  plainLayerSubtitle,
 } from "../lib/plainLanguage";
 import { surfaceWaterView } from "../lib/search/topicFly";
 import { LAYERS, type LayerId } from "../lib/timeline";
@@ -37,6 +36,9 @@ export interface ViewCard {
 /** The card that is on while a satellite photo covers the colour maps. */
 export const PHOTO_VIEW_ID = "photo";
 
+/** How many cards a laptop shows before More views. */
+export const FRONT_VIEW_COUNT = 4;
+
 export { PHOTO_VIEW_BLURB, PHOTO_VIEW_TITLE };
 
 /**
@@ -47,35 +49,35 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: PHOTO_VIEW_ID,
     title: PHOTO_VIEW_TITLE,
-    blurb: PHOTO_VIEW_BLURB,
+    blurb: "Colour photo",
     photo: true,
     thumbnailLayer: "terrain",
   },
   {
     id: "green",
     title: plainLayerName("ndvi"),
-    blurb: plainLayerSubtitle("ndvi"),
+    blurb: "Plants thriving",
     layer: "ndvi",
     thumbnailLayer: "ndvi",
   },
   {
     id: "rain",
     title: plainLayerName("precip"),
-    blurb: plainLayerSubtitle("precip"),
+    blurb: "Rain and snow",
     layer: "precip",
     thumbnailLayer: "precip",
   },
   {
     id: "night",
     title: plainLayerName("nightlights"),
-    blurb: plainLayerSubtitle("nightlights"),
+    blurb: "City lights at night",
     layer: "nightlights",
     thumbnailLayer: "nightlights",
   },
   {
     id: "surface-water",
     title: plainLayerName("water"),
-    blurb: "Lakes and rivers up close",
+    blurb: "Lakes and rivers",
     layer: "water",
     thumbnailLayer: "water",
     view: surfaceWaterView(),
@@ -85,7 +87,7 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: "smoke",
     title: plainLayerName("aerosol"),
-    blurb: plainLayerSubtitle("aerosol"),
+    blurb: "Dust and smoke",
     layer: "aerosol",
     overlays: ["borders"],
     thumbnailLayer: "aerosol",
@@ -93,42 +95,42 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   {
     id: "snow",
     title: plainLayerName("snow"),
-    blurb: plainLayerSubtitle("snow"),
+    blurb: "Snow on the land",
     layer: "snow",
     thumbnailLayer: "snow",
   },
   {
     id: "ocean",
     title: plainLayerName("sst"),
-    blurb: plainLayerSubtitle("sst"),
+    blurb: "Warm seas",
     layer: "sst",
     thumbnailLayer: "sst",
   },
   {
     id: "land-heat",
     title: plainLayerName("lst"),
-    blurb: plainLayerSubtitle("lst"),
+    blurb: "How warm land is",
     layer: "lst",
     thumbnailLayer: "lst",
   },
   {
     id: "dry",
     title: plainLayerName("soil"),
-    blurb: plainLayerSubtitle("soil"),
+    blurb: "Wet ground",
     layer: "soil",
     thumbnailLayer: "soil",
   },
   {
     id: "snow-water",
     title: plainLayerName("swe"),
-    blurb: "Water stored in snow",
+    blurb: "Water in snow",
     layer: "swe",
     thumbnailLayer: "swe",
   },
   {
     id: "hazards",
     title: "Quakes & volcanoes",
-    blurb: "Earthquakes and volcanoes",
+    blurb: "Quakes, volcanoes",
     overlays: ["plates", "volcanoes", "quakes"],
     thumbnailLayer: "terrain",
   },
@@ -150,6 +152,8 @@ function thumbnailTime(layerId: LayerId): string {
   if (layerId === "nightlights") return "2016-01-01";
   // Surface water is a daily swath. March 2025 paints Lake Mead in full.
   if (layerId === "water") return WATER_CARD_TIME;
+  // June snow is mostly gone, so the preview reads as a black box.
+  if (layerId === "snow") return "2024-01-01";
   return "2024-06-01";
 }
 
@@ -167,6 +171,9 @@ function thumbnailPng(layerId: LayerId): boolean {
 function thumbnailBbox(layerId: LayerId): string {
   // A world preview of surface water is mostly blank orbital strips.
   if (layerId === "water") return WATER_CARD_BBOX;
+  // A whole-Earth snow map is mostly black ocean. January over Canada
+  // fills the small card with snow.
+  if (layerId === "snow") return "40,-140,72,-55";
   return "-58,-170,72,180";
 }
 
