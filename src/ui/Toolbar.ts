@@ -6,8 +6,21 @@ import type { LayerId } from "../lib/timeline";
 
 /**
  * The picture card that should wear the blue border. Today's Earth and a
- * borrowed satellite photo cover the thematic colour, so no card looks
- * selected while that photo is what is on the globe.
+ * borrowed satellite photo cover the thematic colour, so the Satellite photo
+ * card is the one that looks selected while that picture is on the globe.
+ */
+export function activeViewCardId(
+  layer: LayerId | undefined,
+  photoCovering: boolean
+): string | null {
+  if (photoCovering) return "photo";
+  if (layer === undefined) return null;
+  return layer;
+}
+
+/**
+ * Kept for callers that still ask which colour layer is on. A photo covering
+ * the colour returns null, because no colour card is the current view.
  */
 export function activeViewCardLayer(
   layer: LayerId | undefined,
@@ -38,8 +51,8 @@ export function activeCardForDock(
     photoBase: boolean;
     satelliteLabel: boolean;
   }
-): LayerId | null {
-  return activeViewCardLayer(layer, dockPhotoCoversLayer(dock));
+): string | null {
+  return activeViewCardId(layer, dockPhotoCoversLayer(dock));
 }
 
 export interface ToolbarHandlers {
@@ -91,7 +104,7 @@ export class Toolbar {
     this.container = container;
     container.classList.add("toolbar");
     container.setAttribute("role", "region");
-    container.setAttribute("aria-label", "Map");
+    container.setAttribute("aria-label", "Earth views");
     container.replaceChildren();
 
     this.handle = document.createElement("button");
@@ -153,9 +166,10 @@ export class Toolbar {
   }
 
   /**
-   * Highlight the card for the layer the globe is showing.
+   * Highlight the card for the view the globe is showing.
    * Pass covered when a photo (Today's Earth, a satellite picture) is
-   * what the visitor actually sees, so no thematic card looks selected.
+   * what the visitor actually sees, so the Satellite photo card looks
+   * selected.
    */
   setActiveLayer(id: LayerId, covered = false): void {
     this.activeLayer = id;
@@ -164,12 +178,32 @@ export class Toolbar {
   }
 
   private paintActiveCard(): void {
-    const current = activeViewCardLayer(this.activeLayer, this.layerCovered);
-    for (const el of this.cards.values()) {
-      const on = el.dataset.layer === current;
+    const current = activeViewCardId(this.activeLayer, this.layerCovered);
+    let currentTitle = "";
+    for (const [id, el] of this.cards) {
+      const on =
+        current === "photo" ? id === "photo" : el.dataset.layer === current;
       el.classList.toggle("is-current", on);
-      if (on) el.setAttribute("aria-current", "true");
-      else el.removeAttribute("aria-current");
+      const open = el.querySelector(".view-card__open");
+      if (on) {
+        el.setAttribute("aria-current", "true");
+        open?.setAttribute("aria-current", "true");
+        currentTitle =
+          el.querySelector(".view-card__title")?.textContent?.trim() ?? "";
+      } else {
+        el.removeAttribute("aria-current");
+        open?.removeAttribute("aria-current");
+      }
+    }
+    this.container.dataset.currentView = currentTitle;
+    for (const button of this.container.querySelectorAll<HTMLButtonElement>(
+      ".view-cards__action"
+    )) {
+      const action = button.dataset.action ?? button.textContent ?? "";
+      button.setAttribute(
+        "aria-label",
+        currentTitle ? `${action}, ${currentTitle}` : action
+      );
     }
   }
 
@@ -211,15 +245,15 @@ export class Toolbar {
     const grid = document.createElement("div");
     grid.className = "view-cards";
     scroller.append(grid);
-    // The card list, its pictures, and the row arrows stay out of the
+    section.appendChild(scroller);
+    // The card list, its pictures, and the shared actions stay out of the
     // entry chunk.
     void import("./cardRail").then(async ({ mountPictureCards }) => {
-      const cards = await mountPictureCards(grid, this.handlers);
+      const cards = await mountPictureCards(grid, this.handlers, section);
       for (const [id, article] of cards) this.cards.set(id, article);
       this.paintActiveCard();
       this.updateOverflow();
     });
-    section.appendChild(scroller);
     return section;
   }
 

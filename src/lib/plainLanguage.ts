@@ -64,6 +64,10 @@ export function plainLayerSubtitle(id: LayerId): string {
   return PLAIN_LAYER_SUBTITLES[id];
 }
 
+/** The plain satellite picture, which is not one of the colour maps. */
+export const PHOTO_VIEW_TITLE = "Satellite photo";
+export const PHOTO_VIEW_BLURB = "A colour photo of the Earth";
+
 /**
  * The pictures a first visit can name. The rest sit behind More, so the
  * open list is short enough to leave the globe in view.
@@ -71,8 +75,8 @@ export function plainLayerSubtitle(id: LayerId): string {
 export const FRONT_LAYERS: readonly LayerId[] = [
   "ndvi",
   "precip",
-  "water",
   "nightlights",
+  "water",
   "aerosol",
   "snow",
   "sst",

@@ -40,7 +40,7 @@ test("a layer choice shows the app focus ring", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator(".layer-selector__panel")).toHaveClass(/is-open/);
   await page.keyboard.press("ArrowDown");
-  await expect(page.locator(".layer-selector__option").nth(1)).toBeFocused();
+  await expect(page.locator(".layer-selector__option").nth(2)).toBeFocused();
   const ring = await ringOf(page);
   expect(ring.style, "layer choice fell back to the browser outline").not.toBe(
     "auto"
@@ -78,10 +78,10 @@ test("the probe close button shows the app focus ring", async ({ page }) => {
 test("a view card open button keeps its focus ring inside the card", async ({
   page,
 }) => {
-  const card = page.locator('.view-card[data-card="smoke"]');
+  const card = page.locator('.view-card[data-card="green"]');
   const open = card.locator(".view-card__open");
   const hit = await open.boundingBox();
-  if (!hit) throw new Error("missing wildfire card");
+  if (!hit) throw new Error("missing greenery card");
 
   // A real pointer click focuses the button and must not paint the ring.
   await page.mouse.click(hit.x + hit.width / 2, hit.y + 40);

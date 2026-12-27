@@ -4,7 +4,6 @@
  * overflow sideways, so the arrows stay hidden there.
  */
 import { afterResize } from "../lib/resizeFrame";
-import type { LayerId } from "../lib/timeline";
 import type { ViewCard } from "./viewCards";
 import {
   initialThumb,
@@ -47,14 +46,17 @@ export interface PictureCardHandlers {
 
 export async function mountPictureCards(
   grid: HTMLElement,
-  handlers: PictureCardHandlers
+  handlers: PictureCardHandlers,
+  section?: HTMLElement
 ): Promise<Map<string, HTMLElement>> {
   attachCardRail(grid);
-  const { VIEW_CARDS, viewCardThumbnail } = await import("./viewCards");
+  const { VIEW_CARDS, viewCardById, viewCardPreview } =
+    await import("./viewCards");
   const cards = new Map<string, HTMLElement>();
   for (const card of VIEW_CARDS) {
-    cards.set(card.id, mountCard(grid, card, viewCardThumbnail, handlers));
+    cards.set(card.id, mountCard(grid, card, viewCardPreview, handlers));
   }
+  if (section) mountViewActions(section, handlers, viewCardById);
   return cards;
 }
 
@@ -121,20 +123,22 @@ function syncCardRail(rail: HTMLElement, scroller: HTMLElement): void {
 function mountCard(
   grid: HTMLElement,
   card: ViewCard,
-  thumbnail: (layerId: LayerId) => string,
+  preview: (card: ViewCard) => string,
   handlers: PictureCardHandlers
 ): HTMLElement {
   const article = document.createElement("article");
   article.className = "view-card";
   article.dataset.card = card.id;
   if (card.layer) article.dataset.layer = card.layer;
+  if (card.photo) article.dataset.photo = "true";
 
   const open = document.createElement("button");
   open.type = "button";
   open.className = "view-card__open";
+  open.setAttribute("aria-label", `${card.title}. ${card.blurb}`);
   const box = document.createElement("span");
   box.className = "view-card__thumbbox";
-  box.dataset.layer = card.thumbnailLayer;
+  box.dataset.layer = card.photo ? "photo" : card.thumbnailLayer;
   const img = document.createElement("img");
   img.className = "view-card__thumb";
   img.alt = "";
@@ -142,24 +146,25 @@ function mountCard(
   img.height = 150;
   img.decoding = "async";
   box.appendChild(img);
+  const copy = document.createElement("span");
+  copy.className = "view-card__copy";
+  const titleRow = document.createElement("span");
+  titleRow.className = "view-card__title-row";
   const title = document.createElement("span");
   title.className = "view-card__title";
   title.textContent = card.title;
+  const on = document.createElement("span");
+  on.className = "view-card__on";
+  on.textContent = "On";
+  titleRow.append(title, on);
   const blurb = document.createElement("span");
   blurb.className = "view-card__blurb";
   blurb.textContent = card.blurb;
-  open.append(box, title, blurb);
+  copy.append(titleRow, blurb);
+  open.append(box, copy);
   open.addEventListener("click", () => handlers.onView?.(card));
 
-  const actions = document.createElement("div");
-  actions.className = "view-card__actions";
-  actions.append(
-    cardAction("Then & now", card.title, () => handlers.onThenNow?.(card)),
-    cardAction("Share", card.title, () => handlers.onShare?.(card)),
-    cardAction("Save video", card.title, () => handlers.onClip?.(card))
-  );
-
-  article.append(open, actions);
+  article.append(open);
   grid.appendChild(article);
   // Src goes on only after the card is in the document, and without
   // loading=lazy. A lazy image created detached (or clipped by this
@@ -170,7 +175,7 @@ function mountCard(
   // do not share that download.
   void afterSharpPicture().then(() => {
     if (!box.isConnected) return;
-    paintThumbnail(box, img, thumbnail(card.thumbnailLayer));
+    paintThumbnail(box, img, preview(card));
   });
   return article;
 }
@@ -265,20 +270,54 @@ function paintThumbnail(
   apply(initialThumb(url));
 }
 
-function cardAction(
-  label: string,
-  cardTitle: string,
-  onClick: () => void
-): HTMLButtonElement {
+function currentCard(
+  section: HTMLElement,
+  byId: (id: string) => ViewCard | undefined
+): ViewCard | undefined {
+  const current = section.querySelector<HTMLElement>(".view-card.is-current");
+  const id = current?.dataset.card;
+  return id ? byId(id) : byId("green");
+}
+
+function mountViewActions(
+  section: HTMLElement,
+  handlers: PictureCardHandlers,
+  byId: (id: string) => ViewCard | undefined
+): void {
+  const row = document.createElement("div");
+  row.className = "view-cards__actions";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "This view");
+  const lead = document.createElement("span");
+  lead.className = "view-cards__actions-lead";
+  lead.textContent = "This view";
+  row.append(
+    lead,
+    viewAction("Then & now", () => {
+      const card = currentCard(section, byId);
+      if (card) handlers.onThenNow?.(card);
+    }),
+    viewAction("Share", () => {
+      const card = currentCard(section, byId);
+      if (card) handlers.onShare?.(card);
+    }),
+    viewAction("Save video", () => {
+      const card = currentCard(section, byId);
+      if (card) handlers.onClip?.(card);
+    })
+  );
+  const scroller = section.querySelector(".view-cards-scroller");
+  if (scroller) section.insertBefore(row, scroller);
+  else section.appendChild(row);
+}
+
+function viewAction(label: string, onClick: () => void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "view-card__action";
+  button.className = "view-cards__action";
+  button.dataset.action = label;
   button.textContent = label;
-  // Eight cards would otherwise share one accessible name.
-  button.setAttribute("aria-label", `${label}, ${cardTitle}`);
-  button.addEventListener("click", (event) => {
-    event.stopPropagation();
-    onClick();
-  });
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", onClick);
   return button;
 }
