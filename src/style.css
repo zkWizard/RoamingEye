@@ -18132,6 +18132,11 @@ body:has(#close-place:not([hidden])) .imagery-fail {
   height: 100%;
   object-fit: contain;
 }
+.share-sheet.is-place-preview .share-sheet__preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .share-sheet__preview[hidden],
 .share-sheet__preview:not([src]) {
   display: none;

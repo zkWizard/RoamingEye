@@ -30,6 +30,7 @@ function oceanName(lat: number, lon: number): string {
 function sheetHost(host: ShareBootHost): ShareSheetHost {
   return {
     captureGlobe: host.captureGlobe,
+    cameraDistance: host.cameraDistance,
     facts: () => {
       const aim = host.aim();
       return {

@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. A zoomed-in Share this view preview stayed a square crop, so the wide card showed black bars beside a narrow strip. Close views now take a wide crop of the current picture and fill the preview box. Whole-globe views keep the square globe crop.
+
 - 2026-12-27. A whole-globe Share this view sheet named the ocean under the camera, and the card showed a placeholder link line. Zoomed-out views now say Earth, and the real URL appears only when copying is blocked.
 
 - 2026-12-27. The Share this view sheet used the tall transparent bottom overlay as its floor, so 1280 and phone cards clipped Save postcard and Share on X. The sheet now parks above the dock, and a short screen shrinks the globe preview so every action stays on the card.

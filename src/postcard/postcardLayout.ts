@@ -64,6 +64,38 @@ export function squareCropAround(
   return { sx, sy, sw: side, sh: side };
 }
 
+/**
+ * A wide crop with the destination aspect, kept inside the source and
+ * centred on (cx, cy). Used when a close view should fill a wide preview.
+ */
+export function wideCropAround(
+  srcW: number,
+  srcH: number,
+  cx: number,
+  cy: number,
+  dstW: number,
+  dstH: number
+): CoverRect {
+  const w = clampSize(srcW, 1);
+  const h = clampSize(srcH, 1);
+  const dw = clampSize(dstW, 1);
+  const dh = clampSize(dstH, 1);
+  const dstRatio = dw / dh;
+  let sw = w;
+  let sh = w / dstRatio;
+  if (sh > h) {
+    sh = h;
+    sw = h * dstRatio;
+  }
+  if (sw > w) {
+    sw = w;
+    sh = w / dstRatio;
+  }
+  const sx = Math.min(w - sw, Math.max(0, cx - sw / 2));
+  const sy = Math.min(h - sh, Math.max(0, cy - sh / 2));
+  return { sx, sy, sw, sh };
+}
+
 /** Centre-crop a source so it covers the destination box. */
 export function coverSourceRect(
   srcW: number,
