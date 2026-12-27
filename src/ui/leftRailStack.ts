@@ -123,6 +123,8 @@ const RAIL_WATCH = [
   ".then-now-banner",
   ".then-now-picker",
   "#close-place",
+  "#controls",
+  ".overlay--bottom",
 ] as const;
 
 let railObserver: ResizeObserver | undefined;

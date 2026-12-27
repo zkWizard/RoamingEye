@@ -694,18 +694,22 @@ function syncClosePlace(on: boolean): void {
   zoomPhotoOn = on;
   const el = document.getElementById("close-place");
   if (!el) return;
+  const wasHidden = el.hidden;
   if (!on) {
     el.hidden = true;
     el.textContent = "";
+    if (!wasHidden) window.dispatchEvent(new Event("roamingeye:left-rail"));
     return;
   }
   const name = inspector?.placeName(aimLatLon()) ?? null;
   if (!name) {
     el.hidden = true;
+    if (!wasHidden) window.dispatchEvent(new Event("roamingeye:left-rail"));
     return;
   }
   el.hidden = false;
   if (el.textContent !== name) el.textContent = name;
+  if (wasHidden) window.dispatchEvent(new Event("roamingeye:left-rail"));
 }
 
 // --- Temporal imagery pipeline ----------------------------------------------
@@ -5393,10 +5397,16 @@ const syncMobileDockHeight = oncePerTurn(() => {
   // which is taller than the timeline bar alone.
   const dock = document.querySelector(".overlay--bottom");
   const gap = dock?.getBoundingClientRect().height ?? h;
-  document.documentElement.style.setProperty(
-    "--phone-readout-gap",
-    `${Math.round(gap)}px`
-  );
+  const nextGap = `${Math.round(gap)}px`;
+  if (
+    document.documentElement.style.getPropertyValue("--phone-readout-gap") !==
+    nextGap
+  ) {
+    document.documentElement.style.setProperty("--phone-readout-gap", nextGap);
+    // The camera stack follows this gap. The place card cap has to follow too,
+    // even when the stack itself did not change size.
+    window.dispatchEvent(new Event("roamingeye:left-rail"));
+  }
   syncStatusNotices();
   const band = mobileGlobeChromeBand();
   if (!band) return;
@@ -5577,10 +5587,13 @@ const yieldChromeForInspect = oncePerTurn(() => {
     syncMobileDockHeight();
     return;
   }
-  const open = document.querySelector(
-    ".entity-card:not([hidden]), .near-here:not([hidden])"
-  );
-  if (!open) return;
+  const entityOpen = document.querySelector(".entity-card:not([hidden])");
+  const near = document.querySelector<HTMLElement>(".near-here:not([hidden])");
+  const nearOpen =
+    near != null &&
+    getComputedStyle(near).display !== "none" &&
+    getComputedStyle(near).visibility !== "hidden";
+  if (!entityOpen && !nearOpen) return;
   toolbar?.closeSheet();
   foldHudForOverlay?.();
   syncMobileDockHeight();

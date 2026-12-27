@@ -11249,20 +11249,26 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   /* While a city, quake, or volcano card is open the map sheet and the
      expanded legend step aside. The card is what the tap was for; the sheet
      can come back from More. The place chart keeps the legend, because
-     folding the timeline is how that chart stays clear of the layer chip. */
-  body:has(#app.mobile-compact-ui):has(
-      .entity-card:not([hidden]),
-      .near-here:not([hidden]):not(.is-chip)
-    )
+     folding the timeline is how that chart stays clear of the layer chip.
+     Draw region can leave a Near here card in the page with display none.
+     That card is not on screen, so it must not fold the sheet or the legend. */
+  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden]))
+    #toolbar
+    .toolbar__body,
+  body:has(#app.mobile-compact-ui):not(:has(#app.is-draw-card)):not(
+      :has(#app.is-draw-summary)
+    ):has(.near-here:not([hidden]):not(.is-chip))
     #toolbar
     .toolbar__body {
     display: none;
   }
 
-  body:has(#app.mobile-compact-ui):has(
-      .entity-card:not([hidden]),
-      .near-here:not([hidden]):not(.is-chip)
-    )
+  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden]))
+    .controls
+    :is(#legend, .controls__meta),
+  body:has(#app.mobile-compact-ui):not(:has(#app.is-draw-card)):not(
+      :has(#app.is-draw-summary)
+    ):has(.near-here:not([hidden]):not(.is-chip))
     .controls
     :is(#legend, .controls__meta) {
     display: none;
@@ -12164,10 +12170,16 @@ body.searched-place-open .today-earth-label,
 body:has(.wonder-card:not([hidden])) .near-here,
 body:has(.wonders-visit:not([hidden])) .near-here,
 body:has(#app.is-draw-card) .near-here,
-body:has(#app.is-draw-summary) .near-here,
-body:has(#app.is-draw-card) #close-place,
-body:has(#app.is-draw-summary) #close-place {
+body:has(#app.is-draw-summary) .near-here:not(.is-chip) {
   display: none;
+}
+
+/* On a phone the close place name sits on the Draw chart. Desktop keeps it. */
+@media (max-width: 540px) {
+  body:has(#app.is-draw-card) #close-place,
+  body:has(#app.is-draw-summary) #close-place {
+    display: none;
+  }
 }
 
 /* A wonder visit is a new picture. Keep a leftover fire or storm key
@@ -18469,20 +18481,14 @@ body.search-open .discover-panel {
   }
 
   /* The search card is full width. Keep N on its resting row, beside the
-     place name, so the card does not cover the camera buttons. */
+     place name, so the card does not cover the camera buttons. Legends and
+     delay pills sit to the right of that stack, on the place name, so they
+     stay lifted. */
   body:has(#close-place:not([hidden])):has(
       .searched-place:not(.whats-here):not([hidden])
     )
-    .tilt-dock,
-  body:has(#close-place:not([hidden])):has(
-      .searched-place:not(.whats-here):not([hidden])
-    )
-    .corner-stack,
-  body:has(#close-place:not([hidden])):has(
-      .searched-place:not(.whats-here):not([hidden])
-    )
-    .data-delay-stack {
-    bottom: calc(var(--tilt-dock-bottom) + var(--tilt-dock-lift, 0px));
+    .tilt-dock {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.55rem);
   }
 }
 
@@ -18602,7 +18608,8 @@ body.search-open .discover-panel {
 }
 
 body:has(#close-place:not([hidden])) .imagery-fail {
-  bottom: 15.4rem;
+  /* The place name follows the measured dock. Keep Retry above that name. */
+  bottom: calc(max(12.5rem, var(--timeline-dock-clear, 16rem)) + 2.9rem);
 }
 
 @media (max-width: 540px) {

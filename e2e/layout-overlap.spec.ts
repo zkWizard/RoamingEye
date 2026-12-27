@@ -65,8 +65,42 @@ async function pickAmazonAndCloseUp(page: Page, phone: boolean): Promise<void> {
   await expect(page.locator("#study-chip")).toHaveClass(/is-visible/, {
     timeout: 20_000,
   });
+  // A close-up keeps Near here as a chip. Wait until that chip is actually
+  // open, so a later hide check cannot pass before Near here has appeared.
+  await expect(page.locator(".near-here.is-chip")).toBeVisible({
+    timeout: 20_000,
+  });
   await page.locator(".study-chip__close").click();
   await expect(page.locator("#study-chip")).not.toHaveClass(/is-visible/);
+}
+
+/** Wait until Near here has opened as a full card in the DOM. */
+async function waitForNearHereCard(page: Page): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(() => {
+          const el = document.querySelector(".near-here");
+          return (
+            el instanceof HTMLElement &&
+            !el.hidden &&
+            !el.classList.contains("is-chip")
+          );
+        }),
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+}
+
+async function nearHerePainted(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const el = document.querySelector(".near-here");
+    if (!(el instanceof HTMLElement) || el.hidden) return false;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const box = el.getBoundingClientRect();
+    return box.width > 2 && box.height > 2;
+  });
 }
 
 test.describe("layout overlap", () => {
@@ -80,12 +114,13 @@ test.describe("layout overlap", () => {
     await openDraw(page, false);
     await pickAmazonAndCloseUp(page, false);
     await expect(page.locator("#probe-panel")).toHaveClass(/is-open/);
-    await expect(page.locator(".near-here")).toBeHidden();
+    await waitForNearHereCard(page);
+    expect(await nearHerePainted(page)).toBe(false);
+    expect(await overlapArea(page, ".near-here", "#probe-panel")).toBe(0);
     const closeUp = page.getByRole("button", {
       name: "See this area close up",
     });
     await expect(closeUp).toBeVisible();
-    expect(await overlapArea(page, ".near-here", "#probe-panel")).toBe(0);
     await expect(closeUp).toBeEnabled();
     const hit = await page.evaluate(() => {
       const button = [...document.querySelectorAll("#probe-panel button")].find(
@@ -121,7 +156,8 @@ test.describe("layout overlap", () => {
     );
     await pickAmazonAndCloseUp(page, true);
     await expect(page.locator("#probe-panel")).toHaveClass(/is-open/);
-    await expect(page.locator(".near-here")).toBeHidden();
+    await waitForNearHereCard(page);
+    expect(await nearHerePainted(page)).toBe(false);
     await expect(page.locator("#close-place")).toBeHidden();
     expect(await overlapArea(page, ".near-here", "#probe-panel")).toBe(0);
     expect(await overlapArea(page, "#close-place", "#probe-panel")).toBe(0);
@@ -138,6 +174,13 @@ test.describe("layout overlap", () => {
       return top === button || button.contains(top);
     });
     expect(hit).toBe(true);
+    // Open the dock so a folded legend is not mistaken for the Near here rule.
+    const collapsed = await page
+      .locator("#controls")
+      .evaluate((el) => el.classList.contains("is-collapsed"));
+    if (collapsed) await page.locator(".controls__collapse").click();
+    await expect(page.locator("#controls")).not.toHaveClass(/is-collapsed/);
+    await expect(page.locator("#legend")).toBeVisible();
   });
 
   test("phone Draw chart shows a named sample once", async ({ page }) => {
@@ -190,6 +233,7 @@ test.describe("layout overlap", () => {
     await expect(page.locator(".searched-place:not(.whats-here)")).toBeVisible({
       timeout: 20_000,
     });
+    await expect(page.locator("#close-place")).toBeVisible({ timeout: 25_000 });
     await expect(page.locator(".tilt-dock__compass")).toBeVisible();
     expect(
       await overlapArea(
@@ -198,6 +242,11 @@ test.describe("layout overlap", () => {
         ".tilt-dock__compass"
       )
     ).toBe(0);
+    expect(await overlapArea(page, ".tilt-dock", "#controls")).toBe(0);
+    expect(await overlapArea(page, ".corner-stack", "#close-place")).toBe(0);
+    expect(await overlapArea(page, ".data-delay-stack", "#close-place")).toBe(
+      0
+    );
     const hit = await page.evaluate(() => {
       const button = document.querySelector(".tilt-dock__compass");
       if (!(button instanceof HTMLElement)) return false;
@@ -262,6 +311,23 @@ test.describe("layout overlap", () => {
       );
     });
     expect(gap).toBeGreaterThanOrEqual(0);
+    await page.evaluate(() => {
+      const fail = document.querySelector(".imagery-fail");
+      if (fail instanceof HTMLElement) fail.hidden = false;
+    });
+    await expect(page.locator(".imagery-fail")).toBeVisible();
+    expect(await overlapArea(page, ".imagery-fail", "#close-place")).toBe(0);
+    const failClear = await page.evaluate(() => {
+      const fail = document.querySelector(".imagery-fail");
+      const label = document.querySelector("#close-place");
+      if (!(fail instanceof HTMLElement) || !(label instanceof HTMLElement)) {
+        return -1;
+      }
+      return Math.round(
+        label.getBoundingClientRect().top - fail.getBoundingClientRect().bottom
+      );
+    });
+    expect(failClear).toBeGreaterThanOrEqual(0);
   });
 
   test("desktop Austin history card stays above the camera row", async ({
