@@ -288,6 +288,13 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
 
   function showDrawBanner(phase: DrawPhase, keyboard = false): void {
     hideWelcomeIfOpen();
+    if (panel?.isOpen) {
+      probeAbort?.abort();
+      releaseHistoryPause();
+      panel.close();
+      host.probeShare = undefined;
+      host.chartedPlace = undefined;
+    }
     drawCard.showDraw(phase, coarseDraw(), keyboard);
   }
 
@@ -1172,7 +1179,10 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     // reopens this same chart from one Nominatim lookup.
     if (!place) host.clearSharedSearch();
     host.probeShare = place ? undefined : { kind: "region", bounds };
-    if (place) drawer.clear(); // a place's chart replaces a drawn box's
+    if (place) {
+      hideDrawBanner();
+      drawer.clear(); // a place's chart replaces a drawn box's
+    }
     // A new chart replaces the previous close-up. The drawn box offers the
     // action again; a searched place does not drape a photo.
     host.exitStudyRegion();

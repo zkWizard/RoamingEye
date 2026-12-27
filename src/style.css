@@ -5100,12 +5100,6 @@ body:has(#app.mobile-compact-ui.is-comparing)
   display: none;
 }
 
-/* Draw region takes the card. The old history chart stays out of sight
-   until a box or a sample opens the region chart. */
-#app.is-draw-card .probe.is-open {
-  display: none;
-}
-
 .draw-card {
   pointer-events: auto;
   width: 100%;
@@ -11212,8 +11206,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     line-height: 1.35;
   }
 
-  /* Stop under search, Surprise me, and Explore, and above N, 3D,
-     and Orbit here. The measured gap wins when those rows move. */
+  /* Stop under search, Surprise me, and Explore, and above the dock.
+     The camera stack steps aside while the chart is open. The measured
+     gap wins when those rows move. */
   #app.mobile-compact-ui .probe {
     top: var(--probe-chart-top, calc(clamp(0.75rem, 2vw, 1.25rem) + 4.7rem));
     bottom: auto;
@@ -11233,12 +11228,30 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     z-index: 3;
   }
 
-  #app.mobile-compact-ui.is-probe-chart-tight .tilt-dock {
+  #app.mobile-compact-ui.is-probe-chart .tilt-dock {
     display: none;
   }
 
-  #app.mobile-compact-ui.is-probe-chart-tight .probe__chart {
-    height: 96px;
+  #app.mobile-compact-ui.is-probe-chart-short #explore {
+    display: none;
+  }
+
+  #app.mobile-compact-ui.is-probe-chart-short .probe {
+    gap: 0.35rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  #app.mobile-compact-ui.is-probe-chart-short .probe__options {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  #app.mobile-compact-ui.is-probe-chart-short .probe__segment:not([hidden]) {
+    flex: 1 1 8rem;
+  }
+
+  #app.mobile-compact-ui.is-probe-chart .probe__chart {
+    height: 112px;
   }
 
   /* A close-up is the picture. The chart folds to a chip above the dock
