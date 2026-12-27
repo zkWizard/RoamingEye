@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  cityParseJobs,
   holdCoarseParent,
+  keepCityPhotoStream,
   offscreenSiblingBlocksRefine,
   queueNeedsPump,
   shouldStreamTiles,
@@ -19,6 +21,31 @@ describe("queueNeedsPump", () => {
 
   it("leaves an empty queue alone", () => {
     expect(queueNeedsPump({ waiting: 0, running: 0 })).toBe(false);
+  });
+});
+
+describe("cityParseJobs", () => {
+  it("keeps the orbit parse queue small", () => {
+    expect(cityParseJobs({ close: false, street: false, phone: false })).toBe(
+      2
+    );
+  });
+
+  it("lets a city landing parse more tiles at once than orbit", () => {
+    expect(
+      cityParseJobs({ close: true, street: false, phone: false })
+    ).toBeGreaterThan(4);
+    expect(
+      cityParseJobs({ close: true, street: true, phone: false })
+    ).toBeGreaterThan(
+      cityParseJobs({ close: true, street: false, phone: false })
+    );
+  });
+
+  it("keeps a phone city queue smaller than a laptop queue", () => {
+    expect(
+      cityParseJobs({ close: true, street: true, phone: true })
+    ).toBeLessThan(cityParseJobs({ close: true, street: true, phone: false }));
   });
 });
 
@@ -66,6 +93,20 @@ describe("shouldStreamTiles", () => {
         nearTarget: false,
       })
     ).toBe(false);
+  });
+});
+
+describe("keepCityPhotoStream", () => {
+  it("keeps city photo downloads going while a place sample runs", () => {
+    expect(
+      keepCityPhotoStream({ sampling: true, closePhotoWanted: true })
+    ).toBe(true);
+    expect(
+      keepCityPhotoStream({ sampling: true, closePhotoWanted: false })
+    ).toBe(false);
+    expect(
+      keepCityPhotoStream({ sampling: false, closePhotoWanted: false })
+    ).toBe(true);
   });
 });
 

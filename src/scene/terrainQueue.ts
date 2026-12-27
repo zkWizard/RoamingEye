@@ -66,6 +66,22 @@ export function queueNeedsPump(queue: QueueLoad): boolean {
 }
 
 /**
+ * Terrain parses a tile only after its photo overlay is ready, and the
+ * default queue runs two of those at a time. A city landing then sits on
+ * the coarse parent while dozens of tiles wait. A phone stays lower so the
+ * decode work does not pile up.
+ */
+export function cityParseJobs(input: {
+  close: boolean;
+  street: boolean;
+  phone: boolean;
+}): number {
+  if (!input.close) return 2;
+  if (input.phone) return input.street ? 8 : 6;
+  return input.street ? 16 : 12;
+}
+
+/**
  * True when this frame should refine the mesh. A settled view always does.
  * A fast flight does not: parsing every altitude sits ahead of the city.
  * Once the camera is close to the altitude it is heading for, it refines
@@ -103,4 +119,15 @@ export function shouldStreamTiles(input: {
   if (input.gliding) return false;
   if (!(input.frameMove > 0.004)) return true;
   return input.nearTarget && input.sinceLastMs >= 120;
+}
+
+/**
+ * A place sample pauses tile downloads. A city photo still needs them,
+ * including the moment after landing before the first close picture paints.
+ */
+export function keepCityPhotoStream(input: {
+  sampling: boolean;
+  closePhotoWanted: boolean;
+}): boolean {
+  return !input.sampling || input.closePhotoWanted;
 }
