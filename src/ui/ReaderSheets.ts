@@ -101,6 +101,7 @@ let setAboutExpanded: ((open: boolean) => void) | undefined;
 let range: { from: number; to: number } | null = null;
 let saveHost: SaveVideoHost | null = null;
 let savedSnap: ClipViewSnap | null = null;
+let pendingAbout: AboutHost | null = null;
 
 function browserCanRecord(): boolean {
   return clipRecordingSupported({
@@ -151,6 +152,7 @@ function place(root: HTMLElement): void {
     dock: boxOf(".overlay--bottom"),
     tilt: boxOf(".tilt-dock"),
     explore: boxOf("#explore"),
+    draw: boxOf(".draw-banner"),
     headerBottom: headerBottom(),
   };
   const spot =
@@ -170,12 +172,26 @@ function watch(root: HTMLElement): void {
   const dock = document.querySelector(".overlay--bottom");
   const tilt = document.querySelector(".tilt-dock");
   const explore = document.querySelector("#explore");
+  const draw = document.querySelector(".draw-banner");
   if (dock) observer.observe(dock);
   if (tilt) observer.observe(tilt);
   if (explore) observer.observe(explore);
+  if (draw) observer.observe(draw);
+  const mutations = new MutationObserver(() => {
+    const banner = document.querySelector(".draw-banner");
+    if (banner) observer.observe(banner);
+    apply();
+  });
+  mutations.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["hidden", "class", "style"],
+  });
   window.addEventListener("resize", apply);
   stopWatch = () => {
     observer.disconnect();
+    mutations.disconnect();
     window.removeEventListener("resize", apply);
     stopWatch = null;
   };
@@ -311,12 +327,12 @@ function endRecording(): void {
 /** Hide the card. A save that is still running is stopped and not kept. */
 export function dismiss(): void {
   if (!parts) return;
-  const running = Boolean(recordAbort);
+  const running = Boolean(recordAbort) || Boolean(savedSnap);
   endRecording();
-  if (running) restoreView();
   parts.root.hidden = true;
   stopWatch?.();
   setAboutExpanded?.(false);
+  if (!running) restoreView();
 }
 
 function show(root: HTMLElement): void {
@@ -417,6 +433,7 @@ function showChoices(host: SaveVideoHost): void {
     still: facts.still,
     daily: facts.daily,
     canOrbit: facts.canOrbit,
+    wholeEarth: facts.wholeEarth,
     span: planned.span,
   });
   paintOffer(ui, offer);
@@ -441,13 +458,19 @@ function startChoice(host: SaveVideoHost, choice: ClipChoiceId): void {
   ui.choices.hidden = true;
   ui.again.hidden = true;
   hideIntro(ui);
-  paintStatus(ui, clipStatusCopy("recording", "", choice));
+  paintStatus(ui, clipStatusCopy("recording", "", choice, facts.wholeEarth));
   ui.meter.hidden = false;
   ui.cancel.hidden = false;
-  paintProgress(ui, 0, clipStatusCopy("recording", "", choice));
+  paintProgress(
+    ui,
+    0,
+    clipStatusCopy("recording", "", choice, facts.wholeEarth)
+  );
   host.announce(
     choice === "orbit"
-      ? `Saving a video circling ${placeOf(facts)}`
+      ? facts.wholeEarth
+        ? "Saving a video turning the Earth"
+        : `Saving a video circling ${placeOf(facts)}`
       : `Saving a video of ${facts.title}`
   );
   place(ui.root);
@@ -461,7 +484,7 @@ function startChoice(host: SaveVideoHost, choice: ClipChoiceId): void {
   poll = window.setInterval(() => {
     if (ui.root.hidden || ui.root.dataset.kind !== "clip" || !range) return;
     if (choice === "orbit") {
-      const line = clipStatusCopy("recording", "", "orbit");
+      const line = clipStatusCopy("recording", "", "orbit", facts.wholeEarth);
       paintStatus(ui, line);
       paintProgress(ui, host.orbitProgress(), line);
       return;
@@ -473,12 +496,17 @@ function startChoice(host: SaveVideoHost, choice: ClipChoiceId): void {
     paintProgress(ui, fraction, line);
   }, 200);
 
-  void host.record(choice, range, signal).then((result) => {
-    if (recordAbort !== controller) return;
-    recordAbort = undefined;
+  const finish = (result: ClipPhase | "nothing"): void => {
+    if (recordAbort === controller) recordAbort = undefined;
     stopPoll();
     ui.cancel.hidden = true;
     restoreView();
+    const about = pendingAbout;
+    pendingAbout = null;
+    if (about) {
+      showAbout(about);
+      return;
+    }
     if (ui.root.hidden || ui.root.dataset.kind !== "clip") return;
     const phase: ClipPhase =
       result === "nothing" ? "failed" : result === "busy" ? "busy" : result;
@@ -493,7 +521,16 @@ function startChoice(host: SaveVideoHost, choice: ClipChoiceId): void {
     host.announce(line);
     place(ui.root);
     focusQuiet(ui.again.hidden ? ui.close : ui.again);
-  });
+  };
+
+  void host.record(choice, range ?? planned, signal).then(
+    (result) => {
+      finish(result);
+    },
+    () => {
+      finish("failed");
+    }
+  );
 }
 
 export function openSaveVideo(host: SaveVideoHost): void {
@@ -531,14 +568,9 @@ export function openSaveVideo(host: SaveVideoHost): void {
   showChoices(host);
 }
 
-export function toggleAbout(host: AboutHost): void {
+function showAbout(host: AboutHost): void {
   const ui = sheet();
-  if (!ui.root.hidden && ui.root.dataset.kind === "about") {
-    dismiss();
-    return;
-  }
   setAboutExpanded = host.setAboutExpanded;
-  endRecording();
   const copy = aboutCopy(host.mode, host.layerId, host.day);
   ui.root.dataset.kind = "about";
   paintOffer(ui, {
@@ -563,4 +595,20 @@ export function toggleAbout(host: AboutHost): void {
   host.setAboutExpanded(true);
   show(ui.root);
   focusQuiet(ui.close);
+}
+
+export function toggleAbout(host: AboutHost): void {
+  const ui = sheet();
+  if (!ui.root.hidden && ui.root.dataset.kind === "about") {
+    dismiss();
+    return;
+  }
+  if (recordAbort || savedSnap) {
+    pendingAbout = host;
+    endRecording();
+    ui.root.hidden = true;
+    stopWatch?.();
+    return;
+  }
+  showAbout(host);
 }

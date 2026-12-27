@@ -73,13 +73,13 @@ test("the Save video card names the clip and offers the years and a circle", asy
   await awaitAppInteractive(page);
   await openSaveVideo(page, false);
   const sheet = page.locator(".reader-sheet");
-  await expect(sheet).toContainText("This clip will show");
+  await expect(sheet).toContainText("Make a short video of Earth.");
   await expect(sheet).toContainText("Greenery");
   await expect(
     page.getByRole("button", { name: /Play over the years/ })
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Circle this spot/ })
+    page.getByRole("button", { name: /Turn the Earth/ })
   ).toBeVisible();
   const text = await sheet.innerText();
   expect(text).not.toContain("\u2014");
@@ -101,7 +101,7 @@ test("a still view says it has no history and still offers a circle", async ({
     page.getByRole("button", { name: /Play over the years/ })
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Circle this spot/ })
+    page.getByRole("button", { name: /Turn the Earth/ })
   ).toBeVisible();
 });
 
@@ -144,7 +144,7 @@ for (const size of [
     await openSaveVideo(page, size.phone);
     await expect(page.locator(".reader-sheet")).toContainText("Save video");
     await expect(
-      page.getByRole("button", { name: /Circle this spot/ })
+      page.getByRole("button", { name: /Turn the Earth/ })
     ).toBeVisible();
     await expectClear(page, `${size.w}x${size.h}`);
     if (size.phone) {

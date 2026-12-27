@@ -11,6 +11,7 @@ import {
   clipLengthPhrase,
   clipOfferCopy,
   clipPlaceLabel,
+  clipSearchedName,
   clipProgressFraction,
   clipRange,
   clipStatusCopy,
@@ -59,7 +60,7 @@ describe("clip offer copy", () => {
   it("names the place, the view, and the date", () => {
     const offer = clipOfferCopy(greenery);
     expect(offer.heading).toBe("Save video");
-    expect(offer.body).toBe("This clip will show Earth, Greenery, Nov 2026.");
+    expect(offer.body).toBe("Make a short video of Earth.");
     expect(offer.choices.map((choice) => choice.id)).toEqual([
       "years",
       "orbit",
@@ -69,7 +70,7 @@ describe("clip offer copy", () => {
     expect(offer.choices[0]?.detail.toLowerCase()).toContain(
       clipLengthPhrase(26)
     );
-    expect(offer.choices[1]?.label).toBe("Circle this spot");
+    expect(offer.choices[1]?.label).toBe("Turn the Earth");
     expect(`${offer.body} ${offer.note}`).not.toContain(emDash);
     expect(`${offer.body} ${offer.note}`).not.toMatch(
       /fps|bitrate|codec|webm|mp4/i
@@ -90,9 +91,21 @@ describe("clip offer copy", () => {
       },
     });
     expect(offer.body).toBe("Satellite photo has no history to play.");
-    expect(offer.note).toContain("circle this spot");
+    expect(offer.note).toContain("turn the Earth");
     expect(offer.choices.map((choice) => choice.id)).toEqual(["orbit"]);
+    expect(offer.choices[0]?.label).toBe("Turn the Earth");
     expect(clipHasHistory(greenery.span, true)).toBe(false);
+  });
+
+  it("circles a closer view and turns the whole Earth", () => {
+    const close = clipChoices({
+      ...greenery,
+      place: "Tokyo",
+      wholeEarth: false,
+    });
+    expect(close[1]?.label).toBe("Circle this spot");
+    const wide = clipChoices({ ...greenery, wholeEarth: true });
+    expect(wide[1]?.label).toBe("Turn the Earth");
   });
 
   it("does not offer a circle when reduced motion is on", () => {
@@ -139,6 +152,26 @@ describe("clip place and caption", () => {
     expect(
       clipPlaceLabel({ searched: "", region: "Kenya", wholeEarth: false })
     ).toBe("Kenya");
+    expect(
+      clipSearchedName({
+        name: "Tokyo",
+        placeLat: 35.68,
+        placeLon: 139.69,
+        aimLat: 35.7,
+        aimLon: 139.7,
+        cameraDistance: 1.4,
+      })
+    ).toBe("Tokyo");
+    expect(
+      clipSearchedName({
+        name: "Tokyo",
+        placeLat: 35.68,
+        placeLon: 139.69,
+        aimLat: -1.3,
+        aimLon: 36.8,
+        cameraDistance: 1.4,
+      })
+    ).toBe("");
   });
 
   it("uses the satellite day the page is showing", () => {
@@ -148,6 +181,13 @@ describe("clip place and caption", () => {
     expect(clipDateLabel({ photoDate: "", monthLabel: "Nov 2026" })).toBe(
       "Nov 2026"
     );
+    expect(
+      clipDateLabel({
+        photoDate: "",
+        monthLabel: "Nov 2026",
+        photoView: true,
+      })
+    ).toBe("");
   });
 
   it("names the satellite source that is on screen", () => {
@@ -175,9 +215,9 @@ describe("clip place and caption", () => {
         photo: false,
         closePhoto: false,
         studyClose: false,
-        layerCite: "NASA GIBS · NDVI",
+        layerCite: "NASA Terra satellite, monthly",
       })
-    ).toBe("NASA GIBS · NDVI");
+    ).toBe("NASA Terra satellite, monthly");
   });
 
   it("writes one short caption line", () => {
@@ -195,6 +235,9 @@ describe("clip status", () => {
     expect(clipStatusCopy("recording", "Jun 2024")).toBe("Playing Jun 2024");
     expect(clipStatusCopy("recording")).toBe("Starting the video");
     expect(clipStatusCopy("recording", "", "orbit")).toBe("Circling this spot");
+    expect(clipStatusCopy("recording", "", "orbit", true)).toBe(
+      "Turning the Earth"
+    );
   });
 
   it("uses one plain sentence for the endings", () => {
@@ -209,12 +252,14 @@ describe("clip status", () => {
     ];
     expect(lines.join(" ")).not.toContain(emDash);
     expect(clipStatusCopy("unsupported")).toBe(
-      "This browser cannot save a video."
+      "This browser can't save a video. Chrome, Edge, Firefox, and Safari can."
     );
     expect(clipStatusCopy("unsupported")).not.toMatch(/webm|mp4|codec|fps/i);
     expect(clipStatusCopy("cancelled")).toBe("Stopped. Nothing was saved.");
-    expect(clipStatusCopy("saved")).toBe("The video is saved.");
-    expect(clipStatusCopy("failed")).toBe("The video did not save. Try again.");
+    expect(clipStatusCopy("saved")).toBe(
+      "Saved. The video is in your downloads."
+    );
+    expect(clipStatusCopy("failed")).toBe("The video didn't save. Try again.");
     expect(clipAgainLabel("saved")).toBe("Make another");
     expect(clipAgainLabel("cancelled")).toBe("Try again");
     expect(clipAgainLabel("failed")).toBe("Try again");

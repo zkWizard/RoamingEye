@@ -451,7 +451,13 @@ export async function recordClip(
   // The WebGL buffer is only readable in the frame that drew it. Painting
   // here, outside that frame, records a blank opening picture.
   const unhook = host.onFrame(draw);
-  const pictured = await waitFor(() => painted, 4000, signal);
+  let pictured: boolean;
+  try {
+    pictured = await waitFor(() => painted, 4000, signal);
+  } catch (err) {
+    unhook();
+    throw err;
+  }
   if (!pictured) {
     unhook();
     throw new ClipNothingToPlayError();

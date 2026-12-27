@@ -2,9 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
-- 2026-12-27. A Save video circle tilted to 3D and dropped the globe off the bottom of the canvas, and the first painted frame was a blank WebGL read. Whole Earth clips now pull back until the limb fits, and recording waits for a drawn frame. A circle that cannot start ends the save instead of holding a still globe.
-
-- 2026-12-27. Save video started recording as soon as the card opened, and Cancel left the globe on a later month. A phone card that sat above N also clipped Circle this spot. The card now names the place, the view, and the date, offers only the clips this view can make, and a phone card sits beside the camera buttons so both choices stay on screen.
+- 2026-12-27. A whole Earth Save video circle tilted into 3D and left a small globe low in the frame, and closing the card during a circle cut off the restore flight. Whole Earth clips now turn the globe while the camera stays straight down and centered, and the view is restored once after recording has fully stopped.
 
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.
 - 2026-12-27. The Share this view README bullet said "Link copied!." and that Share on X posts. The copy flash is "Link copied!", and Share on X opens a prefilled post with the caption and view link.

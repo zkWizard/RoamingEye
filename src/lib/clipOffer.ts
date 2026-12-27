@@ -93,16 +93,66 @@ export function clipPlaceLabel(input: {
   return region || "Earth";
 }
 
+function angleDeg(
+  aLat: number,
+  aLon: number,
+  bLat: number,
+  bLon: number
+): number {
+  const toRad = Math.PI / 180;
+  const p1 = aLat * toRad;
+  const p2 = bLat * toRad;
+  const dLon = (bLon - aLon) * toRad;
+  const cosine =
+    Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(dLon);
+  return Math.acos(Math.min(1, Math.max(-1, cosine))) / toRad;
+}
+
+/**
+ * A searched name stays on the clip only while that place is still near
+ * the middle of the view. After a pan, the region name is the honest one.
+ */
+export function clipSearchedName(input: {
+  name?: string | null;
+  placeLat?: number | null;
+  placeLon?: number | null;
+  aimLat: number;
+  aimLon: number;
+  cameraDistance: number;
+}): string {
+  const name = (input.name ?? "").replace(/\s+/g, " ").trim();
+  if (!name) return "";
+  if (
+    input.placeLat == null ||
+    input.placeLon == null ||
+    !Number.isFinite(input.placeLat) ||
+    !Number.isFinite(input.placeLon)
+  ) {
+    return name;
+  }
+  const half = Math.min(80, Math.max(4, (input.cameraDistance - 1) * 28));
+  const away = angleDeg(
+    input.placeLat,
+    input.placeLon,
+    input.aimLat,
+    input.aimLon
+  );
+  return away <= half ? name : "";
+}
+
 /**
  * The date a Save video clip should print. A satellite photo uses the day
- * the page is showing. A month view keeps the timeline label.
+ * the page is showing. A close photo with no single day leaves the date off.
+ * A month view keeps the timeline label.
  */
 export function clipDateLabel(input: {
   photoDate?: string | null;
   monthLabel: string;
+  photoView?: boolean;
 }): string {
   const photo = (input.photoDate ?? "").replace(/\s+/g, " ").trim();
   if (photo) return photo;
+  if (input.photoView) return "";
   return input.monthLabel.replace(/\s+/g, " ").trim();
 }
 
@@ -120,7 +170,7 @@ export function clipCiteLabel(input: {
       ? "NASA, Sentinel-2 and Landsat"
       : "Esri, Maxar, and others";
   }
-  return input.layerCite;
+  return input.layerCite.replace(/\s+/g, " ").trim();
 }
 
 export function clipCaptionLine(
@@ -147,6 +197,7 @@ export interface ClipOfferInput {
   still: boolean;
   daily: boolean;
   canOrbit: boolean;
+  wholeEarth?: boolean;
   span: ClipSpan;
 }
 
@@ -172,22 +223,27 @@ export function clipChoices(input: ClipOfferInput): ClipChoice[] {
     });
   }
   if (input.canOrbit) {
+    const whole = input.wholeEarth === true || input.place === "Earth";
     choices.push({
       id: "orbit",
-      label: "Circle this spot",
-      detail: `A short turn around ${input.place}. ${sentenceCase(orbitLengthPhrase())}.`,
+      label: whole ? "Turn the Earth" : "Circle this spot",
+      detail: whole
+        ? `A short turn of the Earth. ${sentenceCase(orbitLengthPhrase())}.`
+        : `A short turn around ${input.place}. ${sentenceCase(orbitLengthPhrase())}.`,
     });
   }
   return choices;
 }
 
 export function clipOfferCopy(input: ClipOfferInput): ClipOffer {
-  const caption = clipCaptionLine(input.place, input.view, input.date);
   const choices = clipChoices(input);
   if (!clipHasHistory(input.span, input.still)) {
+    const whole = input.wholeEarth === true || input.place === "Earth";
     const orbitNote = input.canOrbit
-      ? "You can still circle this spot."
-      : "Circling stays off while reduced motion is on.";
+      ? whole
+        ? "You can still turn the Earth."
+        : "You can still circle this spot."
+      : "Turning stays off while reduced motion is on.";
     return {
       heading: "Save video",
       body: `${input.view} has no history to play.`,
@@ -197,7 +253,7 @@ export function clipOfferCopy(input: ClipOfferInput): ClipOffer {
   }
   return {
     heading: "Save video",
-    body: `This clip will show ${caption}.`,
+    body: `Make a short video of ${input.place}.`,
     note: "The video saves to your downloads.",
     choices,
   };
@@ -214,20 +270,23 @@ export type ClipPhase =
 export function clipStatusCopy(
   phase: ClipPhase,
   month = "",
-  choice: ClipChoiceId | "" = ""
+  choice: ClipChoiceId | "" = "",
+  wholeEarth = false
 ): string {
   switch (phase) {
     case "recording":
-      if (choice === "orbit") return "Circling this spot";
+      if (choice === "orbit") {
+        return wholeEarth ? "Turning the Earth" : "Circling this spot";
+      }
       return month ? `Playing ${month}` : "Starting the video";
     case "saved":
-      return "The video is saved.";
+      return "Saved. The video is in your downloads.";
     case "cancelled":
       return "Stopped. Nothing was saved.";
     case "unsupported":
-      return "This browser cannot save a video.";
+      return "This browser can't save a video. Chrome, Edge, Firefox, and Safari can.";
     case "failed":
-      return "The video did not save. Try again.";
+      return "The video didn't save. Try again.";
     case "busy":
       return "A video is already being saved.";
   }
