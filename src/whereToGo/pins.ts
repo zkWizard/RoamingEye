@@ -33,14 +33,22 @@ const CHROME_SELECTORS = [
   ".overlay--bottom",
 ] as const;
 
-function overlapsChrome(box: DOMRect): boolean {
+function chromeBoxes(): DOMRect[] {
+  const boxes: DOMRect[] = [];
   for (const selector of CHROME_SELECTORS) {
     const node = document.querySelector(selector);
     if (!(node instanceof HTMLElement) || node.hidden) continue;
     const style = window.getComputedStyle(node);
     if (style.display === "none" || style.visibility === "hidden") continue;
-    const other = node.getBoundingClientRect();
-    if (other.width < 1 || other.height < 1) continue;
+    const box = node.getBoundingClientRect();
+    if (box.width < 1 || box.height < 1) continue;
+    boxes.push(box);
+  }
+  return boxes;
+}
+
+function overlapsChrome(box: DOMRect, chrome: readonly DOMRect[]): boolean {
+  for (const other of chrome) {
     if (
       box.right <= other.left + 1 ||
       box.left >= other.right - 1 ||
@@ -113,6 +121,7 @@ export class WhereToGoPins {
     this.cameraDir.copy(camera.position).normalize();
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const chrome = chromeBoxes();
     for (const label of this.labels) {
       const facing = label.normal.dot(this.cameraDir) > FRONT_FACING_DOT;
       if (!facing) {
@@ -125,7 +134,7 @@ export class WhereToGoPins {
       label.el.style.transform = `translate(-50%, -130%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       label.el.hidden = false;
       const box = label.el.getBoundingClientRect();
-      label.el.hidden = overlapsChrome(box);
+      label.el.hidden = overlapsChrome(box, chrome);
     }
   };
 }

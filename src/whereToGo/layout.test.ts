@@ -15,7 +15,7 @@ describe("where to go layout", () => {
     expect(layout.top + layout.maxHeight).toBeLessThanOrEqual(535);
   });
 
-  it("keeps a phone finder above the timeline and beside the camera stack", () => {
+  it("gives a phone finder the full width above the timeline", () => {
     const layout = finderPhoneLayout({
       viewportHeight: 844,
       searchBottom: 106,
@@ -23,12 +23,29 @@ describe("where to go layout", () => {
       surpriseBottom: 149,
       exploreBottom: 201,
       todayBottom: null,
-      cameraRight: 113,
+      cameraTop: null,
       dockTop: 620,
       attributionTop: 798,
     });
-    expect(layout.left).toBe(121);
+    expect(layout.left).toBe(9);
     expect(layout.bottom).toBe(232);
     expect(844 - layout.bottom - layout.maxHeight).toBeGreaterThanOrEqual(201);
+  });
+
+  it("keeps a phone landing card above the camera stack", () => {
+    const layout = finderPhoneLayout({
+      viewportHeight: 844,
+      searchBottom: 106,
+      discoverBottom: 106,
+      surpriseBottom: 149,
+      exploreBottom: 201,
+      todayBottom: null,
+      cameraTop: 414,
+      dockTop: 620,
+      attributionTop: 798,
+    });
+    expect(layout.left).toBe(9);
+    expect(layout.bottom).toBe(438);
+    expect(844 - layout.bottom).toBeLessThanOrEqual(414);
   });
 });

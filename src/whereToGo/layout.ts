@@ -1,6 +1,7 @@
 /**
- * Keep the finder under Explore and above the camera row on a laptop,
- * and above the timeline, beside the camera stack, on a phone.
+ * Keep the finder under Explore and above the camera row on a laptop.
+ * A phone uses the full width above the timeline. Camera buttons hide
+ * while the list is open.
  */
 
 const GAP = 8;
@@ -54,7 +55,7 @@ export function finderPhoneLayout(input: {
   surpriseBottom: number | null;
   exploreBottom: number | null;
   todayBottom: number | null;
-  cameraRight: number | null;
+  cameraTop: number | null;
   dockTop: number | null;
   attributionTop: number | null;
 }): FinderPhoneLayout {
@@ -65,18 +66,17 @@ export function finderPhoneLayout(input: {
     input.exploreBottom ?? 0,
     input.todayBottom ?? 0
   );
-  const dockTop = Math.min(
+  const chromeTop = Math.min(
+    input.cameraTop != null && input.cameraTop > 0
+      ? input.cameraTop
+      : input.viewportHeight,
     input.dockTop ?? input.viewportHeight - 180,
     input.attributionTop ?? input.viewportHeight
   );
-  const left =
-    input.cameraRight != null && input.cameraRight > 0
-      ? Math.round(input.cameraRight + GAP)
-      : 9;
   return {
-    left,
-    bottom: Math.max(GAP, Math.round(input.viewportHeight - dockTop + GAP)),
-    maxHeight: Math.max(132, Math.round(dockTop - floor - GAP * 3)),
+    left: 9,
+    bottom: Math.max(GAP, Math.round(input.viewportHeight - chromeTop + GAP)),
+    maxHeight: Math.max(132, Math.round(chromeTop - floor - GAP * 3)),
   };
 }
 
@@ -90,8 +90,8 @@ function visibleBox(selector: string): DOMRect | null {
   return box;
 }
 
-function phoneLayout(): boolean {
-  return window.matchMedia("(max-width: 540px), (max-height: 460px)").matches;
+export function phoneFinderLayout(): boolean {
+  return window.matchMedia("(max-width: 540px)").matches;
 }
 
 /** Place the open finder so it stays clear of nearby chrome. */
@@ -102,7 +102,7 @@ export function placeWhereToGoFinder(root: HTMLElement): void {
     visibleBox("#today-earth-label")?.bottom ??
     visibleBox(".today-earth-label")?.bottom ??
     null;
-  if (phoneLayout()) {
+  if (phoneFinderLayout()) {
     const layout = finderPhoneLayout({
       viewportHeight: window.innerHeight,
       searchBottom: visibleBox(".search")?.bottom ?? null,
@@ -113,7 +113,7 @@ export function placeWhereToGoFinder(root: HTMLElement): void {
       surpriseBottom: visibleBox(".surprise-me")?.bottom ?? null,
       exploreBottom: visibleBox("#explore")?.bottom ?? null,
       todayBottom,
-      cameraRight: visibleBox(".tilt-dock")?.right ?? null,
+      cameraTop: visibleBox(".tilt-dock")?.top ?? null,
       dockTop: visibleBox("#controls")?.top ?? null,
       attributionTop: visibleBox(".attribution")?.top ?? null,
     });
