@@ -196,9 +196,9 @@ export function scienceHoldForLayer(
   layerId: string | undefined,
   holdScience: boolean,
   altitudeMetres = Number.POSITIVE_INFINITY
-): boolean | number {
-  if (holdScience) return true;
-  if (layerId !== "precip") return false;
+): number {
+  if (holdScience) return 1;
+  if (layerId !== "precip") return 0;
   if (!(altitudeMetres < RAIN_REGIONAL_ALTITUDE_M)) return 1;
   if (altitudeMetres <= RAIN_CITY_ALTITUDE_M) return 0;
   const t =

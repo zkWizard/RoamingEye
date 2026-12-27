@@ -78,6 +78,7 @@ export async function openSurprise(
       seeWonderOverTime();
     },
     onClose: () => {
+      jumpToken += 1;
       card?.hide();
       currentWonder = undefined;
       clearLinkedHash(["wonder"]);
@@ -143,24 +144,31 @@ async function jump(wonderId?: string): Promise<void> {
   if (!deck || !card || !hostRef) return;
   const token = ++jumpToken;
   const picked = (wonderId && spotById(wonderId)) || deck.next();
-  const wonder = await picturedRainWonder(picked);
-  if (token !== jumpToken) return;
-  currentWonder = wonder;
+  currentWonder = picked;
   clearStaleLiveMarks(hostRef);
-  applyLayer(wonder, hostRef);
-  applyDate(wonder, hostRef);
-  for (const id of wonder.overlays ?? []) hostRef.pressOverlay(id, true);
-  writeLinkedHash({ wonder: wonder.id }, ["tour"]);
-  hostRef.flyTo(wonder.lat, wonder.lon, wonder.distance, {
-    pitch: wonder.pitch,
-    heading: wonder.heading,
+  applyLayer(picked, hostRef);
+  applyDate(picked, hostRef);
+  for (const id of picked.overlays ?? []) hostRef.pressOverlay(id, true);
+  writeLinkedHash({ wonder: picked.id }, ["tour"]);
+  hostRef.flyTo(picked.lat, picked.lon, picked.distance, {
+    pitch: picked.pitch,
+    heading: picked.heading,
   });
-  hostRef.announce(wonderAnnounce(wonder));
+  hostRef.announce(wonderAnnounce(picked));
+  const pictured = picturedRainWonder(picked);
+  void pictured
+    .then((wonder) => {
+      if (token !== jumpToken || !hostRef) return;
+      currentWonder = wonder;
+      applyDate(wonder, hostRef);
+      if (card && !card.root.hidden) card.show(wonder);
+    })
+    .catch(() => undefined);
   await hostRef.whenFlightDone();
   if (token !== jumpToken) return;
   // Open after landing. A phone whole-Earth fit would otherwise snap the
   // camera back while the card is changing the chrome.
-  card.show(wonder);
+  card.show(currentWonder ?? picked);
 }
 
 function applyLayer(wonder: Wonder, host: WonderHost): void {
@@ -184,7 +192,6 @@ async function picturedRainWonder(wonder: Wonder): Promise<Wonder> {
 }
 
 function dateFor(wonder: Wonder): YearMonth | undefined {
-  if (wonder.date) return wonder.date;
   if (wonder.latest && wonder.layer === "precip") return rainRecordEnd();
   if (wonder.latest && wonder.layer !== "photo") {
     return LAYERS[wonder.layer].latest;

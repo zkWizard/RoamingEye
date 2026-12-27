@@ -493,7 +493,7 @@ export class TerrainGlobe {
         this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
       viewportHeightPx: this.bufferSize.y,
       fovDeg: this.camera.fov,
-      hold: false,
+      hold: scienceHoldForLayer(this.desired?.layerId, false, photoAlt),
     });
     const photoMpp = nadirMetresPerPixel(
       photoAlt,

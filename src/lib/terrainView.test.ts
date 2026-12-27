@@ -249,8 +249,8 @@ describe("scienceOverlayOpacity", () => {
       }
     }
     expect(scienceHoldForLayer("precip", false, 40_000)).toBe(0);
-    expect(scienceHoldForLayer("ndvi", false, 3_700_000)).toBe(false);
-    expect(scienceHoldForLayer("precip", true, 40_000)).toBe(true);
+    expect(scienceHoldForLayer("ndvi", false, 3_700_000)).toBe(0);
+    expect(scienceHoldForLayer("precip", true, 40_000)).toBe(1);
   });
 
   it("keeps a sharper layer visible further in", () => {

@@ -320,7 +320,7 @@ async function flyCurrent(): Promise<void> {
   const stop = currentStop();
   if (!host || !stop) return;
   const token = ++flightToken;
-  await applyHint(stop, host);
+  applyHint(stop, host);
   if (token !== flightToken) return;
   host.flyTo(stop.lat, stop.lon, stop.distance, {
     pitch: stop.pitch,
@@ -328,31 +328,41 @@ async function flyCurrent(): Promise<void> {
   });
   const tour = currentTour();
   if (tour) host.announce(stopAnnounceLabel(tour, session.stopIndex));
+  void refineRainDate(stop, host, token);
   await host.whenFlightDone();
   if (token !== flightToken) return;
   if (session.autoPlay) scheduleHold();
   markTourComplete();
 }
 
-async function dateFor(stop: TourStop): Promise<YearMonth | undefined> {
-  if (stop.latest && stop.layer === "precip") {
-    return newestRainDayForRegion(
-      rainWonderBounds(stop.lat, stop.lon),
-      rainRecordEnd()
-    );
-  }
+function dateFor(stop: TourStop): YearMonth | undefined {
+  if (stop.latest && stop.layer === "precip") return rainRecordEnd();
   if (stop.latest && stop.layer && stop.layer !== "photo") {
     return LAYERS[stop.layer].latest;
   }
   return stop.date;
 }
 
-async function applyHint(stop: TourStop, host: TourHost): Promise<void> {
+function applyHint(stop: TourStop, host: TourHost): void {
   if (stop.layer === "photo" || stop.layer === undefined) host.showPhoto();
   else host.showLayer(stop.layer);
-  const date = await dateFor(stop);
+  const date = dateFor(stop);
   if (date) host.showDate?.(date);
   for (const id of stop.overlays ?? []) host.pressOverlay(id);
+}
+
+async function refineRainDate(
+  stop: TourStop,
+  host: TourHost,
+  token: number
+): Promise<void> {
+  if (!(stop.latest && stop.layer === "precip")) return;
+  const day = await newestRainDayForRegion(
+    rainWonderBounds(stop.lat, stop.lon),
+    rainRecordEnd()
+  );
+  if (token !== flightToken) return;
+  host.showDate?.(day);
 }
 
 function scheduleHold(): void {
