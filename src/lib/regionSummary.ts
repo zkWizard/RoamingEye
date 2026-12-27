@@ -80,6 +80,11 @@ export interface RegionChangeInput {
   validFractions?: readonly (number | null)[];
   /** True when that month failed to load, so a blank is not treated as dry. */
   failedByMonth?: readonly boolean[];
+  /**
+   * True once that month has arrived, including a gap or a failed load.
+   * A blank that has not arrived yet is still unknown.
+   */
+  settledByMonth?: readonly boolean[];
 }
 
 interface Point {
@@ -159,13 +164,18 @@ export function regionComparisonWindows(
 export function regionProgressSentence(input: RegionChangeInput): string {
   const points = readingPoints(input);
   if (points.length === 0) return REGION_CHECKING;
-  if (comparisonYearsHaveReadings(input)) {
+  const windows = knownProgressWindows(input);
+  if (windows) {
     // Only the years the finished line compares. A later month that
     // arrived early must not change the takeaway.
-    const change = regionChangeSentence(comparisonWindowInput(input));
+    const change = regionChangeSentence(comparisonWindowInput(input, windows));
     if (change !== REGION_TOO_FEW && change !== REGION_NO_READING) {
       return change;
     }
+  }
+  if (recordIsSettled(input)) {
+    const change = regionChangeSentence(input);
+    if (change !== REGION_CHECKING) return change;
   }
   const recordNewest = input.months[input.months.length - 1]?.year;
   const latestYearValues = points
@@ -253,9 +263,10 @@ function recordCompleteYears(months: readonly YearMonth[]): number[] {
   return complete;
 }
 
-function comparisonWindowInput(input: RegionChangeInput): RegionChangeInput {
-  const windows = regionComparisonWindows(input.months);
-  if (!windows) return input;
+function comparisonWindowInput(
+  input: RegionChangeInput,
+  windows: RegionYearWindows
+): RegionChangeInput {
   const keep = new Set([...windows.early, ...windows.late]);
   return {
     ...input,
@@ -275,30 +286,119 @@ function comparisonWindowInput(input: RegionChangeInput): RegionChangeInput {
   };
 }
 
-function comparisonYearsHaveReadings(input: RegionChangeInput): boolean {
-  const windows = regionComparisonWindows(input.months);
-  if (!windows) return false;
-  const needed = new Set([...windows.early, ...windows.late]);
-  const points = readingPoints(input);
-  const got = new Map<number, Set<number>>();
-  for (const point of points) {
-    if (!needed.has(point.month.year)) continue;
-    const rows = got.get(point.month.year);
-    if (rows) rows.add(point.month.month);
-    else got.set(point.month.year, new Set([point.month.month]));
-  }
+function monthHasReading(input: RegionChangeInput, index: number): boolean {
+  const month = input.months[index];
+  if (!month) return false;
+  const raw = input.values[index];
+  const fraction = input.validFractions?.[index];
+  const failed = input.failedByMonth?.[index] === true;
+  const value =
+    input.layerId === "precip"
+      ? rainAreaValue(raw, fraction, failed)
+      : finiteOrNull(raw);
+  return value !== null;
+}
+
+function monthIsSettled(input: RegionChangeInput, index: number): boolean {
+  if (input.settledByMonth?.[index] === true) return true;
+  if (input.failedByMonth?.[index] === true) return true;
+  return monthHasReading(input, index);
+}
+
+function yearStatus(
+  input: RegionChangeInput,
+  year: number
+): "complete" | "impossible" | "unknown" {
+  const published = input.months
+    .map((month, index) => ({ month, index }))
+    .filter((row) => row.month.year === year);
+  if (published.length === 0) return "impossible";
   const annual =
     input.months.length > 0 && input.months.every((month) => month.month === 1);
-  for (const year of needed) {
-    const published = input.months.filter((month) => month.year === year);
-    const have = got.get(year) ?? new Set<number>();
-    if (annual) {
-      if (have.size < 1) return false;
-      continue;
-    }
-    for (const month of published) {
-      if (!have.has(month.month)) return false;
-    }
+  if (!annual && published.length < 12) return "impossible";
+  let missing = false;
+  for (const row of published) {
+    if (monthHasReading(input, row.index)) continue;
+    if (monthIsSettled(input, row.index)) missing = true;
+    else return "unknown";
+  }
+  return missing ? "impossible" : "complete";
+}
+
+function spanForCompleteYears(count: number): number {
+  if (count >= 6) return 3;
+  if (count >= 4) return 2;
+  if (count >= 2) return 1;
+  return 0;
+}
+
+/**
+ * Comparison years the finished line will use, once those years are known.
+ * A year with a settled gap is skipped, and the next complete year takes
+ * its place, so the early takeaway still matches the finished sentence.
+ */
+function knownProgressWindows(
+  input: RegionChangeInput
+): RegionYearWindows | null {
+  const published = recordCompleteYears(input.months);
+  if (published.length < 2) return null;
+  const complete: number[] = [];
+  let unknown = 0;
+  for (const year of published) {
+    const status = yearStatus(input, year);
+    if (status === "complete") complete.push(year);
+    else if (status === "unknown") unknown += 1;
+  }
+  const minSpan = spanForCompleteYears(complete.length);
+  const maxSpan = spanForCompleteYears(complete.length + unknown);
+  if (minSpan === 0 || minSpan !== maxSpan) return null;
+  const span = minSpan;
+  const early: number[] = [];
+  for (const year of published) {
+    const status = yearStatus(input, year);
+    if (status === "unknown") return null;
+    if (status !== "complete") continue;
+    early.push(year);
+    if (early.length === span) break;
+  }
+  const late: number[] = [];
+  for (let i = published.length - 1; i >= 0; i--) {
+    const year = published[i];
+    if (year === undefined) continue;
+    const status = yearStatus(input, year);
+    if (status === "unknown") return null;
+    if (status !== "complete") continue;
+    late.unshift(year);
+    if (late.length === span) break;
+  }
+  if (early.length < span || late.length < span) return null;
+  if ((early[early.length - 1] ?? 0) >= (late[0] ?? 0)) return null;
+  return { early, late };
+}
+
+function recordIsSettled(input: RegionChangeInput): boolean {
+  if (!input.settledByMonth) return false;
+  for (let index = 0; index < input.months.length; index++) {
+    if (!monthIsSettled(input, index)) return false;
+  }
+  return input.months.length > 0;
+}
+
+/**
+ * True once every month in the published comparison years has arrived.
+ * The close-up hold can end here even if a gap means the takeaway still
+ * needs a later year.
+ */
+export function regionComparisonMonthsSettled(
+  input: RegionChangeInput
+): boolean {
+  const windows = regionComparisonWindows(input.months);
+  if (!windows) return recordIsSettled(input);
+  const needed = new Set([...windows.early, ...windows.late]);
+  for (let index = 0; index < input.months.length; index++) {
+    const month = input.months[index];
+    if (!month || !needed.has(month.year)) continue;
+    if (!monthIsSettled(input, index)) return false;
   }
   return true;
 }

@@ -46,7 +46,7 @@ describe("history chart words", () => {
     );
     const newestOpen = [false, false, false, false, true, false];
     expect(historyProgressText(months, newestOpen)).toBe(
-      "Checking past years, 2026."
+      "Checking past years, 2026. Earlier years are still loading."
     );
     const throughLatest = [false, true, true, false, true, true];
     expect(historyProgressText(months, throughLatest)).toBe(

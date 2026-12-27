@@ -43,8 +43,25 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   const mine = ++runId;
   const controller = new AbortController();
   abortRun = controller;
+  if (!canDecodeHistory()) {
+    self.postMessage({
+      type: "error",
+      message: "History sample canvas unavailable",
+    });
+    return;
+  }
   void runSample(message, controller.signal, mine);
 };
+
+function canDecodeHistory(): boolean {
+  if (typeof OffscreenCanvas === "undefined") return false;
+  try {
+    const canvas = new OffscreenCanvas(1, 1);
+    return canvas.getContext("2d") !== null;
+  } catch {
+    return false;
+  }
+}
 
 interface HistoryValuePost {
   type: "value";
@@ -129,7 +146,21 @@ async function runSample(
           validFraction: sampled.validFraction,
         });
       } catch (err) {
-        if (signal.aborted || isAbortError(err) || mine !== runId) return;
+        if (signal.aborted || mine !== runId) return;
+        // A timeout or a dropped picture can reject as an abort even when
+        // the visitor did not close the chart. That month is a gap, and
+        // this lane keeps going.
+        if (isAbortError(err) && !signal.aborted) {
+          queue({
+            type: "value",
+            index: job.index,
+            value: null,
+            validFraction: 0,
+            loadFailure: "transport-failed",
+          });
+          continue;
+        }
+        if (isDecodeFailure(err)) throw err;
         queue({
           type: "value",
           index: job.index,
@@ -156,17 +187,35 @@ async function runSample(
   }
 }
 
+class DecodeError extends Error {
+  override name = "DecodeError";
+}
+
+function isDecodeFailure(err: unknown): boolean {
+  return err instanceof DecodeError;
+}
+
 async function readMonth(
   blob: Blob,
   message: StartMessage
 ): Promise<{ value: number | null; validFraction: number }> {
   const bitmap = await createImageBitmap(blob);
   try {
-    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    let canvas: OffscreenCanvas;
+    try {
+      canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    } catch {
+      throw new DecodeError("History sample canvas unavailable");
+    }
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) throw new Error("History sample canvas unavailable");
+    if (!ctx) throw new DecodeError("History sample canvas unavailable");
     ctx.drawImage(bitmap, 0, 0);
-    const image = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    let image: ImageData;
+    try {
+      image = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    } catch {
+      throw new DecodeError("History sample canvas unavailable");
+    }
     return sampleRegionMonth({
       data: image.data,
       width: bitmap.width,

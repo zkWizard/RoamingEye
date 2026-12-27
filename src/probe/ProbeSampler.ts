@@ -158,7 +158,8 @@ export interface SampleOptions {
   onValue?: (
     index: number,
     value: number | null,
-    validFraction?: number
+    validFraction?: number,
+    loadFailed?: boolean
   ) => void;
   /**
    * Observes the raw colours read for a month, in the same pixel order the
@@ -376,21 +377,22 @@ export class ProbeSampler {
     if (
       months.length >= HISTORY_SERIES_MIN &&
       parts.length === 1 &&
-      typeof Worker !== "undefined"
+      typeof Worker !== "undefined" &&
+      options.onSampledColors === undefined
     ) {
       let workerDelivered = false;
       try {
         const workerResult = await this.runRegionHistoryWorker(
           layer,
           months,
-          bounds,
+          parts[0]?.bounds ?? bounds,
           pixels,
           regionSize,
           {
             ...options,
-            onValue: (index, value, validFraction) => {
+            onValue: (index, value, validFraction, loadFailed) => {
               workerDelivered = true;
-              options.onValue?.(index, value, validFraction);
+              options.onValue?.(index, value, validFraction, loadFailed);
             },
           }
         );
@@ -406,7 +408,7 @@ export class ProbeSampler {
       } catch (err) {
         if (options.signal?.aborted || isAbortError(err)) throw err;
         // A worker that already named months must not start the same
-        // reads again on the globe thread.
+        // reads again. A worker that could not decode falls back.
         if (workerDelivered) throw err;
         // The main thread can still read the months if the worker cannot start.
       }
@@ -630,7 +632,12 @@ export class ProbeSampler {
           transportFailureByMonth[result.index] = true;
         }
         done++;
-        onValue?.(result.index, result.value, result.validFraction);
+        onValue?.(
+          result.index,
+          result.value,
+          result.validFraction,
+          result.loadFailure === "transport-failed"
+        );
         onProgress?.(done, months.length);
       },
     });
@@ -746,7 +753,12 @@ export class ProbeSampler {
           transportFailureByMonth[index] = true;
         }
         done++;
-        onValue?.(index, values[index], validFractions[index]);
+        onValue?.(
+          index,
+          values[index],
+          validFractions[index],
+          transportFailureByMonth[index] === true
+        );
         // A month whose imagery failed to load read no colours at all, which
         // is not the same as reading colours that carried no value; the
         // observer is left uncalled rather than handed an empty footprint.

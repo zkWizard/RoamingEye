@@ -303,6 +303,84 @@ describe("regionProgressSentence", () => {
     ).toBe(regionChangeSentence({ layerId: "ndvi", months, values: finished }));
   });
 
+  it("moves to the next complete year when a comparison month is missing", () => {
+    const months = monthsFrom(2000, 320, 3).filter(
+      (month) => !(month.year === 2025 && month.month === 4)
+    );
+    const finished = months.map((month) =>
+      month.year === 2001 && month.month === 4 ? null : 0.78
+    );
+    const settled = months.map(
+      (month) =>
+        month.year === 2001 ||
+        month.year === 2002 ||
+        month.year === 2003 ||
+        month.year === 2004 ||
+        month.year === 2022 ||
+        month.year === 2023 ||
+        month.year === 2024
+    );
+    const partial = months.map((_month, index) =>
+      settled[index] ? finished[index] : null
+    );
+    expect(
+      regionProgressSentence({
+        layerId: "ndvi",
+        months,
+        values: partial,
+        settledByMonth: settled,
+      })
+    ).toBe(regionChangeSentence({ layerId: "ndvi", months, values: finished }));
+    expect(
+      regionProgressSentence({
+        layerId: "ndvi",
+        months,
+        values: partial,
+        settledByMonth: settled,
+      })
+    ).toMatch(/2002 to 2004/);
+  });
+
+  it("does not treat a failed rain month as dry", () => {
+    const months = monthsFrom(2016, 108);
+    const failed = months.map(
+      (month) => month.year === 2016 && month.month === 6
+    );
+    const partial = months.map((month, index) =>
+      month.year <= 2018 || month.year >= 2022
+        ? failed[index]
+          ? null
+          : 1.2
+        : null
+    );
+    const settled = months.map(
+      (month) => month.year <= 2018 || month.year >= 2022
+    );
+    const fractions = months.map((_month, index) => {
+      if (!settled[index]) return null;
+      return failed[index] ? 0 : 1;
+    });
+    const early = regionProgressSentence({
+      layerId: "precip",
+      months,
+      values: partial,
+      validFractions: fractions,
+      failedByMonth: failed,
+      settledByMonth: settled,
+    });
+    expect(early).toMatch(/Still reading the earlier years/);
+    expect(early).not.toBe(
+      regionChangeSentence({
+        layerId: "precip",
+        months,
+        values: partial.map((value, index) =>
+          failed[index] ? 0 : (value ?? 1.2)
+        ),
+        validFractions: months.map(() => 1),
+      })
+    );
+  });
+
   it("uses the newest settled year's readings, not the first month that landed", () => {
     const months = monthsFrom(2023, 24);
     const values = months.map((month) => {

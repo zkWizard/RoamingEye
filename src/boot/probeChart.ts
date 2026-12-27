@@ -19,6 +19,7 @@ import {
   REGION_CHECKING,
   REGION_LOAD_FAILED,
   regionChangeSentence,
+  regionComparisonMonthsSettled,
   regionProgressSentence,
 } from "../lib/regionSummary";
 import {
@@ -97,7 +98,7 @@ export interface ProbeHost {
   onStudyPhoto: ((open: boolean) => void) | undefined;
   setStatus(text: string): void;
   setTerrainSampling(active: boolean): void;
-  pauseHistoryPrefetch?(on: boolean): void;
+  pauseHistoryPrefetch?(on: boolean, holdSharpTiles?: boolean): void;
   releaseCloseUpTiles?(): void;
   exitStudyRegion(): void;
   openDrawnStudy(bounds: Bounds): void;
@@ -213,7 +214,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           drawPlaceLabel = "The area you drew";
           sampleFrame = null;
           sampleFrameToken += 1;
-          host.pauseHistoryPrefetch?.(true);
+          host.pauseHistoryPrefetch?.(true, true);
           host.setTerrainSampling(true);
           runRegionProbe(bounds);
         },
@@ -387,13 +388,15 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       1.55
     );
     sampleFrame = { bounds: sample.bounds, distance };
+    const frameToken = ++sampleFrameToken;
     // Hold sharp tiles and start the month reads before the fly-to, so the
     // landing picture does not sit in front of the first history months.
-    host.pauseHistoryPrefetch?.(true);
+    host.pauseHistoryPrefetch?.(true, true);
     host.setTerrainSampling(true);
     host.flyToView(globeLatitude(sample.lat), sample.lon, distance);
     runRegionProbe(sample.bounds);
     void ensureDrawer().then(() => {
+      if (frameToken !== sampleFrameToken) return;
       drawer?.show(sample.bounds);
     });
   }
@@ -724,6 +727,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     // `view_url` into names that statistic in its own header.
     host.probeShare = { kind: "point", lat, lon, mode };
     drawer.clear(); // a point probe replaces any drawn-region chart
+    sampleFrameToken += 1;
     host.exitStudyRegion();
     host.scheduleHashSync();
     const where = pointChartSubtitle(
@@ -1162,7 +1166,12 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     place?: GeoResult & { geometry: GeoGeometry }
   ): void => {
     if (!probeToolsReady || !drawer) {
-      void ensureProbeTools().then(() => runRegionProbe(bounds, place));
+      void ensureProbeTools()
+        .then(() => runRegionProbe(bounds, place))
+        .catch(() => {
+          host.pauseHistoryPrefetch?.(false);
+          host.setTerrainSampling(false);
+        });
       return;
     }
     const layer = LAYERS[host.currentLayer];
@@ -1172,7 +1181,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     historyPauseOwner = undefined;
     probeAbort = undefined;
     outgoing?.abort();
-    host.pauseHistoryPrefetch?.(true);
+    host.pauseHistoryPrefetch?.(true, !place);
     host.setTerrainSampling(true);
     probeTarget = undefined; // the mode toggle is hidden for region charts
     host.chartedPlace = undefined; // a click replaces a place chart
@@ -1183,7 +1192,10 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     // reopens this same chart from one Nominatim lookup.
     if (!place) host.clearSharedSearch();
     host.probeShare = place ? undefined : { kind: "region", bounds };
-    if (place) drawer.clear(); // a place's chart replaces a drawn box's
+    if (place) {
+      drawer.clear(); // a place's chart replaces a drawn box's
+      sampleFrameToken += 1;
+    }
     // A new chart replaces the previous close-up. The drawn box offers the
     // action again; a searched place does not drape a photo.
     host.exitStudyRegion();
@@ -1273,21 +1285,25 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     panel.beginSeries(probeMonths, scale, { layerId: layer.id });
 
     historyPauseOwner = abort;
-    host.pauseHistoryPrefetch?.(true);
+    host.pauseHistoryPrefetch?.(true, !place);
     const rawValues: (number | null)[] = new Array(probeMonths.length).fill(
       null
     );
     const rawFractions: (number | null)[] = new Array(probeMonths.length).fill(
       null
     );
+    const rawFailed = new Array<boolean>(probeMonths.length).fill(false);
+    const rawSettled = new Array<boolean>(probeMonths.length).fill(false);
     const history = trackHistory(probeMonths);
     let lastSentence = 0;
+    let closeUpReleased = false;
     const sampleOptions = {
       signal: abort.signal,
       onValue: (
         index: number,
         value: number | null,
-        validFraction?: number
+        validFraction?: number,
+        loadFailed?: boolean
       ) => {
         history.onValue(index, value);
         if (index >= 0 && index < rawValues.length) rawValues[index] = value;
@@ -1298,24 +1314,37 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         ) {
           rawFractions[index] = validFraction;
         }
+        if (index >= 0 && index < rawFailed.length) {
+          rawFailed[index] = loadFailed === true;
+          rawSettled[index] = true;
+        }
         if (place || abort.signal.aborted) return;
         const now = performance.now();
         if (now - lastSentence <= 150) return;
         const physical = rawValues.map((raw) =>
           raw === null ? null : notes.scaleValue(raw, scale)
         );
-        const sentence = regionProgressSentence({
+        const progress = {
           layerId: layer.id,
           months: probeMonths,
           values: physical,
           validFractions: rawFractions,
-        });
+          failedByMonth: rawFailed,
+          settledByMonth: rawSettled,
+        };
+        const sentence = regionProgressSentence(progress);
         if (sentence === REGION_CHECKING) return;
         lastSentence = now;
         setRegionSentence(sentence);
-        // The change line is ready. Let the close-up picture load while the
-        // rest of the months keep filling the chart.
-        if (!sentence.includes("Still reading the earlier years.")) {
+        // Release once. Later sentences must not fight a close-up the
+        // visitor already opened, and a takeaway that cannot be known
+        // early must not keep the tiles held for the whole run.
+        if (
+          !closeUpReleased &&
+          (!sentence.includes("Still reading the earlier years.") ||
+            regionComparisonMonthsSettled(progress))
+        ) {
+          closeUpReleased = true;
           host.releaseCloseUpTiles?.();
         }
       },

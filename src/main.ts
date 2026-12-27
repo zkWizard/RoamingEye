@@ -443,32 +443,30 @@ let terrainView: { layer: LayerConfig; ym: YearMonth } | null = null;
 /** True while a multi-month probe owns the network. Survives the chunk arriving mid-sample. */
 let terrainSampling = false;
 /**
- * While a history sample runs, skip this many paints after each full frame.
- * A slow frame can outlast a short timer, and the skipped frames are what
- * let finished months reach the card.
+ * A drawn history can let the close-up load before every month is in.
+ * After that, sampling stays on for the chart, but terrain must not pause
+ * again when the close-up closes.
  */
-let historySkipLeft = 0;
-let historyYieldFrames = false;
-const HISTORY_SKIP_FRAMES = 2;
+let closeUpTilesReleased = false;
 /** A drawn close-up is open, so the margin around it is the satellite photo. */
 let studyBase = false;
 
+function terrainHoldWanted(): boolean {
+  return terrainSampling && !closeUpTilesReleased;
+}
+
 function setTerrainSampling(active: boolean): void {
   terrainSampling = active;
-  historyYieldFrames = active;
-  if (!active) historySkipLeft = 0;
+  if (!active) closeUpTilesReleased = false;
   // The chart can keep sampling. The close-up needs those connections for
   // the satellite picture around the photo, or the margin stays empty.
-  terrainGlobe?.setSampling(studyBase ? false : active);
+  terrainGlobe?.setSampling(studyBase ? false : terrainHoldWanted());
 }
 
 /** Let the landed close-up load again while the rest of the history fills. */
 function releaseCloseUpTiles(): void {
+  closeUpTilesReleased = true;
   holdHdTilesForSample(false);
-  // The takeaway is on the card. Paint every frame again so the close-up
-  // and the globe stay responsive while the rest of the months fill in.
-  historyYieldFrames = false;
-  historySkipLeft = 0;
   if (!studyBase) terrainGlobe?.setSampling(false);
 }
 
@@ -486,7 +484,7 @@ function startTerrain(): void {
   void import("./scene/TerrainGlobe")
     .then(({ TerrainGlobe: Terrain }) => {
       terrainGlobe = new Terrain(camera, renderer, EARTH_RADIUS);
-      terrainGlobe.setSampling(terrainSampling);
+      terrainGlobe.setSampling(terrainHoldWanted());
       scene.add(terrainGlobe.object);
       if (terrainView) {
         terrainGlobe.setScience(terrainView.layer, terrainView.ym);
@@ -582,7 +580,7 @@ function exitStudyRegion(): void {
   studyChip?.hide();
   studyBase = false;
   syncStudyBase();
-  terrainGlobe?.setSampling(terrainSampling);
+  terrainGlobe?.setSampling(terrainHoldWanted());
   onStudyPhoto?.(false);
   regionDrawer?.setOutlineHidden(false);
 }
@@ -619,6 +617,10 @@ function openDrawnStudy(bounds: Bounds): void {
   const generation = (studyGeneration += 1);
   studyBase = true;
   syncStudyBase();
+  // The close-up needs the sharp tiles even if the history hold is still on.
+  // Keep that release after the close-up closes, while the history fills.
+  releaseCloseUpTiles();
+  holdHdTilesForSample(false);
   terrainGlobe?.setSampling(false);
   studyRegion.show(bounds, ym);
   // Fold the chart first when that hook is already installed, so the
@@ -4890,9 +4892,10 @@ if (probeEl) {
       exitStudyRegion,
       openDrawnStudy,
       releaseCloseUpTiles,
-      pauseHistoryPrefetch: (on) => {
-        // Sharp tiles share NASA with the month pictures the chart is reading.
-        holdHdTilesForSample(on && !studyBase);
+      pauseHistoryPrefetch: (on, holdSharpTiles = false) => {
+        // Only a drawn region holds sharp tiles. A searched place keeps
+        // loading its picture while the history fills.
+        holdHdTilesForSample(on && holdSharpTiles && !studyBase);
         if (on) textures.pausePrefetch();
         else if (!playing && !closePhotoOn && !photoBase && !studyBase) {
           resetPrefetch();
@@ -6701,12 +6704,6 @@ const renderFrame = (): void => {
   flyer.takeDone()?.();
   if (orbitArmed && !orbitPending && !flyer.isFlying) setOrbitArmed(false);
   wasFlying = flyer.isFlying;
-  // The flight itself still paints every frame, so the globe does not
-  // freeze or go blank on the way to the area.
-  if (historyYieldFrames && historySkipLeft > 0 && !flyer.isFlying) {
-    historySkipLeft -= 1;
-    return;
-  }
   highlight.update(
     camera.position.length(),
     renderer.domElement.clientHeight || window.innerHeight,
@@ -6900,9 +6897,6 @@ const renderFrame = (): void => {
     );
   }
   adaptResolution(performance.now());
-  if (historyYieldFrames && !flyer.isFlying) {
-    historySkipLeft = HISTORY_SKIP_FRAMES;
-  }
 };
 const moreToolsReady = Promise.all([
   mountThemeToggle(),

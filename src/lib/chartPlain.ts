@@ -74,6 +74,17 @@ export function historyProgressText(
     }
   }
   if (active === undefined) return `Checking past years, through ${latest}.`;
+  // The latest month can land first, before the years the change line
+  // compares. Naming only that year would hide the earlier years still
+  // on the way.
+  const earlierOpen = yearOrder.some((year) => {
+    if (year >= latest) return false;
+    const row = rows.get(year);
+    return Boolean(row && row.done < row.total);
+  });
+  if (active === latest && earlierOpen) {
+    return `Checking past years, ${latest}. Earlier years are still loading.`;
+  }
   if (active === latest) return `Checking past years, ${latest}.`;
   return `Checking past years, through ${reached}. Still checking ${active}.`;
 }
