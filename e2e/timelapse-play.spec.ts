@@ -130,9 +130,11 @@ test("holds on a month until its imagery is on screen", async ({ page }) => {
   await expect(page.locator(".play-stage__date")).toHaveText("February 2024");
 
   release();
-  await expect(readout(page)).toHaveText("Mar 2024", { timeout: 20_000 });
-  await expect(readout(page)).toHaveText("Apr 2024", { timeout: 20_000 });
+  // March can land and move on within one beat, so wait until the date leaves
+  // February rather than catching March for a single frame.
+  await expect(readout(page)).not.toHaveText("Feb 2024", { timeout: 20_000 });
   await play(page).click();
+  await expect(readout(page)).not.toHaveText("Feb 2024");
 });
 
 test("when a years run ends, Play again stays on the newest frame", async ({
