@@ -139,9 +139,10 @@ describe("history chart words", () => {
 
   it("tells a visitor how to draw on a laptop and on a phone", () => {
     expect(drawBannerText("ready", false)).toMatch(/Drag on the globe/);
-    expect(drawBannerText("ready", false)).toMatch(/Let go to finish/);
+    expect(drawBannerText("ready", false)).toMatch(/pick a sample/);
     expect(drawBannerText("ready", false)).toMatch(/Enter/);
     expect(drawBannerText("ready", true)).toMatch(/finger/);
+    expect(drawBannerText("ready", true)).toMatch(/pick a sample/);
     expect(drawBannerText("ready", true)).not.toMatch(/Enter/);
     expect(drawBannerText("corner", false)).toMatch(/First corner/);
     expect(drawBannerText("too-small", true)).toMatch(/too small/i);
