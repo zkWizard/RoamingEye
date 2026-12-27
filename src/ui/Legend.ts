@@ -254,6 +254,12 @@ export class Legend {
     this.activeLayer = id;
     // The haze sentence is too long to sit beside the year slider.
     this.root.classList.toggle("is-stacked-key", id === "aerosol");
+    // Snow cover and smoke keep their plain sentence on a phone. Other
+    // views still leave that line to the words under the colour bar.
+    this.root.classList.toggle(
+      "is-plain-reading",
+      id === "snow" || id === "aerosol"
+    );
     // Surface water has three named colours. Land cover has too many to name
     // in the dock, so only the short water key shows its words there.
     this.root.classList.toggle("is-named-classes", id === "water");

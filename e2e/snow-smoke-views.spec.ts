@@ -56,10 +56,10 @@ test("picking Snow cover from a plain visit opens the winter snow line", async (
         return (
           hash.includes("layer=snow") &&
           (mon === 11 || mon === 12 || (mon >= 1 && mon <= 3)) &&
-          lat > 35 &&
-          lat < 50 &&
-          lon < -55 &&
-          lon > -90 &&
+          lat > 42 &&
+          lat < 55 &&
+          lon < -80 &&
+          lon > -110 &&
           alt > 0.95 &&
           alt < 1.3
         );
@@ -97,8 +97,8 @@ test("picking Smoke and dust from a plain visit opens the summer dust stream", a
           mon <= 8 &&
           lat > 10 &&
           lat < 28 &&
-          lon < -15 &&
-          lon > -40 &&
+          lon < -12 &&
+          lon > -32 &&
           alt > 0.95 &&
           alt < 1.3
         );
@@ -198,6 +198,10 @@ test("a phone pick of Snow cover opens the winter snow line", async ({
     "Snow cover",
     { timeout: 20_000 }
   );
+  await expect(page.locator(".legend__reading")).toBeVisible();
+  await expect(page.locator(".legend__reading")).toContainText(
+    "Yellow is a little snow."
+  );
   await expect
     .poll(
       async () => {
@@ -205,15 +209,109 @@ test("a phone pick of Snow cover opens the winter snow line", async ({
         const { hash, lat, lon, alt } = await hashParts(page);
         return (
           hash.includes("layer=snow") &&
-          lat > 35 &&
-          lat < 50 &&
-          lon < -55 &&
-          lon > -90 &&
+          lat > 42 &&
+          lat < 55 &&
+          lon < -80 &&
+          lon > -110 &&
           alt > 0.95 &&
           alt < 1.3
         );
       },
       { timeout: 20_000 }
     )
+    .toBe(true);
+});
+
+test("a phone pick of Smoke and dust shows the plain sentence", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".layer-selector__trigger").click();
+  const more = page.locator(".layer-selector__more > summary");
+  const option = page.locator(".layer-selector__option", {
+    hasText: "Smoke & dust",
+  });
+  if (
+    (await more.isVisible().catch(() => false)) &&
+    !(await option
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
+    await more.click();
+  }
+  await option.first().click();
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Smoke & dust",
+    { timeout: 20_000 }
+  );
+  await expect(page.locator(".legend__reading")).toBeVisible();
+  await expect(page.locator(".legend__reading")).toContainText(
+    "Yellow is a light haze."
+  );
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press("Shift");
+        const { hash, lat, lon, alt } = await hashParts(page);
+        return (
+          hash.includes("layer=aerosol") &&
+          lat > 10 &&
+          lat < 28 &&
+          lon < -12 &&
+          lon > -32 &&
+          alt > 0.95 &&
+          alt < 1.3
+        );
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+});
+
+test("an earlier year stays put when Snow cover is picked", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#t=2018-07");
+  await awaitAppInteractive(page);
+  await expect(page.locator(".timeline__readout")).toContainText("Jul 2018");
+  await pickDesktopView(page, "snow");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Snow cover",
+    { timeout: 20_000 }
+  );
+  await expect
+    .poll(async () => {
+      const text =
+        (await page.locator(".timeline__readout").textContent()) ?? "";
+      return /2018/.test(text) && /(Jan|Feb|Mar|Nov|Dec) 2018/.test(text);
+    })
+    .toBe(true);
+});
+
+test("an earlier year stays put when Smoke and dust is picked", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#t=2018-03");
+  await awaitAppInteractive(page);
+  await expect(page.locator(".timeline__readout")).toContainText("Mar 2018");
+  await pickDesktopView(page, "smoke");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Smoke & dust",
+    { timeout: 20_000 }
+  );
+  await expect
+    .poll(async () => {
+      const text =
+        (await page.locator(".timeline__readout").textContent()) ?? "";
+      return /2018/.test(text) && /(May|Jun|Jul|Aug) 2018/.test(text);
+    })
     .toBe(true);
 });

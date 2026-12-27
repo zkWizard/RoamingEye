@@ -10,13 +10,13 @@ import { LAYERS, type YearMonth } from "./timeline";
  */
 
 /**
- * Eastern Canada and the northern United States. Distance is from the
- * centre of Earth. Far enough out that the snow colours stay on, and the
- * snow line plus the bare land south of it both stay in view. Stay inside
- * 2.2 so a phone keeps this frame.
+ * The snow line across Canada and the northern United States. Distance is
+ * from the centre of Earth. Far enough out that the snow colours stay on,
+ * and the snow belt plus the bare land south of it both stay in the open
+ * part of a laptop and a phone. Stay inside 2.2 so a phone keeps this frame.
  */
-export const SNOW_COVER_SHOWCASE_LAT = 42;
-export const SNOW_COVER_SHOWCASE_LON = -70;
+export const SNOW_COVER_SHOWCASE_LAT = 48;
+export const SNOW_COVER_SHOWCASE_LON = -95;
 export const SNOW_COVER_SHOWCASE_DISTANCE = 2.12;
 
 /** One plain sentence when the chosen month has little snow left. */
