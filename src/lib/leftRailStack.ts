@@ -26,6 +26,8 @@ export interface LeftRailInput {
   compassTop: number | null;
   /** The 20 year history card is open under the place card. */
   historyOpen?: boolean;
+  /** Bottom of a Then vs Now caption sitting above the place card. */
+  stackBottom?: number | null;
 }
 
 export interface LeftRailLayout {
@@ -42,7 +44,9 @@ export function leftRailLayout(input: LeftRailInput): LeftRailLayout | null {
     input.exploreBottom == null
       ? input.floorTop
       : input.exploreBottom + LEFT_RAIL_GAP;
-  const placeTop = Math.max(input.floorTop, belowExplore);
+  const belowStack =
+    input.stackBottom == null ? 0 : input.stackBottom + LEFT_RAIL_GAP;
+  const placeTop = Math.max(input.floorTop, belowExplore, belowStack);
   const compass =
     input.compassTop != null && input.compassTop > 0
       ? input.compassTop

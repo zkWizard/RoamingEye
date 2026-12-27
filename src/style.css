@@ -10280,6 +10280,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     );
   }
 
+  body:has(#app.mobile-compact-ui):has(.then-now-banner:not([hidden]))
+    .near-here:not(.is-chip) {
+    bottom: calc(100dvh - var(--then-now-banner-top, 32rem) + 0.65rem);
+  }
+
   /* N, 3D, and Orbit here sit in a slim stack on the left, just above
      the dock. A full-width card covered that stack, so the buttons
      disappeared and a tap there hit the card. Leave the stack clear. */
@@ -12806,13 +12811,49 @@ body.search-open .explore {
 }
 
 .then-now-banner {
-  top: 8.8rem;
+  top: var(--then-now-banner-top, 8.8rem);
   left: 1rem;
   width: min(28rem, calc(100vw - 30rem));
 }
 
 #app:has(#today-earth-label:not([hidden])) .then-now-banner {
-  top: 12.6rem;
+  top: var(--then-now-banner-top, 12.6rem);
+}
+
+/* Keep the story caption under Explore, and This view under the caption. */
+@media (min-width: 541px) {
+  body:has(#explore:not([hidden])) .then-now-banner {
+    top: var(--then-now-banner-top, calc(7.7rem + 2.75rem + 0.65rem));
+  }
+
+  body:has(#explore:not([hidden])):has(#today-earth-label:not([hidden]))
+    .then-now-banner {
+    top: var(--then-now-banner-top, calc(8.85rem + 2.75rem + 0.65rem));
+  }
+
+  body:has(.then-now-banner:not([hidden]))
+    .near-here:not(.is-chip):not(.near-here--beside-card):not(
+      .near-here--with-insights
+    ) {
+    top: calc(
+      var(--then-now-banner-top, 11.1rem) +
+        var(--then-now-banner-height, 5rem) + 0.65rem
+    );
+  }
+
+  body:has(.then-now-banner:not([hidden]))
+    .searched-place:not(.whats-here):not([hidden]) {
+    top: calc(
+      var(--then-now-banner-top, 11.1rem) +
+        var(--then-now-banner-height, 5rem) + 0.65rem
+    );
+  }
+}
+
+@media (min-width: 1600px) {
+  body:has(#explore:not([hidden])) .then-now-banner {
+    top: var(--then-now-banner-top, calc(4.7rem + 2.75rem + 0.65rem));
+  }
 }
 
 .then-now-banner__panel {
@@ -13307,6 +13348,10 @@ body.guided-tour-open .wonder-card {
     right: 0.55rem;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
     width: auto;
+  }
+
+  body:has(.then-now-banner:not([hidden])) .near-here:not(.is-chip) {
+    bottom: calc(100dvh - var(--then-now-banner-top, 32rem) + 0.65rem);
   }
 
   .then-now-banner__panel {

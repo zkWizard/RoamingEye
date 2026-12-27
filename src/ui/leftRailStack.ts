@@ -47,6 +47,8 @@ export function syncLeftRail(): void {
   const exploreBox = explore && !explore.hidden ? visibleBox(explore) : null;
   const compass = document.querySelector<HTMLElement>(".tilt-dock");
   const compassBox = visibleBox(compass);
+  const banner = document.querySelector<HTMLElement>(".then-now-banner");
+  const bannerBox = visibleBox(banner);
   const layout = leftRailLayout({
     viewportWidth: window.innerWidth,
     viewportHeight: window.innerHeight,
@@ -55,6 +57,7 @@ export function syncLeftRail(): void {
     placeHeight: placeBox.height,
     compassTop: compassBox?.top ?? null,
     historyOpen: document.querySelector(".place-insights.is-open") != null,
+    stackBottom: bannerBox?.bottom ?? null,
   });
   if (!layout) {
     clearVars();
@@ -96,7 +99,9 @@ export function watchLeftRail(): void {
   watch("#place-insights");
   watch("#explore");
   watch(".tilt-dock");
+  watch(".then-now-banner");
   window.addEventListener("resize", scheduleSync);
+  window.addEventListener("roamingeye:left-rail", scheduleSync);
   const explore = document.querySelector("#explore");
   if (explore) {
     new MutationObserver(() => scheduleSync()).observe(explore, {

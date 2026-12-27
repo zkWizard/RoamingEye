@@ -7,6 +7,10 @@ import {
   type ThenNowPresetHost,
 } from "../lib/thenNowPresets";
 import { renderThenNowBanner, renderThenNowPicker } from "./thenNowMarkup";
+import {
+  syncThenNowBannerStack,
+  watchThenNowBannerStack,
+} from "./thenNowBannerStack";
 
 export interface ThenNowUiHost extends ThenNowPresetHost {
   announce(message: string): void;
@@ -30,6 +34,7 @@ function ensureUi(): void {
   document.body.append(picker, banner);
   pickerEl = picker;
   bannerEl = banner;
+  watchThenNowBannerStack();
 
   picker.addEventListener("click", (event) => {
     const target = event.target;
@@ -84,6 +89,7 @@ function hidePicker(): void {
 function hideBanner(): void {
   if (!bannerEl) return;
   bannerEl.hidden = true;
+  syncThenNowBannerStack();
 }
 
 function closeBanner(): void {
@@ -104,6 +110,7 @@ function openPreset(id: string): void {
   hidePicker();
   paintBanner(preset);
   if (bannerEl) bannerEl.hidden = false;
+  syncThenNowBannerStack();
 }
 
 /**

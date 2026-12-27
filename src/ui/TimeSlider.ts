@@ -4,6 +4,10 @@ import {
   indexToFraction,
   formatYm,
 } from "../lib/timeline";
+import {
+  labeledTimelineYears,
+  yearsOnTimeline,
+} from "../lib/timelineYearLabels";
 import { recentReplayIndex, TimePlayer } from "../lib/timePlayer";
 import { ICONS } from "./icons";
 
@@ -54,8 +58,8 @@ export class TimeSlider {
   private dragging = false;
   /** A start was announced, so a stop is worth announcing too. */
   private announcedStart = false;
-  /** Year-label stride the ruler is currently drawn at; see renderTicks. */
-  private labelEvery = 0;
+  /** Year labels the ruler is currently drawn with; see renderTicks. */
+  private labelKey = "";
   /** Base label for the forward stepper, before the end-of-record suffix. */
   private readonly nextStepLabel: string;
   private readonly stepUnit: "month" | "year" | "day";
@@ -308,12 +312,12 @@ export class TimeSlider {
     return btn;
   }
 
-  /** Label every Nth year at the track's current width. Pure: no DOM writes. */
-  private densityForWidth(): number {
-    const years = Math.ceil(this.months.length / 12);
-    const trackWidth = this.track.clientWidth || 640;
-    const labelBudget = Math.max(2, Math.floor(trackWidth / 40));
-    return Math.max(1, Math.ceil(years / labelBudget));
+  /** Years to print at the track's current width. Pure: no DOM writes. */
+  private labelsForWidth(): number[] {
+    return labeledTimelineYears(
+      yearsOnTimeline(this.months),
+      this.track.clientWidth || 640
+    );
   }
 
   /**
@@ -331,8 +335,8 @@ export class TimeSlider {
     // readable, and year labels sized to the track's actual width so they
     // never collide: a 360px phone gets far fewer labels than a desktop.
     const showMonthTicks = count <= 120;
-    const labelEvery = this.densityForWidth();
-    this.labelEvery = labelEvery;
+    const labeledYears = new Set(this.labelsForWidth());
+    this.labelKey = [...labeledYears].join(",");
 
     // Re-render replaces the ruler in place. The line and the handle are
     // siblings we do not own, so clear by class rather than emptying the track.
@@ -342,10 +346,6 @@ export class TimeSlider {
       stale.remove();
     }
 
-    // The first year is always labelled, so a stride-aligned year closer to it
-    // than one stride is skipped: at a stride of 3 a record starting in 2000
-    // would otherwise print 2001 on top of it.
-    const firstYear = this.months[0]?.year ?? 0;
     this.months.forEach((ym, i) => {
       const fraction = indexToFraction(i, count);
       const isYear = (ym.month === 1 && (ym.day ?? 1) === 1) || i === 0;
@@ -356,9 +356,7 @@ export class TimeSlider {
       tick.style.left = `${fraction * 100}%`;
       this.track.appendChild(tick);
 
-      const aligned =
-        ym.year % labelEvery === 0 && ym.year - firstYear >= labelEvery;
-      if (isYear && (i === 0 || aligned)) {
+      if (isYear && labeledYears.has(ym.year)) {
         const label = document.createElement("span");
         label.className = "timeline__year";
         label.style.left = `${fraction * 100}%`;
@@ -448,7 +446,7 @@ export class TimeSlider {
       }
       // A resize fires continuously while a window is dragged, and most of
       // those widths land on the same answer: ask before rebuilding.
-      if (this.densityForWidth() === this.labelEvery) return;
+      if (this.labelsForWidth().join(",") === this.labelKey) return;
       this.renderTicks();
       // Ticks are appended, so they now sit above the handle in paint order.
       // Put the handle back on top without disturbing its position.

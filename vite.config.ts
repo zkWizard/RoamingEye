@@ -210,7 +210,7 @@ export default defineConfig({
               name: "records",
               priority: 8,
               includeDependenciesRecursively: false,
-              test: /src[\\/]lib[\\/](timeline|waterTimeline|net|lastGood|geojson|earthquakes|magnitudeScale|volcanoes|volcanoMorphology|volcanoTectonicSetting|probe|trend|anomalyBaselineDepth|legend|landCoverLegendNote|colormap|vegetationIndexRamp|vegetationIndexRenderedRange|landCover|landCoverPalette|doiLink|numerics|soilMoistureDepth|measuredInversion)\.ts$/,
+              test: /src[\\/]lib[\\/](timeline|timelineYearLabels|waterTimeline|net|lastGood|geojson|earthquakes|magnitudeScale|volcanoes|volcanoMorphology|volcanoTectonicSetting|probe|trend|anomalyBaselineDepth|legend|landCoverLegendNote|colormap|vegetationIndexRamp|vegetationIndexRenderedRange|landCover|landCoverPalette|doiLink|numerics|soilMoistureDepth|measuredInversion)\.ts$/,
             },
             // Probe notes and hover context. Not drawn on the first frame.
             // Dependencies stay with this group. Leaving them out split a
