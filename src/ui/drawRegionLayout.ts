@@ -119,7 +119,8 @@ export function placeDrawRegionChart(): void {
     tilt?.top ?? window.innerHeight,
     dock?.top ?? window.innerHeight
   );
-  setProbePlace(top, Math.max(180, Math.round(floor - top - GAP)));
+  const gap = window.innerHeight <= 760 ? 4 : GAP;
+  setProbePlace(top, Math.max(180, Math.round(floor - top - gap)));
 }
 
 function setProbePlace(top: number, maxHeight: number): void {
@@ -155,4 +156,19 @@ function clearDrawRegionChartPlace(): void {
   const doc = document.documentElement;
   doc.style.removeProperty("--draw-probe-top");
   doc.style.removeProperty("--draw-probe-max");
+}
+
+/** Open map on a phone: below the top controls and above the summary card. */
+export function phoneSampleBand(): { top: number; bottom: number } | null {
+  if (typeof document === "undefined" || !phoneLayout()) return null;
+  const search = visibleBox(".search");
+  const discover = visibleBox("#discover-open") ?? visibleBox(".discover-open");
+  const explore = visibleBox("#explore");
+  const probe = visibleBox("#probe-panel.is-open");
+  const top =
+    Math.max(search?.bottom ?? 0, discover?.bottom ?? 0, explore?.bottom ?? 0) +
+    GAP;
+  const bottom = (probe?.top ?? phoneFloor()) - GAP;
+  if (!(bottom > top + 24)) return null;
+  return { top, bottom };
 }

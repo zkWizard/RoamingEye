@@ -58,14 +58,14 @@ export function boundsAreaSqMiles(bounds: Bounds): number {
   return boundsAreaKm2(bounds) / SQ_KM_PER_SQ_MILE;
 }
 
-/** "About 1,240 square miles and 3,210 square kilometers." */
+/** "About 55,000 sq mi (142,000 km²)." */
 export function formatRegionSize(bounds: Bounds): string {
   const km2 = boundsAreaKm2(bounds);
   const miles = km2 / SQ_KM_PER_SQ_MILE;
   if (!(km2 > 0) || !Number.isFinite(km2)) {
     return "This area is too small to measure.";
   }
-  return `About ${formatAreaNumber(miles)} square miles and ${formatAreaNumber(km2)} square kilometers.`;
+  return `About ${formatRoundedArea(miles)} sq mi (${formatRoundedArea(km2)} km²).`;
 }
 
 export interface RegionChangeInput {
@@ -441,12 +441,17 @@ function celsiusText(value: number, kelvin: boolean): string {
   return `${rounded} °C`;
 }
 
-function formatAreaNumber(value: number): string {
-  if (value < 10) {
-    const rounded = Math.round(value * 10) / 10;
-    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-  }
-  return Math.round(value).toLocaleString("en-US");
+function formatRoundedArea(value: number): string {
+  return roundArea(value).toLocaleString("en-US");
+}
+
+/** Everyday rounding: thousands for a large area, tighter for a small one. */
+function roundArea(value: number): number {
+  if (value >= 10_000) return Math.round(value / 1000) * 1000;
+  if (value >= 1000) return Math.round(value / 100) * 100;
+  if (value >= 100) return Math.round(value / 10) * 10;
+  if (value >= 10) return Math.round(value);
+  return Math.round(value * 10) / 10;
 }
 
 function longitudeSpan(west: number, east: number): number {

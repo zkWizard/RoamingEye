@@ -27,8 +27,8 @@ describe("REGION_SAMPLES", () => {
       expect(sample.lon).toBeLessThan(sample.bounds.east);
       expect(regionSampleById(sample.id)?.title).toBe(sample.title);
       expect(boundsAreaKm2(sample.bounds)).toBeGreaterThan(1000);
-      expect(formatRegionSize(sample.bounds)).toMatch(/square miles/);
-      expect(formatRegionSize(sample.bounds)).toMatch(/square kilometers/);
+      expect(formatRegionSize(sample.bounds)).toMatch(/sq mi/);
+      expect(formatRegionSize(sample.bounds)).toMatch(/km²/);
     }
   });
 

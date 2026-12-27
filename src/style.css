@@ -5147,11 +5147,21 @@ body.search-open .answer-card {
   line-height: 1.35;
 }
 
-.probe__region-again,
-.probe__chart-toggle {
-  align-self: flex-start;
-  min-height: 36px;
+.probe__region-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   margin-top: 0.35rem;
+}
+
+.probe__region-again,
+.probe__chart-toggle,
+.probe.is-region-summary .probe__closeup {
+  align-self: flex-start;
+  flex: 1 1 8rem;
+  width: auto;
+  min-height: 36px;
+  margin-top: 0;
   padding: 0 0.85rem;
   border: 1px solid var(--control-border);
   border-radius: 999px;
@@ -5163,8 +5173,15 @@ body.search-open .answer-card {
   cursor: pointer;
 }
 
+@media (min-width: 541px) {
+  .probe.is-named-sample .probe__region-place {
+    display: none;
+  }
+}
+
 .probe__region-again:focus-visible,
-.probe__chart-toggle:focus-visible {
+.probe__chart-toggle:focus-visible,
+.probe.is-region-summary .probe__closeup:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -5174,16 +5191,14 @@ body.search-open .answer-card {
   display: none;
 }
 
-.probe.is-chart-folded .probe__region {
+.probe.is-chart-folded .probe__region-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: 0.4rem;
 }
 
-.probe.is-chart-folded .probe__region-place,
-.probe.is-chart-folded .probe__region-size,
-.probe.is-chart-folded .probe__region-sentence {
-  grid-column: 1 / -1;
+.probe.is-chart-folded .probe__closeup {
+  display: none;
 }
 
 .draw-card__sample {
@@ -5270,14 +5285,59 @@ body.search-open .answer-card {
   overscroll-behavior: contain;
 }
 
+#app.is-draw-summary .probe__chart {
+  order: 3;
+  flex: 0 0 120px;
+  height: 120px;
+  min-height: 120px;
+}
+
+#app.is-draw-summary .probe__header {
+  order: 1;
+}
+
+#app.is-draw-summary .probe__region {
+  order: 2;
+}
+
+#app.is-draw-summary .probe__options,
+#app.is-draw-summary .probe__tip,
+#app.is-draw-summary .probe__status-row,
+#app.is-draw-summary .probe__measure,
+#app.is-draw-summary .probe__footer,
+#app.is-draw-summary .probe__photo-chip {
+  order: 4;
+}
+
 @media (min-width: 541px) and (max-height: 840px) {
-  #app.is-draw-summary .probe__chart {
-    height: 44px;
+  #app.is-draw-summary .probe.is-open {
+    gap: 0.35rem;
+    padding: 0.55rem 0.75rem;
   }
 
+  #app.is-draw-summary .probe__region-sentence {
+    font-size: 0.84rem;
+    line-height: 1.28;
+  }
+}
+
+@media (min-width: 541px) and (max-height: 760px) {
   #app.is-draw-summary .probe.is-open {
-    gap: 0.4rem;
-    padding: 0.65rem 0.8rem;
+    gap: 0.22rem;
+    padding: 0.4rem 0.7rem 0.45rem;
+  }
+
+  #app.is-draw-summary .probe__region {
+    gap: 0.08rem;
+  }
+
+  #app.is-draw-summary .probe__region-actions {
+    margin-top: 0.2rem;
+  }
+
+  #app.is-draw-summary .probe__region-again,
+  #app.is-draw-summary .probe__closeup {
+    min-height: 32px;
   }
 }
 
