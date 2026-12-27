@@ -168,6 +168,197 @@ for (const size of LAPTOPS) {
   });
 }
 
+const PHONES = [
+  { name: "390x844", width: 390, height: 844 },
+  { name: "360x640", width: 360, height: 640 },
+];
+
+function overlapAmount(
+  a: { top: number; right: number; bottom: number; left: number },
+  b: { top: number; right: number; bottom: number; left: number }
+) {
+  const x = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+  const y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  return x > 1 && y > 1;
+}
+
+async function hitName(
+  page: import("@playwright/test").Page,
+  selector: string
+) {
+  return page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (!(el instanceof HTMLElement)) return "missing";
+    const box = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2
+    );
+    if (!hit) return "null";
+    if (hit === el || el.contains(hit)) return "self";
+    return `${hit.tagName}${hit.id ? "#" + hit.id : ""}`;
+  }, selector);
+}
+
+for (const size of PHONES) {
+  test(`the phone history chart stays clear at ${size.name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto("/");
+    await awaitAppInteractive(page);
+    await expect(page.locator("#app")).toHaveClass(/mobile-compact-ui/);
+
+    const aim = {
+      x: Math.round(size.width * 0.55),
+      y: Math.round(size.height * 0.34),
+    };
+    await page.locator("#globe").click({ position: aim });
+    await openHistoryChart(page);
+    await expect(page.locator(".probe")).toHaveClass(/is-open/, {
+      timeout: 20_000,
+    });
+    await expect
+      .poll(async () => {
+        const chart = await page.locator("#probe-panel").boundingBox();
+        const explore = await page.locator("#explore").boundingBox();
+        if (!chart || !explore) return false;
+        return chart.y >= explore.y + explore.height - 1;
+      })
+      .toBe(true);
+
+    const open = await page.evaluate(() => {
+      const box = (sel: string) => {
+        const el = document.querySelector(sel);
+        if (!(el instanceof HTMLElement) || el.hidden) return null;
+        const style = getComputedStyle(el);
+        if (style.display === "none" || style.visibility === "hidden") {
+          return null;
+        }
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) return null;
+        return {
+          top: r.top,
+          right: r.right,
+          bottom: r.bottom,
+          left: r.left,
+        };
+      };
+      return {
+        probe: box("#probe-panel"),
+        search: box(".search"),
+        surprise: box(".surprise-me"),
+        explore: box("#explore"),
+        tilt: box(".tilt-dock"),
+        dock: box("#controls"),
+      };
+    });
+    expect(open.probe, "the chart did not open").not.toBeNull();
+    expect(open.search, "the search bar is missing").not.toBeNull();
+    expect(open.surprise, "Surprise me is missing").not.toBeNull();
+    expect(open.explore, "Explore is missing").not.toBeNull();
+    expect(open.dock, "the dock is missing").not.toBeNull();
+    expect(
+      overlapAmount(open.probe!, open.search!),
+      "the chart covers the search bar"
+    ).toBe(false);
+    expect(
+      overlapAmount(open.probe!, open.surprise!),
+      "the chart covers Surprise me"
+    ).toBe(false);
+    expect(
+      overlapAmount(open.probe!, open.explore!),
+      "the chart covers the Explore chips"
+    ).toBe(false);
+    expect(
+      open.probe!.top,
+      "the chart starts under Explore"
+    ).toBeGreaterThanOrEqual(open.explore!.bottom - 1);
+    if (open.tilt) {
+      expect(
+        overlapAmount(open.probe!, open.tilt),
+        "the chart covers the camera buttons"
+      ).toBe(false);
+    }
+    expect(
+      open.probe!.bottom,
+      "the chart stands on the dock"
+    ).toBeLessThanOrEqual(open.dock!.top + 1);
+
+    expect(await hitName(page, ".probe__title"), "the chart title").toBe(
+      "self"
+    );
+    expect(await hitName(page, ".probe__close"), "Close").toBe("self");
+    expect(await hitName(page, ".probe__segment-btn"), "This spot").toBe(
+      "self"
+    );
+  });
+}
+
+const DRAW_SIZES = [
+  { name: "1280x720", width: 1280, height: 720 },
+  { name: "1366x768", width: 1366, height: 768 },
+  { name: "1440x900", width: 1440, height: 900 },
+  { name: "390x844", width: 390, height: 844 },
+];
+
+for (const size of DRAW_SIZES) {
+  test(`Draw region hides the old chart at ${size.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto("/");
+    await awaitAppInteractive(page);
+
+    const aim = {
+      x: Math.round(size.width * 0.55),
+      y: Math.round(size.height * 0.34),
+    };
+    await page.locator("#globe").click({ position: aim });
+    await openHistoryChart(page);
+    await expect(page.locator(".probe")).toHaveClass(/is-open/, {
+      timeout: 20_000,
+    });
+
+    const draw = page.locator(".draw-button");
+    if (!(await draw.isVisible())) {
+      await page.locator("#more-button").click();
+    }
+    await draw.click();
+    await expect(page.locator(".draw-banner")).toBeVisible();
+    await expect(page.locator("#probe-panel")).toBeHidden();
+    await expect(page.locator(".probe__download").first()).toBeHidden();
+    await expect(page.getByRole("button", { name: "Copy CSV" })).toBeHidden();
+
+    const shown = await page.evaluate(() => {
+      const card = document.querySelector(".draw-banner");
+      const probe = document.querySelector("#probe-panel");
+      if (!(card instanceof HTMLElement) || !(probe instanceof HTMLElement)) {
+        return { card: false, probeVisible: true, csvAround: true };
+      }
+      const cardBox = card.getBoundingClientRect();
+      const probeStyle = getComputedStyle(probe);
+      const probeVisible =
+        probeStyle.display !== "none" &&
+        probeStyle.visibility !== "hidden" &&
+        probe.getBoundingClientRect().height > 1;
+      const points = [
+        [cardBox.left + cardBox.width / 2, cardBox.bottom + 8],
+        [cardBox.left + 12, cardBox.bottom + 8],
+        [cardBox.right - 12, cardBox.top - 8],
+      ];
+      const csvAround = points.some(([x, y]) => {
+        const hit = document.elementFromPoint(x, y);
+        return Boolean(hit?.closest("#probe-panel"));
+      });
+      return { card: true, probeVisible, csvAround };
+    });
+    expect(shown.card, "the Draw card is missing").toBe(true);
+    expect(shown.probeVisible, "the old chart is still showing").toBe(false);
+    expect(shown.csvAround, "the old chart shows around the Draw card").toBe(
+      false
+    );
+  });
+}
+
 test("a return visit on a phone opens with the colour scale", async ({
   page,
 }) => {

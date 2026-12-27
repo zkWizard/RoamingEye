@@ -5100,6 +5100,12 @@ body:has(#app.mobile-compact-ui.is-comparing)
   display: none;
 }
 
+/* Draw region takes the card. The old history chart stays out of sight
+   until a box or a sample opens the region chart. */
+#app.is-draw-card .probe.is-open {
+  display: none;
+}
+
 .draw-card {
   pointer-events: auto;
   width: 100%;
@@ -11206,22 +11212,33 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     line-height: 1.35;
   }
 
-  /* Stop above N, 3D, and Orbit here, and above the dock.
-     The column is about 10rem tall once the dock gap is counted. */
+  /* Stop under search, Surprise me, and Explore, and above N, 3D,
+     and Orbit here. The measured gap wins when those rows move. */
   #app.mobile-compact-ui .probe {
-    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 4.7rem);
+    top: var(--probe-chart-top, calc(clamp(0.75rem, 2vw, 1.25rem) + 4.7rem));
     bottom: auto;
     left: 0.5rem;
     right: 0.5rem;
     width: auto;
     transform: none;
-    max-height: calc(
-      100dvh - (clamp(0.75rem, 2vw, 1.25rem) + 4.7rem) -
-        var(--phone-readout-gap, 8.5rem) - 10.6rem
+    max-height: var(
+      --probe-chart-max,
+      calc(
+        100dvh - (clamp(0.75rem, 2vw, 1.25rem) + 4.7rem) -
+          var(--phone-readout-gap, 8.5rem) - 10.6rem
+      )
     );
     overflow-y: auto;
     overscroll-behavior: contain;
     z-index: 3;
+  }
+
+  #app.mobile-compact-ui.is-probe-chart-tight .tilt-dock {
+    display: none;
+  }
+
+  #app.mobile-compact-ui.is-probe-chart-tight .probe__chart {
+    height: 96px;
   }
 
   /* A close-up is the picture. The chart folds to a chip above the dock
