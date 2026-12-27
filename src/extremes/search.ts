@@ -28,7 +28,7 @@ function showcaseHit(): SearchHit {
     id: "extremes:showcase",
     group: GROUP,
     title: "Earth's Extremes",
-    subtitle: "Fly to 16 record-holding places",
+    subtitle: "Visit 16 famous record places",
     score: SHOWCASE_SCORE,
     data: { type: "extremes" },
   };
@@ -39,7 +39,7 @@ function extremeHit(extreme: EarthExtreme, score: number): SearchHit {
     id: `extremes:${extreme.id}`,
     group: GROUP,
     title: extreme.name,
-    subtitle: `${extreme.badge}: ${extreme.stat}`,
+    subtitle: `${extreme.badge}. ${extreme.stat}`,
     score,
     data: { type: "extremes", extremeId: extreme.id },
   };

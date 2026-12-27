@@ -515,7 +515,7 @@ const STATIC_ENTRIES: IntentEntry[] = [
     ],
     chipLabel: "Earth's Extremes",
     title: "Earth's Extremes",
-    subtitle: "Visit record holding places",
+    subtitle: "See the hottest, coldest, and highest places",
     action: { type: "chrome", control: "extremes" },
   },
   {

@@ -4475,6 +4475,7 @@ function openExtremesShowcase(extremeId?: string): void {
           whenFlightDone,
           showPhoto: () => showPhotoBase(),
           announce: (message) => announcer.announce(message),
+          pick: (ndcX, ndcY) => pickViewGround(ndcX, ndcY)?.place ?? null,
           camera,
           canvas,
         },

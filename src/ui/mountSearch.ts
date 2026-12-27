@@ -169,6 +169,13 @@ function closeSearchedPlace(): void {
   });
 }
 
+/** A place or map search should not leave the extremes card on screen. */
+async function closeOpenExtremes(): Promise<void> {
+  if (!document.body.classList.contains("extremes-open")) return;
+  const { closeExtremes } = await import("../extremes/boot");
+  closeExtremes();
+}
+
 function isStormSearch(data: SearchAction): boolean {
   return data.type === "overlay" && data.focus === "storm";
 }
@@ -297,6 +304,7 @@ export async function performSearchAction(
   if (!isStormSearch(data)) dismissStormCard(handlers);
   if (data.type !== "answer") handlers.onClearAnswer?.();
   if (data.type !== "place") closeSearchedPlace();
+  if (data.type !== "extremes") await closeOpenExtremes();
   if (data.type !== "compare-places") {
     void import("./comparePlacesBridge").then((bridge) => {
       bridge.dismissComparePlaces();
