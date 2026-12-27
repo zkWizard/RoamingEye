@@ -16897,14 +16897,16 @@ body.compare-places-open .ocean-currents {
   }
 }
 
-/* Astronaut View: live space station card. Desktop sits under Explore.
+/* Space Station live card. Desktop sits under Explore.
    Phone sits above the dock and leaves N, 3D, and Whole Earth clear. */
 .astronaut-card {
   position: fixed;
   z-index: 7;
   left: 1rem;
-  top: 8.6rem;
-  width: min(19.5rem, calc(100vw - 2rem));
+  top: var(--iss-card-top, 11.4rem);
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: var(--iss-card-max, calc(100dvh - 22rem));
+  overflow: auto;
   padding: 0.8rem 0.9rem 0.85rem;
   color: var(--fg);
   background: var(--panel-bg-strong);
@@ -16960,24 +16962,41 @@ body.compare-places-open .ocean-currents {
   font-variant-numeric: tabular-nums;
 }
 
-.astronaut-card__note {
+.astronaut-card__note,
+.astronaut-card__status {
   margin: 0.5rem 0 0;
   color: var(--muted);
   font-size: 0.74rem;
   line-height: 1.35;
 }
 
+.astronaut-card__retry {
+  margin-top: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--control-bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .astronaut-card__actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.4rem;
   margin-top: 0.7rem;
 }
 
 .astronaut-card__follow,
 .astronaut-card__snap,
+.astronaut-card__share,
 .astronaut-card__close {
   min-height: 36px;
+  width: 100%;
   padding: 0 0.7rem;
   border: 1px solid var(--control-border);
   border-radius: 999px;
@@ -16996,7 +17015,7 @@ body.compare-places-open .ocean-currents {
 }
 
 .astronaut-card__close {
-  margin-left: auto;
+  margin-left: 0;
 }
 
 @media (max-width: 540px), (max-height: 460px) {
@@ -17004,24 +17023,44 @@ body.compare-places-open .ocean-currents {
     top: auto;
     left: 0.55rem;
     right: 0.55rem;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.5rem);
+    bottom: var(
+      --iss-card-bottom,
+      calc(var(--phone-readout-gap, 8.5rem) + 0.5rem)
+    );
     width: auto;
+    max-height: none;
     padding: 0.55rem 0.65rem 0.6rem;
+  }
+
+  .astronaut-card__facts {
+    gap: 0.12rem 0.55rem;
+    margin-top: 0.4rem;
+  }
+
+  .astronaut-card__actions {
+    gap: 0.35rem;
+    margin-top: 0.55rem;
   }
 
   .astronaut-card__follow,
   .astronaut-card__snap,
-  .astronaut-card__close {
+  .astronaut-card__share,
+  .astronaut-card__close,
+  .astronaut-card__retry {
     min-height: 40px;
+    width: 100%;
   }
 
   /* Keep N, 3D, Whole Earth, and Orbit here above the live card.
-     The left stack would meet Guess Where, so the dock sits on the right. */
+     The left stack would meet Surprise me, so the dock sits on the right. */
   body:has(.astronaut-card:not([hidden])) .tilt-dock {
     left: auto;
     right: max(0.45rem, env(safe-area-inset-right, 0px));
     align-items: flex-end;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 13.1rem);
+    bottom: var(
+      --iss-tilt-bottom,
+      calc(var(--phone-readout-gap, 8.5rem) + 16.4rem)
+    );
   }
 
   /* That lift puts the dock on the Explore chips. The live card is the
@@ -17032,23 +17071,12 @@ body.compare-places-open .ocean-currents {
 }
 
 #app:has(#today-earth-label:not([hidden])) .astronaut-card {
-  top: 10.4rem;
+  top: var(--iss-card-top, 13.4rem);
 }
 
 @media (max-width: 540px) {
   #app:has(#today-earth-label:not([hidden])) .astronaut-card {
     top: auto;
-  }
-}
-
-/* Day and Night sits under Explore. Keep the live card below that tap. */
-@media (min-width: 541px) {
-  body:has(.day-night-toggle) .astronaut-card {
-    top: calc(4.7rem + 5.4rem + 40px + 0.6rem);
-  }
-
-  #app:has(#today-earth-label:not([hidden])) .astronaut-card {
-    top: calc(8.85rem + 5.4rem + 40px + 0.6rem);
   }
 }
 
@@ -17251,11 +17279,11 @@ body.compare-places-open .ocean-currents {
   /* Day and Night now opens from Discover, so the live card sits under Explore. */
   body:has(.day-night-toggle) .astronaut-card,
   .astronaut-card {
-    top: 8.6rem;
+    top: var(--iss-card-top, 11.4rem);
   }
 
   #app:has(#today-earth-label:not([hidden])) .astronaut-card {
-    top: 10.4rem;
+    top: var(--iss-card-top, 13.4rem);
   }
 }
 
@@ -17468,10 +17496,13 @@ body.search-open .discover-panel {
    under Hide so Countries, Compare, and the station stay clear. */
 @media (min-width: 541px) and (max-width: 1599px) {
   .country-explorer,
-  .compare-places,
+  .compare-places {
+    top: 11.4rem;
+  }
+
   .astronaut-card,
   body:has(.day-night-toggle) .astronaut-card {
-    top: 11.4rem;
+    top: var(--iss-card-top, 11.4rem);
   }
 
   .compare-places {
@@ -17481,15 +17512,21 @@ body.search-open .discover-panel {
     );
   }
 
-  #app:has(#today-earth-label:not([hidden])) .astronaut-card,
   #app:has(#today-earth-label:not([hidden])) .compare-places {
     top: 13.4rem;
   }
 
+  #app:has(#today-earth-label:not([hidden])) .astronaut-card {
+    top: var(--iss-card-top, 13.4rem);
+  }
+
   #app.is-welcome .country-explorer,
-  #app.is-welcome .compare-places,
-  #app.is-welcome .astronaut-card {
+  #app.is-welcome .compare-places {
     top: 14.5rem;
+  }
+
+  #app.is-welcome .astronaut-card {
+    top: var(--iss-card-top, 14.5rem);
   }
 
   #app:has(#today-earth-label:not([hidden])) .compare-places {

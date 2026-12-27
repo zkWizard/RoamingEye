@@ -1424,6 +1424,19 @@ whenFirstGlobe(() => {
         issFrame = hook;
       },
       releaseStation: () => releaseStationFollow(),
+      flyTo: (lat, lon, distance, onDone) => {
+        flyToView(
+          globeLatitude(lat),
+          lon,
+          distance,
+          1.6,
+          undefined,
+          onDone,
+          undefined,
+          true
+        );
+      },
+      shareUrl: () => currentShareUrl(),
     });
     releaseIssLive = () => {
       if (!issFrame) return;

@@ -6,19 +6,19 @@ import {
   formatWhere,
   sparePathNote,
 } from "./copy";
-import { flyingOver, oceanRegion } from "./place";
+import { flyingOver } from "./place";
 import { stationInSunlight } from "./sunlight";
 import { subsolarPoint } from "../../lib/solar";
 
 describe("plain station copy", () => {
   it("writes speed and height in everyday units", () => {
-    expect(formatSpeed(27600)).toBe("About 17,100 mph / 27,600 km/h");
-    expect(formatAltitude(408)).toBe("About 254 miles / 408 km");
+    expect(formatSpeed(27600)).toBe("27,600 km/h (17,150 mph)");
+    expect(formatAltitude(420)).toBe("420 km (261 mi) high");
   });
 
   it("names daylight and night shadow in plain words", () => {
-    expect(formatLight(true)).toBe("In daylight");
-    expect(formatLight(false)).toBe("In Earth's night shadow");
+    expect(formatLight(true)).toBe("Daylight");
+    expect(formatLight(false)).toBe("Earth's shadow (night)");
   });
 
   it("keeps a spare path note free of error language", () => {
@@ -29,18 +29,28 @@ describe("plain station copy", () => {
 
   it("leaves a ready sentence alone", () => {
     expect(formatWhere("Near Tokyo, Japan")).toBe("Near Tokyo, Japan");
-    expect(formatWhere("the South Pacific")).toBe(
-      "Flying over the South Pacific"
+    expect(formatWhere("the Pacific Ocean")).toBe(
+      "Flying over the Pacific Ocean"
     );
+  });
+
+  it("keeps the card words free of em dashes", () => {
+    const lines = [
+      formatSpeed(27600),
+      formatAltitude(420),
+      formatLight(true),
+      formatLight(false),
+      sparePathNote(false),
+    ];
+    for (const line of lines) expect(line).not.toMatch(/\u2014/);
   });
 });
 
 describe("where the station is flying", () => {
   const noLand = (): string | null => null;
 
-  it("names the South Pacific", () => {
-    expect(oceanRegion(-22, -140)).toBe("South Pacific");
-    expect(flyingOver(-22, -140, noLand)).toBe("Flying over the South Pacific");
+  it("names the Pacific Ocean", () => {
+    expect(flyingOver(-22, -140, noLand)).toBe("Flying over the Pacific Ocean");
   });
 
   it("names a nearby city", () => {
