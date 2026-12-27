@@ -145,7 +145,16 @@ async function layout(page: Page, cardSelector: string) {
         return { chip, clipped };
       }
     );
-    const switchBtn = box(document.querySelector(".place-compare__switch"));
+    const goBtn = box(document.querySelector(".compare-places__go"));
+    const switchEl = document.querySelector(".place-compare__switch");
+    const switchBtn = box(switchEl);
+    const switchHit =
+      switchEl instanceof HTMLElement && switchBtn
+        ? document.elementFromPoint(
+            (switchBtn.left + switchBtn.right) / 2,
+            (switchBtn.top + switchBtn.bottom) / 2
+          )
+        : null;
     const pins = [...document.querySelectorAll(".compare-pin")].map((el) => {
       const r = el.getBoundingClientRect();
       return {
@@ -163,10 +172,19 @@ async function layout(page: Page, cardSelector: string) {
       chips,
       switchBtn,
       pins,
+      goClipped:
+        !!card &&
+        !!goBtn &&
+        (goBtn.bottom > card.bottom + 1 || goBtn.top < card.top - 1),
       switchClipped:
         !!card &&
         !!switchBtn &&
         (switchBtn.bottom > card.bottom + 1 || switchBtn.top < card.top - 1),
+      switchCovered:
+        !!switchEl &&
+        !!switchHit &&
+        switchHit !== switchEl &&
+        !switchEl.contains(switchHit),
       overlapsDock: overlaps(card, dock),
       overlapsRail: overlaps(card, rail),
     };
@@ -199,6 +217,7 @@ async function expectPickerLayout(page: Page): Promise<void> {
   for (const chip of framed.chips) {
     expect(chip.clipped).toBe(false);
   }
+  expect(framed.goClipped).toBe(false);
 }
 
 async function pinsOnScreen(page: Page): Promise<boolean> {
@@ -224,6 +243,7 @@ async function expectLoadedLayout(page: Page): Promise<void> {
   expect(framed.overlapsDock).toBe(false);
   expect(framed.overlapsRail).toBe(false);
   expect(framed.switchClipped).toBe(false);
+  expect(framed.switchCovered).toBe(false);
   expect(framed.pins).toHaveLength(2);
   if (framed.width <= 540 && framed.card) {
     for (const pin of framed.pins) {
