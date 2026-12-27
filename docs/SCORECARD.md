@@ -46,6 +46,7 @@ It is not this table.
 | 2026-12-25 14:16 CT | 1.9s              | 228.1       | 42.7     | 6672       | 9/9     | 7        | 6                 | 7/10. Austin, Texas now ranks first, the postcard names the ocean, and phone cards no longer stack. The laptop welcome still hides Explore, and the date often stays on Jul 2026.                                        |
 | 2026-12-25 18:54 CT | 1.0s              | 227.7       | 42.9     | 6699       | not run | 5        | 10                | 8/10. Cold load opens on Nov 2026, laptop Explore stays readable, and search cards stack cleanly. A phone still clips Sunrise now to Su, and a city close-up stays a blur while the photo sharpens.                      |
 | 2026-12-27 01:53 CT | 1.0s              | 232.9       | 44.9     | 6995       | not run | 4        | 42                | 8/10. Phone Sunrise now is whole, Discover opens the new Earth layers, and a place card names live weather. A city close-up still says Sharpening this photo, and August snow water is a scatter of coarse cells.        |
+| 2026-12-27 14:17 CT | 1.0s              | 236.6       | 47.4     | 7120       | not run | 17       | 13                | 8/10. The view picker is easier to scan, Draw region offers sample areas, and Discover snowpack opens March. A city close-up can stay half soft, and phone Surface water stays on a dark whole Earth.                   |
 
 The 15:47 row: the 0.8s phone time is one cold load of https://roamingeye.org at 390x844,
 software WebGL, from navigation until the loading curtain hid (measured
@@ -482,3 +483,57 @@ camera stack hides while the list is open. One earlier phone Austin
 pass, while place search from this machine failed, listed two Oregon
 wildfires and Search all places, with no Austin, Texas row. App page
 errors: none.
+
+The 14:17 row: the 1.0s phone time is the median of 7 cold loads of
+https://roamingeye.org at 390x844, device pixel ratio 2, software WebGL, a
+4x CPU slowdown, and Fast 4G. The seven times were 1.7s, 1.0s, 1.0s, 1.0s,
+1.0s, 1.0s, and 1.0s (`index-BbIekAvU.js`, main `e807ea07`). The stop is
+the moment `#loader` gains `is-hidden`, before the 0.6 s fade. The picture
+was ready at 0.7s and the scripts at 1.1s. The median stayed at 1.0s. An
+earlier idle 7 load pass was 1.2s, from 1.0s to 2.2s. A pass that ran
+beside `npm test` was 1.7s, from 1.2s to 2.0s. Smoke was not run in this
+round. The unit count is `npm test` on this tree, 7120 passed. Eager JS is
+236.6 and the entry is 47.4 on the live file (37 scripts). Merged since
+the 01:53 row is 13 (#1588, #1589, #1590, #1591, #1592, #1595, #1597,
+#1598, #1599, #1600, #1603, #1607, and #1610). Open pull requests were
+#1299, #1495, #1527, #1528, #1593, #1594, #1596, #1601, #1602, #1604,
+#1605, #1606, #1608, #1609, #1611, #1612, and #1613. This review was not
+open yet. The live site served `index-BbIekAvU.js` (main `e807ea07`, pages
+branch `Deploy e807ea0`) for the whole walk. The score stays at 8. Every
+cold load opened on Nov 2026 Greenery, with Sunrise now whole on a phone,
+no page errors, and no Retry chip on the first screen. The laptop view
+picker is easier to scan, with short lines under Satellite photo,
+Greenery, Rain and snow, and Night lights. Draw region offers Amazon,
+Lake Mead, and Houston as one-tap samples, and the Amazon card says the
+area is lush green. Discover Mountain snowpack opens March 2025 with
+Rockies snow on a laptop and a phone. Snow cover opens November over
+Canada, and Smoke and dust opens August 2026 with a dust plume over West
+Africa. A first-visit city search still flies. Tokyo lists the capital
+first, and the card shows Clear sky, 0°C, today's low and high, and
+sunrise and sunset. The Tokyo photo is readable after a few seconds.
+Austin lists Austin, Travis County, Texas first. Weather on that card
+can take longer: one pass still said Looking up Austin, and a later pass
+showed Clear sky, 17°C. Discover Lake Mead starts as a tan blur with a
+blue square, then shows the reservoir and the Colorado River on a laptop
+and a phone. The timeline scrub from Nov 2026 to Mar 2026 works on both
+sizes. A phone tap on Mali names the country. Asking how many earthquakes
+today answers 13 earthquakes of 4.5 or bigger, with the group around
+Indonesia. Rain and snow paints 26 Dec, and Night lights paints the 2016
+city glow. What still keeps this from 9, ranked by how hard it hits a
+first visit: a city close-up can stay half soft at 12 seconds, with a
+blurred band down the photo, while the card says Sharpening this photo.
+Surface water from the view card flies a laptop into a soft close-up that
+still shows almost no lake after 20 seconds, and the same card on a phone
+leaves a dark whole Earth on Nov 2026 with almost no water. Snow water
+from More views still opens August 2025, says this month has little snow,
+and paints coarse purple cells, while Discover snowpack opens March.
+Austin search still lists two Oregon wildfires under the Texas rows, and
+the phone list sits on the N button. Happening now said Volcanoes 0 and
+All 17 on the first laptop pass, then Volcanoes 4 and All 21 later.
+Storms stayed 0. On a phone the third quake card sits under the timeline,
+and some fire cards say Fires burning in Earth. A tap often says live
+weather is unavailable, including the Mali tap and several ocean taps,
+while one later ocean tap did show Mostly clear, 24°C. The phone view
+sheet cuts Smoke and dust at the timeline, so Snow cover and the other
+extra views need a scroll. One laptop console line was a 429 from
+stac.overturemaps.org, and search still answered. App page errors: none.
