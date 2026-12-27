@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   IDLE_SPIN_RAD_PER_SEC,
   IDLE_SPIN_WAIT_MS,
+  hashHoldsIdleSpin,
   idleSpinRadians,
   turnCamera,
 } from "./idleSpin";
@@ -23,6 +24,16 @@ describe("idle spin", () => {
     expect(idleSpinRadians({ ...ready, busy: true })).toBe(0);
     expect(idleSpinRadians({ ...ready, reduceMotion: true })).toBe(0);
     expect(idleSpinRadians({ ...ready, dtSec: 0 })).toBe(0);
+  });
+
+  it("holds a coordinate link still until the visitor takes the camera", () => {
+    expect(
+      hashHoldsIdleSpin("#layer=water&lat=36.10&lon=-114.40&alt=0.35")
+    ).toBe(true);
+    expect(hashHoldsIdleSpin("#lat=36.10&lon=-114.40")).toBe(true);
+    expect(hashHoldsIdleSpin("#layer=water")).toBe(false);
+    expect(hashHoldsIdleSpin("")).toBe(false);
+    expect(hashHoldsIdleSpin("#lat=nope&lon=-114.40")).toBe(false);
   });
 
   it("does not jump after a stalled frame", () => {

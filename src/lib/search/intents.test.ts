@@ -258,6 +258,8 @@ describe("matchCommandIntents", () => {
       );
     }
     expect(parseIntent("Lake Mead")).toBeNull();
+    expect(parseIntent("Lake Mead water drop")).toBeNull();
+    expect(parseIntent("Lake Mead then vs now")).toBeNull();
   });
 
   it("offers Orbit here while typing and waits for a place name", () => {

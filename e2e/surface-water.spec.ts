@@ -3,7 +3,7 @@ import { awaitAppInteractive } from "./boot";
 
 /**
  * Surface water used to paint dry land as opaque strips, and the dock showed
- * five colour chips with no names. The key now names the four colours a
+ * five colour chips with no names. The key now names the three colours a
  * visitor can still see, on a laptop and on a phone.
  *
  * Everyday visitors should also find the map on the picture row, in search,
@@ -34,11 +34,11 @@ async function expectNamedWaterKey(page: Page): Promise<void> {
   await expect(classes).toContainText("Open water");
   await expect(classes).toContainText("Partial water");
   await expect(classes).toContainText("Snow & ice");
-  await expect(classes).toContainText("Cloud");
+  await expect(classes).not.toContainText("Cloud");
   await expect(classes).not.toContainText("Not Water");
   const labels = classes.locator(".legend__key-item > :not(.legend__swatch)");
-  await expect(labels).toHaveCount(4);
-  for (let i = 0; i < 4; i += 1) {
+  await expect(labels).toHaveCount(3);
+  for (let i = 0; i < 3; i += 1) {
     const box = await labels.nth(i).boundingBox();
     expect(box, `label ${i} has a box`).toBeTruthy();
     expect(box!.width).toBeGreaterThan(8);
@@ -119,6 +119,86 @@ test("lakes and rivers opens Surface water", async ({ page }) => {
       { timeout: 20_000 }
     )
     .toBe(true);
+});
+
+test("a coordinate surface-water link stays on Lake Mead", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#layer=water&lat=36.10&lon=-114.40&alt=0.35");
+  await awaitAppInteractive(page, 60_000);
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Surface water",
+    { timeout: 20_000 }
+  );
+  await page.waitForTimeout(18_000);
+  const hash = await page.evaluate(() => location.hash);
+  const lon = Number(/lon=([-0-9.]+)/.exec(hash)?.[1]);
+  expect(lon).toBeGreaterThan(-114.7);
+  expect(lon).toBeLessThan(-114.1);
+});
+
+test("Lake Mead water opens Surface water ahead of the land cover story", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".search__input").fill("Lake Mead water");
+  const water = page.locator(".search__result", { hasText: "Surface water" });
+  await expect(water.first()).toBeVisible({ timeout: 10_000 });
+  await expect(
+    page.locator(".search__result-name", { hasText: "Lake Mead water drop" })
+  ).toBeVisible({ timeout: 10_000 });
+  const names = await page.locator(".search__result-name").allTextContents();
+  expect(names[0]).toBe("Surface water");
+  await page.locator(".search__input").press("Enter");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Surface water",
+    { timeout: 20_000 }
+  );
+  await expect(page.locator(".then-now-banner")).toHaveCount(0);
+  await expect
+    .poll(
+      async () => {
+        // A long flight can outlast the idle pause, so keep the globe still.
+        await page.keyboard.press("Shift");
+        const hash = await page.evaluate(() => location.hash);
+        const lat = Number(/lat=([-0-9.]+)/.exec(hash)?.[1]);
+        const lon = Number(/lon=([-0-9.]+)/.exec(hash)?.[1]);
+        return (
+          hash.includes("layer=water") &&
+          lat > 35.5 &&
+          lat < 36.5 &&
+          lon < -114.2 &&
+          lon > -114.8
+        );
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(true);
+});
+
+test("Lake Mead water drop still opens the Then vs Now story", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".search__input").fill("Lake Mead water drop");
+  const story = page.locator(".search__result", {
+    hasText: "Lake Mead water drop",
+  });
+  await expect(story.first()).toBeVisible({ timeout: 10_000 });
+  await page.locator(".search__input").press("Enter");
+  await expect(page.locator(".then-now-banner")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Land cover",
+    { timeout: 20_000 }
+  );
 });
 
 test("the phone layer sheet lists Surface water", async ({ page }) => {

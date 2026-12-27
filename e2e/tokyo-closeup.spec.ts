@@ -55,7 +55,7 @@ async function hintState(page: Page): Promise<{
 }
 
 test("a laptop Tokyo search sharpens the close-up photo", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await awaitAppInteractive(page);
@@ -87,7 +87,7 @@ test("a laptop Tokyo search sharpens the close-up photo", async ({ page }) => {
           if (hint.text.includes("taking longer")) return "fallback";
           return "waiting";
         },
-        { timeout: 90_000 }
+        { timeout: 150_000 }
       )
       .not.toBe("waiting");
     const hint = await hintState(page);

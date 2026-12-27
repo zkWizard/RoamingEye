@@ -87,12 +87,33 @@ describe("closePhotoPaintedSharp", () => {
     expect(zoomFromCartographicSpan(360 / 2 ** 6)).toBeCloseTo(6, 5);
   });
 
-  it("stays unsharp while the city canvas or painted zoom is still coarse", () => {
+  it("stays unsharp while the city canvas or painted photo zoom is still coarse", () => {
     expect(
       closePhotoPaintedSharp({
         metresPerPixel: 8,
         neededZoom: 16,
         paintedZoom: 5,
+        requestedZoom: 10,
+        hasPicture: true,
+        photoResolution: 512,
+      })
+    ).toBe(false);
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 16,
+        paintedZoom: 10,
+        requestedZoom: 16,
+        hasPicture: true,
+        photoResolution: 512,
+      })
+    ).toBe(false);
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 17,
+        paintedZoom: 13,
+        requestedZoom: 16,
         hasPicture: true,
         photoResolution: 512,
       })
@@ -102,18 +123,30 @@ describe("closePhotoPaintedSharp", () => {
         metresPerPixel: 8,
         neededZoom: 16,
         paintedZoom: 16,
+        requestedZoom: 16,
         hasPicture: true,
         photoResolution: 256,
       })
     ).toBe(false);
   });
 
-  it("is sharp once the painted city tiles match the view", () => {
+  it("is sharp once the painted city photo tiles match the view", () => {
+    expect(
+      closePhotoPaintedSharp({
+        metresPerPixel: 8,
+        neededZoom: 17,
+        paintedZoom: 15,
+        requestedZoom: 16,
+        hasPicture: true,
+        photoResolution: 512,
+      })
+    ).toBe(true);
     expect(
       closePhotoPaintedSharp({
         metresPerPixel: 8,
         neededZoom: 16,
-        paintedZoom: 10,
+        paintedZoom: 16,
+        requestedZoom: 16,
         hasPicture: true,
         photoResolution: 512,
       })

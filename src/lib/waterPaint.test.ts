@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   WATER_CLOUD,
-  WATER_CLOUD_ALPHA,
   WATER_NOT_WATER,
+  WATER_OPEN,
+  WATER_PARTIAL,
+  WATER_SNOW,
   paintWaterRgba,
 } from "./waterPaint";
 
@@ -17,19 +19,22 @@ describe("paintWaterRgba", () => {
     expect(rgba[3]).toBe(0);
   });
 
-  it("keeps cloud visible as a veil, not an opaque grey block", () => {
-    const rgba = pixel(WATER_CLOUD.r, WATER_CLOUD.g, WATER_CLOUD.b);
-    paintWaterRgba(rgba);
-    expect(rgba[0]).toBe(WATER_CLOUD.r);
-    expect(rgba[3]).toBe(WATER_CLOUD_ALPHA);
-    expect(rgba[3]).toBeGreaterThan(0);
-    expect(rgba[3]).toBeLessThan(255);
+  it("keys cloud and dark fill out so grey boxes do not cover the land", () => {
+    const cloud = pixel(WATER_CLOUD.r, WATER_CLOUD.g, WATER_CLOUD.b);
+    const fill = pixel(0, 0, 0);
+    const nodataBlue = pixel(0, 0, 127);
+    paintWaterRgba(cloud);
+    paintWaterRgba(fill);
+    paintWaterRgba(nodataBlue);
+    expect(cloud[3]).toBe(0);
+    expect(fill[3]).toBe(0);
+    expect(nodataBlue[3]).toBe(0);
   });
 
   it("leaves open water, partial water, and snow fully painted", () => {
-    const open = pixel(0, 0, 255);
-    const partial = pixel(180, 213, 244);
-    const snow = pixel(0, 255, 255);
+    const open = pixel(WATER_OPEN.r, WATER_OPEN.g, WATER_OPEN.b);
+    const partial = pixel(WATER_PARTIAL.r, WATER_PARTIAL.g, WATER_PARTIAL.b);
+    const snow = pixel(WATER_SNOW.r, WATER_SNOW.g, WATER_SNOW.b);
     paintWaterRgba(open);
     paintWaterRgba(partial);
     paintWaterRgba(snow);

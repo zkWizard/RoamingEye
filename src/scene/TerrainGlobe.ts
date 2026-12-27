@@ -65,7 +65,6 @@ import {
   FOCUS_HINT_SHOW_AFTER_MS,
   FOCUS_HINT_WAIT_COPY,
   photoStillSharpening,
-  zoomFromCartographicSpan,
 } from "../lib/focusHint";
 import { photoCoverReady } from "../lib/photoCover";
 import { gibsTime, type LayerConfig, type YearMonth } from "../lib/timeline";
@@ -688,11 +687,19 @@ export class TerrainGlobe {
       ) {
         clearFlightTarget();
       }
-      this.syncFocusHint(lodMpp);
+      this.syncFocusHint(
+        lodMpp,
+        groundLat ?? lat,
+        groundLon ?? vector3ToLatLng(this.camera.position).lon
+      );
     } else {
       // Sampling pauses new downloads. The wait line still has to leave
       // once the picture in view is already sharp.
-      this.syncFocusHint(obliqueMpp);
+      this.syncFocusHint(
+        obliqueMpp,
+        groundLat ?? lat,
+        groundLon ?? vector3ToLatLng(this.camera.position).lon
+      );
     }
 
     const camLl = vector3ToLatLng(this.camera.position);
@@ -1276,22 +1283,44 @@ export class TerrainGlobe {
     return false;
   }
 
-  /** Finest painted photo tile under the camera, or null if none is named. */
-  private overlayPaintedZoom(overlay: XYZTilesOverlay): number | null {
+  /**
+   * Photo zoom requested and painted on the meshes covering the look-at
+   * point. A coarse parent can already be painted while finer children are
+   * still asking for the street tiles.
+   */
+  private overlayPhotoCover(
+    overlay: XYZTilesOverlay,
+    lat: number,
+    lon: number
+  ): { painted: number | null; requested: number | null } {
     const plugin = this.imageOverlays as unknown as {
       overlayInfo?: Map<
         XYZTilesOverlay,
-        { tileInfo?: Map<unknown, { target?: unknown }> }
+        {
+          tileInfo?: Map<
+            unknown,
+            { target?: unknown; range?: number[] | null }
+          >;
+        }
       >;
     };
     const info = plugin.overlayInfo?.get(overlay);
-    if (!info?.tileInfo) return null;
-    const { lat, lon } = vector3ToLatLng(this.camera.position);
-    let under: number | null = null;
-    let best: number | null = null;
+    const photo = overlay as XYZTilesOverlay & {
+      isReady?: boolean;
+      calculateLevel?: (range: number[]) => number;
+    };
+    if (
+      !info?.tileInfo ||
+      !photo.isReady ||
+      typeof photo.calculateLevel !== "function"
+    ) {
+      return { painted: null, requested: null };
+    }
+    let painted: number | null = null;
+    let requested: number | null = null;
     for (const [tile, state] of info.tileInfo) {
-      if (!state.target) continue;
-      const range = (
+      if (!state.range || state.range.length < 4) continue;
+      const box = (
         tile as {
           boundingVolume?: {
             region?: number[];
@@ -1299,27 +1328,39 @@ export class TerrainGlobe {
           };
         }
       ).boundingVolume;
-      const box = range?.region ?? range?.cartographicRange;
-      if (!box || box.length < 4) continue;
-      const zoom = zoomFromCartographicSpan(Math.abs(box[2] - box[0]));
-      if (zoom == null) continue;
-      best = best == null ? zoom : Math.max(best, zoom);
-      const deg = Math.abs(box[2]) > Math.PI;
+      const carto = box?.region ?? box?.cartographicRange;
+      if (!carto || carto.length < 4) continue;
+      const deg = Math.abs(carto[2]) > Math.PI;
       const la = deg ? lat : (lat * Math.PI) / 180;
       const lo = deg ? lon : (lon * Math.PI) / 180;
-      if (lo >= box[0] && lo <= box[2] && la >= box[1] && la <= box[3]) {
-        under = under == null ? zoom : Math.max(under, zoom);
+      if (!(
+        lo >= carto[0] &&
+        lo <= carto[2] &&
+        la >= carto[1] &&
+        la <= carto[3]
+      )) {
+        continue;
       }
+      const level = photo.calculateLevel(state.range);
+      if (!Number.isFinite(level)) continue;
+      requested = requested == null ? level : Math.max(requested, level);
+      if (!state.target) continue;
+      painted = painted == null ? level : Math.max(painted, level);
     }
-    return under ?? best;
+    return { painted, requested };
   }
 
-  private closePhotoIsSharp(metresPerPixel: number): boolean {
-    const { lat } = vector3ToLatLng(this.camera.position);
+  private closePhotoIsSharp(
+    metresPerPixel: number,
+    lat: number,
+    lon: number
+  ): boolean {
+    const cover = this.overlayPhotoCover(this.baseImagery, lat, lon);
     return closePhotoPaintedSharp({
       metresPerPixel,
       neededZoom: imageryZoom(metresPerPixel, lat),
-      paintedZoom: this.overlayPaintedZoom(this.baseImagery),
+      paintedZoom: cover.painted,
+      requestedZoom: cover.requested,
       hasPicture: this.overlayHasPicture(this.baseImagery),
       photoResolution: this.photoCanvas,
     });
@@ -1341,7 +1382,11 @@ export class TerrainGlobe {
    * A short line when a close photo is actually taking a moment.
    * A fast tile never shows it. The words stay off the search and the panel.
    */
-  private syncFocusHint(metresPerPixel: number): void {
+  private syncFocusHint(
+    metresPerPixel: number,
+    lat: number,
+    lon: number
+  ): void {
     const tiles = this.tiles as unknown as {
       loadingTiles?: Iterable<unknown>;
     };
@@ -1356,7 +1401,15 @@ export class TerrainGlobe {
       if (this.focusEl) this.focusEl.hidden = true;
       return;
     }
-    const sharp = this.closePhotoIsSharp(metresPerPixel);
+    // A city flight can already be inside the close band while the camera
+    // is still coming in. Start the wait after landing, or the line gives
+    // up a couple of seconds after Tokyo arrives.
+    if (currentFlightTarget() != null) {
+      this.focusSince = 0;
+      this.focusSettled = false;
+      this.focusFallbackUntil = 0;
+    }
+    const sharp = this.closePhotoIsSharp(metresPerPixel, lat, lon);
     const now = performance.now();
     if (this.focusSince === 0) this.focusSince = now;
     // Wall time, so a slow renderer still gives up. The line stays up until

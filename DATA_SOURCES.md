@@ -24,7 +24,7 @@ Terrain height and city lights are separate sources, listed under
 | `MODIS_Aqua_L3_SST_Thermal_9km_Day_Monthly`     | MODIS / Aqua           | Sea surface temp  | 9 km        | Monthly, 2002→              | Ocean thermal SST.                                                                                                                   |
 | `IMERG_Precipitation_Rate`                      | GPM IMERG              | Rain and snow     | ~10 km      | Daily, 2000→                | Daily precipitation rate. Recent weeks step day by day.                                                                              |
 | `GLDAS_Underground_Soil_Moisture_Monthly`       | GLDAS land model       | Soil moisture     | ~25 km      | Monthly, 2000→              | Surface 0–10 cm column, not root zone.                                                                                               |
-| `OPERA_L3_Dynamic_Surface_Water_Extent-HLS`     | HLS Landsat/Sentinel-2 | Surface water     | 30 m        | Daily, 2016→                | One day near mid-month. Cloud and snow/ice are their own classes.                                                                    |
+| `OPERA_L3_Dynamic_Surface_Water_Extent-HLS`     | HLS Landsat/Sentinel-2 | Surface water     | 30 m        | Daily, 2016→                | One day near mid-month. Snow and ice stay painted. Cloud is keyed out.                                                               |
 | `MODIS_Terra_L3_Snow_Cover_Monthly_Average_Pct` | MODIS / Terra          | Snow cover %      | 2 km        | Monthly, 2000→              | Average snow-covered fraction.                                                                                                       |
 | `AMSRU2_Snow_Water_Equivalent_Monthly`          | AMSR2 / GCOM-W1        | Snow water eq.    | 25 km       | Monthly, 2012-08 to 2025-08 | Microwave SWE in mm. 0 mm is no snow or no retrieval. AU_MoSno v1, DOI [10.5067/43NH9LHM9YRK](https://doi.org/10.5067/43NH9LHM9YRK). |
 | `MERRA2_..._Aerosol_Optical_Thickness_550nm...` | MERRA-2 reanalysis     | Aerosols (AOD)    | ~50 km      | Monthly, 1980→              | Whole-column optical thickness; dust and smoke, not surface air.                                                                     |
@@ -76,9 +76,10 @@ Terrain height and city lights are separate sources, listed under
   through 2026-12-24. Capabilities still list June 2021 through December
   2022, but every day in that span paints only a few leftover pixels, so
   the timeline omits those months. Dry land is keyed out on the globe so
-  the satellite photo shows through the orbital strips. Cloud stays as a
-  light veil. Each day's pass only scans some strips, so not every lake
-  appears on every date. Cite OPERA_L3_DSWX-HLS_V1 v1.0,
+  the satellite photo shows through the orbital strips. Cloud is keyed out
+  with dry land so grey boxes do not cover the photo. Each day's pass only
+  scans some strips, so not every lake appears on every date. Cite
+  OPERA_L3_DSWX-HLS_V1 v1.0,
   DOI 10.5067/OPDSW-PL3V1.
 - **High-resolution study patch** — HLS (Harmonized Landsat-Sentinel), ~30 m. HLS
   is per-scene daily imagery, so a given day may be cloudy or off-swath.
