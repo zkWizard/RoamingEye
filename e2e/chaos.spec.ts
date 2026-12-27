@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { awaitAppInteractive } from "./boot";
+import { awaitAppInteractive, awaitLiveMenu } from "./boot";
 import { appConsoleErrors } from "./console-errors";
 
 /**
@@ -31,7 +31,7 @@ const ACTIONS = 60;
 test("survives a seeded interaction storm and settles healthy", async ({
   page,
 }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(180_000);
   console.log(`chaos seed: ${SEED} (replay with CHAOS_SEED=${SEED})`);
   const rand = mulberry32(SEED);
   const pick = <T>(items: T[]): T => items[Math.floor(rand() * items.length)];
@@ -140,7 +140,26 @@ test("survives a seeded interaction storm and settles healthy", async ({
   console.log(`storm: ${log.join(" → ")}`);
 
   // --- Settle & assert health ---------------------------------------------------
-  // Leave any armed/open transient states.
+  // Leave any armed/open transient states. Measure and search sit above
+  // Draw, so Escape alone can leave the region tool armed. Today's Earth
+  // hides the month track, which the scrub check still needs.
+  await page.keyboard.press("Escape");
+  const measureClose = page.locator(".measure-card__actions button", {
+    hasText: "Close",
+  });
+  if (await measureClose.isVisible()) {
+    await measureClose.click({ timeout: 2000 });
+  }
+  if (
+    await page
+      .locator("#controls")
+      .evaluate((el) => el.classList.contains("is-today-earth"))
+  ) {
+    await awaitLiveMenu(page);
+    await page
+      .locator('.toolbar__item[data-overlay="today-earth"]')
+      .click({ timeout: 2000 });
+  }
   await page.keyboard.press("Escape");
   const draw = page.locator(".draw-button");
   if ((await draw.getAttribute("aria-pressed")) === "true") {

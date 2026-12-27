@@ -111,6 +111,9 @@ for (const vp of [
     await page.setViewportSize(vp);
     await page.goto("/");
     await awaitAppInteractive(page);
+    // Hold the idle turn before the overlay loads. A slow sheet can sit
+    // past the 2.8s wait, and a drifted camera makes the projected marker miss.
+    await holdIdleSpin(page);
 
     // On a phone the toggles live in a collapsed sheet, so the row is not
     // visible until Map is opened. Close it again before the hover: an open

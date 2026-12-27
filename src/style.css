@@ -5993,11 +5993,15 @@ body:has(#app.mobile-compact-ui.is-comparing)
    wordmark's own height plus a gap. 13rem is the dock, the credits and a
    margin, so a chart that grows to the cap still stops above the ramp.
    1366x768 is inside this band: a centred chart stood on the dock.
-   800px stays out, so a window with that much height keeps the centred chart. */
+   800px stays out, so a window with that much height keeps the centred chart.
+   5.5rem cleared the wordmark, but at 1280x720 the chart then covered Draw
+   region. Start below the actions pill so that button stays reachable. */
 @media (min-width: 1200px) and (max-height: 768px) {
   .probe {
-    top: 5.5rem;
-    max-height: calc(100vh - 5.5rem - 13rem);
+    top: calc(clamp(0.75rem, 2vw, 1.25rem) + 52px + 3.4rem);
+    max-height: calc(
+      100vh - (clamp(0.75rem, 2vw, 1.25rem) + 52px + 3.4rem) - 13rem
+    );
   }
 
   .probe__chart {
@@ -12792,6 +12796,19 @@ body.search-open .explore {
     overflow: visible;
     text-overflow: clip;
     white-space: nowrap;
+  }
+
+  /* Wrapped chips leave empty space over the globe. Keep the hit
+     target on the chips and Hide so a hover still reaches the map. */
+  .explore__row,
+  .explore__chips {
+    pointer-events: none;
+  }
+
+  .explore__chip,
+  .explore__hide,
+  .explore__label {
+    pointer-events: auto;
   }
 }
 

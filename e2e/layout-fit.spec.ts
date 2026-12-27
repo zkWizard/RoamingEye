@@ -128,6 +128,17 @@ for (const size of LAPTOPS) {
         "the chart covers the name"
       ).toBeGreaterThanOrEqual(open.brand!.bottom - 1);
     }
+    const drawHit = await page.evaluate(() => {
+      const draw = document.querySelector(".draw-button");
+      if (!(draw instanceof HTMLElement)) return "";
+      const box = draw.getBoundingClientRect();
+      const hit = document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2
+      );
+      return hit?.closest(".draw-button") ? "draw" : (hit?.id ?? "");
+    });
+    expect(drawHit, "the chart covers Draw region").toBe("draw");
   });
 }
 

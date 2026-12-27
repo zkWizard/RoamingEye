@@ -34,10 +34,14 @@ test(
   async ({ page }) => {
     await awaitLiveMenu(page);
     const items = page.locator(".toolbar__item");
-    // Real light arrives with the sun chunk, just after the first frame.
+    // Real light arrives with the sun chunk, after the sharp globe picture.
+    // Slow imagery can push that past the default 5s expect timeout.
+    await page.waitForFunction(() => window.__Q__ === "sharp", null, {
+      timeout: 20_000,
+    });
     await expect(
       page.locator('.toolbar__item[data-overlay="real-light"]')
-    ).toHaveCount(1);
+    ).toHaveCount(1, { timeout: 15_000 });
     // Six map details, Ocean currents, Space Station, Today's Earth, Weather
     // now, Cyclones, Active fires, six satellite classes, plus Clearer
     // close-up, Day and night sunlight, Sunlight on the maps, and Sky glow
@@ -380,6 +384,7 @@ test("toggling volcanoes surfaces its color key in the legend", async ({
 });
 
 test("hovering a volcano marker shows its details", async ({ page }) => {
+  await holdIdleSpin(page);
   const volcanoesLoaded = page.waitForResponse("**/data/volcanoes.json");
   await page.locator('.toolbar__item[data-overlay="volcanoes"]').click();
   await volcanoesLoaded;
@@ -501,6 +506,9 @@ test("a drawn region offers a close-up and shows the chip", async ({
 });
 
 test("hovering a city dot shows its name", async ({ page }) => {
+  // Hold the idle turn before the city list loads. A slow fetch can sit
+  // past the 2.8s wait, and a drifted camera makes the projected dot miss.
+  await holdIdleSpin(page);
   const citiesLoaded = page.waitForResponse("**/data/cities.json");
   await page.locator('.toolbar__item[title="Cities"]').click();
   await citiesLoaded;
@@ -510,14 +518,13 @@ test("hovering a city dot shows its name", async ({ page }) => {
 
   const viewport = page.viewportSize();
   if (!viewport) throw new Error("no viewport");
-  // Denver (39.741, -104.986), facing the default camera, the most isolated
-  // dot in view (~52 px from its nearest neighbour against a ~5 px pick
-  // radius), and high above the bottom-centre HUD stack. Quito was the old
-  // target, but it projects a pixel below the vertical centre, which the
-  // growing HUD stack now covers.
+  // Bogota (4.598, -74.085), facing the default camera, isolated from its
+  // nearest neighbour, and below the Explore chips. Denver was the old
+  // target, but at 1280x720 it sits on that chip row. Quito projects a
+  // pixel below the vertical centre, which the growing HUD stack covers.
   const pt = screenPointFor(
-    39.741,
-    -104.986,
+    4.598,
+    -74.085,
     viewport.width,
     viewport.height,
     camera.distance,
@@ -538,7 +545,7 @@ test("hovering a city dot shows its name", async ({ page }) => {
   let jitter = 0;
   await expect(async () => {
     await page.mouse.move(pt.x + (jitter ^= 1), pt.y);
-    await expect(tooltip).toContainText("Denver · United States of America", {
+    await expect(tooltip).toContainText("Bogota · Colombia", {
       timeout: 300,
     });
   }).toPass({ timeout: 10_000 });
@@ -1076,5 +1083,6 @@ declare global {
   interface Window {
     __APP_READY__?: boolean;
     __RENDER_ACTIVE__?: boolean;
+    __Q__?: "prime" | "sharp";
   }
 }
