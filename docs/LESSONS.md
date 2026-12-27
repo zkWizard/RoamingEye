@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. A first visit city search opened the place card and left the globe on open ocean, because hiding the welcome stopped the flight that had already started. The suite never saw it: tests boot with the welcome already closed, and the smoke search does not read the camera. Whole Earth also passed 1100 as a duration, and the flyer treats that number as seconds.
 - 2026-12-27. The first snow and smoke frames sat under the open view picker on a laptop and cropped tight on a phone, and the plain sentence hid on the phone dock. A chosen earlier year also jumped to the latest showcase year. The frames now sit in the open map, the phone keeps that one sentence, and an earlier year stays on a nearby month in the same season.
 - 2026-12-27. Batch 7 review: a second close-up reused the previous photo, and a failed download left the loading line up. The rail also resynced on every body change.
 - 2026-12-27. Lifting the wonder card from the timeline alone dropped it onto the camera row. The fire aim also walked every hot spot on Earth. The card now stays above the live dock and the camera row, and a water cell only looks at fires in that cell.
