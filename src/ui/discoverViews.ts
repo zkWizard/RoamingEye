@@ -5,11 +5,11 @@
 
 import { closeExperiences } from "./experienceExclusive";
 import type { DiscoverViewControl } from "./discoverCopy";
+import { surfaceWaterView, wholeEarthView } from "../lib/search/topicFly";
 import {
-  snowWaterView,
-  surfaceWaterView,
-  wholeEarthView,
-} from "../lib/search/topicFly";
+  SNOW_WATER_SHOWCASE_DISTANCE,
+  snowWaterShowcaseMonth,
+} from "../lib/snowWaterTimeline";
 import type { LayerId, YearMonth } from "../lib/timeline";
 import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
 
@@ -69,14 +69,14 @@ const europeNight = {
 const rockiesSnow = {
   lat: 44.5,
   lon: -110.5,
-  distance: 1.62,
+  distance: SNOW_WATER_SHOWCASE_DISTANCE,
   pitch: 22,
   heading: 8,
 } as const;
 
 const lakeMead = surfaceWaterView();
 const rainWorld = wholeEarthView();
-const snowNorth = snowWaterView();
+const snowMonth = snowWaterShowcaseMonth();
 
 export const DISCOVER_VIEWS: Record<DiscoverViewControl, DiscoverView> = {
   minute: {
@@ -119,10 +119,10 @@ export const DISCOVER_VIEWS: Record<DiscoverViewControl, DiscoverView> = {
   snowpack: {
     kind: "layer",
     layer: "swe",
-    date: { year: 2025, month: 2 },
+    date: { year: snowMonth.year, month: snowMonth.month },
     lat: rockiesSnow.lat,
     lon: rockiesSnow.lon,
-    distance: Math.max(rockiesSnow.distance, snowNorth.distance),
+    distance: rockiesSnow.distance,
     pitch: rockiesSnow.pitch,
     heading: rockiesSnow.heading,
     announce: "Mountain snowpack in the Rockies.",

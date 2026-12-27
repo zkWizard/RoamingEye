@@ -220,6 +220,8 @@ describe("matchCommandIntents", () => {
     expect(parseIntent("snowpack")?.data).toMatchObject({
       type: "layer",
       layerId: "swe",
+      year: 2025,
+      month: 3,
     });
     expect(parseIntent("deep snow")?.data).toMatchObject({
       type: "layer",

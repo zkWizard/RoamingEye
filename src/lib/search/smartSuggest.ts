@@ -1,7 +1,8 @@
+import { snowWaterShowcaseMonth } from "../snowWaterTimeline";
 import { WATER_SHOWCASE_MONTH } from "../waterTimeline";
 import { fold, matchScore } from "./rank";
 import type { SearchHit } from "./provider";
-import { surfaceWaterView } from "./topicFly";
+import { snowWaterView, surfaceWaterView } from "./topicFly";
 
 /**
  * Everyday starter rows and category lists for the empty search field.
@@ -501,7 +502,9 @@ const ACTIONS: readonly CuratedAction[] = [
       data: {
         type: "layer",
         layerId: "swe",
-        view: { lat: 50, lon: -105, distance: 1.7 },
+        view: snowWaterView(),
+        year: snowWaterShowcaseMonth().year,
+        month: snowWaterShowcaseMonth().month,
       },
     },
   },

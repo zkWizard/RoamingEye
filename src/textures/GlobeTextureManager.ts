@@ -527,11 +527,22 @@ export class GlobeTextureManager {
     }
     if (layer.id === "water") {
       return import("../lib/waterPaint")
-        .then(({ paintWaterTexture }) => {
-          paintWaterTexture(texture);
-        })
+        .then(({ paintWaterTexture }) => paintWaterTexture(texture))
         .catch(() => {
           // The NASA colours still draw. A key failure is not a missing month.
+        });
+    }
+    if (layer.id === "swe") {
+      return import("../lib/snowWaterPaint")
+        .then(({ snowWaterGlobeCellPixels, softenSnowWaterTexture }) => {
+          const image = texture.image as { width?: number } | null;
+          softenSnowWaterTexture(
+            texture,
+            snowWaterGlobeCellPixels(image?.width ?? 0)
+          );
+        })
+        .catch(() => {
+          // The NASA colours still draw. A soften failure is not a missing month.
         });
     }
     return Promise.resolve();

@@ -2,6 +2,7 @@ import { LOOKS, type LookId } from "../../fx/looks";
 import { SETTINGS_COPY } from "../../ui/settingsCopy";
 import { plainLayerName, plainLayerSubtitle } from "../plainLanguage";
 import { LAYER_ORDER, type LayerId } from "../timeline";
+import { snowWaterShowcaseMonth } from "../snowWaterTimeline";
 import { WATER_SHOWCASE_MONTH } from "../waterTimeline";
 import { snowWaterView, surfaceWaterView, wholeEarthView } from "./topicFly";
 import {
@@ -146,7 +147,14 @@ function layerAction(layerId: LayerId): IntentAction {
     return { type: "layer", layerId, view: wholeEarthView() };
   }
   if (layerId === "swe") {
-    return { type: "layer", layerId, view: snowWaterView() };
+    const month = snowWaterShowcaseMonth();
+    return {
+      type: "layer",
+      layerId,
+      view: snowWaterView(),
+      year: month.year,
+      month: month.month,
+    };
   }
   if (layerId === "water") {
     return {

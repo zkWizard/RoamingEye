@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HEADLINE_TOUR_ID, guidedTourById } from "../tours/catalog";
+import { snowWaterShowcaseMonth } from "../lib/snowWaterTimeline";
 import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
 import { thenNowPresetById } from "../lib/thenNowPresets";
 import { DISCOVER_FEATURED, isDiscoverView } from "./discoverCopy";
@@ -38,7 +39,10 @@ describe("Discover featured actions", () => {
     });
     expect(layerOf(DISCOVER_VIEWS.snowpack)).toMatchObject({
       layer: "swe",
-      date: { year: 2025, month: 2 },
+      date: {
+        year: snowWaterShowcaseMonth().year,
+        month: snowWaterShowcaseMonth().month,
+      },
     });
     expect(DISCOVER_VIEWS.change).toMatchObject({
       kind: "then-now",

@@ -60,6 +60,12 @@ import {
   rainFetchDate,
   scrubberMonths,
 } from "./lib/rainTimeline";
+import {
+  SNOW_WATER_SPARSE_NOTE,
+  snowWaterMonthHasLittleSnow,
+  snowWaterShowcaseMonth,
+} from "./lib/snowWaterTimeline";
+import { snowWaterView } from "./lib/search/topicFly";
 import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
 import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { SearchHandlers } from "./ui/mountSearch";
@@ -715,6 +721,9 @@ let capabilitiesPending = true;
 const restoredMonth = initialView.month ?? storedSession.month;
 if (restoredMonth) {
   currentIndex = scrubberIndex(months, restoredMonth);
+} else if (currentLayer === "swe") {
+  // The newest snow-water month is often late summer and nearly empty.
+  currentIndex = nearestMonthIndex(months, snowWaterShowcaseMonth());
 }
 currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[currentLayer]);
 let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
@@ -722,6 +731,29 @@ let gazeHeading = wrapHeading(initialView.camera?.hdg ?? 0);
 if (initialView.camera) {
   const { lat, lon, alt } = initialView.camera;
   camera.position.copy(latLngToVector3(lat, lon, EARTH_RADIUS + alt));
+} else if (currentLayer === "swe") {
+  const view = snowWaterView();
+  camera.position.copy(
+    latLngToVector3(globeLatitude(view.lat), view.lon, view.distance)
+  );
+  // Write the framed place into the link before the idle turn starts,
+  // so a Snow water visit stays on the Rockies until the visitor moves.
+  const placed = vector3ToLatLng(camera.position);
+  const hash = new URLSearchParams(
+    location.hash.startsWith("#") ? location.hash.slice(1) : location.hash
+  );
+  hash.set("layer", "swe");
+  const framedMonth = months[currentIndex];
+  if (!hash.get("t") && framedMonth) {
+    hash.set(
+      "t",
+      `${framedMonth.year}-${String(framedMonth.month).padStart(2, "0")}`
+    );
+  }
+  hash.set("lat", placed.lat.toFixed(2));
+  hash.set("lon", placed.lon.toFixed(2));
+  hash.set("alt", (camera.position.length() - EARTH_RADIUS).toFixed(2));
+  history.replaceState(null, "", `#${hash.toString()}`);
 }
 
 // The time-lapse (TimeSlider's play button). Playback holds on each month until
@@ -1285,6 +1317,7 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   compareControls?.exit();
   const selected = months[currentIndex];
   const wasAtEnd = currentIndex === months.length - 1;
+  const enteringSnowWater = id === "swe" && currentLayer !== "swe";
   currentLayer = id;
   legend?.setLayer(id);
   // A failed chunk already raised its own toast when the search ran.
@@ -1298,9 +1331,11 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   // annual layers step by year). Opening rain from the newest entry of
   // another layer lands on the newest rain day.
   currentIndex =
-    id === "precip" && wasAtEnd
-      ? months.length - 1
-      : scrubberIndex(months, selected);
+    id === "swe"
+      ? nearestMonthIndex(months, snowWaterShowcaseMonth())
+      : id === "precip" && wasAtEnd
+        ? months.length - 1
+        : scrubberIndex(months, selected);
   currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[id]);
   buildTimeline();
   if (studyRegion.active) studyRegion.setMonth(months[currentIndex]);
@@ -1308,6 +1343,12 @@ function switchLayer(id: LayerId, { fromStory = false } = {}): void {
   resetPrefetch();
   scheduleHashSync();
   if (place) chartPlace?.(place);
+  // Frame the Rockies when Snow water opens without a story camera.
+  // A shared link that already named a place keeps that camera.
+  if (enteringSnowWater && !fromStory) {
+    const view = snowWaterView();
+    flyToView(globeLatitude(view.lat), view.lon, view.distance);
+  }
 }
 
 if (layerEl) {
@@ -6726,7 +6767,12 @@ function setStatus(text: string): void {
     utcYearMonth(),
     { capabilitiesPending }
   );
-  const next = text || note.text;
+  const sparseSnow =
+    !text &&
+    currentLayer === "swe" &&
+    months[currentIndex] != null &&
+    snowWaterMonthHasLittleSnow(months[currentIndex]);
+  const next = text || (sparseSnow ? SNOW_WATER_SPARSE_NOTE : note.text);
   // The row is aria-live: rewriting identical text re-announces it, and this
   // runs on every settled imagery load (i.e. every scrub).
   if (statusEl.textContent !== next) statusEl.textContent = next;

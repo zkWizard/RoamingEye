@@ -943,7 +943,14 @@ export class TerrainGlobe {
                   )
                 : paint === "water"
                   ? await import("../lib/waterPaint").then(
-                      ({ paintWaterBlob }) => paintWaterBlob(blob)
+                      async ({ paintWaterBlob }) => {
+                        const { mercatorTileBoundsFromUrl } =
+                          await import("../lib/waterCoastMask");
+                        return paintWaterBlob(
+                          blob,
+                          mercatorTileBoundsFromUrl(url) ?? undefined
+                        );
+                      }
                     )
                   : await import("../lib/rainRecolor").then(
                       ({ recolorRainBlob }) => recolorRainBlob(blob)

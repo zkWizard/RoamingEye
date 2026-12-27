@@ -238,7 +238,15 @@ function paintThumbnail(
         .then(async (blob) => {
           if (!blob) return null;
           const { paintWaterBlob } = await import("../lib/waterPaint");
-          return URL.createObjectURL(await paintWaterBlob(blob));
+          const { WATER_CARD_BBOX } = await import("../lib/waterTimeline");
+          const parts = WATER_CARD_BBOX.split(",").map(Number);
+          const south = parts[0] ?? 0;
+          const west = parts[1] ?? 0;
+          const north = parts[2] ?? 0;
+          const east = parts[3] ?? 0;
+          return URL.createObjectURL(
+            await paintWaterBlob(blob, { south, west, north, east })
+          );
         })
         .then((next) => {
           if (next) img.src = next;
