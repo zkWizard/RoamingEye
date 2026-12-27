@@ -30,6 +30,41 @@ function event(
   };
 }
 
+function oldSearchEvents(
+  list: readonly EarthEvent[],
+  query: string
+): EarthEvent[] {
+  const q = query
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  if (q.length < 2) return [];
+  const tokens = q.split(" ").filter((token) => token.length >= 2);
+  if (tokens.length === 0) return [];
+  const wordMatches = (word: string, token: string): boolean => {
+    if (word === token) return true;
+    if (token.length <= 3 || !word.startsWith(token)) return false;
+    return word.length - token.length >= 2;
+  };
+  return list.filter((event) => {
+    const hay = [event.name, ...event.aliases]
+      .map((name) =>
+        name
+          .toLowerCase()
+          .normalize("NFKD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim()
+      )
+      .join(" | ");
+    return tokens.every((token) =>
+      hay.split(" ").some((word) => wordMatches(word, token))
+    );
+  });
+}
+
 const INDEX: EarthEvent[] = [
   event({
     id: "ian",
@@ -264,6 +299,63 @@ describe("eventTitle", () => {
         })
       )
     ).toBe("Magnitude 7.7 earthquake near Pitaloza Arriba, Panama");
+    expect(
+      eventTitle(
+        event({
+          id: "tohoku",
+          name: "M9.1 2011 Great Tohoku Earthquake, Japan",
+          category: "earthquake",
+        })
+      )
+    ).toBe("Magnitude 9.1 earthquake, Great Tohoku, Japan");
+  });
+
+  it("reads dash wildfire titles as a place, a direction, or a named fire", () => {
+    expect(
+      eventTitle(
+        event({
+          id: "big-sur",
+          name: "Wildfire - Big Sur, California, USA (2022)",
+          category: "wildfire",
+        })
+      )
+    ).toBe("Wildfire in Big Sur, California");
+    expect(
+      eventTitle(
+        event({
+          id: "slovenia",
+          name: "Wildfires - Slovenia (2019)",
+          category: "wildfire",
+        })
+      )
+    ).toBe("Wildfires in Slovenia");
+    expect(
+      eventTitle(
+        event({
+          id: "mesa",
+          name: "Wildfire - E of Mesa, Arizona - United States (2022)",
+          category: "wildfire",
+        })
+      )
+    ).toBe("Wildfire east of Mesa, Arizona");
+    expect(
+      eventTitle(
+        event({
+          id: "lane",
+          name: "Wildfire - Lane County (Middle Fork Complex), Oregon, United States (2021)",
+          category: "wildfire",
+        })
+      )
+    ).toBe("Middle Fork Complex, Lane County, Oregon");
+    expect(
+      eventTitle(
+        event({
+          id: "braga",
+          name: "Wildfire - E of Braga - Portugal (2022)",
+          category: "wildfire",
+        })
+      )
+    ).toBe("Wildfire east of Braga, Portugal");
   });
 });
 
@@ -379,6 +471,100 @@ describe("bundled events index", () => {
       )
     ).toBe(true);
     expect(searchEvents(events, "Camp Fire")[0]?.name).toMatch(/Camp Fire/i);
+  });
+
+  it("keeps the earlier bundled matches a person could already find", () => {
+    const queries = [
+      "Katr",
+      "Tonga",
+      "Tonga eruption",
+      "Dust storm",
+      "dust",
+      "Tohoku",
+      "fires",
+      "Oregon fires",
+      "Japan earthquakes",
+      "quakes",
+      "Austin",
+      "Miami",
+      "Camp",
+      "Black Summer",
+      "ian",
+      "hurric",
+      "Kilauea",
+      "Japan",
+      "Oregon",
+      "Camp Fire",
+      "Hurricane Ian",
+    ];
+    for (const query of queries) {
+      const earlier = oldSearchEvents(events, query);
+      const next = new Set(
+        searchEvents(events, query, events.length).map((item) => item.id)
+      );
+      expect(
+        earlier.filter((item) => !next.has(item.id)).map((item) => item.name),
+        query
+      ).toEqual([]);
+    }
+    expect(searchEvents(events, "Katr")[0]?.name).toMatch(/Katrine/i);
+    expect(
+      searchEvents(events, "Dust storm").some((item) =>
+        /dust storm/i.test(item.name)
+      )
+    ).toBe(true);
+    expect(searchEvents(events, "Tohoku")[0]?.name).toMatch(/Tohoku/);
+    expect(searchEvents(events, "Japan earthquakes").length).toBeGreaterThan(0);
+    expect(
+      searchEvents(events, "Japan earthquakes").every(
+        (item) => item.category === "earthquake"
+      )
+    ).toBe(true);
+    expect(searchEvents(events, "quakes").length).toBeGreaterThan(0);
+    expect(
+      searchEvents(events, "quakes").every(
+        (item) => item.category === "earthquake"
+      )
+    ).toBe(true);
+  });
+
+  it("reads a broad sample of real wildfire titles in plain words", () => {
+    const wildfires = events.filter((item) => item.category === "wildfire");
+    const dashed = wildfires.filter((item) =>
+      /^wildfires?\s*-/i.test(item.name)
+    );
+    expect(dashed.length).toBeGreaterThan(500);
+    for (const item of dashed) {
+      const title = eventTitle(item);
+      expect(title, item.name).not.toMatch(/ - /);
+      expect(title, item.name).not.toMatch(/\bUSA\b|United States/);
+      expect(title, item.name).not.toMatch(/County County/);
+      expect(title.length, item.name).toBeGreaterThan(3);
+    }
+    const byName = (name: string) =>
+      eventTitle(events.find((item) => item.name === name)!);
+    expect(byName("Wildfire - Big Sur, California, USA (2022)")).toBe(
+      "Wildfire in Big Sur, California"
+    );
+    expect(byName("Wildfires - Slovenia (2019)")).toBe("Wildfires in Slovenia");
+    expect(byName("Wildfire - E of Mesa, Arizona - United States (2022)")).toBe(
+      "Wildfire east of Mesa, Arizona"
+    );
+    expect(
+      byName(
+        "Wildfire - Lane County (Middle Fork Complex), Oregon, United States (2021)"
+      )
+    ).toBe("Middle Fork Complex, Lane County, Oregon");
+    expect(byName("Wildfire AUSTIN, Clackamas, Oregon (2026)")).toBe(
+      "Austin wildfire, Clackamas County, Oregon"
+    );
+    expect(byName("Wildfire Bras, Sanders, Montana (2026)")).toBe(
+      "Bras wildfire, Sanders County, Montana"
+    );
+    const californiaDash = dashed.find(
+      (item) => item.name === "Wildfire - Big Sur, California, USA (2022)"
+    );
+    expect(eventTitle(californiaDash!)).not.toMatch(/County/);
   });
 
   it("covers every category the layer map names", () => {

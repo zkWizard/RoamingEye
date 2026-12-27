@@ -1,8 +1,13 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   EVENT_LAYER,
+  eventDetail,
+  eventTitle,
+  parseEventIndex,
   primeEventCache,
   resetEventIndexCache,
+  searchEvents,
   type EarthEvent,
 } from "../events";
 import type { SearchHit, SearchProvider } from "./provider";
@@ -316,5 +321,57 @@ describe("city search and borrowed incident names", () => {
       data: { type: "event", eventId: camp.id },
     };
     expect(omitBorrowedPlaceEvents([campHit], "Camp")).toEqual([campHit]);
+  });
+
+  it("keeps event rows when the query names a kind of event", () => {
+    const file = JSON.parse(
+      readFileSync(
+        new URL("../../../public/data/events.json", import.meta.url),
+        "utf8"
+      )
+    ) as { events: unknown[] };
+    const events = parseEventIndex(file);
+    primeEventCache(events);
+
+    const rankedEvents = (query: string): SearchHit[] => {
+      const hits = searchEvents(events, query).map((event, index) => ({
+        id: event.id,
+        group: "Events",
+        title: eventTitle(event),
+        subtitle: eventDetail(event),
+        score: 600 - index,
+        data: { type: "event" as const, eventId: event.id },
+      }));
+      return rankSearchHits(hits, query).filter(
+        (hit) => hit.data.type === "event"
+      );
+    };
+
+    for (const query of [
+      "fires",
+      "Oregon fires",
+      "Japan earthquakes",
+      "quakes",
+    ]) {
+      const ranked = rankedEvents(query);
+      expect(ranked.length, query).toBeGreaterThan(0);
+    }
+    expect(
+      rankedEvents("fires").every((hit) =>
+        /wildfire|fire/i.test(`${hit.title} ${hit.subtitle ?? ""}`)
+      )
+    ).toBe(true);
+    expect(
+      rankedEvents("Japan earthquakes").every((hit) =>
+        /earthquake/i.test(hit.title + (hit.subtitle ?? ""))
+      )
+    ).toBe(true);
+    expect(
+      rankedEvents("Tohoku").some((hit) => /Tohoku/i.test(hit.title))
+    ).toBe(true);
+    expect(rankedEvents("Austin")).toEqual([]);
+    expect(
+      rankedEvents("Japan").some((hit) => /volcano|earthquake/i.test(hit.title))
+    ).toBe(true);
   });
 });

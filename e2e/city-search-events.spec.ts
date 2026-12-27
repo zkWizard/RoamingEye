@@ -102,6 +102,10 @@ for (const phone of [
       page.locator(".search__result-name", { hasText: /^Austin$/ })
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".tilt-dock")).toBeHidden();
+    const dockDisplay = await page
+      .locator(".tilt-dock")
+      .evaluate((dock) => getComputedStyle(dock).display);
+    expect(dockDisplay).not.toBe("none");
     await expect(page.locator(".search__results")).not.toContainText(
       "Clackamas"
     );

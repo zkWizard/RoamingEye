@@ -227,7 +227,10 @@ function plainWords(value: string): string {
 }
 
 function stripYear(name: string): string {
-  return name.replace(/\s*\(\d{4}\)\s*$/, "").trim();
+  let text = name.replace(/\s*\(\d{4}\)\s*$/, "").trim();
+  const repeat = text.match(/^(.*)\s+\(([^)]+)\)\s*$/);
+  if (repeat?.[1]?.includes(`(${repeat[2]})`)) text = repeat[1].trim();
+  return text;
 }
 
 /** Drop incident-report jargon that a person would not type or read. */
@@ -245,13 +248,132 @@ function stripJargon(name: string): string {
     .trim();
 }
 
+const US_STATES = new Set([
+  "alabama",
+  "alaska",
+  "arizona",
+  "arkansas",
+  "california",
+  "colorado",
+  "connecticut",
+  "delaware",
+  "florida",
+  "georgia",
+  "hawaii",
+  "idaho",
+  "illinois",
+  "indiana",
+  "iowa",
+  "kansas",
+  "kentucky",
+  "louisiana",
+  "maine",
+  "maryland",
+  "massachusetts",
+  "michigan",
+  "minnesota",
+  "mississippi",
+  "missouri",
+  "montana",
+  "nebraska",
+  "nevada",
+  "new hampshire",
+  "new jersey",
+  "new mexico",
+  "new york",
+  "north carolina",
+  "north dakota",
+  "ohio",
+  "oklahoma",
+  "oregon",
+  "pennsylvania",
+  "rhode island",
+  "south carolina",
+  "south dakota",
+  "tennessee",
+  "texas",
+  "utah",
+  "vermont",
+  "virginia",
+  "washington",
+  "west virginia",
+  "wisconsin",
+  "wyoming",
+  "district of columbia",
+]);
+
+function isUsState(value: string): boolean {
+  return US_STATES.has(value.toLowerCase().replace(/\./g, "").trim());
+}
+
 function countyLabel(county: string): string {
-  const place = plainWords(county.replace(/\s+county$/i, "").trim());
+  const trimmed = county.trim();
+  if (!trimmed || isUsState(trimmed)) return plainWords(trimmed);
+  if (/\bcounty\b/i.test(trimmed)) return plainWords(trimmed);
+  const place = plainWords(trimmed);
   if (!place) return "";
   return `${place} County`;
 }
 
+function dropCountry(value: string): string {
+  return value
+    .replace(/\s+-\s+(united states|usa|us)$/i, "")
+    .replace(/,?\s*(united states|usa)$/i, "")
+    .trim();
+}
+
+function tidyTitle(value: string): string {
+  return value
+    .replace(/\s+-\s+/g, ", ")
+    .replace(/\s+,/g, ",")
+    .replace(/,+/g, ",")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function plainPlace(value: string): string {
+  return dropCountry(value)
+    .split(/\s+-\s+|,\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .filter((part) => !/^(united states|usa|us)$/i.test(part))
+    .map((part) => plainWords(part))
+    .join(", ");
+}
+
+function namedFire(value: string): string {
+  const plain = tidyTitle(plainWords(value.trim()));
+  if (/\b(fire|complex|fires)\b/i.test(plain)) return plain;
+  return plain ? `${plain} wildfire` : "Wildfire";
+}
+
+/** Dash titles name a place, a direction, or a fire in parentheses. */
+function dashFireTitle(rest: string, plural: boolean): string {
+  const text = dropCountry(rest.replace(/\s+/g, " ").trim());
+  const kind = plural ? "Wildfires" : "Wildfire";
+  const named = text.match(/^(.+?)\s*[([]([^)\]]+)[)\]]\s*(?:,\s*(.+))?$/);
+  if (named) {
+    const fire = namedFire(named[2] ?? "");
+    const place = tidyTitle(plainWords(named[1] ?? ""));
+    const region = named[3] ? plainPlace(named[3]) : "";
+    const where = [place, region].filter(Boolean).join(", ");
+    return where ? `${fire}, ${where}` : fire;
+  }
+  const compass = text.match(/^([NSEW]{1,3})\s+of\s+(.+)$/i);
+  if (compass) {
+    const dir = COMPASS[(compass[1] ?? "").toLowerCase()] ?? compass[1];
+    const where = plainPlace(compass[2] ?? "");
+    return where ? `${kind} ${dir} of ${where}` : `${kind} ${dir} of`;
+  }
+  const where = plainPlace(text);
+  return where ? `${kind} in ${where}` : kind;
+}
+
 function fireTitle(name: string): string {
+  const dashed = name.match(/^(wildfires?)\s*-\s*(.+)$/i);
+  if (dashed) {
+    return dashFireTitle(dashed[2] ?? "", /^wildfires$/i.test(dashed[1] ?? ""));
+  }
   const headed = name.match(/^wildfires?\s*[-:]?\s*(.+)$/i);
   if (!headed) return plainWords(name);
   const parts = headed[1]
@@ -260,14 +382,20 @@ function fireTitle(name: string): string {
     .filter(Boolean);
   if (parts.length === 0) return "Wildfire";
   const fire = plainWords(parts[0].replace(/\s+fire$/i, "").trim());
-  const region = parts[parts.length - 1]
-    .replace(/\s+-\s+.*$/, "")
-    .replace(/\s+united states$/i, "")
-    .trim();
-  const state = plainWords(region);
+  const last = dropCountry(parts[parts.length - 1] ?? "");
+  const state = plainWords(last);
+  const countyRaw = parts.length >= 3 ? (parts[parts.length - 2] ?? "") : "";
+  // County belongs on a US incident title, not on a state or a country.
   const county =
-    parts.length >= 3 ? countyLabel(parts[parts.length - 2] ?? "") : "";
-  const where = [county, state].filter(Boolean).join(", ");
+    parts.length >= 3 && isUsState(last) ? countyLabel(countyRaw) : "";
+  const middle =
+    parts.length >= 3 && !county
+      ? parts
+          .slice(1, -1)
+          .map((part) => plainWords(part))
+          .join(", ")
+      : "";
+  const where = [county || middle, state].filter(Boolean).join(", ");
   if (!fire) return where ? `Wildfire, ${where}` : "Wildfire";
   return where ? `${fire} wildfire, ${where}` : `${fire} wildfire`;
 }
@@ -277,13 +405,15 @@ function quakeTitle(name: string): string {
   if (!match) return plainWords(name);
   const raw = match[2] ?? "";
   const hadDistance = /^\d+\s*km\s+[NSEW]{1,3}\s+of\s+/i.test(raw);
-  const rest = plainWords(
-    raw
-      .replace(/^\d{4}\s+/, "")
-      .replace(/\bearthquake\b/gi, "")
-      .replace(/^\d+\s*km\s+[NSEW]{1,3}\s+of\s+/i, "")
-      .replace(/\s+/g, " ")
-      .trim()
+  const rest = tidyTitle(
+    plainWords(
+      raw
+        .replace(/^\d{4}\s+/, "")
+        .replace(/\bearthquake\b/gi, "")
+        .replace(/^\d+\s*km\s+[NSEW]{1,3}\s+of\s+/i, "")
+        .replace(/\s+/g, " ")
+        .trim()
+    )
   );
   if (!rest) return `Magnitude ${match[1]} earthquake`;
   return hadDistance
@@ -296,8 +426,8 @@ function quakeTitle(name: string): string {
  * "Wildfire AUSTIN, Clackamas, Oregon (2026)"; the list shows plain words.
  */
 export function eventTitle(event: EarthEvent): string {
-  const cleaned = stripJargon(stripYear(event.name));
-  if (event.category === "wildfire") return fireTitle(cleaned);
+  const cleaned = dropCountry(stripJargon(stripYear(event.name)));
+  if (event.category === "wildfire") return tidyTitle(fireTitle(cleaned));
   if (event.category === "earthquake") return quakeTitle(cleaned);
   if (event.category === "volcano") {
     return plainWords(cleaned.replace(/\bVolcano\b/g, "volcano"));
@@ -397,11 +527,15 @@ function eventIntent(tokens: readonly string[]): EventIntent | null {
   };
 }
 
-/**
- * A place-like query matches only the start of an event name or alias.
- * "Austin" does not match "Wildfire Austin, Clackamas, Oregon", and "Camp"
- * still matches "Camp Fire".
- */
+/** True when the query names a kind of event, including a plural. */
+export function queryNamesEventKind(query: string): boolean {
+  const tokens = normalize(query)
+    .split(" ")
+    .filter((token) => token.length >= 2);
+  return eventIntent(tokens) !== null;
+}
+
+/** True when the query is the start of an event name or alias. */
 function namePrefixedBy(name: string, query: string): boolean {
   const nameWords = name.split(" ").filter(Boolean);
   const queryWords = query.split(" ").filter(Boolean);
@@ -447,11 +581,6 @@ export function eventNamedByQuery(event: EarthEvent, query: string): boolean {
   );
 }
 
-function nameContainsPhrase(name: string, query: string): boolean {
-  if (namePrefixedBy(name, query)) return true;
-  return ` ${name} `.includes(` ${query} `);
-}
-
 /**
  * A city search still needs the borrowed incident row in the raw hit list,
  * because that is what asks the world geocoder for the city. The result
@@ -465,11 +594,10 @@ export function isBorrowedPlaceEvent(
 }
 
 /**
- * Place-like queries match the start of an event name, or a phrase inside
- * an everyday name such as "Black Summer". An incident title that only
- * borrowed a city name still matches, so the city lookup can run, and the
- * list hides that row. A query that names a fire, storm, or quake matches
- * that kind of event. At most `limit` rows.
+ * Every query word has to match the name or an alias, in any order, and a
+ * partly typed word can still match. A query that names a kind of event
+ * also keeps that kind, so "fires" and "Tonga eruption" still find rows
+ * whose stored title uses a different word. At most `limit` rows.
  */
 export function searchEvents(
   events: readonly EarthEvent[],
@@ -486,20 +614,14 @@ export function searchEvents(
   for (const event of events) {
     const names = eventNames(event);
     const hay = names.join(" | ");
-    if (intent) {
-      if (event.category !== intent.category) continue;
-      if (intent.named && !tokenIn(hay, intent.named)) continue;
-      if (!intent.nameTokens.every((token) => tokenIn(hay, token))) continue;
-    } else {
-      const named = names.some(
-        (name) =>
-          namePrefixedBy(name, q) ||
-          (!isIncidentReport(event) && nameContainsPhrase(name, q))
-      );
-      const borrowed =
-        isIncidentReport(event) && tokens.every((token) => tokenIn(hay, token));
-      if (!named && !borrowed) continue;
+    const tokenMatch = tokens.every((token) => tokenIn(hay, token));
+    let intentMatch = false;
+    if (intent && event.category === intent.category) {
+      const namedOk = !intent.named || tokenIn(hay, intent.named);
+      const restOk = intent.nameTokens.every((token) => tokenIn(hay, token));
+      intentMatch = namedOk && restOk;
     }
+    if (!tokenMatch && !intentMatch) continue;
     let score = 0;
     if (names.some((name) => name === q)) score += 100;
     else if (names.some((name) => name.startsWith(q))) score += 40;

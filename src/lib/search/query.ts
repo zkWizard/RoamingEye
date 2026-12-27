@@ -1,5 +1,10 @@
 import { greatCircleDistance } from "../geo";
-import { cachedEvent, eventNamedByQuery, isIncidentReport } from "../events";
+import {
+  cachedEvent,
+  eventNamedByQuery,
+  isIncidentReport,
+  queryNamesEventKind,
+} from "../events";
 import { parseIntent } from "./intents";
 import type { SearchHit, SearchProvider } from "./provider";
 import { fold } from "./rank";
@@ -81,7 +86,7 @@ const PLACE_GROUPS = new Set([
 const PLACE_QUERY = /^[\p{L}][\p{L}\s.'’,:-]{0,46}$/u;
 
 const PLACE_QUERY_BLOCK =
-  /\b(hurricane|cyclone|typhoon|wildfire|fire|storm|earthquake|quake|vs|versus|compare|show|where|what|when|why|how)\b/i;
+  /\b(hurricanes?|cyclones?|typhoons?|wildfires?|fires?|storms?|earthquakes?|quakes?|volcano(?:es)?|eruptions?|droughts?|vs|versus|compare|show|where|what|when|why|how)\b/i;
 
 function commandBeatsPlace(hit: SearchHit, query: string): boolean {
   const type = hit.data.type;
@@ -141,12 +146,17 @@ export function omitBorrowedPlaceEvents(
   hits: readonly SearchHit[],
   query: string
 ): SearchHit[] {
-  if (!looksLikePlaceQuery(query)) return [...hits];
+  // "fires", "Oregon fires", and "Japan earthquakes" are event searches.
+  if (queryNamesEventKind(query) || !looksLikePlaceQuery(query)) {
+    return [...hits];
+  }
   return hits.filter((hit) => {
     if (hit.data.type !== "event") return true;
     const event = cachedEvent(hit.data.eventId);
     if (!event) return true;
-    if (!isIncidentReport(event)) return true;
+    // City-search noise is a wildfire incident title that borrowed the
+    // place name. A quake or a volcano found by its place stays.
+    if (event.category !== "wildfire" || !isIncidentReport(event)) return true;
     return eventNamedByQuery(event, query);
   });
 }
