@@ -164,7 +164,9 @@ export function weatherLine(
 ): string {
   if (temperatureC === null && !sky) return "Weather is not in yet";
   const temp =
-    temperatureC === null ? null : `${Math.round(temperatureC)}\u00b0C`;
+    temperatureC === null
+      ? null
+      : `${Math.round(temperatureC)}\u00b0C (${Math.round((temperatureC * 9) / 5 + 32)}\u00b0F)`;
   if (temp && sky) return `${temp}, ${sky}`;
   return temp ?? sky ?? "Weather is not in yet";
 }

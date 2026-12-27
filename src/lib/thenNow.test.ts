@@ -226,6 +226,9 @@ describe("parsePlaceCompare", () => {
       }
     );
     expect(parsePlaceCompare("Amazon vs Congo greenness")?.layer).toBe("ndvi");
+    expect(parsePlaceCompare("Phoenix vs Seattle greenery")?.layer).toBe(
+      "ndvi"
+    );
     expect(parsePlaceCompare("Alps vs Rockies snow")?.layer).toBe("snow");
     expect(parsePlaceCompare("California vs Oregon smoke")?.layer).toBe(
       "aerosol"
