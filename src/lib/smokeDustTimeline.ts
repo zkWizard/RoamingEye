@@ -10,13 +10,13 @@ import { LAYERS, type YearMonth } from "./timeline";
  */
 
 /**
- * Tropical Atlantic, between West Africa and the open ocean. Distance is
+ * Tropical Atlantic, where Sahara dust leaves West Africa. Distance is
  * from the centre of Earth. Far enough out that the dust colours stay on,
- * and the stream plus the coast both stay in view. Stay inside 2.2 so a
- * phone keeps this frame.
+ * and the stream plus the coast both stay in the open part of a laptop
+ * and a phone. Stay inside 2.2 so a phone keeps this frame.
  */
-export const SMOKE_DUST_SHOWCASE_LAT = 18;
-export const SMOKE_DUST_SHOWCASE_LON = -28;
+export const SMOKE_DUST_SHOWCASE_LAT = 17;
+export const SMOKE_DUST_SHOWCASE_LON = -20;
 export const SMOKE_DUST_SHOWCASE_DISTANCE = 2.12;
 
 /** One plain sentence when the chosen month is outside the dust season. */

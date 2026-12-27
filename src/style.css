@@ -10711,6 +10711,19 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     display: none;
   }
 
+  /* Snow cover and smoke need the plain sentence on a phone too. Keep it
+     to one short line under the colour bar so the dock stays compact. */
+  #app.mobile-compact-ui
+    .controls:not(.is-details-open)
+    .legend.is-plain-reading
+    .legend__reading {
+    display: block;
+    margin: 0.08rem 0 0;
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
   #app.mobile-compact-ui
     .controls:not(.is-collapsed):not(.is-details-open)
     .controls__meta {

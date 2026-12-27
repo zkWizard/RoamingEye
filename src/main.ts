@@ -80,6 +80,7 @@ import {
   snowCoverShowcaseMonth,
   snowCoverShowsSparseNote,
 } from "./lib/snowCoverTimeline";
+import { seasonOpeningMonth } from "./lib/seasonOpeningMonth";
 import {
   SMOKE_DUST_SHOWCASE_DISTANCE,
   SMOKE_DUST_SHOWCASE_LAT,
@@ -758,6 +759,14 @@ if (restoredMonth) {
   currentIndex = nearestMonthIndex(months, smokeDustShowcaseMonth());
 }
 currentIndex = clampIndexToLayer(months, currentIndex, LAYERS[currentLayer]);
+/** Month this visit opened on, before a guided view moves the timeline. */
+const arrivalMonth = months[currentIndex]!;
+const arrivalNewest = months[months.length - 1]!;
+/** True when this visit is still on the newest month and no link named another. */
+const arrivedOnNewestMonth =
+  initialView.month == null &&
+  arrivalMonth.year === arrivalNewest.year &&
+  arrivalMonth.month === arrivalNewest.month;
 /** True only when this boot framed a guided showcase view. */
 let framedShowcaseBoot = false;
 let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
@@ -1426,8 +1435,21 @@ function applySnowWaterOpening(previous: YearMonth | undefined): void {
 
 /** Winter month and the snow line, unless the visitor already chose those. */
 function applySnowCoverOpening(previous: YearMonth | undefined): void {
-  if (!previous || !snowCoverMonthShowsSnow(previous.month)) {
-    timeSlider?.seek(nearestMonthIndex(months, snowCoverShowcaseMonth()));
+  const latest = months[months.length - 1] ?? snowCoverShowcaseMonth();
+  const next = seasonOpeningMonth(
+    months,
+    previous,
+    arrivalMonth,
+    arrivedOnNewestMonth,
+    snowCoverShowcaseMonth(latest),
+    snowCoverMonthShowsSnow
+  );
+  if (
+    !previous ||
+    previous.year !== next.year ||
+    previous.month !== next.month
+  ) {
+    timeSlider?.seek(nearestMonthIndex(months, next));
   }
   if (visitorHoldsCamera()) return;
   flyToView(
@@ -1439,8 +1461,21 @@ function applySnowCoverOpening(previous: YearMonth | undefined): void {
 
 /** Summer month and the Atlantic dust stream, unless the visitor already chose those. */
 function applySmokeDustOpening(previous: YearMonth | undefined): void {
-  if (!previous || !smokeDustMonthShowsStream(previous.month)) {
-    timeSlider?.seek(nearestMonthIndex(months, smokeDustShowcaseMonth()));
+  const latest = months[months.length - 1] ?? smokeDustShowcaseMonth();
+  const next = seasonOpeningMonth(
+    months,
+    previous,
+    arrivalMonth,
+    arrivedOnNewestMonth,
+    smokeDustShowcaseMonth(latest),
+    smokeDustMonthShowsStream
+  );
+  if (
+    !previous ||
+    previous.year !== next.year ||
+    previous.month !== next.month
+  ) {
+    timeSlider?.seek(nearestMonthIndex(months, next));
   }
   if (visitorHoldsCamera()) return;
   flyToView(
