@@ -12453,15 +12453,15 @@ body.search-open .explore {
   }
 }
 
-/* My Places: saved spots drawer. Desktop sits on the left so the search
-   field stays clear. A phone uses a bottom sheet under the search row. */
+/* My Places: saved spots drawer. Desktop sits under Explore and above
+   the camera row. A phone sits above the timeline, beside N and 3D. */
 .my-places {
   position: fixed;
   z-index: 8;
-  top: 8.6rem;
+  top: var(--my-places-top, 11.4rem);
   left: 1rem;
   width: min(22.5rem, calc(100vw - 2rem));
-  max-height: min(34rem, calc(100dvh - 12rem));
+  max-height: var(--my-places-max, calc(100dvh - 22rem));
   pointer-events: auto;
 }
 
@@ -12514,7 +12514,7 @@ body.search-open .explore {
 .my-places__close,
 .my-places__tiny,
 .my-places__save,
-.my-places__starter,
+.my-places__starter-jump,
 .my-places__open {
   font: inherit;
   color: var(--fg);
@@ -12570,6 +12570,25 @@ body.search-open .explore {
   text-align: left;
 }
 
+.my-places__starter {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.my-places__starter-jump {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
 .my-places__starter-title,
 .my-places__name {
   font-size: 0.92rem;
@@ -12622,7 +12641,7 @@ body.search-open .explore {
 .my-places__close:focus-visible,
 .my-places__tiny:focus-visible,
 .my-places__save:focus-visible,
-.my-places__starter:focus-visible,
+.my-places__starter-jump:focus-visible,
 .my-places__open:focus-visible,
 .my-places__rename:focus-visible {
   outline: 2px solid var(--accent);
@@ -12632,17 +12651,28 @@ body.search-open .explore {
 @media (max-width: 540px) {
   .my-places {
     top: auto;
-    left: 0.55rem;
+    left: var(
+      --my-places-left,
+      calc(max(0.45rem, env(safe-area-inset-left, 0px)) + 7.45rem)
+    );
     right: 0.55rem;
-    bottom: calc(var(--phone-readout-gap, 10.5rem) + 0.45rem);
+    bottom: var(
+      --my-places-bottom,
+      calc(var(--phone-readout-gap, 10.5rem) + 0.45rem)
+    );
     width: auto;
-    max-height: min(52dvh, 28rem);
+    max-height: var(--my-places-max, min(42dvh, 22rem));
+  }
+
+  .my-places__panel {
+    gap: 0.5rem;
+    padding: 0.7rem 0.7rem 0.75rem;
   }
 
   .my-places__close,
   .my-places__tiny,
   .my-places__save,
-  .my-places__starter,
+  .my-places__starter-jump,
   .searched-place__action {
     min-height: 44px;
   }

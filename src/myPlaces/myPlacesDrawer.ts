@@ -1,5 +1,6 @@
 import { record } from "../analytics";
 import { shareOrCopy } from "../lib/shareLink";
+import { clearMyPlacesPlace, placeMyPlacesDrawer } from "./layout";
 import { renderMyPlacesDrawer } from "./myPlacesMarkup";
 import {
   STARTER_SUGGESTIONS,
@@ -13,16 +14,19 @@ import {
   writeSavedSpots,
   type SavedSpot,
   type SavedSpotDraft,
+  type SavedSpotView,
   type SpotStorage,
 } from "./savedSpots";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
 
 export interface MyPlacesHost {
   capture(): SavedSpotDraft | null;
-  restore(spot: SavedSpot): void;
+  restore(spot: SavedSpotView): void;
   flyTo(lat: number, lon: number, alt: number): void;
   shareBase(): string;
   placeName(): string | null;
+  regionName?(): string | null;
+  layerName?(): string | null;
   announce(message: string): void;
 }
 
@@ -55,6 +59,16 @@ export function mountMyPlacesDrawer(
     document.querySelector<HTMLButtonElement>("#my-places-button");
   const saveButton =
     document.querySelector<HTMLButtonElement>("#save-spot-button");
+
+  let placeFrame = 0;
+  const schedulePlace = (): void => {
+    if (root.hidden) return;
+    if (placeFrame) cancelAnimationFrame(placeFrame);
+    placeFrame = requestAnimationFrame(() => {
+      placeFrame = 0;
+      placeMyPlacesDrawer(root);
+    });
+  };
 
   const persist = (): void => {
     writeSavedSpots(storage, spots);
@@ -89,6 +103,7 @@ export function mountMyPlacesDrawer(
       input.focus();
       input.select();
     }
+    schedulePlace();
   };
 
   const close = (): void => {
@@ -96,6 +111,7 @@ export function mountMyPlacesDrawer(
     root.hidden = true;
     renamingId = null;
     trigger?.setAttribute("aria-expanded", "false");
+    clearMyPlacesPlace();
     trigger?.focus();
   };
 
@@ -106,6 +122,7 @@ export function mountMyPlacesDrawer(
     paint();
     root.hidden = false;
     trigger?.setAttribute("aria-expanded", "true");
+    placeMyPlacesDrawer(root);
     root.querySelector<HTMLButtonElement>("[data-close-drawer]")?.focus();
     void import("../ui/comparePlacesBridge").then((mod) => {
       mod.dismissComparePlaces();
@@ -128,6 +145,8 @@ export function mountMyPlacesDrawer(
         placeName: host.placeName(),
         closePlace:
           closePlace && !closePlace.hidden ? closePlace.textContent : null,
+        regionName: host.regionName?.() ?? null,
+        layerName: host.layerName?.() ?? null,
       });
     spots = saveSpot(spots, { ...draft, label: nextLabel });
     persist();
@@ -141,11 +160,11 @@ export function mountMyPlacesDrawer(
     if (!saveButton) return;
     const label = saveButton.querySelector(".save-spot-button__label");
     if (!label) return;
-    const previous = label.textContent;
+    const previous = label.innerHTML;
     label.textContent = "Saved!";
     saveButton.classList.add("save-spot-button--saved");
     window.setTimeout(() => {
-      label.textContent = previous;
+      label.innerHTML = previous;
       saveButton.classList.remove("save-spot-button--saved");
     }, 1400);
   };
@@ -190,17 +209,26 @@ export function mountMyPlacesDrawer(
       saveCurrent();
       return;
     }
+    const starterSave = target.closest<HTMLElement>("[data-starter-save]");
+    if (starterSave?.dataset.starterSave) {
+      const item = STARTER_SUGGESTIONS.find(
+        (entry) => entry.id === starterSave.dataset.starterSave
+      );
+      if (!item) return;
+      spots = saveSpot(spots, item.view);
+      persist();
+      paint();
+      host.announce(`Saved ${item.view.label}`);
+      return;
+    }
     const starter = target.closest<HTMLElement>("[data-starter]");
     if (starter) {
       const id = starter.dataset.starter;
       const item = STARTER_SUGGESTIONS.find((entry) => entry.id === id);
       if (!item) return;
-      if (item.fly) {
-        host.flyTo(item.fly.lat, item.fly.lon, item.fly.alt);
-        saveCurrent(item.fly.label);
-      } else {
-        saveCurrent();
-      }
+      host.restore(item.view);
+      host.announce(`Going to ${item.title}`);
+      close();
       return;
     }
     const openBtn = target.closest<HTMLElement>("[data-open-spot]");
@@ -284,6 +312,23 @@ export function mountMyPlacesDrawer(
     if (saveButton?.contains(target)) return;
     close();
   });
+
+  window.addEventListener("resize", schedulePlace);
+  window.addEventListener("roamingeye:left-rail", schedulePlace);
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => schedulePlace());
+    for (const selector of [
+      "#explore",
+      ".tilt-dock",
+      "#controls",
+      ".search",
+      ".surprise-me",
+      ".attribution",
+    ]) {
+      const el = document.querySelector(selector);
+      if (el) observer.observe(el);
+    }
+  }
 
   paintBadge();
 

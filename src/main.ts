@@ -1496,6 +1496,8 @@ whenFirstGlobe(() => {
       flyTo: (lat, lon, alt) => flyToView(lat, lon, EARTH_RADIUS + alt),
       shareBase: () => `${location.origin}${location.pathname}`,
       placeName: () => sharedPlace?.name ?? null,
+      regionName: () => inspector?.placeName(aimLatLon()) ?? null,
+      layerName: postcardLayerName,
       announce: (message) => announcer.announce(message),
     });
   });
@@ -2820,6 +2822,12 @@ function currentShareUrl(): string {
 function captureSavedSpotView() {
   const camera = currentViewState().camera;
   if (!camera) return null;
+  const photoShowing = photoShowingOnDock({
+    photoBase,
+    closePhoto: closePhotoOn,
+    satelliteDock,
+    linkedPhoto,
+  });
   return {
     label: "Current view",
     lat: camera.lat,
@@ -2828,8 +2836,11 @@ function captureSavedSpotView() {
     ...(camera.pitch !== undefined ? { pitch: camera.pitch } : {}),
     ...(camera.hdg !== undefined ? { hdg: camera.hdg } : {}),
     layer: currentLayer,
-    ...(todayEarthOn ? { todayEarth: true } : {}),
-    ...(photoBase ? { photoBase: true } : {}),
+    ...(photoShowing
+      ? { photoBase: true }
+      : todayEarthOn
+        ? { todayEarth: true }
+        : {}),
     month: months[currentIndex],
   };
 }

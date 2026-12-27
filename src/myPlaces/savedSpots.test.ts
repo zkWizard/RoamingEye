@@ -12,6 +12,8 @@ import {
   serializeSavedSpots,
   shareLinkForSpot,
   writeSavedSpots,
+  defaultSpotLabel,
+  STARTER_SUGGESTIONS,
   type SavedSpot,
 } from "./savedSpots";
 
@@ -142,5 +144,58 @@ describe("share links", () => {
     );
     expect(url).not.toContain("layer=");
     expect(url).toContain("lat=35.68");
+  });
+});
+
+describe("saved spot titles", () => {
+  it("uses a place name and the plain layer when both are known", () => {
+    expect(
+      defaultSpotLabel({
+        placeName: "Tokyo",
+        layerName: "Satellite photo",
+      })
+    ).toBe("Tokyo · Satellite photo");
+    expect(
+      defaultSpotLabel({
+        regionName: "Lake Mead",
+        layerName: "Surface water",
+      })
+    ).toBe("Lake Mead · Surface water");
+    expect(
+      defaultSpotLabel({
+        placeName: "Tokyo",
+        closePlace: "Saitama, Japan",
+        layerName: "Satellite photo",
+      })
+    ).toBe("Tokyo · Satellite photo");
+    expect(
+      defaultSpotLabel({
+        regionName: "Arizona, United States of America",
+        layerName: "Satellite photo",
+      })
+    ).toBe("Arizona, United States · Satellite photo");
+  });
+
+  it("skips open ocean and falls back to a plain current view", () => {
+    expect(
+      defaultSpotLabel({
+        regionName: "Open ocean",
+        layerName: "Greenery",
+      })
+    ).toBe("Current view · Greenery");
+    expect(defaultSpotLabel({})).toBe("Current view");
+  });
+});
+
+describe("starter spots", () => {
+  it("offers Grand Canyon, Nile Delta at night, and Lake Mead", () => {
+    expect(STARTER_SUGGESTIONS.map((item) => item.id)).toEqual([
+      "grand-canyon",
+      "nile-delta-night",
+      "lake-mead",
+    ]);
+    expect(STARTER_SUGGESTIONS[0]?.view.photoBase).toBe(true);
+    expect(STARTER_SUGGESTIONS[1]?.view.layer).toBe("nightlights");
+    expect(STARTER_SUGGESTIONS[2]?.view.layer).toBe("water");
   });
 });
