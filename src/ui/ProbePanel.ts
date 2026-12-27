@@ -122,6 +122,7 @@ export class ProbePanel {
   private readonly regionSize: HTMLElement;
   private readonly regionSentence: HTMLElement;
   private readonly regionAgain: HTMLButtonElement;
+  private readonly regionActions: HTMLElement;
   private readonly chartToggle: HTMLButtonElement;
   private regionAgainHandler: (() => void) | null = null;
   private closeUpHandler: (() => void) | null = null;
@@ -217,13 +218,8 @@ export class ProbePanel {
     this.chartToggle.textContent = "See the chart";
     this.chartToggle.addEventListener("click", () => this.toggleChartFold());
 
-    this.regionBlock.append(
-      this.regionPlace,
-      this.regionSize,
-      this.regionSentence,
-      this.regionAgain,
-      this.chartToggle
-    );
+    this.regionActions = document.createElement("div");
+    this.regionActions.className = "probe__region-actions";
 
     // `role="dialog"` promises Escape dismisses this, and it did not — the only
     // way out was to find the close button, 20 Tabs along the ring. The handler
@@ -308,6 +304,17 @@ export class ProbePanel {
     this.closeUpBtn.addEventListener("click", () => {
       this.closeUpHandler?.();
     });
+    this.regionActions.append(
+      this.regionAgain,
+      this.closeUpBtn,
+      this.chartToggle
+    );
+    this.regionBlock.append(
+      this.regionPlace,
+      this.regionSize,
+      this.regionSentence,
+      this.regionActions
+    );
 
     // On a phone the open chart covers the close-up. This chip is the way
     // back to the chart once that photo is what the screen is for.
@@ -344,7 +351,6 @@ export class ProbePanel {
     this.root.append(
       header,
       this.regionBlock,
-      this.closeUpBtn,
       options,
       this.canvas,
       this.tip,
@@ -409,7 +415,8 @@ export class ProbePanel {
     place: string,
     size: string,
     sentence: string,
-    onDrawAgain: () => void
+    onDrawAgain: () => void,
+    namedSample = false
   ): void {
     this.regionAgainHandler = onDrawAgain;
     this.regionPlace.textContent = place;
@@ -417,6 +424,9 @@ export class ProbePanel {
     this.regionSentence.textContent = sentence;
     this.regionBlock.hidden = false;
     this.root.classList.add("is-region-summary");
+    this.root.classList.toggle("is-named-sample", namedSample);
+    if (namedSample) this.subtitle.textContent = place;
+    this.subtitle.hidden = false;
     const phone = window.matchMedia(
       "(max-width: 540px), (max-height: 460px)"
     ).matches;
@@ -434,7 +444,12 @@ export class ProbePanel {
     this.regionAgainHandler = null;
     this.regionBlock.hidden = true;
     this.chartToggle.hidden = true;
-    this.root.classList.remove("is-region-summary", "is-chart-folded");
+    this.root.classList.remove(
+      "is-region-summary",
+      "is-chart-folded",
+      "is-named-sample"
+    );
+    this.subtitle.hidden = false;
     this.chartToggle.textContent = "See the chart";
   }
 

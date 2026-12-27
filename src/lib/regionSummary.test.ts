@@ -34,15 +34,14 @@ describe("region size", () => {
     expect(km2).toBeGreaterThan(12_000);
     expect(km2).toBeLessThan(12_400);
     const line = formatRegionSize(oneDegree);
-    expect(line).toMatch(/square miles/);
-    expect(line).toMatch(/square kilometers/);
+    expect(line).toMatch(/sq mi/);
+    expect(line).toMatch(/km²/);
     expect(line).not.toMatch(/[\u2014\u2013]/);
   });
 
   it("prints both units for a sample area", () => {
     const line = formatRegionSize(amazon);
-    expect(line).toMatch(/^About /);
-    expect(line).toMatch(/square miles and .+ square kilometers\.$/);
+    expect(line).toBe("About 55,000 sq mi (142,000 km²).");
   });
 
   it("says so when a box has no area", () => {

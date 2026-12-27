@@ -6,7 +6,7 @@ import { awaitAppInteractive } from "./boot";
  *
  * It carries `role="dialog"`, and the globe opens it with Enter on the aim —
  * but it honoured neither half of what that implies. Escape did nothing, so
- * the only exit was the close button far along the ring; and because the
+ * the only exit was the close button 20 Tabs along the ring; and because the
  * panel is `display:none` when closed, pressing that button destroyed the
  * focused element and dropped focus on `<body>` — 9 further Tabs from the
  * globe the user had just been steering. Both exits now hand focus back to
@@ -28,14 +28,14 @@ async function openProbeByKeyboard(page: Page): Promise<void> {
 
 /** Tab forward until `.probe__close` holds focus; fails if the ring runs out. */
 async function tabToCloseButton(page: Page): Promise<void> {
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 60; i++) {
     await page.keyboard.press("Tab");
     const onClose = await page.evaluate(() =>
       Boolean(document.activeElement?.classList?.contains("probe__close"))
     );
     if (onClose) return;
   }
-  throw new Error("probe close button never took focus in 90 Tabs");
+  throw new Error("probe close button never took focus in 60 Tabs");
 }
 
 test.beforeEach(async ({ page }) => {

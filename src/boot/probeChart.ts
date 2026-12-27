@@ -8,9 +8,11 @@ import {
   geodeticLatitude,
   globeLatitude,
   globePlaceAim,
+  latLngToVector3,
 } from "../lib/geo";
 import { bboxOutline, lookupPlace, type GeoResult } from "../lib/geocoding";
 import { flyToDistance } from "../lib/placeFrame";
+import { bandShiftPx, boxFitsBand, distanceForBand } from "../lib/regionFrame";
 import type { RegionSample } from "../lib/regionSamples";
 import {
   formatRegionSize,
@@ -53,6 +55,7 @@ import { RegionButton } from "../ui/RegionButton";
 import { DrawRegionCard } from "../ui/drawRegionCard";
 import {
   clearDrawRegionSummaryPlace,
+  phoneSampleBand,
   placeDrawRegionChart,
 } from "../ui/drawRegionLayout";
 import type { RegionDrawer } from "../scene/RegionDrawer";
@@ -196,6 +199,8 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         },
         onComplete: (bounds) => {
           drawPlaceLabel = "The area you drew";
+          sampleFrame = null;
+          sampleFrameToken += 1;
           runRegionProbe(bounds);
         },
         onTooSmall: () => showDrawBanner("too-small"),
@@ -258,6 +263,11 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     window.matchMedia("(pointer: coarse), (max-width: 540px)").matches;
 
   let drawPlaceLabel = "The area you drew";
+  let sampleFrame: {
+    bounds: Bounds;
+    distance: number;
+  } | null = null;
+  let sampleFrameToken = 0;
 
   const drawCard = new DrawRegionCard({
     onClose: () => closeDrawCard(),
@@ -316,6 +326,8 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     probeAbort?.abort();
     drawer?.setArmed(false);
     drawer?.clear();
+    sampleFrame = null;
+    sampleFrameToken += 1;
     hideDrawBanner();
     if (panel?.isOpen) panel.close();
     host.probeShare = undefined;
@@ -333,6 +345,8 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     host.exitStudyRegion();
     host.scheduleHashSync();
     drawPlaceLabel = "The area you drew";
+    sampleFrame = null;
+    sampleFrameToken += 1;
     if (drawer) {
       drawer.setArmed(true);
       return;
@@ -354,6 +368,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       ]),
       1.55
     );
+    sampleFrame = { bounds: sample.bounds, distance };
     host.flyToView(globeLatitude(sample.lat), sample.lon, distance);
     void ensureDrawer().then(() => {
       drawer?.show(sample.bounds);
@@ -370,14 +385,116 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       drawPlaceLabel,
       formatRegionSize(bounds),
       sentence,
-      () => startDrawAgain()
+      () => startDrawAgain(),
+      drawPlaceLabel !== "The area you drew"
     );
     placeDrawRegionChart();
+    scheduleSampleFrame();
   }
 
   function setRegionSentence(sentence: string): void {
     panel.setRegionSentence(sentence);
     placeDrawRegionChart();
+    scheduleSampleFrame();
+  }
+
+  function phoneDrawLayout(): boolean {
+    return window.matchMedia("(max-width: 540px), (max-height: 460px)").matches;
+  }
+
+  function scheduleSampleFrame(): void {
+    if (!sampleFrame || !phoneDrawLayout()) return;
+    const token = ++sampleFrameToken;
+    void frameSampleOnPhone(token);
+  }
+
+  async function frameSampleOnPhone(token: number): Promise<void> {
+    await waitForCameraSettle();
+    if (token !== sampleFrameToken || !sampleFrame) return;
+    placeDrawRegionChart();
+    await nextFrame();
+    if (token !== sampleFrameToken || !sampleFrame) return;
+    for (let pass = 0; pass < 2; pass++) {
+      const band = phoneSampleBand();
+      const box = projectBounds(sampleFrame.bounds);
+      if (!band || !box || boxFitsBand(box, band)) return;
+      const distance = distanceForBand(
+        box.bottom - box.top,
+        band.bottom - band.top,
+        host.cameraDistance()
+      );
+      const shift = bandShiftPx(box, band);
+      const rect = host.canvas.getBoundingClientRect();
+      const aimY = Math.min(
+        rect.height - 8,
+        Math.max(8, rect.height / 2 + shift)
+      );
+      const ndcY = -((aimY / Math.max(rect.height, 1)) * 2 - 1);
+      const hit = host.pickViewGround(0, ndcY);
+      if (!hit) return;
+      host.flyToView(
+        globeLatitude(hit.place.lat),
+        hit.place.lon,
+        Math.max(distance, sampleFrame.distance)
+      );
+      await waitForCameraSettle();
+      if (token !== sampleFrameToken || !sampleFrame) return;
+      placeDrawRegionChart();
+      await nextFrame();
+    }
+  }
+
+  function projectBounds(
+    bounds: Bounds
+  ): { top: number; bottom: number } | null {
+    const rect = host.canvas.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return null;
+    host.camera.updateMatrixWorld();
+    const radius = host.currentGroundRadius();
+    const corners: Array<[number, number]> = [
+      [bounds.south, bounds.west],
+      [bounds.south, bounds.east],
+      [bounds.north, bounds.west],
+      [bounds.north, bounds.east],
+    ];
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const [lat, lon] of corners) {
+      const point = latLngToVector3(globeLatitude(lat), lon, radius).project(
+        host.camera
+      );
+      if (point.z > 1) return null;
+      const y = rect.top + (-point.y * 0.5 + 0.5) * rect.height;
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    if (!Number.isFinite(top) || !Number.isFinite(bottom)) return null;
+    return { top, bottom };
+  }
+
+  function waitForCameraSettle(): Promise<void> {
+    return new Promise((resolve) => {
+      let last = host.camera.position.clone();
+      let stable = 0;
+      const started = performance.now();
+      const tick = (): void => {
+        const moved = host.camera.position.distanceTo(last) > 1e-4;
+        last = host.camera.position.clone();
+        stable = moved ? 0 : stable + 1;
+        if (stable >= 8 || performance.now() - started > 4000) {
+          resolve();
+          return;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function nextFrame(): Promise<void> {
+    return new Promise((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
   }
 
   if (drawEl) {
