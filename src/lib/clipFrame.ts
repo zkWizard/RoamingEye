@@ -48,6 +48,53 @@ export function coverCrop(
   return { sx: 0, sy: (sourceHeight - sh) / 2, sw: sourceWidth, sh };
 }
 
+export interface FitRect {
+  dx: number;
+  dy: number;
+  dw: number;
+  dh: number;
+}
+
+/**
+ * Where the whole source sits inside the clip, centred, with the clip's
+ * background left around it. Used when the visitor is looking at the whole
+ * Earth, so the globe is not cut off at the edges.
+ */
+export function containFit(
+  sourceWidth: number,
+  sourceHeight: number,
+  clip: ClipSize
+): FitRect {
+  const scale = Math.min(
+    clip.width / Math.max(1, sourceWidth),
+    clip.height / Math.max(1, sourceHeight)
+  );
+  const dw = sourceWidth * scale;
+  const dh = sourceHeight * scale;
+  return {
+    dx: (clip.width - dw) / 2,
+    dy: (clip.height - dh) / 2,
+    dw,
+    dh,
+  };
+}
+
+/** How long a Save video clip may hold one picture while imagery loads. */
+export const CLIP_READY_HOLD_MS = 1200;
+
+/**
+ * True when the recorder should keep the last painted picture. A hold that
+ * has already lasted `limitMs` paints anyway, so a stuck load cannot freeze
+ * the clip.
+ */
+export function clipShouldHold(
+  ready: boolean,
+  heldMs: number,
+  limitMs = CLIP_READY_HOLD_MS
+): boolean {
+  return !ready && heldMs < limitMs;
+}
+
 /**
  * Where each part of the caption goes. Everything scales with the clip's
  * short side, so a portrait clip carries the same type sizes as a landscape

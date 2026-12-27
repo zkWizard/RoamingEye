@@ -31,6 +31,10 @@ function usable(rect: Rect | null | undefined): Rect | null {
   return rect;
 }
 
+function overlapsX(left: number, width: number, rect: Rect): boolean {
+  return left < rect.right && left + width > rect.left;
+}
+
 export function placeReaderSheet(
   view: { width: number; height: number },
   obstacles: {
@@ -53,6 +57,57 @@ export function placeReaderSheet(
   const ceiling = Math.max(MARGIN, obstacles.headerBottom ?? 72);
   const sheetBottom = view.height - bottom;
   const maxHeight = Math.max(120, Math.round(sheetBottom - ceiling - GAP));
+  return { left, width, bottom, maxHeight };
+}
+
+/**
+ * Save video sits off the middle of the globe. A laptop card stays on the
+ * left, under Explore and above the camera buttons. A phone card is a
+ * compact strip just above the timeline. About this layer keeps
+ * placeReaderSheet. A Draw region card is an obstacle, so the two cards
+ * do not share the same patch of the screen.
+ */
+export function placeSaveVideoSheet(
+  view: { width: number; height: number },
+  obstacles: {
+    dock?: Rect | null;
+    tilt?: Rect | null;
+    explore?: Rect | null;
+    draw?: Rect | null;
+    headerBottom?: number;
+  }
+): SheetPlace {
+  const dock = usable(obstacles.dock);
+  const tilt = usable(obstacles.tilt);
+  const explore = usable(obstacles.explore);
+  const draw = usable(obstacles.draw);
+  const phone = view.width <= 540;
+  let left = phone ? MARGIN : Math.round(explore?.left ?? tilt?.left ?? MARGIN);
+  let width = phone
+    ? Math.max(160, view.width - MARGIN * 2)
+    : Math.min(MAX_WIDTH, Math.max(160, view.width - left - MARGIN));
+
+  if (!phone && draw && overlapsX(left, width, draw)) {
+    left = Math.round(draw.right + GAP);
+    width = Math.min(MAX_WIDTH, Math.max(160, view.width - left - MARGIN));
+  }
+
+  let floor = view.height - MARGIN;
+  if (dock) floor = Math.min(floor, dock.top);
+  if (!phone && tilt) floor = Math.min(floor, tilt.top);
+  if (phone && draw) floor = Math.min(floor, draw.top);
+
+  const bottom = Math.max(MARGIN, Math.round(view.height - floor + GAP));
+  let ceiling = Math.max(MARGIN, obstacles.headerBottom ?? 72);
+  if (explore && overlapsX(left, width, explore)) {
+    ceiling = Math.max(ceiling, Math.round(explore.bottom));
+  }
+  if (!phone && draw && overlapsX(left, width, draw)) {
+    ceiling = Math.max(ceiling, Math.round(draw.bottom));
+  }
+  const sheetBottom = view.height - bottom;
+  const room = Math.max(120, Math.round(sheetBottom - ceiling - GAP));
+  const maxHeight = phone ? Math.min(room, 280) : room;
   return { left, width, bottom, maxHeight };
 }
 

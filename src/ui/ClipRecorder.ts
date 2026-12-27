@@ -1,7 +1,10 @@
 import {
+  CLIP_READY_HOLD_MS,
   clipFilename,
   clipLayout,
+  clipShouldHold,
   clipSize,
+  containFit,
   coverCrop,
   pickClipMime,
   type ClipLayout,
@@ -20,7 +23,7 @@ interface YearMonth {
 
 /**
  * Records a time-lapse as a video file: the globe as it plays, with what a
- * viewer needs to read it once it has left the app — what they are looking at,
+ * viewer needs to read it once it has left the app: what they are looking at,
  * the month, the colour scale with its values, where the data comes from, and
  * where to find the rest.
  *
@@ -38,6 +41,11 @@ export interface ClipCaption {
   title: string;
   subtitle: string;
   month: string;
+  /**
+   * A short caption: place, view, and date. Story clips leave this off and
+   * keep the colour scale and the source line.
+   */
+  plain?: boolean;
   legend?: {
     measures: string;
     stops: { color: string; at: number }[];
@@ -68,6 +76,12 @@ export interface ClipHost {
   isPlaying(): boolean;
   /** Resolves once a playback that started after this call has stopped. */
   playbackEnded(): Promise<void>;
+  /** False while the picture on the globe is still loading. */
+  ready?(): boolean;
+  /** True when the visitor is looking at the whole Earth. */
+  fitGlobe?(): boolean;
+  /** True when the circle could not start, so the save should stop. */
+  failed?(): boolean;
 }
 
 /** What a clip is of: its caption, its file name, and how to play it. */
@@ -78,6 +92,10 @@ export interface ClipSubject {
   /** The file name's subject: a story id, or the layer id. */
   slug: string;
   play: () => void;
+  /** Place name for a short caption. Turns the plain caption on. */
+  place?: string;
+  /** Whole Earth views keep the full globe inside the frame. */
+  wholeEarth?: boolean;
 }
 
 /** What the app lends a recording (main.ts); the rest is decided here. */
@@ -94,6 +112,8 @@ export interface ClipContext {
   monthLabel(): string;
   isPlaying(): boolean;
   playbackEnded(): Promise<void>;
+  ready?(): boolean;
+  failed?(): boolean;
   announce(message: string): void;
   toast(message: string): void;
   version: string;
@@ -148,12 +168,20 @@ export async function saveClip(
   }
   app.announce(`Recording a video of ${subject.title}`);
   const theme = pageTheme();
-  const base = {
-    title: subject.title,
-    subtitle: subject.subtitle ?? app.measures,
-    legend: app.legend,
-    cite: app.cite,
-  };
+  const plain = Boolean(subject.place);
+  const base = plain
+    ? {
+        title: subject.place ?? subject.title,
+        subtitle: subject.title,
+        cite: app.cite,
+        plain: true as const,
+      }
+    : {
+        title: subject.title,
+        subtitle: subject.subtitle ?? app.measures,
+        legend: app.legend,
+        cite: app.cite,
+      };
   let from: YearMonth | undefined;
   try {
     const { blob, ext } = await recordClip(
@@ -169,6 +197,9 @@ export async function saveClip(
           return playing;
         },
         playbackEnded: app.playbackEnded,
+        ready: plain ? app.ready : undefined,
+        fitGlobe: plain ? () => subject.wholeEarth === true : undefined,
+        failed: app.failed,
       },
       { signal }
     );
@@ -203,6 +234,10 @@ export async function saveClip(
       tell("There are no months to play here, so there is nothing to record.");
       return "nothing";
     }
+    if (err instanceof ClipOrbitFailedError) {
+      tell("The video did not save. Try again.");
+      return "failed";
+    }
     tell("The video didn't save. Try again.");
     return "failed";
   }
@@ -210,6 +245,7 @@ export async function saveClip(
 
 export class ClipUnsupportedError extends Error {}
 export class ClipNothingToPlayError extends Error {}
+export class ClipOrbitFailedError extends Error {}
 export class ClipCancelledError extends Error {}
 
 /**
@@ -363,6 +399,11 @@ export async function recordClip(
   ]).catch(() => undefined);
   if (signal?.aborted) throw new ClipCancelledError();
 
+  if (host.ready) {
+    await waitFor(() => host.ready?.() !== false, 2000, signal);
+  }
+  if (signal?.aborted) throw new ClipCancelledError();
+
   // A tour starts before the file opens, so the recording is the flight
   // itself. Fonts are already in, or the first caption would be a fallback.
   let ended: Promise<void> | undefined;
@@ -381,11 +422,46 @@ export async function recordClip(
   const ctx = out.getContext("2d");
   if (!ctx) throw new ClipUnsupportedError();
   const layout = clipLayout(size);
-  const draw = () =>
-    paintFrame(ctx, host.source, size, layout, host.caption(), host.theme());
+  let heldSince = 0;
+  let painted = false;
+  const draw = () => {
+    const ready = !host.ready || host.ready();
+    if (!ready) {
+      if (!heldSince) heldSince = performance.now();
+      if (
+        clipShouldHold(false, performance.now() - heldSince, CLIP_READY_HOLD_MS)
+      ) {
+        return;
+      }
+    } else {
+      heldSince = 0;
+    }
+    paintFrame(
+      ctx,
+      host.source,
+      size,
+      layout,
+      host.caption(),
+      host.theme(),
+      host.fitGlobe?.() === true
+    );
+    painted = true;
+  };
 
-  draw();
+  // The WebGL buffer is only readable in the frame that drew it. Painting
+  // here, outside that frame, records a blank opening picture.
   const unhook = host.onFrame(draw);
+  let pictured: boolean;
+  try {
+    pictured = await waitFor(() => painted, 4000, signal);
+  } catch (err) {
+    unhook();
+    throw err;
+  }
+  if (!pictured) {
+    unhook();
+    throw new ClipNothingToPlayError();
+  }
   const stream = out.captureStream(30);
   const recorder = new MediaRecorder(stream, {
     mimeType: choice.mime,
@@ -409,7 +485,12 @@ export async function recordClip(
       host.play();
       // A story starts its playback once the camera has arrived (~1.5 s); a
       // layer with nothing to play (a static one) never starts at all.
-      const started = await waitFor(() => host.isPlaying(), 5000, signal);
+      const started = await waitFor(
+        () => host.isPlaying() || host.failed?.() === true,
+        6000,
+        signal
+      );
+      if (host.failed?.()) throw new ClipOrbitFailedError();
       if (!started) throw new ClipNothingToPlayError();
     }
     if (!ended) throw new ClipNothingToPlayError();
@@ -444,33 +525,52 @@ async function waitFor(
   return true;
 }
 
+/** Light type and a soft dark shade, so a plain clip reads on any page theme. */
+const PLAIN_CLIP_THEME = {
+  fg: "#f4f7fb",
+  muted: "#d5deea",
+  scrim: "rgba(5, 7, 13, 0.62)",
+  bg: "#05070d",
+};
+
 function paintFrame(
   ctx: CanvasRenderingContext2D,
   source: HTMLCanvasElement,
   size: ClipSize,
   l: ClipLayout,
   cap: ClipCaption,
-  theme: { fg: string; muted: string; scrim: string; bg: string }
+  theme: { fg: string; muted: string; scrim: string; bg: string },
+  fitGlobe = false
 ): void {
   const { width: W, height: H } = size;
   const u = l.unit;
-  ctx.fillStyle = theme.bg;
+  const ink = cap.plain ? PLAIN_CLIP_THEME : theme;
+  ctx.fillStyle = ink.bg;
   ctx.fillRect(0, 0, W, H);
-  const crop = coverCrop(source.width, source.height, size);
-  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+  if (fitGlobe) {
+    const fit = containFit(source.width, source.height, size);
+    ctx.drawImage(source, fit.dx, fit.dy, fit.dw, fit.dh);
+  } else {
+    const crop = coverCrop(source.width, source.height, size);
+    ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+  }
 
   // Scrims under the text at the top and bottom, so it reads over any
   // imagery; the middle, where the globe is, stays untouched.
   const topH = l.month.y + 40 * u;
   const top = ctx.createLinearGradient(0, 0, 0, topH);
-  top.addColorStop(0, theme.scrim);
+  top.addColorStop(0, ink.scrim);
   top.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, topH);
-  const botY = cap.line ? l.caption.y - 36 * u : l.legend.y - 70 * u;
+  const botY = cap.plain
+    ? H - Math.round(88 * u)
+    : cap.line
+      ? l.caption.y - 36 * u
+      : l.legend.y - 70 * u;
   const bot = ctx.createLinearGradient(0, botY, 0, H);
   bot.addColorStop(0, "rgba(0,0,0,0)");
-  bot.addColorStop(1, theme.scrim);
+  bot.addColorStop(1, ink.scrim);
   ctx.fillStyle = bot;
   ctx.fillRect(0, botY, W, H - botY);
 
@@ -482,10 +582,10 @@ function paintFrame(
   ctx.textAlign = "left";
   const titleRoom =
     l.month.align === "right" ? W - 2 * l.margin - 260 * u : W - 2 * l.margin;
-  ctx.fillStyle = theme.fg;
+  ctx.fillStyle = ink.fg;
   ctx.font = `600 ${l.title.size}px ${sans}`;
   ctx.fillText(fit(ctx, cap.title, titleRoom), l.title.x, l.title.y);
-  ctx.fillStyle = theme.muted;
+  ctx.fillStyle = ink.muted;
   ctx.font = `400 ${l.title.subtitleSize}px ${sans}`;
   ctx.fillText(
     fit(ctx, cap.subtitle, titleRoom),
@@ -495,14 +595,14 @@ function paintFrame(
 
   // The month.
   ctx.textAlign = l.month.align;
-  ctx.fillStyle = theme.fg;
+  ctx.fillStyle = ink.fg;
   ctx.font = `500 ${l.month.size}px ${mono}`;
   ctx.fillText(cap.month, l.month.x, l.month.y);
 
   // The shot line, when this frame is part of a tour.
   if (cap.line) {
     ctx.textAlign = "left";
-    ctx.fillStyle = theme.fg;
+    ctx.fillStyle = ink.fg;
     ctx.font = `500 ${l.caption.size}px ${sans}`;
     const lines = wrapCaption(
       cap.line,
@@ -513,6 +613,19 @@ function paintFrame(
     lines.forEach((line, i) => {
       ctx.fillText(line, l.caption.x, l.caption.y + i * l.caption.size * 1.35);
     });
+  }
+
+  if (cap.plain) {
+    const mark = cap.mark ?? "roamingeye.org";
+    ctx.textAlign = "right";
+    ctx.fillStyle = ink.fg;
+    ctx.font = `600 ${l.credit.size}px ${sans}`;
+    ctx.fillText(mark, l.credit.x, l.credit.y);
+    ctx.fillStyle = ink.muted;
+    ctx.font = `400 ${l.cite.size}px ${mono}`;
+    ctx.textAlign = l.cite.align;
+    ctx.fillText(fit(ctx, cap.cite, l.cite.room), l.cite.x, l.cite.y);
+    return;
   }
 
   // The colour scale, bottom left: what it measures, the bar, the values.

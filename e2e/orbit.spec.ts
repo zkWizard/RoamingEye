@@ -127,13 +127,15 @@ test("a clip keeps recording while the view circles", async ({ page }) => {
     .poll(async () => turn(start, await heading(page)), { timeout: 8_000 })
     .toBeGreaterThan(4);
   await chooseFromMoreMenu(page, "#clip-link");
+  await expect(page.locator(".reader-sheet")).toBeVisible();
+  await page.getByRole("button", { name: /Circle this spot/ }).click();
   await expect(page.locator("#timeline")).toHaveClass(/is-recording/);
   const mid = await heading(page);
   await expect
     .poll(async () => turn(mid, await heading(page)), { timeout: 8_000 })
     .toBeGreaterThan(4);
   await expect(orbit).toHaveAttribute("aria-pressed", "true");
-  await page.locator("body").press("p");
+  await page.locator(".reader-sheet__cancel").click();
 });
 
 test.describe("phone", () => {

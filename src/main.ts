@@ -2377,6 +2377,8 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
 
 /** NDC pan applied at draw time. 0 keeps the globe in the middle. */
 let phoneGlobeShift = 0;
+/** A whole Earth Save video frame keeps the globe in the middle of the canvas. */
+let clipCenterGlobe = false;
 
 /**
  * Slide the round globe into the chrome band without cropping the frustum.
@@ -2540,7 +2542,10 @@ function applyPhoneGlobeShift(): void {
   // pan that seats the globe between the header and the dock would slide
   // that place off a phone.
   const close = camera.position.length() < 2.2;
-  const seated = studyRegion.active || tracking || close ? 0 : phoneGlobeShift;
+  const seated =
+    clipCenterGlobe || studyRegion.active || tracking || close
+      ? 0
+      : phoneGlobeShift;
   const y = (shotFraming ? 0 : seated) + shotPanY;
   const x = shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
@@ -5559,13 +5564,14 @@ function nextTourEnd(): Promise<void> {
 }
 
 function clipApp(): ClipContext {
+  const caption = clipLayerCaption();
   return {
     source: renderer.domElement,
     onFrame: (draw) => {
       frameHooks.add(draw);
       return () => frameHooks.delete(draw);
     },
-    ...clipLayerCaption(),
+    ...caption,
     month: () => months[currentIndex],
     monthLabel: () =>
       formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]),
@@ -5579,7 +5585,10 @@ function clipApp(): ClipContext {
 
 function saveClip(
   subject: ClipSubject,
-  options?: { signal?: AbortSignal; quiet?: boolean }
+  options?: {
+    signal?: AbortSignal;
+    quiet?: boolean;
+  }
 ): Promise<
   "saved" | "cancelled" | "unsupported" | "nothing" | "failed" | "busy"
 > {
@@ -5648,54 +5657,181 @@ function recordStoryTour(
     });
 }
 
+/** Whole Earth Save video turns the globe. The camera stays put. */
+let clipTurning = false;
+let clipTurnStarted = 0;
+let clipYawApplied = false;
+
+function clipGlobeObjects(): Object3D[] {
+  const objects: Object3D[] = [earth, highlight.object, studyRegion.object];
+  if (terrainGlobe) objects.push(terrainGlobe.object);
+  for (const overlay of overlays) objects.push(overlay.object);
+  return objects;
+}
+
+function applyClipGlobeYaw(): void {
+  if (!clipTurning && !clipYawApplied) return;
+  const span = 10_000;
+  const yaw = clipTurning
+    ? (((performance.now() - clipTurnStarted) / span) % 1) * Math.PI * 2
+    : 0;
+  for (const object of clipGlobeObjects()) object.rotation.y = yaw;
+  clipYawApplied = clipTurning;
+}
+
+function beginClipTurn(): boolean {
+  if (reduceMotion) return false;
+  clipTurning = true;
+  clipTurnStarted = performance.now();
+  clipYawApplied = true;
+  return true;
+}
+
+function stopClipTurn(): void {
+  clipTurning = false;
+  applyClipGlobeYaw();
+}
+
+function setClipGlobeCentered(on: boolean): void {
+  clipCenterGlobe = on;
+  applyPhoneGlobeShift();
+}
+
+async function flattenClipTurn(): Promise<void> {
+  if (camera.position.length() < 2.2) return;
+  if (gazePitch < 1 && Math.abs(gazeHeading) < 1) return;
+  await new Promise<void>((resolve) => {
+    const timer = window.setTimeout(resolve, 1200);
+    flyToView(
+      nadirLat,
+      nadirLon,
+      nadirDistance,
+      0.4,
+      { pitch: 0, heading: 0 },
+      () => {
+        window.clearTimeout(timer);
+        resolve();
+      }
+    );
+  });
+}
+
+async function clipOrbitReady(): Promise<boolean> {
+  const until = performance.now() + 4000;
+  while (orbitPending && performance.now() < until) {
+    await new Promise((resolve) => window.setTimeout(resolve, 40));
+  }
+  return orbitArmed && !orbitPending;
+}
+
 document
   .querySelector<HTMLElement>("#clip-link")
   ?.addEventListener("click", () => {
     toolbar?.closeSheet();
-    const subject: ClipSubject = {
-      title: plainLayerName(currentLayer),
-      slug: currentLayer,
-      play: () => {
-        timeSlider?.pause();
-        timeSlider?.play();
-      },
-    };
-    void import("./ui/ReaderSheets").then((sheets) =>
-      sheets.openSaveVideo({
-        facts: () => ({
-          title:
-            todayEarthOn && !photoBase
-              ? "Today's Earth"
-              : photoBase || satelliteDock || closePhotoOn
-                ? "Satellite photo"
-                : plainLayerName(currentLayer),
-          length: months.length,
-          index: currentIndex,
-          restartFrom:
-            currentLayer === "precip"
-              ? rainDailyStartIndex(months)
-              : recentReplayIndex(
-                  months.length,
-                  LAYERS[currentLayer].cadence === "annual" ? "year" : "month"
-                ),
-          still:
-            LAYERS[currentLayer].static === true ||
-            todayEarthOn ||
-            photoBase ||
-            satelliteDock ||
-            closePhotoOn,
-          labelAt: (index) => {
-            const ym = months[index] ?? months[0];
-            return ym ? formatTimelineLabel(LAYERS[currentLayer], ym) : "";
-          },
-        }),
+    void import("./ui/saveVideoSession").then(({ openSaveVideoSession }) =>
+      openSaveVideoSession({
+        viewName: postcardLayerName,
+        layerId: () => currentLayer,
+        todayEarthOn: () => todayEarthOn,
+        photoBase: () => photoBase,
+        linkedPhoto: () => linkedPhoto,
+        satelliteDock: () => satelliteDock,
+        closePhotoOn: () => closePhotoOn,
+        studyClose: () => studyRegion.active,
+        todayEarthDay: () => todayEarthDay ?? "",
+        month: () => months[currentIndex] ?? { year: 0, month: 1 },
+        monthLabel: () =>
+          formatTimelineLabel(LAYERS[currentLayer], months[currentIndex]),
+        plainSource: () => plainSourceName(currentLayer),
+        searchedPlace: () =>
+          sharedPlace
+            ? {
+                name: sharedPlace.name,
+                lat: sharedPlace.lat,
+                lon: sharedPlace.lon,
+              }
+            : null,
+        aim: aimLatLon,
+        regionName: () => inspector?.placeName(aimLatLon()) ?? "",
+        cameraDistance: () => camera.position.length(),
+        wholeEarth: () => camera.position.length() >= 2.2,
+        length: () => months.length,
         index: () => currentIndex,
-        record: (signal) =>
-          saveClip(subject, { signal, quiet: true }).then((status) =>
-            status === "busy" ? "failed" : status
-          ),
-        stop: () => timeSlider?.pause(),
+        restartFrom: () =>
+          currentLayer === "precip"
+            ? rainDailyStartIndex(months)
+            : recentReplayIndex(
+                months.length,
+                LAYERS[currentLayer].cadence === "annual" ? "year" : "month"
+              ),
+        still: () =>
+          LAYERS[currentLayer].static === true ||
+          todayEarthOn ||
+          photoBase ||
+          linkedPhoto ||
+          satelliteDock ||
+          closePhotoOn,
+        daily: () => currentLayer === "precip",
+        canOrbit: () => !reduceMotion,
+        labelAt: (index) => {
+          const ym = months[index] ?? months[0];
+          return ym ? formatTimelineLabel(LAYERS[currentLayer], ym) : "";
+        },
+        snapshot: () => ({
+          index: currentIndex,
+          lat: nadirLat,
+          lon: nadirLon,
+          distance: nadirDistance,
+          pitch: gazePitch,
+          heading: gazeHeading,
+          orbit: orbitArmed,
+        }),
+        centerGlobe: setClipGlobeCentered,
+        flattenForTurn: flattenClipTurn,
+        beginTurn: beginClipTurn,
+        stopTurn: stopClipTurn,
+        turnProgress: () => {
+          if (!clipTurning) return 0;
+          const t = (performance.now() - clipTurnStarted) / 10_000;
+          return t < 0 ? 0 : t > 1 ? 1 : t;
+        },
+        beginOrbit,
+        orbitReady: clipOrbitReady,
+        cancelOrbit: () => cancelOrbit(false),
+        pause: () => timeSlider?.pause(),
+        playRange: (from, to) => timeSlider?.playRange(from, to),
+        playing: () => playing,
+        playbackEnded: nextPlaybackEnd,
+        goTo: (index) => timeSlider?.goTo(index),
+        flyBack: (snap, onDone) => {
+          flyToView(
+            snap.lat,
+            snap.lon,
+            snap.distance,
+            0.05,
+            { pitch: snap.pitch, heading: snap.heading },
+            onDone
+          );
+        },
+        claimClip: () => {
+          if (clipBusy) return false;
+          clipBusy = true;
+          timelineEl?.classList.add("is-recording");
+          return true;
+        },
+        releaseClip: () => {
+          clipBusy = false;
+          timelineEl?.classList.remove("is-recording");
+        },
+        canvas: () => renderer.domElement,
+        onFrame: (draw) => {
+          frameHooks.add(draw);
+          return () => frameHooks.delete(draw);
+        },
+        imageryReady: () => imageryReady,
         announce: (message) => announcer.announce(message),
+        toast: (message) => errorToast.show(message),
+        version: () => __APP_VERSION__,
         setAboutExpanded,
       })
     );
@@ -6276,6 +6412,7 @@ function drawScene(): void {
       gl.render(scene, camera);
     }
   };
+  applyClipGlobeYaw();
   if (presentLook) presentLook(draw);
   else draw(renderer);
 }
