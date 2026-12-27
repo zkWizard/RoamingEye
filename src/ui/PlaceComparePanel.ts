@@ -1,5 +1,6 @@
 import { chartBounds } from "../lib/compareClimate";
 import { ICONS } from "./icons";
+import { syncPlaceCompareStack } from "./placeCompareStack";
 
 export interface PlaceNumber {
   name: string;
@@ -140,6 +141,7 @@ export class PlaceComparePanel {
     this.collapse.setAttribute("aria-expanded", "true");
     this.collapse.setAttribute("aria-label", "Collapse comparison");
     this.root.classList.add("is-open");
+    syncPlaceCompareStack();
   }
 
   hide(): void {
@@ -148,6 +150,7 @@ export class PlaceComparePanel {
     this.places.replaceChildren();
     this.chart.replaceChildren();
     this.onClose();
+    syncPlaceCompareStack();
   }
 
   private toggleCollapsed(): void {

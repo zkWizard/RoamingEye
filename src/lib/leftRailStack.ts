@@ -1,3 +1,5 @@
+import { LEFT_COLUMN_GAP, leftColumnTop } from "./leftColumn";
+
 /**
  * Desktop left rail: the searched place card sits under Explore, and the
  * 20 year history card sits under the full place card.
@@ -7,7 +9,7 @@
  * on screen.
  */
 
-export const LEFT_RAIL_GAP = 10;
+export const LEFT_RAIL_GAP = LEFT_COLUMN_GAP;
 export const LEFT_RAIL_DESKTOP = 541;
 /** Header, one summary line, and the four change tiles, so Soil moisture stays on screen. */
 export const LEFT_RAIL_HISTORY_SLOT = 268;
@@ -40,13 +42,12 @@ export interface LeftRailLayout {
 /** Phone sheets keep their own stack. Desktop gets measured tops. */
 export function leftRailLayout(input: LeftRailInput): LeftRailLayout | null {
   if (input.viewportWidth < LEFT_RAIL_DESKTOP) return null;
-  const belowExplore =
-    input.exploreBottom == null
-      ? input.floorTop
-      : input.exploreBottom + LEFT_RAIL_GAP;
-  const belowStack =
-    input.stackBottom == null ? 0 : input.stackBottom + LEFT_RAIL_GAP;
-  const placeTop = Math.max(input.floorTop, belowExplore, belowStack);
+  const placeTop = leftColumnTop({
+    floorTop: input.floorTop,
+    exploreBottom: input.exploreBottom,
+    stackBottom: input.stackBottom,
+    gap: LEFT_RAIL_GAP,
+  });
   const compass =
     input.compassTop != null && input.compassTop > 0
       ? input.compassTop

@@ -1,6 +1,6 @@
+import { leftColumnTop } from "../lib/leftColumn";
 import { syncLeftRail } from "./leftRailStack";
 
-const GAP = 10;
 const BANNER_TOP = "--then-now-banner-top";
 const BANNER_HEIGHT = "--then-now-banner-height";
 
@@ -67,8 +67,12 @@ export function syncThenNowBannerStack(): void {
 
   const explore = document.querySelector<HTMLElement>("#explore");
   const exploreBox = visibleBox(explore);
-  const floor = 76;
-  const top = exploreBox ? Math.round(exploreBox.bottom + GAP) : floor;
+  const top = Math.round(
+    leftColumnTop({
+      floorTop: 76,
+      exploreBottom: exploreBox?.bottom ?? null,
+    })
+  );
   const topPx = `${top}px`;
   if (banner.style.top !== topPx) banner.style.top = topPx;
   document.documentElement.style.setProperty(BANNER_TOP, topPx);
