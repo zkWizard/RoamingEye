@@ -109,7 +109,7 @@ test("a phone pick of Snow water from a picture card opens March over the Rockie
   });
 });
 
-test("picking Surface water from a picture card opens a clear Florida lake view and stays", async ({
+test("picking Surface water from a picture card opens a clear Lake Michigan view and stays", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -121,17 +121,17 @@ test("picking Surface water from a picture card opens a clear Florida lake view 
     "Surface water",
     { timeout: 20_000 }
   );
-  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+  await expect(page.locator(".timeline__readout")).toContainText("Jun 2026");
   await expect(page.locator("body")).not.toContainText("Sharpening this photo");
   await expectHeld(page, ({ hash, lat, lon, alt }) => {
     return (
       hash.includes("layer=water") &&
-      lat > 26.5 &&
-      lat < 29 &&
-      lon < -82 &&
-      lon > -86 &&
-      alt > 0.95 &&
-      alt < 1.2
+      lat > 42.5 &&
+      lat < 45.5 &&
+      lon < -85.5 &&
+      lon > -88.5 &&
+      alt > 0.4 &&
+      alt < 0.7
     );
   });
 });
@@ -144,16 +144,16 @@ test("a phone pick of Surface water from a picture card stays on a clear lake vi
   await page.goto("/");
   await awaitAppInteractive(page);
   await pickPhoneCard(page, "surface-water");
-  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+  await expect(page.locator(".timeline__readout")).toContainText("Jun 2026");
   await expectHeld(page, ({ hash, lat, lon, alt }) => {
     return (
       hash.includes("layer=water") &&
-      lat > 26.5 &&
-      lat < 29 &&
-      lon < -82 &&
-      lon > -86 &&
-      alt > 0.95 &&
-      alt < 1.2
+      lat > 42.5 &&
+      lat < 45.5 &&
+      lon < -85.5 &&
+      lon > -88.5 &&
+      alt > 0.4 &&
+      alt < 0.7
     );
   });
 });
@@ -323,19 +323,19 @@ test("reloading the default view still lets a guided card fly", async ({
     "Surface water",
     { timeout: 20_000 }
   );
-  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+  await expect(page.locator(".timeline__readout")).toContainText("Jun 2026");
   await expect
     .poll(
       async () => {
         const { hash, lat, lon, alt } = await hashParts(page);
         return (
           hash.includes("layer=water") &&
-          lat > 26.5 &&
-          lat < 29 &&
-          lon < -82 &&
-          lon > -86 &&
-          alt > 0.95 &&
-          alt < 1.2
+          lat > 42.5 &&
+          lat < 45.5 &&
+          lon < -85.5 &&
+          lon > -88.5 &&
+          alt > 0.4 &&
+          alt < 0.7
         );
       },
       { timeout: 20_000 }
@@ -357,7 +357,27 @@ test("a month a guided card chose does not stick on the next card", async ({
     "Surface water",
     { timeout: 20_000 }
   );
-  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+  await expect(page.locator(".timeline__readout")).toContainText("Jun 2026");
+});
+
+test("a month named in search stays when the next guided card opens", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".search__input").fill("July 2018");
+  const row = page.locator(".search__result", { hasText: "July 2018" });
+  await expect(row.first()).toBeVisible({ timeout: 10_000 });
+  await page.locator(".search__input").press("Enter");
+  await expect(page.locator(".timeline__readout")).toContainText("Jul 2018");
+  await pickDesktopCard(page, "surface-water");
+  await expect(page.locator(".layer-selector__current")).toHaveText(
+    "Surface water",
+    { timeout: 20_000 }
+  );
+  await expect(page.locator(".timeline__readout")).toContainText("Jul 2018");
 });
 
 test("a month the visitor picked on the timeline stays when Surface water opens", async ({

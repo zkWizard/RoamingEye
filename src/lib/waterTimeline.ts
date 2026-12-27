@@ -23,29 +23,37 @@ import type { YearMonth } from "./timeline";
 export const WATER_MID_MONTH_DAY = 15;
 
 /**
- * Florida lakes on 15 August 2026. A world GetMap of this daily swath layer
+ * Lake Michigan on 15 June 2026. A world GetMap of this daily swath layer
  * is mostly empty strips, so the picture card uses this close preview instead.
  */
-export const WATER_CARD_TIME = "2026-08-15";
+export const WATER_CARD_TIME = "2026-06-15";
 /** South, west, north, east. WMS 1.3 EPSG:4326 uses latitude first. */
-export const WATER_CARD_BBOX = "24.5,-83.5,31.0,-79.8";
+export const WATER_CARD_BBOX = "41.6,-88.2,46.1,-84.6";
 
 /**
- * August 2026 paints the Florida lakes, including Lake Okeechobee, without a
- * missing half of the peninsula. Everyday Surface water searches open this
- * month so the view is water, not a blank swath.
+ * June 2026 paints Lake Michigan as one lake. Everyday Surface water searches
+ * open this month so the view is water, not a blank swath.
  */
-export const WATER_SHOWCASE_MONTH = { year: 2026, month: 8 } as const;
+export const WATER_SHOWCASE_MONTH = { year: 2026, month: 6 } as const;
 
-export const WATER_SHOWCASE_LAT = 27.8;
-export const WATER_SHOWCASE_LON = -84.2;
+export const WATER_SHOWCASE_LAT = 44.0;
+export const WATER_SHOWCASE_LON = -87.0;
 /**
- * Far enough out that Florida lakes and rivers read on the water map, and
- * the peninsula sits in the open map beside the view picker. Closer than
- * this, the close photo takes over and the lakes disappear into a blur.
- * Stay inside 2.2 so a phone keeps this frame.
+ * Close enough that Lake Michigan fills the open map beside the view picker
+ * and above the dock. The water map stays sharp at this height. Stay inside
+ * 2.2 so a phone keeps this frame.
  */
-export const WATER_SHOWCASE_DISTANCE = 2.08;
+export const WATER_SHOWCASE_DISTANCE = 1.52;
+
+/**
+ * August 2026 paints Lake Mead. A search that names Lake Mead, the Lake Mead
+ * tour stop, and the Lake Mead wonder use this month.
+ */
+export const WATER_MEAD_MONTH = { year: 2026, month: 8 } as const;
+export const WATER_MEAD_LAT = 36.14;
+export const WATER_MEAD_LON = -114.46;
+/** The old Lake Mead water search height, far enough that the water map reads. */
+export const WATER_MEAD_DISTANCE = 1.82;
 
 /** First month the product can offer. The advertised record starts 2016-01-07. */
 export const WATER_START: YearMonth = { year: 2016, month: 1 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LAYERS, isAvailable, type LayerId } from "../lib/timeline";
-import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
+import { WATER_MEAD_MONTH } from "../lib/waterTimeline";
 import { WonderDeck } from "./shuffle";
 import { SHOWCASE_COUNT, SHOWCASE_SPOTS } from "./showcase";
 
@@ -76,8 +76,8 @@ describe("surprise showcase", () => {
   it("pins known good dates for historical and swath layers", () => {
     const mead = SHOWCASE_SPOTS.find((spot) => spot.id === "lake-mead-water");
     expect(mead?.date).toEqual({
-      year: WATER_SHOWCASE_MONTH.year,
-      month: WATER_SHOWCASE_MONTH.month,
+      year: WATER_MEAD_MONTH.year,
+      month: WATER_MEAD_MONTH.month,
     });
     for (const spot of SHOWCASE_SPOTS) {
       if (spot.layer === "photo") continue;

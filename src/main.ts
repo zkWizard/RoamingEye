@@ -1554,7 +1554,7 @@ function applySmokeDustOpening(previous: YearMonth | undefined): void {
   );
 }
 
-/** August water over Florida, unless the visitor already chose a month or place. */
+/** June water over Lake Michigan, unless the visitor already chose a month or place. */
 function applySurfaceWaterOpening(previous: YearMonth | undefined): void {
   if (!visitorChoseMonth) {
     timeSlider?.seek(nearestMonthIndex(months, WATER_SHOWCASE_MONTH));
@@ -4080,6 +4080,7 @@ if (searchEl) {
           },
           onLayer: (id) => switchLayer(id),
           onMonth: (year, month) => {
+            visitorChoseMonth = true;
             timeSlider?.seek(nearestMonthIndex(months, { year, month }));
           },
           onStory: (storyId) => {

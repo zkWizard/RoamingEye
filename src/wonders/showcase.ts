@@ -4,7 +4,7 @@ import {
   SNOW_WATER_SHOWCASE_LON,
   snowWaterShowcaseMonth,
 } from "../lib/snowWaterTimeline";
-import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
+import { WATER_MEAD_MONTH } from "../lib/waterTimeline";
 import { wonderById, type Wonder } from "./deck";
 
 /**
@@ -72,8 +72,8 @@ export const SHOWCASE_SPOTS: readonly Wonder[] = [
     heading: 10,
     layer: "water",
     date: {
-      year: WATER_SHOWCASE_MONTH.year,
-      month: WATER_SHOWCASE_MONTH.month,
+      year: WATER_MEAD_MONTH.year,
+      month: WATER_MEAD_MONTH.month,
     },
   },
   {

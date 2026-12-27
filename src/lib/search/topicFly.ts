@@ -19,6 +19,9 @@ import {
 } from "../smokeDustTimeline";
 import { subsolarPoint } from "../solar";
 import {
+  WATER_MEAD_DISTANCE,
+  WATER_MEAD_LAT,
+  WATER_MEAD_LON,
   WATER_SHOWCASE_DISTANCE,
   WATER_SHOWCASE_LAT,
   WATER_SHOWCASE_LON,
@@ -94,12 +97,21 @@ export function smokeDustView(phone = false): TopicView {
   };
 }
 
-/** Florida lakes and rivers, far enough out that the water map reads. */
+/** Lake Michigan, close enough that the lake reads in the open map. */
 export function surfaceWaterView(): TopicView {
   return {
     lat: WATER_SHOWCASE_LAT,
     lon: WATER_SHOWCASE_LON,
     distance: WATER_SHOWCASE_DISTANCE,
+  };
+}
+
+/** Lake Mead, at the height the Lake Mead water search used before. */
+export function lakeMeadWaterView(): TopicView {
+  return {
+    lat: WATER_MEAD_LAT,
+    lon: WATER_MEAD_LON,
+    distance: WATER_MEAD_DISTANCE,
   };
 }
 

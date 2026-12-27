@@ -76,7 +76,7 @@ const rockiesSnow = {
   heading: 8,
 } as const;
 
-const lakeMead = surfaceWaterView();
+const lakesView = surfaceWaterView();
 const rainWorld = wholeEarthView();
 const snowMonth = snowWaterShowcaseMonth();
 
@@ -100,12 +100,12 @@ export const DISCOVER_VIEWS: Record<DiscoverViewControl, DiscoverView> = {
       year: WATER_SHOWCASE_MONTH.year,
       month: WATER_SHOWCASE_MONTH.month,
     },
-    lat: lakeMead.lat,
-    lon: lakeMead.lon,
-    distance: lakeMead.distance,
-    pitch: 26,
-    heading: 10,
-    announce: "Lakes and rivers in Florida.",
+    lat: lakesView.lat,
+    lon: lakesView.lon,
+    distance: lakesView.distance,
+    pitch: 0,
+    heading: 0,
+    announce: "Lake Michigan and the nearby lakes.",
   },
   rain: {
     kind: "layer",

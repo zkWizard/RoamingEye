@@ -100,7 +100,7 @@ test("lakes and rivers opens Surface water", async ({ page }) => {
     "Surface water",
     { timeout: 15_000 }
   );
-  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
+  await expect(page.locator(".timeline__readout")).toContainText("Jun 2026");
   await expect
     .poll(
       async () => {
@@ -112,12 +112,12 @@ test("lakes and rivers opens Surface water", async ({ page }) => {
         const alt = Number(/alt=([-0-9.]+)/.exec(hash)?.[1]);
         return (
           hash.includes("layer=water") &&
-          lat > 26.5 &&
-          lat < 29 &&
-          lon < -82 &&
-          lon > -86 &&
-          alt > 0.95 &&
-          alt < 1.2
+          lat > 42.5 &&
+          lat < 45.5 &&
+          lon < -85.5 &&
+          lon > -88.5 &&
+          alt > 0.4 &&
+          alt < 0.7
         );
       },
       { timeout: 20_000 }
@@ -161,6 +161,7 @@ test("Lake Mead water opens Surface water ahead of the land cover story", async 
     "Surface water",
     { timeout: 20_000 }
   );
+  await expect(page.locator(".timeline__readout")).toContainText("Aug 2026");
   await expect(page.locator(".then-now-banner")).toHaveCount(0);
   await expect
     .poll(
@@ -173,12 +174,12 @@ test("Lake Mead water opens Surface water ahead of the land cover story", async 
         const alt = Number(/alt=([-0-9.]+)/.exec(hash)?.[1]);
         return (
           hash.includes("layer=water") &&
-          lat > 26.5 &&
-          lat < 29 &&
-          lon < -82 &&
-          lon > -86 &&
-          alt > 0.95 &&
-          alt < 1.2
+          lat > 35.5 &&
+          lat < 36.5 &&
+          lon < -114.2 &&
+          lon > -114.8 &&
+          alt > 0.7 &&
+          alt < 0.95
         );
       },
       { timeout: 20_000 }

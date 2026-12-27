@@ -8,6 +8,7 @@ import {
   smokeDustView,
   snowWaterView,
   stormSearchView,
+  lakeMeadWaterView,
   surfaceWaterView,
   wholeEarthView,
 } from "./topicFly";
@@ -57,14 +58,24 @@ describe("seasonal showcases", () => {
     expect(smokeDustView(true).distance).toBeLessThan(2.2);
   });
 
-  it("opens Florida far enough out that lakes and rivers stay readable", () => {
+  it("opens Lake Michigan close enough that the lake reads", () => {
     const view = surfaceWaterView();
-    expect(view.lat).toBeGreaterThan(26.5);
-    expect(view.lat).toBeLessThan(29);
-    expect(view.lon).toBeLessThan(-82);
-    expect(view.lon).toBeGreaterThan(-86);
-    expect(view.distance).toBeGreaterThan(1.9);
-    expect(view.distance).toBeLessThan(2.2);
+    expect(view.lat).toBeGreaterThan(42.5);
+    expect(view.lat).toBeLessThan(45.5);
+    expect(view.lon).toBeLessThan(-85.5);
+    expect(view.lon).toBeGreaterThan(-88.5);
+    expect(view.distance).toBeGreaterThan(1.4);
+    expect(view.distance).toBeLessThan(1.7);
+  });
+
+  it("opens Lake Mead for a search that names that lake", () => {
+    const view = lakeMeadWaterView();
+    expect(view.lat).toBeGreaterThan(35.5);
+    expect(view.lat).toBeLessThan(36.5);
+    expect(view.lon).toBeLessThan(-114.2);
+    expect(view.lon).toBeGreaterThan(-114.8);
+    expect(view.distance).toBeGreaterThan(1.7);
+    expect(view.distance).toBeLessThan(1.95);
   });
 });
 

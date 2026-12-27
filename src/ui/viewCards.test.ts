@@ -59,14 +59,14 @@ describe("view card copy", () => {
     const water = VIEW_CARDS.find((card) => card.id === "surface-water");
     expect(water?.layer).toBe("water");
     expect(water?.blurb).toBe("Lakes and rivers");
-    expect(water?.view?.lat).toBeGreaterThan(26);
-    expect(water?.view?.lat).toBeLessThan(29);
-    expect(water?.view?.lon).toBeLessThan(-82);
-    expect(water?.view?.lon).toBeGreaterThan(-86);
-    expect(water?.view?.distance).toBeGreaterThan(1.9);
-    expect(water?.view?.distance).toBeLessThan(2.2);
+    expect(water?.view?.lat).toBeGreaterThan(42.5);
+    expect(water?.view?.lat).toBeLessThan(45.5);
+    expect(water?.view?.lon).toBeLessThan(-85.5);
+    expect(water?.view?.lon).toBeGreaterThan(-88.5);
+    expect(water?.view?.distance).toBeGreaterThan(1.4);
+    expect(water?.view?.distance).toBeLessThan(1.7);
     expect(water?.year).toBe(2026);
-    expect(water?.month).toBe(8);
+    expect(water?.month).toBe(6);
   });
 
   it("asks night lights for a published year", () => {
@@ -76,11 +76,11 @@ describe("view card copy", () => {
     expect(url).not.toContain("TIME=2024-06-01");
   });
 
-  it("asks surface water for a close Florida lakes preview", () => {
+  it("asks surface water for a close Lake Michigan preview", () => {
     const url = viewCardThumbnail("water");
-    expect(url).toContain("TIME=2026-08-15");
+    expect(url).toContain("TIME=2026-06-15");
     expect(url).toContain("FORMAT=image%2Fpng");
-    expect(url).toContain("BBOX=24.5%2C-83.5%2C31.0%2C-79.8");
+    expect(url).toContain("BBOX=41.6%2C-88.2%2C46.1%2C-84.6");
     expect(url).toContain("TRANSPARENT=TRUE");
     expect(url).not.toContain("TIME=2024-06-01");
     expect(url).not.toContain("BBOX=-58");

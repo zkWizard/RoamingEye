@@ -5,7 +5,7 @@ import {
   snowWaterShowcaseMonth,
 } from "../lib/snowWaterTimeline";
 import type { LayerId, YearMonth } from "../lib/timeline";
-import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
+import { WATER_MEAD_MONTH } from "../lib/waterTimeline";
 
 /**
  * Curated multi-stop globe trips. Lat and lon are ordinary map degrees.
@@ -80,8 +80,8 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         heading: 10,
         layer: "water",
         date: {
-          year: WATER_SHOWCASE_MONTH.year,
-          month: WATER_SHOWCASE_MONTH.month,
+          year: WATER_MEAD_MONTH.year,
+          month: WATER_MEAD_MONTH.month,
         },
       },
       {

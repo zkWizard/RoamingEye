@@ -12,6 +12,8 @@ import {
   WATER_CARD_TIME,
   WATER_FALLBACK_DAYS,
   WATER_MID_MONTH_DAY,
+  WATER_MEAD_DISTANCE,
+  WATER_MEAD_MONTH,
   WATER_SHOWCASE_DISTANCE,
   WATER_SHOWCASE_MONTH,
   WATER_UNPUBLISHED_MONTHS,
@@ -114,13 +116,15 @@ describe("water layer dates", () => {
     expect(url).toContain("LAYERS=OPERA_L3_Dynamic_Surface_Water_Extent-HLS");
   });
 
-  it("pins a Florida lakes preview and a month that paints those lakes", () => {
-    expect(WATER_CARD_TIME).toBe("2026-08-15");
-    expect(WATER_CARD_BBOX).toBe("24.5,-83.5,31.0,-79.8");
-    expect(WATER_SHOWCASE_MONTH).toEqual({ year: 2026, month: 8 });
+  it("pins a Lake Michigan preview and a month that paints that lake", () => {
+    expect(WATER_CARD_TIME).toBe("2026-06-15");
+    expect(WATER_CARD_BBOX).toBe("41.6,-88.2,46.1,-84.6");
+    expect(WATER_SHOWCASE_MONTH).toEqual({ year: 2026, month: 6 });
     expect(waterAddress(WATER_SHOWCASE_MONTH)?.day).toBe(15);
-    expect(WATER_SHOWCASE_DISTANCE).toBeGreaterThan(1.9);
-    expect(WATER_SHOWCASE_DISTANCE).toBeLessThan(2.2);
+    expect(WATER_SHOWCASE_DISTANCE).toBeGreaterThan(1.4);
+    expect(WATER_SHOWCASE_DISTANCE).toBeLessThan(1.7);
+    expect(WATER_MEAD_MONTH).toEqual({ year: 2026, month: 8 });
+    expect(WATER_MEAD_DISTANCE).toBe(1.82);
   });
 
   it("keeps waterMonths aligned with the catalog range", () => {
