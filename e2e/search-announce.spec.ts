@@ -90,6 +90,7 @@ test("a search that finds nothing says so out loud", async ({ page }) => {
 
 test("an unreachable geocoder says so out loud", async ({ page }) => {
   await page.route("**nominatim**", (route) => route.abort("failed"));
+  await page.route("**photon.komoot.io**", (route) => route.abort("failed"));
   await watchAnnouncements(page);
 
   await page.locator(".search__input").fill("Zzzq");

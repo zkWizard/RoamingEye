@@ -28,7 +28,7 @@ import {
   type TurnableCamera,
   type TurnableControls,
 } from "./idleSpin";
-import { leadStorm, pickFire } from "./pick";
+import { landFireAim, leadStorm, pickFire } from "./pick";
 import { sunriseAim } from "./sunrise";
 import {
   EXPLORE_HIDE_KEY,
@@ -126,13 +126,19 @@ async function loadFire(nameAt: Namer): Promise<HighlightInput["fire"]> {
   const loaded = await loadActiveFires();
   const pick = pickFire(loaded.detections, loaded.perimeters);
   if (!pick) return null;
-  const named = nameAt(pick.lat, pick.lon);
+  const aimed = landFireAim(
+    pick,
+    loaded.detections,
+    (lat, lon) => nameAt(lat, lon).onLand
+  );
+  if (!aimed) return null;
+  const named = nameAt(aimed.lat, aimed.lon);
   return {
     ...named,
-    lat: pick.lat,
-    lon: pick.lon,
-    name: pick.name,
-    distance: fireDistance(pick.count > 0 ? 12 : 8),
+    lat: aimed.lat,
+    lon: aimed.lon,
+    name: aimed.name,
+    distance: fireDistance(aimed.count > 0 ? 12 : 8),
   };
 }
 

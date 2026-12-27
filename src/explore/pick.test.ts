@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hottestCluster, leadStorm, pickFire } from "./pick";
+import { hottestCluster, landFireAim, leadStorm, pickFire } from "./pick";
 
 describe("lead storm", () => {
   it("keeps the strongest storm that has a position", () => {
@@ -72,6 +72,33 @@ describe("fire pick", () => {
   it("skips an unnamed perimeter", () => {
     expect(
       pickFire([], [{ name: "UNKNOWN", lat: 1, lon: 2, acres: 80_000 }])
+    ).toBeNull();
+  });
+
+  it("moves a water cell aim onto the land fires in that cell", () => {
+    const pick = { lat: 12, lon: 102, count: 80, name: null };
+    const points = [
+      { lat: 13.4, lon: 104.9 },
+      { lat: 13.6, lon: 105.1 },
+      { lat: 11.2, lon: 102.1 },
+    ];
+    const aimed = landFireAim(
+      pick,
+      points,
+      (lat, lon) => lat > 12.5 && lon > 104
+    );
+    expect(aimed?.lat).toBeCloseTo(13.5);
+    expect(aimed?.lon).toBeCloseTo(105);
+    expect(aimed?.count).toBe(80);
+  });
+
+  it("drops a fire when every hot spot is on water", () => {
+    expect(
+      landFireAim(
+        { lat: 12, lon: 102, count: 80, name: null },
+        [{ lat: 11.2, lon: 102.1 }],
+        () => false
+      )
     ).toBeNull();
   });
 });
