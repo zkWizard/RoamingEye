@@ -1,16 +1,11 @@
-import { parseCityList, type City } from "../../lib/cities";
 import { COUNTRIES } from "./data";
 import type { CountryFact } from "./types";
-import { mainLandFix, viewFromFix, type CountryView } from "./view";
-
-export interface CountryCityFacts {
-  largestCity: string | null;
-  largestPop: number | null;
-}
+import { countryLandFix, viewFromFix, type CountryView } from "./view";
+import type { PlaceFix } from "../../lib/search/outline";
 
 export interface CountryAtlas {
+  fixFor(country: CountryFact): PlaceFix | null;
   viewFor(country: CountryFact): CountryView | null;
-  citiesFor(country: CountryFact): CountryCityFacts;
 }
 
 const PLACE_NAMES: Record<string, string> = {
@@ -36,30 +31,9 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     : null;
 }
 
-function cityFactsFromList(
-  cities: readonly City[],
-  country: CountryFact
-): CountryCityFacts {
-  const needle = fold(placeListName(country));
-  const rows = cities.filter(
-    (city) => city.country != null && fold(city.country) === needle
-  );
-  if (rows.length === 0) {
-    return { largestCity: null, largestPop: null };
-  }
-  const ranked = [...rows].sort((a, b) => (b.pop ?? 0) - (a.pop ?? 0));
-  const top = ranked[0]!;
-  return {
-    largestCity: top.name.replace(/\s+/g, " ").trim(),
-    largestPop: top.pop,
-  };
-}
-
-/** Build country views and city facts from the globe's own place files. */
-export function buildCountryAtlas(
-  geojson: unknown,
-  citiesJson: unknown
-): CountryAtlas {
+/** Build country outlines from the globe's own border file. */
+export function buildCountryAtlas(geojson: unknown): CountryAtlas {
+  const fixes = new Map<string, PlaceFix>();
   const views = new Map<string, CountryView>();
   const root = asRecord(geojson);
   const features = root && Array.isArray(root.features) ? root.features : [];
@@ -74,22 +48,17 @@ export function buildCountryAtlas(
   }
   for (const country of COUNTRIES) {
     const geometry = byName.get(fold(placeListName(country)));
-    const fix = geometry ? mainLandFix(geometry) : null;
-    if (fix) views.set(country.id, viewFromFix(fix));
-  }
-  const cities = parseCityList(citiesJson);
-  const cityFacts = new Map<string, CountryCityFacts>();
-  for (const country of COUNTRIES) {
-    cityFacts.set(country.id, cityFactsFromList(cities, country));
+    const fix = geometry ? countryLandFix(geometry) : null;
+    if (!fix) continue;
+    fixes.set(country.id, fix);
+    views.set(country.id, viewFromFix(fix));
   }
   return {
+    fixFor(country) {
+      return fixes.get(country.id) ?? null;
+    },
     viewFor(country) {
       return views.get(country.id) ?? null;
-    },
-    citiesFor(country) {
-      return (
-        cityFacts.get(country.id) ?? { largestCity: null, largestPop: null }
-      );
     },
   };
 }
@@ -102,23 +71,18 @@ async function fetchJson(url: string): Promise<unknown> {
   return response.json() as Promise<unknown>;
 }
 
-/** Load the bundled borders and city list once, on the first country open. */
+/** Load the bundled borders once. A failed load can try again later. */
 export function loadCountryAtlas(
   base = import.meta.env.BASE_URL
 ): Promise<CountryAtlas> {
   atlasPromise ??= (async () => {
-    const load = async (file: string): Promise<unknown> => {
-      try {
-        return await fetchJson(`${base}data/${file}`);
-      } catch {
-        return null;
-      }
-    };
-    const [geojson, cities] = await Promise.all([
-      load("countries.geojson"),
-      load("cities.json"),
-    ]);
-    return buildCountryAtlas(geojson, cities);
+    try {
+      const geojson = await fetchJson(`${base}data/countries.geojson`);
+      return buildCountryAtlas(geojson);
+    } catch (error) {
+      atlasPromise = undefined;
+      throw error;
+    }
   })();
   return atlasPromise;
 }

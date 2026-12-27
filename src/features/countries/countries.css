@@ -70,6 +70,7 @@
 .country-explorer__close,
 .country-explorer__match,
 .country-explorer__continent,
+.country-explorer__another,
 .country-explorer__fly,
 .country-explorer__capital,
 .country-explorer__share,
@@ -207,8 +208,8 @@
 }
 
 .country-explorer--picked .country-explorer__facts {
-  gap: 0.28rem;
-  margin-top: 0.4rem;
+  gap: 0.22rem;
+  margin-top: 0.32rem;
 }
 
 .country-explorer--picked .country-explorer__fact {
@@ -235,7 +236,8 @@
 .country-explorer__capital,
 .country-explorer__share,
 .country-explorer__over-time,
-.country-explorer__random {
+.country-explorer__random,
+.country-explorer__another {
   min-height: 36px;
   padding: 0.3rem 0.75rem;
   border-radius: 999px;
@@ -243,6 +245,19 @@
   background: var(--control-bg);
   font-size: 0.8rem;
   font-weight: 650;
+}
+
+.country-explorer__another {
+  width: 100%;
+}
+
+.country-explorer--peek .country-explorer__lead,
+.country-explorer--peek .country-explorer__region,
+.country-explorer--peek .country-explorer__capital,
+.country-explorer--peek .country-explorer__share,
+.country-explorer--peek .country-explorer__over-time,
+.country-explorer--peek .country-explorer__random {
+  display: none;
 }
 
 .country-explorer__close:focus-visible,
@@ -253,6 +268,7 @@
 .country-explorer__share:focus-visible,
 .country-explorer__over-time:focus-visible,
 .country-explorer__random:focus-visible,
+.country-explorer__another:focus-visible,
 .country-explorer__input:focus-visible,
 .country-explorer__chip:focus-visible {
   outline: 2px solid var(--accent);
@@ -265,15 +281,20 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
   pointer-events: none;
 }
 
-@media (max-width: 540px) {
+@media (max-width: 540px), (max-height: 460px) {
   body.search-open .country-explorer {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  body:has(#country-explorer:not([hidden])) .tilt-dock {
     visibility: hidden;
     pointer-events: none;
   }
 
   .country-explorer {
     top: auto;
-    left: var(--country-explorer-left, 7.6rem);
+    left: var(--country-explorer-left, 0.55rem);
     right: 0.55rem;
     bottom: var(
       --country-explorer-bottom,
@@ -350,16 +371,31 @@ body:has(#country-explorer:not([hidden])) .ocean-currents {
   .country-explorer__capital,
   .country-explorer__share,
   .country-explorer__over-time,
-  .country-explorer__random {
+  .country-explorer__random,
+  .country-explorer__another {
     flex: 1 1 auto;
     min-height: 40px;
     padding: 0.25rem 0.55rem;
     font-size: 0.76rem;
   }
 
+  .country-explorer--picked .country-explorer__actions {
+    position: sticky;
+    bottom: 0;
+    padding-top: 0.35rem;
+    background: rgb(13, 15, 20);
+  }
+
+  :root[data-theme="light"]
+    .country-explorer--picked
+    .country-explorer__actions {
+    background: rgb(255, 255, 255);
+  }
+
   .country-explorer__close,
   .country-explorer__match,
   .country-explorer__continent,
+  .country-explorer__another,
   .country-explorer__fly,
   .country-explorer__capital,
   .country-explorer__share,

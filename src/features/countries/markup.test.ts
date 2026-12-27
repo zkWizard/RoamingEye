@@ -10,7 +10,7 @@ describe("country card rendering", () => {
       selected: null,
       continent: null,
       now: new Date("2026-12-20T12:00:00Z"),
-      cities: null,
+      peek: false,
     });
     expect(html).toContain("Pick a country to see it on the globe.");
     expect(html).toContain("Try one of these");
@@ -22,6 +22,7 @@ describe("country card rendering", () => {
     expect(html).toContain("Kenya");
     expect(html).toContain("Find a country");
     expect(html).not.toContain("Fly to capital");
+    expect(html).not.toContain('role="listitem"');
     expect(html.includes("\u2014")).toBe(false);
   });
 
@@ -34,7 +35,7 @@ describe("country card rendering", () => {
       selected: null,
       continent: null,
       now: new Date("2026-12-20T12:00:00Z"),
-      cities: null,
+      peek: false,
     });
     expect(html).toContain('data-country-id="nigeria"');
     expect(html.indexOf("data-country-search")).toBeLessThan(
@@ -53,26 +54,42 @@ describe("country card rendering", () => {
       selected: japan!,
       continent: null,
       now: new Date("2026-12-20T12:00:00Z"),
-      cities: { largestCity: "Tokyo", largestPop: 35_676_000 },
+      peek: false,
     });
     expect(html).toContain("Japan");
     expect(html).toContain("country-explorer__identity");
     expect(html).toContain("East Asia");
-    expect(html).toContain("See Japan on the globe");
+    expect(html).toContain("See Japan");
     expect(html).toContain("See Tokyo up close");
-    expect(html.indexOf("See Japan on the globe")).toBeLessThan(
-      html.indexOf("Try one of these") === -1
-        ? html.indexOf("Find a country")
-        : html.indexOf("Try one of these")
+    expect(html.indexOf("data-country-search")).toBeLessThan(
+      html.indexOf("country-explorer__card")
     );
+    expect(html).toContain("Pick another country");
+    expect(html).toContain("data-continent");
     expect(html).toContain("Share this spot");
     expect(html).toContain("See it over time");
     expect(html).toContain("9:00 pm");
     expect(html).toContain("124 million");
     expect(html).toContain("Japanese");
-    expect(html).toContain("yen");
+    expect(html).toContain("Money: yen.");
     expect(html).toContain("Surprise me");
     expect(html).toContain("Find a country");
+    expect(html).not.toContain("largest city");
     expect(html.includes("\u2014")).toBe(false);
+  });
+
+  it("lets a picked country shrink so the globe can show", () => {
+    const japan = findCountry("Japan");
+    const html = renderCountryDrawer({
+      query: "",
+      matches: [],
+      selected: japan!,
+      continent: null,
+      now: new Date("2026-12-20T12:00:00Z"),
+      peek: true,
+    });
+    expect(html).toContain("Show facts");
+    expect(html).not.toContain("Find a country");
+    expect(html).not.toContain("124 million");
   });
 });

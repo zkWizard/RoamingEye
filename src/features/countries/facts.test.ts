@@ -8,28 +8,42 @@ describe("plain country facts", () => {
   it("names Japan in everyday sentences", () => {
     const japan = findCountry("Japan");
     expect(japan).not.toBeNull();
-    const lines = countryFactLines(japan!, NOON_UTC, {
-      largestCity: "Tokyo",
-      largestPop: 35_676_000,
-    });
+    const lines = countryFactLines(japan!, NOON_UTC);
     expect(lines[0]).toContain("sushi");
     expect(lines.some((line) => line.includes("124 million"))).toBe(true);
     expect(lines.some((line) => line.includes("Tokyo"))).toBe(true);
     expect(lines.some((line) => line.includes("9:00 pm"))).toBe(true);
-    expect(lines.some((line) => line.includes("yen"))).toBe(true);
+    expect(lines.some((line) => line.includes("Money: yen."))).toBe(true);
     expect(lines.join(" ").includes("\u2014")).toBe(false);
+    expect(lines.join(" ")).not.toContain("largest city");
   });
 
-  it("says when the largest city is not the capital", () => {
-    const nigeria = findCountry("Nigeria");
-    expect(nigeria).not.toBeNull();
-    const lines = countryFactLines(nigeria!, NOON_UTC, {
-      largestCity: "Lagos",
-      largestPop: 9_466_000,
-    });
-    expect(lines.some((line) => line.includes("Abuja"))).toBe(true);
-    expect(
-      lines.some((line) => line.includes("Lagos is the largest city"))
-    ).toBe(true);
+  it("does not guess a largest city from the sparse place list", () => {
+    for (const name of [
+      "Netherlands",
+      "Switzerland",
+      "Ecuador",
+      "Bolivia",
+      "Denmark",
+      "Vietnam",
+      "Pakistan",
+      "Sri Lanka",
+    ]) {
+      const country = findCountry(name);
+      expect(country).not.toBeNull();
+      const text = countryFactLines(country!, NOON_UTC).join(" ");
+      expect(text).not.toContain("largest city");
+      expect(text).not.toContain("The Hague");
+      expect(text).not.toContain("Geneva");
+      expect(text).not.toContain("København");
+    }
+  });
+
+  it("writes Panama money in a plain phrase", () => {
+    const panama = findCountry("Panama");
+    expect(panama).not.toBeNull();
+    expect(countryFactLines(panama!, NOON_UTC).join(" ")).toContain(
+      "Money: Balboa and US dollar."
+    );
   });
 });

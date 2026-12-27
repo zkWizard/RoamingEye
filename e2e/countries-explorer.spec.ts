@@ -73,6 +73,8 @@ function expectClearCard(
   expect(overlaps(framed.card, framed.explore)).toBe(false);
   if (phone && framed.dock) {
     expect(framed.card.bottom).toBeLessThanOrEqual(framed.dock.top + 1);
+    expect(framed.card.left).toBeLessThan(20);
+    expect(framed.card.right).toBeGreaterThan(framed.width - 20);
   }
   if (!phone && framed.explore) {
     expect(framed.card.top).toBeGreaterThanOrEqual(framed.explore.bottom - 1);
@@ -110,25 +112,43 @@ test("Countries opens with starter picks and keeps the card clear", async ({
     await expect(nigeria).toBeVisible();
     await nigeria.click();
     await expect(page.locator(".country-explorer__name")).toHaveText("Nigeria");
+    if (size.width <= 540) {
+      await page.getByRole("button", { name: "Show facts" }).click();
+    }
     await expect(page.locator(".country-explorer__facts")).toContainText(
-      "Lagos"
+      "Abuja"
+    );
+    await expect(page.locator(".country-explorer__facts")).not.toContainText(
+      "largest city"
     );
     await expect(
-      page.getByRole("button", { name: "See Nigeria on the globe" })
+      page.getByRole("button", { name: "See Nigeria" })
+    ).toBeVisible();
+    await expect(page.locator("[data-country-search]")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Pick another country" })
     ).toBeVisible();
 
+    await page.locator("[data-country-search]").fill("");
     await page
       .locator(".country-explorer__starter", { hasText: "Japan" })
       .click();
     await expect(page.locator(".country-explorer__name")).toHaveText("Japan");
-    await expect(
-      page.getByRole("button", { name: "See Japan on the globe" })
-    ).toBeVisible();
+    if (size.width <= 540) {
+      await expect(
+        page.getByRole("button", { name: "Show facts" })
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Show facts" }).click();
+    }
+    await expect(page.getByRole("button", { name: "See Japan" })).toBeVisible();
     await expect(page.locator(".country-explorer__facts")).toBeVisible();
     await expect(page.locator(".country-explorer__facts")).toContainText(
       "Tokyo"
     );
-    const fly = await page.locator("[data-fly-country]").boundingBox();
+    await expect(page.locator(".country-explorer__facts")).toContainText(
+      "Money: yen."
+    );
+    const fly = await page.locator("[data-see-country]").boundingBox();
     const panel = await page.locator(".country-explorer__panel").boundingBox();
     expect(fly).not.toBeNull();
     expect(panel).not.toBeNull();
@@ -139,6 +159,12 @@ test("Countries opens with starter picks and keeps the card clear", async ({
     }
     const picked = await layout(page);
     expectClearCard(picked, size.width <= 540);
+
+    await page.getByRole("button", { name: "See Japan" }).click();
+    await expect(
+      page.getByRole("button", { name: "Show facts" })
+    ).toBeVisible();
+    await expect(page.locator(".country-explorer__facts")).toHaveCount(0);
 
     await page.locator("[data-close-countries]").click();
     await expect(page.locator("#country-explorer")).toBeHidden();

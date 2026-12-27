@@ -1,9 +1,13 @@
 /**
  * Keep the Countries card under Explore and above the camera row on a
- * laptop, and above the timeline, beside the camera stack, on a phone.
+ * laptop, and above the timeline on a phone. A short wide window uses
+ * the same phone placement as a narrow one.
  */
 
+import type { PairFrameView } from "../../lib/placeFrame";
+
 const GAP = 8;
+export const COUNTRY_PHONE_QUERY = "(max-width: 540px), (max-height: 460px)";
 
 export interface CountryDesktopLayout {
   top: number;
@@ -47,7 +51,6 @@ export function countryPhoneLayout(input: {
   discoverBottom: number | null;
   surpriseBottom: number | null;
   exploreBottom: number | null;
-  cameraRight: number | null;
   dockTop: number | null;
   attributionTop: number | null;
 }): CountryPhoneLayout {
@@ -61,12 +64,8 @@ export function countryPhoneLayout(input: {
     input.dockTop ?? input.viewportHeight - 180,
     input.attributionTop ?? input.viewportHeight
   );
-  const left =
-    input.cameraRight != null && input.cameraRight > 0
-      ? Math.round(input.cameraRight + GAP)
-      : 9;
   return {
-    left,
+    left: 9,
     bottom: Math.max(GAP, Math.round(input.viewportHeight - dockTop + GAP)),
     maxHeight: Math.max(132, Math.round(dockTop - floor - GAP * 3)),
   };
@@ -82,15 +81,15 @@ function visibleBox(selector: string): DOMRect | null {
   return box;
 }
 
-function phoneLayout(): boolean {
-  return window.matchMedia("(max-width: 540px), (max-height: 460px)").matches;
+export function countryPhoneLayoutActive(): boolean {
+  return window.matchMedia(COUNTRY_PHONE_QUERY).matches;
 }
 
 /** Place the open card so it stays clear of nearby chrome. */
 export function placeCountryExplorer(root: HTMLElement): void {
   if (typeof document === "undefined" || root.hidden) return;
   const doc = document.documentElement;
-  if (phoneLayout()) {
+  if (countryPhoneLayoutActive()) {
     const layout = countryPhoneLayout({
       viewportHeight: window.innerHeight,
       searchBottom: visibleBox(".search")?.bottom ?? null,
@@ -100,7 +99,6 @@ export function placeCountryExplorer(root: HTMLElement): void {
         null,
       surpriseBottom: visibleBox(".surprise-me")?.bottom ?? null,
       exploreBottom: visibleBox("#explore")?.bottom ?? null,
-      cameraRight: visibleBox(".tilt-dock")?.right ?? null,
       dockTop: visibleBox("#controls")?.top ?? null,
       attributionTop: visibleBox(".attribution")?.top ?? null,
     });
@@ -131,4 +129,51 @@ export function clearCountryExplorerPlace(): void {
   doc.style.removeProperty("--country-explorer-max");
   doc.style.removeProperty("--country-explorer-left");
   doc.style.removeProperty("--country-explorer-bottom");
+}
+
+function fraction(value: number, whole: number): number {
+  if (!(whole > 0) || !Number.isFinite(value)) return 0;
+  return Math.min(0.85, Math.max(0, value / whole));
+}
+
+/** Open screen left after the card and nearby chrome. */
+export function measureCountryFrame(root: HTMLElement): PairFrameView {
+  const width = Math.max(1, window.innerWidth);
+  const height = Math.max(1, window.innerHeight);
+  const card = root.hidden ? null : root.getBoundingClientRect();
+  const explore = visibleBox("#explore");
+  const search = visibleBox(".search");
+  const dock = visibleBox("#controls");
+  const tilt = visibleBox(".tilt-dock");
+  const topPx =
+    Math.max(
+      explore?.bottom ?? 0,
+      search?.bottom ?? 0,
+      countryPhoneLayoutActive() ? 0 : 76
+    ) + (countryPhoneLayoutActive() ? 28 : 0);
+  let bottomPx = 0;
+  if (dock) bottomPx = Math.max(bottomPx, height - dock.top);
+  if (tilt && !countryPhoneLayoutActive()) {
+    bottomPx = Math.max(bottomPx, height - tilt.top);
+  }
+  let left = 0.02;
+  const right = 0.02;
+  if (card && card.width > 8 && card.height > 8) {
+    if (countryPhoneLayoutActive()) {
+      bottomPx = Math.max(bottomPx, height - card.top);
+    } else {
+      left = Math.max(left, fraction(card.right + GAP, width));
+    }
+  }
+  return {
+    fovDeg: 45,
+    aspect: width / height,
+    occlude: {
+      top: fraction(topPx + GAP, height),
+      right,
+      bottom: fraction(bottomPx + GAP, height),
+      left,
+    },
+    padding: countryPhoneLayoutActive() ? 0.08 : 0.05,
+  };
 }

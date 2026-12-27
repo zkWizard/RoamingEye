@@ -14,18 +14,17 @@ describe("Countries layout", () => {
     expect(layout.top + layout.maxHeight).toBeLessThanOrEqual(532);
   });
 
-  it("keeps a phone card above the timeline and beside the camera stack", () => {
+  it("gives a phone card the full width above the timeline", () => {
     const layout = countryPhoneLayout({
       viewportHeight: 844,
       searchBottom: 106,
       discoverBottom: 106,
       surpriseBottom: 149,
       exploreBottom: 250,
-      cameraRight: 113,
       dockTop: 620,
       attributionTop: 798,
     });
-    expect(layout.left).toBe(121);
+    expect(layout.left).toBe(9);
     expect(layout.bottom).toBe(232);
     expect(844 - layout.bottom - layout.maxHeight).toBeGreaterThanOrEqual(250);
   });
