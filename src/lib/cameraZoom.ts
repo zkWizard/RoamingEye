@@ -68,6 +68,19 @@ export function metresAboveEllipsoid(distance: number, latDeg: number): number {
 }
 
 /**
+ * Landing height for a city flight. The camera distance is measured at the
+ * destination latitude. Using the latitude the camera is still leaving can
+ * put a Tokyo landing below the equator radius, and the photo then thinks
+ * the view is one metre up.
+ */
+export function flightDestinationAltitudeM(
+  destinationDistance: number,
+  destinationLat: number
+): number {
+  return Math.max(1, metresAboveEllipsoid(destinationDistance, destinationLat));
+}
+
+/**
  * Nearest the camera may come at this latitude. `elevationMetres` is the
  * terrain height above the ellipsoid when a tile has loaded; until then the
  * floor is {@link MIN_AGL_M} above the ellipsoid.

@@ -22,6 +22,11 @@ import type { PlanetQuestion } from "../lib/search/questions";
 import { searchProviders } from "../lib/search/providers";
 import type { RecentSearch } from "../lib/sessionState";
 import { LAYERS, type LayerId } from "../lib/timeline";
+import {
+  cancelCityWarm,
+  cityLikePlace,
+  warmCityPhoto,
+} from "../lib/flightTiles";
 import { SearchBox } from "./SearchBox";
 
 /**
@@ -195,8 +200,17 @@ export function mountSearch(
       previewAbort?.abort();
       previewAbort = undefined;
       const token = ++previewToken;
-      if (!hit || hit.data.type !== "place") return;
+      if (!hit || hit.data.type !== "place") {
+        cancelCityWarm();
+        return;
+      }
       const { geometry, lat, lon } = hit.data;
+      if (cityLikePlace(hit.data.boundingBox)) {
+        warmCityPhoto(lat, lon, {
+          phone: window.innerWidth <= 540,
+          highlight: true,
+        });
+      }
       // Points have no area to sample. Leave the subtitle; do not invent one.
       if (
         !geometry ||
@@ -290,6 +304,11 @@ export async function performSearchAction(
   }
   switch (data.type) {
     case "place":
+      if (cityLikePlace(data.boundingBox)) {
+        warmCityPhoto(data.lat, data.lon, {
+          phone: window.innerWidth <= 540,
+        });
+      }
       if (data.tilt3d) handlers.onTilt3d?.();
       if (data.subtitle === "Country") {
         closeSearchedPlace();

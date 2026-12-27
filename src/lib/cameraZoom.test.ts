@@ -31,6 +31,7 @@ import {
   currentFlightTarget,
   flightDurationSeconds,
   flightFrameSeconds,
+  flightDestinationAltitudeM,
 } from "./cameraZoom";
 import { phoneGlobeClearAim, phoneGlobePixelRadius } from "./phoneGlobePlace";
 
@@ -45,6 +46,24 @@ describe("ellipsoidRadiusUnits", () => {
     const houston = ellipsoidRadiusUnits(29.76);
     expect(houston).toBeLessThan(1);
     expect(houston).toBeGreaterThan(0.994);
+  });
+});
+
+describe("flightDestinationAltitudeM", () => {
+  it("reads a Tokyo landing as a few kilometres up", () => {
+    const lat = 35.68;
+    const landing = ellipsoidRadiusUnits(lat) + (3000 / 6_378_137) * 0.996;
+    expect(flightDestinationAltitudeM(landing, lat)).toBeGreaterThan(2500);
+    expect(flightDestinationAltitudeM(landing, lat)).toBeLessThan(3500);
+  });
+
+  it("does not treat that same landing as ground level at the equator", () => {
+    const lat = 35.68;
+    const landing = ellipsoidRadiusUnits(lat) + (3000 / 6_378_137) * 0.996;
+    // The camera is still over the Pacific when the flight starts. Measuring
+    // the Tokyo distance at latitude 0 puts it under the equatorial radius.
+    expect(metresAboveEllipsoid(landing, 0)).toBeLessThan(1);
+    expect(flightDestinationAltitudeM(landing, lat)).toBeGreaterThan(2500);
   });
 });
 

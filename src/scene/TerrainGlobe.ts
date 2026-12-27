@@ -16,6 +16,7 @@ import {
 import {
   clearFlightTarget,
   currentFlightTarget,
+  flightDestinationAltitudeM,
   metresAboveEllipsoid,
   minimumCameraDistance,
   nadirMetresPerPixel,
@@ -35,7 +36,7 @@ import {
   sharpenTerrainObject,
 } from "./terrainTextureSharpen";
 import { vector3ToLatLng } from "../lib/geo";
-import { flightTileUrls, imageryZoom } from "../lib/flightTiles";
+import { cityWarmUrls, flightTileUrls, imageryZoom } from "../lib/flightTiles";
 import {
   closeUpImageryPriority,
   imageryRequestPriority,
@@ -59,8 +60,6 @@ import {
 import {
   closePhotoPaintedSharp,
   countInViewLoading,
-  FOCUS_HINT_FALLBACK_COPY,
-  FOCUS_HINT_FALLBACK_MS,
   FOCUS_HINT_SETTLE_MS,
   FOCUS_HINT_SHOW_AFTER_MS,
   FOCUS_HINT_WAIT_COPY,
@@ -69,7 +68,9 @@ import {
 import { photoCoverReady } from "../lib/photoCover";
 import { gibsTime, type LayerConfig, type YearMonth } from "../lib/timeline";
 import {
+  cityParseJobs,
   holdCoarseParent,
+  keepCityPhotoStream,
   queueNeedsPump,
   shouldStreamTiles,
   zoomCacheLimits,
@@ -233,8 +234,9 @@ export class TerrainGlobe {
   private focusSince = 0;
   /** A stalled off-screen tile already used up the wait, so the line stays down. */
   private focusSettled = false;
-  private focusFallbackUntil = 0;
   private photoCanvas = 256;
+  /** True while a city photo is wanted, even before the first tile paints. */
+  private closePhotoWanted = false;
   /**
    * Day and night shading, installed when the sun chunk loads. Re-applied to
    * every tile: 3d-tiles-renderer builds a fresh material per model.
@@ -368,9 +370,17 @@ export class TerrainGlobe {
   setSampling(active: boolean): void {
     this.sampling = active;
     // Imagery overlays share this queue with the terrain meshes.
-    this.tiles.downloadQueue.maxJobsPerOrigin = active
-      ? 0
-      : STREAM_JOBS_PER_ORIGIN;
+    // A city photo still needs those downloads while a place sample runs.
+    const keepPhoto = keepCityPhotoStream({
+      sampling: active,
+      closePhotoWanted:
+        this.closePhotoWanted ||
+        this.closePhoto ||
+        currentFlightTarget() != null,
+    });
+    this.tiles.downloadQueue.maxJobsPerOrigin = keepPhoto
+      ? STREAM_JOBS_PER_ORIGIN
+      : 0;
   }
 
   /** Hide the science colour so the satellite photo stays the base. */
@@ -469,7 +479,7 @@ export class TerrainGlobe {
       altitudeM,
       towardDistance == null
         ? null
-        : Math.max(1, metresAboveEllipsoid(towardDistance, lat))
+        : flightDestinationAltitudeM(towardDistance, flightAim?.lat ?? lat)
     );
     const smear = scienceOverlayOpacity({
       altitudeMetres: photoAlt,
@@ -492,6 +502,13 @@ export class TerrainGlobe {
       photoPainted: this.overlayHasPicture(this.baseImagery),
       metresPerPixel: photoMpp,
     });
+    const photoResolution = this.studyBase
+      ? studyPhotoResolution(obliqueMpp)
+      : photoOverlayResolution(obliqueMpp);
+    const arrivingClose =
+      this.closePhoto || (photoMpp > 0 && photoMpp < CLOSE_PHOTO_ENTER_MPP);
+    this.closePhotoWanted =
+      arrivingClose || this.closePhoto || currentFlightTarget() != null;
     // Recomputed every frame: an orbital target never requests z19, and a
     // street-level target from orbit would refine the whole disc.
     // A drawn close-up sits above a coarse mosaic unless the base asks for
@@ -499,11 +516,6 @@ export class TerrainGlobe {
     this.tiles.errorTarget = this.studyBase
       ? studyBaseErrorTarget(obliqueMpp, pitchDeg)
       : terrainErrorTarget(obliqueMpp, pitchDeg);
-    const photoResolution = this.studyBase
-      ? studyPhotoResolution(obliqueMpp)
-      : photoOverlayResolution(obliqueMpp);
-    const arrivingClose =
-      this.closePhoto || (photoMpp > 0 && photoMpp < CLOSE_PHOTO_ENTER_MPP);
     this.photoCanvas = arrivingClose
       ? Math.max(photoResolution, 512)
       : photoResolution;
@@ -583,7 +595,11 @@ export class TerrainGlobe {
       this.scheduleSwap();
     }
 
-    if (!this.sampling) {
+    const keepPhoto = keepCityPhotoStream({
+      sampling: this.sampling,
+      closePhotoWanted: this.closePhotoWanted,
+    });
+    if (keepPhoto) {
       const lodMpp = obliqueMpp;
       const street = lodMpp < 30;
       const city =
@@ -601,7 +617,11 @@ export class TerrainGlobe {
         : city
           ? CITY_JOBS_PER_ORIGIN
           : STREAM_JOBS_PER_ORIGIN;
-      this.tiles.parseQueue.maxJobs = lodMpp < 80 || arrivingClose ? 4 : 2;
+      this.tiles.parseQueue.maxJobs = cityParseJobs({
+        close: lodMpp < 80 || arrivingClose,
+        street: lodMpp < 30,
+        phone: typeof window !== "undefined" && window.innerWidth <= 540,
+      });
       this.tiles.maxTilesProcessed = street
         ? TILES_PROCESSED_STREET
         : city
@@ -878,10 +898,13 @@ export class TerrainGlobe {
     const camera = this.camera;
     const downloadQueue = queued.downloadQueue;
     queued.fetch = (url: string, options: RequestInit = {}) => {
-      const { lat, lon } = vector3ToLatLng(camera.position);
+      const cam = vector3ToLatLng(camera.position);
+      const aim = currentFlightTarget();
+      const lat = aim?.lat ?? cam.lat;
+      const lon = aim?.lon ?? cam.lon;
       const now = performance.now();
       const priority =
-        this.closePhoto || currentFlightTarget() != null
+        this.closePhoto || aim != null
           ? closeUpImageryPriority(url, lat, lon, now)
           : imageryRequestPriority(url, lat, lon, now);
       const request: RequestInit = { ...options, cache: "force-cache" };
@@ -954,23 +977,42 @@ export class TerrainGlobe {
       }
     ).downloadQueue;
     const origins = download?.originQueues;
-    if (!origins) return;
-    for (const queue of origins.values()) {
-      if (
-        !queueNeedsPump({
-          waiting: queue.items?.length ?? 0,
-          running: queue.currJobs ?? 0,
-        })
-      ) {
-        continue;
+    if (origins) {
+      for (const queue of origins.values()) {
+        if (
+          !queueNeedsPump({
+            waiting: queue.items?.length ?? 0,
+            running: queue.currJobs ?? 0,
+          })
+        ) {
+          continue;
+        }
+        // The frame callback that clears this flag never ran, so a later
+        // schedule would be skipped. Drop it before starting the jobs.
+        (queue as { scheduled?: boolean }).scheduled = false;
+        try {
+          queue.tryRunJobs?.();
+        } catch {
+          // A bad queued item must not stop the frame. The next one tries again.
+        }
       }
-      // The frame callback that clears this flag never ran, so a later
-      // schedule would be skipped. Drop it before starting the jobs.
-      (queue as { scheduled?: boolean }).scheduled = false;
+    }
+    // Parse waits on the photo overlay. If that queue's frame callback
+    // never runs, the city stays on the coarse parent.
+    const parse = (this.tiles as unknown as { parseQueue?: PumpableQueue })
+      .parseQueue;
+    if (
+      parse &&
+      queueNeedsPump({
+        waiting: parse.items?.length ?? 0,
+        running: parse.currJobs ?? 0,
+      })
+    ) {
+      (parse as { scheduled?: boolean }).scheduled = false;
       try {
-        queue.tryRunJobs?.();
+        parse.tryRunJobs?.();
       } catch {
-        // A bad queued item must not stop the frame. The next one tries again.
+        // A bad parse must not stop the frame. The next one tries again.
       }
     }
     const compositing = this.imageOverlays as ImageOverlayPlugin & {
@@ -1227,7 +1269,12 @@ export class TerrainGlobe {
     const key = `${useLat.toFixed(1)}:${useLon.toFixed(1)}:${Math.round(Math.log2(Math.max(1, mpp)))}`;
     if (key === this.previewPrefetchKey) return;
     this.previewPrefetchKey = key;
-    this.queueTilePrefetch(flightTileUrls(useLat, useLon, mpp));
+    const phone = typeof window !== "undefined" && window.innerWidth <= 540;
+    const urls =
+      mpp < 80
+        ? cityWarmUrls(useLat, useLon, { phone })
+        : flightTileUrls(useLat, useLon, mpp, phone ? 12 : 18);
+    this.queueTilePrefetch(urls);
   }
 
   /** Fade a new month in over the one already on screen, instead of popping. */
@@ -1397,7 +1444,6 @@ export class TerrainGlobe {
     if (!close) {
       this.focusSince = 0;
       this.focusSettled = false;
-      this.focusFallbackUntil = 0;
       if (this.focusEl) this.focusEl.hidden = true;
       return;
     }
@@ -1407,7 +1453,6 @@ export class TerrainGlobe {
     if (currentFlightTarget() != null) {
       this.focusSince = 0;
       this.focusSettled = false;
-      this.focusFallbackUntil = 0;
     }
     const sharp = this.closePhotoIsSharp(metresPerPixel, lat, lon);
     const now = performance.now();
@@ -1416,27 +1461,26 @@ export class TerrainGlobe {
     // the close photo is painted, even if a hitch jumps this clock.
     const waitingMs = now - this.focusSince;
     if (waitingMs >= FOCUS_HINT_SETTLE_MS) this.focusSettled = true;
+    const loadFailed =
+      this.focusSettled &&
+      !sharp &&
+      inViewLoading <= 0 &&
+      waitingMs >= FOCUS_HINT_SETTLE_MS;
     const waiting = photoStillSharpening({
       metresPerPixel,
       inViewLoading,
       waitingMs,
       settled: this.focusSettled,
       closePhotoSharp: sharp,
+      loadFailed,
     });
     if (waiting) {
       if (waitingMs < FOCUS_HINT_SHOW_AFTER_MS) return;
       this.showFocusHint(FOCUS_HINT_WAIT_COPY);
       return;
     }
-    if (this.focusSettled && !sharp) {
-      if (this.focusFallbackUntil === 0) {
-        this.focusFallbackUntil = now + FOCUS_HINT_FALLBACK_MS;
-      }
-      if (now < this.focusFallbackUntil) {
-        this.showFocusHint(FOCUS_HINT_FALLBACK_COPY);
-        return;
-      }
-    }
+    // The wait gave up, or the close photo cannot load. Clear the line
+    // instead of leaving Sharpening this photo on a soft picture.
     if (this.focusEl) this.focusEl.hidden = true;
   }
 

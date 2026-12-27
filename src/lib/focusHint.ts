@@ -29,11 +29,14 @@ export interface FocusHintInput {
    * keep the old in-view loading rule.
    */
   closePhotoSharp?: boolean;
+  /** True when the close photo cannot load, so the wait line should leave. */
+  loadFailed?: boolean;
 }
 
 /** True while the close photo is still worth a short wait line. */
 export function photoStillSharpening(input: FocusHintInput): boolean {
   if (input.settled) return false;
+  if (input.loadFailed) return false;
   if (!(input.metresPerPixel > 0)) return false;
   if (input.metresPerPixel >= FOCUS_HINT_CLOSE_MPP) return false;
   if (input.waitingMs >= FOCUS_HINT_SETTLE_MS) return false;

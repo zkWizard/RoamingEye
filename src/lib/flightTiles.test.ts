@@ -1,10 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  cancelCityWarm,
+  cityLikePlace,
+  cityWarmCap,
+  cityWarmPlan,
+  cityWarmUrls,
   esriTileUrl,
   flightTilePlan,
   flightTileUrls,
   imageryZoom,
   slippyTileAt,
+  warmCityPhoto,
 } from "./flightTiles";
 
 describe("imageryZoom", () => {
@@ -41,5 +47,79 @@ describe("flightTilePlan", () => {
     const tiles = flightTilePlan(35.68, 139.69, 25);
     const zooms = new Set(tiles.map((tile) => tile.z));
     expect(zooms.size).toBeGreaterThan(1);
+  });
+
+  it("asks for the centre tile before the ring around it", () => {
+    const tiles = flightTilePlan(35.68, 139.69, 25);
+    const first = tiles[0];
+    const centre = slippyTileAt(35.68, 139.69, first.z);
+    expect(first).toEqual(centre);
+  });
+});
+
+describe("cityWarmPlan", () => {
+  it("loads a middle zoom before the street tiles", () => {
+    const tiles = cityWarmPlan(35.687, 139.7495);
+    expect(tiles.length).toBeGreaterThan(4);
+    expect(tiles.length).toBeLessThanOrEqual(cityWarmCap());
+    const middle = tiles[0]?.z ?? 0;
+    const fine = Math.max(...tiles.map((tile) => tile.z));
+    expect(fine).toBeGreaterThan(middle);
+    expect(tiles[0]).toEqual(slippyTileAt(35.687, 139.7495, middle));
+    const firstFine = tiles.findIndex((tile) => tile.z === fine);
+    expect(firstFine).toBeGreaterThan(0);
+  });
+
+  it("keeps a phone warm list smaller than a laptop list", () => {
+    const phone = cityWarmPlan(30.2672, -97.7431, { phone: true });
+    const desk = cityWarmPlan(30.2672, -97.7431, { phone: false });
+    expect(phone.length).toBeLessThanOrEqual(cityWarmCap({ phone: true }));
+    expect(phone.length).toBeLessThanOrEqual(desk.length);
+    expect(cityWarmCap({ phone: true })).toBeLessThan(cityWarmCap());
+  });
+
+  it("warms only a few tiles while a city row is highlighted", () => {
+    const hover = cityWarmPlan(35.687, 139.7495, { highlight: true });
+    const picked = cityWarmPlan(35.687, 139.7495);
+    expect(hover.length).toBeLessThanOrEqual(cityWarmCap({ highlight: true }));
+    expect(hover.length).toBeLessThan(picked.length);
+    expect(cityWarmUrls(35.687, 139.7495, { highlight: true })[0]).toMatch(
+      /\/tile\/\d+\/\d+\/\d+$/
+    );
+  });
+});
+
+describe("cityLikePlace", () => {
+  it("treats a city box as a close-up and a state as a wide view", () => {
+    expect(cityLikePlace([35.677, 35.697, 139.7395, 139.7595])).toBe(true);
+    expect(cityLikePlace(null)).toBe(true);
+    expect(cityLikePlace([25.8, 36.5, -106.6, -93.5])).toBe(false);
+  });
+});
+
+describe("warmCityPhoto", () => {
+  afterEach(() => {
+    cancelCityWarm();
+    vi.unstubAllGlobals();
+  });
+
+  it("fetches the bounded city list and ignores a failed tile", async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (String(url).includes("/tile/")) {
+        return new Response(null, { status: 200 });
+      }
+      throw new Error("offline");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    warmCityPhoto(35.687, 139.7495, { phone: true });
+    await vi.waitFor(() => {
+      expect(fetchMock.mock.calls.length).toBeGreaterThan(0);
+    });
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(
+      cityWarmCap({ phone: true })
+    );
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "World_Imagery/MapServer/tile/"
+    );
   });
 });

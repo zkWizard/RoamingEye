@@ -56,6 +56,10 @@ describe("photoStillSharpening", () => {
     ).toBe(false);
   });
 
+  it("clears the wait when the close photo cannot load", () => {
+    expect(photoStillSharpening({ ...close, loadFailed: true })).toBe(false);
+  });
+
   it("stays hidden after a stall already settled the wait", () => {
     expect(photoStillSharpening({ ...close, settled: true })).toBe(false);
   });
