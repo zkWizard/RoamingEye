@@ -13,6 +13,8 @@ import {
   shareLinkForSpot,
   writeSavedSpots,
   defaultSpotLabel,
+  formatSpotWhen,
+  spotIsWholeGlobe,
   STARTER_SUGGESTIONS,
   type SavedSpot,
 } from "./savedSpots";
@@ -184,6 +186,26 @@ describe("saved spot titles", () => {
       })
     ).toBe("Current view · Greenery");
     expect(defaultSpotLabel({})).toBe("Current view");
+  });
+
+  it("names a whole-globe spot Earth and dates the view", () => {
+    expect(spotIsWholeGlobe(2.19)).toBe(true);
+    expect(spotIsWholeGlobe(0.28)).toBe(false);
+    expect(
+      defaultSpotLabel({
+        wholeGlobe: true,
+        layerName: "Greenery",
+      })
+    ).toBe("Earth · Greenery");
+    expect(
+      formatSpotWhen({
+        lat: 0,
+        lon: 0,
+        alt: 2.2,
+        month: { year: 2026, month: 11 },
+        savedAt: new Date(2026, 11, 27).getTime(),
+      })
+    ).toBe("Nov 2026");
   });
 });
 

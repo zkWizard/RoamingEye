@@ -52,6 +52,7 @@ import {
   closeUpPhotoAltitude,
   closeUpPhotoWanted,
   scienceDrapeAfterPhoto,
+  scienceHoldForLayer,
   scienceOverlayOpacity,
   scienceShouldDrape,
   sharpMonthOverTerrain,
@@ -144,6 +145,7 @@ interface ScienceRequest {
   levels: number;
   /** Ground metres per texel at the level the overlay is allowed to fetch. */
   nativeMetres: number;
+  layerId: string;
 }
 
 interface InitializableOverlay extends XYZTilesOverlay {
@@ -418,6 +420,7 @@ export class TerrainGlobe {
       url: gibsMercatorTemplate(layer.wmsLayer, time, layer.wmts),
       levels: gibsMercatorLevels(layer.wmts),
       nativeMetres: gibsNativeMetresPerPixel(layer.wmts),
+      layerId: layer.id,
     };
     if (this.scienceKey !== key) this.retireScience();
   }
@@ -490,7 +493,7 @@ export class TerrainGlobe {
         this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
       viewportHeightPx: this.bufferSize.y,
       fovDeg: this.camera.fov,
-      hold: false,
+      hold: scienceHoldForLayer(this.desired?.layerId, false),
     });
     const photoMpp = nadirMetresPerPixel(
       photoAlt,
@@ -550,7 +553,7 @@ export class TerrainGlobe {
           this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
         viewportHeightPx: this.bufferSize.y,
         fovDeg: this.camera.fov,
-        hold: holdScience,
+        hold: scienceHoldForLayer(this.desired?.layerId, holdScience),
       });
     const shown = fadeFor(altitudeM);
     const previewMetres =

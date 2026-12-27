@@ -115,6 +115,47 @@ function fitLine(
   return `${cut}...`;
 }
 
+/** Tight crop of a city close-up, so downtown fills the preview. */
+export function cropCloseViewFromSnapshot(
+  source: HTMLCanvasElement,
+  previewWidth: number,
+  previewHeight: number
+): HTMLCanvasElement {
+  const square = globeSquareCrop(source, source.width, source.height);
+  const tight = Math.max(1, Math.round(Math.min(square.sw, square.sh) * 0.62));
+  const cx = square.sx + square.sw / 2;
+  const cy = square.sy + square.sh / 2;
+  const crop = wideCropAround(
+    source.width,
+    source.height,
+    cx,
+    cy,
+    previewWidth,
+    previewHeight
+  );
+  const sw = Math.min(
+    crop.sw,
+    tight * (previewWidth / Math.max(1, previewHeight))
+  );
+  const sh = Math.min(crop.sh, tight);
+  const sx = Math.min(Math.max(0, cx - sw / 2), Math.max(0, source.width - sw));
+  const sy = Math.min(
+    Math.max(0, cy - sh / 2),
+    Math.max(0, source.height - sh)
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(sw));
+  canvas.height = Math.max(1, Math.round(sh));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return source;
+  try {
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } catch {
+    return source;
+  }
+}
+
 /** Wide crop of the current view, so a close place fills the preview box. */
 export function cropWideViewFromSnapshot(
   source: HTMLCanvasElement,

@@ -187,7 +187,17 @@ export interface ScienceOverlayFadeInput {
  * finer than the data, and fades out once each data pixel would cover
  * several screen pixels. Zooming back out brings it back. `hold` is the
  * toggle: the layer is still the one the visitor picked.
+ *
+ * Daily rain cells are coarse. Fading them at the rain-spot camera hid the
+ * storm colours and left only the satellite photo. Hold rain on.
  */
+export function scienceHoldForLayer(
+  layerId: string | undefined,
+  holdScience: boolean
+): boolean {
+  return holdScience || layerId === "precip";
+}
+
 export function scienceOverlayOpacity(input: ScienceOverlayFadeInput): number {
   if (input.hold) return 1;
   if (!(input.nativeMetresPerPixel > 0)) return 1;

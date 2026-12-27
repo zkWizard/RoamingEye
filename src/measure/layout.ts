@@ -31,16 +31,21 @@ export function placeMeasureCard(root: HTMLElement): void {
       visibleBox("#discover-open") ?? visibleBox(".discover-open");
     const explore = visibleBox("#explore");
     const attribution = visibleBox(".attribution");
+    const intro = visibleBox("#intro") ?? visibleBox(".intro__caption");
     const floor = Math.max(
       search?.bottom ?? 0,
       discover?.bottom ?? 0,
       surprise?.bottom ?? 0,
-      explore?.bottom ?? 0
+      explore?.bottom ?? 0,
+      intro && intro.top < window.innerHeight * 0.45 ? intro.bottom : 0
     );
-    const dockTop = Math.min(
+    let dockTop = Math.min(
       dock?.top ?? window.innerHeight - 180,
       attribution?.top ?? window.innerHeight
     );
+    if (intro && intro.top >= window.innerHeight * 0.45) {
+      dockTop = Math.min(dockTop, intro.top);
+    }
     doc.style.setProperty(
       "--measure-card-bottom",
       `${Math.max(GAP, Math.round(window.innerHeight - dockTop + GAP))}px`

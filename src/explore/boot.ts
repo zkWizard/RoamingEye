@@ -516,6 +516,15 @@ function compareOpen(): boolean {
   );
 }
 
+/** A Then vs Now story keeps the chosen place in frame. */
+function thenNowOpen(): boolean {
+  const banner = document.querySelector(".then-now-banner");
+  const picker = document.querySelector(".then-now-picker");
+  const bannerOpen = banner instanceof HTMLElement && !banner.hidden;
+  const pickerOpen = picker instanceof HTMLElement && !picker.hidden;
+  return bannerOpen || pickerOpen;
+}
+
 /** Press a map switch the toolbar already drew. The id is its data attribute. */
 function pressOverlay(id: string, on: boolean): void {
   const button = document.querySelector<HTMLButtonElement>(
@@ -562,6 +571,7 @@ export function mountExplore(
       document.documentElement.dataset.cinema === "1" ||
       document.body.classList.contains("iss-live-following") ||
       compareOpen() ||
+      thenNowOpen() ||
       document
         .querySelector(".measure-button")
         ?.getAttribute("aria-pressed") === "true",

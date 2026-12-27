@@ -6,6 +6,7 @@ import {
   STARTER_SUGGESTIONS,
   browserSpotStorage,
   defaultSpotLabel,
+  spotIsWholeGlobe,
   deleteSpot,
   loadSavedSpots,
   renameSpot,
@@ -147,6 +148,7 @@ export function mountMyPlacesDrawer(
           closePlace && !closePlace.hidden ? closePlace.textContent : null,
         regionName: host.regionName?.() ?? null,
         layerName: host.layerName?.() ?? null,
+        wholeGlobe: spotIsWholeGlobe(draft.alt),
       });
     spots = saveSpot(spots, { ...draft, label: nextLabel });
     persist();

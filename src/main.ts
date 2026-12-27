@@ -181,6 +181,7 @@ import {
   minimumCameraDistance,
   phoneGlobeFitDistance,
   phoneGlobeVerticalPan,
+  thenNowPhonePan,
   storyStripBandBottom,
   pinchAltitudeFactor,
   wheelAltitudeFactor,
@@ -907,6 +908,7 @@ function refreshGlobe(): void {
   const ym = currentLayer === "precip" ? rainFetchDate(raw) : raw;
   textures.show(layer, ym);
   hdTiles.setView(layer, ym);
+  compare.setLiveMonth(layer, ym);
   terrainView = { layer, ym };
   terrainGlobe?.setScience(layer, ym);
   updateProvenance();
@@ -2620,6 +2622,24 @@ function syncShotFrame(): void {
   shotFraming = true;
 }
 
+function thenNowStoryPan(): number {
+  if (!window.matchMedia("(max-width: 540px)").matches) return 0;
+  const banner = document.querySelector<HTMLElement>(".then-now-banner");
+  const picker = document.querySelector<HTMLElement>(".then-now-picker");
+  const bannerOpen = Boolean(banner && !banner.hidden);
+  const pickerOpen = Boolean(picker && !picker.hidden);
+  if (!bannerOpen && !pickerOpen) return 0;
+  const { height } = viewCssSize();
+  const explore = document.querySelector<HTMLElement>("#explore");
+  const top =
+    explore && !explore.hidden
+      ? explore.getBoundingClientRect().bottom + 8
+      : 120;
+  const card = bannerOpen ? banner : picker;
+  const bottom = card ? card.getBoundingClientRect().top - 8 : height * 0.42;
+  return thenNowPhonePan(height, top, bottom);
+}
+
 function applyPhoneGlobeShift(): void {
   // A drawn close-up is already framed into the open screen. The pan that
   // seats the whole Earth between the header and the dock pushes that photo
@@ -2631,7 +2651,9 @@ function applyPhoneGlobeShift(): void {
   // pan that seats the globe between the header and the dock would slide
   // that place off a phone.
   const close = camera.position.length() < 2.2;
-  const seated = studyRegion.active || tracking || close ? 0 : phoneGlobeShift;
+  const storyPan = close && !tracking ? thenNowStoryPan() : 0;
+  const seated =
+    studyRegion.active || tracking || close ? storyPan : phoneGlobeShift;
   const y = (shotFraming ? 0 : seated) + shotPanY;
   const x = shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
@@ -3104,6 +3126,12 @@ function shareViewHost() {
     regionName: () => inspector?.placeName(aimLatLon()) ?? null,
     aim: aimLatLon,
     cameraDistance: () => camera.position.length(),
+    viewReady: () => {
+      if (flyer.isFlying) return false;
+      const hint = document.querySelector(".focus-hint");
+      if (hint instanceof HTMLElement && !hint.hidden) return false;
+      return true;
+    },
     layerName: postcardLayerName,
     dateLabel: postcardDateLabel,
     dateStamp: postcardDateStamp,
@@ -4453,6 +4481,7 @@ function loadCompare(): Promise<void> {
       }
     );
     compare.attach(controller);
+    scene.add(controller.object);
     if (!compareEl || !compareDividerEl) return;
     compareControls = new Controls(
       compareEl,
@@ -4472,6 +4501,7 @@ function loadCompare(): Promise<void> {
           }
           const pinned = months[sides.thenIndex];
           compare.enable(layer, pinned);
+          compare.setLiveMonth(layer, months[currentIndex]!);
           record("compare");
           compareControls?.showDivider(layer, pinned, compare.split);
           compareControls?.setLiveMonth(layer, months[currentIndex]);
@@ -4497,6 +4527,7 @@ function loadCompare(): Promise<void> {
       const pinned = resolvePinnedMonth(months, pin);
       if (pinned) {
         compare.enable(LAYERS[currentLayer], pinned);
+        compare.setLiveMonth(LAYERS[currentLayer], months[currentIndex]!);
         compareControls.restore(LAYERS[currentLayer], pinned, compare.split);
         compareControls.setLiveMonth(
           LAYERS[currentLayer],
@@ -4563,6 +4594,12 @@ function comparisonHost() {
     enableMonthCompare: (earlier: YearMonth) => {
       void loadCompare().then(() => {
         compare.enable(LAYERS[currentLayer], earlier);
+        compare.setLiveMonth(
+          LAYERS[currentLayer],
+          currentLayer === "precip"
+            ? rainFetchDate(months[currentIndex]!)
+            : months[currentIndex]!
+        );
         record("compare");
         compareControls?.restore(LAYERS[currentLayer], earlier, compare.split);
         compareControls?.setLiveMonth(

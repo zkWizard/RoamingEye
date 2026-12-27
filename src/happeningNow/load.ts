@@ -218,6 +218,16 @@ async function settle<T>(
   }
 }
 
+/** Volcanoes and the station can miss a slow phone on the first try. */
+async function settleRetry<T>(
+  work: () => Promise<T>,
+  timeoutMs: number
+): Promise<{ ok: true; value: T } | { ok: false }> {
+  const first = await settle(work, timeoutMs);
+  if (first.ok) return first;
+  return settle(work, timeoutMs);
+}
+
 type FeedSlot<T> = { ok: true; value: T } | { ok: false } | null;
 
 function snapshotFromSlots(
@@ -335,7 +345,7 @@ export async function loadPulseSnapshot(
     publish();
     return result;
   });
-  const volcanoes = settle(
+  const volcanoes = settleRetry(
     () =>
       loaders.loadVolcanoes ? loaders.loadVolcanoes() : defaultVolcanoes(now),
     timeoutMs
@@ -344,7 +354,7 @@ export async function loadPulseSnapshot(
     publish();
     return result;
   });
-  const station = settle(
+  const station = settleRetry(
     () =>
       loaders.loadStation ? loaders.loadStation() : defaultStation(nameAt, now),
     timeoutMs

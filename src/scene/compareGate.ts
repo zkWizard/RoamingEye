@@ -11,6 +11,7 @@ export interface CompareSplit {
   readonly pinned: YearMonth | undefined;
   readonly showing: boolean;
   enable(layer: LayerConfig, ym: YearMonth): void;
+  setLiveMonth?(layer: LayerConfig, ym: YearMonth): void;
   disable(): void;
   renderSplit(
     renderer: WebGLRenderer,
@@ -40,6 +41,9 @@ export const compareGate = {
   },
   enable(layer: LayerConfig, ym: YearMonth): void {
     impl?.enable(layer, ym);
+  },
+  setLiveMonth(layer: LayerConfig, ym: YearMonth): void {
+    impl?.setLiveMonth?.(layer, ym);
   },
   disable(): void {
     impl?.disable();

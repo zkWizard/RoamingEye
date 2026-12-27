@@ -94,6 +94,58 @@ describe("happening now drawer rendering", () => {
     expect(html).toContain('data-filter="quakes" aria-pressed="true"');
   });
 
+  it("does not call a feed empty while that feed is still loading", () => {
+    const partial = buildPulseSnapshot(
+      [
+        quakeFeed(
+          [
+            {
+              lat: -21.1,
+              lon: -175.2,
+              magnitude: 5.4,
+              time: NOW - 2 * 60 * 60_000,
+              place: "Tonga",
+            },
+          ],
+          NOW,
+          () => "Tonga"
+        ),
+      ],
+      NOW
+    );
+    const html = renderPulseDrawer({
+      snapshot: partial,
+      filter: "all",
+      loading: true,
+      now: NOW,
+    });
+    expect(html).toContain("Quakes 1");
+    expect(html).toContain(">Volcanoes<");
+    expect(html).toContain(">Station<");
+    expect(html).not.toContain("Volcanoes 0");
+    expect(html).not.toContain("Station 0");
+  });
+
+  it("does not call a failed volcano or station list zero", () => {
+    const html = renderPulseDrawer({
+      snapshot: buildPulseSnapshot(
+        [
+          quakeFeed([], NOW, () => "Tonga"),
+          volcanoFeed(null, NOW),
+          stationFeed(undefined),
+        ],
+        NOW
+      ),
+      filter: "all",
+      loading: false,
+      now: NOW,
+    });
+    expect(html).toContain(">Volcanoes<");
+    expect(html).toContain(">Station<");
+    expect(html).not.toContain("Volcanoes 0");
+    expect(html).not.toContain("Station 0");
+  });
+
   it("shows a loading line before the first snapshot", () => {
     const html = renderPulseDrawer({
       snapshot: null,

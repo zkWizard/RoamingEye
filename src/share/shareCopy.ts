@@ -22,6 +22,14 @@ export function sharePreviewUsesWideCrop(cameraDistance: number): boolean {
   return cameraDistance < SHARE_WHOLE_EARTH_DISTANCE;
 }
 
+/** A city close-up fills the card. A wider place view keeps more of the land. */
+export function sharePreviewUsesCloseCrop(cameraDistance: number): boolean {
+  return cameraDistance < 1.2;
+}
+
+/** Firm wait for the camera and close-up photo before the share picture. */
+export const SHARE_SETTLE_MS = 4000;
+
 export const SHARE_SHEET_HEADING = "Share this view";
 export const COPY_LINK_LABEL = "Copy link";
 export const LINK_COPIED_LABEL = "Link copied!";

@@ -10605,9 +10605,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui .controls.is-daily .timeline__readout {
     min-width: 0;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     line-height: 1.15;
-    white-space: normal;
+    white-space: nowrap;
     text-align: center;
   }
 
@@ -11767,6 +11767,12 @@ body:has(.answer-card:not([hidden])) #today-earth-label {
 
 #app.mobile-compact-ui .controls.is-today-earth:not(.is-collapsed) #provenance {
   max-width: 100%;
+}
+
+@media (min-width: 541px) and (max-width: 1360px) {
+  .today-earth-label {
+    max-width: 12.5rem;
+  }
 }
 
 @media (max-width: 540px) {
@@ -12938,7 +12944,7 @@ body.search-open .explore {
   position: fixed;
   z-index: 8;
   top: var(--my-places-top, 11.4rem);
-  left: 1rem;
+  left: var(--my-places-left, 1rem);
   width: min(22.5rem, calc(100vw - 2rem));
   max-height: var(--my-places-max, calc(100dvh - 22rem));
   pointer-events: auto;
@@ -13103,7 +13109,7 @@ body.search-open .explore {
 }
 
 .my-places__tiny--danger {
-  color: #ffb4b4;
+  color: var(--down);
 }
 
 .my-places__rename {
@@ -13519,6 +13525,14 @@ body.search-open .explore {
   padding: 0 0.65rem 0.7rem;
 }
 
+.then-now-picker__swipe {
+  display: none;
+  margin: 0;
+  padding: 0 0.75rem 0.55rem;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
 .then-now-picker__chip {
   display: flex;
   flex-direction: column;
@@ -13875,8 +13889,13 @@ body:has(.then-now-banner:not([hidden])) .near-here {
 }
 
 .happening-now__pill--quake {
-  background: rgba(255, 122, 89, 0.18);
-  color: #ff9b80;
+  background: rgba(180, 35, 24, 0.22);
+  color: #ffd0c8;
+}
+
+:root[data-theme="light"] .happening-now__pill--quake {
+  background: rgba(180, 35, 24, 0.12);
+  color: #9f1239;
 }
 
 .happening-now__pill--storm {
@@ -14252,12 +14271,17 @@ body.guided-tour-open .wonder-card {
     gap: 0.35rem;
     overflow-x: auto;
     padding: 0 0.55rem 0.55rem;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    mask-image: linear-gradient(to right, #000 82%, transparent);
   }
 
   .then-now-picker.is-story .then-now-picker__chip {
     flex: 0 0 auto;
     min-width: 7.4rem;
+  }
+
+  .then-now-picker.is-story .then-now-picker__swipe {
+    display: block;
   }
 
   .then-now-picker__close,
@@ -18485,6 +18509,11 @@ body.search-open .discover-panel {
   pointer-events: auto;
 }
 
+body:has(#close-place:not([hidden])) .explore__line[data-kind="hint"],
+body:has(.city-label) .explore__line[data-kind="hint"] {
+  display: none;
+}
+
 .imagery-fail[hidden] {
   display: none;
 }
@@ -18600,7 +18629,7 @@ body:has(#close-place:not([hidden])) .imagery-fail {
   justify-content: center;
   flex: 0 0 auto;
   height: 11.2rem;
-  background: #05070d;
+  background: var(--panel-bg-strong);
   border-radius: 14px;
   overflow: hidden;
 }

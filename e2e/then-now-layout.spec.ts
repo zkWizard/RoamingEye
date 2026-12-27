@@ -233,4 +233,8 @@ test("Lake Mead story caption stays clear at 390x844", async ({ page }) => {
     )
     .toBe("clear");
   expectYearLabelsClear(await yearLabelGap(page));
+  await expect(page.locator(".then-now-picker__swipe")).toBeVisible();
+  await expect(page.locator(".then-now-picker__swipe")).toHaveText(
+    "Swipe sideways for more places"
+  );
 });

@@ -211,6 +211,17 @@ test("Lake Mead water drop loads land cover without a retry chip", async ({
 }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
+  const closePictures: string[] = [];
+  page.on("request", (request) => {
+    const url = request.url();
+    if (
+      url.includes("WIDTH=1024") &&
+      url.includes("Land_Cover") &&
+      !url.includes("BBOX=-90")
+    ) {
+      closePictures.push(url);
+    }
+  });
   await page.goto("/");
   await awaitAppInteractive(page);
 
@@ -247,6 +258,15 @@ test("Lake Mead water drop loads land cover without a retry chip", async ({
   await expect
     .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
     .toMatch(/t=2024-01/);
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
+    .toMatch(/lat=3[5-6]\./);
+  await expect
+    .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
+    .toMatch(/lon=-114\./);
+  await expect
+    .poll(() => closePictures.length, { timeout: 20_000 })
+    .toBeGreaterThanOrEqual(2);
 
   await expect
     .poll(

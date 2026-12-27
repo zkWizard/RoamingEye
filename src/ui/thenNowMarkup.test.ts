@@ -20,6 +20,7 @@ describe("Then vs Now UI rendering", () => {
     }
     expect(html).toContain("then-now-picker__chip is-current");
     expect(html).toContain('data-preset-id="lake-mead"');
+    expect(html).toContain("Swipe sideways for more places");
     expect(html).not.toContain("Dubai coastal islands");
   });
 

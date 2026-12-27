@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   scienceDrapeAfterPhoto,
+  scienceHoldForLayer,
   scienceOverlayOpacity,
   scienceShouldDrape,
   closeUpPhotoAltitude,
@@ -205,6 +206,30 @@ describe("scienceOverlayOpacity", () => {
     const mid = scienceOverlayOpacity({ ...ndvi, altitudeMetres: 500_000 });
     expect(mid).toBeGreaterThan(0);
     expect(mid).toBeLessThan(1);
+  });
+
+  it("holds daily rain on at the rain-spot camera", () => {
+    expect(scienceHoldForLayer("precip", false)).toBe(true);
+    expect(scienceHoldForLayer("ndvi", false)).toBe(false);
+    expect(scienceHoldForLayer("ndvi", true)).toBe(true);
+    const rainNative = 15654;
+    expect(
+      scienceOverlayOpacity({
+        nativeMetresPerPixel: rainNative,
+        viewportHeightPx: 900,
+        fovDeg: 45,
+        altitudeMetres: 0.58 * 6_378_137,
+      })
+    ).toBe(0);
+    expect(
+      scienceOverlayOpacity({
+        nativeMetresPerPixel: rainNative,
+        viewportHeightPx: 900,
+        fovDeg: 45,
+        altitudeMetres: 0.58 * 6_378_137,
+        hold: scienceHoldForLayer("precip", false),
+      })
+    ).toBe(1);
   });
 
   it("stays on when the visitor has asked to hold the data layer", () => {

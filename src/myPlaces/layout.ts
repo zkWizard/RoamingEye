@@ -7,6 +7,7 @@ const GAP = 8;
 
 export interface MyPlacesDesktopLayout {
   top: number;
+  left: number;
   maxHeight: number;
 }
 
@@ -22,10 +23,17 @@ export function myPlacesDesktopLayout(input: {
   actionsBottom: number | null;
   compassTop: number | null;
   dockTop: number | null;
+  insightsRight?: number | null;
+  insightsLeft?: number | null;
 }): MyPlacesDesktopLayout {
   const top = Math.round(
     Math.max(input.exploreBottom ?? 0, input.actionsBottom ?? 0, 76) + GAP
   );
+  const insightsOpen =
+    input.insightsRight != null &&
+    input.insightsRight > 0 &&
+    (input.insightsLeft == null || input.insightsLeft < 240);
+  const left = insightsOpen ? Math.round((input.insightsRight ?? 0) + GAP) : 16;
   const floor = Math.min(
     input.compassTop != null && input.compassTop > 0
       ? input.compassTop
@@ -37,6 +45,7 @@ export function myPlacesDesktopLayout(input: {
   );
   return {
     top,
+    left,
     maxHeight: Math.max(140, Math.round(floor - top - GAP)),
   };
 }
@@ -117,10 +126,12 @@ export function placeMyPlacesDrawer(root: HTMLElement): void {
     actionsBottom: visibleBox("#actions")?.bottom ?? null,
     compassTop: visibleBox(".tilt-dock")?.top ?? null,
     dockTop: visibleBox("#controls")?.top ?? null,
+    insightsRight: visibleBox(".place-insights.is-open")?.right ?? null,
+    insightsLeft: visibleBox(".place-insights.is-open")?.left ?? null,
   });
   doc.style.setProperty("--my-places-top", `${layout.top}px`);
   doc.style.setProperty("--my-places-max", `${layout.maxHeight}px`);
-  doc.style.removeProperty("--my-places-left");
+  doc.style.setProperty("--my-places-left", `${layout.left}px`);
   doc.style.removeProperty("--my-places-bottom");
 }
 
