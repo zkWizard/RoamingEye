@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. The Share this view README bullet said "Link copied!." and that Share on X posts. The copy flash is "Link copied!", and Share on X opens a prefilled post with the caption and view link.
+
 - 2026-12-27. After the view picker change, the README still described a generic card row, and the layer guide never said VIEW_CARDS order matters. Those two docs now name the four lead cards, More views, the On badge, This view, and the short blurb. The Snow water card is still in VIEW_CARDS.
 
 - 2026-12-27. The close photo failure line never cleared early, because the failure check waited until the 20 second settle. Closing the search list also cancelled the city warm in the same turn the city was chosen. The line now leaves after close imagery has errored and the view stays idle, and a pick keeps the warm already running for that city.

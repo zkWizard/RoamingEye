@@ -81,3 +81,6 @@ the change, then the same sections after the rewrite.
   FRONT_VIEW_COUNT, and the short blurb line.
 - `picker-docs-picker-1280x800.png`: the Earth views picker at 1280x800,
   with the four lead cards, More views, the On badge, and This view.
+- `share-readme-wording-before.png` / `share-readme-wording-after.png`:
+  the README Share this view bullet before and after the Link copied!
+  punctuation fix and the Share on X prefilled-post wording.
