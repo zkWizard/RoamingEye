@@ -8,6 +8,7 @@ import {
   nextRound,
   placeGuess,
   playAgain,
+  replaySame,
   revealHint,
   startGame,
   totalScore,
@@ -112,6 +113,21 @@ describe("guess where round transitions", () => {
 
   it("returns to the lobby on play again", () => {
     expect(playAgain()).toEqual(createLobby());
+  });
+
+  it("replays the same places without picking a new mix", () => {
+    let state = startGame(GUESS_PLACES, "endless", { random: () => 0.2 });
+    const ids = state.places.map((place) => place.id);
+    for (let i = 0; i < ROUND_COUNT; i++) {
+      const place = currentPlace(state)!;
+      state = placeGuess(state, { lat: place.lat, lon: place.lon });
+      state = lockGuess(state);
+      state = nextRound(state);
+    }
+    const again = replaySame(state);
+    expect(again.phase).toBe("guessing");
+    expect(again.places.map((place) => place.id)).toEqual(ids);
+    expect(again.results).toHaveLength(0);
   });
 });
 

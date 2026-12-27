@@ -17,7 +17,7 @@ const ANSWER_COLOR = 0x5fd38a;
 const ARC_COLOR = 0x7ee0ff;
 const PIN_CSS_PX = 32;
 const ARC_CSS_PX = 11;
-const ARC_BEADS = 64;
+const ARC_BEADS_MIN = 140;
 
 /**
  * Guess pin, answer pin, and a glowing arc between them.
@@ -141,7 +141,7 @@ export class GuessOverlay {
 
   private drawArc(from: LatLon, to: LatLon): void {
     this.clearArc();
-    const points = arcPoints(from, to, ARC_BEADS);
+    const points = arcPoints(from, to, arcBeadCount(from, to));
     for (const point of points) {
       const bead = new Mesh(
         new SphereGeometry(1, 10, 10),
@@ -178,15 +178,23 @@ function surfacePoint(at: LatLon, radius: number): Vector3 {
   return latLngToVector3(globeLatitude(at.lat), at.lon, radius);
 }
 
-function facesCamera(point: Vector3, camera: PerspectiveCamera): boolean {
-  const facing =
-    point.x * camera.position.x +
-    point.y * camera.position.y +
-    point.z * camera.position.z;
-  const scale = point.length() * camera.position.length();
-  // A far miss can leave a pin near the limb. Keep it labeled while a
-  // sliver of that side still faces the camera.
-  return scale > 0 && facing / scale > 0.04;
+/** True when a mark is on the near side of the horizon, not behind the Earth. */
+export function facesCamera(
+  point: Vector3,
+  camera: PerspectiveCamera
+): boolean {
+  if (!(point.lengthSq() > 0)) return false;
+  // Test the ground under the mark. A lifted pin stays while its place
+  // is still on the near side of the horizon.
+  const ground = point.clone().setLength(GLOBE_RADIUS);
+  return ground.dot(camera.position) > GLOBE_RADIUS * GLOBE_RADIUS;
+}
+
+function arcBeadCount(from: LatLon, to: LatLon): number {
+  const a = surfacePoint(from, 1).normalize();
+  const b = surfacePoint(to, 1).normalize();
+  const angle = Math.acos(Math.min(1, Math.max(-1, a.dot(b))));
+  return Math.max(ARC_BEADS_MIN, Math.ceil((angle / Math.PI) * 220));
 }
 
 function placePin(

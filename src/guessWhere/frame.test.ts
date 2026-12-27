@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { geodeticLatitude } from "../lib/geo";
 import {
   frameReveal,
   guessPullbackDistance,
@@ -37,20 +38,30 @@ describe("guess where camera framing", () => {
     expect(far.distance).toBeGreaterThan(near.distance);
   });
 
-  it("pulls back far enough for a near opposite miss to keep both pins on the disk", () => {
+  it("looks from the answer on a near opposite miss so Here stays off the limb", () => {
     const guess = { lat: 40, lon: -100 };
     const answer = { lat: -20, lon: 80 };
     const sep = separationDegrees(guess, answer);
     expect(sep).toBeGreaterThan(140);
     const framed = frameReveal(guess, answer, 16000, false);
-    expect(framed.distance).toBeGreaterThan(5.4);
+    const mid = midpoint(guess, answer);
+    const toAnswer = separationDegrees(
+      { lat: geodeticLatitude(framed.lat), lon: framed.lon },
+      answer
+    );
+    const midToAnswer = separationDegrees(
+      { lat: geodeticLatitude(mid.lat), lon: mid.lon },
+      answer
+    );
+    expect(toAnswer).toBeLessThan(midToAnswer);
+    expect(toAnswer).toBeLessThan(50);
   });
 
   it("pulls farther back when the miss covers most of a hemisphere", () => {
-    const mid = frameReveal(
+    const near = frameReveal(
       { lat: 30, lon: 31 },
       { lat: 31, lon: 35 },
-      4000,
+      400,
       true
     );
     const far = frameReveal(
@@ -59,11 +70,20 @@ describe("guess where camera framing", () => {
       16000,
       true
     );
-    expect(far.distance).toBeGreaterThan(mid.distance);
-    expect(far.distance).toBeGreaterThan(7.2);
+    expect(far.distance).toBeGreaterThan(near.distance);
+    expect(far.distance).toBeGreaterThan(guessPullbackDistance(true));
   });
 
-  it("aims south of the pins on a phone so they sit above the card", () => {
+  it("aims at the midpoint without converting the globe latitude twice", () => {
+    const guess = { lat: 40, lon: 10 };
+    const answer = { lat: 50, lon: 10 };
+    const mid = midpoint(guess, answer);
+    const framed = frameReveal(guess, answer, 300, false);
+    expect(framed.lat).toBeCloseTo(mid.lat, 5);
+    expect(framed.lon).toBeCloseTo(mid.lon, 5);
+  });
+
+  it("keeps the phone reveal on the same aim as the desktop reveal", () => {
     const desk = frameReveal(
       { lat: 20, lon: 10 },
       { lat: 22, lon: 12 },
@@ -76,6 +96,7 @@ describe("guess where camera framing", () => {
       300,
       true
     );
-    expect(phone.lat).toBeLessThan(desk.lat);
+    expect(phone.lat).toBeCloseTo(desk.lat, 5);
+    expect(phone.lon).toBeCloseTo(desk.lon, 5);
   });
 });

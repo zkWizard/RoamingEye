@@ -1,13 +1,18 @@
 import type { PerspectiveCamera, Scene } from "three";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
-import { vector3ToLatLng } from "../lib/geo";
 import { GUESS_PLACES } from "./bank";
 import { GuessCard, shareText } from "./card";
 import { GUESS_COPY } from "./copy";
 import { writeDailyScore } from "./dailyScore";
 import { frameReveal, guessPullbackDistance } from "./frame";
 import { GuessOverlay } from "./overlay";
+import {
+  desktopGuessPan,
+  guessGlobeRadiusPx,
+  phoneGuessAim,
+  phoneGuessPan,
+} from "./seat";
 import {
   createLobby,
   currentPlace,
@@ -16,12 +21,27 @@ import {
   nextRound,
   placeGuess,
   playAgain,
+  replaySame,
   revealHint,
   startGame,
   totalScore,
   type GameMode,
   type GameState,
 } from "./state";
+import { ROUND_COUNT } from "./scoring";
+
+export interface GuessGaze {
+  pitch: number;
+  heading: number;
+}
+
+export interface GuessPose {
+  lat: number;
+  lon: number;
+  distance: number;
+  pitch: number;
+  heading: number;
+}
 
 export interface GuessWhereHost {
   canvas: HTMLCanvasElement;
@@ -32,20 +52,16 @@ export interface GuessWhereHost {
     lat: number,
     lon: number,
     distance: number,
-    duration?: number
+    duration?: number,
+    gaze?: GuessGaze
   ) => void;
-  releaseZoom?: () => void;
-  syncGlobe?: () => void;
+  readPose: () => GuessPose;
+  setSeat: (x: number, y: number) => void;
+  clearSeat: () => void;
   whenFlightDone: () => Promise<void>;
   dismissWelcome: () => void;
   showPhoto: () => void;
   announce: (message: string) => void;
-}
-
-interface CameraPose {
-  lat: number;
-  lon: number;
-  distance: number;
 }
 
 let hostRef: GuessWhereHost | undefined;
@@ -56,11 +72,13 @@ let frame = 0;
 let downX = 0;
 let downY = 0;
 let listening = false;
-let savedPose: CameraPose | null = null;
+let savedPose: GuessPose | null = null;
 let guessAim: { lat: number; lon: number } | null = null;
+let seatDistance = 3.25;
 let leaveWatch: MutationObserver | undefined;
 let leaveArmed = false;
 let leaveWasOpen = false;
+let resizeBound = false;
 
 /**
  * Load point for the Guess Where button. Bank, scoring, and UI stay out
@@ -91,13 +109,20 @@ export async function openGuessWhere(host: GuessWhereHost): Promise<void> {
       void copyScore();
     },
     onAgain: () => {
+      if (state.mode === "endless" && state.places.length === ROUND_COUNT) {
+        state = replaySame(state);
+        overlay?.clear();
+        paint();
+        void pullBack();
+        return;
+      }
       const mode = state.mode;
       if (mode) begin(mode);
       else {
         state = playAgain();
         overlay?.clear();
         paint();
-        pullBack();
+        void pullBack();
       }
     },
     onMix: () => begin("endless"),
@@ -105,8 +130,9 @@ export async function openGuessWhere(host: GuessWhereHost): Promise<void> {
   });
   bindCanvas(host.canvas);
   bindLeaveKeys();
+  bindResize();
   document.getElementById("app")?.classList.add("is-guess-where");
-  savedPose = readPose(host);
+  savedPose = host.readPose();
   guessAim = { lat: savedPose.lat, lon: savedPose.lon };
   closeOpenPlaceCards();
   host.dismissWelcome();
@@ -117,16 +143,15 @@ export async function openGuessWhere(host: GuessWhereHost): Promise<void> {
   card.show();
   startLoop();
   armLeaveWatch();
-  host.syncGlobe?.();
-  pullBack();
   host.announce(GUESS_COPY.title);
+  void pullBack();
 }
 
 function begin(mode: GameMode): void {
   state = startGame(GUESS_PLACES, mode);
   overlay?.clear();
   paint();
-  pullBack();
+  void pullBack();
   const place = currentPlace(state);
   if (place) hostRef?.announce(place.clue1);
 }
@@ -144,8 +169,7 @@ async function lock(): Promise<void> {
   paint();
   const phone = window.innerWidth <= 540;
   const aim = frameReveal(last.guess, last.place, last.km, phone);
-  hostRef.flyTo(aim.lat, aim.lon, aim.distance, 0.85);
-  await hostRef.whenFlightDone();
+  await flyAndSeat(aim.lat, aim.lon, aim.distance, 0.85);
   hostRef.announce(
     `${last.place.name}. ${Math.round(last.km)} kilometers away. ${GUESS_COPY.points(last.points)}.`
   );
@@ -157,29 +181,32 @@ async function advance(): Promise<void> {
   if (isDailyDone(state)) writeDailyScore(totalScore(state));
   paint();
   if (state.phase === "guessing") {
-    pullBack();
+    await pullBack();
     const place = currentPlace(state);
     if (place) hostRef?.announce(place.clue1);
   } else if (state.phase === "done") {
-    pullBack();
+    await pullBack();
   }
 }
 
 function paint(): void {
   card?.render(state);
-  hostRef?.syncGlobe?.();
+  seatGlobe();
 }
 
 function closeGame(options: { restoreCamera: boolean }): void {
+  if (!isGameOpen()) return;
   card?.hide();
   overlay?.clear();
   document.getElementById("app")?.classList.remove("is-guess-where");
   stopLoop();
   disarmLeaveWatch();
-  hostRef?.releaseZoom?.();
-  hostRef?.syncGlobe?.();
+  hostRef?.clearSeat();
   if (options.restoreCamera && savedPose && hostRef) {
-    hostRef.flyTo(savedPose.lat, savedPose.lon, savedPose.distance, 0.7);
+    hostRef.flyTo(savedPose.lat, savedPose.lon, savedPose.distance, 0.7, {
+      pitch: savedPose.pitch,
+      heading: savedPose.heading,
+    });
   }
   savedPose = null;
   guessAim = null;
@@ -190,22 +217,52 @@ export function closeGuessWhere(): void {
   closeGame({ restoreCamera: false });
 }
 
-function pullBack(): void {
+async function pullBack(): Promise<void> {
   if (!hostRef) return;
   // Each new round starts from the opening whole-Earth view. Keeping the
   // last reveal aim leaves the next clue sitting on a pole or a close-up.
-  const aim = guessAim ?? vector3ToLatLng(hostRef.camera.position);
+  const aim = guessAim ?? hostRef.readPose();
   const phone = window.innerWidth <= 540;
-  hostRef.flyTo(aim.lat, aim.lon, guessPullbackDistance(phone), 0.7);
+  await flyAndSeat(aim.lat, aim.lon, guessPullbackDistance(phone), 0.7);
 }
 
-function readPose(host: GuessWhereHost): CameraPose {
-  const aim = vector3ToLatLng(host.camera.position);
-  return {
-    lat: aim.lat,
-    lon: aim.lon,
-    distance: host.camera.position.length(),
-  };
+async function flyAndSeat(
+  lat: number,
+  lon: number,
+  distance: number,
+  duration: number
+): Promise<void> {
+  if (!hostRef) return;
+  seatDistance = distance;
+  hostRef.flyTo(lat, lon, distance, duration, { pitch: 0, heading: 0 });
+  seatGlobe();
+  await hostRef.whenFlightDone();
+  seatGlobe();
+}
+
+/** Seat the Earth for the round's landing distance. Zoom does not reseat. */
+function seatGlobe(): void {
+  if (!hostRef || !card || card.root.hidden) return;
+  const canvas = hostRef.canvas;
+  const width = canvas.clientWidth || window.innerWidth;
+  const height = canvas.clientHeight || window.innerHeight;
+  const radiusPx = guessGlobeRadiusPx(hostRef.camera.fov, height, seatDistance);
+  const phone = window.innerWidth <= 540;
+  if (phone) {
+    const header = document.querySelector<HTMLElement>(".overlay--top");
+    const search = document.querySelector<HTMLElement>(".search");
+    const top = Math.max(
+      header?.getBoundingClientRect().bottom ?? 0,
+      search?.getBoundingClientRect().bottom ?? 0
+    );
+    const cardTop = card.root.getBoundingClientRect().top;
+    const bottom = Math.max(top + 48, cardTop - 8);
+    const aim = phoneGuessAim(top, bottom, radiusPx);
+    hostRef.setSeat(0, phoneGuessPan(height, aim));
+    return;
+  }
+  const cardRight = card.root.getBoundingClientRect().right;
+  hostRef.setSeat(desktopGuessPan(cardRight, width, height, radiusPx), 0);
 }
 
 function bindCanvas(canvas: HTMLCanvasElement): void {
@@ -268,33 +325,27 @@ function bindLeaveKeys(): void {
     "keydown",
     (event) => {
       if (!isGameOpen()) return;
-      const target = event.target as HTMLElement | null;
-      if (event.key === "Enter" && target?.closest(".search")) {
-        closeGame({ restoreCamera: false });
-        return;
-      }
       if (event.key !== "Escape") return;
+      const target = event.target as HTMLElement | null;
       if (target?.closest(".search")) return;
       event.preventDefault();
       closeGame({ restoreCamera: true });
     },
     { capture: true }
   );
-  document.addEventListener(
-    "click",
-    (event) => {
-      if (!isGameOpen()) return;
-      const target = event.target as Element | null;
-      if (!target) return;
-      if (
-        target.closest(".search__result") ||
-        target.closest(".search__chip")
-      ) {
-        closeGame({ restoreCamera: false });
-      }
-    },
-    { capture: true }
-  );
+}
+
+function bindResize(): void {
+  if (resizeBound) return;
+  resizeBound = true;
+  const reseat = (): void => {
+    if (!isGameOpen()) return;
+    requestAnimationFrame(() => {
+      if (isGameOpen()) seatGlobe();
+    });
+  };
+  window.addEventListener("resize", reseat);
+  window.visualViewport?.addEventListener("resize", reseat);
 }
 
 function isGameOpen(): boolean {

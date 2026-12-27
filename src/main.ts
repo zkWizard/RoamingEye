@@ -2599,7 +2599,7 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
     search?.getBoundingClientRect().bottom ?? 0
   );
   const dockTop = dock.getBoundingClientRect().top;
-  let bottom = card
+  const bottom = card
     ? storyStripBandBottom(
         dockTop,
         card.getBoundingClientRect().top,
@@ -2607,15 +2607,6 @@ function mobileGlobeChromeBand(): { top: number; bottom: number } | null {
         Number(card.dataset.stripHeight)
       )
     : dockTop;
-  // Guess Where sits a card on the phone floor. Seat the globe above that
-  // card so the place being guessed stays on screen.
-  const guessCard = document.querySelector<HTMLElement>(
-    ".guess-where:not([hidden])"
-  );
-  if (phone && guessCard) {
-    const guessTop = guessCard.getBoundingClientRect().top - 8;
-    if (guessTop > top + 48) bottom = Math.min(bottom, guessTop);
-  }
   if (!(bottom > top + 32)) return { top, bottom: dockTop };
   return { top, bottom };
 }
@@ -2635,12 +2626,22 @@ function measureModeOn(): boolean {
   );
 }
 
+function guessWhereOpen(): boolean {
+  return (
+    document.getElementById("app")?.classList.contains("is-guess-where") ===
+    true
+  );
+}
+
 function syncMobileViewOffset(): void {
   const { width, height } = viewCssSize();
   const band = mobileGlobeChromeBand();
   camera.clearViewOffset();
   camera.aspect = width / Math.max(height, 1);
   camera.updateProjectionMatrix();
+  // The game seats the Earth itself. A resize must not clamp a far reveal
+  // or drop the phone seat the round already chose.
+  if (guessWhereOpen()) return;
   if (!band || answerNamesOn()) {
     phoneGlobeShift = 0;
     controls.maxDistance = MAX_CAMERA_DISTANCE;
@@ -2774,38 +2775,10 @@ function syncShotFrame(): void {
   shotFraming = true;
 }
 
-/**
- * Desktop Guess Where keeps a card on the left. Seat the Earth to the
- * right of that card so the place being guessed stays on screen.
- * Adding to projection element 8 moves the picture left, so a rightward
- * seat is a negative pan.
- */
-function guessWhereDesktopShift(width: number, height: number): number {
-  if (window.matchMedia("(max-width: 540px)").matches) return 0;
-  if (
-    document.getElementById("app")?.classList.contains("is-guess-where") !==
-    true
-  ) {
-    return 0;
-  }
-  const card = document.querySelector<HTMLElement>(
-    ".guess-where:not([hidden])"
-  );
-  if (!card || width < 1 || height < 1) return 0;
-  const cardRight = card.getBoundingClientRect().right;
-  const distance = Math.max(camera.position.length(), EARTH_RADIUS + 0.05);
-  const halfFov = Math.tan((camera.fov * Math.PI) / 360);
-  const ratio = Math.min(0.999, EARTH_RADIUS / distance);
-  const radiusPx =
-    (Math.tan(Math.asin(ratio)) / Math.max(halfFov, 1e-4)) * (height / 2);
-  const gap = 32;
-  let targetCx = cardRight + gap + radiusPx;
-  const maxCx = width - gap - radiusPx;
-  if (targetCx > maxCx) targetCx = Math.max(width / 2, maxCx);
-  const shiftPx = targetCx - width / 2;
-  if (shiftPx <= 1) return 0;
-  return -((2 * shiftPx) / width);
-}
+/** Pan the lazy game asks for. Zoom does not change these numbers. */
+let guessSeatOn = false;
+let guessPanX = 0;
+let guessPanY = 0;
 
 function applyPhoneGlobeShift(): void {
   // A drawn close-up is already framed into the open screen. The pan that
@@ -2819,10 +2792,8 @@ function applyPhoneGlobeShift(): void {
   // that place off a phone.
   const close = camera.position.length() < 2.2;
   const seated = studyRegion.active || tracking || close ? 0 : phoneGlobeShift;
-  const y = (shotFraming ? 0 : seated) + shotPanY;
-  const { width, height } = viewCssSize();
-  const guessX = shotFraming ? 0 : guessWhereDesktopShift(width, height);
-  const x = (shotFraming ? shotPanX : 0) + guessX;
+  const y = guessSeatOn ? guessPanY : (shotFraming ? 0 : seated) + shotPanY;
+  const x = guessSeatOn ? guessPanX : shotFraming ? shotPanX : 0;
   if (y === 0 && x === 0) {
     // A resize off the phone, or a closed story, leaves the previous pan.
     const drift =
@@ -2846,6 +2817,11 @@ function fitMobileGlobeInChrome(flattenSkip = false): void {
   // A flight in progress already has a destination. Fitting the whole
   // Earth here would send a highlight back to the ocean.
   if (flyer.isFlying) return;
+  // Guess Where keeps the round's camera. A resize only reseats the globe.
+  if (guessWhereOpen()) {
+    syncRendererSize();
+    return;
+  }
   syncRendererSize();
   const band = mobileGlobeChromeBand();
   if (!band) return;
@@ -4580,30 +4556,34 @@ guessWhereBtn?.addEventListener("click", () => {
         scene,
         camera,
         pick: (ndcX, ndcY) => pickViewGround(ndcX, ndcY)?.place ?? null,
-        flyTo: (lat, lon, distance, duration) => {
+        flyTo: (lat, lon, distance, duration, gaze) => {
           controls.maxDistance = Math.max(controls.maxDistance, distance);
-          flyToView(lat, lon, distance, duration, { pitch: 0, heading: 0 });
-        },
-        releaseZoom: () => {
-          const band = mobileGlobeChromeBand();
-          if (!band) {
-            controls.maxDistance = MAX_CAMERA_DISTANCE;
-            return;
-          }
-          const { width, height } = viewCssSize();
-          const marginPx = 16;
-          const boxW = Math.max(32, width - marginPx * 2);
-          const boxH = Math.max(32, band.bottom - band.top - marginPx * 2);
-          const fit = phoneGlobeFitDistance(
-            camera.fov,
-            width,
-            height,
-            boxW,
-            boxH
+          flyToView(
+            lat,
+            lon,
+            distance,
+            duration,
+            gaze ?? { pitch: 0, heading: 0 }
           );
-          controls.maxDistance = Math.max(MAX_CAMERA_DISTANCE, fit);
         },
-        syncGlobe: () => {
+        readPose: () => ({
+          lat: nadirLat,
+          lon: nadirLon,
+          distance: nadirDistance,
+          pitch: gazePitch,
+          heading: gazeHeading,
+        }),
+        setSeat: (x, y) => {
+          guessSeatOn = true;
+          guessPanX = x;
+          guessPanY = y;
+        },
+        clearSeat: () => {
+          guessSeatOn = false;
+          guessPanX = 0;
+          guessPanY = 0;
+          const band = mobileGlobeChromeBand();
+          if (!band) controls.maxDistance = MAX_CAMERA_DISTANCE;
           syncMobileViewOffset();
         },
         whenFlightDone,
@@ -5475,7 +5455,7 @@ const syncMobileDockHeight = oncePerTurn(() => {
 const syncMobileCompact = (): void => {
   const on = mobileCompactMq?.matches ?? false;
   appShellEl?.classList.toggle("mobile-compact-ui", on);
-  if (!on) controls.maxDistance = MAX_CAMERA_DISTANCE;
+  if (!on && !guessWhereOpen()) controls.maxDistance = MAX_CAMERA_DISTANCE;
   syncMobileDockHeight();
   toolbar?.syncChrome();
   requestAnimationFrame(() => {
@@ -7024,6 +7004,10 @@ document.addEventListener("visibilitychange", () => {
 
 // --- Resize handling --------------------------------------------------------
 const onViewportChange = (): void => {
+  if (guessWhereOpen()) {
+    syncRendererSize();
+    return;
+  }
   if (window.matchMedia("(max-width: 540px)").matches) {
     requestAnimationFrame(() => fitMobileGlobeInChrome());
     return;

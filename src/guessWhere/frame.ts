@@ -7,10 +7,15 @@ export function guessPullbackDistance(phone: boolean): number {
   return phone ? 5.85 : 3.25;
 }
 
+/** Past this miss, the midpoint puts both pins on the limb. */
+const LONG_MISS_DEG = 120;
+
 /**
  * Aim between the guess and the answer so both pins stay on the globe.
  * A far miss pulls back far enough for both ends to sit on the disk.
- * A phone aims a little south so close pins sit above the game card.
+ * A near-opposite miss looks from the answer toward the guess, so Here
+ * stays on the face and a pin on the far side can hide.
+ * The phone seat already keeps that disk above the game card.
  */
 export function frameReveal(
   guess: LatLon,
@@ -18,14 +23,20 @@ export function frameReveal(
   km: number,
   phone: boolean
 ): { lat: number; lon: number; distance: number } {
-  const mid = midpoint(guess, answer);
-  const distance = revealDistance(km, phone, separationDegrees(guess, answer));
-  let lat = globeLatitude(mid.lat);
-  if (phone) {
-    const south = km < 2500 ? 10 : 4;
-    lat = Math.max(-70, lat - south);
+  const separation = separationDegrees(guess, answer);
+  // midpoint already returns a globe latitude. The phone seat lifts the
+  // Earth above the card, so the aim stays on that globe angle.
+  if (separation >= LONG_MISS_DEG) {
+    const aim = pointAlong(answer, guess, 36);
+    return {
+      lat: aim.lat,
+      lon: aim.lon,
+      distance: phone ? 6.4 : 4.2,
+    };
   }
-  return { lat, lon: mid.lon, distance };
+  const mid = midpoint(guess, answer);
+  const distance = revealDistance(km, phone, separation);
+  return { lat: mid.lat, lon: mid.lon, distance };
 }
 
 export function revealDistance(
@@ -40,7 +51,7 @@ export function revealDistance(
   else if (km < 2500) floor = phone ? 5.1 : 3.5;
   else if (km < 7000) floor = phone ? 6.7 : 4.15;
   const fit = distanceToFitPins(separationDeg, phone);
-  const cap = phone ? 8.4 : 6.6;
+  const cap = phone ? 9.4 : 7.6;
   return Math.min(cap, Math.max(floor, fit));
 }
 
@@ -59,10 +70,10 @@ export function separationDegrees(a: LatLon, b: LatLon): number {
 function distanceToFitPins(separationDeg: number, phone: boolean): number {
   if (!(separationDeg > 0)) return 0;
   const half = separationDeg / 2;
-  const margin = phone ? 12 : 10;
-  const limb = Math.min(80, half + margin);
+  const margin = phone ? 16 : 14;
+  const limb = Math.min(78, half + margin);
   const cosine = Math.cos((limb * Math.PI) / 180);
-  if (cosine <= 0.05) return phone ? 8.4 : 6.6;
+  if (cosine <= 0.05) return phone ? 9.4 : 7.6;
   return 1 / cosine;
 }
 
@@ -70,6 +81,22 @@ export function midpoint(a: LatLon, b: LatLon): LatLon {
   const left = latLngToVector3(globeLatitude(a.lat), a.lon, 1);
   const right = latLngToVector3(globeLatitude(b.lat), b.lon, 1);
   const mid = left.add(right);
-  if (mid.lengthSq() < 1e-10) return { lat: a.lat, lon: a.lon };
+  if (mid.lengthSq() < 1e-10) {
+    return { lat: globeLatitude(a.lat), lon: a.lon };
+  }
   return vector3ToLatLng(mid.normalize());
+}
+
+/** A globe point `degrees` from `from` toward `to`. */
+function pointAlong(from: LatLon, to: LatLon, degrees: number): LatLon {
+  const start = latLngToVector3(globeLatitude(from.lat), from.lon, 1);
+  const end = latLngToVector3(globeLatitude(to.lat), to.lon, 1);
+  const span = Math.acos(Math.min(1, Math.max(-1, start.dot(end))));
+  if (!(span > 1e-5)) return vector3ToLatLng(start);
+  const t = Math.min(1, (degrees * Math.PI) / 180 / span);
+  const omega = span;
+  const so = Math.sin(omega);
+  const left = start.clone().multiplyScalar(Math.sin((1 - t) * omega) / so);
+  const right = end.clone().multiplyScalar(Math.sin(t * omega) / so);
+  return vector3ToLatLng(left.add(right).normalize());
 }
