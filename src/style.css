@@ -12853,8 +12853,8 @@ body.search-open .explore {
   cursor: pointer;
 }
 
-/* Then vs Now picker and story banner. The list stays off the search
-   field, the Explore row, and the timeline. */
+/* Then vs Now chips and story banner. The strip stays off the search
+   field, the Explore row, the camera buttons, and the timeline. */
 .then-now-picker,
 .then-now-banner {
   position: fixed;
@@ -12870,9 +12870,9 @@ body.search-open .explore {
 
 .then-now-picker {
   top: 8.7rem;
-  right: 1rem;
-  width: min(22.5rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 16.5rem);
+  left: 1rem;
+  width: min(26.5rem, calc(100vw - 24rem));
+  max-height: none;
 }
 
 .then-now-picker__panel,
@@ -12941,48 +12941,65 @@ body.search-open .explore {
   background: var(--accent);
 }
 
-.then-now-picker__list {
-  overflow: auto;
-  padding: 0 0.55rem 0.65rem;
+.then-now-picker__chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0 0.65rem 0.7rem;
 }
 
-.then-now-picker__item {
+.then-now-picker__chip {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.6rem;
-  width: 100%;
-  margin: 0 0 0.3rem;
-  padding: 0.55rem 0.65rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
   font: inherit;
   text-align: left;
   color: var(--fg);
   background: var(--control-bg);
   border: 1px solid var(--control-border);
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
 }
 
-.then-now-picker__item.is-current,
-.then-now-picker__item:hover {
+.then-now-picker__chip.is-current,
+.then-now-picker__chip:hover {
   border-color: var(--accent);
 }
 
+.then-now-picker.is-story .then-now-picker__lead,
+.then-now-picker.is-story .then-now-picker__close {
+  display: none;
+}
+
+.then-now-picker.is-story .then-now-picker__head {
+  padding: 0.55rem 0.75rem 0.35rem;
+}
+
+body:has(.then-now-picker:not([hidden])) .near-here,
+body:has(.then-now-banner:not([hidden])) .near-here {
+  display: none;
+}
+
 .then-now-picker__name {
-  font-size: 0.86rem;
-  font-weight: 650;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .then-now-picker__years {
-  flex: none;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 550;
   color: var(--muted);
 }
 
 .then-now-banner {
   top: var(--then-now-banner-top, 8.8rem);
   left: 1rem;
-  width: min(28rem, calc(100vw - 30rem));
+  width: min(26.5rem, calc(100vw - 24rem));
 }
 
 #app:has(#today-earth-label:not([hidden])) .then-now-banner {
@@ -13047,7 +13064,7 @@ body.search-open .explore {
 }
 
 .then-now-picker__close:focus-visible,
-.then-now-picker__item:focus-visible,
+.then-now-picker__chip:focus-visible,
 .then-now-banner__close:focus-visible,
 .then-now-banner__next:focus-visible,
 .then-now-button:focus-visible {
@@ -13627,15 +13644,23 @@ body.guided-tour-open .wonder-card {
     right: 0.55rem;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
     width: auto;
-    max-height: min(22rem, calc(100vh - 16rem));
+    max-height: none;
   }
 
   .then-now-banner {
     top: auto;
     left: 0.55rem;
     right: 0.55rem;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+    bottom: calc(
+      var(--phone-readout-gap, 8.5rem) + var(--then-now-picker-height, 8.4rem) +
+        0.7rem
+    );
     width: auto;
+  }
+
+  body:has(.then-now-banner[hidden]) .then-now-picker,
+  body:not(:has(.then-now-banner)) .then-now-picker {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
   }
 
   body:has(.then-now-banner:not([hidden])) .near-here:not(.is-chip) {
@@ -13643,14 +13668,27 @@ body.guided-tour-open .wonder-card {
   }
 
   .then-now-banner__panel {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .then-now-picker.is-story .then-now-picker__chips {
+    display: flex;
+    gap: 0.35rem;
+    overflow-x: auto;
+    padding: 0 0.55rem 0.55rem;
+    scrollbar-width: none;
+  }
+
+  .then-now-picker.is-story .then-now-picker__chip {
+    flex: 0 0 auto;
+    min-width: 7.4rem;
   }
 
   .then-now-picker__close,
   .then-now-banner__close,
   .then-now-banner__next,
-  .then-now-picker__item {
+  .then-now-picker__chip {
     min-height: 44px;
   }
 
@@ -17389,9 +17427,15 @@ body.compare-places-open .ocean-currents {
     right: calc(clamp(0.75rem, 2vw, 1.25rem) + 44px + 0.35rem);
   }
 
-  .then-now-banner,
   .then-now-picker {
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
+  }
+
+  .then-now-banner {
+    bottom: calc(
+      var(--phone-readout-gap, 8.5rem) + var(--then-now-picker-height, 8.4rem) +
+        0.7rem
+    );
   }
 
   body:has(.then-now-banner:not([hidden])) .tilt-dock,

@@ -5,7 +5,9 @@ import {
   matchThenNowPresets,
   matchesThenNowPickerQuery,
   nextThenNowPreset,
+  THEN_NOW_FEATURED_IDS,
   THEN_NOW_PRESETS,
+  thenNowFeaturedPresets,
   thenNowPresetById,
   thenNowPresetProblems,
   type ThenNowPresetHost,
@@ -43,6 +45,30 @@ describe("Then vs Now preset data", () => {
       expect(titles.some((title) => title.includes(needle))).toBe(true);
     }
   });
+
+  it("features four vivid one-tap places", () => {
+    expect(THEN_NOW_FEATURED_IDS).toEqual([
+      "lake-mead",
+      "las-vegas-lights",
+      "amazon",
+      "rockies-snow",
+    ]);
+    const featured = thenNowFeaturedPresets();
+    expect(featured.map((preset) => preset.chip)).toEqual([
+      "Lake Mead",
+      "Las Vegas lights",
+      "Amazon forest",
+      "Rockies snow",
+    ]);
+    expect(featured[0]?.layerId).toBe("landcover");
+    expect(featured[1]?.layerId).toBe("nightlights");
+    expect(featured[2]?.layerId).toBe("ndvi");
+    expect(featured[3]?.layerId).toBe("snow");
+    for (const preset of featured) {
+      expect(thenNowPresetProblems(preset), preset.id).toEqual([]);
+      expect(preset.story.includes("\u2014")).toBe(false);
+    }
+  });
 });
 
 describe("Then vs Now search matching", () => {
@@ -70,10 +96,11 @@ describe("Then vs Now search matching", () => {
 });
 
 describe("Then vs Now preset switching", () => {
-  it("walks to the next story and wraps at the end", () => {
-    const first = THEN_NOW_PRESETS[0];
-    const second = THEN_NOW_PRESETS[1];
-    const last = THEN_NOW_PRESETS[THEN_NOW_PRESETS.length - 1];
+  it("walks to the next featured place and wraps at the end", () => {
+    const featured = thenNowFeaturedPresets();
+    const first = featured[0];
+    const second = featured[1];
+    const last = featured[featured.length - 1];
     expect(nextThenNowPreset(first.id).id).toBe(second.id);
     expect(nextThenNowPreset(last.id).id).toBe(first.id);
     expect(nextThenNowPreset("missing").id).toBe(first.id);
@@ -104,16 +131,20 @@ describe("Then vs Now preset switching", () => {
         calls.push(`pin:${earlier.year}-${earlier.month}`),
       clearSharedSearch: () => calls.push("clear-search"),
       scheduleHashSync: () => calls.push("hash"),
+      setSplit: (fraction) => calls.push(`split:${fraction}`),
     };
-    const preset = thenNowPresetById("las-vegas");
+    const preset = thenNowPresetById("lake-mead");
     expect(preset).toBeDefined();
     expect(applyThenNowPreset(preset!, host)).toBe(true);
     expect(calls).toContain("layer:landcover");
-    expect(calls).toContain("fly:36.17,-115.14,1.38");
+    expect(calls).toContain("fly:36.15,-114.4,1.32");
     expect(calls).toContain("seek:2");
     expect(calls).toContain("pin:2001-1");
+    expect(calls).toContain("split:0.5");
     expect(
-      calls.some((call) => call.startsWith("announce:Drag the slider"))
+      calls.some((call) =>
+        call.startsWith("announce:Lake Mead pulled back from its old shore")
+      )
     ).toBe(true);
   });
 

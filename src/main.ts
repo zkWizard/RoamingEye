@@ -4044,6 +4044,26 @@ function thenNowHost() {
     clearSharedSearch: host.clearSharedSearch,
     scheduleHashSync: host.scheduleHashSync,
     leavePreset: () => restoreNewestView(),
+    setSplit: (fraction: number) => {
+      compare.split = fraction;
+    },
+    compareThisSpot: () => {
+      showThematicLayer();
+      if (LAYERS[currentLayer].static) return false;
+      rememberExperienceLayer();
+      const start = (): boolean => {
+        const button =
+          document.querySelector<HTMLButtonElement>(".compare-button");
+        if (!button) return false;
+        if (button.getAttribute("aria-pressed") !== "true") button.click();
+        return button.getAttribute("aria-pressed") === "true";
+      };
+      if (document.querySelector(".compare-button")) return start();
+      void loadCompare().then(() => {
+        start();
+      });
+      return true;
+    },
   };
 }
 
@@ -6141,6 +6161,12 @@ const renderFrame = (): void => {
   // or once that sphere has stopped drawing, the photograph is the ellipsoid.
   const cityAnchor =
     camera.position.length() < 1 || terrainDrawn ? "terrain" : "sphere";
+  // HD tiles only hold the live month. Hide them before the overlay tick
+  // so a close phone comparison does not keep streaming unused patches.
+  if (compare.showing) {
+    hdTiles.object.visible = false;
+    hdHeldForDrape = true;
+  }
   for (const overlay of overlays)
     overlay.update?.(camera, window.innerHeight, gazePitch, cityAnchor);
   updateCityCartography();
@@ -6173,7 +6199,11 @@ const renderFrame = (): void => {
     sharpCover != null &&
     sharpCover > 0 &&
     overlayState.has("hd");
-  if (keepSharp) {
+  if (compare.showing) {
+    hdTiles.object.visible = false;
+    hdTiles.setCoverOpacity(1);
+    hdHeldForDrape = true;
+  } else if (keepSharp) {
     hdTiles.object.visible = true;
     hdTiles.setCoverOpacity(sharpCover);
     hdHeldForDrape = true;

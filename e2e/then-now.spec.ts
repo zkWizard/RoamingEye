@@ -226,7 +226,7 @@ test("Lake Mead water drop loads land cover without a retry chip", async ({
     "Then vs Now story"
   );
   await expect(page.locator(".then-now-banner")).toContainText(
-    "Lake Mead pull back from its old shore from 2001 to 2024"
+    "Lake Mead pulled back from its old shore from 2001 to 2024"
   );
   await expect(page.locator(".layer-selector__current")).toHaveText(
     "Land cover",
@@ -282,6 +282,13 @@ test("closing an Amazon Then vs Now story returns the newest month", async ({
     .toMatch(/Nov 2026/);
 
   await page.locator("#then-now-button").click();
+  await expect(page.locator("[data-this-spot]")).toBeVisible();
+  await expect(page.locator("[data-preset-id='lake-mead']")).toBeVisible();
+  await expect(
+    page.locator("[data-preset-id='las-vegas-lights']")
+  ).toBeVisible();
+  await expect(page.locator("[data-preset-id='amazon']")).toBeVisible();
+  await expect(page.locator("[data-preset-id='rockies-snow']")).toBeVisible();
   await page.locator("[data-preset-id='amazon']").click();
   await expect(page.locator(".then-now-banner")).toBeVisible();
   await expect(page.locator(".timeline__readout")).toHaveText("Jul 2026");

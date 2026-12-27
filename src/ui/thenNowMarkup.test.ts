@@ -1,42 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { THEN_NOW_PRESETS, thenNowPresetById } from "../lib/thenNowPresets";
+import {
+  thenNowFeaturedPresets,
+  thenNowPresetById,
+} from "../lib/thenNowPresets";
 import { renderThenNowBanner, renderThenNowPicker } from "./thenNowMarkup";
 
 describe("Then vs Now UI rendering", () => {
-  it("lists every preset with a year pair and a Close control", () => {
-    const html = renderThenNowPicker(THEN_NOW_PRESETS, "dubai");
-    expect(html).toContain("Then vs Now");
-    expect(html).toContain("Pick a place and drag the slider");
+  it("lists This spot and the four featured chips with Close", () => {
+    const html = renderThenNowPicker(thenNowFeaturedPresets(), "lake-mead");
+    expect(html).toContain("Then vs now");
+    expect(html).toContain("Tap a place to see what changed.");
     expect(html).toContain("data-close-picker");
+    expect(html).toContain("data-this-spot");
+    expect(html).toContain("This spot");
     expect(html).toContain("Close");
-    for (const preset of THEN_NOW_PRESETS) {
-      expect(html).toContain(preset.title);
+    for (const preset of thenNowFeaturedPresets()) {
+      expect(html).toContain(preset.chip ?? preset.title);
       expect(html).toContain(`data-preset-id="${preset.id}"`);
     }
-    expect(html).toContain("then-now-picker__item is-current");
-    expect(html).toContain('data-preset-id="dubai"');
+    expect(html).toContain("then-now-picker__chip is-current");
+    expect(html).toContain('data-preset-id="lake-mead"');
+    expect(html).not.toContain("Dubai coastal islands");
   });
 
-  it("renders the one-sentence banner with Next story and Close", () => {
-    const preset = thenNowPresetById("las-vegas");
+  it("renders the one-sentence banner with Close", () => {
+    const preset = thenNowPresetById("lake-mead");
     expect(preset).toBeDefined();
     const html = renderThenNowBanner(preset!);
     expect(html).toContain(preset!.story);
-    expect(html).toContain("Next story");
     expect(html).toContain("Close");
-    expect(html).toContain("data-next-story");
     expect(html).toContain("data-close-banner");
     expect(html).not.toContain("\u2014");
+    expect(html).not.toContain("Next story");
   });
 
   it("escapes markup in a story sentence", () => {
     const html = renderThenNowBanner({
-      ...THEN_NOW_PRESETS[0],
-      story: 'See <Las Vegas> grow & "spread".',
+      ...thenNowFeaturedPresets()[0],
+      story: 'See <Lake Mead> shrink & "pull back".',
     });
     expect(html).toContain(
-      "See &lt;Las Vegas&gt; grow &amp; &quot;spread&quot;."
+      "See &lt;Lake Mead&gt; shrink &amp; &quot;pull back&quot;."
     );
-    expect(html).not.toContain("<Las Vegas>");
+    expect(html).not.toContain("<Lake Mead>");
   });
 });

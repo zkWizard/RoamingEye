@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Then vs now opened as a long list that covered the globe. The first tap now shows This spot plus four chips. A close Lake Mead land cover swipe stalled a phone software renderer, so that camera stays a little farther out and unused sharp tiles stay hidden during the split.
 - 2026-12-27. Phone Discover featured cards shrank to a 48px min-height, so a wrapped hint sat on the border. A close phone hover also parked the coordinate pill on the rain dock. OPERA still paints open ocean as hard blue blocks, but a 110 m land mask would hide Chesapeake, Puget Sound, and the Mississippi delta, so inland water stayed as it was. Cloud stays keyed out, so the dock key still names the three colours on the map.
 - 2026-12-27. Discover still opened on Wonders, and the 1280 panel covered Orbit here and the timeline. Phone Discover also sat on Explore. Featured cards now open the one minute tour, night lights, Lake Mead water, daily rain, Rockies snowpack, Then vs Now, and Happening now, and the panel stays between Explore and the camera row. A SwiftShader night lights flight needs about four seconds before the hash shows Europe.
 - 2026-12-27. The Tours picker sat in the middle of the globe and covered Explore, search, and the timeline. After Surprise me took a phone row, lifting the camera stack over the tour card put N on the Explore chips. The player now measures the gap under Explore and caps the tour card so N, 3D, Whole Earth, and Orbit here stay tappable.
