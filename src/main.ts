@@ -3029,6 +3029,9 @@ function flyToView(
     }
     enforceCameraLimits();
     flyer.takeDone()?.();
+    // Instant land never flips isFlying, so the render loop does not see a
+    // landing. Ask Near here now, or This view stays shut after a story fly.
+    syncNearHere();
   }
 }
 

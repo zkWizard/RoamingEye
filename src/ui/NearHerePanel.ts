@@ -145,6 +145,7 @@ export class NearHerePanel {
       attributeFilter: ["hidden", "class"],
     });
     window.addEventListener("resize", place);
+    window.addEventListener("roamingeye:left-rail", place);
   }
 
   show(model: NearHereModel): void {
@@ -307,6 +308,7 @@ export class NearHerePanel {
       this.root.classList.remove("is-more");
       if (!this.root.classList.contains("is-chip")) {
         this.root.style.maxHeight = phoneListHeight(this.root);
+        liftPhoneCardAboveStory(this.root);
       }
       return;
     }
@@ -346,9 +348,15 @@ export class NearHerePanel {
     const rowBottoms = rows.map(
       (row) => row.getBoundingClientRect().bottom - top + scroll + borderBottom
     );
-    const dock = document.querySelector<HTMLElement>("#app > .tilt-dock");
-    const dockTop = dock?.getBoundingClientRect().top ?? window.innerHeight;
-    const cap = Math.max(160, Math.round(dockTop - top - 12));
+    const dock = document.querySelector<HTMLElement>(".tilt-dock");
+    const overlay = document.querySelector<HTMLElement>(".overlay--bottom");
+    const dockTop = Math.min(
+      dock && getComputedStyle(dock).visibility !== "hidden"
+        ? dock.getBoundingClientRect().top
+        : window.innerHeight,
+      overlay?.getBoundingClientRect().top ?? window.innerHeight
+    );
+    const cap = Math.max(120, Math.round(dockTop - top - 12));
     const fit = fitNearHereRows({
       rowBottoms,
       contentHeight: this.root.scrollHeight + borderTop + borderBottom,
@@ -390,11 +398,38 @@ function phoneListHeight(root: HTMLElement): string {
   return `${Math.round(fit)}px`;
 }
 
-/** Welcome or story card, whichever reaches lower. Both live in the left column. */
+/**
+ * Keep a phone This view card above the Then vs Now caption. Both sit on
+ * the dock, so the list rises by the caption height while a story is open.
+ */
+function liftPhoneCardAboveStory(root: HTMLElement): void {
+  const banner = document.querySelector<HTMLElement>(
+    ".then-now-banner:not([hidden])"
+  );
+  if (!banner) return;
+  const bannerBox = banner.getBoundingClientRect();
+  if (bannerBox.height < 1) return;
+  const bottom = Math.round(window.innerHeight - bannerBox.top + 10);
+  root.style.bottom = `${bottom}px`;
+  const explore = document.querySelector<HTMLElement>("#explore");
+  const floor =
+    explore && !explore.hidden
+      ? explore.getBoundingClientRect().bottom + 10
+      : 120;
+  const room = Math.round(bannerBox.top - 10 - floor);
+  if (room > 96) {
+    const current = Number.parseFloat(root.style.maxHeight);
+    const cap = Number.isFinite(current) ? Math.min(current, room) : room;
+    root.style.maxHeight = `${Math.max(96, cap)}px`;
+  }
+}
+
+/** Welcome, tour, or Then vs Now card, whichever reaches lower. */
 function leftColumnBlocker(): HTMLElement | null {
   const nodes = [
     document.querySelector<HTMLElement>("#intro:not([hidden])"),
     document.querySelector<HTMLElement>(".stories__card:not([hidden])"),
+    document.querySelector<HTMLElement>(".then-now-banner:not([hidden])"),
   ].filter((node): node is HTMLElement => node !== null);
   if (nodes.length === 0) return null;
   return nodes.reduce((lowest, node) =>

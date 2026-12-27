@@ -52,4 +52,10 @@ describe("leftRailLayout", () => {
       leftRailLayout({ ...desk, viewportWidth: 390, viewportHeight: 844 })
     ).toBeNull();
   });
+
+  it("starts the place card below a Then vs Now caption", () => {
+    const layout = leftRailLayout({ ...desk, stackBottom: 256 });
+    expect(layout!.placeTop).toBe(266);
+    expect(layout!.historyTop).toBeGreaterThan(266);
+  });
 });
