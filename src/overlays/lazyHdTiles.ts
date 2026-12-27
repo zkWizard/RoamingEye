@@ -13,6 +13,12 @@ type Coverage = { requested: number; loaded: number; failed: number };
  */
 let hdGate: Promise<void> | null = null;
 let openHdGate: (() => void) | null = null;
+/** History sampling needs the NASA connection. Hold new sharp tiles until it ends. */
+let holdForSample = false;
+
+export function holdHdTilesForSample(on: boolean): void {
+  holdForSample = on;
+}
 
 export function releaseHdTiles(): void {
   if (!hdGate) {
@@ -97,7 +103,7 @@ export function lazyHdTiles(maxAnisotropy: number): MapOverlay & {
       impl?.setCoverOpacity(opacity);
     },
     update(camera: PerspectiveCamera, viewportHeightPx: number) {
-      if (!impl) return;
+      if (!impl || holdForSample) return;
       // The toolbar toggles the shell. The class only fetches while its
       // own object is visible, so the child has to follow the shell.
       impl.object.visible = object.visible;

@@ -214,9 +214,9 @@ describe("regionProgressSentence", () => {
     ).toBe("This area is lush green. Still reading the earlier years.");
   });
 
-  it("keeps the earlier-years line even after a partial comparison is possible", () => {
+  it("keeps the earlier-years line until the change years have readings", () => {
     const months = monthsFrom(2019, 72);
-    const values = months.map(() => 0.78);
+    const values = months.map((month) => (month.year === 2024 ? 0.78 : null));
     const sentence = regionProgressSentence({
       layerId: "ndvi",
       months,
@@ -226,8 +226,158 @@ describe("regionProgressSentence", () => {
       "This area is lush green. Still reading the earlier years."
     );
     expect(sentence).not.toMatch(/about as green/);
-    expect(regionChangeSentence({ layerId: "ndvi", months, values })).toMatch(
-      /about as green in 2022 to 2024/
+  });
+
+  it("gives the finished change line once the early and late years are in", () => {
+    const months = monthsFrom(2016, 108);
+    const values = months.map(() => 0.78);
+    const partial = months.map((month) =>
+      month.year <= 2018 || month.year >= 2022 ? 0.78 : null
+    );
+    expect(
+      regionProgressSentence({ layerId: "ndvi", months, values: partial })
+    ).toBe(regionChangeSentence({ layerId: "ndvi", months, values }));
+    expect(
+      regionProgressSentence({ layerId: "ndvi", months, values: partial })
+    ).toMatch(/about as green in 2022 to 2024 as it was in 2016 to 2018/);
+  });
+
+  it("does not compare only the late years while the early years are still empty", () => {
+    const months = monthsFrom(2019, 72);
+    const values = months.map((month) => (month.year >= 2022 ? 0.78 : null));
+    const sentence = regionProgressSentence({
+      layerId: "ndvi",
+      months,
+      values,
+    });
+    expect(sentence).toBe(
+      "This area is lush green. Still reading the earlier years."
+    );
+    expect(sentence).not.toMatch(/about as green/);
+  });
+
+  it("keeps the early takeaway equal to the finished line on a long record", () => {
+    const months = monthsFrom(2000, 320, 3).filter(
+      (month) => !(month.year === 2025 && month.month === 4)
+    );
+    const values = months.map(() => 0.78);
+    const partial = months.map((month) =>
+      month.year === 2001 ||
+      month.year === 2002 ||
+      month.year === 2003 ||
+      month.year === 2022 ||
+      month.year === 2023 ||
+      month.year === 2024 ||
+      (month.year === 2026 && month.month === 11)
+        ? 0.78
+        : null
+    );
+    expect(
+      regionProgressSentence({ layerId: "ndvi", months, values: partial })
+    ).toBe(regionChangeSentence({ layerId: "ndvi", months, values }));
+  });
+
+  it("does not let a later year rewrite the early takeaway", () => {
+    const months = monthsFrom(2000, 320, 3).filter(
+      (month) => !(month.year === 2025 && month.month === 4)
+    );
+    const finished = months.map(() => 0.78);
+    const partial = months.map((month) => {
+      if (
+        month.year === 2001 ||
+        month.year === 2002 ||
+        month.year === 2003 ||
+        month.year === 2022 ||
+        month.year === 2023 ||
+        month.year === 2024
+      ) {
+        return 0.78;
+      }
+      // A full later year with a different reading must not move the line
+      // the finished chart will print from the comparison years.
+      if (month.year === 2014) return 0.2;
+      return null;
+    });
+    expect(
+      regionProgressSentence({ layerId: "ndvi", months, values: partial })
+    ).toBe(regionChangeSentence({ layerId: "ndvi", months, values: finished }));
+  });
+
+  it("moves to the next complete year when a comparison month is missing", () => {
+    const months = monthsFrom(2000, 320, 3).filter(
+      (month) => !(month.year === 2025 && month.month === 4)
+    );
+    const finished = months.map((month) =>
+      month.year === 2001 && month.month === 4 ? null : 0.78
+    );
+    const settled = months.map(
+      (month) =>
+        month.year === 2001 ||
+        month.year === 2002 ||
+        month.year === 2003 ||
+        month.year === 2004 ||
+        month.year === 2022 ||
+        month.year === 2023 ||
+        month.year === 2024
+    );
+    const partial = months.map((_month, index) =>
+      settled[index] ? finished[index] : null
+    );
+    expect(
+      regionProgressSentence({
+        layerId: "ndvi",
+        months,
+        values: partial,
+        settledByMonth: settled,
+      })
+    ).toBe(regionChangeSentence({ layerId: "ndvi", months, values: finished }));
+    expect(
+      regionProgressSentence({
+        layerId: "ndvi",
+        months,
+        values: partial,
+        settledByMonth: settled,
+      })
+    ).toMatch(/2002 to 2004/);
+  });
+
+  it("does not treat a failed rain month as dry", () => {
+    const months = monthsFrom(2016, 108);
+    const failed = months.map(
+      (month) => month.year === 2016 && month.month === 6
+    );
+    const partial = months.map((month, index) =>
+      month.year <= 2018 || month.year >= 2022
+        ? failed[index]
+          ? null
+          : 1.2
+        : null
+    );
+    const settled = months.map(
+      (month) => month.year <= 2018 || month.year >= 2022
+    );
+    const fractions = months.map((_month, index) => {
+      if (!settled[index]) return null;
+      return failed[index] ? 0 : 1;
+    });
+    const early = regionProgressSentence({
+      layerId: "precip",
+      months,
+      values: partial,
+      validFractions: fractions,
+      failedByMonth: failed,
+      settledByMonth: settled,
+    });
+    expect(early).toMatch(/Still reading the earlier years/);
+    expect(early).not.toBe(
+      regionChangeSentence({
+        layerId: "precip",
+        months,
+        values: partial.map((value, index) =>
+          failed[index] ? 0 : (value ?? 1.2)
+        ),
+        validFractions: months.map(() => 1),
+      })
     );
   });
 

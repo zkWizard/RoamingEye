@@ -131,7 +131,11 @@ import {
   lazyTimeZones,
   lazyVolcanoes,
 } from "./overlays/lazyMapOverlay";
-import { lazyHdTiles, releaseHdTiles } from "./overlays/lazyHdTiles";
+import {
+  holdHdTilesForSample,
+  lazyHdTiles,
+  releaseHdTiles,
+} from "./overlays/lazyHdTiles";
 import { createLiveWeatherOverlay } from "./live/weatherMenu";
 import { createLiveCyclonesOverlay } from "./live/cyclones/menu";
 import { createLiveFiresOverlay } from "./live/fires/menu";
@@ -438,14 +442,32 @@ let terrainGlobe: TerrainGlobe | null = null;
 let terrainView: { layer: LayerConfig; ym: YearMonth } | null = null;
 /** True while a multi-month probe owns the network. Survives the chunk arriving mid-sample. */
 let terrainSampling = false;
+/**
+ * A drawn history can let the close-up load before every month is in.
+ * After that, sampling stays on for the chart, but terrain must not pause
+ * again when the close-up closes.
+ */
+let closeUpTilesReleased = false;
 /** A drawn close-up is open, so the margin around it is the satellite photo. */
 let studyBase = false;
 
+function terrainHoldWanted(): boolean {
+  return terrainSampling && !closeUpTilesReleased;
+}
+
 function setTerrainSampling(active: boolean): void {
   terrainSampling = active;
+  if (!active) closeUpTilesReleased = false;
   // The chart can keep sampling. The close-up needs those connections for
   // the satellite picture around the photo, or the margin stays empty.
-  terrainGlobe?.setSampling(studyBase ? false : active);
+  terrainGlobe?.setSampling(studyBase ? false : terrainHoldWanted());
+}
+
+/** Let the landed close-up load again while the rest of the history fills. */
+function releaseCloseUpTiles(): void {
+  closeUpTilesReleased = true;
+  holdHdTilesForSample(false);
+  if (!studyBase) terrainGlobe?.setSampling(false);
 }
 
 function syncStudyBase(): void {
@@ -462,7 +484,7 @@ function startTerrain(): void {
   void import("./scene/TerrainGlobe")
     .then(({ TerrainGlobe: Terrain }) => {
       terrainGlobe = new Terrain(camera, renderer, EARTH_RADIUS);
-      terrainGlobe.setSampling(terrainSampling);
+      terrainGlobe.setSampling(terrainHoldWanted());
       scene.add(terrainGlobe.object);
       if (terrainView) {
         terrainGlobe.setScience(terrainView.layer, terrainView.ym);
@@ -558,7 +580,7 @@ function exitStudyRegion(): void {
   studyChip?.hide();
   studyBase = false;
   syncStudyBase();
-  terrainGlobe?.setSampling(terrainSampling);
+  terrainGlobe?.setSampling(terrainHoldWanted());
   onStudyPhoto?.(false);
   regionDrawer?.setOutlineHidden(false);
 }
@@ -595,6 +617,10 @@ function openDrawnStudy(bounds: Bounds): void {
   const generation = (studyGeneration += 1);
   studyBase = true;
   syncStudyBase();
+  // The close-up needs the sharp tiles even if the history hold is still on.
+  // Keep that release after the close-up closes, while the history fills.
+  releaseCloseUpTiles();
+  holdHdTilesForSample(false);
   terrainGlobe?.setSampling(false);
   studyRegion.show(bounds, ym);
   // Fold the chart first when that hook is already installed, so the
@@ -4865,7 +4891,11 @@ if (probeEl) {
       setTerrainSampling,
       exitStudyRegion,
       openDrawnStudy,
-      pauseHistoryPrefetch: (on) => {
+      releaseCloseUpTiles,
+      pauseHistoryPrefetch: (on, holdSharpTiles = false) => {
+        // Only a drawn region holds sharp tiles. A searched place keeps
+        // loading its picture while the history fills.
+        holdHdTilesForSample(on && holdSharpTiles && !studyBase);
         if (on) textures.pausePrefetch();
         else if (!playing && !closePhotoOn && !photoBase && !studyBase) {
           resetPrefetch();

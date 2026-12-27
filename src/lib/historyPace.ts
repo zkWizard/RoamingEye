@@ -1,3 +1,6 @@
+import { regionComparisonWindows } from "./regionSummary";
+import type { YearMonth } from "./timeline";
+
 /**
  * How a drawn history chart walks a long record.
  *
@@ -7,9 +10,10 @@
  * still said it was checking. A slow or rate-limited month held its worker
  * for a long retry, so the years after it waited too.
  *
- * The chart now asks for the newest year first, then steps backward, so the
- * line reaches the right edge while older years are still loading. One failed
- * month is a gap. It is retried once, then the rest of the record continues.
+ * The chart now asks for the latest month first, then the early and late
+ * years the change line compares, then the rest of the record from the
+ * newest year backward. One failed month is a gap. It is retried once, then
+ * the rest of the record continues.
  */
 
 /** A full-year sample is a dozen months. Longer than that is a history chart. */
@@ -18,12 +22,12 @@ export const HISTORY_SERIES_MIN = 24;
 /**
  * In-flight months for one drawn chart.
  *
- * A browser keeps about six connections to one host. A drawn chart pauses
- * the globe preview while it loads, so the history can use those connections
- * and put a useful line on screen sooner. Point probes do not pause that
- * preview, so they keep their own worker count.
+ * NASA GIBS speaks HTTP/2, so a drawn chart can keep more months in flight
+ * than the old six-connection limit. The globe preview and sharp tiles pause
+ * while the chart loads, so these requests are the main GIBS traffic. Point
+ * probes do not pause that preview, so they keep their own worker count.
  */
-export const HISTORY_CONCURRENCY = 6;
+export const HISTORY_CONCURRENCY = 10;
 
 /** Per attempt. A hung month must not sit on the worker for the default 15s twice. */
 export const HISTORY_ATTEMPT_MS = 8_000;
@@ -84,6 +88,36 @@ export function historySampleOrder(
     const bucket = byYear.get(years[i]);
     if (bucket) order.push(...bucket);
   }
+  return order;
+}
+
+/**
+ * Drawn-region order: the latest month, then the years the change line
+ * compares, then every other month from the newest year backward.
+ *
+ * Every index appears once. The finished chart still reads every month.
+ */
+export function historyTakeawayOrder(months: readonly YearMonth[]): number[] {
+  if (months.length === 0) return [];
+  const newestFirst = historySampleOrder(months);
+  const windows = regionComparisonWindows(months);
+  const focusYears = new Set<number>();
+  if (windows) {
+    for (const year of windows.early) focusYears.add(year);
+    for (const year of windows.late) focusYears.add(year);
+  }
+  const order: number[] = [];
+  const seen = new Set<number>();
+  const push = (index: number): void => {
+    if (seen.has(index)) return;
+    seen.add(index);
+    order.push(index);
+  };
+  push(months.length - 1);
+  for (let index = 0; index < months.length; index++) {
+    if (focusYears.has(months[index].year)) push(index);
+  }
+  for (const index of newestFirst) push(index);
   return order;
 }
 
