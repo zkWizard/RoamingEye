@@ -234,6 +234,32 @@ describe("matchCommandIntents", () => {
     });
   });
 
+  it("opens surface water from everyday lake and river words", () => {
+    for (const query of [
+      "surface water",
+      "lakes and rivers",
+      "reservoirs",
+      "inland water",
+      "Lake Mead water",
+    ]) {
+      expect(parseIntent(query)?.data).toMatchObject({
+        type: "layer",
+        layerId: "water",
+        year: 2026,
+        month: 8,
+      });
+      expect(parseIntent(query)?.data).toEqual(
+        expect.objectContaining({
+          view: expect.objectContaining({
+            lat: 36.14,
+            lon: -114.46,
+          }),
+        })
+      );
+    }
+    expect(parseIntent("Lake Mead")).toBeNull();
+  });
+
   it("offers Orbit here while typing and waits for a place name", () => {
     expect(
       matchCommandIntents("orbit").some((hit) => hit.title === "Orbit here")

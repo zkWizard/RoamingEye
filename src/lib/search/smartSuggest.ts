@@ -1,5 +1,7 @@
+import { WATER_SHOWCASE_MONTH } from "../waterTimeline";
 import { fold, matchScore } from "./rank";
 import type { SearchHit } from "./provider";
+import { surfaceWaterView } from "./topicFly";
 
 /**
  * Everyday starter rows and category lists for the empty search field.
@@ -200,6 +202,16 @@ const PLACES: readonly CuratedPlace[] = [
     lat: 43.0799,
     lon: -79.0747,
     pad: 0.08,
+  },
+  {
+    id: "lake-mead",
+    title: "Lake Mead",
+    subtitle: "Reservoir on the Colorado River",
+    aliases: ["lake mead"],
+    category: "wonders",
+    lat: 36.14,
+    lon: -114.46,
+    pad: 0.28,
   },
   {
     id: "uluru",
@@ -490,6 +502,35 @@ const ACTIONS: readonly CuratedAction[] = [
         type: "layer",
         layerId: "swe",
         view: { lat: 50, lon: -105, distance: 1.7 },
+      },
+    },
+  },
+  {
+    id: "surface-water",
+    title: "Surface water",
+    subtitle: "Lakes, rivers, and reservoirs",
+    aliases: [
+      "surface water",
+      "lakes and rivers",
+      "lakes",
+      "rivers",
+      "reservoirs",
+      "inland water",
+      "lake mead water",
+    ],
+    category: "weather",
+    hit: {
+      id: "smart:surface-water",
+      group: "Live weather",
+      title: "Surface water",
+      subtitle: "Lakes, rivers, and reservoirs",
+      score: 868,
+      data: {
+        type: "layer",
+        layerId: "water",
+        view: surfaceWaterView(),
+        year: WATER_SHOWCASE_MONTH.year,
+        month: WATER_SHOWCASE_MONTH.month,
       },
     },
   },

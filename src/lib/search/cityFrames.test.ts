@@ -22,4 +22,11 @@ describe("cityFrameForQuery", () => {
   it("ignores unknown places", () => {
     expect(cityFrameForQuery("Zurich")).toBeNull();
   });
+
+  it("frames Lake Mead on the reservoir, not a nearby town", () => {
+    const frame = cityFrameForQuery("Lake Mead");
+    expect(frame?.lat).toBeCloseTo(36.14, 2);
+    expect(frame?.lon).toBeCloseTo(-114.46, 2);
+    expect((frame?.north ?? 0) - (frame?.south ?? 0)).toBeGreaterThan(0.3);
+  });
 });

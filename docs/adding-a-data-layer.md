@@ -114,6 +114,9 @@ order; `npm run typecheck` will name any map you missed.
    Give it a short `blurb` and a `thumbnailLayer`. `thumbnailTime` in that
    file picks the GetMap date: most layers use June 2024, and a layer with
    only a few published years needs its own date (night lights uses 2016).
+   A daily swath map such as surface water needs a close preview and a day
+   that actually paints the showcase lake, because a world picture of that
+   layer is mostly empty strips.
    Cover the card in
    [`src/ui/viewCards.test.ts`](../src/ui/viewCards.test.ts). Add everyday
    phrases to `LAYER_PHRASES` in

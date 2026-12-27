@@ -3285,6 +3285,15 @@ body.search-open .answer-card {
     linear-gradient(135deg, #3e7d47 0%, #b6a86a 58%, #e8e4dc 100%);
 }
 
+.view-card__thumbbox[data-layer="water"] {
+  background-image: linear-gradient(
+    135deg,
+    #dbeafe 0%,
+    #3b82f6 46%,
+    #1e3a8a 100%
+  );
+}
+
 .view-card__thumb {
   display: block;
   width: 100%;

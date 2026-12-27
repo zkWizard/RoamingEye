@@ -1,5 +1,11 @@
 import { plainLayerName, plainLayerSubtitle } from "../lib/plainLanguage";
+import { surfaceWaterView } from "../lib/search/topicFly";
 import { LAYERS, type LayerId } from "../lib/timeline";
+import {
+  WATER_CARD_BBOX,
+  WATER_CARD_TIME,
+  WATER_SHOWCASE_MONTH,
+} from "../lib/waterTimeline";
 
 /**
  * The front door. Each card puts the globe into one view a new visitor can
@@ -15,6 +21,10 @@ export interface ViewCard {
   layer?: LayerId;
   overlays?: readonly string[];
   thumbnailLayer: LayerId;
+  /** Close camera after the card opens. Surface water needs this to read. */
+  view?: { lat: number; lon: number; distance: number };
+  year?: number;
+  month?: number;
 }
 
 export const VIEW_CARDS: readonly ViewCard[] = [
@@ -31,6 +41,16 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     blurb: "Rain and snow today",
     layer: "precip",
     thumbnailLayer: "precip",
+  },
+  {
+    id: "surface-water",
+    title: plainLayerName("water"),
+    blurb: "Lakes and rivers up close",
+    layer: "water",
+    thumbnailLayer: "water",
+    view: surfaceWaterView(),
+    year: WATER_SHOWCASE_MONTH.year,
+    month: WATER_SHOWCASE_MONTH.month,
   },
   {
     id: "night",
@@ -96,20 +116,33 @@ function thumbnailTime(layerId: LayerId): string {
   if (layer.static) return "2000-03-01";
   // Night lights publishes 2012 and 2016 only. June 2024 is a missing year.
   if (layerId === "nightlights") return "2016-01-01";
+  // Surface water is a daily swath. March 2025 paints Lake Mead in full.
+  if (layerId === "water") return WATER_CARD_TIME;
   return "2024-06-01";
 }
 
 function thumbnailPng(layerId: LayerId): boolean {
-  // Rain, night lights, and snow water are PNG so the colours stay exact.
-  // A JPEG of these small maps smears the ramp.
-  return layerId === "precip" || layerId === "nightlights" || layerId === "swe";
+  // Rain, night lights, snow water, and surface water are PNG so the colours
+  // stay exact. A JPEG of these small maps smears the classes.
+  return (
+    layerId === "precip" ||
+    layerId === "nightlights" ||
+    layerId === "swe" ||
+    layerId === "water"
+  );
+}
+
+function thumbnailBbox(layerId: LayerId): string {
+  // A world preview of surface water is mostly blank orbital strips.
+  if (layerId === "water") return WATER_CARD_BBOX;
+  return "-58,-170,72,180";
 }
 
 /**
- * A small world preview. June 2024 is inside every monthly layer's record
- * except night lights, and this string is finished before the card assigns
- * `img.src`. A date is never filled in afterwards. A failed fetch is handled
- * by thumbnailFallback.
+ * A small preview. June 2024 is inside every monthly layer's record except
+ * night lights and surface water, and this string is finished before the card
+ * assigns `img.src`. A date is never filled in afterwards. A failed fetch is
+ * handled by thumbnailFallback.
  */
 export function viewCardThumbnail(layerId: LayerId): string {
   const layer = LAYERS[layerId];
@@ -122,11 +155,13 @@ export function viewCardThumbnail(layerId: LayerId): string {
     STYLES: "",
     FORMAT: png ? "image/png" : "image/jpeg",
     CRS: "EPSG:4326",
-    BBOX: "-58,-170,72,180",
+    BBOX: thumbnailBbox(layerId),
     WIDTH: "280",
     HEIGHT: "150",
     TIME: thumbnailTime(layerId),
   });
-  if (layerId === "precip") params.set("TRANSPARENT", "TRUE");
+  if (layerId === "precip" || layerId === "water") {
+    params.set("TRANSPARENT", "TRUE");
+  }
   return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params}`;
 }

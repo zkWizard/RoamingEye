@@ -2,7 +2,8 @@ import { LOOKS, type LookId } from "../../fx/looks";
 import { SETTINGS_COPY } from "../../ui/settingsCopy";
 import { plainLayerName, plainLayerSubtitle } from "../plainLanguage";
 import { LAYER_ORDER, type LayerId } from "../timeline";
-import { snowWaterView, wholeEarthView } from "./topicFly";
+import { WATER_SHOWCASE_MONTH } from "../waterTimeline";
+import { snowWaterView, surfaceWaterView, wholeEarthView } from "./topicFly";
 import {
   asksFor3d,
   defaultAskClock,
@@ -125,6 +126,12 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   "land cover": "landcover",
   "surface water": "water",
   lakes: "water",
+  "lakes and rivers": "water",
+  rivers: "water",
+  reservoirs: "water",
+  "inland water": "water",
+  "lake mead water": "water",
+  water: "water",
   terrain: "terrain",
   "land shape": "terrain",
   "night lights": "nightlights",
@@ -140,6 +147,15 @@ function layerAction(layerId: LayerId): IntentAction {
   }
   if (layerId === "swe") {
     return { type: "layer", layerId, view: snowWaterView() };
+  }
+  if (layerId === "water") {
+    return {
+      type: "layer",
+      layerId,
+      view: surfaceWaterView(),
+      year: WATER_SHOWCASE_MONTH.year,
+      month: WATER_SHOWCASE_MONTH.month,
+    };
   }
   return { type: "layer", layerId };
 }

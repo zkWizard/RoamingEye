@@ -6,6 +6,7 @@ import {
   snowShowcase,
   snowWaterView,
   stormSearchView,
+  surfaceWaterView,
   wholeEarthView,
 } from "./topicFly";
 
@@ -42,6 +43,16 @@ describe("seasonal showcases", () => {
     expect(wholeEarthView().distance).toBeGreaterThan(2);
     expect(snowWaterView().lat).toBeGreaterThan(40);
     expect(snowWaterView().distance).toBeGreaterThan(1.4);
+  });
+
+  it("closes in on Lake Mead for surface water", () => {
+    const view = surfaceWaterView();
+    expect(view.lat).toBeGreaterThan(35.9);
+    expect(view.lat).toBeLessThan(36.4);
+    expect(view.lon).toBeLessThan(-114);
+    expect(view.lon).toBeGreaterThan(-115);
+    expect(view.distance).toBeGreaterThan(1);
+    expect(view.distance).toBeLessThan(1.2);
   });
 });
 
