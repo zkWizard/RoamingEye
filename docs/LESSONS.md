@@ -2,6 +2,8 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Live Review 21 had to keep the serving file with each measurement, because the site republished several times during the walk. The Fast 4G median stayed 1.0s. A city close-up still says Sharpening this photo, August snow water is coarse cells, and one phone Happening now pass listed Volcanoes 0 while the laptop listed 4.
+
 - 2026-12-27. A zoomed-in Share this view preview stayed a square crop, so the wide card showed black bars beside a narrow strip. Close views now take a wide crop of the current picture and fill the preview box. Whole-globe views keep the square globe crop.
 
 - 2026-12-27. A whole-globe Share this view sheet named the ocean under the camera, and the card showed a placeholder link line. Zoomed-out views now say Earth, and the real URL appears only when copying is blocked.
