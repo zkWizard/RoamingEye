@@ -40,6 +40,9 @@ import {
   type ProbeShare,
   type SharedPlace,
 } from "./lib/viewState";
+import { hashPictureFields, photoShowingOnDock } from "./lib/hashPicture";
+import { phoneSearchOpensHistory } from "./lib/phonePlaceHistory";
+import { afterResize } from "./lib/resizeFrame";
 import type { LookId } from "./fx/looks";
 import {
   latLngToVector3,
@@ -733,6 +736,8 @@ let photoBase = false;
 let satelliteDock = false;
 /** A close city view is showing the satellite photo instead of a coarse month. */
 let closePhotoOn = false;
+/** A shared link asked for the satellite photo before the close tiles painted. */
+let linkedPhoto = initialView.photo === true;
 /** Close zoom is showing bare ground. The dock stays as it was. */
 let zoomPhotoOn = false;
 /** A drawn close-up is open, so the dock names that photo, not a city. */
@@ -1131,7 +1136,9 @@ let placeInsightsModule:
  * reading) only matters once a search resolves a place, so it loads as its
  * own chunk on first use rather than riding the boot bundle.
  */
-function runPlaceInsights(result: GeoResult): void {
+function runPlaceInsights(result: GeoResult, forceOpen = false): void {
+  const openPanel = forceOpen || phoneSearchOpensHistory(window.innerWidth);
+  if (!openPanel) return;
   placeInsightsModule ??= import("./place/placeInsightsController");
   void placeInsightsModule.then(
     (m) =>
@@ -1208,6 +1215,7 @@ function showPhotoBase(): void {
   syncActiveCard();
   if (photoBroughtToday) toolbar?.press("today-earth", true);
   else layerSelector?.setStandIn("Satellite photo");
+  scheduleHashSync();
 }
 
 function clearPhotoBase(): void {
@@ -1220,14 +1228,17 @@ function clearPhotoBase(): void {
     toolbar?.setPending("today-earth", false);
     toolbar?.press("today-earth", false);
     syncActiveCard();
+    scheduleHashSync();
     return;
   }
   photoBroughtToday = false;
   if (!todayEarthOn) layerSelector?.setStandIn(null);
   syncActiveCard();
+  scheduleHashSync();
 }
 
 function switchLayer(id: LayerId, { fromStory = false } = {}): void {
+  linkedPhoto = false;
   clearPhotoBase();
   dismissPlaceCompare();
   if (!fromStory) storyCard?.dismiss();
@@ -1267,6 +1278,7 @@ if (layerEl) {
   layerSelector = new LayerSelector(layerEl, currentLayer, (id) =>
     switchLayer(id)
   );
+  if (linkedPhoto) layerSelector.setStandIn("Satellite photo");
 }
 
 refreshGlobe(); // kick off the initial month
@@ -2672,9 +2684,19 @@ function currentViewState() {
     ? nadirDistance - EARTH_RADIUS
     : camera.position.length() - EARTH_RADIUS;
   const linkedHash = decodeViewState(location.hash);
+  const picture = hashPictureFields({
+    layer: currentLayer,
+    photoShowing: photoShowingOnDock({
+      photoBase,
+      closePhoto: closePhotoOn,
+      satelliteDock,
+      linkedPhoto,
+    }),
+  });
   return {
     story: storyCard?.activeId,
-    layer: currentLayer,
+    layer: picture.layer,
+    photo: picture.photo,
     month: months[currentIndex],
     camera: {
       lat: subpoint.lat,
@@ -2789,7 +2811,8 @@ function restoreSavedSpot(spot: {
 
 function postcardLayerName(): string {
   if (todayEarthOn && !photoBase) return "Today's Earth";
-  if (photoBase || satelliteDock || closePhotoOn) return "Satellite photo";
+  if (photoBase || satelliteDock || closePhotoOn || linkedPhoto)
+    return "Satellite photo";
   return plainLayerName(currentLayer);
 }
 
@@ -4545,8 +4568,9 @@ if (hudCollapseEl && controlsEl) {
     }
     appEl?.classList.toggle("dock-over-header", meets);
   };
-  new ResizeObserver(syncHeader).observe(controlsEl);
-  window.addEventListener("resize", syncHeader);
+  const scheduleHeader = afterResize(syncHeader);
+  new ResizeObserver(scheduleHeader).observe(controlsEl);
+  window.addEventListener("resize", scheduleHeader);
 
   const applyCollapsed = (collapsed: boolean): void => {
     controlsEl.classList.toggle("is-collapsed", collapsed);
@@ -4662,27 +4686,30 @@ window.addEventListener("roamingeye:see-over-time", (event) => {
   const north = detail.lat + pad;
   const west = detail.lon - pad;
   const east = detail.lon + pad;
-  runPlaceInsights({
-    name,
-    displayName: name,
-    lat: detail.lat,
-    lon: detail.lon,
-    type: "",
-    category: "",
-    boundingBox: [south, north, west, east],
-    geometry: {
-      type: "Polygon",
-      coordinates: [
-        [
-          [west, south],
-          [east, south],
-          [east, north],
-          [west, north],
-          [west, south],
+  runPlaceInsights(
+    {
+      name,
+      displayName: name,
+      lat: detail.lat,
+      lon: detail.lon,
+      type: "",
+      category: "",
+      boundingBox: [south, north, west, east],
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [west, south],
+            [east, south],
+            [east, north],
+            [west, north],
+            [west, south],
+          ],
         ],
-      ],
+      },
     },
-  });
+    true
+  );
   window.setTimeout(() => {
     const panel = document.querySelector<HTMLElement>("#place-insights");
     panel?.scrollIntoView({ block: "nearest" });
@@ -4910,7 +4937,8 @@ whenFirstGlobe(() => {
   void import("./ui/dockClearance").then((m) => m.watchDockClearance());
 });
 if (controlsEl) {
-  const dockResize = new ResizeObserver(() => syncMobileDockHeight());
+  const scheduleDockHeight = afterResize(syncMobileDockHeight);
+  const dockResize = new ResizeObserver(() => scheduleDockHeight());
   dockResize.observe(controlsEl, { box: "border-box" });
   // The credits sit beside the timeline, not inside it. Wrapping them
   // grows the dock and moves N, 3D, and Orbit here up, without resizing
@@ -4920,7 +4948,7 @@ if (controlsEl) {
   if (dockEl) dockResize.observe(dockEl, { box: "border-box" });
   const searchEl = document.querySelector(".search");
   if (searchEl) dockResize.observe(searchEl, { box: "border-box" });
-  window.addEventListener("resize", syncMobileDockHeight);
+  window.addEventListener("resize", scheduleDockHeight);
 }
 window.addEventListener("resize", syncStatusNotices);
 window.addEventListener("roamingeye:left-rail", syncStatusNotices);
@@ -4950,7 +4978,7 @@ if (compareDividerEl) {
     attributes: true,
     attributeFilter: ["class"],
   });
-  new ResizeObserver(syncStatusNotices).observe(compareDividerEl);
+  new ResizeObserver(afterResize(syncStatusNotices)).observe(compareDividerEl);
 }
 const thenNowBannerEl = document.querySelector(".then-now-banner");
 if (thenNowBannerEl) {
@@ -4958,7 +4986,7 @@ if (thenNowBannerEl) {
     attributes: true,
     attributeFilter: ["hidden"],
   });
-  new ResizeObserver(syncStatusNotices).observe(thenNowBannerEl);
+  new ResizeObserver(afterResize(syncStatusNotices)).observe(thenNowBannerEl);
 }
 syncStatusNotices();
 
@@ -6146,15 +6174,19 @@ const renderFrame = (): void => {
     legend?.setSatelliteView(satellite || closePhoto);
     if (closePhoto) legend?.setClosePhotoNote(true);
     else if (!photoBase) legend?.setClosePhotoNote(false);
+    if (closePhoto) linkedPhoto = false;
     if (!photoBase && !todayEarthOn && !studyOpen) {
       layerSelector?.setStandIn(
-        satellite || closePhoto ? "Satellite photo" : null
+        satellite || closePhoto || linkedPhoto ? "Satellite photo" : null
       );
     }
     updateProvenance();
     // A city search flies into the photo without a layer click. The
     // Greenery card has to drop its outline in that same moment.
     syncActiveCard();
+    // The picker already says Satellite photo. Write that into the hash
+    // so a copied city link reopens the photo, not Greenery.
+    scheduleHashSync();
   }
   if (atlasStory) atlasWasInStory = true;
   else if (atlasWasInStory || photoChanged) {

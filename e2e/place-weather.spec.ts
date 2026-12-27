@@ -81,6 +81,17 @@ test("a searched place shows live weather on a phone", async ({ page }) => {
   );
   await expect(weather).toBeVisible({ timeout: 15_000 });
   await expect(weather).toHaveText("Clear sky, 20°C (68°F), wind 11 km/h");
+  await expect(page.locator("#place-insights")).not.toHaveClass(/is-open/);
+  const today = page.locator(
+    ".searched-place:not(.whats-here) .searched-place__today"
+  );
+  const sun = page.locator(
+    ".searched-place:not(.whats-here) .searched-place__sun"
+  );
+  await expect(today).toBeVisible({ timeout: 15_000 });
+  await expect(today).toContainText("12°C");
+  await expect(sun).toBeVisible();
+  await expect(sun).toContainText("Sun up");
   const card = page.locator(".searched-place:not(.whats-here)");
   const box = await card.boundingBox();
   expect(box).not.toBeNull();

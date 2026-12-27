@@ -15,6 +15,7 @@ import {
 } from "../lib/clipOffer";
 import { aboutCopy, type AboutMode } from "../lib/layerAboutCopy";
 import { placeReaderSheet, type Rect } from "../lib/readerSheetPlace";
+import { afterResize } from "../lib/resizeFrame";
 import type { LayerId } from "../lib/timeline";
 
 export interface SaveVideoFacts {
@@ -124,7 +125,7 @@ function place(root: HTMLElement): void {
 
 function watch(root: HTMLElement): void {
   stopWatch?.();
-  const apply = (): void => place(root);
+  const apply = afterResize(() => place(root));
   const observer = new ResizeObserver(apply);
   const dock = document.querySelector(".overlay--bottom");
   const tilt = document.querySelector(".tilt-dock");

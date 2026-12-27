@@ -70,6 +70,22 @@ describe("isBenignGlobeError", () => {
       false
     );
   });
+
+  it("treats a browser ResizeObserver loop as noise", () => {
+    expect(
+      isBenignGlobeError(
+        "ResizeObserver loop completed with undelivered notifications."
+      )
+    ).toBe(true);
+    expect(
+      isBenignGlobeError(new Error("ResizeObserver loop limit exceeded"))
+    ).toBe(true);
+    expect(
+      isBenignGlobeError(
+        "Something went wrong: ResizeObserver loop completed with undelivered notifications."
+      )
+    ).toBe(true);
+  });
 });
 
 describe("isAcceptableContentType", () => {

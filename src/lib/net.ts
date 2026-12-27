@@ -47,7 +47,20 @@ export function isBenignGlobeError(err: unknown): boolean {
     err instanceof Error ? err.message : typeof err === "string" ? err : "";
   return (
     message.includes("signal is aborted") ||
-    /reading ['"]signal['"]/.test(message)
+    /reading ['"]signal['"]/.test(message) ||
+    isBenignResizeObserverError(message)
+  );
+}
+
+/**
+ * Chrome reports a ResizeObserver loop as a window error. The layout still
+ * settles on the next frame, so this is not a broken page.
+ */
+export function isBenignResizeObserverError(message: string): boolean {
+  return (
+    message.includes(
+      "ResizeObserver loop completed with undelivered notifications"
+    ) || message.includes("ResizeObserver loop limit exceeded")
   );
 }
 

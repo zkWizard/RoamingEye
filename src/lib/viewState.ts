@@ -153,6 +153,11 @@ export interface ViewState {
   tour?: string;
   /** A wonder card to open. The link is `#wonder=<id>`. */
   wonder?: string;
+  /**
+   * The dock is showing the satellite photo. A close city view keeps the
+   * science layer in memory, and this flag is what a copied link reopens.
+   */
+  photo?: boolean;
 }
 
 const MONTH_RE = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/;
@@ -375,6 +380,7 @@ export function encodeViewState(state: ViewState): string {
   if (state.wonder && STORY_ID_RE.test(state.wonder)) {
     params.set("wonder", state.wonder);
   }
+  if (state.photo) params.set("photo", "1");
   return params.toString();
 }
 
@@ -524,6 +530,9 @@ export function decodeViewState(hash: string): ViewState {
 
   const wonder = params.get("wonder");
   if (wonder && STORY_ID_RE.test(wonder)) state.wonder = wonder;
+
+  const photo = params.get("photo");
+  if (photo === "1" || photo === "on" || photo === "true") state.photo = true;
 
   return state;
 }

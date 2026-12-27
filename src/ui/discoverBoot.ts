@@ -20,7 +20,7 @@ const PARK_ALWAYS = [
   "#day-night-toggle",
 ] as const;
 
-const PARK_PHONE = ["#surprise-me", "#tours-open", "#happening-now"] as const;
+const PARK_PHONE = ["#tours-open", "#happening-now"] as const;
 
 function phoneLayout(): boolean {
   return window.matchMedia(PHONE_QUERY).matches;

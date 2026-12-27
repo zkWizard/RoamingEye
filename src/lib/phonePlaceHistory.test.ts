@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { phonePlaceHistoryLayout } from "./phonePlaceHistory";
+import {
+  phonePlaceHistoryLayout,
+  phoneSearchOpensHistory,
+} from "./phonePlaceHistory";
 
 describe("phonePlaceHistoryLayout", () => {
   it("compacts the phone place card while history is open", () => {
@@ -9,6 +12,7 @@ describe("phonePlaceHistoryLayout", () => {
       compactPlace: true,
       hidePlaceActions: true,
       hidePlaceDetails: true,
+      showDayWeather: false,
     });
   });
 
@@ -19,6 +23,7 @@ describe("phonePlaceHistoryLayout", () => {
       compactPlace: false,
       hidePlaceActions: false,
       hidePlaceDetails: false,
+      showDayWeather: true,
     });
   });
 
@@ -29,6 +34,12 @@ describe("phonePlaceHistoryLayout", () => {
       compactPlace: false,
       hidePlaceActions: false,
       hidePlaceDetails: false,
+      showDayWeather: true,
     });
+  });
+
+  it("keeps a phone city search on the full place card until history is asked for", () => {
+    expect(phoneSearchOpensHistory(390)).toBe(false);
+    expect(phoneSearchOpensHistory(1280)).toBe(true);
   });
 });

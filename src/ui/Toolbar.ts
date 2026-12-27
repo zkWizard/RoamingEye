@@ -1,6 +1,7 @@
 import type { MapOverlay } from "../overlays/types";
 import { revealSettingsFold } from "./settingsCopy";
 import type { ViewCard } from "./viewCards";
+import { afterResize } from "../lib/resizeFrame";
 import type { LayerId } from "../lib/timeline";
 
 /**
@@ -126,10 +127,12 @@ export class Toolbar {
       passive: true,
     });
     if (typeof ResizeObserver !== "undefined") {
-      new ResizeObserver(() => {
-        this.updateOverflow();
-        this.publishHeight();
-      }).observe(container, { box: "border-box" });
+      new ResizeObserver(
+        afterResize(() => {
+          this.updateOverflow();
+          this.publishHeight();
+        })
+      ).observe(container, { box: "border-box" });
     }
     this.phone.addEventListener("change", () => this.applySheetMode());
     this.applySheetMode();

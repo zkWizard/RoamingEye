@@ -1,3 +1,4 @@
+import { isBenignGlobeError } from "../lib/net";
 import { ICONS } from "./icons";
 
 /** How long a toast lingers before dismissing itself. */
@@ -84,6 +85,7 @@ export class ErrorToast {
   }
 
   show(message: string): void {
+    if (isBenignGlobeError(message)) return;
     if (this.box.isConnected && message === this.currentMessage) return;
     this.currentMessage = message;
     this.text.textContent = message;
