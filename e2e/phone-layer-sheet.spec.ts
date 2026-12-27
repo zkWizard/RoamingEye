@@ -142,9 +142,10 @@ for (const phone of [
 
     const seen = await page.evaluate(() => {
       const sheet = document.querySelector(".layer-selector__panel");
+      const list = document.querySelector(".layer-selector__scroll");
       const dock = document.querySelector(".overlay--bottom");
-      if (!sheet || !dock) return null;
-      const sheetBox = sheet.getBoundingClientRect();
+      if (!sheet || !list || !dock) return null;
+      const listBox = list.getBoundingClientRect();
       const dockTop = dock.getBoundingClientRect().top;
       const names = [
         ...sheet.querySelectorAll<HTMLElement>(".layer-selector__option"),
@@ -157,8 +158,8 @@ for (const phone of [
           return {
             name: name.trim(),
             fully:
-              r.top >= sheetBox.top - 0.5 &&
-              r.bottom <= sheetBox.bottom + 0.5 &&
+              r.top >= listBox.top - 0.5 &&
+              r.bottom <= listBox.bottom + 0.5 &&
               r.bottom <= dockTop + 0.5,
             height: r.height,
           };
@@ -174,6 +175,31 @@ for (const phone of [
           )
         : null;
       const cue = sheet.querySelector(".layer-selector__more-cue");
+      const cueBox = cue?.getBoundingClientRect();
+      const cueShown =
+        !!cue &&
+        getComputedStyle(cue).display !== "none" &&
+        sheet.classList.contains("is-more");
+      const textBits = [
+        ...sheet.querySelectorAll<HTMLElement>(
+          ".layer-selector__option-name, .layer-selector__option-desc"
+        ),
+      ].filter((el) => el.closest("details:not([open])") === null);
+      const cueHitsText =
+        cueShown && cueBox
+          ? textBits.some((el) => {
+              const r = el.getBoundingClientRect();
+              const top = Math.max(r.top, listBox.top);
+              const bottom = Math.min(r.bottom, listBox.bottom);
+              if (bottom <= top + 0.5) return false;
+              return !(
+                bottom <= cueBox.top + 0.5 ||
+                top >= cueBox.bottom - 0.5 ||
+                r.right <= cueBox.left + 0.5 ||
+                r.left >= cueBox.right - 0.5
+              );
+            })
+          : false;
       const lastFull = names.filter((row) => row.fully).at(-1);
       const lastEl = [
         ...sheet.querySelectorAll<HTMLElement>(".layer-selector__option"),
@@ -189,16 +215,26 @@ for (const phone of [
             lastBox.top + lastBox.height / 2
           )
         : null;
+      const moreSummary = sheet.querySelector(
+        ".layer-selector__more > summary"
+      );
+      const advancedSummary = sheet.querySelector(
+        ".layer-selector__advanced > summary"
+      );
       return {
         fully: names.filter((row) => row.fully).map((row) => row.name),
         minHeight: Math.min(...names.map((row) => row.height)),
         aboutReachable: !!about && !!aboutHit && about.contains(aboutHit),
         lastReachable: !!lastEl && !!lastHit && lastEl.contains(lastHit),
-        cueVisible:
-          !!cue &&
-          getComputedStyle(cue).display !== "none" &&
-          sheet.classList.contains("is-more"),
+        cueVisible: cueShown,
         cueText: (cue?.textContent ?? "").trim(),
+        cueHitsText,
+        moreDisplay: moreSummary
+          ? getComputedStyle(moreSummary).display
+          : "missing",
+        advancedDisplay: advancedSummary
+          ? getComputedStyle(advancedSummary).display
+          : "missing",
       };
     });
     expect(seen).not.toBeNull();
@@ -219,6 +255,9 @@ for (const phone of [
     expect(seen!.cueVisible).toBe(true);
     expect(seen!.cueText).toBe("More views");
     expect(seen!.cueText).not.toContain("\u2014");
+    expect(seen!.cueHitsText).toBe(false);
+    expect(seen!.moreDisplay).not.toBe("flex");
+    expect(seen!.advancedDisplay).not.toBe("flex");
   });
 }
 
@@ -232,17 +271,111 @@ test("the phone sheet says when more views sit below", async ({ page }) => {
   await expect(panel).toHaveClass(/is-more/);
   await expect(page.locator(".layer-selector__more-cue")).toBeVisible();
 
-  await panel.evaluate((el) => {
+  const list = page.locator(".layer-selector__scroll");
+  await list.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
   await expect(panel).not.toHaveClass(/is-more/);
+  await expect(page.locator(".layer-selector__more-cue")).toBeHidden();
 
-  await panel.evaluate((el) => {
+  await list.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  await page.locator(".layer-selector__more > summary").click();
+  await list.evaluate((el) => {
+    const last = [
+      ...el.querySelectorAll<HTMLElement>(".layer-selector__option"),
+    ].at(-1);
+    last?.scrollIntoView({ block: "end" });
+  });
+  await expect(panel).not.toHaveClass(/is-more/);
+  await expect(page.locator(".layer-selector__more-cue")).toBeHidden();
+  const afterViews = await page.evaluate(() => {
+    const sheet = document.querySelector(".layer-selector__panel");
+    const scroller = document.querySelector(".layer-selector__scroll");
+    const advanced = document.querySelector(".layer-selector__advanced");
+    const last = [
+      ...document.querySelectorAll<HTMLElement>(".layer-selector__option"),
+    ].at(-1);
+    if (!sheet || !scroller || !advanced || !last) return null;
+    const listBox = scroller.getBoundingClientRect();
+    const lastBox = last.getBoundingClientRect();
+    const advancedBox = advanced.getBoundingClientRect();
+    return {
+      lastVisible: lastBox.bottom <= listBox.bottom + 1,
+      advancedBelow: advancedBox.top >= listBox.bottom - 1,
+      cueOn: sheet.classList.contains("is-more"),
+    };
+  });
+  expect(afterViews).not.toBeNull();
+  expect(afterViews!.lastVisible).toBe(true);
+  expect(afterViews!.cueOn).toBe(false);
+
+  await list.evaluate((el) => {
     el.scrollTop = 0;
   });
   await page
     .locator(".layer-selector__about[aria-label='About Greenery']")
     .click();
+  await expect(page.locator(".layer-selector__panel")).not.toHaveClass(
+    /is-open/
+  );
+});
+
+test("Close stays on screen after the phone list scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await page.locator(".layer-selector__trigger").click();
+  const panel = page.locator(".layer-selector__panel.is-open");
+  await expect(panel).toBeVisible();
+
+  await page.locator(".layer-selector__scroll").evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(page.locator(".layer-selector__close")).toBeVisible();
+
+  const closeClear = await page.evaluate(() => {
+    const close = document.querySelector(".layer-selector__close");
+    const sheet = document.querySelector(".layer-selector__panel");
+    if (!close || !sheet) return null;
+    const closeBox = close.getBoundingClientRect();
+    const list = sheet.querySelector(".layer-selector__scroll");
+    const listBox = list?.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      closeBox.left + closeBox.width / 2,
+      closeBox.top + closeBox.height / 2
+    );
+    const texts = [
+      ...sheet.querySelectorAll<HTMLElement>(
+        ".layer-selector__option-name, .layer-selector__option-desc"
+      ),
+    ];
+    const coversText = texts.some((el) => {
+      const r = el.getBoundingClientRect();
+      const top = listBox ? Math.max(r.top, listBox.top) : r.top;
+      const bottom = listBox ? Math.min(r.bottom, listBox.bottom) : r.bottom;
+      if (bottom <= top + 0.5) return false;
+      if (bottom < closeBox.top || top > closeBox.bottom) return false;
+      return !(
+        r.right <= closeBox.left + 0.5 || r.left >= closeBox.right - 0.5
+      );
+    });
+    return {
+      onScreen:
+        closeBox.top >= 0 &&
+        closeBox.bottom <= window.innerHeight &&
+        closeBox.height > 0,
+      hittable: !!hit && close.contains(hit),
+      coversText,
+    };
+  });
+  expect(closeClear).not.toBeNull();
+  expect(closeClear!.onScreen).toBe(true);
+  expect(closeClear!.hittable).toBe(true);
+  expect(closeClear!.coversText).toBe(false);
+
+  await page.locator(".layer-selector__close").click();
   await expect(page.locator(".layer-selector__panel")).not.toHaveClass(
     /is-open/
   );
@@ -277,7 +410,7 @@ test("lower layer rows scroll clear of the timeline", async ({ page }) => {
   });
   expect(crossed).toEqual([]);
 
-  await panel.evaluate((el) => {
+  await page.locator(".layer-selector__scroll").evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
   const reached = await page.evaluate(() => {

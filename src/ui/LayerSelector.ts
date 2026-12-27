@@ -27,6 +27,8 @@ export class LayerSelector {
   private selected: LayerId;
   /** Temporary pill name, such as Satellite photo. Null shows the layer. */
   private standIn: string | null = null;
+  /** Phone sheet body. Desktop still scrolls the panel itself. */
+  private readonly scroll: HTMLElement;
 
   constructor(
     container: HTMLElement,
@@ -74,7 +76,12 @@ export class LayerSelector {
     close.className = "layer-selector__close";
     close.textContent = "Close";
     close.addEventListener("click", () => this.close({ restoreFocus: true }));
-    this.panel.appendChild(close);
+    const head = document.createElement("div");
+    head.className = "layer-selector__head";
+    head.appendChild(close);
+    this.panel.appendChild(head);
+    this.scroll = document.createElement("div");
+    this.scroll.className = "layer-selector__scroll";
     const addOption = (parent: HTMLElement, id: LayerId): void => {
       const row = document.createElement("div");
       row.className = "layer-selector__row";
@@ -119,17 +126,18 @@ export class LayerSelector {
     }
     for (const id of FRONT_LAYERS) addOption(list, id);
     listbox.setAttribute("aria-owns", owned.join(" "));
-    this.panel.appendChild(listbox);
-    this.panel.appendChild(list);
+    this.scroll.appendChild(listbox);
+    this.scroll.appendChild(list);
     const more = document.createElement("details");
     more.className = "layer-selector__more";
     const moreSummary = document.createElement("summary");
     moreSummary.textContent = "More";
     more.appendChild(moreSummary);
     for (const id of MORE_LAYERS) addOption(more, id);
-    this.panel.appendChild(more);
+    this.scroll.appendChild(more);
     const advanced = this.buildAdvanced();
-    this.panel.appendChild(advanced);
+    this.scroll.appendChild(advanced);
+    this.panel.appendChild(this.scroll);
     const moreCue = document.createElement("p");
     moreCue.className = "layer-selector__more-cue";
     moreCue.textContent = "More views";
@@ -137,6 +145,9 @@ export class LayerSelector {
     this.panel.appendChild(moreCue);
     container.appendChild(this.panel);
     this.panel.addEventListener("scroll", () => this.syncMoreCue(), {
+      passive: true,
+    });
+    this.scroll.addEventListener("scroll", () => this.syncMoreCue(), {
       passive: true,
     });
     more.addEventListener("toggle", () => this.syncMoreCue());
@@ -317,11 +328,34 @@ export class LayerSelector {
       this.panel.classList.remove("is-more");
       return;
     }
-    const more =
-      this.panel.scrollHeight > this.panel.clientHeight + 4 &&
-      this.panel.scrollTop + this.panel.clientHeight <
-        this.panel.scrollHeight - 4;
-    this.panel.classList.toggle("is-more", more);
+    this.panel.classList.toggle("is-more", this.viewsSitBelow());
+  }
+
+  /**
+   * True when a view row, or the More fold that holds extra views, is still
+   * below the visible list. Advanced notes alone do not count.
+   */
+  private viewsSitBelow(): boolean {
+    const scroller =
+      this.scroll.scrollHeight > this.scroll.clientHeight + 1
+        ? this.scroll
+        : this.panel;
+    const box = scroller.getBoundingClientRect();
+    const marks: Element[] = [
+      ...scroller.querySelectorAll(".layer-selector__option"),
+    ];
+    const more = scroller.querySelector(".layer-selector__more > summary");
+    if (more) marks.push(more);
+    return marks.some((el) => {
+      if (
+        el.closest("details:not([open])") &&
+        !(el instanceof HTMLElement && el.tagName === "SUMMARY")
+      ) {
+        return false;
+      }
+      const rect = el.getBoundingClientRect();
+      return rect.bottom > box.bottom + 1;
+    });
   }
 
   /** Scientific names and dataset ids, folded away from the choice itself. */
