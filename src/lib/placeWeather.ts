@@ -32,9 +32,10 @@ interface CacheEntry {
 }
 
 const cache = new Map<string, CacheEntry>();
+const inflight = new Map<string, Promise<string | null>>();
 let active: AbortController | null = null;
 let activeKey: string | null = null;
-let activeLookup: Promise<string | null> | null = null;
+let activeToken: object | null = null;
 
 /** Everyday sky words for WMO weather codes. Unknown codes stay unlabeled. */
 const WEATHER_LABELS: Record<number, string> = {
@@ -130,13 +131,15 @@ export function parseLivePlaceWeather(json: unknown): LivePlaceWeather | null {
 
 export function clearLivePlaceWeatherCache(): void {
   cache.clear();
+  inflight.clear();
 }
 
 export function abortLivePlaceWeather(): void {
   active?.abort();
   active = null;
+  if (activeKey !== null) inflight.delete(activeKey);
   activeKey = null;
-  activeLookup = null;
+  activeToken = null;
 }
 
 /**
@@ -162,20 +165,25 @@ export async function fetchLivePlaceWeather(
   }
   if (cached) cache.delete(key);
 
-  if (activeLookup && activeKey === key) return activeLookup;
+  if (inflight.has(key)) {
+    return await inflight.get(key)!;
+  }
 
   abortLivePlaceWeather();
   const controller = new AbortController();
   active = controller;
   activeKey = key;
   const lookup = loadLivePlaceWeather(lat, lon, key, now, controller, options);
-  activeLookup = lookup;
+  const token = {};
+  inflight.set(key, lookup);
+  activeToken = token;
   try {
     return await lookup;
   } finally {
-    if (activeLookup === lookup) {
-      activeLookup = null;
+    if (activeToken === token) {
+      inflight.delete(key);
       activeKey = null;
+      activeToken = null;
     }
   }
 }

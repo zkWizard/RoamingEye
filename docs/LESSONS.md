@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. CodeQL flagged the live weather helper for missing await because an in-flight lookup was stored as a promise and then checked or compared without awaiting it. The helper now keeps that lookup in a map, awaits the shared promise, and clears it with a token.
 - 2026-12-27. Live place weather stayed blank on a busy SwiftShader flight because the 4 second abort threw away a reply that had already arrived. The card now keeps that reply, and history-open hides Nearby so the weather line and See it over time stay on the card.
 - 2026-12-27. Story pages needed real deep-link hashes, but a close Houston or Canada camera falls back to the satellite photo, so the Open Graph cards had to wait for rain and smoke colors. December 2026 rainfall is still an incomplete ERA5 month, so the Houston page locks November 2026. Vite's local server also answers `/houston-vs-austin-rainfall/` with the homepage, while GitHub Pages serves the directory index.
 - 2026-12-27. A world preview of OPERA surface water is mostly empty orbital strips, and Lake Mead is blank on many mid-month days, including the default November 2026 view. The picture card uses a close March 2025 Lake Mead GetMap, and everyday searches open August 2026 over that reservoir.
