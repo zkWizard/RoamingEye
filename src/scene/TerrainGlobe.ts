@@ -186,6 +186,8 @@ export class TerrainGlobe {
    * the ground, and the dock can say so.
    */
   closePhoto = false;
+  /** True while a close photo is still arriving. Share reads this, not the hint. */
+  photoSharpening = false;
   /** A drawn close-up is up, so the margin around it stays a photograph. */
   private studyBase = false;
 
@@ -493,7 +495,7 @@ export class TerrainGlobe {
         this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
       viewportHeightPx: this.bufferSize.y,
       fovDeg: this.camera.fov,
-      hold: scienceHoldForLayer(this.desired?.layerId, false),
+      hold: scienceHoldForLayer(this.desired?.layerId, false, photoAlt),
     });
     const photoMpp = nadirMetresPerPixel(
       photoAlt,
@@ -553,7 +555,7 @@ export class TerrainGlobe {
           this.desired?.nativeMetres ?? Number.POSITIVE_INFINITY,
         viewportHeightPx: this.bufferSize.y,
         fovDeg: this.camera.fov,
-        hold: scienceHoldForLayer(this.desired?.layerId, holdScience),
+        hold: scienceHoldForLayer(this.desired?.layerId, holdScience, metres),
       });
     const shown = fadeFor(altitudeM);
     const previewMetres =
@@ -1504,6 +1506,7 @@ export class TerrainGlobe {
       this.focusSince = 0;
       this.focusSettled = false;
       this.focusFailSince = 0;
+      this.photoSharpening = false;
       if (this.focusEl) this.focusEl.hidden = true;
       return;
     }
@@ -1542,6 +1545,7 @@ export class TerrainGlobe {
       closePhotoSharp: sharp,
       loadFailed,
     });
+    this.photoSharpening = waiting;
     if (waiting) {
       if (waitingMs < FOCUS_HINT_SHOW_AFTER_MS) return;
       this.showFocusHint(FOCUS_HINT_WAIT_COPY);

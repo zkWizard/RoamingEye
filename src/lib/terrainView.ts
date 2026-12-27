@@ -178,6 +178,25 @@ export interface ScienceOverlayFadeInput {
   hold?: boolean;
 }
 
+/** Above this height, daily rain stays painted at the regional rain view. */
+export const RAIN_REGIONAL_ALTITUDE_M = 180_000;
+
+/**
+ * Keep a science layer painted when the visitor asked to hold it.
+ * Daily rain also stays on at the regional rain-spot view. Closer than a
+ * city approach, rain follows the usual fade so the cells do not cover
+ * the streets.
+ */
+export function scienceHoldForLayer(
+  layerId: string | undefined,
+  holdScience: boolean,
+  altitudeMetres = Number.POSITIVE_INFINITY
+): boolean {
+  if (holdScience) return true;
+  if (layerId !== "precip") return false;
+  return altitudeMetres > RAIN_REGIONAL_ALTITUDE_M;
+}
+
 /**
  * Opacity of the draped science layer.
  *
@@ -187,17 +206,7 @@ export interface ScienceOverlayFadeInput {
  * finer than the data, and fades out once each data pixel would cover
  * several screen pixels. Zooming back out brings it back. `hold` is the
  * toggle: the layer is still the one the visitor picked.
- *
- * Daily rain cells are coarse. Fading them at the rain-spot camera hid the
- * storm colours and left only the satellite photo. Hold rain on.
  */
-export function scienceHoldForLayer(
-  layerId: string | undefined,
-  holdScience: boolean
-): boolean {
-  return holdScience || layerId === "precip";
-}
-
 export function scienceOverlayOpacity(input: ScienceOverlayFadeInput): number {
   if (input.hold) return 1;
   if (!(input.nativeMetresPerPixel > 0)) return 1;

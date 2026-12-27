@@ -345,7 +345,7 @@ export class SearchBox {
         ...extra,
       ]);
       const world = explicit.find((provider) => provider.id === "nominatim");
-      const known = matchKnownPlaces(query);
+      const known = world ? matchKnownPlaces(query) : [];
       let places: SearchHit[] = [];
       if (world && shouldFetchWorldPlaces(query, mergedLocal)) {
         this.armSlow(generation);
@@ -383,7 +383,10 @@ export class SearchBox {
     } catch (err) {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
-      const known = matchKnownPlaces(query);
+      const world = this.providers.some(
+        (provider) => provider.id === "nominatim"
+      );
+      const known = world ? matchKnownPlaces(query) : [];
       if (known.length > 0) {
         this.renderList(known, [], query);
         return;
@@ -404,7 +407,10 @@ export class SearchBox {
       const hits = await provider.search(query);
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
-      const known = hits.length === 0 ? matchKnownPlaces(query) : [];
+      const known =
+        provider.id === "nominatim" && hits.length === 0
+          ? matchKnownPlaces(query)
+          : [];
       if (hits.length === 0 && known.length === 0) {
         this.renderMessage("No matches");
       } else {
@@ -414,7 +420,7 @@ export class SearchBox {
       if (generation !== this.generation) return;
       clearTimeout(this.pendingTimer);
       if (err instanceof DOMException && err.name === "AbortError") return;
-      const known = matchKnownPlaces(query);
+      const known = provider.id === "nominatim" ? matchKnownPlaces(query) : [];
       if (known.length > 0) {
         this.renderList(known, [], query);
         return;

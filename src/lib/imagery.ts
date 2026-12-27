@@ -190,6 +190,8 @@ export interface RegionImageOptions {
   width?: number;
   height?: number;
   format?: string;
+  /** Ask GIBS for a PNG whose empty pixels stay clear, like the globe picture. */
+  transparent?: boolean;
 }
 
 /** Build a GIBS WMS GetMap URL for an arbitrary bounding box and date. */
@@ -199,7 +201,12 @@ export function gibsRegionUrl(
   time: string | null,
   options: RegionImageOptions = {}
 ): string {
-  const { width = 2048, height = 2048, format = "image/jpeg" } = options;
+  const {
+    width = 2048,
+    height = 2048,
+    format = "image/jpeg",
+    transparent = false,
+  } = options;
   const params = new URLSearchParams({
     SERVICE: "WMS",
     REQUEST: "GetMap",
@@ -216,6 +223,7 @@ export function gibsRegionUrl(
   // axis. Omitting TIME preserves that source contract and matches the global
   // GIBS request path; a made-up calendar date can yield an empty WMS image.
   if (time !== null) params.set("TIME", time);
+  if (transparent) params.set("TRANSPARENT", "TRUE");
   return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params.toString()}`;
 }
 

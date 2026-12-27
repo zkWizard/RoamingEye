@@ -27,8 +27,11 @@ export function sharePreviewUsesCloseCrop(cameraDistance: number): boolean {
   return cameraDistance < 1.2;
 }
 
-/** Firm wait for the camera and close-up photo before the share picture. */
+/** Firm wait for the camera before the first share picture. */
 export const SHARE_SETTLE_MS = 4000;
+
+/** The close photo can keep sharpening this long after the first picture. */
+export const SHARE_REFRESH_MS = 20000;
 
 export const SHARE_SHEET_HEADING = "Share this view";
 export const COPY_LINK_LABEL = "Copy link";

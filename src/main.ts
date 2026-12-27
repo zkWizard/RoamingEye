@@ -3126,12 +3126,8 @@ function shareViewHost() {
     regionName: () => inspector?.placeName(aimLatLon()) ?? null,
     aim: aimLatLon,
     cameraDistance: () => camera.position.length(),
-    viewReady: () => {
-      if (flyer.isFlying) return false;
-      const hint = document.querySelector(".focus-hint");
-      if (hint instanceof HTMLElement && !hint.hidden) return false;
-      return true;
-    },
+    viewReady: () => !flyer.isFlying,
+    photoSharpening: () => terrainGlobe?.photoSharpening === true,
     layerName: postcardLayerName,
     dateLabel: postcardDateLabel,
     dateStamp: postcardDateStamp,
@@ -4478,6 +4474,11 @@ function loadCompare(): Promise<void> {
         // actually drawn: and a load failure drops the comparison, so the line
         // falls back to the one month still on screen.
         updateProvenance();
+      },
+      () => {
+        if (document.hidden) return;
+        renderer.setAnimationLoop(renderFrame);
+        window.__RENDER_ACTIVE__ = true;
       }
     );
     compare.attach(controller);

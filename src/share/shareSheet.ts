@@ -24,6 +24,7 @@ import {
   PREVIEW_WAIT_LABEL,
   SAVE_FAILED_LABEL,
   publicViewShareUrl,
+  SHARE_REFRESH_MS,
   SHARE_SETTLE_MS,
   sharePreviewUsesCloseCrop,
   sharePreviewUsesWideCrop,
@@ -51,6 +52,7 @@ export interface ShareSheetHost {
   cameraDistance: () => number;
   facts: () => ShareSheetFacts;
   viewReady?: () => boolean;
+  photoSharpening?: () => boolean;
   announce?: (message: string) => void;
   fail?: (message: string) => void;
 }
@@ -102,20 +104,19 @@ export class ShareSheet {
     void this.renderPreview();
   }
 
-  private async waitForView(token: number, limitMs: number): Promise<void> {
+  private async waitForView(
+    token: number,
+    limitMs: number,
+    waitForPhoto: boolean
+  ): Promise<void> {
     const ready = this.host.viewReady;
-    if (!ready) return;
+    if (!ready && !waitForPhoto) return;
     const deadline = Date.now() + limitMs;
-    const close = sharePreviewUsesCloseCrop(this.host.cameraDistance());
-    const started = Date.now();
-    let sawHint = false;
     while (Date.now() < deadline) {
       if (token !== this.renderToken || !this.state.open) return;
-      const hint = document.querySelector(".focus-hint");
-      if (hint instanceof HTMLElement && !hint.hidden) sawHint = true;
-      // A close photo can still be sharpening before the wait line appears.
-      const closeSettled = !close || sawHint || Date.now() - started >= 900;
-      if (ready() && closeSettled) return;
+      const cameraReady = ready ? ready() : true;
+      const photoReady = !waitForPhoto || !this.host.photoSharpening?.();
+      if (cameraReady && photoReady) return;
       await new Promise<void>((resolve) => {
         window.setTimeout(resolve, 120);
       });
@@ -232,7 +233,7 @@ export class ShareSheet {
     this.state = reduceShareSheet(this.state, { type: "preview-start" });
     this.paintStatus();
     try {
-      await this.waitForView(token, SHARE_SETTLE_MS);
+      await this.waitForView(token, SHARE_SETTLE_MS, false);
       if (token !== this.renderToken || !this.state.open) return;
       const source = await captureGlobeSnapshotAfterFrame(() =>
         this.host.captureGlobe()
@@ -275,11 +276,7 @@ export class ShareSheet {
       this.state = reduceShareSheet(this.state, { type: "preview-ready" });
       this.syncPreview();
       this.paintStatus();
-      if (
-        !this.refreshedPreview &&
-        this.host.viewReady &&
-        !this.host.viewReady()
-      ) {
+      if (!this.refreshedPreview && this.host.photoSharpening?.()) {
         this.refreshedPreview = true;
         void this.refreshPreviewWhenReady(token);
       }
@@ -290,8 +287,9 @@ export class ShareSheet {
   }
 
   private async refreshPreviewWhenReady(token: number): Promise<void> {
-    await this.waitForView(token, SHARE_SETTLE_MS);
+    await this.waitForView(token, SHARE_REFRESH_MS, true);
     if (token !== this.renderToken || !this.state.open) return;
+    if (this.host.photoSharpening?.()) return;
     if (this.host.viewReady && !this.host.viewReady()) return;
     void this.renderPreview();
   }

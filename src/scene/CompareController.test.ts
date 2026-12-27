@@ -132,5 +132,41 @@ describe("CompareController.renderSplit", () => {
     expect(
       urls.filter((url) => url.includes("WIDTH=1024")).length
     ).toBeGreaterThanOrEqual(2);
+    expect(urls.some((url) => url.includes("TRANSPARENT=TRUE"))).toBe(true);
+  });
+
+  it("does not ask again for a close picture that already failed", async () => {
+    const liveTexture = new Texture();
+    const pinnedTexture = new Texture();
+    const material = new MeshStandardMaterial({ map: liveTexture });
+    loadAbortableTexture.mockImplementation((url: string) => {
+      if (String(url).includes("WIDTH=1024")) {
+        return Promise.reject(new Error("close picture failed"));
+      }
+      return Promise.resolve(pinnedTexture);
+    });
+    const controller = new CompareController(material, 1);
+    controller.enable(LAYERS.landcover, { year: 2001, month: 1 });
+    controller.setLiveMonth(LAYERS.landcover, { year: 2024, month: 1 });
+    await flush();
+
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, 0.2, 1.03);
+    const renderer = fakeRenderer(() => {});
+    controller.renderSplit(renderer, new Scene(), camera, []);
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    await flush();
+    const afterFail = loadAbortableTexture.mock.calls.filter((call) =>
+      String(call[0]).includes("WIDTH=1024")
+    ).length;
+    expect(afterFail).toBeGreaterThanOrEqual(2);
+
+    controller.renderSplit(renderer, new Scene(), camera, []);
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    await flush();
+    const afterRetry = loadAbortableTexture.mock.calls.filter((call) =>
+      String(call[0]).includes("WIDTH=1024")
+    ).length;
+    expect(afterRetry).toBe(afterFail);
   });
 });

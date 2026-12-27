@@ -15,21 +15,38 @@ import { gibsTime, type LayerConfig, type YearMonth } from "./timeline";
  */
 export const COMPARE_CLOSE_DISTANCE = 1.85;
 
+/**
+ * Street-level cameras already fill the view with the photograph.
+ * A comparison stays on the close picture down to this distance.
+ */
+export const COMPARE_CLOSE_MIN_DISTANCE = 1.012;
+
 /** Pixel size of each close comparison picture. */
 export const COMPARE_CLOSE_PIXELS = 1024;
 
 /** True when a comparison should drape a close picture of the place. */
 export function compareCloseWanted(distance: number): boolean {
-  return distance > 1.05 && distance < COMPARE_CLOSE_DISTANCE;
+  return (
+    distance > COMPARE_CLOSE_MIN_DISTANCE && distance < COMPARE_CLOSE_DISTANCE
+  );
 }
 
 /**
- * Latitude span, in degrees, that covers the close view with room for a
- * phone pan. Wider views stay on the globe picture.
+ * Latitude span, in degrees, that covers the view the camera actually sees.
+ * The box follows the field of view and the screen shape, with a little
+ * room for a phone pan. A floor keeps a street view from asking for a
+ * box smaller than the lake.
  */
-export function compareCloseSpanDeg(distance: number): number {
-  const altitude = Math.max(0.06, distance - 1);
-  return Math.min(28, Math.max(2.4, altitude * 48));
+export function compareCloseSpanDeg(
+  distance: number,
+  fovDeg = 45,
+  aspect = 1
+): number {
+  const altitude = Math.max(0.004, distance - 1);
+  const half = (Math.max(fovDeg, 1) * Math.PI) / 360;
+  const verticalDeg = (2 * altitude * Math.tan(half) * 180) / Math.PI;
+  const span = verticalDeg * Math.max(1, aspect) * 1.25;
+  return Math.min(28, Math.max(0.35, span));
 }
 
 /**
@@ -39,10 +56,16 @@ export function compareCloseSpanDeg(distance: number): number {
 export function compareCloseBounds(
   globeLat: number,
   lon: number,
-  distance: number
+  distance: number,
+  fovDeg = 45,
+  aspect = 1
 ): Bounds {
   return legalLonBounds(
-    regionAround(geodeticLatitude(globeLat), lon, compareCloseSpanDeg(distance))
+    regionAround(
+      geodeticLatitude(globeLat),
+      lon,
+      compareCloseSpanDeg(distance, fovDeg, aspect)
+    )
   );
 }
 
@@ -68,6 +91,7 @@ export function compareCloseUrl(
       width: COMPARE_CLOSE_PIXELS,
       height: COMPARE_CLOSE_PIXELS,
       format: "image/png",
+      transparent: true,
     }
   );
 }
@@ -77,7 +101,9 @@ export function compareCloseCovers(
   bounds: Bounds,
   globeLat: number,
   lon: number,
-  distance: number
+  distance: number,
+  fovDeg = 45,
+  aspect = 1
 ): boolean {
   const lat = geodeticLatitude(globeLat);
   const latPad = (bounds.north - bounds.south) * 0.18;
@@ -85,6 +111,6 @@ export function compareCloseCovers(
   if (lat < bounds.south + latPad || lat > bounds.north - latPad) return false;
   if (lon < bounds.west + lonPad || lon > bounds.east - lonPad) return false;
   const loaded = bounds.north - bounds.south;
-  const wanted = compareCloseSpanDeg(distance);
+  const wanted = compareCloseSpanDeg(distance, fovDeg, aspect);
   return Math.abs(loaded - wanted) / Math.max(wanted, 0.1) < 0.28;
 }

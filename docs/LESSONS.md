@@ -3,6 +3,8 @@
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
 - 2026-12-27. The shore mask ran upside down on flipped globe textures and dropped inland water. Snow water now keeps a chosen month and camera, and a plain visit can still turn.
+- 2026-12-27. The Lake Mead review still opened too far out, and the close picture stopped at the old 1.05 floor with a 2.4 degree box. The lake now fills the open map, the close picture sits on the globe and matches its material, rain fades near a city, and a two-letter search no longer pulls in the fallback cities.
+
 - 2026-12-27. Batch 6 live QA found Then vs Now landing on Lake Mead and then drifting, because the idle turn ignored the story. The close swipe also hid the sharp tiles and left the 2048 globe picture, which is too coarse to show the lake. Daily rain at the Pacific Northwest camera faded to the photo, a partial Happening now paint listed Station 0, and Austin vanished when the place search failed. The story now holds the camera, both compare sides drape a close picture of the place, rain stays painted, pending feeds keep their names, and a known-place fallback offers Austin, Texas.
 
 - 2026-12-27. At 1280x800 the history chart was squeezed to 44px, so the percent labels ran together. The chart stays readable, Draw again and See this area close up share a row, and a named sample drops the coordinate line. On a phone the sample box sat under the card until the camera framed it in the open map above that card.

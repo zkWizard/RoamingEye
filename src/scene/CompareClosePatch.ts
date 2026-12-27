@@ -1,14 +1,18 @@
 import {
   BufferGeometry,
-  DoubleSide,
   Float32BufferAttribute,
+  FrontSide,
   Group,
   LinearFilter,
   Mesh,
-  MeshBasicMaterial,
+  MeshStandardMaterial,
   NearestFilter,
+  PerspectiveCamera,
   SRGBColorSpace,
   Texture,
+  type Camera,
+  type Material,
+  type WebGLProgramParametersWithUniforms,
 } from "three";
 import {
   compareCloseBounds,
@@ -22,7 +26,6 @@ import { isAbortError, isBenignGlobeError } from "../lib/net";
 import { scienceUsesNearest } from "../lib/scienceFilter";
 import { loadAbortableTexture } from "../lib/textures";
 import type { LayerConfig, YearMonth } from "../lib/timeline";
-import type { Camera } from "three";
 
 /**
  * Close comparison pictures for both months. The globe textures stay
@@ -36,6 +39,7 @@ export class CompareClosePatch {
   private readonly nowMesh: Mesh;
   private bounds: Bounds | undefined;
   private key = "";
+  private failedKey = "";
   private seq = 0;
   private abort: AbortController | undefined;
   private ready = false;
@@ -50,13 +54,21 @@ export class CompareClosePatch {
       }
     | undefined;
 
-  constructor(private readonly maxAnisotropy: number) {
+  constructor(
+    private readonly maxAnisotropy: number,
+    private readonly onReady?: () => void
+  ) {
     this.thenMesh = makePatchMesh();
     this.nowMesh = makePatchMesh();
     this.object.add(this.thenMesh, this.nowMesh);
     this.object.visible = false;
     this.thenMesh.visible = false;
     this.nowMesh.visible = false;
+  }
+
+  /** Box the close picture covers, once both months have arrived. */
+  clipBounds(): Bounds | undefined {
+    return this.ready ? this.bounds : undefined;
   }
 
   /** Load or keep the close pictures for this camera, layer, and months. */
@@ -72,25 +84,40 @@ export class CompareClosePatch {
       return;
     }
     const aim = vector3ToLatLng(camera.position);
+    const view = cameraView(camera);
     const monthsKey = viewKey(layer, pinned, live);
     if (
       this.bounds &&
       this.ready &&
       this.key.startsWith(monthsKey) &&
-      compareCloseCovers(this.bounds, aim.lat, aim.lon, distance)
+      compareCloseCovers(
+        this.bounds,
+        aim.lat,
+        aim.lon,
+        distance,
+        view.fov,
+        view.aspect
+      )
     ) {
       this.object.visible = true;
       return;
     }
     const nextKey = `${monthsKey}:${aim.lat.toFixed(2)}:${aim.lon.toFixed(2)}:${distance.toFixed(2)}`;
     if (this.key === nextKey || this.queued?.key === nextKey) return;
+    if (this.failedKey === nextKey) return;
     // A flight keeps changing the aim. Wait until the camera settles, then
     // ask for one close picture of each month.
     this.queued = {
       layer,
       pinned,
       live,
-      bounds: compareCloseBounds(aim.lat, aim.lon, distance),
+      bounds: compareCloseBounds(
+        aim.lat,
+        aim.lon,
+        distance,
+        view.fov,
+        view.aspect
+      ),
       key: nextKey,
     };
     if (this.pending) clearTimeout(this.pending);
@@ -100,7 +127,7 @@ export class CompareClosePatch {
       this.queued = undefined;
       if (!next) return;
       this.key = next.key;
-      this.load(next.layer, next.pinned, next.live, next.bounds);
+      this.load(next.layer, next.pinned, next.live, next.bounds, next.key);
     }, 280);
   }
 
@@ -126,6 +153,7 @@ export class CompareClosePatch {
     this.pending = undefined;
     this.queued = undefined;
     this.key = "";
+    this.failedKey = "";
     this.bounds = undefined;
     this.ready = false;
     this.hideSides();
@@ -137,7 +165,8 @@ export class CompareClosePatch {
     layer: LayerConfig,
     pinned: YearMonth,
     live: YearMonth,
-    bounds: Bounds
+    bounds: Bounds,
+    key: string
   ): void {
     const seq = ++this.seq;
     this.abort?.abort();
@@ -174,6 +203,8 @@ export class CompareClosePatch {
         );
         applyPatchTexture(this.nowMesh, nowTexture, layer, this.maxAnisotropy);
         this.ready = true;
+        this.failedKey = "";
+        this.onReady?.();
       })
       .catch((err: unknown) => {
         if (
@@ -185,6 +216,7 @@ export class CompareClosePatch {
           return;
         }
         this.ready = false;
+        this.failedKey = key;
         this.key = "";
         this.hideSides();
       });
@@ -196,6 +228,13 @@ export class CompareClosePatch {
   }
 }
 
+function cameraView(camera: Camera): { fov: number; aspect: number } {
+  if (camera instanceof PerspectiveCamera) {
+    return { fov: camera.fov, aspect: camera.aspect };
+  }
+  return { fov: 45, aspect: 1 };
+}
+
 function viewKey(
   layer: LayerConfig,
   pinned: YearMonth,
@@ -205,11 +244,17 @@ function viewKey(
 }
 
 function makePatchMesh(): Mesh {
-  const material = new MeshBasicMaterial({
+  const material = new MeshStandardMaterial({
     color: 0xffffff,
-    side: DoubleSide,
+    roughness: 1,
+    metalness: 0,
+    side: FrontSide,
     depthWrite: false,
     transparent: true,
+    toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
   const mesh = new Mesh(new BufferGeometry(), material);
   mesh.renderOrder = 2;
@@ -224,8 +269,9 @@ function replaceGeometry(mesh: Mesh, bounds: Bounds): void {
 
 function patchGeometry(bounds: Bounds): BufferGeometry {
   const segments = 32;
-  const radius = 1.0015;
+  const radius = 1;
   const positions: number[] = [];
+  const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= segments; i++) {
@@ -236,6 +282,8 @@ function patchGeometry(bounds: Bounds): BufferGeometry {
       const lon = bounds.west + (bounds.east - bounds.west) * u;
       const point = geodeticLatLngToVector3(lat, lon, radius);
       positions.push(point.x, point.y, point.z);
+      const length = Math.hypot(point.x, point.y, point.z) || 1;
+      normals.push(point.x / length, point.y / length, point.z / length);
       uvs.push(u, v);
     }
   }
@@ -246,11 +294,12 @@ function patchGeometry(bounds: Bounds): BufferGeometry {
       const b = a + 1;
       const c = a + stride;
       const d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      indices.push(a, b, c, b, d, c);
     }
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
   geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   return geometry;
@@ -269,14 +318,14 @@ function applyPatchTexture(
   texture.minFilter = nearest ? NearestFilter : LinearFilter;
   texture.magFilter = nearest ? NearestFilter : LinearFilter;
   texture.needsUpdate = true;
-  const material = mesh.material as MeshBasicMaterial;
+  const material = mesh.material as MeshStandardMaterial;
   material.map?.dispose();
   material.map = texture;
   material.needsUpdate = true;
 }
 
 function clearMap(mesh: Mesh): void {
-  const material = mesh.material as MeshBasicMaterial;
+  const material = mesh.material as MeshStandardMaterial;
   material.map?.dispose();
   material.map = null;
 }
@@ -294,4 +343,96 @@ async function paintCloseTexture(
     const { paintAerosolTexture } = await import("../lib/aerosolPaint");
     paintAerosolTexture(texture);
   }
+}
+
+interface ClipUniforms {
+  enabled: { value: number };
+  south: { value: number };
+  north: { value: number };
+  west: { value: number };
+  east: { value: number };
+}
+
+const CLIP_KEY = "compareCloseClip";
+
+/**
+ * Hide the coarse globe picture under the close patch. Empty pixels in the
+ * close picture then show the ground, not the old coarse cells.
+ */
+export function setGlobePatchClip(
+  material: Material,
+  bounds: Bounds | undefined
+): void {
+  const uniforms = clipUniforms(material);
+  if (!bounds) {
+    uniforms.enabled.value = 0;
+    return;
+  }
+  uniforms.enabled.value = 1;
+  uniforms.south.value = bounds.south;
+  uniforms.north.value = bounds.north;
+  uniforms.west.value = bounds.west;
+  uniforms.east.value = bounds.east;
+}
+
+function clipUniforms(material: Material): ClipUniforms {
+  const existing = material.userData[CLIP_KEY] as ClipUniforms | undefined;
+  if (existing) return existing;
+  const uniforms: ClipUniforms = {
+    enabled: { value: 0 },
+    south: { value: 0 },
+    north: { value: 0 },
+    west: { value: 0 },
+    east: { value: 0 },
+  };
+  material.userData[CLIP_KEY] = uniforms;
+  const previous = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    installClip(shader, uniforms);
+  };
+  const previousKey = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${previousKey()}|compare-close-clip`;
+  material.needsUpdate = true;
+  return uniforms;
+}
+
+function installClip(
+  shader: WebGLProgramParametersWithUniforms,
+  uniforms: ClipUniforms
+): void {
+  shader.uniforms.uCompareClip = uniforms.enabled;
+  shader.uniforms.uCompareSouth = uniforms.south;
+  shader.uniforms.uCompareNorth = uniforms.north;
+  shader.uniforms.uCompareWest = uniforms.west;
+  shader.uniforms.uCompareEast = uniforms.east;
+  shader.vertexShader = shader.vertexShader
+    .replace("void main() {", "varying vec3 vCompareWorld;\nvoid main() {")
+    .replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\nvCompareWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;"
+    );
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      "void main() {",
+      `uniform float uCompareClip;
+uniform float uCompareSouth;
+uniform float uCompareNorth;
+uniform float uCompareWest;
+uniform float uCompareEast;
+varying vec3 vCompareWorld;
+void main() {`
+    )
+    .replace(
+      "void main() {",
+      `void main() {
+  if (uCompareClip > 0.5) {
+    vec3 n = normalize(vCompareWorld);
+    float globeLat = degrees(atan(n.y, length(n.xz)));
+    float lat = degrees(atan(tan(radians(globeLat)) / 0.9933056200098587));
+    float lon = degrees(atan(n.z, -n.x)) - 180.0;
+    lon = mod(lon + 180.0, 360.0) - 180.0;
+    if (lat >= uCompareSouth && lat <= uCompareNorth && lon >= uCompareWest && lon <= uCompareEast) discard;
+  }`
+    );
 }

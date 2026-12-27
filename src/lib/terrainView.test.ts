@@ -208,17 +208,19 @@ describe("scienceOverlayOpacity", () => {
     expect(mid).toBeLessThan(1);
   });
 
-  it("holds daily rain on at the rain-spot camera", () => {
-    expect(scienceHoldForLayer("precip", false)).toBe(true);
-    expect(scienceHoldForLayer("ndvi", false)).toBe(false);
-    expect(scienceHoldForLayer("ndvi", true)).toBe(true);
+  it("holds daily rain on at the rain-spot camera and lets it fade near a city", () => {
+    const rainSpot = 0.58 * 6_378_137;
+    expect(scienceHoldForLayer("precip", false, rainSpot)).toBe(true);
+    expect(scienceHoldForLayer("precip", false, 40_000)).toBe(false);
+    expect(scienceHoldForLayer("ndvi", false, rainSpot)).toBe(false);
+    expect(scienceHoldForLayer("ndvi", true, 40_000)).toBe(true);
     const rainNative = 15654;
     expect(
       scienceOverlayOpacity({
         nativeMetresPerPixel: rainNative,
         viewportHeightPx: 900,
         fovDeg: 45,
-        altitudeMetres: 0.58 * 6_378_137,
+        altitudeMetres: rainSpot,
       })
     ).toBe(0);
     expect(
@@ -226,10 +228,19 @@ describe("scienceOverlayOpacity", () => {
         nativeMetresPerPixel: rainNative,
         viewportHeightPx: 900,
         fovDeg: 45,
-        altitudeMetres: 0.58 * 6_378_137,
-        hold: scienceHoldForLayer("precip", false),
+        altitudeMetres: rainSpot,
+        hold: scienceHoldForLayer("precip", false, rainSpot),
       })
     ).toBe(1);
+    expect(
+      scienceOverlayOpacity({
+        nativeMetresPerPixel: rainNative,
+        viewportHeightPx: 900,
+        fovDeg: 45,
+        altitudeMetres: 40_000,
+        hold: scienceHoldForLayer("precip", false, 40_000),
+      })
+    ).toBeLessThan(1);
   });
 
   it("stays on when the visitor has asked to hold the data layer", () => {

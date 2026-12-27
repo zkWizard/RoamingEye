@@ -137,7 +137,7 @@ describe("Then vs Now preset switching", () => {
     expect(preset).toBeDefined();
     expect(applyThenNowPreset(preset!, host)).toBe(true);
     expect(calls).toContain("layer:landcover");
-    expect(calls).toContain("fly:36.15,-114.4,1.32");
+    expect(calls).toContain("fly:36.15,-114.4,1.028");
     expect(calls).toContain("seek:2");
     expect(calls).toContain("pin:2001-1");
     expect(calls).toContain("split:0.5");

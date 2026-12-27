@@ -12,7 +12,7 @@ import {
 import { isAbortError, isBenignGlobeError } from "../lib/net";
 import { loadAbortableTexture } from "../lib/textures";
 import { gibsWmsUrl, type LayerConfig, type YearMonth } from "../lib/timeline";
-import { CompareClosePatch } from "./CompareClosePatch";
+import { CompareClosePatch, setGlobePatchClip } from "./CompareClosePatch";
 
 /**
  * Renders the A/B comparison: the same scene drawn twice per frame with the
@@ -44,9 +44,11 @@ export class CompareController {
     private readonly material: MeshStandardMaterial,
     private readonly maxAnisotropy: number,
     /** Fires when the pinned texture finishes loading (or fails). */
-    private readonly onReadyChange?: (ready: boolean) => void
+    private readonly onReadyChange?: (ready: boolean) => void,
+    /** Fires when a close picture finishes, so the globe can draw it. */
+    onCloseReady?: () => void
   ) {
-    this.close = new CompareClosePatch(maxAnisotropy);
+    this.close = new CompareClosePatch(maxAnisotropy, onCloseReady);
     this.object = this.close.object;
   }
 
@@ -198,6 +200,7 @@ export class CompareController {
     const liveOnlyVisible = liveOnly.map((o) => o.visible);
     for (const o of liveOnly) o.visible = false;
     this.close.sync(camera, this.layer, this._pinned, this.live);
+    setGlobePatchClip(this.material, this.close.clipBounds());
 
     renderer.setScissorTest(true);
 
@@ -216,6 +219,7 @@ export class CompareController {
     renderer.setScissorTest(false);
     renderer.setScissor(0, 0, size.x, size.y);
     this.close.hideSides();
+    setGlobePatchClip(this.material, undefined);
     liveOnly.forEach((o, i) => (o.visible = liveOnlyVisible[i]));
   }
 }

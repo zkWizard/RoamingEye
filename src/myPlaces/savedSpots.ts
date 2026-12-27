@@ -341,7 +341,14 @@ export function formatSavedDate(savedAt: number): string {
 export function formatSpotWhen(
   spot: SavedSpotView & { savedAt?: number }
 ): string {
+  if (spot.photoBase || spot.todayEarth) {
+    if (typeof spot.savedAt === "number") return formatSavedDate(spot.savedAt);
+    return "Saved";
+  }
   const month = spot.month;
+  if (month && spot.layer && LAYERS[spot.layer]?.cadence === "annual") {
+    return String(month.year);
+  }
   if (month) {
     const date = new Date(
       month.year,

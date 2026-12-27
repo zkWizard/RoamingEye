@@ -10605,6 +10605,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui .controls.is-daily .timeline__readout {
     min-width: 0;
+    margin-inline: 0.5rem;
     font-size: 0.68rem;
     line-height: 1.15;
     white-space: nowrap;

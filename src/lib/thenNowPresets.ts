@@ -67,7 +67,7 @@ export const THEN_NOW_PRESETS: readonly ThenNowPreset[] = [
     place: "Dubai",
     lat: 25.12,
     lon: 55.14,
-    distance: 1.32,
+    distance: 1.08,
     layerId: "landcover",
     earlier: { year: 2001, month: 1 },
     later: { year: 2024, month: 1 },
@@ -111,7 +111,7 @@ export const THEN_NOW_PRESETS: readonly ThenNowPreset[] = [
     place: "Lake Mead",
     lat: 36.15,
     lon: -114.4,
-    distance: 1.32,
+    distance: 1.028,
     layerId: "landcover",
     earlier: { year: 2001, month: 1 },
     later: { year: 2024, month: 1 },
@@ -127,7 +127,7 @@ export const THEN_NOW_PRESETS: readonly ThenNowPreset[] = [
     place: "Las Vegas",
     lat: 36.17,
     lon: -115.14,
-    distance: 1.42,
+    distance: 1.09,
     layerId: "nightlights",
     earlier: { year: 2012, month: 1 },
     later: { year: 2016, month: 1 },
@@ -361,7 +361,7 @@ export function thenNowPresetProblems(preset: ThenNowPreset): string[] {
   if (!Number.isFinite(preset.lon) || Math.abs(preset.lon) > 180) {
     problems.push("longitude out of range");
   }
-  if (!Number.isFinite(preset.distance) || preset.distance <= 1.05) {
+  if (!Number.isFinite(preset.distance) || preset.distance <= 1.02) {
     problems.push("camera too close");
   }
   if (preset.distance > 3.2) problems.push("camera too far");
