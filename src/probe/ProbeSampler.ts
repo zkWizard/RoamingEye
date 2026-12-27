@@ -30,6 +30,7 @@ import {
   splitBoundsAtAntimeridian,
   type Bounds,
 } from "../lib/imagery";
+import { sampleHistoryRegionInWorker } from "./historyRegionClient";
 import {
   fetchHistoryImage,
   HISTORY_ATTEMPT_MS,
@@ -39,6 +40,7 @@ import {
   HISTORY_SERIES_MIN,
   historyRegionImageSize,
   historySampleOrder,
+  historyTakeawayOrder,
 } from "../lib/historyPace";
 import {
   fetchBlob,
@@ -153,7 +155,11 @@ export interface SampleOptions {
    * Called with each month's value as it lands (index into the months array),
    * so the chart can fill in progressively.
    */
-  onValue?: (index: number, value: number | null) => void;
+  onValue?: (
+    index: number,
+    value: number | null,
+    validFraction?: number
+  ) => void;
   /**
    * Observes the raw colours read for a month, in the same pixel order the
    * inversion saw them, indexed like `onValue`.
@@ -362,10 +368,49 @@ export class ProbeSampler {
     const points = gridPoints(bounds, grid.latitude, grid.longitude);
     // A full-Earth preview is hundreds of kilobytes and starts in the year
     // 2000, so the drawn line sat near 2014 while later years were still
-    // queued. A small picture of the box itself is enough for the grid, and
-    // the newest year is requested first.
+    // queued. A small picture of the box itself is enough for the grid.
+    // The latest month comes first, then the years the change line compares.
     const regionSize = historyRegionImageSize(grid.latitude, grid.longitude);
     const pixels = this.dedupedPixels(points, bounds, regionSize);
+    const parts = splitBoundsAtAntimeridian(bounds);
+    if (
+      months.length >= HISTORY_SERIES_MIN &&
+      parts.length === 1 &&
+      typeof Worker !== "undefined"
+    ) {
+      let workerDelivered = false;
+      try {
+        const workerResult = await this.runRegionHistoryWorker(
+          layer,
+          months,
+          bounds,
+          pixels,
+          regionSize,
+          {
+            ...options,
+            onValue: (index, value, validFraction) => {
+              workerDelivered = true;
+              options.onValue?.(index, value, validFraction);
+            },
+          }
+        );
+        return {
+          ...workerResult,
+          regionSampling: {
+            latitudeGridSize: grid.latitude,
+            longitudeGridSize: grid.longitude,
+            candidatePointCount: points.length,
+            sourcePixelCount: pixels.length,
+          },
+        };
+      } catch (err) {
+        if (options.signal?.aborted || isAbortError(err)) throw err;
+        // A worker that already named months must not start the same
+        // reads again on the globe thread.
+        if (workerDelivered) throw err;
+        // The main thread can still read the months if the worker cannot start.
+      }
+    }
     const result = await this.run(
       layer,
       months,
@@ -376,6 +421,7 @@ export class ProbeSampler {
       bounds,
       undefined,
       regionSize,
+      months.length >= HISTORY_SERIES_MIN,
       months.length >= HISTORY_SERIES_MIN
     );
     return {
@@ -530,14 +576,72 @@ export class ProbeSampler {
   }
 
   private legendInverter(layer: LayerConfig): ColorInverter {
+    const lut = this.legendLut(layer);
+    return (rgb) => invertColormap(rgb, lut);
+  }
+
+  private legendLut(layer: LayerConfig): Rgb[] {
     const spec = LEGENDS[layer.id as LayerId];
     if (spec.kind === "classes") {
       throw new Error(
         `RoamingEye: layer "${layer.id}" is categorical - nothing to sample`
       );
     }
-    const lut = buildColormapLut(inversionStops(layer.id, spec.stops));
-    return (rgb) => invertColormap(rgb, lut);
+    return buildColormapLut(inversionStops(layer.id, spec.stops));
+  }
+
+  private async runRegionHistoryWorker(
+    layer: LayerConfig,
+    months: YearMonth[],
+    bounds: Bounds,
+    pixels: WeightedPixel[],
+    regionSize: { width: number; height: number },
+    options: Omit<SampleOptions, "mode">
+  ): Promise<SampleResult> {
+    const { signal, onProgress, onValue } = options;
+    const values: (number | null)[] = new Array(months.length).fill(null);
+    const validFractions: number[] = new Array(months.length).fill(0);
+    let transportFailureMonths = 0;
+    const transportFailureByMonth: boolean[] = new Array(months.length).fill(
+      false
+    );
+    const order = historyTakeawayOrder(months);
+    const jobs = order.map((index) => {
+      const month = months[index];
+      const time = layer.static ? null : gibsTime(layer, month);
+      return {
+        index,
+        url: gibsRegionUrl(layer.wmsLayer, bounds, time, regionSize),
+      };
+    });
+    let done = 0;
+    await sampleHistoryRegionInWorker({
+      jobs,
+      pixels,
+      lut: this.legendLut(layer),
+      snowWater: layer.id === "swe",
+      concurrency: HISTORY_CONCURRENCY,
+      signal,
+      onValue: (result) => {
+        values[result.index] = result.value;
+        validFractions[result.index] = result.validFraction;
+        if (result.loadFailure === "transport-failed") {
+          transportFailureMonths++;
+          transportFailureByMonth[result.index] = true;
+        }
+        done++;
+        onValue?.(result.index, result.value, result.validFraction);
+        onProgress?.(done, months.length);
+      },
+    });
+    if (signal?.aborted) throw new DOMException("aborted", "AbortError");
+    return {
+      values,
+      validFractions,
+      transportFailureMonths,
+      transportFailureByMonth,
+      sourceImageDimensions: { ...regionSize },
+    };
   }
 
   private async run(
@@ -554,7 +658,9 @@ export class ProbeSampler {
     geometrySamplingStrategy?: GeometrySamplingStrategy,
     regionSize?: { width: number; height: number },
     /** Drawn history: newest year first, a short retry, and a capped worker count. */
-    history = false
+    history = false,
+    /** Drawn region: latest month, then the years the change line compares. */
+    takeawayOrder = false
   ): Promise<SampleResult> {
     const { signal, onProgress, onValue, onSampledColors } = options;
     const values: (number | null)[] = new Array(months.length).fill(null);
@@ -581,8 +687,9 @@ export class ProbeSampler {
 
     let done = 0;
     let cursor = 0;
-    const order =
-      history || months.length >= HISTORY_SERIES_MIN
+    const order = takeawayOrder
+      ? historyTakeawayOrder(months)
+      : history || months.length >= HISTORY_SERIES_MIN
         ? historySampleOrder(months)
         : months.map((_, index) => index);
     // Six workers only for a drawn history sample, which pauses prefetch.
@@ -639,7 +746,7 @@ export class ProbeSampler {
           transportFailureByMonth[index] = true;
         }
         done++;
-        onValue?.(index, values[index]);
+        onValue?.(index, values[index], validFractions[index]);
         // A month whose imagery failed to load read no colours at all, which
         // is not the same as reading colours that carried no value; the
         // observer is left uncalled rather than handed an empty footprint.

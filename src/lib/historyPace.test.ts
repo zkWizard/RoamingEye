@@ -7,6 +7,7 @@ import {
   HISTORY_RETRY_WAIT_MS,
   historyRegionImageSize,
   historySampleOrder,
+  historyTakeawayOrder,
   nextHistoryAttempt,
 } from "./historyPace";
 
@@ -59,6 +60,37 @@ describe("history chart order", () => {
     expect(years.has(2000)).toBe(true);
     expect(years.has(2014)).toBe(false);
     expect(rest).toHaveLength(months.length - 12);
+  });
+});
+
+describe("drawn region takeaway order", () => {
+  const months = record(2000, 2026, { year: 2025, month: 4 });
+
+  it("asks for the latest month, then the change years, then the rest", () => {
+    const order = historyTakeawayOrder(months);
+    expect(order).toHaveLength(months.length);
+    expect(new Set(order).size).toBe(months.length);
+    expect(months[order[0]]).toEqual({ year: 2026, month: 7 });
+    const focus = new Set([2001, 2002, 2003, 2022, 2023, 2024]);
+    const focusCount = months.filter((month) => focus.has(month.year)).length;
+    const focusSlice = order.slice(1, 1 + focusCount);
+    expect(focusSlice.every((index) => focus.has(months[index].year))).toBe(
+      true
+    );
+    expect(months[order[order.length - 1]].year).toBe(2000);
+  });
+
+  it("still covers a year that failed", () => {
+    const order = historyTakeawayOrder(months);
+    const failed = new Set(
+      order.filter((index) => months[index].year === 2014)
+    );
+    expect(failed.size).toBe(12);
+    const rest = order.filter((index) => !failed.has(index));
+    const years = new Set(rest.map((index) => months[index].year));
+    expect(years.has(2026)).toBe(true);
+    expect(years.has(2001)).toBe(true);
+    expect(years.has(2014)).toBe(false);
   });
 });
 

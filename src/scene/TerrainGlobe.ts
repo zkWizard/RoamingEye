@@ -376,10 +376,7 @@ export class TerrainGlobe {
     // A city photo still needs those downloads while a place sample runs.
     const keepPhoto = keepCityPhotoStream({
       sampling: active,
-      closePhotoWanted:
-        this.closePhotoWanted ||
-        this.closePhoto ||
-        currentFlightTarget() != null,
+      closePhotoWanted: this.closePhotoWanted || this.closePhoto,
     });
     this.tiles.downloadQueue.maxJobsPerOrigin = keepPhoto
       ? STREAM_JOBS_PER_ORIGIN
@@ -510,8 +507,10 @@ export class TerrainGlobe {
       : photoOverlayResolution(obliqueMpp);
     const arrivingClose =
       this.closePhoto || (photoMpp > 0 && photoMpp < CLOSE_PHOTO_ENTER_MPP);
-    this.closePhotoWanted =
-      arrivingClose || this.closePhoto || currentFlightTarget() != null;
+    // A flight alone is not a close photo. History sampling can keep the
+    // tile queue paused while the camera is still moving, unless the
+    // landing itself is a close picture.
+    this.closePhotoWanted = arrivingClose || this.closePhoto;
     // Recomputed every frame: an orbital target never requests z19, and a
     // street-level target from orbit would refine the whole disc.
     // A drawn close-up sits above a coarse mosaic unless the base asks for
@@ -716,6 +715,9 @@ export class TerrainGlobe {
         groundLon ?? vector3ToLatLng(this.camera.position).lon
       );
     } else {
+      // A sample that started during a flight can leave the tile queue
+      // open. Keep it paused until the history months finish.
+      this.tiles.downloadQueue.maxJobsPerOrigin = 0;
       // Sampling pauses new downloads. The wait line still has to leave
       // once the picture in view is already sharp.
       this.syncFocusHint(

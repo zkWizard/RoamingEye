@@ -51,9 +51,25 @@ describe("Batch 7 live QA", () => {
       regionProgressSentence({
         layerId: "ndvi",
         months,
-        values: months.map(() => 0.78),
+        values: months.map((month) => (month.year === 2024 ? 0.78 : null)),
       })
     ).toMatch(/Still reading the earlier years/);
+  });
+
+  it("names the change once the early and late years have readings", () => {
+    const months = Array.from({ length: 108 }, (_, index) => ({
+      year: 2016 + Math.floor(index / 12),
+      month: (index % 12) + 1,
+    }));
+    expect(
+      regionProgressSentence({
+        layerId: "ndvi",
+        months,
+        values: months.map((month) =>
+          month.year <= 2018 || month.year >= 2022 ? 0.78 : null
+        ),
+      })
+    ).toMatch(/about as green in 2022 to 2024/);
   });
 
   it("drapes a first close-up day only when that day is mostly clear", () => {

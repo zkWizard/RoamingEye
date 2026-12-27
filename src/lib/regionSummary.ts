@@ -128,15 +128,53 @@ export function regionChangeSentence(input: RegionChangeInput): string {
   return `${now} ${change}`;
 }
 
+export interface RegionYearWindows {
+  early: number[];
+  late: number[];
+}
+
+/**
+ * Years the finished change line compares, taken from the published month
+ * list. A year counts only when the record itself holds all twelve months,
+ * so a short first year or a year with a missing month stays out.
+ */
+export function regionComparisonWindows(
+  months: readonly YearMonth[]
+): RegionYearWindows | null {
+  const complete = recordCompleteYears(months);
+  if (complete.length < 2) return null;
+  const span = complete.length >= 6 ? 3 : complete.length >= 4 ? 2 : 1;
+  const early = complete.slice(0, span);
+  const late = complete.slice(-span);
+  if ((early[early.length - 1] ?? 0) >= (late[0] ?? 0)) return null;
+  return { early, late };
+}
+
 /**
  * A sentence from the months that have already arrived. Uses only real
- * readings. Sampling walks January first inside the newest year, so the
- * line uses that year's settled readings, not whichever month landed
- * first. The full change line waits for the finished sample.
+ * readings. Once the same early and late years the finished line uses
+ * have their readings, this returns that change line. Until then it names
+ * the latest real reading and says the earlier years are still loading.
  */
 export function regionProgressSentence(input: RegionChangeInput): string {
   const points = readingPoints(input);
   if (points.length === 0) return REGION_CHECKING;
+  if (comparisonYearsHaveReadings(input)) {
+    // Only the years the finished line compares. A later month that
+    // arrived early must not change the takeaway.
+    const change = regionChangeSentence(comparisonWindowInput(input));
+    if (change !== REGION_TOO_FEW && change !== REGION_NO_READING) {
+      return change;
+    }
+  }
+  const recordNewest = input.months[input.months.length - 1]?.year;
+  const latestYearValues = points
+    .filter((point) => point.month.year === recordNewest)
+    .map((point) => point.value);
+  const latestYear = mean(latestYearValues);
+  if (latestYear !== null) {
+    return `${levelPhrase(input.layerId, latestYear)} Still reading the earlier years.`;
+  }
   let newestYear = points[0]?.month.year ?? 0;
   for (const point of points) {
     if (point.month.year > newestYear) newestYear = point.month.year;
@@ -192,6 +230,77 @@ function rainAreaValue(
   }
   if (share === null) return rainy;
   return rainy * share;
+}
+
+function recordCompleteYears(months: readonly YearMonth[]): number[] {
+  const byYear = new Map<number, Set<number>>();
+  for (const month of months) {
+    const rows = byYear.get(month.year);
+    if (rows) rows.add(month.month);
+    else byYear.set(month.year, new Set([month.month]));
+  }
+  const annual =
+    months.length > 0 && months.every((month) => month.month === 1);
+  const complete: number[] = [];
+  for (const year of [...byYear.keys()].sort((a, b) => a - b)) {
+    const rows = byYear.get(year) ?? new Set<number>();
+    if (annual) {
+      if (rows.size >= 1) complete.push(year);
+      continue;
+    }
+    if (rows.size >= 12) complete.push(year);
+  }
+  return complete;
+}
+
+function comparisonWindowInput(input: RegionChangeInput): RegionChangeInput {
+  const windows = regionComparisonWindows(input.months);
+  if (!windows) return input;
+  const keep = new Set([...windows.early, ...windows.late]);
+  return {
+    ...input,
+    values: input.months.map((month, index) =>
+      keep.has(month.year) ? (input.values[index] ?? null) : null
+    ),
+    validFractions: input.validFractions
+      ? input.months.map((month, index) =>
+          keep.has(month.year) ? (input.validFractions?.[index] ?? null) : null
+        )
+      : undefined,
+    failedByMonth: input.failedByMonth
+      ? input.months.map((month, index) =>
+          keep.has(month.year) ? input.failedByMonth?.[index] === true : false
+        )
+      : undefined,
+  };
+}
+
+function comparisonYearsHaveReadings(input: RegionChangeInput): boolean {
+  const windows = regionComparisonWindows(input.months);
+  if (!windows) return false;
+  const needed = new Set([...windows.early, ...windows.late]);
+  const points = readingPoints(input);
+  const got = new Map<number, Set<number>>();
+  for (const point of points) {
+    if (!needed.has(point.month.year)) continue;
+    const rows = got.get(point.month.year);
+    if (rows) rows.add(point.month.month);
+    else got.set(point.month.year, new Set([point.month.month]));
+  }
+  const annual =
+    input.months.length > 0 && input.months.every((month) => month.month === 1);
+  for (const year of needed) {
+    const published = input.months.filter((month) => month.year === year);
+    const have = got.get(year) ?? new Set<number>();
+    if (annual) {
+      if (have.size < 1) return false;
+      continue;
+    }
+    for (const month of published) {
+      if (!have.has(month.month)) return false;
+    }
+  }
+  return true;
 }
 
 function compareLikeWithLike(points: readonly Point[]): Comparison | null {
