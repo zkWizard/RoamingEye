@@ -118,6 +118,13 @@ test("My Places stays clear and offers starter spots", async ({ page }) => {
 
     await page.locator("[data-save-now]").click();
     await expect(page.locator(".my-places__item")).toHaveCount(1);
+    await expect(page.locator("#save-spot-button")).toContainText("Saved!");
+    await expect(
+      page.locator("#save-spot-button .action-label-wide")
+    ).toHaveText("Save spot", { timeout: 2500 });
+    await expect(
+      page.locator("#save-spot-button .action-label-phone")
+    ).toHaveText("Save");
     await expect(page.locator(".my-places__name")).not.toHaveText(
       "Current view"
     );

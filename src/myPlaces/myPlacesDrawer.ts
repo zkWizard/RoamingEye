@@ -160,11 +160,11 @@ export function mountMyPlacesDrawer(
     if (!saveButton) return;
     const label = saveButton.querySelector(".save-spot-button__label");
     if (!label) return;
-    const previous = label.textContent;
+    const previous = label.innerHTML;
     label.textContent = "Saved!";
     saveButton.classList.add("save-spot-button--saved");
     window.setTimeout(() => {
-      label.textContent = previous;
+      label.innerHTML = previous;
       saveButton.classList.remove("save-spot-button--saved");
     }, 1400);
   };
