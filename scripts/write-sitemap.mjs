@@ -19,4 +19,4 @@ const out = join(
 );
 const xml = renderSitemap(INDEXABLE_PAGES);
 writeFileSync(out, xml);
-console.log(`wrote ${out} (${INDEXABLE_PAGES.length} url)`);
+console.log(`wrote ${out} (${INDEXABLE_PAGES.length} urls)`);

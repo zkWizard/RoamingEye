@@ -2,6 +2,7 @@
 
 Newest first. One or two lines on what slowed a run down, or what the brief missed.
 
+- 2026-12-27. Story pages needed real deep-link hashes, but a close Houston or Canada camera falls back to the satellite photo, so the Open Graph cards had to wait for rain and smoke colors. December 2026 rainfall is still an incomplete ERA5 month, so the Houston page locks November 2026. Vite's local server also answers `/houston-vs-austin-rainfall/` with the homepage, while GitHub Pages serves the directory index.
 - 2026-12-27. A world preview of OPERA surface water is mostly empty orbital strips, and Lake Mead is blank on many mid-month days, including the default November 2026 view. The picture card uses a close March 2025 Lake Mead GetMap, and everyday searches open August 2026 over that reservoir.
 - 2026-12-27. A close Surface water view at Lake Mead looked pink and purple in the evening because the default sunlight wash warms the class colours near sunset. The published white land and blue water show once that wash is off, and the share hash can drop `light=off` before the lighting chunk reads it.
 - 2026-12-27. OPERA surface water paints dry land as opaque white strips, which QA read as grey tape over the photo. The closed dock also clipped the class names, the same way land cover does. Lake Mead Then vs Now already loaded land cover 2001 and 2024 here, so the story path now retries the Then image the way the globe already retries a missed month.

@@ -15,6 +15,12 @@ import {
   SITE_ORIGIN,
   renderSitemap,
 } from "./site-index.mjs";
+import {
+  STORY_PAGES,
+  storyImagePath,
+  storyPagePath,
+  storyPageUrl,
+} from "./story-pages.mjs";
 
 const dist = join(process.cwd(), "dist");
 const base = process.env.DEPLOY_BASE || "/";
@@ -112,7 +118,94 @@ if (existsSync(join(dist, "manifest.json"))) {
   }
 }
 
+function jpegSize(buf) {
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) {
+    throw new Error("not a JPEG");
+  }
+  let offset = 2;
+  while (offset + 9 < buf.length) {
+    if (buf[offset] !== 0xff) break;
+    const marker = buf[offset + 1];
+    const size = buf.readUInt16BE(offset + 2);
+    if (marker === 0xc0 || marker === 0xc2) {
+      return {
+        height: buf.readUInt16BE(offset + 5),
+        width: buf.readUInt16BE(offset + 7),
+      };
+    }
+    offset += 2 + size;
+  }
+  throw new Error("JPEG has no size marker");
+}
+
+function metaContent(html, attr, value) {
+  const re = new RegExp(`<meta\\b[^>]*\\b${attr}=["']${value}["'][^>]*>`, "g");
+  const match = [...html.matchAll(re)][0];
+  if (!match) return "";
+  return match[0].match(/\bcontent="([^"]*)"/)?.[1] ?? "";
+}
+
+for (const page of STORY_PAGES) {
+  const htmlRel = `${page.slug}/index.html`;
+  const htmlPath = join(dist, htmlRel);
+  if (!existsSync(htmlPath)) {
+    fail(`missing dist/${htmlRel}`);
+    continue;
+  }
+  const storyHtml = readFileSync(htmlPath, "utf8");
+  const canonical = storyPageUrl(page.slug);
+  const imageUrl = `${SITE_ORIGIN}${storyImagePath(page.slug)}`;
+  if (!storyHtml.includes(`<title>${page.title}</title>`)) {
+    fail(`dist/${htmlRel} title does not match the story title`);
+  }
+  if (!storyHtml.includes(page.description)) {
+    fail(`dist/${htmlRel} is missing the story description`);
+  }
+  if (!storyHtml.includes(`rel="canonical" href="${canonical}"`)) {
+    fail(`dist/${htmlRel} is missing the canonical link`);
+  }
+  if (metaContent(storyHtml, "property", "og:url") !== canonical) {
+    fail(`dist/${htmlRel} og:url is not ${canonical}`);
+  }
+  if (metaContent(storyHtml, "property", "og:image") !== imageUrl) {
+    fail(`dist/${htmlRel} og:image is not ${imageUrl}`);
+  }
+  if (metaContent(storyHtml, "property", "og:image:width") !== "1200") {
+    fail(`dist/${htmlRel} is missing og:image:width 1200`);
+  }
+  if (metaContent(storyHtml, "property", "og:image:height") !== "630") {
+    fail(`dist/${htmlRel} is missing og:image:height 630`);
+  }
+  if (
+    metaContent(storyHtml, "name", "twitter:card") !== "summary_large_image"
+  ) {
+    fail(`dist/${htmlRel} is missing twitter:card summary_large_image`);
+  }
+  if (!sitemap.includes(`<loc>${canonical}</loc>`)) {
+    fail(`dist/sitemap.xml is missing ${canonical}`);
+  }
+  const imageRel = storyImagePath(page.slug).slice(1);
+  const imagePath = join(dist, imageRel);
+  if (!existsSync(imagePath)) {
+    fail(`missing dist/${imageRel}`);
+    continue;
+  }
+  try {
+    const size = jpegSize(readFileSync(imagePath));
+    if (size.width !== 1200 || size.height !== 630) {
+      fail(`dist/${imageRel} is ${size.width}x${size.height}, not 1200x630`);
+    }
+  } catch (err) {
+    fail(`dist/${imageRel} is not a 1200x630 JPEG (${String(err)})`);
+  }
+  if (
+    !existsSync(join(dist, storyPagePath(page.slug).slice(1), "index.html"))
+  ) {
+    fail(`dist is missing the directory index for ${storyPagePath(page.slug)}`);
+  }
+}
+
 if (failed) process.exit(1);
 console.log(
-  "ok  dist root serves robots.txt, sitemap.xml, and manifest.json (base /)"
+  "ok  dist root serves robots.txt, sitemap.xml, manifest.json, and story pages (base /)"
 );
