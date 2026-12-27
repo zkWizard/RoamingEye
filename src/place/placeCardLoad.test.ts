@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { clearLivePlaceWeatherCache } from "../lib/placeWeather";
 import { loadPlaceBrief } from "./placeCardLoad";
+
+afterEach(() => {
+  clearLivePlaceWeatherCache();
+});
 
 function hostIs(url: string, host: string): boolean {
   try {
@@ -21,7 +26,13 @@ describe("loadPlaceBrief", () => {
           if (hostIs(url, "api.open-meteo.com")) {
             return {
               utc_offset_seconds: 3600,
-              current: { temperature_2m: 8, weather_code: 1 },
+              current: {
+                temperature_2m: 8,
+                weather_code: 1,
+                wind_speed_10m: 12,
+                apparent_temperature: 6,
+                is_day: 1,
+              },
               daily: {
                 temperature_2m_max: [12],
                 temperature_2m_min: [5],
@@ -77,12 +88,12 @@ describe("loadPlaceBrief", () => {
         },
       }
     );
-    expect(brief.weather).toBe("8°C and mainly clear");
+    expect(brief.weather).toBe("Mostly clear, 8°C (46°F), wind 12 km/h");
     expect(brief.description).toBe("Capital of France.");
     expect(brief.facts).toBe("France, about 2.1 million people.");
     expect(brief.nearbyReady).toBe(true);
     expect(brief.sun).toMatch(/Sun up at 8:40 am/);
-    expect(updates.some((line) => line.startsWith("8°C"))).toBe(true);
+    expect(updates.some((line) => line.startsWith("Mostly clear"))).toBe(true);
     expect(JSON.stringify(brief)).not.toContain("\u2014");
   });
 
@@ -111,9 +122,8 @@ describe("loadPlaceBrief", () => {
       }
     );
     expect(brief.localTime).toMatch(/^Local time is /);
-    expect(brief.weather).toMatch(/^Live weather is unavailable\./);
+    expect(brief.weather).toBeNull();
     expect(brief.description).toBe("A closer look at Paris.");
-    expect(brief.weather).not.toContain("\u2014");
   });
 
   it("uses the city article when the first Wikipedia page is a disambiguation", async () => {
@@ -167,6 +177,6 @@ describe("loadPlaceBrief", () => {
       }
     );
     expect(brief.description).toBe("Capital city of Texas, United States.");
-    expect(brief.weather).toMatch(/^Live weather is unavailable\./);
+    expect(brief.weather).toBeNull();
   });
 });

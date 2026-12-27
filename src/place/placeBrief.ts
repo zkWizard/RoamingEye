@@ -1,5 +1,4 @@
 import { offsetFromLongitude } from "../lib/zoneClock";
-import { clockAt, weatherFallback } from "./whatsHere";
 import { plainPlaceClock, weatherPhrase } from "./placeWords";
 
 /**
@@ -63,16 +62,14 @@ export function placeHighlightFallback(name: string): string {
   return `A closer look at ${name}.`;
 }
 
-/** Local time and a season line, ready before the live weather answers. */
+/** Local time, ready before the live weather answers. */
 export function instantPlaceBrief(place: PlaceTarget, now: number): PlaceBrief {
   const offset = offsetFromLongitude(place.lon);
-  const clock = clockAt(now, offset);
-  const month = new Date(now).getUTCMonth() + 1;
   return {
     ...emptyBrief(place.name),
     description: lookingUpLine(place.name),
     localTime: plainPlaceClock(now, offset),
-    weather: weatherFallback(place.lat, month, clock),
+    weather: null,
   };
 }
 

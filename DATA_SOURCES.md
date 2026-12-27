@@ -363,6 +363,13 @@ That call is keyless and CORS-open. The panel credits Open-Meteo, and the
 footer link covers it. It is a current forecast for that point, not a climate
 normal and not the wind grid.
 
+A searched place card, and a tapped What's here card, ask Open-Meteo for the
+current sky, temperature, and wind at that point
+(`src/lib/placeWeather.ts`). The request is keyless and CORS-open. The card
+shows a short everyday line such as the sky, both Celsius and Fahrenheit, and
+a wind note when the wind is up. A failed lookup stays blank. Credit is
+Weather data by Open-Meteo, CC BY 4.0, and the footer weather link covers it.
+
 Wind direction in the file is the meteorological convention (the direction the
 wind comes from). The components are eastward `u` and northward `v`, in metres
 per second, derived from `wind_speed_10m` and `wind_direction_10m`. Temperature
