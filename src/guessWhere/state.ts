@@ -117,3 +117,8 @@ export function totalScore(state: GameState): number {
 export function playAgain(): GameState {
   return createLobby();
 }
+
+/** True when this finished game is Today's Challenge. */
+export function isDailyDone(state: GameState): boolean {
+  return state.phase === "done" && state.mode === "daily";
+}

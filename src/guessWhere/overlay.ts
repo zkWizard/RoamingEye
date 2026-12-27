@@ -8,14 +8,15 @@ import {
 } from "three";
 import { globeLatitude, latLngToVector3 } from "../lib/geo";
 import { GLOBE_RADIUS } from "../overlays/types";
-import { pinPlacement } from "../scene/markerScale";
+import { markerWorldSlope, pinPlacement } from "../scene/markerScale";
+import { GUESS_COPY } from "./copy";
 import type { LatLon } from "./state";
 
 const GUESS_COLOR = 0xffd166;
 const ANSWER_COLOR = 0x5fd38a;
 const ARC_COLOR = 0x7ee0ff;
-const PIN_CSS_PX = 28;
-const ARC_CSS_PX = 16;
+const PIN_CSS_PX = 32;
+const ARC_CSS_PX = 11;
 const ARC_BEADS = 64;
 
 /**
@@ -31,10 +32,17 @@ export class GuessOverlay {
   private beadAt: Vector3[] = [];
   private guess: LatLon | null = null;
   private answer: LatLon | null = null;
+  private readonly youLabel = makeLabel("guess-pin-label guess-pin-label--you");
+  private readonly hereLabel = makeLabel(
+    "guess-pin-label guess-pin-label--here"
+  );
 
   constructor() {
     this.object.renderOrder = 12;
     this.object.frustumCulled = false;
+    this.youLabel.textContent = GUESS_COPY.youPin;
+    this.hereLabel.textContent = GUESS_COPY.answerPin;
+    document.body.append(this.youLabel, this.hereLabel);
   }
 
   showGuess(guess: LatLon): void {
@@ -56,9 +64,15 @@ export class GuessOverlay {
     this.clearArc();
     this.guess = null;
     this.answer = null;
+    hideLabel(this.youLabel);
+    hideLabel(this.hereLabel);
   }
 
-  update(camera: PerspectiveCamera, viewportHeightPx: number): void {
+  update(
+    camera: PerspectiveCamera,
+    canvas: HTMLCanvasElement,
+    viewportHeightPx: number
+  ): void {
     const distance = camera.position.length();
     if (this.guessPin && this.guess) {
       placePin(this.guessPin, this.guess, distance, viewportHeightPx, camera);
@@ -66,6 +80,11 @@ export class GuessOverlay {
     if (this.answerPin && this.answer) {
       placePin(this.answerPin, this.answer, distance, viewportHeightPx, camera);
     }
+    placeLabel(this.youLabel, this.guessPin, camera, canvas);
+    placeLabel(this.hereLabel, this.answerPin, camera, canvas);
+    separateLabels(this.youLabel, this.hereLabel);
+    keepLabelOffCard(this.youLabel);
+    keepLabelOffCard(this.hereLabel);
     const beadRadius = pinPlacement(
       distance,
       GLOBE_RADIUS,
@@ -78,11 +97,7 @@ export class GuessOverlay {
       const at = this.beadAt[i];
       bead.position.copy(at);
       bead.scale.setScalar(beadRadius);
-      const facing =
-        at.x * camera.position.x +
-        at.y * camera.position.y +
-        at.z * camera.position.z;
-      bead.visible = facing > at.lengthSq() * 0.92;
+      bead.visible = facesCamera(at, camera);
     }
   }
 
@@ -163,6 +178,17 @@ function surfacePoint(at: LatLon, radius: number): Vector3 {
   return latLngToVector3(globeLatitude(at.lat), at.lon, radius);
 }
 
+function facesCamera(point: Vector3, camera: PerspectiveCamera): boolean {
+  const facing =
+    point.x * camera.position.x +
+    point.y * camera.position.y +
+    point.z * camera.position.z;
+  const scale = point.length() * camera.position.length();
+  // A far miss can leave a pin near the limb. Keep it labeled while a
+  // sliver of that side still faces the camera.
+  return scale > 0 && facing / scale > 0.04;
+}
+
 function placePin(
   pin: Mesh,
   at: LatLon,
@@ -170,27 +196,21 @@ function placePin(
   viewportHeightPx: number,
   camera: PerspectiveCamera
 ): void {
-  const placed = pinPlacement(
-    cameraDistance,
-    GLOBE_RADIUS,
-    PIN_CSS_PX,
-    viewportHeightPx,
-    camera.fov
-  );
-  pin.position.copy(surfacePoint(at, placed.center));
-  pin.scale.setScalar(placed.radius);
-  const dot =
-    pin.position.x * camera.position.x +
-    pin.position.y * camera.position.y +
-    pin.position.z * camera.position.z;
-  pin.visible = dot > pin.position.lengthSq();
+  // Keep the pin on the place. A lifted orbit pin slides off a small phone
+  // globe and looks like it is floating beside the Earth.
+  const radius =
+    markerWorldSlope(PIN_CSS_PX, viewportHeightPx, camera.fov) *
+    Math.max(0.4, cameraDistance - GLOBE_RADIUS);
+  pin.position.copy(surfacePoint(at, GLOBE_RADIUS * 1.012));
+  pin.scale.setScalar(Math.max(radius, 1e-5));
+  pin.visible = facesCamera(pin.position, camera);
 }
 
 function arcPoints(from: LatLon, to: LatLon, segments: number): Vector3[] {
   const a = surfacePoint(from, 1).normalize();
   const b = surfacePoint(to, 1).normalize();
   const angle = Math.acos(Math.min(1, Math.max(-1, a.dot(b))));
-  const lift = 0.1 + Math.min(0.32, angle * 0.2);
+  const lift = 0.06 + Math.min(0.18, angle * 0.12);
   const points: Vector3[] = [];
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
@@ -199,6 +219,88 @@ function arcPoints(from: LatLon, to: LatLon, segments: number): Vector3[] {
     points.push(p.multiplyScalar(height));
   }
   return points;
+}
+
+function makeLabel(className: string): HTMLElement {
+  const label = document.createElement("div");
+  label.className = className;
+  label.hidden = true;
+  label.setAttribute("aria-hidden", "true");
+  return label;
+}
+
+function hideLabel(label: HTMLElement): void {
+  label.hidden = true;
+}
+
+function placeLabel(
+  label: HTMLElement,
+  pin: Mesh | undefined,
+  camera: PerspectiveCamera,
+  canvas: HTMLCanvasElement
+): void {
+  if (!pin || !pin.visible) {
+    hideLabel(label);
+    return;
+  }
+  const projected = pin.position.clone().project(camera);
+  if (projected.z > 1) {
+    hideLabel(label);
+    return;
+  }
+  const rect = canvas.getBoundingClientRect();
+  const x = (projected.x * 0.5 + 0.5) * rect.width + rect.left;
+  const y = (-projected.y * 0.5 + 0.5) * rect.height + rect.top;
+  const half = Math.max(18, label.offsetWidth / 2);
+  const pad = 8;
+  const clampedX = Math.min(
+    rect.right - pad - half,
+    Math.max(rect.left + pad + half, x)
+  );
+  label.hidden = false;
+  label.style.transform = `translate(${Math.round(clampedX)}px, ${Math.round(y)}px) translate(-50%, calc(-100% - 14px))`;
+}
+
+function separateLabels(you: HTMLElement, here: HTMLElement): void {
+  if (you.hidden || here.hidden) return;
+  const a = you.getBoundingClientRect();
+  const b = here.getBoundingClientRect();
+  const gapX = Math.abs(a.left + a.width / 2 - (b.left + b.width / 2));
+  const gapY = Math.abs(a.top + a.height / 2 - (b.top + b.height / 2));
+  if (gapX > 46 || gapY > 22) return;
+  nudgeLabel(you, -28, -16);
+  nudgeLabel(here, 28, 10);
+}
+
+function keepLabelOffCard(label: HTMLElement): void {
+  if (label.hidden) return;
+  const card = document.querySelector<HTMLElement>(
+    ".guess-where:not([hidden])"
+  );
+  if (!card) return;
+  const box = label.getBoundingClientRect();
+  const cardBox = card.getBoundingClientRect();
+  const overlap =
+    box.left < cardBox.right + 6 &&
+    box.right > cardBox.left - 6 &&
+    box.top < cardBox.bottom + 6 &&
+    box.bottom > cardBox.top - 6;
+  if (!overlap) return;
+  const phone = window.innerWidth <= 540;
+  if (phone) {
+    const lift = box.bottom - (cardBox.top - 8);
+    if (lift > 0) nudgeLabel(label, 0, -lift);
+    return;
+  }
+  const push = cardBox.right + 8 - box.left;
+  if (push > 0) nudgeLabel(label, push, 0);
+}
+
+function nudgeLabel(label: HTMLElement, dx: number, dy: number): void {
+  const box = label.getBoundingClientRect();
+  const x = box.left + box.width / 2 + dx;
+  const y = box.bottom + dy;
+  label.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
 }
 
 function slerp(a: Vector3, b: Vector3, t: number): Vector3 {

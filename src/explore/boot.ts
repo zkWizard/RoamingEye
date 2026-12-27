@@ -481,7 +481,10 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
           .getElementById("app")
           ?.classList.contains("is-draw-summary") === true ||
         // A record place has to stay in the open map while the card is read.
-        document.body.classList.contains("extremes-open"),
+        document.body.classList.contains("extremes-open") ||
+        // A Guess Where pin has to stay put while the player reads the clue.
+        document.getElementById("app")?.classList.contains("is-guess-where") ===
+          true,
     });
     last = now;
     if (radians !== 0) turnCamera(host.camera, host.controls, radians);

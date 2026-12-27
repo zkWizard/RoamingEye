@@ -29,6 +29,12 @@ describe("guess where scoring", () => {
     expect(near).toBeLessThanOrEqual(ROUND_MAX);
   });
 
+  it("still gives a country-scale miss a useful score", () => {
+    expect(scoreGuess(800, false)).toBeGreaterThan(700);
+    expect(scoreGuess(4000, false)).toBeGreaterThan(400);
+    expect(scoreGuess(9000, false)).toBeGreaterThan(150);
+  });
+
   it("lowers the ceiling after a hint", () => {
     expect(maxPointsForRound(false)).toBe(ROUND_MAX);
     expect(maxPointsForRound(true)).toBe(HINT_MAX);
@@ -38,7 +44,7 @@ describe("guess where scoring", () => {
   it("never scores below zero or above the round max", () => {
     expect(scoreGuess(-10, false)).toBe(0);
     expect(scoreGuess(Number.NaN, false)).toBe(0);
-    expect(scoreGuess(20_000, false)).toBeGreaterThanOrEqual(0);
+    expect(scoreGuess(20_000, false)).toBeGreaterThanOrEqual(40);
     expect(scoreGuess(20_000, false)).toBeLessThanOrEqual(ROUND_MAX);
   });
 

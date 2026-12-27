@@ -114,3 +114,19 @@ describe("guess where round transitions", () => {
     expect(playAgain()).toEqual(createLobby());
   });
 });
+
+describe("guess where daily finish", () => {
+  it("marks a finished daily game", () => {
+    let state = startGame(GUESS_PLACES, "daily", {
+      date: new Date(2026, 11, 20),
+    });
+    for (let i = 0; i < 5; i++) {
+      const place = currentPlace(state)!;
+      state = placeGuess(state, { lat: place.lat, lon: place.lon });
+      state = lockGuess(state);
+      state = nextRound(state);
+    }
+    expect(state.phase).toBe("done");
+    expect(state.mode).toBe("daily");
+  });
+});

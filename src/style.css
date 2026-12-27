@@ -16411,13 +16411,27 @@ body.search-open .aurora-panel {
   display: none;
 }
 
+#app.is-guess-where .toolbar,
+#app.is-guess-where .actions,
+#app.is-guess-where .tilt-dock,
+#app.is-guess-where .overlay--bottom {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#app.is-guess-where .place-insights,
+body:has(#app.is-guess-where) .near-here {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .guess-where {
   position: fixed;
   z-index: 8;
   left: 1.1rem;
-  bottom: 16.2rem;
-  width: min(22.5rem, calc(100vw - 2rem));
-  max-height: min(28rem, calc(100dvh - 18rem));
+  bottom: 1.15rem;
+  width: min(20.5rem, calc(100vw - 2rem));
+  max-height: min(34rem, calc(100dvh - 5.5rem));
   overflow: auto;
   padding: 0.8rem 0.85rem 0.8rem;
   color: var(--fg);
@@ -16488,10 +16502,59 @@ body.search-open .aurora-panel {
 .guess-where__lead,
 .guess-where__clue,
 .guess-where__fact,
-.guess-where__place {
+.guess-where__place,
+.guess-where__cheer {
   margin: 0;
   font-size: 0.92rem;
   line-height: 1.4;
+}
+
+.guess-where__clue {
+  font-size: 1.02rem;
+  font-weight: 650;
+}
+
+.guess-where__hint {
+  font-weight: 500;
+}
+
+.guess-where__steps {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.guess-where__legend {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.guess-pin-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 7;
+  pointer-events: none;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #06101f;
+  background: #ffd166;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.guess-pin-label--here {
+  color: #042012;
+  background: #5fd38a;
+}
+
+.guess-pin-label[hidden] {
+  display: none;
 }
 
 .guess-where__place,
@@ -16546,6 +16609,7 @@ body.search-open .aurora-panel {
 }
 
 .guess-where__primary {
+  width: 100%;
   color: var(--on-accent);
   background: var(--accent);
   border: 0;
@@ -16562,6 +16626,12 @@ body.search-open .aurora-panel {
   border: 1px solid var(--control-border);
 }
 
+.guess-where__hint-btn {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0.25rem 0.8rem;
+}
+
 .guess-where__breakdown {
   margin: 0;
   padding-left: 1.2rem;
@@ -16573,6 +16643,7 @@ body.search-open .aurora-panel {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+  padding-top: 0.25rem;
 }
 
 .guess-where__close:focus-visible,
@@ -16599,20 +16670,45 @@ body.search-open .aurora-panel {
     left: max(0.6rem, env(safe-area-inset-left, 0px));
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
-    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.45rem);
-    max-height: min(34dvh, 16.5rem);
+    bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));
+    max-height: min(42dvh, 20.5rem);
     padding: 0.55rem 0.7rem 0.6rem;
   }
 
   .guess-where__lead,
   .guess-where__clue,
   .guess-where__fact,
-  .guess-where__place {
+  .guess-where__place,
+  .guess-where__cheer {
     font-size: 0.84rem;
+  }
+
+  .guess-where__clue {
+    font-size: 0.95rem;
   }
 
   .guess-where__hint-note {
     display: none;
+  }
+
+  .guess-where[data-phase="done"] {
+    max-height: min(64dvh, 30rem);
+  }
+
+  .guess-where[data-phase="done"] .guess-where__body {
+    gap: 0.35rem;
+  }
+
+  .guess-where[data-phase="done"] .guess-where__score {
+    font-size: 1.55rem;
+  }
+
+  .guess-where[data-phase="done"] .guess-where__breakdown {
+    line-height: 1.35;
+  }
+
+  .guess-where[data-phase="guessing"] .guess-where__note {
+    margin-top: 0;
   }
 
   .guess-where__close,

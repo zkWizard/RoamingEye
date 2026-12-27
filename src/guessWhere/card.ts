@@ -1,4 +1,5 @@
-import { GUESS_COPY, formatDistance } from "./copy";
+import { GUESS_COPY, formatDistance, formatPoints } from "./copy";
+import { readDailyScore } from "./dailyScore";
 import {
   GAME_MAX,
   ROUND_COUNT,
@@ -16,6 +17,7 @@ export interface GuessCardHandlers {
   onNext: () => void;
   onCopy: () => void;
   onAgain: () => void;
+  onMix: () => void;
   onClose: () => void;
 }
 
@@ -57,6 +59,7 @@ export class GuessCard {
   }
 
   render(state: GameState): void {
+    this.root.dataset.phase = state.phase;
     this.root.replaceChildren();
     this.root.append(this.head(state));
     if (state.phase === "lobby") this.root.append(this.lobby());
@@ -76,7 +79,11 @@ export class GuessCard {
     if (state.phase === "guessing" || state.phase === "result") {
       const round = document.createElement("p");
       round.className = "guess-where__round";
-      round.textContent = GUESS_COPY.round(state.roundIndex + 1, ROUND_COUNT);
+      const soFar = totalScore(state);
+      round.textContent =
+        soFar > 0
+          ? `${GUESS_COPY.round(state.roundIndex + 1, ROUND_COUNT)} · ${GUESS_COPY.scoreSoFar(soFar)}`
+          : GUESS_COPY.round(state.roundIndex + 1, ROUND_COUNT);
       titles.append(round);
     }
     const close = document.createElement("button");
@@ -94,13 +101,29 @@ export class GuessCard {
     const lead = document.createElement("p");
     lead.className = "guess-where__lead";
     lead.textContent = GUESS_COPY.lobbyLead;
-    const daily = modeButton(GUESS_COPY.daily, GUESS_COPY.dailyHint, () =>
+    const steps = document.createElement("ol");
+    steps.className = "guess-where__steps";
+    for (const line of [
+      GUESS_COPY.stepRead,
+      GUESS_COPY.stepTap,
+      GUESS_COPY.stepLock,
+    ]) {
+      const item = document.createElement("li");
+      item.textContent = line;
+      steps.append(item);
+    }
+    const dailyScore = readDailyScore();
+    const dailyHint =
+      dailyScore === null
+        ? GUESS_COPY.dailyHint
+        : GUESS_COPY.dailyDone(formatPoints(dailyScore));
+    const daily = modeButton(GUESS_COPY.daily, dailyHint, () =>
       this.handlers.onDaily()
     );
     const endless = modeButton(GUESS_COPY.endless, GUESS_COPY.endlessHint, () =>
       this.handlers.onEndless()
     );
-    body.append(lead, daily, endless);
+    body.append(lead, steps, daily, endless);
     return body;
   }
 
@@ -118,7 +141,7 @@ export class GuessCard {
     body.append(clueLabel, clue);
     if (state.hintLevel === 1) {
       const hint = document.createElement("p");
-      hint.className = "guess-where__clue";
+      hint.className = "guess-where__clue guess-where__hint";
       hint.textContent = place.clue2;
       const region = document.createElement("p");
       region.className = "guess-where__region";
@@ -127,7 +150,7 @@ export class GuessCard {
     } else {
       const hintBtn = document.createElement("button");
       hintBtn.type = "button";
-      hintBtn.className = "guess-where__ghost";
+      hintBtn.className = "guess-where__ghost guess-where__hint-btn";
       hintBtn.textContent = GUESS_COPY.hint;
       hintBtn.addEventListener("click", () => this.handlers.onHint());
       const note = document.createElement("p");
@@ -137,12 +160,11 @@ export class GuessCard {
     }
     const tap = document.createElement("p");
     tap.className = "guess-where__note";
-    tap.textContent = state.guess
-      ? "Guess pin is down. Move it or lock it in."
-      : GUESS_COPY.tapGlobe;
+    tap.textContent = state.guess ? GUESS_COPY.pinDown : GUESS_COPY.tapGlobe;
     const lock = document.createElement("button");
     lock.type = "button";
     lock.className = "guess-where__primary";
+    lock.dataset.guessLock = "true";
     lock.textContent = GUESS_COPY.lock;
     lock.disabled = !state.guess;
     lock.addEventListener("click", () => this.handlers.onLock());
@@ -168,6 +190,9 @@ export class GuessCard {
     const points = document.createElement("p");
     points.className = "guess-where__points";
     points.textContent = GUESS_COPY.points(last.points);
+    const legend = document.createElement("p");
+    legend.className = "guess-where__legend";
+    legend.textContent = GUESS_COPY.pinLegend;
     const fact = document.createElement("p");
     fact.className = "guess-where__fact";
     fact.textContent = last.place.fact;
@@ -179,7 +204,7 @@ export class GuessCard {
         ? GUESS_COPY.seeScore
         : GUESS_COPY.next;
     next.addEventListener("click", () => this.handlers.onNext());
-    body.append(title, name, howFar, points, fact, next);
+    body.append(title, name, howFar, points, legend, fact, next);
     return body;
   }
 
@@ -193,7 +218,7 @@ export class GuessCard {
     title.textContent = GUESS_COPY.finalTitle;
     const score = document.createElement("p");
     score.className = "guess-where__score";
-    score.textContent = total.toLocaleString("en-US");
+    score.textContent = formatPoints(total);
     const outOf = document.createElement("p");
     outOf.className = "guess-where__note";
     outOf.textContent = GUESS_COPY.outOf(GAME_MAX);
@@ -201,11 +226,14 @@ export class GuessCard {
     starLine.className = "guess-where__stars";
     starLine.setAttribute("aria-label", GUESS_COPY.starsLabel(stars));
     starLine.textContent = starGlyphs(stars);
+    const cheer = document.createElement("p");
+    cheer.className = "guess-where__cheer";
+    cheer.textContent = GUESS_COPY.cheer(stars);
     const list = document.createElement("ol");
     list.className = "guess-where__breakdown";
     for (const row of state.results) {
       const item = document.createElement("li");
-      item.textContent = `${row.place.name}: ${row.points.toLocaleString("en-US")}`;
+      item.textContent = `${row.place.name}: ${formatPoints(row.points)}`;
       list.append(item);
     }
     const actions = document.createElement("div");
@@ -218,11 +246,16 @@ export class GuessCard {
     copy.addEventListener("click", () => this.handlers.onCopy());
     const again = document.createElement("button");
     again.type = "button";
-    again.className = "guess-where__primary";
+    again.className = "guess-where__ghost";
     again.textContent = GUESS_COPY.playAgain;
     again.addEventListener("click", () => this.handlers.onAgain());
-    actions.append(copy, again);
-    body.append(title, score, outOf, starLine, list, actions);
+    const mix = document.createElement("button");
+    mix.type = "button";
+    mix.className = "guess-where__primary";
+    mix.textContent = GUESS_COPY.playMix;
+    mix.addEventListener("click", () => this.handlers.onMix());
+    actions.append(copy, again, mix);
+    body.append(title, score, outOf, starLine, cheer, list, actions);
     return body;
   }
 }
@@ -256,7 +289,7 @@ export function shareText(state: GameState): string {
     .join("");
   return [
     `${GUESS_COPY.title} · ${mode}`,
-    `${total.toLocaleString("en-US")} / ${GAME_MAX.toLocaleString("en-US")} ${stars}`,
+    `${formatPoints(total)} / ${formatPoints(GAME_MAX)} ${stars}`,
     grid,
     "https://roamingeye.org",
   ].join("\n");
