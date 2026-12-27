@@ -48,6 +48,9 @@ function rects(page: import("@playwright/test").Page) {
       ramp: box(".legend__bar"),
       dock: box("#controls"),
       brand: box(".brand"),
+      header: box(".overlay--top"),
+      explore: box("#explore"),
+      tilt: box(".tilt-dock"),
       height: window.innerHeight,
     };
   });
@@ -121,12 +124,35 @@ for (const size of LAPTOPS) {
     expect(open.probe!.bottom, "the chart stands on the dock").toBeLessThan(
       open.dock!.top
     );
+    expect(
+      open.probe!.top,
+      "the chart top is off screen"
+    ).toBeGreaterThanOrEqual(0);
+    expect(open.header, "the header is missing").not.toBeNull();
+    expect(
+      open.probe!.top,
+      "the chart covers the header"
+    ).toBeGreaterThanOrEqual(open.header!.bottom - 1);
     if (size.height <= 720) {
       expect(open.brand, "the wordmark is missing").not.toBeNull();
       expect(
         open.probe!.top,
         "the chart covers the name"
       ).toBeGreaterThanOrEqual(open.brand!.bottom - 1);
+    }
+    if (size.width >= 1200 && size.height <= 768) {
+      if (open.explore) {
+        expect(
+          overlap(open.probe!, open.explore),
+          "the chart covers the Explore row"
+        ).toBe(false);
+      }
+      if (open.tilt) {
+        expect(
+          overlap(open.probe!, open.tilt),
+          "the chart covers the camera buttons"
+        ).toBe(false);
+      }
     }
     const drawHit = await page.evaluate(() => {
       const draw = document.querySelector(".draw-button");
