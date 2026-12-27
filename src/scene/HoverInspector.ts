@@ -7,7 +7,11 @@ import {
 } from "three";
 import { pickGround } from "../lib/groundPick";
 import { vector3ToLatLng, formatLatLng, geodeticLatitude } from "../lib/geo";
-import { placeReadout, type ReadoutBox } from "./readoutPlace";
+import {
+  clampReadoutAboveFloor,
+  placeReadout,
+  type ReadoutBox,
+} from "./readoutPlace";
 import type {
   Admin1Region,
   CountryIndex,
@@ -413,8 +417,57 @@ export class HoverInspector {
     } else {
       root.style.removeProperty("--top-stack-floor");
     }
+    let top = placed.top;
+    // On a narrow phone the expanded dock, the credits, and the drag hint
+    // sit on the lower globe. Keep the pill above them, or hide it when
+    // that row is gone.
+    if (window.innerWidth <= 540) {
+      const floor = this.phoneBottomFloor();
+      if (floor !== null) {
+        const clamped = clampReadoutAboveFloor({
+          top,
+          height,
+          floor,
+          pad,
+        });
+        if (!clamped.fits) {
+          this.tooltip.classList.remove("is-visible");
+          this.tooltip.setAttribute("aria-hidden", "true");
+          return;
+        }
+        top = clamped.top;
+      }
+    }
     // Whole pixels. A fractional translate blurs the text.
-    this.tooltip.style.transform = `translate(${placed.left}px, ${placed.top}px)`;
+    this.tooltip.style.transform = `translate(${placed.left}px, ${top}px)`;
+  }
+
+  /** Top of the phone dock or credits, whichever sits higher. */
+  private phoneBottomFloor(): number | null {
+    let floor = window.innerHeight;
+    let found = false;
+    for (const selector of [
+      ".controls",
+      ".attribution",
+      ".overlay--bottom",
+      ".explore__line",
+    ]) {
+      const el = document.querySelector(selector);
+      if (!(el instanceof HTMLElement)) continue;
+      const style = getComputedStyle(el);
+      if (
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        style.opacity === "0"
+      ) {
+        continue;
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) continue;
+      floor = Math.min(floor, rect.top);
+      found = true;
+    }
+    return found ? floor : null;
   }
 
   /**

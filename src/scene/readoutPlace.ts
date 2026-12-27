@@ -99,3 +99,19 @@ export function placeReadout(input: {
     stackFloor: inCorner ? Math.round(top + height + GAP) : 0,
   };
 }
+
+/**
+ * Keep a phone coordinate pill above the timeline dock and the credits.
+ * Desktop leaves the pointer placement alone.
+ */
+export function clampReadoutAboveFloor(input: {
+  top: number;
+  height: number;
+  floor: number;
+  pad?: number;
+}): { top: number; fits: boolean } {
+  const pad = input.pad ?? 14;
+  const maxTop = input.floor - GAP - input.height;
+  if (maxTop < pad) return { top: pad, fits: false };
+  return { top: Math.round(Math.min(input.top, maxTop)), fits: true };
+}
