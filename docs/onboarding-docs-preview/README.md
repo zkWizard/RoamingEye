@@ -16,3 +16,26 @@ the change, then the same sections after the rewrite.
   citation docs, and contract-test notes.
 - `before-contributing-setup.png` / `after-contributing-setup.png`: the
   CONTRIBUTING development setup and script table.
+- `before-readme-features.png` / `after-readme-features.png`: the README
+  feature list after night lights and daily rain, including the probe
+  wording.
+- `before-readme-use-cases.png` / `after-readme-use-cases.png`: the README
+  research examples table.
+- `before-readme-data-provenance.png` / `after-readme-data-provenance.png`:
+  the README Data and provenance table.
+- `before-readme-contributing.png` / `after-readme-contributing.png`: the
+  README contributing links.
+- `before-readme-pr-queue.png` / `after-readme-pr-queue.png`: the README
+  note on where contributor work lives.
+- `before-contributing-first-issues.png` / `after-contributing-first-issues.png`:
+  the CONTRIBUTING starting labels.
+- `before-adding-a-data-layer-cadence.png` / `after-adding-a-data-layer-cadence.png`:
+  the layer guide cadence and special layers list.
+- `before-adding-a-data-layer-step-13.png` / `after-adding-a-data-layer-step-13.png`:
+  the layer guide unit-test step and rain tip.
+- `before-adding-a-data-layer-find.png` / `after-adding-a-data-layer-find.png`:
+  the layer guide everyday-names step, plus the optional picture-card and
+  search-phrase step.
+- `before-readme-what-it-does-search.png` / `after-readme-what-it-does-search.png`:
+  the README "What it does" list, including picture cards, everyday search,
+  and the What's here? button labels.

@@ -85,6 +85,11 @@ test(
     const last = page.locator(".toolbar .toolbar__item").last();
     await expect(last).toHaveAttribute("data-overlay", "atmosphere");
     await last.scrollIntoViewIfNeeded();
+    // Extra picture cards make the sheet longer, so the last toggle can
+    // land in view while Stories still sits below the fold.
+    await page.locator(".toolbar__body").evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
 
     await expect(toolbar).toHaveAttribute("data-overflow", "start");
 

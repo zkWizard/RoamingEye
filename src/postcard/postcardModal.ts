@@ -4,8 +4,9 @@
  */
 
 import { record } from "../analytics";
+import { canSharePngFile, pngShareFile, sharePngFile } from "../lib/shareLink";
 import { FocusTrap } from "../ui/modal";
-import { captureGlobeSnapshot } from "./postcardCapture";
+import { captureGlobeSnapshotAfterFrame } from "./postcardCapture";
 import {
   canvasToPngBlob,
   composePostcard,
@@ -75,6 +76,12 @@ export class PostcardModal {
     this.syncForm();
     this.root.classList.add("is-open");
     this.root.setAttribute("aria-hidden", "false");
+    const preview =
+      this.root.querySelector<HTMLImageElement>(".postcard__preview");
+    if (preview) {
+      preview.removeAttribute("src");
+      preview.hidden = true;
+    }
     this.trap.activate(
       this.root.querySelector(".postcard__panel") as HTMLElement
     );
@@ -88,7 +95,14 @@ export class PostcardModal {
     this.root.setAttribute("aria-hidden", "true");
     this.trap.deactivate();
     this.blob = null;
+    this.syncShareButton();
     this.revokePreview();
+    const preview =
+      this.root.querySelector<HTMLImageElement>(".postcard__preview");
+    if (preview) {
+      preview.removeAttribute("src");
+      preview.hidden = true;
+    }
   }
 
   private bind(): void {
@@ -140,6 +154,11 @@ export class PostcardModal {
       ?.addEventListener("click", () => {
         void this.copy();
       });
+    this.root
+      .querySelector(".postcard__share")
+      ?.addEventListener("click", () => {
+        void this.share();
+      });
 
     document.addEventListener("keydown", (event) => {
       if (
@@ -180,7 +199,11 @@ export class PostcardModal {
     if (!this.state.open || !this.facts) return;
     const token = ++this.renderToken;
     this.state = reducePostcard(this.state, { type: "render-start" });
-    const source = captureGlobeSnapshot(() => this.host.captureGlobe());
+    this.paintStatus();
+    const source = await captureGlobeSnapshotAfterFrame(() =>
+      this.host.captureGlobe()
+    );
+    if (token !== this.renderToken || !this.state.open) return;
     if (!source) {
       this.state = reducePostcard(this.state, {
         type: "fail",
@@ -211,12 +234,14 @@ export class PostcardModal {
       return;
     }
     this.blob = blob;
+    this.syncShareButton();
     const preview =
       this.root.querySelector<HTMLImageElement>(".postcard__preview");
     if (preview) {
       this.revokePreview();
       this.previewUrl = URL.createObjectURL(blob);
       preview.src = this.previewUrl;
+      preview.hidden = false;
       preview.alt = `${this.state.title || "Earth"} postcard`;
     }
     this.state = reducePostcard(this.state, { type: "render-ready" });
@@ -240,6 +265,48 @@ export class PostcardModal {
     );
     record("share");
     this.host.announce?.("Postcard downloaded");
+  }
+
+  private syncShareButton(): void {
+    const button =
+      this.root.querySelector<HTMLButtonElement>(".postcard__share");
+    if (!button) return;
+    if (!this.blob || !this.facts) {
+      button.hidden = true;
+      return;
+    }
+    const file = pngShareFile(
+      this.blob,
+      postcardFilename(
+        this.state.title || this.facts.title,
+        this.facts.dateStamp
+      )
+    );
+    button.hidden = !canSharePngFile(file);
+  }
+
+  private async share(): Promise<void> {
+    if (!this.blob || !this.facts) await this.renderPreview();
+    if (!this.blob || !this.facts) {
+      this.host.fail?.("Couldn't share the postcard. Try Download PNG.");
+      return;
+    }
+    const filename = postcardFilename(
+      this.state.title || this.facts.title,
+      this.facts.dateStamp
+    );
+    const result = await sharePngFile(
+      this.blob,
+      filename,
+      this.state.title || this.facts.title
+    );
+    if (result === "cancelled") return;
+    if (result === "shared") {
+      record("share");
+      this.host.announce?.("Postcard shared");
+      return;
+    }
+    await this.download();
   }
 
   private async copy(): Promise<void> {
@@ -299,6 +366,7 @@ function modalMarkup(): string {
           <div class="postcard__actions">
             <button type="button" class="postcard__download">Download PNG</button>
             <button type="button" class="postcard__copy">Copy image</button>
+            <button type="button" class="postcard__share" hidden>Share</button>
           </div>
         </div>
       </div>

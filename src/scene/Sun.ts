@@ -25,7 +25,7 @@ import {
   type RealEarthUniforms,
 } from "./realEarthMaterial";
 import { setBuildingSun } from "./osmBuildings/buildingSun";
-import { TWILIGHT_GAIN } from "../lib/realLight";
+import { nightLightsSurfaceUnshaded, TWILIGHT_GAIN } from "../lib/realLight";
 import { goldenHourOn } from "../lib/sunClock";
 
 /** A terrain globe that can restamp lighting onto tiles as they load. */
@@ -47,6 +47,8 @@ export interface SunHooks {
   getRealLight: () => boolean;
   /** Day and night on science colours. Default off, so legends stay exact. */
   getScienceLight: () => boolean;
+  /** Active picture. Night lights turns the terminator off on the globe. */
+  getLayerId: () => string;
 }
 
 export interface IlluminationSnapshot {
@@ -104,6 +106,11 @@ export function attachSun(hooks: SunHooks): SunHandle {
     const scienceLight = hooks.getScienceLight();
     uniforms.uRealLight.value = realLight ? 1 : 0;
     uniforms.uScienceLight.value = scienceLight ? 1 : 0;
+    uniforms.uNightLightsFlat.value = nightLightsSurfaceUnshaded(
+      hooks.getLayerId()
+    )
+      ? 1
+      : 0;
     uniforms.uTwilightGain.value = goldenHourOn() ? 0.64 : TWILIGHT_GAIN;
     // The month has faded, so the satellite photo is the picture. Night
     // shade would turn that daytime mosaic grey. A covered view, including

@@ -101,6 +101,7 @@ import { createLiveCyclonesOverlay } from "./live/cyclones/menu";
 import { createLiveFiresOverlay } from "./live/fires/menu";
 import { createTodayEarthOverlay } from "./live/today/menu";
 import { plainLayerName, plainSourceName } from "./lib/plainLanguage";
+import { timelineDockClearPx } from "./lib/toolbarDockClear";
 import type { ViewCard } from "./ui/viewCards";
 import type { TerrainGlobe } from "./scene/TerrainGlobe";
 import {
@@ -655,7 +656,7 @@ function syncClosePlace(on: boolean): void {
     return;
   }
   el.hidden = false;
-  el.textContent = name;
+  if (el.textContent !== name) el.textContent = name;
 }
 
 // --- Temporal imagery pipeline ----------------------------------------------
@@ -4800,7 +4801,25 @@ const syncStatusNotices = oncePerTurn(() => {
   );
 });
 
+const syncTimelineDockClear = oncePerTurn(() => {
+  const phone = window.matchMedia("(max-width: 540px)").matches;
+  if (phone) {
+    document.documentElement.style.removeProperty("--timeline-dock-clear");
+    return;
+  }
+  const dock = document.querySelector(".overlay--bottom");
+  const height = dock?.getBoundingClientRect().height ?? 0;
+  const next = `${timelineDockClearPx(height)}px`;
+  if (
+    document.documentElement.style.getPropertyValue("--timeline-dock-clear") !==
+    next
+  ) {
+    document.documentElement.style.setProperty("--timeline-dock-clear", next);
+  }
+});
+
 const syncMobileDockHeight = oncePerTurn(() => {
+  syncTimelineDockClear();
   if (!appShellEl || !controlsEl || !mobileCompactMq?.matches) {
     syncStatusNotices();
     return;
@@ -4847,6 +4866,7 @@ mobileCompactMq?.addEventListener("change", calmPhoneHint);
 ).__FIT_MOBILE_GLOBE__ = fitMobileGlobeInChrome;
 whenFirstGlobe(() => {
   calmPhoneHint();
+  void import("./ui/dockClearance").then((m) => m.watchDockClearance());
 });
 if (controlsEl) {
   const dockResize = new ResizeObserver(() => syncMobileDockHeight());
@@ -4859,6 +4879,7 @@ if (controlsEl) {
   if (dockEl) dockResize.observe(dockEl, { box: "border-box" });
   const searchEl = document.querySelector(".search");
   if (searchEl) dockResize.observe(searchEl, { box: "border-box" });
+  window.addEventListener("resize", syncMobileDockHeight);
 }
 window.addEventListener("resize", syncStatusNotices);
 if (appShellEl) {
@@ -6042,6 +6063,7 @@ const renderFrame = (): void => {
   const zoomPhoto =
     !studyOpen && photo && !photoBase && !compare.showing && !todayEarthOn;
   if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
+  else if (zoomPhotoOn) syncClosePlace(true);
   const satellite = studyOpen;
   const closePhoto =
     !studyOpen &&

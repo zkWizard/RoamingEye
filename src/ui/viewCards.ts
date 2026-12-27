@@ -26,6 +26,20 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     thumbnailLayer: "ndvi",
   },
   {
+    id: "rain",
+    title: plainLayerName("precip"),
+    blurb: "Rain and snow today",
+    layer: "precip",
+    thumbnailLayer: "precip",
+  },
+  {
+    id: "night",
+    title: plainLayerName("nightlights"),
+    blurb: "Cities glow after dark",
+    layer: "nightlights",
+    thumbnailLayer: "nightlights",
+  },
+  {
     id: "smoke",
     title: plainLayerName("aerosol"),
     blurb: plainLayerSubtitle("aerosol"),
@@ -41,6 +55,13 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     thumbnailLayer: "snow",
   },
   {
+    id: "snow-water",
+    title: plainLayerName("swe"),
+    blurb: "Water stored in snow",
+    layer: "swe",
+    thumbnailLayer: "swe",
+  },
+  {
     id: "ocean",
     title: plainLayerName("sst"),
     blurb: plainLayerSubtitle("sst"),
@@ -53,13 +74,6 @@ export const VIEW_CARDS: readonly ViewCard[] = [
     blurb: plainLayerSubtitle("lst"),
     layer: "lst",
     thumbnailLayer: "lst",
-  },
-  {
-    id: "rain",
-    title: plainLayerName("precip"),
-    blurb: plainLayerSubtitle("precip"),
-    layer: "precip",
-    thumbnailLayer: "precip",
   },
   {
     id: "dry",
@@ -77,29 +91,42 @@ export const VIEW_CARDS: readonly ViewCard[] = [
   },
 ];
 
+function thumbnailTime(layerId: LayerId): string {
+  const layer = LAYERS[layerId];
+  if (layer.static) return "2000-03-01";
+  // Night lights publishes 2012 and 2016 only. June 2024 is a missing year.
+  if (layerId === "nightlights") return "2016-01-01";
+  return "2024-06-01";
+}
+
+function thumbnailPng(layerId: LayerId): boolean {
+  // Rain, night lights, and snow water are PNG so the colours stay exact.
+  // A JPEG of these small maps smears the ramp.
+  return layerId === "precip" || layerId === "nightlights" || layerId === "swe";
+}
+
 /**
- * A small world preview. June 2024 is inside every monthly layer's record,
- * and this string is finished before the card assigns `img.src` — a date is
- * never filled in afterwards. A failed fetch is handled by thumbnailFallback.
+ * A small world preview. June 2024 is inside every monthly layer's record
+ * except night lights, and this string is finished before the card assigns
+ * `img.src`. A date is never filled in afterwards. A failed fetch is handled
+ * by thumbnailFallback.
  */
 export function viewCardThumbnail(layerId: LayerId): string {
   const layer = LAYERS[layerId];
-  // Rain is PNG so the colours stay exact. A JPEG of this small map smears
-  // the ramp and the repaint misses most of the rain.
-  const rain = layerId === "precip";
+  const png = thumbnailPng(layerId);
   const params = new URLSearchParams({
     SERVICE: "WMS",
     REQUEST: "GetMap",
     VERSION: "1.3.0",
     LAYERS: layer.wmsLayer,
     STYLES: "",
-    FORMAT: rain ? "image/png" : "image/jpeg",
+    FORMAT: png ? "image/png" : "image/jpeg",
     CRS: "EPSG:4326",
     BBOX: "-58,-170,72,180",
     WIDTH: "280",
     HEIGHT: "150",
-    TIME: layer.static ? "2000-03-01" : "2024-06-01",
+    TIME: thumbnailTime(layerId),
   });
-  if (rain) params.set("TRANSPARENT", "TRUE");
+  if (layerId === "precip") params.set("TRANSPARENT", "TRUE");
   return `https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?${params}`;
 }

@@ -24,9 +24,11 @@ export const PLAIN_LAYER_NAMES: Record<LayerId, string> = {
   soil: "Ground moisture",
   water: "Surface water",
   snow: "Snow cover",
+  swe: "Snow water",
   aerosol: "Smoke & dust",
   landcover: "Land cover",
   terrain: "Land shape",
+  nightlights: "Night lights",
 };
 
 export function plainLayerName(id: LayerId): string {
@@ -47,13 +49,15 @@ export const PLAIN_LAYER_SUBTITLES: Record<LayerId, string> = {
   lst: "How warm the ground is",
   airtemp: "How warm the air is near the ground",
   sst: "How warm the ocean is",
-  precip: "Rain and snow that day",
+  precip: "Where rain and snow fell today",
   soil: "How wet the ground is",
   water: "Lakes, rivers, and floods that day",
   snow: "Where snow covers land",
+  swe: "How much water the snow holds",
   aerosol: "Dust and smoke in view",
   landcover: "What covers the land, from forest to city",
   terrain: "The shape of the land, from plains to peaks",
+  nightlights: "Where towns and cities glow after dark",
 };
 
 export function plainLayerSubtitle(id: LayerId): string {
@@ -67,6 +71,7 @@ export function plainLayerSubtitle(id: LayerId): string {
 export const FRONT_LAYERS: readonly LayerId[] = [
   "ndvi",
   "precip",
+  "nightlights",
   "aerosol",
   "snow",
   "sst",
@@ -78,6 +83,7 @@ export const MORE_LAYERS: readonly LayerId[] = [
   "airtemp",
   "soil",
   "water",
+  "swe",
   "landcover",
   "terrain",
 ];
@@ -105,6 +111,7 @@ export const PLAIN_CATEGORY_NAMES: Record<LayerCategory, string> = {
   Atmosphere: "Air",
   Land: "Land",
   Terrain: "Land",
+  Night: "Night",
 };
 
 export function plainCategoryName(category: LayerCategory): string {

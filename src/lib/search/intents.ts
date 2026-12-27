@@ -1,7 +1,8 @@
 import { LOOKS, type LookId } from "../../fx/looks";
 import { SETTINGS_COPY } from "../../ui/settingsCopy";
-import { plainLayerName } from "../plainLanguage";
+import { plainLayerName, plainLayerSubtitle } from "../plainLanguage";
 import { LAYER_ORDER, type LayerId } from "../timeline";
+import { snowWaterView, wholeEarthView } from "./topicFly";
 import {
   asksFor3d,
   defaultAskClock,
@@ -100,12 +101,21 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   rain: "precip",
   "show rain": "precip",
   precipitation: "precip",
+  "rain today": "precip",
+  "raining today": "precip",
+  "where is it raining": "precip",
+  "where is it raining today": "precip",
+  "it raining today": "precip",
+  "it raining": "precip",
   greenness: "ndvi",
   "show greenness": "ndvi",
   vegetation: "ndvi",
   snow: "snow",
   "show snow": "snow",
   "snow and ice": "snow",
+  snowpack: "swe",
+  "deep snow": "swe",
+  "snow water": "swe",
   temperature: "airtemp",
   "air temperature": "airtemp",
   "land temperature": "lst",
@@ -117,24 +127,43 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   lakes: "water",
   terrain: "terrain",
   "land shape": "terrain",
+  "night lights": "nightlights",
+  "city lights": "nightlights",
+  "city lights at night": "nightlights",
+  "earth at night": "nightlights",
+  "lights at night": "nightlights",
 };
+
+function layerAction(layerId: LayerId): IntentAction {
+  if (layerId === "nightlights" || layerId === "precip") {
+    return { type: "layer", layerId, view: wholeEarthView() };
+  }
+  if (layerId === "swe") {
+    return { type: "layer", layerId, view: snowWaterView() };
+  }
+  return { type: "layer", layerId };
+}
 
 function layerEntries(): IntentEntry[] {
   const seen = new Map<string, IntentEntry>();
   for (const [phrase, layerId] of Object.entries(LAYER_PHRASES)) {
-    const plain = plainLayerName(layerId);
-    const entry: IntentEntry = {
-      id: `layer:${layerId}:${phrase}`,
-      phrases: [phrase, `show ${plain.toLowerCase()}`],
-      chipLabel: plain,
-      title: plain,
-      subtitle: "Switch map layer",
-      suggest: layerId === "precip",
-      action: { type: "layer", layerId },
-    };
     const prev = seen.get(layerId);
-    if (!prev || phrase.length < prev.phrases[0].length)
-      seen.set(layerId, entry);
+    if (!prev) {
+      const plain = plainLayerName(layerId);
+      seen.set(layerId, {
+        id: `layer:${layerId}`,
+        phrases: [phrase, `show ${plain.toLowerCase()}`],
+        chipLabel: plain,
+        title: plain,
+        subtitle: plainLayerSubtitle(layerId),
+        suggest: layerId === "precip" || layerId === "nightlights",
+        action: layerAction(layerId),
+      });
+      continue;
+    }
+    if (!prev.phrases.includes(phrase)) {
+      seen.set(layerId, { ...prev, phrases: [...prev.phrases, phrase] });
+    }
   }
   for (const id of LAYER_ORDER) {
     if (seen.has(id)) continue;
@@ -144,8 +173,8 @@ function layerEntries(): IntentEntry[] {
       phrases: [`show ${plain.toLowerCase()}`, plain.toLowerCase()],
       chipLabel: plain,
       title: plain,
-      subtitle: "Switch map layer",
-      action: { type: "layer", layerId: id },
+      subtitle: plainLayerSubtitle(id),
+      action: layerAction(id),
     });
   }
   return [...seen.values()];
@@ -630,16 +659,19 @@ export function parseIntent(
     if (fullTime) return fullTime;
   }
 
+  // Exact everyday lines win over a trailing map word. "Deep snow" is
+  // snow water, not snow cover over a place called Deep.
+  const full = PHRASE_TO_ENTRY.get(normalized);
+  if (full) return entryToHit(full, SCORE_EXACT);
+
+  const exact = PHRASE_TO_ENTRY.get(text);
+  if (exact) return entryToHit(exact, SCORE_EXACT);
+
   const placed = parsePlacedAsk(text, clock);
   if (placed) return placed;
 
   // "where is it night right now" is the dark side, not a place called
   // "It Night Right Now", and not the green night look.
-  const full = PHRASE_TO_ENTRY.get(normalized);
-  if (full && normalized !== text) return entryToHit(full, SCORE_EXACT);
-
-  const exact = PHRASE_TO_ENTRY.get(text);
-  if (exact) return entryToHit(exact, SCORE_EXACT);
 
   const showLayer = text.match(/^show\s+(.+)$/);
   if (showLayer) {

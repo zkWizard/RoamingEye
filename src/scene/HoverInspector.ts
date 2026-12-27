@@ -62,6 +62,43 @@ export function describeGroundPoint(
  * "Open ocean" only after the country index has loaded. Until then the
  * caller keeps the label hidden rather than inventing a name.
  */
+/** How far a coarse coast may miss land before the pill says open ocean. */
+const COAST_SNAP_KM = [8, 16, 28, 40] as const;
+
+function wrapLon(lon: number): number {
+  const wrapped = ((((lon + 180) % 360) + 360) % 360) - 180;
+  return Object.is(wrapped, -0) ? 0 : wrapped;
+}
+
+/**
+ * Natural Earth 110m coasts skip bays and reclaimed shore. A miss still
+ * names the land a short way off, so a city on the water is not "Open ocean".
+ */
+function nearbyLandName(
+  lat: number,
+  lon: number,
+  admin1: RegionIndex<Admin1Region> | undefined,
+  country: CountryIndex | undefined
+): string | null {
+  let countryHit: string | null = null;
+  for (const km of COAST_SNAP_KM) {
+    for (let step = 0; step < 8; step += 1) {
+      const angle = (step / 8) * Math.PI * 2;
+      const lat2 = lat + (Math.cos(angle) * km) / 110.574;
+      if (lat2 > 90 || lat2 < -90) continue;
+      const cos = Math.cos((lat * Math.PI) / 180);
+      const lon2 = wrapLon(
+        lon + (Math.sin(angle) * km) / (111.32 * Math.max(0.2, Math.abs(cos)))
+      );
+      const region = admin1?.lookup(lat2, lon2);
+      if (region) return `${region.name}, ${region.country}`;
+      if (!countryHit) countryHit = country?.lookup(lat2, lon2) ?? null;
+    }
+    if (countryHit) return countryHit;
+  }
+  return countryHit;
+}
+
 export function groundPlaceName(
   point: { lat: number; lon: number },
   admin1: RegionIndex<Admin1Region> | undefined,
@@ -73,6 +110,8 @@ export function groundPlaceName(
   if (region) return `${region.name}, ${region.country}`;
   const name = country?.lookup(place.lat, place.lon);
   if (name) return name;
+  const nearby = nearbyLandName(place.lat, place.lon, admin1, country);
+  if (nearby) return nearby;
   return country ? "Open ocean" : null;
 }
 

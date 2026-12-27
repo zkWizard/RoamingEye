@@ -46,22 +46,22 @@ export function openWhatsHere(
   window.dispatchEvent(new Event("roamingeye:close-my-places"));
   card ??= new WhatsHereCard({
     lookCloser() {
-      track("whats_here_action", { step: "closer" });
+      track("whats_here_action", { action: "closer" });
       record("whatshere");
       if (spot && host) host.lookCloser(spot.lat, spot.lon);
     },
     compareOverTime() {
-      track("whats_here_action", { step: "overtime" });
+      track("whats_here_action", { action: "overtime" });
       record("whatshere");
       if (spot && host) host.compareOverTime(spot.lat, spot.lon);
     },
     seeHistoryChart() {
-      track("whats_here_action", { step: "history" });
+      track("whats_here_action", { action: "history" });
       record("whatshere");
       if (spot && host) host.seeHistoryChart(spot.lat, spot.lon);
     },
     shareSpot() {
-      track("whats_here_action", { step: "share" });
+      track("whats_here_action", { action: "share" });
       record("whatshere");
       const href = spot ? spotShareUrl(spot.lat, spot.lon) : location.href;
       void shareOrCopy(href, "Share this spot").then((result) => {
@@ -74,7 +74,7 @@ export function openWhatsHere(
       });
     },
     savePostcard() {
-      track("whats_here_action", { step: "postcard" });
+      track("whats_here_action", { action: "postcard" });
       record("whatshere");
       document.querySelector<HTMLButtonElement>("#postcard-link")?.click();
     },

@@ -3,6 +3,7 @@ import {
   scienceDrapeAfterPhoto,
   scienceOverlayOpacity,
   scienceShouldDrape,
+  closeUpPhotoAltitude,
   closeUpPhotoWanted,
   sharpMonthOverTerrain,
   sphereStepsAside,
@@ -139,6 +140,22 @@ describe("closeUpPhotoWanted", () => {
   it("waits for a terrain tile, and leaves a comparison on the month", () => {
     expect(closeUpPhotoWanted({ ...ready, surfaceMeshes: 0 })).toBe(false);
     expect(closeUpPhotoWanted({ ...ready, comparing: true })).toBe(false);
+  });
+
+  it("keeps the monthly globe until the satellite picture is painted", () => {
+    expect(closeUpPhotoWanted({ ...ready, photoPainted: false })).toBe(false);
+    expect(
+      closeUpPhotoWanted({ ...ready, photoPainted: false, wasPhoto: true })
+    ).toBe(true);
+    expect(closeUpPhotoWanted({ ...ready, photoPainted: true })).toBe(true);
+  });
+});
+
+describe("closeUpPhotoAltitude", () => {
+  it("uses the landing height while a city flight is still coming in", () => {
+    expect(closeUpPhotoAltitude(800_000, 4_000)).toBe(4_000);
+    expect(closeUpPhotoAltitude(4_000, null)).toBe(4_000);
+    expect(closeUpPhotoAltitude(4_000, 800_000)).toBe(4_000);
   });
 });
 

@@ -95,6 +95,8 @@
   --radius-panel: 24px;
   --radius-inner: 14px;
   --material-blur: blur(14px) saturate(140%);
+  --explore-chip-row: 44px;
+  --timeline-dock-clear: 16rem;
 }
 
 /* Two OS settings the glass chrome ignored. Each panel is a translucent layer
@@ -3022,7 +3024,14 @@ body.search-open .answer-card {
   display: flex;
   flex-direction: column;
   width: min(21rem, calc(100vw - 1.5rem));
-  max-height: calc(100vh - clamp(0.75rem, 2vw, 1.25rem) - 7.5rem - 16rem);
+  max-height: calc(
+    100vh - clamp(0.75rem, 2vw, 1.25rem) - 7.5rem -
+      max(var(--timeline-dock-clear, 16rem), 16rem)
+  );
+  max-height: calc(
+    100dvh - clamp(0.75rem, 2vw, 1.25rem) - 7.5rem -
+      max(var(--timeline-dock-clear, 16rem), 16rem)
+  );
   overflow: hidden;
   background: var(--panel-bg);
   border: 1px solid var(--control-border);
@@ -3034,11 +3043,19 @@ body.search-open .answer-card {
 }
 
 /* A tall laptop has room under the panel. Use it so Settings can show
-   Sky glow without a second scroll. Shorter windows keep the old cap,
-   which is what keeps the panel off the timeline. */
+   Sky glow without a second scroll. Shorter windows keep at least the
+   old cap, and a taller Rain and snow dock raises that cap further so
+   the panel still stops above the timeline. */
 @media (min-width: 541px) and (min-height: 860px) {
   .toolbar {
-    max-height: calc(100vh - clamp(0.75rem, 2vw, 1.25rem) - 7.5rem - 11.5rem);
+    max-height: calc(
+      100vh - clamp(0.75rem, 2vw, 1.25rem) - 7.5rem -
+        max(var(--timeline-dock-clear, 11.5rem), 11.5rem)
+    );
+    max-height: calc(
+      100dvh - clamp(0.75rem, 2vw, 1.25rem) - 7.5rem -
+        max(var(--timeline-dock-clear, 11.5rem), 11.5rem)
+    );
   }
 }
 
@@ -3785,7 +3802,9 @@ body.search-open .answer-card {
   top: auto;
   right: auto;
   left: calc(clamp(0.75rem, 2vw, 1.25rem) + 13.5rem);
-  bottom: calc(var(--tilt-dock-bottom, 7.5rem) + 0.15rem);
+  bottom: calc(
+    var(--tilt-dock-bottom, 7.5rem) + var(--tilt-dock-lift, 0px) + 0.15rem
+  );
   width: max-content;
   max-width: 12rem;
   max-height: none;
@@ -5003,7 +5022,7 @@ body.search-open .answer-card {
   #app:has(#explore:not([hidden])) .measure-ui {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + 44px + 0.55rem
+        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
   }
 
@@ -7067,8 +7086,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     width: auto;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 3.6rem);
     max-height: min(
-      11.4rem,
-      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+      16.25rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
     );
     overflow-y: auto;
   }
@@ -7209,7 +7228,9 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
    panel already scrolls inside itself. */
 @media (min-width: 541px) and (min-height: 640px) {
   .place-insights {
-    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 11.5rem);
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - 11.5rem - var(--tilt-dock-lift, 0px)
+    );
   }
 
   body:has(.near-here--with-insights:not([hidden])) {
@@ -7278,8 +7299,8 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     bottom: calc(
       var(--phone-readout-gap, 8.5rem) + 3.6rem +
         min(
-          11.4rem,
-          calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+          16.25rem,
+          calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
         ) +
         0.7rem
     );
@@ -8351,9 +8372,10 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 }
 
 /* The panel's top and max-height live on `.toolbar` itself. It is anchored
-   under the actions pill and stops 16rem short of the window, which is the
-   room the dock and the credits need. A later breakpoint that recentres it
-   or pins `top: 200px` puts the panel over Compare again. */
+   under the actions pill and stops above the live timeline dock, plus a
+   small gap, so a tall Rain and snow dock cannot cover Settings. A later
+   breakpoint that recentres it or pins `top: 200px` puts the panel over
+   Compare again. */
 
 /* --- Place vs place --------------------------------------------------------
    A card beside the map, not a modal. The globe keeps receiving drags
@@ -8990,6 +9012,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
    leave this column and sit on the left edge, above the dock. */
 #app {
   --tilt-dock-bottom: 7.5rem;
+  --tilt-dock-lift: 0px;
   --tilt-dock-height: 2.75rem;
   --tilt-dock-gap: 1.25rem;
 }
@@ -9002,7 +9025,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 .corner-stack {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: var(--tilt-dock-bottom);
+  bottom: calc(var(--tilt-dock-bottom) + var(--tilt-dock-lift, 0px));
   z-index: 7;
   display: flex;
   flex-direction: column;
@@ -9039,7 +9062,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 #app > .tilt-dock {
   position: absolute;
   left: clamp(0.75rem, 2vw, 1.25rem);
-  bottom: var(--tilt-dock-bottom);
+  bottom: calc(var(--tilt-dock-bottom) + var(--tilt-dock-lift, 0px));
   z-index: 7;
 }
 
@@ -9056,13 +9079,17 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 @media (min-width: 900px) and (max-width: 1279px) and (min-height: 461px) {
   .place-insights {
-    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 15.5rem);
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - 15.5rem - var(--tilt-dock-lift, 0px)
+    );
   }
 }
 
 @media (min-width: 1280px) and (min-height: 640px) {
   .place-insights {
-    max-height: calc(100vh - clamp(13rem, 30vh, 18rem) - 15.5rem);
+    max-height: calc(
+      100vh - clamp(13rem, 30vh, 18rem) - 15.5rem - var(--tilt-dock-lift, 0px)
+    );
   }
 }
 
@@ -9080,7 +9107,7 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     .place-insights {
     max-height: calc(
       100vh - clamp(13rem, 30vh, 18rem) - var(--tilt-dock-bottom) -
-        var(--corner-stack-height, 16rem) - 0.75rem
+        var(--tilt-dock-lift, 0px) - var(--corner-stack-height, 16rem) - 0.75rem
     );
   }
 }
@@ -11521,7 +11548,8 @@ body:has(.wonders-visit:not([hidden])) .live-key {
      the action labels do not wrap in a narrow strip beside N. */
   .searched-place:not(.whats-here) {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+        var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
     left: max(0.6rem, env(safe-area-inset-left, 0px));
@@ -11532,8 +11560,8 @@ body:has(.wonders-visit:not([hidden])) .live-key {
       calc(
         100dvh -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
-              0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+              var(--explore-chip-row, 44px) + 0.55rem
           ) -
           (var(--phone-readout-gap, 8.5rem) + 13.4rem)
       )
@@ -11578,7 +11606,8 @@ body:has(.wonders-visit:not([hidden])) .live-key {
      the action row and the 20 year values stay readable. */
   body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+        var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
     left: max(0.6rem, env(safe-area-inset-left, 0px));
@@ -11589,17 +11618,18 @@ body:has(.wonders-visit:not([hidden])) .live-key {
       calc(
         100dvh -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
-              0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+              var(--explore-chip-row, 44px) + 0.55rem
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
-            11.4rem,
-            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+            16.25rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
           ) -
           0.45rem
       )
     );
+    overflow: auto;
     padding-top: 0.55rem;
     padding-bottom: 0.55rem;
   }
@@ -11609,6 +11639,18 @@ body:has(.wonders-visit:not([hidden])) .live-key {
     .searched-place__photo {
     width: 3.85rem;
     height: 3.85rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__today,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__sun,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__facts {
+    display: none;
   }
 
   body:has(.place-insights.is-open)
@@ -11663,7 +11705,7 @@ body:has(.wonders-visit:not([hidden])) .live-key {
         100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
           (
             clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-              0.45rem + 36px + 0.45rem + 44px + 0.55rem
+              0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.55rem
           )
       )
     );
@@ -11800,9 +11842,15 @@ body.search-open .explore {
 .explore__label {
   flex: none;
   margin: 0;
+  padding: 0.4rem 0.8rem;
   font-size: 0.84rem;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--fg);
+  background: var(--panel-bg-strong);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  box-shadow: var(--surface-edge);
 }
 
 .explore__chips {
@@ -11867,13 +11915,14 @@ body.search-open .explore {
 @media (max-width: 540px) {
   .explore__chip,
   .explore__hide {
-    padding: 0.35rem 0.62rem;
+    padding: 0.35rem 0.58rem;
   }
 
   .explore__chip {
-    max-width: min(18.5rem, calc(100vw - 5.6rem));
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: 100%;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
   }
 }
 
@@ -11985,7 +12034,7 @@ body.search-open .explore {
   #app:has(#explore:not([hidden])) .today-earth-label {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + 44px + 0.45rem
+        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.45rem
     );
   }
 
@@ -11993,7 +12042,8 @@ body.search-open .explore {
     .today-earth-label {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + 44px + 0.45rem + 44px + 0.4rem
+        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.45rem +
+        44px + 0.4rem
     );
   }
 
@@ -12010,13 +12060,21 @@ body.search-open .explore {
   }
 
   .explore__row {
-    gap: 0.7rem;
+    gap: 0.32rem;
+    flex-wrap: nowrap;
+    align-items: flex-start;
   }
 
   .explore__chips {
-    flex: 1 1 0;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
     gap: 0.32rem;
-    padding-right: 0.15rem;
+    padding-right: 0;
+    overflow: visible;
+  }
+
+  .explore__hide {
+    align-self: flex-start;
   }
 
   /* The drag line is a small toast near the bottom, not a second row.
@@ -12061,7 +12119,7 @@ body.search-open .explore {
   #app:has(#explore:not([hidden])) .stories {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + 52px
+        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.5rem
     );
   }
 }
@@ -13878,6 +13936,10 @@ html:not([data-cinema])
   max-height: min(62vh, 34rem);
   object-fit: contain;
 }
+.postcard__preview[hidden],
+.postcard__preview:not([src]) {
+  display: none;
+}
 .postcard__controls {
   display: flex;
   flex-direction: column;
@@ -13930,7 +13992,8 @@ html:not([data-cinema])
   margin-top: auto;
 }
 .postcard__download,
-.postcard__copy {
+.postcard__copy,
+.postcard__share {
   min-height: 40px;
   padding: 0 0.85rem;
   border-radius: 999px;
@@ -13942,7 +14005,8 @@ html:not([data-cinema])
   border-color: var(--accent);
   font-weight: 700;
 }
-.postcard__copy {
+.postcard__copy,
+.postcard__share {
   color: var(--fg);
   background: var(--control-bg);
 }
@@ -15792,7 +15856,7 @@ body.day-night-open .explore__next {
     /* Guess Where pushed Explore down. Sit under those chips, above N and 3D. */
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + 44px + 0.4rem
+        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.4rem
     );
     bottom: auto;
     transform: none;
@@ -15831,7 +15895,7 @@ body.day-night-open .explore__next {
   #app.mobile-compact-ui .day-night-strip {
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + 44px + 0.4rem
+        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.4rem
     );
     bottom: auto;
   }
@@ -15868,7 +15932,7 @@ body.day-night-open .explore__next {
   top: 9.5rem;
   left: 1rem;
   width: min(40rem, calc(100vw - 23.5rem));
-  max-height: calc(100dvh - 9.5rem - 11.5rem);
+  max-height: calc(100dvh - 9.5rem - 11.5rem - var(--tilt-dock-lift, 0px));
   overflow: auto;
   overscroll-behavior: contain;
   padding: 0.8rem 0.85rem 0.9rem;
@@ -15890,7 +15954,7 @@ body.day-night-open .explore__next {
 
 #app:has(#today-earth-label:not([hidden])) .compare-places {
   top: 13.4rem;
-  max-height: calc(100dvh - 13.4rem - 11.5rem);
+  max-height: calc(100dvh - 13.4rem - 11.5rem - var(--tilt-dock-lift, 0px));
 }
 
 .compare-places__head {
@@ -16060,7 +16124,7 @@ body.compare-places-open .ocean-currents {
     flex-direction: column;
     top: calc(
       clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 36px +
-        0.45rem + 36px + 0.45rem + 44px + 0.4rem
+        0.45rem + 36px + 0.45rem + var(--explore-chip-row, 44px) + 0.4rem
     );
     bottom: calc(var(--phone-readout-gap, 14.4rem) + 0.7rem);
     left: 0.55rem;
@@ -16533,7 +16597,8 @@ body.compare-places-open .ocean-currents {
 
   #app:has(#explore:not([hidden])) .today-earth-label {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.45rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+        var(--explore-chip-row, 44px) + 0.45rem
     );
   }
 
@@ -16543,14 +16608,16 @@ body.compare-places-open .ocean-currents {
 
   #app:has(#explore:not([hidden])) .measure-ui {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+        var(--explore-chip-row, 44px) + 0.55rem
     );
   }
 
   .day-night-strip,
   #app.mobile-compact-ui .day-night-strip {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+        var(--explore-chip-row, 44px) + 0.4rem
     );
   }
 
@@ -16562,7 +16629,8 @@ body.compare-places-open .ocean-currents {
   .compare-places,
   #app:has(#today-earth-label:not([hidden])) .compare-places {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.4rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+        var(--explore-chip-row, 44px) + 0.4rem
     );
   }
 
@@ -16572,8 +16640,8 @@ body.compare-places-open .ocean-currents {
       calc(
         100dvh - var(--phone-readout-gap, 8.5rem) - 0.7rem -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
-              0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+              var(--explore-chip-row, 44px) + 0.55rem
           )
       )
     );
@@ -16645,7 +16713,7 @@ body.search-open .discover-panel {
   }
 
   .compare-places {
-    max-height: calc(100dvh - 11.4rem - 11.5rem);
+    max-height: calc(100dvh - 11.4rem - 11.5rem - var(--tilt-dock-lift, 0px));
   }
 
   #app:has(#today-earth-label:not([hidden])) .astronaut-card,
@@ -16793,7 +16861,8 @@ body.search-open .discover-panel {
 @media (max-width: 540px) {
   body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
     top: calc(
-      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px + 0.55rem
+      clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+        var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
     left: max(0.6rem, env(safe-area-inset-left, 0px));
@@ -16804,19 +16873,32 @@ body.search-open .discover-panel {
       calc(
         100dvh -
           (
-            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem + 44px +
-              0.55rem
+            clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+              var(--explore-chip-row, 44px) + 0.55rem
           ) -
           (var(--phone-readout-gap, 8.5rem) + 0.9rem) -
           min(
-            11.4rem,
-            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+            16.25rem,
+            calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
           ) -
           0.45rem
       )
     );
+    overflow: auto;
     padding-top: 0.55rem;
     padding-bottom: 0.55rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__today,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__sun,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__facts {
+    display: none;
   }
 
   .place-insights.is-open {
@@ -16826,8 +16908,8 @@ body.search-open .discover-panel {
     width: auto;
     bottom: calc(var(--phone-readout-gap, 8.5rem) + 3.6rem);
     max-height: min(
-      11.4rem,
-      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 27.2rem)
+      16.25rem,
+      calc(100dvh - var(--phone-readout-gap, 8.5rem) - 22.4rem)
     );
   }
 
@@ -16843,8 +16925,25 @@ body.search-open .discover-panel {
   body:has(#close-place:not([hidden])) .place-insights.is-open {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.85rem);
     max-height: min(
-      12.7rem,
-      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 25.8rem)
+      16.25rem,
+      calc(100dvh - var(--phone-readout-gap, 10.5rem) - 21.9rem)
+    );
+  }
+
+  body:has(#close-place:not([hidden])):has(.place-insights.is-open)
+    .searched-place:not(.whats-here) {
+    max-height: calc(
+      100dvh -
+        (
+          clamp(0.75rem, 2vw, 1.25rem) + 3.6rem + 2.25rem + 0.5rem +
+            var(--explore-chip-row, 44px) + 0.55rem
+        ) -
+        (var(--phone-readout-gap, 10.5rem) + 3.85rem) -
+        min(
+          16.25rem,
+          calc(100dvh - var(--phone-readout-gap, 10.5rem) - 21.9rem)
+        ) -
+        0.45rem
     );
   }
 
@@ -16852,5 +16951,74 @@ body.search-open .discover-panel {
   body:has(#close-place:not([hidden])) .corner-stack,
   body:has(#close-place:not([hidden])) .data-delay-stack {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.7rem);
+  }
+}
+
+/* Phone history needs the four tiles. Compact the place card into a slim
+   header so the action buttons are never clipped, and the satellite photo
+   stays in the gap between the two cards. Desktop stacking is unchanged. */
+@media (max-width: 540px) {
+  body:has(.place-insights.is-open) .searched-place:not(.whats-here) {
+    max-height: none;
+    overflow: visible;
+    padding: 0.5rem 0.7rem 0.5rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__head {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__photo {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__name {
+    font-size: 1rem;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__description {
+    margin-top: 0.12rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__time,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__weather,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__today,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__sun,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__facts,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__actions,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__nearby-title,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__nearby,
+  body:has(.place-insights.is-open)
+    .searched-place:not(.whats-here)
+    .searched-place__quiet {
+    display: none;
   }
 }

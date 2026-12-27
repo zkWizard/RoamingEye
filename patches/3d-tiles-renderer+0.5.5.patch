@@ -81,7 +81,7 @@ index 27475c1..7073ed7 100644
  			if ( ! childIsReady && ! c.traversal.allChildrenReady ) {
  
 diff --git a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js b/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
-index 13ff71e..7557456 100644
+index 13ff71e..fb1b27d 100644
 --- a/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
 +++ b/node_modules/3d-tiles-renderer/src/three/plugins/images/ImageOverlayPlugin.js
 @@ -953,6 +953,14 @@ export class ImageOverlayPlugin {

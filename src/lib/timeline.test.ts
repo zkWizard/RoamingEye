@@ -15,6 +15,7 @@ import {
   clampIndexToLayer,
   monthRangeForLayer,
   nearestMonthIndex,
+  neighboringPublishedMonths,
   formatTimelineLabel,
   utcYearMonth,
   LAYERS,
@@ -33,6 +34,7 @@ describe("coarse monthly tile caps", () => {
     expect(sourceTileLevel(LAYERS.soil.wmts!)).toBe(1);
     expect(sourceTileLevel(LAYERS.lst.wmts!)).toBe(3);
     expect(sourceTileLevel(LAYERS.snow.wmts!)).toBe(3);
+    expect(sourceTileLevel(LAYERS.swe.wmts!)).toBe(1);
     expect(sourceTileLevel(LAYERS.sst.wmts!)).toBe(3);
     // These already match the source grid, so the cap is the published level.
     expect(sourceTileLevel(LAYERS.ndvi.wmts!)).toBe(LAYERS.ndvi.wmts!.maxLevel);
@@ -45,6 +47,9 @@ describe("coarse monthly tile caps", () => {
     );
     expect(sourceTileLevel(LAYERS.water.wmts!)).toBe(
       LAYERS.water.wmts!.maxLevel
+    );
+    expect(sourceTileLevel(LAYERS.nightlights.wmts!)).toBe(
+      LAYERS.nightlights.wmts!.maxLevel
     );
   });
 });
@@ -247,6 +252,8 @@ describe("MOD13A3 distribution gap (NDVI/EVI, April 2025)", () => {
       "sst",
       "water",
       "snow",
+      "swe",
+      "nightlights",
     ]);
     for (const layer of alsoDeclaring) {
       expect(isUnpublished(layer, GAP)).toBe(false);
@@ -396,6 +403,21 @@ describe("MODIS/Aqua SST distribution gaps (daytime monthly composite)", () => {
       expect(isUnpublished(LAYERS.lst, gap)).toBe(false);
       expect(isAvailable(LAYERS.airtemp, gap)).toBe(true);
     }
+  });
+});
+
+describe("AMSRU2 snow water equivalent record", () => {
+  it("starts in August 2012 and skips the advertised empty September 2025", () => {
+    expect(LAYERS.swe.start).toEqual({ year: 2012, month: 8 });
+    expect(LAYERS.swe.latest).toEqual({ year: 2025, month: 8 });
+    expect(LAYERS.swe.unpublished).toEqual([{ year: 2025, month: 9 }]);
+    expect(isUnpublished(LAYERS.swe, { year: 2025, month: 9 })).toBe(true);
+    expect(isAvailable(LAYERS.swe, { year: 2025, month: 8 })).toBe(true);
+    expect(isAvailable(LAYERS.swe, { year: 2012, month: 7 })).toBe(false);
+    const months = monthRangeForLayer(LAYERS.swe);
+    expect(months[0]).toEqual({ year: 2012, month: 8 });
+    expect(months.at(-1)).toEqual({ year: 2025, month: 8 });
+    expect(months).not.toContainEqual({ year: 2025, month: 9 });
   });
 });
 
@@ -561,6 +583,15 @@ describe("annual cadence (land cover)", () => {
     );
   });
 
+  it("names the neighboring published years for close-up warming", () => {
+    const range = monthRangeForLayer(LAYERS.landcover);
+    const index = range.findIndex((ym) => ym.year === 2020);
+    expect(index).toBeGreaterThan(0);
+    expect(
+      neighboringPublishedMonths(LAYERS.landcover, { year: 2020, month: 1 })
+    ).toEqual([range[index - 1], range[index + 1]]);
+  });
+
   it("labels annual entries with the bare year", () => {
     expect(
       formatTimelineLabel(LAYERS.landcover, { year: 2019, month: 1 })
@@ -600,6 +631,73 @@ describe("nearestMonthIndex", () => {
   });
 });
 
+describe("annual cadence (night lights)", () => {
+  const GAPS = [
+    { year: 2013, month: 1 },
+    { year: 2014, month: 1 },
+    { year: 2015, month: 1 },
+  ];
+
+  it("offers only the two years GIBS publishes", () => {
+    expect(LAYERS.nightlights.cadence).toBe("annual");
+    expect(LAYERS.nightlights.closed).toBe(true);
+    expect(LAYERS.nightlights.wmsLayer).toBe("VIIRS_Black_Marble");
+    expect(LAYERS.nightlights.wmts).toEqual({
+      set: "500m",
+      maxLevel: 7,
+      ext: "png",
+    });
+    expect(LAYERS.nightlights.unpublished).toEqual(GAPS);
+    expect(monthRangeForLayer(LAYERS.nightlights)).toEqual([
+      { year: 2012, month: 1 },
+      { year: 2016, month: 1 },
+    ]);
+  });
+
+  it("refuses the unpublished years and anything outside the record", () => {
+    expect(isAvailable(LAYERS.nightlights, { year: 2012, month: 1 })).toBe(
+      true
+    );
+    expect(isAvailable(LAYERS.nightlights, { year: 2016, month: 1 })).toBe(
+      true
+    );
+    for (const gap of GAPS) {
+      expect(isUnpublished(LAYERS.nightlights, gap)).toBe(true);
+      expect(isAvailable(LAYERS.nightlights, gap)).toBe(false);
+    }
+    expect(isAvailable(LAYERS.nightlights, { year: 2011, month: 1 })).toBe(
+      false
+    );
+    expect(isAvailable(LAYERS.nightlights, { year: 2017, month: 1 })).toBe(
+      false
+    );
+  });
+
+  it("addresses GIBS by January 1st of the selected year", () => {
+    const url = gibsWmsUrl(LAYERS.nightlights, { year: 2016, month: 1 });
+    expect(url).toContain("TIME=2016-01-01");
+    expect(url).toContain("LAYERS=VIIRS_Black_Marble");
+    expect(
+      formatTimelineLabel(LAYERS.nightlights, { year: 2012, month: 1 })
+    ).toBe("2012");
+  });
+
+  it("stays out of the boot freshness probe", () => {
+    expect(
+      FRESHNESS_FAMILIES.some((family) => family.layers.includes("nightlights"))
+    ).toBe(false);
+  });
+
+  it("warms the other published year, not the unpublished months beside it", () => {
+    expect(
+      neighboringPublishedMonths(LAYERS.nightlights, { year: 2016, month: 1 })
+    ).toEqual([{ year: 2012, month: 1 }]);
+    expect(
+      neighboringPublishedMonths(LAYERS.nightlights, { year: 2012, month: 1 })
+    ).toEqual([{ year: 2016, month: 1 }]);
+  });
+});
+
 describe("compiled freshness baselines", () => {
   // These pins ARE the cold-boot timeline: what the app renders before the
   // DescribeDomains probe answers, and all it has if the probe fails. A
@@ -632,6 +730,8 @@ describe("compiled freshness baselines", () => {
     expect(LAYERS.aerosol.latest).toEqual({ year: 2026, month: 10 });
     expect(LAYERS.soil.latest).toEqual({ year: 2026, month: 8 });
     expect(LAYERS.sst.latest).toEqual({ year: 2026, month: 4 });
+    expect(LAYERS.swe.latest).toEqual({ year: 2025, month: 8 });
+    expect(LAYERS.swe.start).toEqual({ year: 2012, month: 8 });
   });
 
   it("never claims a month past the global newest", () => {

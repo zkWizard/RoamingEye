@@ -63,6 +63,12 @@ const NSIDC_DAAC: DatasetArchive = {
   url: "https://nsidc.org/data/",
 };
 
+const LAADS_DAAC: DatasetArchive = {
+  name: "NASA Level-1 and Atmosphere Archive and Distribution System Distributed Active Archive Center (LAADS DAAC)",
+  abbreviation: "LAADS DAAC",
+  url: "https://ladsweb.modaps.eosdis.nasa.gov/",
+};
+
 /**
  * DOI → publishing archive, verified 2026-08-13 by resolving each DOI and
  * reading the archive its landing page belongs to. The comment on each line
@@ -82,6 +88,8 @@ const ARCHIVE_BY_DOI: Readonly<Record<string, DatasetArchive>> = {
   "10.5067/MODSA-MO9D9": PO_DAAC, // earthdata catalog: pocloud-modis-aqua-l3-sst-…
   "10.5067/OPDSW-PL3V1": PO_DAAC, // earthdata catalog: pocloud-opera-l3-dswx-hls-v1-1.0
   "10.5067/MODIS/MOD10CM.061": NSIDC_DAAC, // nsidc.org/data/MOD10CM/versions/61
+  "10.5067/43NH9LHM9YRK": NSIDC_DAAC, // earthdata catalog: nsidc-cprd-au-mosno-1
+  "10.5067/VIIRS/VNP46A4.002": LAADS_DAAC, // earthdata catalog: laads-vnp46a4-2
 };
 
 /**

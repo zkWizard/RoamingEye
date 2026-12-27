@@ -152,7 +152,7 @@ export function bootDiscover(): void {
     );
     const control = button?.dataset.discover as DiscoverControl | undefined;
     if (!control) return;
-    track("discover_pick", { pick: control });
+    track("discover_pick", { control });
     setOpen(false);
     void openDiscoverControl(control);
   });

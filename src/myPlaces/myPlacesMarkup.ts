@@ -9,6 +9,7 @@ export interface MyPlacesDrawerModel {
   spots: readonly SavedSpot[];
   renamingId?: string | null;
   copiedId?: string | null;
+  sharedId?: string | null;
 }
 
 export function escapeHtml(value: string): string {
@@ -22,10 +23,12 @@ export function escapeHtml(value: string): string {
 function spotRow(spot: SavedSpot, model: MyPlacesDrawerModel): string {
   const renaming = model.renamingId === spot.id;
   const copied = model.copiedId === spot.id;
+  const shared = model.sharedId === spot.id;
+  const copyLabel = shared ? "Shared" : copied ? "Link copied!" : "Copy link";
   const name = renaming
     ? `<input class="my-places__rename" data-rename-input="${escapeHtml(spot.id)}" value="${escapeHtml(spot.label)}" maxlength="80" aria-label="Rename ${escapeHtml(spot.label)}" />`
     : `<button type="button" class="my-places__open" data-open-spot="${escapeHtml(spot.id)}"><span class="my-places__name">${escapeHtml(spot.label)}</span><span class="my-places__meta"><span class="my-places__tag">${escapeHtml(layerTag(spot))}</span><span class="my-places__date">${escapeHtml(formatSavedDate(spot.savedAt))}</span></span></button>`;
-  return `<li class="my-places__item" data-spot-id="${escapeHtml(spot.id)}">${name}<div class="my-places__row-actions"><button type="button" class="my-places__tiny" data-rename-spot="${escapeHtml(spot.id)}">${renaming ? "Save name" : "Rename"}</button><button type="button" class="my-places__tiny" data-copy-spot="${escapeHtml(spot.id)}">${copied ? "Link copied!" : "Copy link"}</button><button type="button" class="my-places__tiny my-places__tiny--danger" data-delete-spot="${escapeHtml(spot.id)}">Delete</button></div></li>`;
+  return `<li class="my-places__item" data-spot-id="${escapeHtml(spot.id)}">${name}<div class="my-places__row-actions"><button type="button" class="my-places__tiny" data-rename-spot="${escapeHtml(spot.id)}">${renaming ? "Save name" : "Rename"}</button><button type="button" class="my-places__tiny" data-copy-spot="${escapeHtml(spot.id)}">${copyLabel}</button><button type="button" class="my-places__tiny my-places__tiny--danger" data-delete-spot="${escapeHtml(spot.id)}">Delete</button></div></li>`;
 }
 
 function emptyState(): string {

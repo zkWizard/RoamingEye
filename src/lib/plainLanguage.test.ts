@@ -35,9 +35,11 @@ describe("plain layer names", () => {
       soil: "Ground moisture",
       water: "Surface water",
       snow: "Snow cover",
+      swe: "Snow water",
       aerosol: "Smoke & dust",
       landcover: "Land cover",
       terrain: "Land shape",
+      nightlights: "Night lights",
     });
     const seen = new Set<string>();
     for (const id of LAYER_ORDER) {
@@ -73,6 +75,7 @@ describe("plain section names", () => {
       Atmosphere: "Air",
       Land: "Land",
       Terrain: "Land",
+      Night: "Night",
     });
     const categories = Object.keys(PLAIN_CATEGORY_NAMES) as LayerCategory[];
     for (const category of categories) {
@@ -88,15 +91,19 @@ describe("plain section names", () => {
       "Snow & ice",
       "Air",
       "Land",
+      "Night",
     ]);
     const land = layerSections().find((section) => section.title === "Land");
     expect(land?.ids).toEqual(["landcover", "terrain"]);
+    const night = layerSections().find((section) => section.title === "Night");
+    expect(night?.ids).toEqual(["nightlights"]);
   });
 
-  it("leads with six pictures and keeps the rest behind More", () => {
+  it("leads with seven pictures and keeps the rest behind More", () => {
     expect(FRONT_LAYERS).toEqual([
       "ndvi",
       "precip",
+      "nightlights",
       "aerosol",
       "snow",
       "sst",
@@ -130,11 +137,15 @@ describe("plain source names", () => {
       "NASA land satellites, one day a month"
     );
     expect(plainSourceName("snow")).toBe("NASA Terra satellite, monthly");
+    expect(plainSourceName("swe")).toBe("Microwave satellite, monthly");
     expect(plainSourceName("aerosol")).toBe("NASA weather model, monthly");
     expect(plainSourceName("landcover")).toBe(
       "NASA Terra and Aqua satellites, yearly"
     );
     expect(plainSourceName("terrain")).toBe("NASA elevation model");
+    expect(plainSourceName("nightlights")).toBe(
+      "NASA Suomi NPP satellite, yearly"
+    );
     for (const id of LAYER_ORDER) {
       const line = plainSourceName(id);
       expect(line).toBe(LAYERS[id].sourcePlain);

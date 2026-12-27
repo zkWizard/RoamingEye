@@ -24,6 +24,8 @@ export interface RealEarthUniforms {
   uRealLight: { value: number };
   /** 1 when the satellite photo is the picture, so night shade stays off it. */
   uPhotoFlat: { value: number };
+  /** 1 while Night lights is the picture, so the mosaic stays unshaded. */
+  uNightLightsFlat: { value: number };
   uScienceLight: { value: number };
   uNightEmissive: { value: number };
   uHasNight: { value: number };
@@ -43,6 +45,7 @@ export function createRealEarthUniforms(): RealEarthUniforms {
     uSunScience: { value: new Vector3(1, 0, 0) },
     uRealLight: { value: 1 },
     uPhotoFlat: { value: 0 },
+    uNightLightsFlat: { value: 0 },
     uScienceLight: { value: 0 },
     uNightEmissive: { value: 0 },
     uHasNight: { value: 0 },
@@ -70,6 +73,7 @@ function declare(
   shader.uniforms.uSunScience = uniforms.uSunScience;
   shader.uniforms.uRealLight = uniforms.uRealLight;
   shader.uniforms.uPhotoFlat = uniforms.uPhotoFlat;
+  shader.uniforms.uNightLightsFlat = uniforms.uNightLightsFlat;
   shader.uniforms.uScienceLight = uniforms.uScienceLight;
   shader.uniforms.uNightEmissive = uniforms.uNightEmissive;
   shader.uniforms.uHasNight = uniforms.uHasNight;
@@ -80,6 +84,7 @@ uniform vec3 uSunImagery;
 uniform vec3 uSunScience;
 uniform float uRealLight;
 uniform float uPhotoFlat;
+uniform float uNightLightsFlat;
 uniform float uScienceLight;
 uniform float uNightEmissive;
 uniform float uHasNight;
@@ -142,7 +147,7 @@ if (reImageryCover <= 0.0 && reScienceCover <= 0.0) {
   imagery = diffuseColor.rgb;
 }
 vec3 nightLights = reNightCityLights(vNightWorld, uHasNight);
-if (uPhotoFlat > 0.5) {
+if (uPhotoFlat > 0.5 || uNightLightsFlat > 0.5) {
   vec3 outc = imagery;
   if (reScienceCover > 0.001) {
     vec3 sci = reScienceStraight / max(reScienceCover, 0.001);
@@ -164,7 +169,9 @@ if (uPhotoFlat > 0.5) {
 `;
 
 const SCIENCE_LIGHT = /* glsl */ `
-if (uRealLight > 0.5) {
+if (uNightLightsFlat > 0.5) {
+  outgoingLight = diffuseColor.rgb;
+} else if (uRealLight > 0.5) {
   if (diffuseColor.a < 0.02) {
     // The colour map leaves water empty, so the bright daytime photo shows
     // through. Cover that hole with the same sun. Day stays clear so the
@@ -273,7 +280,9 @@ export function patchScienceMaterial(
 }
 
 const BASIC_LIGHT = /* glsl */ `
-if (uRealLight > 0.5) {
+if (uNightLightsFlat > 0.5) {
+  outgoingLight = diffuseColor.rgb;
+} else if (uRealLight > 0.5) {
   vec3 nrm = normalize(mat3(viewMatrix) * normalize(vReWorld));
   vec3 viewPos = -(viewMatrix * vec4(vReWorld, 1.0)).xyz;
   vec3 nightLights = reNightCityLights(vReWorld, uHasNight);

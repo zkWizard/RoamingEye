@@ -286,6 +286,7 @@ export function bootFromScene(scene: Scene, terrain: SceneSun): void {
     getClock: clock,
     getRealLight: () => choice.real,
     getScienceLight: () => choice.science,
+    getLayerId: () => activeMonth().layerId,
   });
   maybeLoadNightLights = (): void => {
     if (!choice.real) return;

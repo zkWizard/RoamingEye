@@ -4,7 +4,9 @@ import {
   fireShowcase,
   nightSideView,
   snowShowcase,
+  snowWaterView,
   stormSearchView,
+  wholeEarthView,
 } from "./topicFly";
 
 describe("nightSideView", () => {
@@ -34,6 +36,12 @@ describe("seasonal showcases", () => {
     expect(snowShowcase(11).lat).toBeGreaterThan(40);
     expect(snowShowcase(11).lat).toBeLessThan(50);
     expect(snowShowcase(6).lat).toBeLessThan(0);
+  });
+
+  it("pulls back for rain and night lights, and looks north for snow water", () => {
+    expect(wholeEarthView().distance).toBeGreaterThan(2);
+    expect(snowWaterView().lat).toBeGreaterThan(40);
+    expect(snowWaterView().distance).toBeGreaterThan(1.4);
   });
 });
 

@@ -114,6 +114,15 @@ describe("LEGENDS", () => {
         expect(spec.reading).toBeUndefined();
         continue;
       }
+      if (id === "nightlights") {
+        expect(spec.reading).toBe(
+          "Dark is unlit land and sea. Bright is a town or city after dark."
+        );
+        expect(spec.interpretationNote).toContain("not a measured brightness");
+        expect(spec.minLabel).toBe("dark");
+        expect(spec.maxLabel).toBe("bright");
+        continue;
+      }
       expect(spec.reading, id).toBeTruthy();
       expect(spec.reading, id).not.toMatch(/\u2014/);
     }
@@ -127,6 +136,12 @@ describe("LEGENDS", () => {
     );
     expect(LEGENDS.snow.kind === "classes" ? "" : LEGENDS.snow.reading).toBe(
       "Yellow is a little snow. Red is full cover."
+    );
+    expect(LEGENDS.swe.kind === "classes" ? "" : LEGENDS.swe.maxLabel).toBe(
+      "120 mm or more"
+    );
+    expect(LEGENDS.swe.kind === "classes" ? "" : LEGENDS.swe.minLabel).toBe(
+      "0 mm"
     );
   });
 
@@ -350,6 +365,11 @@ describe("legendTicks", () => {
       mid: "50%",
       max: "100%",
     });
+    expect(legendTicks("swe")).toEqual({
+      min: "0 mm",
+      mid: "60 mm",
+      max: "120 mm or more",
+    });
     expect(legendTicks("lst")).toEqual({
       min: "-73 °C",
       mid: "2 °C",
@@ -400,6 +420,7 @@ describe("legendTicks", () => {
   it("shows nothing rather than fake numbers for uncalibrated layers", () => {
     // Terrain's shaded relief is inversion-ambiguous — honestly unticked.
     expect(legendTicks("terrain")).toBeNull();
+    expect(legendTicks("nightlights")).toBeNull();
   });
 
   it("declines categorical layers (class swatches, not a gradient)", () => {

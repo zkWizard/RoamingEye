@@ -428,6 +428,17 @@ export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
     unit: "%",
     calibrated: true,
   },
+  swe: {
+    // Live GIBS colormap AMSR_Snow_Water_Equivalent, units mm, 2026-12-26.
+    // 0 is transparent. 1 through 119 each have a colour. 120 through 240
+    // share the top white, so the scale stops at 120 mm and the legend says
+    // the top bin is 120 mm or more.
+    label: "Snow water equivalent (approx.)",
+    min: 0,
+    max: 120,
+    unit: "mm",
+    calibrated: true,
+  },
   lst: {
     label: "Land surface temp (approx.)",
     min: 200,
@@ -480,6 +491,7 @@ export const PROBE_SCALES: Record<LayerId, ProbeScale> = {
   landcover: scaleFraction("Land-cover class (categorical)"),
   water: scaleFraction("Surface-water class (categorical)"),
   terrain: scaleFraction("Elevation (fraction of scale)"),
+  nightlights: scaleFraction("Night lights (fraction of scale)"),
 };
 
 /** Map a 0..1 gradient position onto a layer's value scale. */

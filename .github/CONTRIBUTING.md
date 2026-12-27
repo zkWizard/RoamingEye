@@ -21,6 +21,7 @@ You don't have to write code to help:
 - **Write code** — fix a bug or build a feature.
 
 Look for issues labelled [`good first issue`](https://github.com/zkWizard/RoamingEye/labels/good%20first%20issue)
+or [`help wanted`](https://github.com/zkWizard/RoamingEye/labels/help%20wanted)
 to get started. Some of them add code the app imports, and the app's size budget
 is tight. See [**The bundle budget**](#the-bundle-budget--read-this-before-adding-code-to-the-app)
 below before you start one. Where an issue is affected, it says so on the issue

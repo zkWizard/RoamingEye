@@ -186,6 +186,11 @@ const SPEECH: Record<LayerId, Speech> = {
   ndvi: { noun: "greenness", more: "greener", less: "less green" },
   evi: { noun: "greenness", more: "greener", less: "less green" },
   snow: { noun: "snow cover", more: "snowier", less: "less snowy" },
+  swe: {
+    noun: "snow water",
+    more: "deeper in snow water",
+    less: "thinner in snow water",
+  },
   aerosol: {
     noun: "aerosol optical depth",
     more: "hazier",
@@ -195,6 +200,7 @@ const SPEECH: Record<LayerId, Speech> = {
   landcover: { noun: "land cover", more: "higher", less: "lower" },
   water: { noun: "surface water", more: "higher", less: "lower" },
   terrain: { noun: "terrain", more: "higher", less: "lower" },
+  nightlights: { noun: "night lights", more: "brighter", less: "darker" },
 };
 
 export interface PlaceReading {

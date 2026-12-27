@@ -127,6 +127,24 @@ describe("parseIntent", () => {
       detail: { query: "everest", tilt3d: true },
     },
     { query: "show rain", kind: "layer", detail: { layerId: "precip" } },
+    { query: "rain today", kind: "layer", detail: { layerId: "precip" } },
+    {
+      query: "where is it raining today",
+      kind: "layer",
+      detail: { layerId: "precip" },
+    },
+    {
+      query: "city lights at night",
+      kind: "layer",
+      detail: { layerId: "nightlights" },
+    },
+    {
+      query: "Earth at night",
+      kind: "layer",
+      detail: { layerId: "nightlights" },
+    },
+    { query: "snowpack", kind: "layer", detail: { layerId: "swe" } },
+    { query: "deep snow", kind: "layer", detail: { layerId: "swe" } },
     { query: "Paris", kind: "none" },
     { query: "Mississippi", kind: "none" },
     { query: "the Amazon", kind: "none" },
@@ -180,6 +198,40 @@ describe("matchCommandIntents", () => {
 
   it("does not treat partial fly-to queries as commands", () => {
     expect(matchCommandIntents("go to E")).toEqual([]);
+  });
+
+  it("opens night lights, rain today, and snow water from everyday words", () => {
+    expect(parseIntent("city lights at night")?.data).toMatchObject({
+      type: "layer",
+      layerId: "nightlights",
+    });
+    expect(parseIntent("Earth at night")?.data).toMatchObject({
+      type: "layer",
+      layerId: "nightlights",
+    });
+    expect(parseIntent("where is it raining today")?.data).toMatchObject({
+      type: "layer",
+      layerId: "precip",
+    });
+    expect(parseIntent("rain today")?.data).toMatchObject({
+      type: "layer",
+      layerId: "precip",
+    });
+    expect(parseIntent("snowpack")?.data).toMatchObject({
+      type: "layer",
+      layerId: "swe",
+    });
+    expect(parseIntent("deep snow")?.data).toMatchObject({
+      type: "layer",
+      layerId: "swe",
+    });
+    expect(parseIntent("where is it night")?.data).toMatchObject({
+      type: "night",
+    });
+    expect(parseIntent("snow")?.data).toMatchObject({
+      type: "layer",
+      layerId: "snow",
+    });
   });
 
   it("offers Orbit here while typing and waits for a place name", () => {

@@ -297,6 +297,76 @@ function exploreBoxBelow(
   return row.y >= intro.y + intro.height + 4;
 }
 
+test("the Explore label stays readable on a light laptop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem("roamingeye:theme", "light");
+  });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  const label = page.locator(".explore__label");
+  await expect(label).toBeVisible();
+  await expect(label).toHaveText("Explore");
+  const look = await label.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const box = el.getBoundingClientRect();
+    return {
+      color: style.color,
+      background: style.backgroundColor,
+      width: box.width,
+      height: box.height,
+    };
+  });
+  expect(look.width).toBeGreaterThan(40);
+  expect(look.height).toBeGreaterThan(20);
+  expect(look.background).not.toBe("rgba(0, 0, 0, 0)");
+  expect(look.background).not.toBe("transparent");
+});
+
+test("phone Explore shows every chip name in full", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await awaitAppInteractive(page);
+  await expect(page.locator("#explore")).toBeVisible();
+  await expect(page.locator("#explore-countries")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect
+    .poll(async () => page.locator(".explore__chip").count())
+    .toBeGreaterThan(2);
+  const layout = await page.evaluate(() => {
+    const hide = document.querySelector(".explore__hide");
+    const chips = [...document.querySelectorAll<HTMLElement>(".explore__chip")];
+    if (!(hide instanceof HTMLElement))
+      return { ok: false, reason: "missing-hide" };
+    const hideBox = hide.getBoundingClientRect();
+    const problems: string[] = [];
+    for (const chip of chips) {
+      const box = chip.getBoundingClientRect();
+      const text = chip.textContent ?? "";
+      if (chip.scrollWidth > chip.clientWidth + 1) {
+        problems.push(`${text} is cut inside the chip`);
+      }
+      if (box.width < 8 || box.height < 8) {
+        problems.push(`${text} is not on screen`);
+      }
+      const overlap = !(
+        box.right <= hideBox.left + 1 ||
+        box.left >= hideBox.right - 1 ||
+        box.bottom <= hideBox.top + 1 ||
+        box.top >= hideBox.bottom - 1
+      );
+      if (overlap) problems.push(`${text} sits on Hide`);
+    }
+    return {
+      ok: problems.length === 0,
+      problems,
+      labels: chips.map((chip) => chip.textContent),
+    };
+  });
+  expect(layout, JSON.stringify(layout)).toMatchObject({ ok: true });
+});
+
 test("the Explore label stays off the Satellite date on a desk", async ({
   page,
 }) => {
