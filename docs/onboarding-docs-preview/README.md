@@ -39,3 +39,15 @@ the change, then the same sections after the rewrite.
 - `before-readme-what-it-does-search.png` / `after-readme-what-it-does-search.png`:
   the README "What it does" list, including picture cards, everyday search,
   and the What's here? button labels.
+- `before-readme-data-provenance-surface-water.png` /
+  `after-readme-data-provenance-surface-water.png`: the README Data and
+  provenance table after OPERA surface water landed.
+- `before-readme-use-cases-surface-water.png` /
+  `after-readme-use-cases-surface-water.png`: the README research examples
+  table, including the surface water row.
+- `before-adding-a-data-layer-cadence-surface-water.png` /
+  `after-adding-a-data-layer-cadence-surface-water.png`: the layer guide
+  cadence list, including the monthly mid-month surface water example.
+- `before-adding-a-data-layer-classes-surface-water.png` /
+  `after-adding-a-data-layer-classes-surface-water.png`: the layer guide
+  legend, unit-test step, and date-convention tip.

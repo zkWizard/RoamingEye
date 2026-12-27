@@ -81,10 +81,19 @@ order; `npm run typecheck` will name any map you missed.
      days step day by day in
      [`src/lib/rainTimeline.ts`](../src/lib/rainTimeline.ts). Older dates stay
      the first day of that month.
+   - A monthly timeline over a daily class map also keeps catalog dates on
+     the month and puts the day rule in a helper. Surface water (`water`) is
+     the example: each offered month asks for one real day near mid-month,
+     falls back to another usable day in that month when the 15th is blank,
+     and omits months whose maps are empty. See
+     [`src/lib/waterTimeline.ts`](../src/lib/waterTimeline.ts) and
+     [`src/lib/waterTimeline.test.ts`](../src/lib/waterTimeline.test.ts).
    - Static products set `static: true`. Terrain (`terrain`) is the example:
      one image, no TIME parameter.
-   - Class-coded products set `categorical: true`. Land cover is the example:
-     the legend shows swatches, and the probe has no numeric series.
+   - Class-coded products set `categorical: true`. Land cover is the annual
+     example. Surface water is the monthly example: the legend uses the
+     official GIBS classes (Open Water, Partial Surface Water, Snow/Ice,
+     Cloud, and Not Water), and the probe has no numeric series.
 
 4. **Register it** in `LAYER_ORDER` (same file) so the selector shows it.
    Keep `LAYER_ORDER` grouped in `CATEGORY_ORDER`.
@@ -121,8 +130,9 @@ order; `npm run typecheck` will name any map you missed.
 
 7. **Add the legend** in [`src/lib/legend.ts`](../src/lib/legend.ts). Continuous
    layers use a gradient sampled from the GIBS colormap. Categorical layers
-   use `kind: "classes"` swatches, following land cover. Terrain's legend is
-   a relative dark-to-bright ramp with no physical units.
+   use `kind: "classes"` swatches, following land cover or surface water.
+   Surface water uses the official GIBS class names and colours. Terrain's
+   legend is a relative dark-to-bright ramp with no physical units.
 
 8. **Add the probe scale** in [`src/lib/probe.ts`](../src/lib/probe.ts).
    `PROBE_SCALES` is exhaustive. A calibrated layer records the physical
@@ -162,11 +172,14 @@ order; `npm run typecheck` will name any map you missed.
 
 13. **Add a unit test** in `src/lib/timeline.test.ts` if the layer has special
     handling (annual cadence, a closed record with only a few published years,
-    a static map, unpublished gaps, or a daily TIME rule). Night lights is
-    covered in the "annual cadence (night lights)" tests. A daily layer keeps
-    its day list in a helper and tests that helper, the way
-    [`src/lib/rainTimeline.ts`](../src/lib/rainTimeline.ts) and
-    `src/lib/rainTimeline.test.ts` do. Keep that logic pure.
+    a static map, unpublished gaps, a daily TIME rule, or a monthly pick from
+    a daily class map). Night lights is covered in the "annual cadence (night
+    lights)" tests. A daily layer keeps its day list in a helper and tests
+    that helper, the way [`src/lib/rainTimeline.ts`](../src/lib/rainTimeline.ts)
+    and `src/lib/rainTimeline.test.ts` do. Surface water keeps its mid-month
+    day, fallbacks, and omitted blank months in
+    [`src/lib/waterTimeline.ts`](../src/lib/waterTimeline.ts) and
+    `src/lib/waterTimeline.test.ts`. Keep that logic pure.
 
 14. Run `npm run typecheck`, then `npm run dev`, pick the new layer, and
     scrub. The selector, prefetch, and scrubbing follow the catalog.
@@ -179,6 +192,8 @@ still needs the offline checks in the list below.
 > Tip: if the layer needs a non-default resolution or date convention, keep
 > that logic next to the catalog and cover it with a unit test. Rain's
 > day-by-day stretch lives in [`src/lib/rainTimeline.ts`](../src/lib/rainTimeline.ts).
+> Surface water's mid-month day lives in
+> [`src/lib/waterTimeline.ts`](../src/lib/waterTimeline.ts).
 
 ---
 
