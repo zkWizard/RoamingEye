@@ -88,12 +88,13 @@ export function drawBannerText(phase: DrawPhase, coarse: boolean): string {
     return "First corner is set. Turn the globe, then press Enter to finish the box.";
   }
   if (phase === "too-small") {
+    if (coarse) return "That box is too small. Drag a bigger box.";
     return "That box is too small. Turn the globe a little more, then press Enter.";
   }
   if (coarse) {
-    return "Drag your finger on the globe to draw a box. Lift your finger to finish.";
+    return "Drag your finger on the globe to draw a box, or pick a sample.";
   }
-  return "Drag on the globe to draw a box. Let go to finish. Or press Enter at two corners.";
+  return "Drag on the globe to draw a box, or pick a sample. Or press Enter at two corners.";
 }
 
 export function pointChartSubtitle(place: string, area: boolean): string {

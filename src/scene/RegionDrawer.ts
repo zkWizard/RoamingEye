@@ -26,13 +26,13 @@ export type CornerOutcome = "anchored" | "completed" | "rejected";
  * "Draw a study region" interaction: while armed, a pointer drag on the globe
  * sweeps out a lat/lon bounding box, outlined live on the surface. On release
  * the box goes to `onComplete` (unless it was a stray click); the outline
- * stays up until `clear()` — it marks what an open region chart refers to.
+ * stays up until `clear()`. It marks what an open region chart refers to.
  *
  * The host disables OrbitControls while armed (see onModeChange), so the drag
  * belongs to the drawer alone.
  *
  * A drag is two corners and the travel between them, which a keyboard cannot
- * express in one gesture — so `markCorner`/`stretchTo` split it into the two
+ * express in one gesture, so `markCorner`/`stretchTo` split it into the two
  * corners alone, taken from wherever the arrow keys have aimed the camera.
  */
 export class RegionDrawer {
@@ -50,16 +50,19 @@ export class RegionDrawer {
     private readonly canvas: HTMLCanvasElement,
     private readonly camera: PerspectiveCamera,
     private readonly callbacks: {
-      /** Fired when the drawer arms/disarms — disable OrbitControls while on. */
+      /** Fired when the drawer arms or disarms. Disable OrbitControls while on. */
       onModeChange: (armed: boolean) => void;
       onComplete: (bounds: Bounds) => void;
+      /** A drag that never grew into a box. Draw mode stays on. */
+      onTooSmall?: () => void;
       /** Same ground radius hover, click, and the center readout use. */
       groundRadius: () => number;
     }
   ) {
     canvas.addEventListener("pointerdown", (e) => this.onDown(e));
     canvas.addEventListener("pointermove", (e) => this.onMove(e));
-    window.addEventListener("pointerup", () => this.onUp());
+    window.addEventListener("pointerup", (e) => this.onUp(e));
+    window.addEventListener("pointercancel", (e) => this.onCancel(e));
   }
 
   /** Whether the drawer currently owns pointer input. */
@@ -95,7 +98,7 @@ export class RegionDrawer {
    * Keyboard equivalent of the drag: the first press puts a corner down at
    * `point`, the second takes the box.
    *
-   * A rejected second corner keeps the first one — one arrow press moves in a
+   * A rejected second corner keeps the first one. One arrow press moves in a
    * single axis, so the box a user gets by pressing Enter, arrow, Enter is
    * flat and unusable, and dropping them back out of draw mode for it would
    * punish the likeliest honest mistake. They stay armed and are told to turn
@@ -120,7 +123,7 @@ export class RegionDrawer {
   }
 
   /**
-   * Draw the outline for a region that arrived without a drag — a shared link
+   * Draw the outline for a region that arrived without a drag, such as a shared link
    * restoring the box its chart is a mean over. The caption says "mean over"
    * those corners, so the corners have to be on the globe to match.
    */
@@ -149,8 +152,15 @@ export class RegionDrawer {
 
   private onDown(event: PointerEvent): void {
     if (!this.armed) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
     const hit = this.pick(event);
     if (!hit) return;
+    event.preventDefault();
+    try {
+      this.canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // Capture is optional. Window pointerup still finishes the box.
+    }
     this.clear();
     this.anchor = hit;
   }
@@ -162,14 +172,33 @@ export class RegionDrawer {
     this.showOutline(dragBounds(this.anchor, hit));
   }
 
-  private onUp(): void {
+  private onUp(event?: PointerEvent): void {
     if (!this.armed || !this.anchor) return;
-    this.setArmed(false);
+    if (event) this.releasePointer(event);
     const bounds = this.outline?.userData.bounds as Bounds | undefined;
+    this.anchor = undefined;
     if (bounds && boundsUsable(bounds)) {
+      this.setArmed(false);
       this.callbacks.onComplete(bounds);
-    } else {
-      this.clear(); // a stray click, not a region
+      return;
+    }
+    this.clear(); // a stray tap or a box that is still too small
+    this.callbacks.onTooSmall?.();
+  }
+
+  private onCancel(event: PointerEvent): void {
+    if (!this.armed) return;
+    this.releasePointer(event);
+    this.anchor = undefined;
+    this.clear();
+  }
+
+  private releasePointer(event: PointerEvent): void {
+    if (!this.canvas.hasPointerCapture?.(event.pointerId)) return;
+    try {
+      this.canvas.releasePointerCapture(event.pointerId);
+    } catch {
+      // The pointer may already be gone.
     }
   }
 
@@ -193,7 +222,7 @@ export class RegionDrawer {
       positions.push(v.x, v.y, v.z);
     };
     // Four edges, each curved along the sphere: S edge W→E, E edge S→N,
-    // N edge E→W, W edge N→S — a closed loop.
+    // N edge E to W, W edge N to S, a closed loop.
     for (let i = 0; i < EDGE_SEGMENTS; i++) {
       const t = i / EDGE_SEGMENTS;
       push(bounds.south, bounds.west + t * (bounds.east - bounds.west));

@@ -10,6 +10,14 @@ import {
   globePlaceAim,
 } from "../lib/geo";
 import { bboxOutline, lookupPlace, type GeoResult } from "../lib/geocoding";
+import { flyToDistance } from "../lib/placeFrame";
+import type { RegionSample } from "../lib/regionSamples";
+import {
+  formatRegionSize,
+  REGION_CHECKING,
+  REGION_LOAD_FAILED,
+  regionChangeSentence,
+} from "../lib/regionSummary";
 import {
   geometryBounds,
   isAreaGeometry,
@@ -24,7 +32,6 @@ import {
 } from "../lib/timeline";
 import { plainLayerName } from "../lib/plainLanguage";
 import {
-  drawBannerText,
   HISTORY_LOAD_FAILED,
   historyProgressText,
   pointChartSubtitle,
@@ -43,6 +50,7 @@ import type { Announcer } from "../ui/Announcer";
 import type { LocationHighlight } from "../scene/LocationHighlight";
 import type { ProbePanel } from "../ui/ProbePanel";
 import { RegionButton } from "../ui/RegionButton";
+import { DrawRegionCard } from "../ui/drawRegionCard";
 import type { RegionDrawer } from "../scene/RegionDrawer";
 
 /**
@@ -180,10 +188,13 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           host.controls.enabled = !armed;
           regionButton?.setActive(armed);
           if (armed) showDrawBanner("ready");
-          else hideDrawBanner();
           if (armed) globe.focus();
         },
-        onComplete: (bounds) => runRegionProbe(bounds),
+        onComplete: (bounds) => {
+          drawPlaceLabel = "The area you drew";
+          runRegionProbe(bounds);
+        },
+        onTooSmall: () => showDrawBanner("too-small"),
         groundRadius: () => host.currentGroundRadius(),
       });
       drawer = next;
@@ -220,6 +231,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           // through here: it reopens the same place on the new layer.
           host.clearSharedSearch();
           drawer?.clear();
+          hideDrawBanner();
           host.scheduleHashSync();
         },
         // Mode toggle (point ↔ area) re-samples the same location.
@@ -238,46 +250,97 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     return probeToolsPromise;
   }
 
-  const banner = document.createElement("div");
-  banner.className = "draw-banner";
-  banner.hidden = true;
-  banner.setAttribute("role", "status");
-  const bannerText = document.createElement("p");
-  bannerText.className = "draw-banner__text";
-  const cancelDraw = document.createElement("button");
-  cancelDraw.type = "button";
-  cancelDraw.className = "draw-banner__cancel";
-  cancelDraw.textContent = "Cancel";
-  cancelDraw.addEventListener("click", () => {
-    drawer?.setArmed(false);
-  });
-  banner.append(bannerText, cancelDraw);
-  document.getElementById("app")?.append(banner);
-
   const coarseDraw = (): boolean =>
     window.matchMedia("(pointer: coarse), (max-width: 540px)").matches;
 
+  let drawPlaceLabel = "The area you drew";
+
+  const drawCard = new DrawRegionCard({
+    onClose: () => closeDrawCard(),
+    onDrawAgain: () => startDrawAgain(),
+    onSample: (sample) => pickSample(sample),
+  });
+
   function showDrawBanner(phase: DrawPhase): void {
-    bannerText.textContent = drawBannerText(phase, coarseDraw());
-    banner.hidden = false;
+    drawCard.showDraw(phase, coarseDraw());
   }
 
   function hideDrawBanner(): void {
-    banner.hidden = true;
-    bannerText.textContent = "";
+    drawCard.hide();
+  }
+
+  function closeDrawCard(): void {
+    probeAbort?.abort();
+    drawer?.setArmed(false);
+    drawer?.clear();
+    hideDrawBanner();
+    if (panel?.isOpen) panel.close();
+    host.probeShare = undefined;
+    host.chartedPlace = undefined;
+    host.controls.enabled = true;
+    regionButton?.setActive(false);
+    host.scheduleHashSync();
+  }
+
+  function startDrawAgain(): void {
+    probeAbort?.abort();
+    drawer?.clear();
+    if (panel?.isOpen) panel.close();
+    host.probeShare = undefined;
+    host.exitStudyRegion();
+    host.scheduleHashSync();
+    drawPlaceLabel = "The area you drew";
+    if (drawer) {
+      drawer.setArmed(true);
+      return;
+    }
+    void ensureDrawer().then(() => drawer?.setArmed(true));
+  }
+
+  function pickSample(sample: RegionSample): void {
+    drawPlaceLabel = sample.title;
+    drawer?.setArmed(false);
+    regionButton?.setActive(false);
+    host.controls.enabled = true;
+    const distance = Math.max(
+      flyToDistance([
+        sample.bounds.south,
+        sample.bounds.north,
+        sample.bounds.west,
+        sample.bounds.east,
+      ]),
+      1.55
+    );
+    host.flyToView(globeLatitude(sample.lat), sample.lon, distance);
+    void ensureDrawer().then(() => {
+      drawer?.show(sample.bounds);
+      runRegionProbe(sample.bounds);
+    });
+  }
+
+  function showRegionSummary(bounds: Bounds, sentence = REGION_CHECKING): void {
+    drawCard.showSummary(drawPlaceLabel, formatRegionSize(bounds), sentence);
   }
 
   if (drawEl) {
     regionButton = new RegionButton(drawEl, (on) => {
-      if (drawer) {
-        drawer.setArmed(on);
+      if (!on) {
+        closeDrawCard();
         return;
       }
-      void ensureDrawer().then(() => drawer?.setArmed(on));
+      drawPlaceLabel = "The area you drew";
+      if (drawer) {
+        drawer.setArmed(true);
+        return;
+      }
+      void ensureDrawer().then(() => drawer?.setArmed(true));
     });
   }
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") drawer?.setArmed(false);
+    if (e.key !== "Escape") return;
+    if (!drawCard.isOpen() && !drawer?.active) return;
+    e.preventDefault();
+    closeDrawCard();
   });
 
   host.closeProbe = () => {
@@ -286,6 +349,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     host.chartedPlace = undefined;
     drawer?.setArmed(false);
     drawer?.clear();
+    hideDrawBanner();
     panel?.close();
   };
 
@@ -444,6 +508,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     const layer = LAYERS[host.currentLayer];
     const mode = panel.mode;
     probeTarget = { lat, lon };
+    hideDrawBanner();
     host.chartedPlace = undefined; // a click replaces a place chart
     // The mode goes into the share hash with the coordinates: it selects which
     // statistic the series reports, and the CSV this same view stamps a
@@ -929,8 +994,18 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     if (!regionProbeWasOpen) host.foldHudForOverlay?.();
     panel.setModeToggleVisible(false);
     if (!place) panel.setCloseUp(() => host.openDrawnStudy(bounds));
+    if (!place) showRegionSummary(bounds);
     if (layer.static) {
       panel.setStatus(NO_TIME_SERIES);
+      if (!place) {
+        drawCard.setSentence(
+          regionChangeSentence({
+            layerId: layer.id,
+            months: [],
+            values: [],
+          })
+        );
+      }
       return;
     }
     if (layer.categorical) {
@@ -950,9 +1025,25 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           bounds,
           abort
         );
+        drawCard.setSentence(
+          regionChangeSentence({
+            layerId: layer.id,
+            months: [],
+            values: [],
+          })
+        );
         return;
       }
       panel.setStatus(NO_NUMERIC_SERIES);
+      if (!place) {
+        drawCard.setSentence(
+          regionChangeSentence({
+            layerId: layer.id,
+            months: [],
+            values: [],
+          })
+        );
+      }
       return;
     }
 
@@ -985,6 +1076,18 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         const { transportFailureMonths } = sampled;
         const { geometrySampling, geometrySamplingStrategy } = sampled;
         if (abort.signal.aborted) return;
+        if (!place) {
+          const physical = values.map((value) =>
+            value === null ? null : notes.scaleValue(value, scale)
+          );
+          drawCard.setSentence(
+            regionChangeSentence({
+              layerId: layer.id,
+              months: probeMonths,
+              values: physical,
+            })
+          );
+        }
         // A boundary too thin for any grid cell is read at one point inside
         // it, and the caption above promises a mean over the boundary.
         const boundaryPointNote =
@@ -1313,6 +1416,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         if (isAbortError(err)) return;
         console.warn("RoamingEye: region sampling failed", err);
         panel.setStatus(HISTORY_LOAD_FAILED);
+        if (!place) drawCard.setSentence(REGION_LOAD_FAILED);
       });
   };
 
@@ -1400,6 +1504,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           // Redraw the box first: nothing dragged it, and the chart's caption
           // names those corners as what it averaged over.
           drawer?.show(target.bounds);
+          drawPlaceLabel = "The area you drew";
           runRegionProbe(target.bounds);
           return;
         }
