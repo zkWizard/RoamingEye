@@ -21,23 +21,34 @@ import {
   stormHeadline,
   stormPill,
   unavailableMessage,
+  volcanoHeadline,
+  volcanoPill,
   type PulseCategory,
   type PulseFilter,
 } from "./copy";
+import type { VolcanoSeed } from "./volcanoes";
 
 export type FeedStatus = "ok" | "quiet" | "unavailable";
+
+export type PulseOverlayId =
+  "quakes" | "cyclones" | "fires" | "volcanoes" | "sat-stations";
+
+export type PulseOverTimeLayer = "aerosol" | "precip" | "terrain";
 
 export interface PulseItem {
   id: string;
   category: PulseCategory;
   headline: string;
   pill: string;
+  place: string;
   lat: number;
   lon: number;
-  overlayId: "quakes" | "cyclones" | "fires" | "sat-stations";
+  overlayId: PulseOverlayId;
+  overTimeLayer: PulseOverTimeLayer | null;
   distance: number;
   photo: boolean;
   at: number | null;
+  impact: number;
 }
 
 export interface FeedReport {
@@ -112,6 +123,15 @@ function finitePoint(lat: number, lon: number): boolean {
   return Number.isFinite(lat) && Number.isFinite(lon);
 }
 
+function usableFireName(name: string): boolean {
+  const trimmed = name.trim();
+  if (trimmed.length < 3) return false;
+  if (/^(unknown|unk|n\/a|none)$/i.test(trimmed)) return false;
+  if (!/[A-Za-z]{3,}/.test(trimmed)) return false;
+  if (/^\d/.test(trimmed)) return false;
+  return true;
+}
+
 function wrapLon(lon: number): number {
   const wrapped = ((((lon + 180) % 360) + 360) % 360) - 180;
   return Object.is(wrapped, -0) ? 0 : wrapped;
@@ -141,6 +161,34 @@ function report(
   return { category, status: "ok", message: null, items };
 }
 
+function quakeImpact(magnitude: number): number {
+  if (!Number.isFinite(magnitude)) return 40;
+  return 40 + magnitude * 8;
+}
+
+function stormImpact(kind: string): number {
+  const word = kind.trim().toLowerCase();
+  if (word.includes("hurricane") || word.includes("typhoon")) return 90;
+  if (word.includes("tropical storm") || word.includes("subtropical storm")) {
+    return 74;
+  }
+  if (word.includes("depression")) return 62;
+  return 68;
+}
+
+function fireImpact(seed: FireSeed): number {
+  if (seed.name) return 72;
+  return 54 + Math.min(20, seed.count / 10);
+}
+
+function volcanoImpact(time: number | null, now: number): number {
+  if (time === null || !Number.isFinite(time)) return 50;
+  const days = Math.max(0, now - time) / DAY_MS;
+  if (days <= 7) return 70;
+  if (days <= 21) return 58;
+  return 46;
+}
+
 /** Recent strong quakes. Last day first, then the rest of the week. */
 export function quakeItems(
   events: readonly QuakeSeed[],
@@ -157,25 +205,32 @@ export function quakeItems(
   );
   const day = usable.filter((event) => now - event.time <= DAY_MS);
   const pool = day.length > 0 ? day : usable;
-  pool.sort((a, b) => b.time - a.time || b.magnitude - a.magnitude);
-  return pool.slice(0, QUAKE_CAP).map((event, index) => ({
-    id: `quake-${event.time}-${index}`,
-    category: "quake" as const,
-    headline: quakeHeadline({
-      magnitude: event.magnitude,
-      place: event.place,
-      fallbackPlace: nameAt(event.lat, event.lon),
-      time: event.time,
-      now,
-    }),
-    pill: quakePill(event.magnitude),
-    lat: event.lat,
-    lon: event.lon,
-    overlayId: "quakes" as const,
-    distance: cameraDistanceForSpan(16),
-    photo: false,
-    at: event.time,
-  }));
+  pool.sort((a, b) => b.magnitude - a.magnitude || b.time - a.time);
+  return pool.slice(0, QUAKE_CAP).map((event, index) => {
+    const fallback = nameAt(event.lat, event.lon);
+    const place = event.place?.trim() || fallback;
+    return {
+      id: `quake-${event.time}-${index}`,
+      category: "quake" as const,
+      headline: quakeHeadline({
+        magnitude: event.magnitude,
+        place: event.place,
+        fallbackPlace: fallback,
+        time: event.time,
+        now,
+      }),
+      pill: quakePill(event.magnitude),
+      place,
+      lat: event.lat,
+      lon: event.lon,
+      overlayId: "quakes" as const,
+      overTimeLayer: "terrain" as const,
+      distance: cameraDistanceForSpan(16),
+      photo: false,
+      at: event.time,
+      impact: quakeImpact(event.magnitude),
+    };
+  });
 }
 
 export function stormItems(storms: readonly StormSeed[]): PulseItem[] {
@@ -192,12 +247,15 @@ export function stormItems(storms: readonly StormSeed[]): PulseItem[] {
         onLand: storm.place.onLand,
       }),
       pill: stormPill(storm.kind),
+      place: storm.place.place,
       lat: storm.lat,
       lon: storm.lon,
       overlayId: "cyclones",
+      overTimeLayer: "precip",
       distance: stormDistance(storm.lat, storm.lon, []),
       photo: true,
       at: null,
+      impact: stormImpact(storm.kind),
     });
   }
   return items;
@@ -264,10 +322,7 @@ export function fireSeedsFromLoad(input: {
   const seeds: FireSeed[] = [];
   const named = [...input.perimeters]
     .filter(
-      (fire) =>
-        fire.name.trim().length >= 2 &&
-        !/^(unknown|unk|n\/a|none)$/i.test(fire.name.trim()) &&
-        finitePoint(fire.lat, fire.lon)
+      (fire) => usableFireName(fire.name) && finitePoint(fire.lat, fire.lon)
     )
     .sort((a, b) => (b.acres ?? 0) - (a.acres ?? 0))
     .slice(0, 4);
@@ -309,12 +364,43 @@ export function fireItems(fires: readonly FireSeed[]): PulseItem[] {
       category: "fire" as const,
       headline: fireHeadline({ name: fire.name, place: fire.place }),
       pill: firePill(),
+      place: fire.place,
       lat: fire.lat,
       lon: fire.lon,
       overlayId: "fires" as const,
+      overTimeLayer: "aerosol" as const,
       distance: fireDistance(fire.count > 0 ? 12 : 8),
       photo: true,
       at: null,
+      impact: fireImpact(fire),
+    }));
+}
+
+export function volcanoItems(
+  volcanoes: readonly VolcanoSeed[],
+  now: number
+): PulseItem[] {
+  return volcanoes
+    .filter((volcano) => finitePoint(volcano.lat, volcano.lon))
+    .map((volcano) => ({
+      id: `volcano-${volcano.id}`,
+      category: "volcano" as const,
+      headline: volcanoHeadline({
+        name: volcano.name,
+        place: volcano.place,
+        time: volcano.time,
+        now,
+      }),
+      pill: volcanoPill(),
+      place: volcano.place || volcano.name,
+      lat: volcano.lat,
+      lon: volcano.lon,
+      overlayId: "volcanoes" as const,
+      overTimeLayer: "aerosol" as const,
+      distance: cameraDistanceForSpan(10),
+      photo: true,
+      at: volcano.time,
+      impact: volcanoImpact(volcano.time, now),
     }));
 }
 
@@ -327,28 +413,22 @@ export function stationItems(station: StationSeed | null): PulseItem[] {
       category: "station",
       headline: stationHeadline(station.place),
       pill: stationPill(),
+      place: station.place,
       lat: station.lat,
       lon: station.lon,
       overlayId: "sat-stations",
+      overTimeLayer: null,
       distance: cameraDistanceForSpan(18),
       photo: false,
       at: null,
+      impact: 28,
     },
   ];
 }
 
-const CATEGORY_ORDER: readonly PulseCategory[] = [
-  "station",
-  "storm",
-  "quake",
-  "fire",
-];
-
 export function sortPulseItems(items: readonly PulseItem[]): PulseItem[] {
   return [...items].sort((a, b) => {
-    const rank =
-      CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category);
-    if (rank !== 0) return rank;
+    if (b.impact !== a.impact) return b.impact - a.impact;
     return (b.at ?? 0) - (a.at ?? 0);
   });
 }
@@ -360,6 +440,31 @@ export function filterPulseItems(
   const category = categoryForFilter(filter);
   if (!category) return sortPulseItems(items);
   return sortPulseItems(items.filter((item) => item.category === category));
+}
+
+export function countPulseItems(
+  items: readonly PulseItem[]
+): Record<PulseFilter, number> {
+  const counts: Record<PulseFilter, number> = {
+    all: items.length,
+    quakes: 0,
+    fires: 0,
+    storms: 0,
+    volcanoes: 0,
+    station: 0,
+  };
+  for (const item of items) {
+    counts[filterForCategorySafe(item.category)] += 1;
+  }
+  return counts;
+}
+
+function filterForCategorySafe(category: PulseCategory): PulseFilter {
+  if (category === "quake") return "quakes";
+  if (category === "fire") return "fires";
+  if (category === "storm") return "storms";
+  if (category === "volcano") return "volcanoes";
+  return "station";
 }
 
 export function notesForFilter(
@@ -396,6 +501,14 @@ export function stormFeed(storms: readonly StormSeed[] | null): FeedReport {
 export function fireFeed(fires: readonly FireSeed[] | null): FeedReport {
   if (fires === null) return report("fire", "unavailable", []);
   return report("fire", "ok", fireItems(fires));
+}
+
+export function volcanoFeed(
+  volcanoes: readonly VolcanoSeed[] | null,
+  now: number
+): FeedReport {
+  if (volcanoes === null) return report("volcano", "unavailable", []);
+  return report("volcano", "ok", volcanoItems(volcanoes, now));
 }
 
 export function stationFeed(

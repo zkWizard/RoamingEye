@@ -66,6 +66,7 @@ describe("everyday funnel hooks", () => {
       "src/features/countries/drawer.ts",
       "src/features/wonders/layer.ts",
       "src/myPlaces/myPlacesDrawer.ts",
+      "src/happeningNow/drawer.ts",
     ];
     for (const path of paths) {
       expect(source(path), path).toContain('record("share")');
@@ -92,6 +93,7 @@ describe("everyday funnel hooks", () => {
       "src/features/countries/drawer.ts",
       "src/features/wonders/layer.ts",
       "src/myPlaces/myPlacesDrawer.ts",
+      "src/happeningNow/drawer.ts",
     ]) {
       expect(source(path), path).toContain("shareOrCopy");
     }

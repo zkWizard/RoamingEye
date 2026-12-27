@@ -77,6 +77,8 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
       ?.setAttribute("aria-expanded", "false");
     const happening = document.getElementById("happening-now-drawer");
     if (happening) happening.hidden = true;
+    const happeningDetail = document.getElementById("happening-now-detail");
+    if (happeningDetail) happeningDetail.hidden = true;
     document
       .querySelector("#happening-now")
       ?.setAttribute("aria-expanded", "false");

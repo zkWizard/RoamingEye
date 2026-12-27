@@ -1304,6 +1304,11 @@ function discoverFeatureHosts() {
         press();
       },
       showPhoto: () => showPhotoBase(),
+      showLayer: (id: string) => {
+        if (id === "aerosol" || id === "precip" || id === "terrain") {
+          switchLayer(id);
+        }
+      },
       dismissWelcome: hideWelcome,
       announce: (message: string) => announcer.announce(message),
     },

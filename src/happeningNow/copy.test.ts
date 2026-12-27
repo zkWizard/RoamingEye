@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  emptyDrawerHint,
   emptyDrawerMessage,
   fireHeadline,
   quakeHeadline,
   quakePill,
   quietMessage,
   relativeAgo,
+  seeOverTimeLabel,
   spokenQuakePlace,
   stationHeadline,
   stormHeadline,
   unavailableMessage,
   updatedAgo,
+  volcanoHeadline,
 } from "./copy";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
@@ -22,7 +25,12 @@ describe("happening now copy", () => {
     expect(relativeAgo(NOW, NOW - 12 * 60_000)).toBe("12 minutes ago");
     expect(relativeAgo(NOW, NOW - 60 * 60_000)).toBe("1 hour ago");
     expect(relativeAgo(NOW, NOW - 2 * 60 * 60_000)).toBe("2 hours ago");
-    expect(relativeAgo(NOW, NOW - 26 * 60 * 60_000)).toBe("1 day ago");
+    const evening = new Date(2026, 11, 20, 20, 0, 0).getTime();
+    const morning = new Date(2026, 11, 20, 6, 0, 0).getTime();
+    expect(relativeAgo(evening, morning)).toBe("Today");
+    const nextMorning = new Date(2026, 11, 21, 8, 0, 0).getTime();
+    expect(relativeAgo(nextMorning, evening)).toBe("Yesterday");
+    expect(relativeAgo(NOW, NOW - 3 * 24 * 60 * 60_000)).toBe("3 days ago");
   });
 
   it("writes the updated stamp in plain words", () => {
@@ -49,9 +57,10 @@ describe("happening now copy", () => {
         time: NOW - 2 * 60 * 60_000,
         now: NOW,
       })
-    ).toBe("Magnitude 5.4 quake near Tonga, 2 hours ago");
-    expect(quakePill(6.2)).toBe("Strong quake");
-    expect(quakePill(5.1)).toBe("Moderate quake");
+    ).toBe("Moderate 5.4 earthquake near Tonga, 2 hours ago");
+    expect(quakePill(6.2)).toBe("Strong earthquake");
+    expect(quakePill(5.1)).toBe("Moderate earthquake");
+    expect(quakePill(4.8)).toBe("Light earthquake");
     expect(
       stormHeadline({
         name: "",
@@ -71,6 +80,14 @@ describe("happening now copy", () => {
     expect(fireHeadline({ name: null, place: "Australia" })).toBe(
       "Fires burning in Australia"
     );
+    expect(
+      volcanoHeadline({
+        name: "Karangtang",
+        place: "Indonesia",
+        time: NOW - 2 * 24 * 60 * 60_000,
+        now: NOW,
+      })
+    ).toBe("Karangtang volcano in Indonesia is active, 2 days ago");
     expect(stationHeadline("Atlantic Ocean")).toBe(
       "Space Station passing over the Atlantic Ocean right now"
     );
@@ -84,8 +101,14 @@ describe("happening now copy", () => {
       "No strong earthquakes in the last week."
     );
     expect(quietMessage("storm")).toBe("No active storms right now.");
+    expect(quietMessage("volcano")).toBe(
+      "No volcanoes showing activity right now."
+    );
     expect(unavailableMessage("fire")).toBe(
       "The fire map is unavailable right now."
+    );
+    expect(unavailableMessage("volcano")).toBe(
+      "The volcano list is unavailable right now."
     );
     expect(unavailableMessage("station")).toBe(
       "The space station location is unavailable right now."
@@ -93,5 +116,11 @@ describe("happening now copy", () => {
     expect(emptyDrawerMessage("all")).toBe(
       "Nothing live is showing right now."
     );
+    expect(emptyDrawerMessage("volcanoes")).toBe(
+      "No volcanoes showing activity right now."
+    );
+    expect(emptyDrawerHint("storms")).toContain("Try All");
+    expect(seeOverTimeLabel("fire")).toBe("See smoke over time");
+    expect(seeOverTimeLabel("station")).toBeNull();
   });
 });

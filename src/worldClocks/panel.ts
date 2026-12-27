@@ -68,6 +68,8 @@ function closeOtherDrawers(): void {
     ?.setAttribute("aria-expanded", "false");
   const pulse = document.getElementById("happening-now-drawer");
   if (pulse) pulse.hidden = true;
+  const pulseDetail = document.getElementById("happening-now-detail");
+  if (pulseDetail) pulseDetail.hidden = true;
   document
     .querySelector("#happening-now")
     ?.setAttribute("aria-expanded", "false");

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildPulseSnapshot, quakeFeed, stormFeed } from "./aggregate";
-import { renderPulseDrawer } from "./markup";
+import {
+  buildPulseSnapshot,
+  quakeFeed,
+  stormFeed,
+  volcanoFeed,
+} from "./aggregate";
+import { renderPulseDetail, renderPulseDrawer } from "./markup";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 
@@ -29,12 +34,25 @@ const snapshot = buildPulseSnapshot(
         place: { place: "Madagascar", onLand: true },
       },
     ]),
+    volcanoFeed(
+      [
+        {
+          id: "EONET_1",
+          name: "Karangtang",
+          place: "Indonesia",
+          lat: 2.78,
+          lon: 125.4,
+          time: NOW - 2 * 24 * 60 * 60_000,
+        },
+      ],
+      NOW
+    ),
   ],
   NOW - 4 * 60_000
 );
 
 describe("happening now drawer rendering", () => {
-  it("shows filter tabs, live headlines, fly buttons, and the stamp", () => {
+  it("shows filter tabs with counts, live headlines, and the stamp", () => {
     const html = renderPulseDrawer({
       snapshot,
       filter: "all",
@@ -46,15 +64,20 @@ describe("happening now drawer rendering", () => {
     expect(html).toContain("Refresh");
     expect(html).toContain("Close");
     expect(html).toContain('data-filter="all"');
-    expect(html).toContain('data-filter="quakes"');
-    expect(html).toContain('data-filter="storms"');
-    expect(html).toContain('data-filter="fires"');
-    expect(html).toContain('data-filter="station"');
-    expect(html).toContain("Space Station");
-    expect(html).toContain("Magnitude 5.4 quake near Tonga, 2 hours ago");
+    expect(html).toContain("All 3");
+    expect(html).toContain("Quakes 1");
+    expect(html).toContain("Fires 0");
+    expect(html).toContain("Storms 1");
+    expect(html).toContain("Volcanoes 1");
+    expect(html).toContain("Station 0");
+    expect(html).toContain("Moderate 5.4 earthquake near Tonga, 2 hours ago");
     expect(html).toContain("Active storm near Madagascar");
-    expect(html).toContain("Fly there");
-    expect(html).toContain("Moderate quake");
+    expect(html).toContain(
+      "Karangtang volcano in Indonesia is active, 2 days ago"
+    );
+    expect(html).toContain("See it");
+    expect(html).toContain("Moderate earthquake");
+    expect(html).not.toContain("Fly there");
   });
 
   it("filters rendered rows to the chosen tab", () => {
@@ -64,7 +87,7 @@ describe("happening now drawer rendering", () => {
       loading: false,
       now: NOW,
     });
-    expect(html).toContain("Magnitude 5.4 quake near Tonga, 2 hours ago");
+    expect(html).toContain("Moderate 5.4 earthquake near Tonga, 2 hours ago");
     expect(html).not.toContain("Active storm near Madagascar");
     expect(html).toContain('data-filter="quakes" aria-pressed="true"');
   });
@@ -76,9 +99,9 @@ describe("happening now drawer rendering", () => {
       loading: true,
       now: NOW,
     });
-    expect(html).toContain("Checking what's happening now...");
+    expect(html).toContain("Checking live events...");
     expect(html).toContain("Updating...");
-    expect(html).not.toContain("Fly there");
+    expect(html).not.toContain("See it");
   });
 
   it("shows honest empty and unavailable notes", () => {
@@ -93,7 +116,8 @@ describe("happening now drawer rendering", () => {
       now: NOW,
     });
     expect(quietHtml).toContain("No active storms right now.");
-    expect(quietHtml).not.toContain("Fly there");
+    expect(quietHtml).toContain("Try All to see what else is live");
+    expect(quietHtml).not.toContain("See it");
 
     const failed = buildPulseSnapshot(
       [quakeFeed(null, NOW, () => "Tonga")],
@@ -108,6 +132,14 @@ describe("happening now drawer rendering", () => {
     expect(failedHtml).toContain(
       "The earthquake list is unavailable right now."
     );
+
+    const quietVolcano = renderPulseDrawer({
+      snapshot: buildPulseSnapshot([volcanoFeed([], NOW)], NOW),
+      filter: "volcanoes",
+      loading: false,
+      now: NOW,
+    });
+    expect(quietVolcano).toContain("No volcanoes showing activity right now.");
   });
 
   it("escapes a headline so feed text cannot leak markup", () => {
@@ -134,5 +166,32 @@ describe("happening now drawer rendering", () => {
     });
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(html).not.toContain("<img src=x");
+  });
+
+  it("renders a detail card with share and over-time actions", () => {
+    const quake = snapshot.items.find((item) => item.category === "quake");
+    expect(quake).toBeTruthy();
+    const html = renderPulseDetail(quake!, NOW);
+    expect(html).toContain("Moderate 5.4 earthquake near Tonga, 2 hours ago");
+    expect(html).toContain("Share this spot");
+    expect(html).toContain("See the land over time");
+    expect(html).toContain("data-over-time>");
+    expect(html).not.toContain('data-over-time"');
+    expect(html).toContain("2 hours ago");
+    expect(html).not.toContain("happening-now__detail-meta");
+    const station = renderPulseDetail(
+      {
+        ...quake!,
+        category: "station",
+        pill: "Live",
+        headline: "Space Station passing over the Atlantic Ocean right now",
+        overTimeLayer: null,
+        at: null,
+      },
+      NOW
+    );
+    expect(station).toContain("Share this spot");
+    expect(station).not.toContain("See the land over time");
+    expect(station).toContain("right now");
   });
 });

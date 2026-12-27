@@ -3,16 +3,19 @@
  * first press so the first globe script stays small.
  */
 
-import type { PulseFilter } from "./copy";
-import type { PulseItem, PulseSnapshot } from "./aggregate";
+import { record } from "../analytics";
+import { flashShareLabel, shareOrCopy, spotShareUrl } from "../lib/shareLink";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
+import type { PulseItem, PulseSnapshot } from "./aggregate";
+import type { PulseFilter } from "./copy";
 import { loadPulseSnapshot } from "./load";
-import { renderPulseDrawer } from "./markup";
+import { renderPulseDetail, renderPulseDrawer } from "./markup";
 
 export interface HappeningNowHost {
   flyTo(lat: number, lon: number, distance: number): void;
   showOverlay(id: string): void;
   showPhoto(): void;
+  showLayer(id: string): void;
   dismissWelcome(): void;
   announce(message: string): void;
 }
@@ -24,6 +27,19 @@ export interface HappeningNowHandle {
   isOpen(): boolean;
 }
 
+const FILTERS: readonly PulseFilter[] = [
+  "all",
+  "quakes",
+  "fires",
+  "storms",
+  "volcanoes",
+  "station",
+];
+
+function isFilter(value: string): value is PulseFilter {
+  return (FILTERS as readonly string[]).includes(value);
+}
+
 export function mountHappeningNowDrawer(
   host: HappeningNowHost
 ): HappeningNowHandle {
@@ -33,11 +49,18 @@ export function mountHappeningNowDrawer(
   root.hidden = true;
   document.body.append(root);
 
+  const detail = document.createElement("div");
+  detail.className = "happening-now-detail";
+  detail.id = "happening-now-detail";
+  detail.hidden = true;
+  document.body.append(detail);
+
   const trigger = document.querySelector<HTMLButtonElement>("#happening-now");
   let snapshot: PulseSnapshot | null = null;
   let filter: PulseFilter = "all";
   let loading = false;
   let loadTicket = 0;
+  let selected: PulseItem | null = null;
 
   const paint = (): void => {
     root.innerHTML = renderPulseDrawer({
@@ -48,6 +71,16 @@ export function mountHappeningNowDrawer(
     });
   };
 
+  const paintDetail = (): void => {
+    if (!selected) {
+      detail.hidden = true;
+      detail.innerHTML = "";
+      return;
+    }
+    detail.hidden = false;
+    detail.innerHTML = renderPulseDetail(selected, Date.now());
+  };
+
   const closePlaces = (): void => {
     const places = document.getElementById("my-places");
     if (places) places.hidden = true;
@@ -56,7 +89,13 @@ export function mountHappeningNowDrawer(
       ?.setAttribute("aria-expanded", "false");
   };
 
+  const hideDetail = (): void => {
+    selected = null;
+    paintDetail();
+  };
+
   const close = (): void => {
+    hideDetail();
     if (root.hidden) return;
     root.hidden = true;
     trigger?.setAttribute("aria-expanded", "false");
@@ -87,6 +126,7 @@ export function mountHappeningNowDrawer(
     registerExperience("happening", close);
     claimExperience("happening");
     closePlaces();
+    hideDetail();
     root.hidden = false;
     trigger?.setAttribute("aria-expanded", "true");
     paint();
@@ -100,7 +140,11 @@ export function mountHappeningNowDrawer(
     host.showOverlay(item.overlayId);
     host.flyTo(item.lat, item.lon, item.distance);
     host.announce(item.headline);
-    close();
+    root.hidden = true;
+    trigger?.setAttribute("aria-expanded", "false");
+    selected = item;
+    paintDetail();
+    detail.querySelector<HTMLButtonElement>("[data-close-detail]")?.focus();
   };
 
   root.addEventListener("click", (event) => {
@@ -115,18 +159,14 @@ export function mountHappeningNowDrawer(
       return;
     }
     const tab = target.closest<HTMLElement>("[data-filter]");
-    if (tab?.dataset.filter) {
-      const next = tab.dataset.filter;
-      if (
-        next === "all" ||
-        next === "quakes" ||
-        next === "storms" ||
-        next === "fires" ||
-        next === "station"
-      ) {
-        filter = next;
-        paint();
-      }
+    if (tab?.dataset.filter && isFilter(tab.dataset.filter)) {
+      filter = tab.dataset.filter;
+      paint();
+      root
+        .querySelector<HTMLButtonElement>(
+          `[data-filter="${tab.dataset.filter}"]`
+        )
+        ?.focus();
       return;
     }
     const fly = target.closest<HTMLElement>("[data-fly]");
@@ -136,8 +176,38 @@ export function mountHappeningNowDrawer(
     }
   });
 
+  detail.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target || !selected) return;
+    if (target.closest("[data-close-detail]")) {
+      hideDetail();
+      trigger?.focus();
+      return;
+    }
+    if (target.closest("[data-share-spot]")) {
+      const button = target.closest<HTMLButtonElement>("[data-share-spot]");
+      const href = spotShareUrl(selected.lat, selected.lon);
+      void shareOrCopy(href, selected.headline).then((result) => {
+        if (!button || result === "cancelled") return;
+        flashShareLabel(button, "Share this spot", result);
+        record("share");
+      });
+      return;
+    }
+    if (target.closest("[data-over-time]") && selected.overTimeLayer) {
+      host.showLayer(selected.overTimeLayer);
+      host.announce(`Showing ${selected.place} over time`);
+    }
+  });
+
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || root.hidden) return;
+    if (event.key !== "Escape") return;
+    if (!detail.hidden) {
+      hideDetail();
+      trigger?.focus();
+      return;
+    }
+    if (root.hidden) return;
     close();
   });
 
@@ -147,11 +217,11 @@ export function mountHappeningNowDrawer(
     open,
     close,
     toggle() {
-      if (root.hidden) open();
+      if (root.hidden && detail.hidden) open();
       else close();
     },
     isOpen() {
-      return !root.hidden;
+      return !root.hidden || !detail.hidden;
     },
   };
 }
