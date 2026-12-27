@@ -103,7 +103,8 @@ async function layout(page: Page) {
       const card = [
         ...document.querySelectorAll("#place-insights .place-card"),
       ].find(
-        (el) => el.querySelector(".place-card__label")?.textContent === label
+        (el) =>
+          el.querySelector(".place-card__label")?.textContent?.trim() === label
       );
       const tileBox = box(card ?? null);
       const clipped =

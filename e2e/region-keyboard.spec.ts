@@ -23,6 +23,17 @@ async function view(page: Page): Promise<{ lat: number; lon: number }> {
   return { lat: Number(params.get("lat")), lon: Number(params.get("lon")) };
 }
 
+/** Same WGS84 conversion the chart heading uses. The hash keeps the globe angle. */
+function geodeticLatitude(globeDeg: number): number {
+  if (!Number.isFinite(globeDeg)) return 0;
+  const clamped = Math.min(90, Math.max(-90, globeDeg));
+  if (Math.abs(clamped) >= 90) return clamped;
+  const flattening = 1 / 298.257223563;
+  const polarScale = (1 - flattening) * (1 - flattening);
+  const theta = (clamped * Math.PI) / 180;
+  return (Math.atan(Math.tan(theta) / polarScale) * 180) / Math.PI;
+}
+
 const drawButton = (page: Page) => page.locator(".draw-button");
 const banner = (page: Page) => page.locator(".draw-banner");
 
@@ -104,8 +115,12 @@ test("Enter, arrows, Enter charts the region the arrows framed", async ({
   // arrows aimed at — read off the panel's own heading, which is what a user
   // checks the box by.
   await expect(panel).toContainText("The area you drew");
-  await expect(panel).toContainText(corner(first));
-  await expect(panel).toContainText(corner(second));
+  await expect(panel).toContainText(
+    corner({ lat: geodeticLatitude(first.lat), lon: first.lon })
+  );
+  await expect(panel).toContainText(
+    corner({ lat: geodeticLatitude(second.lat), lon: second.lon })
+  );
   // Taking the box leaves draw mode, exactly as releasing a drag does.
   await expect(drawButton(page)).toHaveAttribute("aria-pressed", "false");
 });

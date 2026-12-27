@@ -119,16 +119,19 @@ test("Houston vs Austin rainfall 2026 offers a comparison while typing", async (
       body: JSON.stringify([stubPlace(name, lat, lon, box)]),
     });
   });
-  // Pin rain (IMERG) and soil (GLDAS) at June 2026 so the card's month does
-  // not follow a live DescribeDomains answer (a 31-day month would change
-  // the millimetre totals).
+  // Rain cannot rewind past the compiled day, so pin IMERG at that day.
+  // Soil stays monthly. September has 30 days, the same millimetre totals
+  // the card used to read from June.
   await page.route("**DescribeDomains**", (route) => {
     const layer =
       new URL(route.request().url()).searchParams.get("LAYER") ?? "";
-    const end =
-      layer.includes("GLDAS") || layer.includes("IMERG")
-        ? "2026-06-01"
-        : "2026-07-01";
+    if (layer.includes("IMERG")) {
+      return route.fulfill({
+        contentType: "text/xml",
+        body: "<Domain>2026-05-27/2026-12-25/P1D</Domain>",
+      });
+    }
+    const end = layer.includes("GLDAS") ? "2026-06-01" : "2026-07-01";
     return route.fulfill({
       contentType: "text/xml",
       body: `<Domain>2000-01-01/${end}/P1M</Domain>`,
@@ -192,11 +195,11 @@ test("Houston vs Austin rainfall 2026 offers a comparison while typing", async (
   await expect
     .poll(async () => page.evaluate(() => location.hash), { timeout: 15_000 })
     .toMatch(/layer=precip/);
-  await expect(panel.locator(".place-compare__meta")).toContainText("Jun 2026");
+  await expect(panel.locator(".place-compare__meta")).toContainText("Sep 2026");
   await expect(page.locator(".timeline__readout")).toHaveText(
-    "Rain on 1 Jun 2026, one day"
+    "Rain on 1 Sep 2026, one day"
   );
-  await expect(page.locator("#provenance")).toContainText("Jun 2026");
+  await expect(page.locator("#provenance")).toContainText("Sep 2026");
   await expect(panel.locator(".place-compare__map-note")).toBeHidden();
   await panel.locator(".place-compare__collapse").click();
   await expect(panel).toHaveClass(/is-collapsed/);

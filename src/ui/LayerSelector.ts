@@ -54,12 +54,17 @@ export class LayerSelector {
     // the same dropdown, and a listbox may not contain a disclosure.
     const list = document.createElement("div");
     list.className = "layer-selector__list";
-    list.setAttribute("role", "listbox");
-    list.id = "layer-selector-list";
-    this.trigger.setAttribute("aria-controls", list.id);
+    // The visible rows keep the About links beside each choice, so Tab still
+    // reaches About right after that layer. A listbox may not contain those
+    // links, so the listbox itself owns only the option buttons.
+    const listbox = document.createElement("div");
+    listbox.setAttribute("role", "listbox");
+    listbox.id = "layer-selector-list";
+    this.trigger.setAttribute("aria-controls", listbox.id);
     // A role=listbox is an ARIA input and must carry an accessible name
     // (WCAG 4.1.2): the first violation the axe gate caught.
-    list.setAttribute("aria-label", "Data layer");
+    listbox.setAttribute("aria-label", "Data layer");
+    const owned: string[] = [];
     const close = document.createElement("button");
     close.type = "button";
     close.className = "layer-selector__close";
@@ -72,7 +77,11 @@ export class LayerSelector {
       const option = document.createElement("button");
       option.type = "button";
       option.className = "layer-selector__option";
-      if (parent === list) option.setAttribute("role", "option");
+      if (parent === list) {
+        option.id = `layer-option-${id}`;
+        option.setAttribute("role", "option");
+        owned.push(option.id);
+      }
       const name = document.createElement("span");
       name.className = "layer-selector__option-name";
       name.textContent = plainLayerName(id);
@@ -101,6 +110,8 @@ export class LayerSelector {
       parent.appendChild(row);
     };
     for (const id of FRONT_LAYERS) addOption(list, id);
+    listbox.setAttribute("aria-owns", owned.join(" "));
+    this.panel.appendChild(listbox);
     this.panel.appendChild(list);
     const more = document.createElement("details");
     more.className = "layer-selector__more";

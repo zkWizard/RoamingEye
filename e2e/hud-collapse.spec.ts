@@ -101,7 +101,9 @@ test("folding the panel keeps the layer, the product ID and the month", async ({
   await expect(page.locator("#timeline")).toBeVisible();
   // The compact bar keeps the layer selector on screen; details ride in the sheet.
   await expect(page.locator("#layer-selector")).toBeVisible();
-  await expect(provenance).toBeHidden();
+  // Folding buys room from the scale. The citation stays on the short bar.
+  await expect(provenance).toBeVisible();
+  await expect(provenance).toHaveText(cited);
 
   // And it is a fold, not a one-way door.
   await clickHudCollapse(page);

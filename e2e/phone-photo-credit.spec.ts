@@ -124,7 +124,7 @@ for (const phone of PHONES) {
       expect(reading.words!.width).toBeGreaterThan(100);
       expect(reading.icon!.width).toBeGreaterThanOrEqual(24);
       expect(overlaps(reading.words, reading.icon)).toBe(false);
-      expect(reading.footer).toContain("NIFC");
+      expect(reading.footer).toContain("fires from public services");
       expect(overlaps(reading.footerWords, reading.footerIcon)).toBe(false);
     });
   }

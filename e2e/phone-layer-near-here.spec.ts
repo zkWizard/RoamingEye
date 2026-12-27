@@ -12,6 +12,12 @@ import { awaitAppInteractive } from "./boot";
 async function openParisNearHere(page: Page): Promise<void> {
   await page.goto("/#do=fly:paris");
   await awaitAppInteractive(page);
+  // The searched place card owns the corner and hides Near here until it
+  // closes. The layer sheet check needs the card that used to cover the rows.
+  const place = page.locator(".searched-place");
+  await expect(place).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Close place card" }).click();
+  await expect(place).toBeHidden();
   const card = page.locator(".near-here");
   await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(card.locator(".near-here__place")).toHaveText("Paris");
@@ -51,7 +57,11 @@ test.describe("Near here and the layer sheet", () => {
       }
       const options = [
         ...sheet.querySelectorAll<HTMLElement>(".layer-selector__option"),
-      ];
+      ].filter(
+        (el) =>
+          el.getClientRects().length > 0 &&
+          el.closest("details:not([open])") === null
+      );
       const last = options[options.length - 1];
       if (!last) return [...problems, "missing last option"];
       last.scrollIntoView({ block: "nearest" });

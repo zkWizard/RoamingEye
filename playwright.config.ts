@@ -57,6 +57,10 @@ export default defineConfig({
         },
       ],
     },
+    // The tile worker can take over fetches after the first picture. A
+    // stubbed place search then reaches the live geocoder, which has no
+    // Exactville, and the suite sees "No matches".
+    serviceWorkers: "block",
   },
 
   projects: [

@@ -78,12 +78,23 @@ const SEGMENTS = [
 ];
 
 const MENU_ROWS = [
+  "#postcard-link",
+  "#world-clocks-link",
+  "#tours-link",
+  "#iss-live-more",
   "#stories-link",
+  "#cinema-link",
+  "#countries-button",
+  "#where-to-go-link",
+  "#extremes-link",
+  "#compare-places-link",
   '.export__button[aria-label*="Save picture"]',
   '.export__button[aria-label*="picture\'s link"]',
+  "#look-link",
   "#clip-link",
   "#software-link",
   "#data-status-link",
+  "#sources-link",
   "#shortcuts-link",
   ".theme-toggle",
 ];
@@ -184,6 +195,11 @@ const settle = (page: Page) =>
 
 const MOBILE_PILL_WIDTH = 540;
 const MOVED_TO_MENU = [".draw-button", ".compare-button"];
+const SHORT_MOVED_TO_MENU = [
+  ".measure-button",
+  "#save-spot-button",
+  "#my-places-button",
+];
 
 async function sweep(page: Page, sizes: Size[], floor: number) {
   const failures: string[] = [];
@@ -193,6 +209,7 @@ async function sweep(page: Page, sizes: Size[], floor: number) {
     await settle(page);
     const at = `${size.width}x${size.height}`;
     const compactPill = size.width <= MOBILE_PILL_WIDTH;
+    const shortPill = !compactPill && size.height <= 500;
 
     for (const sel of SEGMENTS) {
       if (compactPill && MOVED_TO_MENU.includes(sel)) continue;
@@ -217,7 +234,11 @@ async function sweep(page: Page, sizes: Size[], floor: number) {
     }
 
     await openMoreMenu(page);
-    const menuRows = compactPill ? [...MOVED_TO_MENU, ...MENU_ROWS] : MENU_ROWS;
+    const menuRows = compactPill
+      ? [...MOVED_TO_MENU, ".map-overlays-link", ...MENU_ROWS]
+      : shortPill
+        ? [...SHORT_MOVED_TO_MENU, ...MENU_ROWS]
+        : MENU_ROWS;
     for (const sel of menuRows) {
       const r = await reachable(page, sel);
       if (!r.centre) failures.push(`${at} ${sel}: centre is ${r.thief}`);
@@ -322,7 +343,18 @@ test.describe("the More menu", () => {
     // behind the focus.
     await page.keyboard.press("Enter");
     await expect(menu).toBeVisible();
-    for (let i = 0; i < MENU_ROWS.length; i++) await page.keyboard.press("Tab");
+    // The menu grew past the old eight rows. Walk until the last row, then
+    // one more Tab has to close it.
+    for (let i = 0; i < 40; i++) {
+      if (
+        await page.evaluate(() =>
+          document.activeElement?.classList.contains("theme-toggle")
+        )
+      ) {
+        break;
+      }
+      await page.keyboard.press("Tab");
+    }
     await expect(page.locator(".theme-toggle")).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(menu).toBeHidden();

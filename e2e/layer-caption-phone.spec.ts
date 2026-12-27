@@ -25,7 +25,9 @@ test.describe("phone", () => {
 
     // Precondition: the legend really does drop it at this width, or this
     // test is asserting a redundancy rather than the fix.
-    await expect(page.locator(".legend__caption")).toBeHidden();
+    await expect(
+      page.locator(".legend__caption:not(.legend__photo)")
+    ).toBeHidden();
 
     const panelTopBefore = await page.evaluate(
       () =>
@@ -113,7 +115,9 @@ test.describe("desktop", () => {
   }) => {
     await page.goto("/");
     await awaitAppInteractive(page);
-    await expect(page.locator(".legend__caption")).toBeHidden();
+    await expect(
+      page.locator(".legend__caption:not(.legend__photo)")
+    ).toBeHidden();
     await page.locator("#hud-info").click();
     await expect(page.locator("#hud-info")).toHaveAttribute(
       "aria-expanded",
@@ -126,7 +130,9 @@ test.describe("desktop", () => {
     const sheetText = await sheet.innerText();
     expect(sheetText).not.toContain("\u2014");
     expect(sheetText).not.toMatch(/NDVI|MODIS|Dataset id/);
-    await expect(page.locator(".legend__caption")).toBeHidden();
+    await expect(
+      page.locator(".legend__caption:not(.legend__photo)")
+    ).toBeHidden();
     await page.locator(".layer-selector__trigger").click();
     const desc = page.locator(".layer-selector__option-desc").first();
     await expect(desc).toBeVisible();

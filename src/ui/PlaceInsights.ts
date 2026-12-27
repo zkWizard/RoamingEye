@@ -171,7 +171,10 @@ export class PlaceInsights {
       top.className = "place-card__top";
       const label = document.createElement("span");
       label.className = "place-card__label";
-      label.textContent = cardLabel(metric);
+      // A trailing space keeps the visible words separate. The card is a
+      // grid, so a space between the spans would become its own cell.
+      // Screen readers join the spans with no gap unless the text has one.
+      label.textContent = `${cardLabel(metric)} `;
       const yearsTag = document.createElement("span");
       yearsTag.className = "place-card__years";
       top.append(label, yearsTag);
@@ -284,7 +287,12 @@ export class PlaceInsights {
     this.setYearsTag(card, years);
     card.delta.textContent = "\u00a0";
     card.span.textContent = "Checking...";
-    card.root.setAttribute("aria-label", `${cardLabel(card.metric)}, checking`);
+    // The years tag and Checking... are visible while the card loads. The
+    // name has to carry those same words, in that order.
+    card.root.setAttribute(
+      "aria-label",
+      `${cardLabel(card.metric)}${this.yearsPhrase(years)}, Checking...`
+    );
     this.markTakeaway(layerId, "pending");
   }
 
@@ -300,11 +308,11 @@ export class PlaceInsights {
     card.root.hidden = false;
     card.root.dataset.tone = change.tone;
     this.setYearsTag(card, years);
-    card.delta.textContent = headline;
+    card.delta.textContent = `${headline} `;
     card.span.textContent = span;
     card.root.setAttribute(
       "aria-label",
-      `${cardLabel(card.metric)}, ${years.from} to ${years.to}: ${headline}, ${span}`
+      `${cardLabel(card.metric)}${this.yearsPhrase(years)}: ${headline}, ${span}`
     );
     if (isTakeawayId(layerId)) {
       this.markTakeaway(layerId, {
@@ -329,11 +337,11 @@ export class PlaceInsights {
     card.root.dataset.tone = "empty";
     if (years) this.setYearsTag(card, years);
     else card.years.textContent = "";
-    card.delta.textContent = "none";
+    card.delta.textContent = "none ";
     card.span.textContent = reason;
     card.root.setAttribute(
       "aria-label",
-      `${cardLabel(card.metric)}: ${card.span.textContent}`
+      `${cardLabel(card.metric)}${years ? this.yearsPhrase(years) : ""}: none, ${card.span.textContent}`
     );
     this.markTakeaway(layerId, "missing");
   }
@@ -447,12 +455,18 @@ export class PlaceInsights {
     this.handlers.onRangeChange(range);
   }
 
+  private yearsPhrase(years: YearRange): string {
+    const narrowed =
+      years.from !== this.range.from || years.to !== this.range.to;
+    return narrowed ? `, ${years.from}–${years.to}` : "";
+  }
+
   private setYearsTag(card: CardElements, years: YearRange): void {
     // Only when the layer's record narrowed the panel's range, so the reader
     // sees which years this card actually compares.
-    const narrowed =
-      years.from !== this.range.from || years.to !== this.range.to;
-    card.years.textContent = narrowed ? `${years.from}–${years.to}` : "";
+    card.years.textContent = this.yearsPhrase(years)
+      ? `${years.from}–${years.to} `
+      : "";
   }
 
   private yearSelect(label: string): HTMLSelectElement {

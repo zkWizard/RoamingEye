@@ -3,8 +3,8 @@ import { awaitAppInteractive, awaitHashSettled } from "./boot";
 
 /**
  * Place-vs-place framing and the month on the card. Nominatim, ERA5, and the
- * GIBS freshness probe are stubbed so the month under test is June 2026
- * rather than whatever DescribeDomains happens to publish.
+ * GIBS freshness probe are stubbed so rain stays on the compiled day
+ * and the card opens on September 2026, the season month for that year.
  */
 function stubPlace(
   name: string,
@@ -92,10 +92,13 @@ async function installStubs(page: Page): Promise<void> {
   await page.route("**DescribeDomains**", (route) => {
     const layer =
       new URL(route.request().url()).searchParams.get("LAYER") ?? "";
-    const end =
-      layer.includes("GLDAS") || layer.includes("IMERG")
-        ? "2026-06-01"
-        : "2026-07-01";
+    if (layer.includes("IMERG")) {
+      return route.fulfill({
+        contentType: "text/xml",
+        body: "<Domain>2026-05-27/2026-12-25/P1D</Domain>",
+      });
+    }
+    const end = layer.includes("GLDAS") ? "2026-06-01" : "2026-07-01";
     return route.fulfill({
       contentType: "text/xml",
       body: `<Domain>2000-01-01/${end}/P1M</Domain>`,
@@ -104,13 +107,13 @@ async function installStubs(page: Page): Promise<void> {
   await page.route("**/archive-api.open-meteo.com/**", (route) => {
     const url = new URL(route.request().url());
     const lat = Number(url.searchParams.get("latitude"));
-    const start = url.searchParams.get("start_date") ?? "2026-06-01";
-    const end = url.searchParams.get("end_date") ?? "2026-06-30";
+    const start = url.searchParams.get("start_date") ?? "2026-09-01";
+    const end = url.searchParams.get("end_date") ?? "2026-09-30";
     const days = eachUtcDay(start, end);
-    // September is a different rate, so a card that ignored the map month
+    // June is a different rate, so a card that stayed on the old pin
     // would not read 6 mm/day.
     const rain = (day: string) => {
-      if (day.startsWith("2026-09")) return 1;
+      if (day.startsWith("2026-06")) return 1;
       return lat > 30.1 ? 0.4 : 6;
     };
     return route.fulfill({
@@ -134,7 +137,7 @@ async function openHouston(page: Page): Promise<void> {
   await expect(page.locator(".place-compare.is-open")).toBeVisible();
   await expect(page.locator(".compare-pin--a")).toBeVisible();
   await expect(page.locator(".timeline__readout")).toHaveText(
-    "Rain on 1 Jun 2026, one day",
+    "Rain on 1 Sep 2026, one day",
     {
       timeout: 15_000,
     }
@@ -182,17 +185,15 @@ test("compare card matches the map month and frames both cities", async ({
   await openHouston(page);
 
   const panel = page.locator(".place-compare.is-open");
-  await expect(panel.locator(".place-compare__meta")).toContainText("Jun 2026");
-  await expect(panel.locator(".place-compare__meta")).not.toContainText(
-    "September"
-  );
+  await expect(panel.locator(".place-compare__meta")).toContainText("Sep 2026");
+  await expect(panel.locator(".place-compare__meta")).not.toContainText("June");
   await expect(panel.locator(".place-compare__sentence")).toContainText(
-    "June 2026"
+    "September 2026"
   );
   await expect(panel.locator(".place-compare__sentence")).toContainText(
     "more rain than Austin"
   );
-  await expect(page.locator("#provenance")).toContainText("Jun 2026");
+  await expect(page.locator("#provenance")).toContainText("Sep 2026");
   await expect(panel.locator(".place-compare__map-note")).toBeHidden();
   await expect(panel.locator(".place-compare__primary").nth(0)).toContainText(
     "180 mm"
@@ -224,10 +225,10 @@ test("compare card matches the map month and frames both cities", async ({
 
   await page.locator(".timeline__step").first().click();
   await expect(page.locator(".timeline__readout")).toHaveText(
-    "Rain on 1 May 2026, one day"
+    "Rain on 1 Aug 2026, one day"
   );
-  await expect(panel.locator(".place-compare__meta")).toContainText("May 2026");
-  await expect(page.locator("#provenance")).toContainText("May 2026");
+  await expect(panel.locator(".place-compare__meta")).toContainText("Aug 2026");
+  await expect(page.locator("#provenance")).toContainText("Aug 2026");
   await expect(panel).toBeVisible();
 
   await page
@@ -243,31 +244,31 @@ test("compare card matches the map month and frames both cities", async ({
     { timeout: 15_000 }
   );
   await expect(page.locator(".timeline__readout")).toHaveText(
-    "Rain on 1 Jun 2026, one day"
+    "Rain on 1 Sep 2026, one day"
   );
-  await expect(panel.locator(".place-compare__meta")).toContainText("Jun 2026");
-  await expect(page.locator("#provenance")).toContainText("Jun 2026");
+  await expect(panel.locator(".place-compare__meta")).toContainText("Sep 2026");
+  await expect(page.locator("#provenance")).toContainText("Sep 2026");
 
   await awaitHashSettled(page);
   await expect
     .poll(async () => page.evaluate(() => location.hash))
     .toMatch(/q=/);
   const hash = await page.evaluate(() => location.hash);
-  expect(hash).toMatch(/t=2026-06/);
+  expect(hash).toMatch(/t=2026-09/);
   await page.goto(`/${hash}`);
   await awaitAppInteractive(page);
   const restored = page.locator(".place-compare.is-open");
   await expect(restored).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".timeline__readout")).toHaveText(
-    "Rain on 1 Jun 2026, one day",
+    "Rain on 1 Sep 2026, one day",
     {
       timeout: 15_000,
     }
   );
   await expect(restored.locator(".place-compare__meta")).toContainText(
-    "Jun 2026"
+    "Sep 2026"
   );
-  await expect(page.locator("#provenance")).toContainText("Jun 2026");
+  await expect(page.locator("#provenance")).toContainText("Sep 2026");
   await expect(restored.locator(".place-compare__name").nth(0)).toContainText(
     "Dallas"
   );
@@ -288,9 +289,9 @@ test("a phone sheet leaves both compared cities in the open map", async ({
   await awaitHashSettled(page);
 
   const panel = page.locator(".place-compare.is-open");
-  await expect(panel.locator(".place-compare__meta")).toContainText("Jun 2026");
+  await expect(panel.locator(".place-compare__meta")).toContainText("Sep 2026");
   await expect(page.locator(".timeline__readout")).toHaveText(
-    "Rain on 1 Jun 2026, one day"
+    "Rain on 1 Sep 2026, one day"
   );
 
   const framed = await pinLayout(page);

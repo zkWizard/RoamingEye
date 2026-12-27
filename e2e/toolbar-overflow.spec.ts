@@ -50,7 +50,7 @@ async function offScreenLabels(page: Page): Promise<string[]> {
 
 async function maskImage(page: Page): Promise<string> {
   return page.evaluate(
-    () => getComputedStyle(document.querySelector("#toolbar")!).maskImage
+    () => getComputedStyle(document.querySelector("#toolbar-body")!).maskImage
   );
 }
 

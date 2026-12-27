@@ -25,6 +25,13 @@ test("the More menu stays clear of the timeline on a phone", async ({
     page.getByRole("button", { name: /Save picture/ })
   ).toBeVisible();
   await expect(page.locator("#more-menu")).not.toContainText("PNG");
+  // Share stays on the phone pill. The rows inside More share one column.
+  await expect(page.locator(".share-button")).toBeVisible();
+  expect(
+    await page
+      .locator(".share-button")
+      .evaluate((el) => !el.closest("#more-menu"))
+  ).toBe(true);
 
   const column = await page.evaluate(() => {
     const leftOf = (selector: string, part: "icon" | "label") => {
@@ -48,7 +55,6 @@ test("the More menu stays clear of the timeline on a phone", async ({
       return null;
     };
     const rows = [
-      ".share-button",
       ".compare-button",
       ".draw-button",
       ".map-overlays-link",
@@ -67,7 +73,8 @@ test("the More menu stays clear of the timeline on a phone", async ({
 
   const behind = await page.evaluate(() => {
     const veil = getComputedStyle(document.querySelector("#app")!, "::after");
-    const at = document.elementFromPoint(24, 420);
+    // Left of the menu, above the compass. The compass now sits at y=420.
+    const at = document.elementFromPoint(24, 300);
     return {
       veil: veil.backgroundColor,
       hit: at?.id || at?.tagName || "",

@@ -153,6 +153,18 @@ test.describe("phone dock sentences", () => {
   });
 
   test("storm notes stay on the phone", async ({ page }) => {
+    // The live hurricane map can be empty, and the key stays hidden then.
+    // The notes layout needs a storm, so the spare file stands in.
+    await page.route("https://services9.arcgis.com/**", (route) =>
+      route.abort()
+    );
+    await page.route("**/data/cyclones.json**", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        path: "public/data/cyclones-preview.json",
+      })
+    );
     await page.goto("/#do=layer:cyclones");
     await awaitAppInteractive(page);
     const storm = page.locator(".live-key");

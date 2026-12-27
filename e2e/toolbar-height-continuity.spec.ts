@@ -42,7 +42,12 @@ async function resize(
   height: number
 ): Promise<void> {
   await page.setViewportSize({ width, height });
-  await page.waitForFunction((h) => window.innerHeight === h, height);
+  // Height often stays put while the width changes. Waiting only for the
+  // height lets the hit test run before this width has landed.
+  await page.waitForFunction(
+    ([w, h]) => window.innerWidth === w && window.innerHeight === h,
+    [width, height]
+  );
 }
 
 interface Column {
@@ -221,6 +226,18 @@ test.describe("the HUD panel keeps its clicks beside the bar", () => {
     await boot(page, 1024, 700);
     for (const width of [560, 700, 800, 900, 1024]) {
       await resize(page, width, 700);
+      // The dock can reflow to this width before the compass row lifts.
+      // Wait until that row sits above the dock, then hit-test.
+      await page.waitForFunction(() => {
+        const dock = document
+          .querySelector("#controls")
+          ?.getBoundingClientRect();
+        const tilt = document
+          .querySelector(".tilt-dock")
+          ?.getBoundingClientRect();
+        if (!dock || !tilt || dock.height < 2 || tilt.height < 2) return false;
+        return tilt.bottom <= dock.top - 4;
+      });
 
       const report = await page.evaluate(() => {
         const panel = document.querySelector("#controls");

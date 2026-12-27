@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 async function tabUntil(
   page: import("@playwright/test").Page,
   predicate: string,
-  limit = 60
+  limit = 120
 ): Promise<number> {
   await page.evaluate(() => document.body.focus());
   for (let i = 1; i <= limit; i++) {

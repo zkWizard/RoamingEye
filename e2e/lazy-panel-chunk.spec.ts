@@ -32,7 +32,7 @@ test("a failed panel chunk names reload, and pressing again re-requests it", asy
 
   const toast = page.locator(".error-toast");
   await expect(toast).toContainText(
-    "Couldn't load the data providers. Reload the page to try again.",
+    "Couldn't load the data sources. Reload the page to try again.",
     { timeout: 15_000 }
   );
   // The reader is not handed a hashed bundle URL.

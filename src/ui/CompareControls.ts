@@ -202,10 +202,13 @@ export class CompareControls {
     this.pinnedMonth = pinned;
     // The split arrives from the controller (deep links restore one), so this
     // reflects it rather than notifying it back.
-    this.applySplit(split, false);
+    // The line can only be placed once it is on screen. Placing it before
+    // that left a phone compare with the date badges on the wordmark.
     this.divider.classList.add("is-visible");
     this.divider.setAttribute("aria-hidden", "false");
+    this.applySplit(split, false);
     this.updateCaption();
+    this.place();
   }
 
   /** Force-exit compare (e.g. on layer switch). No-op when inactive. */
@@ -308,6 +311,9 @@ export class CompareControls {
       return;
     }
     this.setActive(true);
+    // Opening compare shortens the phone search field, so the line is
+    // placed again after that layout lands.
+    this.place();
   }
 
   private setActive(on: boolean): void {
@@ -399,6 +405,7 @@ export class CompareControls {
     window.addEventListener("resize", schedulePlace);
     new MutationObserver(schedulePlace).observe(document.body, {
       childList: true,
+      subtree: true,
       attributes: true,
       attributeFilter: ["class", "hidden"],
     });

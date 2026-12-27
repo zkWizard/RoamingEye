@@ -53,6 +53,7 @@ test("failed thumbnails retry twice and show the layer gradient", async ({
 
   await page.goto("/");
   await awaitAppInteractive(page);
+  // Two spaced retries, 1.5s then 4s, before the card gives up.
   await expect(page.locator(".view-card__thumbbox.is-fallback")).toHaveCount(
     11,
     { timeout: 20_000 }

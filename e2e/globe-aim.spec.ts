@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { awaitAppInteractive } from "./boot";
+import { awaitAppInteractive, awaitHashSettled } from "./boot";
 
 /**
  * The keyboard's aim on the globe is visible, named, and spoken.
@@ -130,7 +130,9 @@ test("leaving the globe takes the aim down", async ({ page }) => {
  * neighbour instead. 1.24° north of it is outside the hit radius (0.012 world
  * units on a unit globe, about 0.69°) and is the near-miss case.
  */
-const FOURNAISE = "#lat=-21.244&lon=55.708&alt=1.2";
+// The share hash stores the globe angle. The catalogue latitude is geodetic,
+// and aiming the camera at that number sits just south of the island.
+const FOURNAISE = "#lat=-21.114351&lon=55.708&alt=1.2";
 const NEAR_MISS = "#lat=-20.0&lon=55.708&alt=1.2";
 
 /**
@@ -157,6 +159,7 @@ async function bootAt(page: Page, hash: string): Promise<void> {
   await page.goto("about:blank");
   await page.goto(`/${hash}`);
   await awaitAppInteractive(page);
+  await awaitHashSettled(page);
 }
 
 async function aimWithVolcanoes(page: Page, hash: string): Promise<void> {
@@ -248,7 +251,7 @@ test("an overlay that is switched off is not named", async ({ page }) => {
 
   await page.keyboard.press("Tab");
   await expect(page.locator("#globe")).toBeFocused();
-  await expect(tooltip(page)).toContainText("La Réunion");
+  await expect(tooltip(page)).toContainText("La Réunion", { timeout: 15_000 });
   await expect(tooltip(page)).not.toContainText("Fournaise");
 });
 

@@ -266,6 +266,12 @@ function mountRow(
       root.hidden = true;
       return;
     }
+    // Storm and fire names can arrive after Hide. That later paint must
+    // not bring the row back, or the welcome examples stay hidden.
+    if (!exploreRowWanted(readKey(EXPLORE_HIDE_KEY))) {
+      root.hidden = true;
+      return;
+    }
     for (const highlight of list) {
       const button = document.createElement("button");
       button.type = "button";
@@ -378,7 +384,7 @@ function mountRow(
 
 /**
  * Mount the row and return the per-frame turn. A stored Hide skips the
- * row. The spin still runs, and it stops as soon as the page is touched.
+ * row. The spin still runs, and it stops as soon as the pointer moves.
  */
 export function bootExplore(host: ExploreHost): (dt: number) => void {
   // A coordinate link already chose the view. Hold the idle turn until the
@@ -390,6 +396,12 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
     lastTouch = performance.now();
   };
   window.addEventListener("pointerdown", mark, { capture: true });
+  // A hover readout names the point under the cursor. A drift would slide
+  // that marker away while the visitor is still reading it.
+  window.addEventListener("pointermove", mark, {
+    capture: true,
+    passive: true,
+  });
   window.addEventListener("wheel", mark, { capture: true, passive: true });
   window.addEventListener("keydown", mark);
 
@@ -443,7 +455,16 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
       dtSec: (now - last) / 1000,
       idleForMs: now - lastTouch,
       reduceMotion: host.reduceMotion,
-      busy: host.busy() || host.welcomeOpen() || holding(),
+      busy:
+        host.busy() ||
+        host.welcomeOpen() ||
+        holding() ||
+        // A place comparison frames both cities. A drift would slide those
+        // pins off the open map while the card is still being read.
+        document.querySelector(".place-compare.is-open") !== null ||
+        // Keyboard aim names the point under the reticle. A drift would
+        // rename that point while the visitor is still reading it.
+        document.getElementById("globe")?.matches(":focus-visible") === true,
     });
     last = now;
     if (radians !== 0) turnCamera(host.camera, host.controls, radians);

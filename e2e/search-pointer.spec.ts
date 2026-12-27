@@ -77,7 +77,16 @@ test("clicking the right end of the first match selects that place", async ({
 }) => {
   await openResults(page);
   const row = page.locator(".search__result").first();
-  const box = await row.boundingBox();
+  await expect(row).toBeVisible();
+  // The list can redraw after the row first appears. Keep the box from the
+  // moment the row is laid out, then click the same right-edge point.
+  let box = await row.boundingBox();
+  await expect
+    .poll(async () => {
+      box = await row.boundingBox();
+      return box;
+    })
+    .not.toBeNull();
   if (!box) throw new Error("the first result has no box to click");
 
   // Deliberately near the right edge — the pixels the share button used to own.
@@ -90,7 +99,7 @@ test("clicking the right end of the first match selects that place", async ({
   await expect(page.locator(".search__results")).not.toHaveClass(/is-open/);
   await expect
     .poll(() => page.evaluate(() => location.hash), { timeout: 20_000 })
-    .toContain("lat=-0.2130&lon=-78.5020");
+    .toContain("lat=-0.21157&lon=-78.5020");
 });
 
 test("the field only outranks its neighbours while the popup is open", async ({
