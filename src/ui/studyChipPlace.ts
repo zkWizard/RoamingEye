@@ -27,15 +27,15 @@ export function placeStudyChip(chip: HTMLElement): void {
   const explore = visibleBox("#explore");
   const actions = visibleBox("#actions");
   const surprise = visibleBox("#surprise-me");
-  const chart = visibleBox(".probe__chart-toggle");
-  const photoChip = visibleBox(".probe__photo-chip");
+  const photoChip = document.querySelector(".probe.is-photo-chip")
+    ? visibleBox(".probe.is-photo-chip .probe__photo-chip")
+    : null;
   const floor = Math.max(
     search?.bottom ?? 0,
     discover?.bottom ?? 0,
     explore?.bottom ?? 0,
     actions?.bottom ?? 0,
     surprise?.bottom ?? 0,
-    chart?.bottom ?? 0,
     photoChip?.bottom ?? 0
   );
   const top = Math.round(Math.max(floor, 8) + GAP);

@@ -7384,16 +7384,6 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   display: block;
 }
 
-/* Keep the 20-year card above the camera buttons on a short laptop. */
-@media (min-width: 541px) and (max-height: 860px) {
-  .place-insights.is-open {
-    max-height: calc(
-      100vh - clamp(13rem, 30vh, 18rem) - var(--tilt-dock-bottom, 7.5rem) -
-        5.5rem
-    );
-  }
-}
-
 .place-insights__header {
   display: flex;
   align-items: center;
@@ -7825,6 +7815,19 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     max-height: var(
       --history-card-max,
       calc(100vh - max(8.15rem, var(--top-stack-floor, 0px)) - 19rem - 17.25rem)
+    );
+  }
+
+  /* A photo restore can open the history card with no place card. Keep
+     that card on the measured stack so it still stops above the compass. */
+  body:has(.place-insights.is-open):not(
+      :has(.searched-place:not(.whats-here):not([hidden]))
+    )
+    .place-insights.is-open {
+    top: var(--history-card-top, clamp(13rem, 30vh, 18rem));
+    max-height: var(
+      --history-card-max,
+      calc(100vh - clamp(13rem, 30vh, 18rem) - 17.25rem)
     );
   }
 }
@@ -10256,6 +10259,14 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
   #app.mobile-compact-ui #toolbar.toolbar:not(.is-collapsed) {
     pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #app.mobile-compact-ui #toolbar.toolbar:not(.is-collapsed) .toolbar__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   /* The welcome card is tall on a phone and reaches the right edge, where the
@@ -10326,13 +10337,15 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
     color: var(--muted);
   }
 
-  /* Close sits on its own heading row, with a solid plate so a scrolled
-     card cannot show through the button. */
+  /* Close stays above the scrolling sheet, so Map details and Settings
+     cannot carry it away. */
   #app.mobile-compact-ui .toolbar__handle--close {
     position: static;
     top: auto;
     right: auto;
     z-index: 4;
+    flex: none;
+    align-self: flex-end;
     width: auto;
     min-height: 44px;
     min-width: 44px;
@@ -10343,22 +10356,6 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   }
 
   :root[data-theme="light"] #app.mobile-compact-ui .toolbar__handle--close {
-    background: rgb(255, 255, 255);
-  }
-
-  #app.mobile-compact-ui
-    #toolbar.toolbar:not(.is-collapsed)
-    .toolbar__views-head {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background: rgb(12, 16, 24);
-  }
-
-  :root[data-theme="light"]
-    #app.mobile-compact-ui
-    #toolbar.toolbar:not(.is-collapsed)
-    .toolbar__views-head {
     background: rgb(255, 255, 255);
   }
 
@@ -18338,6 +18335,17 @@ body.search-open .discover-panel {
       calc(
         100vh - max(11.3rem, var(--top-stack-floor, 0px)) - 16.25rem - 15.75rem
       )
+    );
+  }
+
+  body:has(.place-insights.is-open):not(
+      :has(.searched-place:not(.whats-here):not([hidden]))
+    )
+    .place-insights.is-open {
+    top: var(--history-card-top, clamp(13rem, 30vh, 18rem));
+    max-height: var(
+      --history-card-max,
+      calc(100vh - clamp(13rem, 30vh, 18rem) - 17.25rem)
     );
   }
 }

@@ -27,6 +27,7 @@ import {
   nearestMonthIndex,
   nearestTimelineIndex,
   formatTimelineLabel,
+  formatYm,
   utcYearMonth,
   type LayerConfig,
   type LayerId,
@@ -606,6 +607,7 @@ const studyRegion = lazyStudyRegion(renderer.capabilities.getMaxAnisotropy(), {
     });
   },
   onPhoto: () => regionDrawer?.setOutlineHidden(true),
+  onDock: (label) => layerSelector?.setStandIn(label),
 });
 scene.add(studyRegion.object);
 
@@ -738,9 +740,9 @@ let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
 let gazeHeading = wrapHeading(initialView.camera?.hdg ?? 0);
 if (initialView.camera) {
   const { lat, lon, alt } = initialView.camera;
-  // `alt` is geocentric distance minus 1. Adding it to the ellipsoid
-  // radius can put the eye inside the ground, which paints a black photo
-  // on a phone restore. Keep the eye above the local floor.
+  // `alt` is geocentric distance minus 1. The Austin photo link sits
+  // above the local floor already, so this clamp does not change that
+  // restore. It only lifts a hash that would put the eye in the ground.
   const distance = Math.max(EARTH_RADIUS + alt, minimumCameraDistance(lat));
   camera.position.copy(latLngToVector3(lat, lon, distance));
 } else if (currentLayer === "swe") {
@@ -778,10 +780,12 @@ let closePhotoOn = false;
 /** A shared link asked for the satellite photo before the close tiles painted. */
 let linkedPhoto = initialView.photo === true;
 if (linkedPhoto) startTerrain();
+/** Camera distance of a photo link, so a zoom out can drop that wait. */
+let linkedPhotoHold = linkedPhoto ? camera.position.length() + 0.03 : 0;
+/** Last linked-photo dock state, so a zoom out can restore the layer. */
+let linkedPhotoDock = false;
 /** Close zoom is showing bare ground. The dock stays as it was. */
 let zoomPhotoOn = false;
-/** A drawn close-up is open, so the dock names that photo, not a city. */
-let studyDock = false;
 /** True when this command turned Today's Earth on, so leaving it can turn it off. */
 let photoBroughtToday = false;
 // The stories card (StoryCard.ts), built near the end of this module. Declared
@@ -1065,6 +1069,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 const legend = legendEl ? new Legend(legendEl, currentLayer) : undefined;
+if (linkedPhoto) legend?.setSatelliteView(true);
 // The science chunk is the probe notes. A compare or a legend press is the
 // other way it is first needed, so start it then rather than at boot.
 function touchScience(): void {
@@ -1247,8 +1252,7 @@ function syncActiveCard(layer: LayerId = currentLayer): void {
     layer,
     dockPhotoCoversLayer({
       todayEarth: todayEarthOn,
-      photoBase:
-        photoBase || closePhotoOn || satelliteDock || studyDock || linkedPhoto,
+      photoBase: photoBase || closePhotoOn || satelliteDock || linkedPhoto,
       satelliteLabel: layerSelector?.showsSatellitePhoto() === true,
     })
   );
@@ -1398,7 +1402,12 @@ if (layerEl) {
     },
     () => showPhotoBase()
   );
-  if (linkedPhoto) layerSelector.setStandIn("Satellite photo");
+  if (linkedPhoto) {
+    layerSelector.setStandIn("Satellite photo");
+    legend?.setSatelliteView(true);
+    linkedPhotoHold = camera.position.length() + 0.03;
+    linkedPhotoDock = true;
+  }
 }
 
 refreshGlobe(); // kick off the initial month
@@ -1649,7 +1658,7 @@ whenFirstGlobe(() => {
 // --- Provenance & export ------------------------------------------------------
 function updateProvenance(): void {
   if (!provenanceEl) return;
-  if (satelliteDock || closePhotoOn || photoBase || linkedPhoto || studyDock) {
+  if (satelliteDock || closePhotoOn || photoBase || linkedPhoto) {
     // The pill already says Satellite photo. This line names the picture.
     // A drawn close-up is a NASA photo, not the city picture. Esri
     // publishes no single day for the whole Earth, so a city has no date.
@@ -2354,7 +2363,7 @@ let nadirDistance = camera.position.length();
     nadirLat = lat;
     nadirLon = lon;
     // `alt` is geocentric distance minus 1, the same value the hash stores.
-    // Adding it to the ellipsoid radius puts the eye inside the ground.
+    // Keep the remembered nadir on the same floor as the restored camera.
     nadirDistance = Math.max(EARTH_RADIUS + alt, minimumCameraDistance(lat));
   } else {
     const boot = vector3ToLatLng(camera.position);
@@ -4734,7 +4743,9 @@ if (probeEl) {
       openDrawnStudy,
       pauseHistoryPrefetch: (on) => {
         if (on) textures.pausePrefetch();
-        else if (!playing) resetPrefetch();
+        else if (!playing && !closePhotoOn && !photoBase && !studyBase) {
+          resetPrefetch();
+        }
       },
       scheduleHashSync,
       clearSharedSearch,
@@ -5309,11 +5320,17 @@ function syncTiltDockClearance(): void {
   const app = document.querySelector<HTMLElement>("#app");
   if (!app || !controlsEl) return;
   if (window.matchMedia("(max-width: 540px)").matches) {
-    app.style.removeProperty("--tilt-dock-bottom");
+    if (app.style.getPropertyValue("--tilt-dock-bottom")) {
+      app.style.removeProperty("--tilt-dock-bottom");
+      window.dispatchEvent(new Event("roamingeye:left-rail"));
+    }
     return;
   }
   if (document.querySelector(".stories__card.is-strip")) {
-    app.style.removeProperty("--tilt-dock-bottom");
+    if (app.style.getPropertyValue("--tilt-dock-bottom")) {
+      app.style.removeProperty("--tilt-dock-bottom");
+      window.dispatchEvent(new Event("roamingeye:left-rail"));
+    }
     return;
   }
   const dock = controlsEl.getBoundingClientRect();
@@ -5327,7 +5344,10 @@ function syncTiltDockClearance(): void {
   const floor = (wide ? 13.25 : 7.5) * rem;
   const needed = window.innerHeight - dock.top + 12;
   const bottom = Math.max(floor, needed);
-  app.style.setProperty("--tilt-dock-bottom", `${Math.round(bottom)}px`);
+  const next = `${Math.round(bottom)}px`;
+  if (app.style.getPropertyValue("--tilt-dock-bottom") === next) return;
+  app.style.setProperty("--tilt-dock-bottom", next);
+  window.dispatchEvent(new Event("roamingeye:left-rail"));
 }
 
 if (controlsEl) {
@@ -6610,15 +6630,14 @@ const renderFrame = (): void => {
   });
   const photoChanged = photo !== atlasPhoto;
   atlasPhoto = photo;
-  const studyOpen = studyRegion.active;
+  const satellite = studyRegion.active;
   // A close zoom used to retitle the dock "Satellite photo" and hide the
   // time bar. The picture can still go sharp. The controls stay put, and
   // a place name (syncClosePlace) says where the ground is.
   const zoomPhoto =
-    !studyOpen && photo && !photoBase && !compare.showing && !todayEarthOn;
+    !satellite && photo && !photoBase && !compare.showing && !todayEarthOn;
   if (zoomPhoto !== zoomPhotoOn) syncClosePlace(zoomPhoto);
   else if (zoomPhotoOn) syncClosePlace(true);
-  const satellite = studyOpen;
   // A place comparison is about the rain on those two cities. Close zoom
   // must not hide the month steps or retitle the dock as a satellite photo.
   if (placeCompareEl === null || !placeCompareEl.isConnected) {
@@ -6627,20 +6646,28 @@ const renderFrame = (): void => {
   const placeCompareOpen =
     placeCompareEl?.classList.contains("is-open") === true;
   const closePhoto =
-    !studyOpen &&
+    !satellite &&
     !photoBase &&
     !compare.showing &&
     !placeCompareOpen &&
     !todayEarthOn &&
     terrainGlobe?.closePhoto === true;
   if (
+    linkedPhoto &&
+    (compare.showing ||
+      closePhoto ||
+      camera.position.length() > linkedPhotoHold)
+  ) {
+    linkedPhoto = false;
+  }
+  if (
     satellite !== satelliteDock ||
-    studyOpen !== studyDock ||
-    closePhoto !== closePhotoOn
+    closePhoto !== closePhotoOn ||
+    linkedPhoto !== linkedPhotoDock
   ) {
     satelliteDock = satellite;
-    studyDock = studyOpen;
     closePhotoOn = closePhoto;
+    linkedPhotoDock = linkedPhoto;
     if (closePhoto) {
       textures.pausePrefetch();
       if (!playing) textures.holdRefinement(true);
@@ -6651,12 +6678,14 @@ const renderFrame = (): void => {
     legend?.setSatelliteView(satellite || closePhoto || linkedPhoto);
     if (closePhoto) legend?.setClosePhotoNote(true);
     else if (!photoBase) legend?.setClosePhotoNote(false);
-    if (closePhoto) linkedPhoto = false;
     if (!photoBase && !todayEarthOn) {
+      const ym = months[currentIndex];
       layerSelector?.setStandIn(
-        satellite || closePhoto || linkedPhoto || studyOpen
-          ? "Satellite photo"
-          : null
+        satellite && ym
+          ? `Satellite photo, ${formatYm(ym)}`
+          : closePhoto || linkedPhoto
+            ? "Satellite photo"
+            : null
       );
     }
     updateProvenance();

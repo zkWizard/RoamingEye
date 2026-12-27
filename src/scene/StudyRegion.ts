@@ -31,6 +31,12 @@ import {
   type SceneFill,
 } from "../lib/sceneSelection";
 import { loadAbortableBitmap } from "../lib/textures";
+import {
+  StudyMosaicQueue,
+  studyMeshMatchesView,
+  studyMosaicMayCrop,
+  studyMosaicMaySettle,
+} from "../lib/studyMosaic";
 import { formatYm, type YearMonth } from "../lib/timeline";
 
 interface StudyCallbacks {
@@ -43,6 +49,8 @@ interface StudyCallbacks {
   onGap?: (note: string | null) => void;
   /** The photo is on the globe, so the drawn outline can step aside. */
   onPhoto?: () => void;
+  /** Dated dock label, such as "Satellite photo, August 2024". */
+  onDock?: (label: string) => void;
 }
 
 /** Full photo size. A drawn box is many kilometres across, so this stays sharp on screen. */
@@ -69,15 +77,13 @@ export class StudyRegion {
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private texAbort: AbortController | undefined;
   private pickAbort: AbortController | undefined;
-  /** True while the first close-up photo is still downloading. */
-  private mosaicBusy = false;
-  private mosaicPainted = false;
-  private mosaicKey: string | undefined;
-  private queuedMosaic: {
+  private readonly mosaicQueue = new StudyMosaicQueue<{
     fill: SceneFill;
     view: Bounds;
-    seq: number;
-  } | null = null;
+  }>();
+  /** Built for the next photo. The visible mesh stays until that photo is ready. */
+  private pendingMesh: Mesh | undefined;
+  private pendingBounds: Bounds | undefined;
 
   constructor(
     private readonly maxAnisotropy: number,
@@ -94,9 +100,11 @@ export class StudyRegion {
   show(bounds: Bounds, ym: YearMonth): void {
     this.drawn = bounds;
     this.settleFrame = true;
-    this.ensureMesh(bounds);
+    // Keep the photo already on the globe. A new box gets its own mesh
+    // only when that picture is ready.
+    if (!this.mesh) this.ensureMesh(bounds);
     this.object.visible = true;
-    nameStudyDock(ym);
+    this.nameStudyDock(ym);
     void this.resolve(ym);
   }
 
@@ -105,7 +113,7 @@ export class StudyRegion {
     if (!this.drawn) return;
     const key = monthKeyOf(ym);
     if (key === this.monthKey) return;
-    nameStudyDock(ym);
+    this.nameStudyDock(ym);
     clearTimeout(this.debounce);
     this.debounce = setTimeout(() => void this.resolve(ym), 220);
   }
@@ -115,9 +123,9 @@ export class StudyRegion {
     this.seq++; // invalidate any in-flight resolve
     this.texAbort?.abort(); // and stop paying for its texture download
     this.pickAbort?.abort();
-    this.queuedMosaic = null;
-    this.mosaicPainted = false;
-    this.mosaicKey = undefined;
+    this.mosaicQueue.queued = null;
+    this.mosaicQueue.painted = false;
+    this.disposePending();
   }
 
   private async resolve(ym: YearMonth): Promise<void> {
@@ -132,9 +140,11 @@ export class StudyRegion {
 
     this.pickAbort?.abort();
     this.texAbort?.abort();
-    this.queuedMosaic = null;
-    this.mosaicPainted = false;
-    this.mosaicKey = undefined;
+    this.mosaicQueue.queued = null;
+    // A photo already on the globe stays until its replacement is ready.
+    // A failed download must not cover that picture with the failure line.
+    this.mosaicQueue.painted = this.photoOnMesh();
+    this.disposePending();
     this.pickAbort = new AbortController();
     const pickSignal = this.pickAbort.signal;
     let drapedPartial = false;
@@ -148,8 +158,7 @@ export class StudyRegion {
         if (seq !== this.seq || drapedPartial) return;
         drapedPartial = true;
         this.callbacks.onStatus?.("Loading a close-up photo…");
-        this.mosaicKey = sceneFillKey(partial);
-        void this.loadMosaic(partial, drawn, seq);
+        void this.loadMosaic(partial, drawn, seq, true);
       });
     } catch {
       fill = null;
@@ -171,32 +180,19 @@ export class StudyRegion {
     }
 
     const view = fill.frame ?? drawn;
-    const reframed = !this.meshBounds || !sameBounds(this.meshBounds, view);
-    this.ensureMesh(view);
+    const reframed = !studyMeshMatchesView(this.meshBounds, view);
     if (reframed && fill.frame) this.callbacks.onFrame?.(view);
-    // A tighter frame builds a new mesh and drops the first photo. Paint
-    // that box again, even when the chosen day did not change.
-    if (reframed) {
-      this.mosaicPainted = false;
-      this.mosaicKey = undefined;
-    }
-    // The first usable day may already be downloading or on the globe.
-    // Restarting that same download is what left the close-up as a blur.
-    // A finished pick that chose a different pass still replaces it.
-    if (
-      drapedPartial &&
-      !reframed &&
-      (this.mosaicBusy || this.mosaicPainted) &&
-      sceneFillKey(fill) === this.mosaicKey
-    ) {
+    // The first day stays up while it downloads. The finished pick still
+    // loads, so that first day does not crop the mesh or settle the frame.
+    if (drapedPartial && this.mosaicQueue.busy) {
+      this.mosaicQueue.queued = {
+        seq,
+        partial: false,
+        payload: { fill, view },
+      };
       return;
     }
-    if (drapedPartial && this.mosaicBusy) {
-      this.queuedMosaic = { fill, view, seq };
-      if (reframed) this.texAbort?.abort();
-      return;
-    }
-    void this.loadMosaic(fill, view, seq);
+    void this.loadMosaic(fill, view, seq, false);
   }
 
   /**
@@ -207,23 +203,24 @@ export class StudyRegion {
   private async loadMosaic(
     fill: SceneFill,
     view: Bounds,
-    seq: number
+    seq: number,
+    partial: boolean
   ): Promise<void> {
     if (seq !== this.seq) return;
-    if (this.mosaicBusy) {
-      this.queuedMosaic = { fill, view, seq };
-      return;
-    }
+    const started = this.mosaicQueue.start({
+      seq,
+      partial,
+      payload: { fill, view },
+    });
+    if (started !== "start") return;
     this.texAbort?.abort();
     this.texAbort = new AbortController();
     const signal = this.texAbort.signal;
-    this.mosaicBusy = true;
-    this.mosaicKey = sceneFillKey(fill);
     try {
       const pixels = await mapWithConcurrency(fill.passes, 2, (pass) =>
         this.fetchPixels(pass.layer.wmsLayer, pass.date, view, signal)
       );
-      if (seq !== this.seq || !this.mesh) return;
+      if (signal.aborted || seq !== this.seq) return;
       const report: CloudFillReport = { pass: -1, pixels: 0 };
       const composited = compositeScene(
         pixels.map((layer, index) => ({
@@ -237,19 +234,21 @@ export class StudyRegion {
       let pictureW = CLOSEUP_TEXTURE;
       let pictureH = CLOSEUP_TEXTURE;
       let framed = view;
-      const cropped = cropOpaqueScene(
-        composited,
-        CLOSEUP_TEXTURE,
-        CLOSEUP_TEXTURE,
-        view
-      );
-      if (cropped) {
-        picture = cropped.pixels;
-        pictureW = cropped.width;
-        pictureH = cropped.height;
-        framed = cropped.frame;
-        this.ensureMesh(framed);
+      if (studyMosaicMayCrop(partial)) {
+        const cropped = cropOpaqueScene(
+          composited,
+          CLOSEUP_TEXTURE,
+          CLOSEUP_TEXTURE,
+          view
+        );
+        if (cropped) {
+          picture = cropped.pixels;
+          pictureW = cropped.width;
+          pictureH = cropped.height;
+          framed = cropped.frame;
+        }
       }
+      const mesh = this.meshFor(framed);
       const canvas = document.createElement("canvas");
       canvas.width = pictureW;
       canvas.height = pictureH;
@@ -267,24 +266,27 @@ export class StudyRegion {
         report.pass > 0 && report.pixels >= minFill
           ? (fill.passes[report.pass]?.date ?? null)
           : null;
-      this.applyTexture(new CanvasTexture(canvas), seq, () => {
-        this.mosaicPainted = true;
+      this.applyTexture(new CanvasTexture(canvas), seq, mesh, framed, () => {
+        this.mosaicQueue.painted = true;
         this.callbacks.onStatus?.(plainMosaicStatus(fill.passes));
         this.callbacks.onGap?.(closeUpCloudNote(donor, unclear));
-        if (this.settleFrame) {
+        if (studyMosaicMaySettle(partial) && this.settleFrame) {
           this.settleFrame = false;
           this.callbacks.onFrame?.(framed);
         }
       });
     } catch (err) {
-      if (!isAbortError(err))
+      if (!isAbortError(err) && !signal.aborted)
         this.textureFailed(fill.passes[0]?.date ?? "", seq);
     } finally {
-      this.mosaicBusy = false;
-      const queued = this.queuedMosaic;
-      this.queuedMosaic = null;
+      const queued = this.mosaicQueue.finish();
       if (queued && queued.seq === this.seq) {
-        void this.loadMosaic(queued.fill, queued.view, queued.seq);
+        void this.loadMosaic(
+          queued.payload.fill,
+          queued.payload.view,
+          queued.seq,
+          queued.partial
+        );
       }
     }
   }
@@ -320,6 +322,9 @@ export class StudyRegion {
         ctx.drawImage(bitmaps[i], x, 0, widths[i], CLOSEUP_TEXTURE);
         x += widths[i];
       }
+      if (signal.aborted) {
+        throw new DOMException("Close-up photo stopped", "AbortError");
+      }
       return ctx.getImageData(0, 0, CLOSEUP_TEXTURE, CLOSEUP_TEXTURE).data;
     } finally {
       for (const bitmap of bitmaps) bitmap.close();
@@ -329,10 +334,11 @@ export class StudyRegion {
   private applyTexture(
     texture: Texture,
     seq: number,
+    mesh: Mesh,
+    bounds: Bounds,
     onApplied: () => void
   ): void {
-    const mesh = this.mesh;
-    if (seq !== this.seq || !mesh) {
+    if (seq !== this.seq) {
       texture.dispose();
       return;
     }
@@ -350,6 +356,7 @@ export class StudyRegion {
     material.alphaTest = 0.04;
     material.depthWrite = true;
     material.needsUpdate = true;
+    this.commitMesh(mesh, bounds);
     this.callbacks.onLoadingChange?.(false);
     onApplied();
     this.callbacks.onPhoto?.();
@@ -357,23 +364,57 @@ export class StudyRegion {
 
   private textureFailed(date: string, seq: number): void {
     console.warn(`RoamingEye: high-res imagery failed for ${date}`);
-    if (seq === this.seq) {
-      this.callbacks.onLoadingChange?.(false);
-      this.callbacks.onStatus?.("The close-up photo did not load. Try again.");
+    if (seq !== this.seq) return;
+    if (!this.mosaicQueue.failureOnChip(false)) {
+      return;
     }
+    this.callbacks.onLoadingChange?.(false);
+    this.callbacks.onStatus?.("The close-up photo did not load. Try again.");
+  }
+
+  private photoOnMesh(): boolean {
+    if (!this.mesh) return false;
+    return (this.mesh.material as MeshBasicMaterial).map != null;
   }
 
   private ensureMesh(bounds: Bounds): void {
-    if (this.mesh && this.meshBounds && sameBounds(this.meshBounds, bounds)) {
+    if (studyMeshMatchesView(this.meshBounds, bounds) && this.mesh) {
       return;
     }
-    this.buildMesh(bounds);
+    this.disposeMesh();
+    this.mesh = this.createMesh(bounds);
+    this.object.add(this.mesh);
     this.meshBounds = { ...bounds };
   }
 
-  private buildMesh(bounds: Bounds): void {
-    this.disposeMesh();
+  /** Mesh for this photo. A different box builds a spare and leaves the visible photo up. */
+  private meshFor(bounds: Bounds): Mesh {
+    if (this.mesh && studyMeshMatchesView(this.meshBounds, bounds)) {
+      return this.mesh;
+    }
+    if (this.pendingMesh && studyMeshMatchesView(this.pendingBounds, bounds)) {
+      return this.pendingMesh;
+    }
+    this.disposePending();
+    this.pendingMesh = this.createMesh(bounds);
+    this.pendingBounds = { ...bounds };
+    return this.pendingMesh;
+  }
 
+  private commitMesh(mesh: Mesh, bounds: Bounds): void {
+    if (mesh !== this.mesh) {
+      this.disposeMesh();
+      this.mesh = mesh;
+      this.object.add(mesh);
+      if (this.pendingMesh === mesh) {
+        this.pendingMesh = undefined;
+        this.pendingBounds = undefined;
+      }
+    }
+    this.meshBounds = { ...bounds };
+  }
+
+  private createMesh(bounds: Bounds): Mesh {
     const segments = 48;
     const radius = 1.001; // above the base globe (clear of z-fighting up close)
     const positions: number[] = [];
@@ -417,8 +458,7 @@ export class StudyRegion {
       depthWrite: false,
       side: DoubleSide,
     });
-    this.mesh = new Mesh(geometry, material);
-    this.object.add(this.mesh);
+    return new Mesh(geometry, material);
   }
 
   private disposeMesh(): void {
@@ -430,33 +470,23 @@ export class StudyRegion {
     material.dispose();
     this.mesh = undefined;
   }
-}
 
-/** The dock names the photo. Closing the close-up puts the layer name back. */
-function nameStudyDock(ym: YearMonth): void {
-  const label = `Satellite photo, ${formatYm(ym)}`;
-  const current = document.querySelector(".layer-selector__current");
-  if (!(current instanceof HTMLElement)) return;
-  current.textContent = label;
-  const trigger = current.closest("button");
-  if (!trigger) return;
-  trigger.title = label;
-  trigger.setAttribute("aria-label", `Data layer: ${label}`);
-}
+  private disposePending(): void {
+    if (!this.pendingMesh) return;
+    this.pendingMesh.geometry.dispose();
+    const material = this.pendingMesh.material as MeshBasicMaterial;
+    material.map?.dispose();
+    material.dispose();
+    this.pendingMesh = undefined;
+    this.pendingBounds = undefined;
+  }
 
-function sceneFillKey(fill: SceneFill): string {
-  return fill.passes.map((pass) => `${pass.layer.id}:${pass.date}`).join("|");
+  /** The dock names the photo. Closing the close-up puts the layer name back. */
+  private nameStudyDock(ym: YearMonth): void {
+    this.callbacks.onDock?.(`Satellite photo, ${formatYm(ym)}`);
+  }
 }
 
 function monthKeyOf(ym: YearMonth): string {
   return `${ym.year}-${ym.month}`;
-}
-
-function sameBounds(a: Bounds, b: Bounds): boolean {
-  return (
-    Math.abs(a.south - b.south) < 1e-4 &&
-    Math.abs(a.north - b.north) < 1e-4 &&
-    Math.abs(a.west - b.west) < 1e-4 &&
-    Math.abs(a.east - b.east) < 1e-4
-  );
 }

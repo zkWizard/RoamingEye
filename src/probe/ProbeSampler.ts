@@ -411,7 +411,9 @@ export class ProbeSampler {
       this.legendInverter(layer),
       options,
       sampling.bounds,
-      sampling.strategy
+      sampling.strategy,
+      undefined,
+      months.length >= HISTORY_SERIES_MIN
     );
     return { ...result, geometrySampling: sampling.provenance };
   }
@@ -583,6 +585,8 @@ export class ProbeSampler {
       history || months.length >= HISTORY_SERIES_MIN
         ? historySampleOrder(months)
         : months.map((_, index) => index);
+    // Six workers only for a drawn history sample, which pauses prefetch.
+    // A point probe keeps this.concurrency and leaves the preview running.
     const workerCount = Math.min(
       history ? HISTORY_CONCURRENCY : this.concurrency,
       months.length

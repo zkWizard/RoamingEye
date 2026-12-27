@@ -121,6 +121,14 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
   const PROBE_IMAGE = { width: 1024, height: 512 }; // = preview size → HTTP cache hits
   let probeAbort: AbortController | undefined;
   let probeTarget: { lat: number; lon: number } | undefined;
+  /** The region sample that paused globe prefetch. A later point probe is not that owner. */
+  let historyPauseOwner: AbortController | undefined;
+
+  const releaseHistoryPause = (): void => {
+    if (!historyPauseOwner) return;
+    historyPauseOwner = undefined;
+    host.pauseHistoryPrefetch?.(false);
+  };
 
   // The basemap's tile queue shares the browser with this sample. Hold it
   // for the life of the request, and only the sample that still owns the
@@ -236,6 +244,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
         probeRoot,
         () => {
           probeAbort?.abort();
+          releaseHistoryPause();
           host.probeShare = undefined;
           host.chartedPlace = undefined;
           // The reader closed the chart, so the link should stop reproducing it.
@@ -328,6 +337,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
 
   function closeDrawCard(): void {
     probeAbort?.abort();
+    releaseHistoryPause();
     drawer?.setArmed(false);
     drawer?.clear();
     sampleFrame = null;
@@ -343,6 +353,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
 
   function startDrawAgain(): void {
     probeAbort?.abort();
+    releaseHistoryPause();
     drawer?.clear();
     if (panel?.isOpen) panel.close();
     host.probeShare = undefined;
@@ -531,6 +542,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
 
   host.closeProbe = () => {
     probeAbort?.abort();
+    releaseHistoryPause();
     host.probeShare = undefined;
     host.chartedPlace = undefined;
     drawer?.setArmed(false);
@@ -693,6 +705,10 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
     }
     const layer = LAYERS[host.currentLayer];
     const mode = panel.mode;
+    // A point probe replaces a drawn history sample. Let the globe preview
+    // load again, including when this layer has no chart to sample.
+    releaseHistoryPause();
+    probeAbort?.abort();
     probeTarget = { lat, lon };
     hideDrawBanner();
     host.chartedPlace = undefined; // a click replaces a place chart
@@ -732,7 +748,6 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       // the honest "nothing to chart" message rather than being read through
       // a palette that does not describe it.
       if (layer.id === "landcover") {
-        probeAbort?.abort();
         const abort = (probeAbort = new AbortController());
         readLandCoverClass(
           layer,
@@ -748,7 +763,6 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       return;
     }
 
-    probeAbort?.abort();
     const abort = (probeAbort = new AbortController());
     const probeMonths = monthRangeForLayer(layer);
     const scale = notes.PROBE_SCALES[layer.id];
@@ -1145,6 +1159,10 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       return;
     }
     const layer = LAYERS[host.currentLayer];
+    // A new region chart replaces the sample that paused prefetch. The
+    // history path below takes the pause again when it starts sampling.
+    releaseHistoryPause();
+    probeAbort?.abort();
     probeTarget = undefined; // the mode toggle is hidden for region charts
     host.chartedPlace = undefined; // a click replaces a place chart
     const footprint = place ? "searched-boundary" : "drawn-region";
@@ -1203,7 +1221,6 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       // not read this way: the class read covers its whole extent, which
       // would count the neighbouring ground in.
       if (layer.id === "landcover" && !place) {
-        probeAbort?.abort();
         const abort = (probeAbort = new AbortController());
         readLandCoverRegion(
           layer,
@@ -1233,23 +1250,24 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       return;
     }
 
-    probeAbort?.abort();
     const abort = (probeAbort = new AbortController());
     const probeMonths = monthRangeForLayer(layer);
     const scale = notes.PROBE_SCALES[layer.id];
     panel.beginSeries(probeMonths, scale, { layerId: layer.id });
 
+    historyPauseOwner = abort;
     host.pauseHistoryPrefetch?.(true);
     const rawValues: (number | null)[] = new Array(probeMonths.length).fill(
       null
     );
     const history = trackHistory(probeMonths);
+    let lastSentence = 0;
     const sampleOptions = {
       signal: abort.signal,
       onValue: (index: number, value: number | null) => {
         history.onValue(index, value);
         if (index >= 0 && index < rawValues.length) rawValues[index] = value;
-        if (place) return;
+        if (place || abort.signal.aborted) return;
         const physical = rawValues.map((raw) =>
           raw === null ? null : notes.scaleValue(raw, scale)
         );
@@ -1258,7 +1276,12 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
           months: probeMonths,
           values: physical,
         });
-        if (sentence !== REGION_CHECKING) setRegionSentence(sentence);
+        if (sentence === REGION_CHECKING) return;
+        const now = performance.now();
+        if (now - lastSentence > 150) {
+          lastSentence = now;
+          setRegionSentence(sentence);
+        }
       },
       onProgress: history.onProgress,
     };
@@ -1628,9 +1651,7 @@ export function mountProbeChart(host: ProbeHost): Promise<void> {
       .finally(() => {
         // Closing the chart aborts this sample. A newer chart keeps the
         // pause, and every other close has to let the globe load again.
-        if (probeAbort === abort || probeAbort?.signal.aborted) {
-          host.pauseHistoryPrefetch?.(false);
-        }
+        if (historyPauseOwner === abort) releaseHistoryPause();
       });
   };
 

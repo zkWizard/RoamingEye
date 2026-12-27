@@ -24,6 +24,10 @@ test.describe("Batch 7 live QA", () => {
       timeout: 20_000,
     });
     await expect(page.locator("#intro")).toBeHidden();
+    await page.getByRole("button", { name: "See the chart" }).click();
+    await expect(page.locator("#probe-panel")).not.toHaveClass(
+      /is-chart-folded/
+    );
 
     const chart = page.locator("#probe-panel.is-open");
     const explore = page.locator("#explore");
@@ -52,7 +56,7 @@ test.describe("Batch 7 live QA", () => {
     await page.locator("#map-overlays-link").click();
     await expect(page.locator("#toolbar")).not.toHaveClass(/is-collapsed/);
     await page.locator("#toolbar .toolbar__body").evaluate((el) => {
-      el.scrollTop = 220;
+      el.scrollTop = el.scrollHeight;
     });
     const close = page.getByRole("button", { name: "Close map" });
     await expect(close).toBeVisible();
@@ -82,7 +86,7 @@ test.describe("Batch 7 live QA", () => {
       .locator(".search__result-name")
       .filter({ hasText: /^Houston$/ })
       .click();
-    await expect(page.locator(".searched-place")).toBeVisible({
+    await expect(page.locator(".searched-place:not(.whats-here)")).toBeVisible({
       timeout: 20_000,
     });
     await page.locator(".compare-button").click();
@@ -96,7 +100,7 @@ test.describe("Batch 7 live QA", () => {
         document.querySelector(".compare-divider__chip--live"),
       ];
       const blockers = [
-        document.querySelector(".searched-place"),
+        document.querySelector(".searched-place:not(.whats-here)"),
         document.querySelector("#close-place"),
         document.querySelector(".tilt-dock"),
       ];
@@ -136,13 +140,13 @@ test.describe("Batch 7 live QA", () => {
       .locator(".search__result-name")
       .filter({ hasText: /^Houston$/ })
       .click();
-    await expect(page.locator(".searched-place")).toBeVisible({
+    await expect(page.locator(".searched-place:not(.whats-here)")).toBeVisible({
       timeout: 20_000,
     });
     await page.locator("#more-button").click();
     await page.locator(".compare-button").click();
     await expect(page.locator("#compare-divider")).toHaveClass(/is-visible/);
-    await expect(page.locator(".searched-place")).toBeHidden();
+    await expect(page.locator(".searched-place:not(.whats-here)")).toBeHidden();
     await expect(page.locator(".compare-divider__chip--pinned")).toBeVisible();
     await expect(page.locator(".compare-divider__chip--live")).toBeVisible();
   });

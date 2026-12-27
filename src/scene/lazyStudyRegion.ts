@@ -9,6 +9,7 @@ type StudyCallbacks = {
   onFrame?: (bounds: Bounds) => void;
   onGap?: (note: string | null) => void;
   onPhoto?: () => void;
+  onDock?: (label: string) => void;
 };
 
 /**

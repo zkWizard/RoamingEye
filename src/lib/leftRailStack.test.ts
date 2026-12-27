@@ -59,6 +59,21 @@ describe("leftRailLayout", () => {
     expect(layout!.historyTop).toBeGreaterThan(266);
   });
 
+  it("caps the history card above the compass when the place card is missing", () => {
+    const layout = leftRailLayout({
+      ...desk,
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      placeHeight: 0,
+      compassTop: 544,
+      historyOpen: true,
+    });
+    expect(layout).not.toBeNull();
+    expect(layout!.historyTop + layout!.historyMaxHeight).toBeLessThanOrEqual(
+      544 - 10
+    );
+  });
+
   it("caps a tall place card above the compass when history is closed", () => {
     const layout = leftRailLayout({
       ...desk,

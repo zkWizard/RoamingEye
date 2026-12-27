@@ -39,7 +39,10 @@ export function syncLeftRail(): void {
     ".searched-place:not(.whats-here):not([hidden])"
   );
   const placeBox = visibleBox(place);
-  if (!placeBox) {
+  const historyOpen = document.querySelector(".place-insights.is-open") != null;
+  // A photo link can open the history card before the place card is on
+  // screen. The compass still has to cap that card.
+  if (!placeBox && !historyOpen) {
     clearVars();
     return;
   }
@@ -58,9 +61,9 @@ export function syncLeftRail(): void {
     viewportHeight: window.innerHeight,
     floorTop: floorTop(),
     exploreBottom: exploreBox?.bottom ?? null,
-    placeHeight: placeBox.height,
+    placeHeight: placeBox?.height ?? 0,
     compassTop: compassBox?.top ?? null,
-    historyOpen: document.querySelector(".place-insights.is-open") != null,
+    historyOpen,
     stackBottom,
   });
   if (!layout) {
@@ -89,24 +92,42 @@ function scheduleSync(): void {
   });
 }
 
+const RAIL_WATCH = [
+  ".searched-place:not(.whats-here)",
+  "#place-insights",
+  "#explore",
+  ".tilt-dock",
+  ".then-now-banner",
+  ".then-now-picker",
+] as const;
+
+let railObserver: ResizeObserver | undefined;
+const railSeen = new WeakSet<Element>();
+
+function observeRail(): void {
+  if (!railObserver) return;
+  for (const selector of RAIL_WATCH) {
+    document.querySelectorAll(selector).forEach((el) => {
+      if (railSeen.has(el)) return;
+      railSeen.add(el);
+      railObserver?.observe(el);
+    });
+  }
+}
+
 /** Keep the desktop stack in step as the cards fill in or Explore hides. */
 export function watchLeftRail(): void {
+  observeRail();
   syncLeftRail();
   if (watching || typeof window === "undefined") return;
   watching = true;
-  const observer = new ResizeObserver(() => scheduleSync());
-  const watch = (selector: string) => {
-    const el = document.querySelector(selector);
-    if (el) observer.observe(el);
-  };
-  watch(".searched-place:not(.whats-here)");
-  watch("#place-insights");
-  watch("#explore");
-  watch(".tilt-dock");
-  watch(".then-now-banner");
-  watch(".then-now-picker");
+  railObserver = new ResizeObserver(() => scheduleSync());
+  observeRail();
   window.addEventListener("resize", scheduleSync);
-  window.addEventListener("roamingeye:left-rail", scheduleSync);
+  window.addEventListener("roamingeye:left-rail", () => {
+    observeRail();
+    scheduleSync();
+  });
   const explore = document.querySelector("#explore");
   if (explore) {
     new MutationObserver(() => scheduleSync()).observe(explore, {
@@ -123,4 +144,10 @@ export function watchLeftRail(): void {
       subtree: true,
     });
   }
+  // The compass can appear after the first watch, and a dock change moves
+  // it by rewriting --tilt-dock-bottom. ResizeObserver does not see that.
+  new MutationObserver(() => {
+    observeRail();
+    scheduleSync();
+  }).observe(document.body, { childList: true, subtree: true });
 }
