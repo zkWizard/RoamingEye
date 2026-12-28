@@ -8,11 +8,11 @@ export type MoodId = "warm" | "mild" | "snow" | "dry" | "cool";
 export type RainKind = "dry" | "light" | "showers" | "wet" | "snow";
 
 export const MOODS: readonly { id: MoodId; label: string }[] = [
-  { id: "warm", label: "Warm & sunny" },
-  { id: "mild", label: "Mild & pleasant" },
-  { id: "snow", label: "Snowy & cozy" },
-  { id: "dry", label: "Dry & clear" },
-  { id: "cool", label: "Cool escape" },
+  { id: "warm", label: "Warm" },
+  { id: "mild", label: "Mild" },
+  { id: "snow", label: "Snowy" },
+  { id: "dry", label: "Dry" },
+  { id: "cool", label: "Cool" },
 ];
 
 export const MONTH_NAMES = [
@@ -56,7 +56,7 @@ export function isMoodId(value: string): value is MoodId {
 }
 
 export function moodLabel(id: MoodId): string {
-  return MOODS.find((mood) => mood.id === id)?.label ?? "Warm & sunny";
+  return MOODS.find((mood) => mood.id === id)?.label ?? "Warm";
 }
 
 export function rainNote(kind: RainKind): string {

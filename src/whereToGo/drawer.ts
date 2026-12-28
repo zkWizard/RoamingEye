@@ -4,9 +4,10 @@
  */
 
 import type { Camera } from "three";
-import { destinationById } from "./catalog";
-import { rankPlaces } from "./filter";
-import { renderWhereToGoDrawer } from "./markup";
+import { climateForMonth, destinationById } from "./catalog";
+import { placeTitle } from "./copy";
+import { pickPlaces } from "./filter";
+import { renderWhereToGoDrawer, renderWhereToGoLanding } from "./markup";
 import {
   clampMonth,
   currentMonth,
@@ -17,7 +18,9 @@ import {
 } from "./moods";
 import { dismissComparePlaces } from "../ui/comparePlacesBridge";
 import { claimExperience, registerExperience } from "../ui/experienceExclusive";
+import { clearWhereToGoPlace, placeWhereToGoFinder } from "./layout";
 import { WhereToGoPins } from "./pins";
+import "./finder.css";
 
 export interface WhereToGoHost {
   flyTo(lat: number, lon: number, distance: number): void;
@@ -38,8 +41,16 @@ export interface WhereToGoHandle {
   isOpen(): boolean;
 }
 
+interface LandedPlace {
+  id: string;
+  city: string;
+  country: string;
+  note: string;
+  highC: number;
+  lowC: number;
+}
+
 const CITY_DISTANCE = 1.45;
-const PIN_LIMIT = 12;
 
 export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
   const root = document.createElement("div");
@@ -53,12 +64,38 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
     document.querySelector<HTMLButtonElement>("#where-to-go-link");
   let month = currentMonth();
   let mood: MoodId = "warm";
+  let landed: LandedPlace | null = null;
+  let placeFrame = 0;
 
-  const paint = (): void => {
-    const places = rankPlaces(month, mood);
+  const setChrome = (mode: "list" | "landed" | "closed"): void => {
+    document.body.classList.toggle("where-to-go-open", mode === "list");
+    document.body.classList.toggle("where-to-go-landed", mode === "landed");
+    root.classList.toggle("is-landed", mode === "landed");
+  };
+
+  const schedulePlace = (): void => {
+    if (root.hidden) return;
+    if (placeFrame) cancelAnimationFrame(placeFrame);
+    placeFrame = requestAnimationFrame(() => {
+      placeFrame = 0;
+      placeWhereToGoFinder(root);
+      revealActiveMonth();
+    });
+  };
+
+  const revealActiveMonth = (): void => {
+    root
+      .querySelector<HTMLElement>('.where-to-go__month[aria-pressed="true"]')
+      ?.scrollIntoView({ inline: "center", block: "nearest" });
+  };
+
+  const paintList = (): void => {
+    landed = null;
+    setChrome("list");
+    const places = pickPlaces(month, mood);
     root.innerHTML = renderWhereToGoDrawer({ month, mood, places });
     pins.show(
-      places.slice(0, PIN_LIMIT).map((place) => ({
+      places.map((place) => ({
         id: place.destination.id,
         name: place.destination.city,
         lat: place.destination.lat,
@@ -67,6 +104,16 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
       host.camera
     );
     pins.onPick = (id) => flyTo(id);
+    revealActiveMonth();
+    schedulePlace();
+  };
+
+  const paintLanding = (): void => {
+    if (!landed) return;
+    setChrome("landed");
+    root.innerHTML = renderWhereToGoLanding(landed);
+    pins.hide();
+    schedulePlace();
   };
 
   const closeOthers = (): void => {
@@ -90,24 +137,32 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
     dismissComparePlaces();
   };
 
-  const close = (): void => {
+  const closeFinder = (restoreFocus: boolean): void => {
     if (root.hidden) return;
     root.hidden = true;
+    landed = null;
     pins.hide();
     trigger?.setAttribute("aria-expanded", "false");
-    trigger?.focus();
+    setChrome("closed");
+    clearWhereToGoPlace();
+    if (!restoreFocus) return;
+    const discover =
+      document.querySelector<HTMLButtonElement>("#discover-open");
+    discover?.focus();
   };
 
   const open = (options?: WhereToGoOpenOptions): void => {
     if (options?.month) month = clampMonth(options.month);
     if (options?.mood) mood = options.mood;
-    registerExperience("wheretogo", close);
+    registerExperience("wheretogo", () => closeFinder(false));
     claimExperience("wheretogo");
     closeOthers();
     host.dismissWelcome();
     root.hidden = false;
     trigger?.setAttribute("aria-expanded", "true");
-    paint();
+    paintList();
+    placeWhereToGoFinder(root);
+    revealActiveMonth();
     root.querySelector<HTMLButtonElement>("[data-close-finder]")?.focus();
     host.announce(
       `Where should I go, ${moodLabel(mood).toLowerCase()} in ${MONTH_NAMES[month - 1]}`
@@ -117,28 +172,53 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
   const flyTo = (id: string): void => {
     const destination = destinationById(id);
     if (!destination) return;
+    const climate = climateForMonth(destination, month);
     host.dismissWelcome();
     host.flyTo(destination.lat, destination.lon, CITY_DISTANCE);
-    host.announce(`${destination.city}, ${destination.country}`);
+    host.announce(placeTitle(destination.city, destination.country));
+    landed = {
+      id: destination.id,
+      city: destination.city,
+      country: destination.country,
+      note: climate.note,
+      highC: climate.highC,
+      lowC: climate.lowC,
+    };
+    paintLanding();
+    placeWhereToGoFinder(root);
+    root.querySelector<HTMLButtonElement>("[data-back-finder]")?.focus();
   };
 
   root.addEventListener("click", (event) => {
     const target = event.target as HTMLElement | null;
     if (!target) return;
     if (target.closest("[data-close-finder]")) {
-      close();
+      closeFinder(true);
+      return;
+    }
+    if (target.closest("[data-back-finder]")) {
+      const flownId = landed?.id;
+      paintList();
+      placeWhereToGoFinder(root);
+      if (flownId) {
+        root
+          .querySelector<HTMLButtonElement>(`[data-fly="${flownId}"]`)
+          ?.focus();
+      }
       return;
     }
     const monthButton = target.closest<HTMLElement>("[data-month]");
     if (monthButton?.dataset.month) {
       month = clampMonth(Number(monthButton.dataset.month));
-      paint();
+      paintList();
+      root.querySelector<HTMLButtonElement>(`[data-month="${month}"]`)?.focus();
       return;
     }
     const moodButton = target.closest<HTMLElement>("[data-mood]");
     if (moodButton?.dataset.mood && isMoodId(moodButton.dataset.mood)) {
       mood = moodButton.dataset.mood;
-      paint();
+      paintList();
+      root.querySelector<HTMLButtonElement>(`[data-mood="${mood}"]`)?.focus();
       return;
     }
     const fly = target.closest<HTMLElement>("[data-fly]");
@@ -147,15 +227,19 @@ export function mountWhereToGoDrawer(host: WhereToGoHost): WhereToGoHandle {
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || root.hidden) return;
-    close();
+    closeFinder(true);
   });
+
+  window.addEventListener("resize", schedulePlace);
 
   return {
     open,
-    close,
+    close() {
+      closeFinder(true);
+    },
     toggle() {
       if (root.hidden) open();
-      else close();
+      else closeFinder(true);
     },
     isOpen() {
       return !root.hidden;

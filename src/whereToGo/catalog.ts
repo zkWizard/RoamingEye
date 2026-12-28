@@ -326,7 +326,7 @@ export const DESTINATIONS: readonly Destination[] = [
     month(32, 23, "light", "Drier air returns and days stay warm."),
     month(31, 21, "dry", "Cooler nights and dry, sunny days."),
   ]),
-  place("singapore", "Singapore", "Asia", "Asia", 1.35, 103.82, [
+  place("singapore", "Singapore", "Singapore", "Asia", 1.35, 103.82, [
     month(30, 24, "wet", "Warm city days with tropical showers."),
     month(31, 24, "light", "Hot, with a slightly drier spell."),
     month(32, 25, "light", "Hot and bright between short rains."),

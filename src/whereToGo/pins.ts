@@ -1,6 +1,6 @@
 /**
  * Clickable city pins for the open finder. Labels sit on the globe and
- * hide once a place turns past the limb.
+ * hide once a place turns past the limb or lands on nearby controls.
  */
 
 import { Camera, Vector3 } from "three";
@@ -20,6 +20,47 @@ interface PinLabel {
 }
 
 const FRONT_FACING_DOT = 0.18;
+
+const CHROME_SELECTORS = [
+  ".search",
+  "#explore",
+  "#controls",
+  ".tilt-dock",
+  ".where-to-go",
+  ".overlay--top",
+  ".surprise-me",
+  "#discover-open",
+  ".overlay--bottom",
+] as const;
+
+function chromeBoxes(): DOMRect[] {
+  const boxes: DOMRect[] = [];
+  for (const selector of CHROME_SELECTORS) {
+    const node = document.querySelector(selector);
+    if (!(node instanceof HTMLElement) || node.hidden) continue;
+    const style = window.getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    const box = node.getBoundingClientRect();
+    if (box.width < 1 || box.height < 1) continue;
+    boxes.push(box);
+  }
+  return boxes;
+}
+
+function overlapsChrome(box: DOMRect, chrome: readonly DOMRect[]): boolean {
+  for (const other of chrome) {
+    if (
+      box.right <= other.left + 1 ||
+      box.left >= other.right - 1 ||
+      box.bottom <= other.top + 1 ||
+      box.top >= other.bottom - 1
+    ) {
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
 
 export class WhereToGoPins {
   private readonly layer: HTMLDivElement;
@@ -80,14 +121,20 @@ export class WhereToGoPins {
     this.cameraDir.copy(camera.position).normalize();
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const chrome = chromeBoxes();
     for (const label of this.labels) {
       const facing = label.normal.dot(this.cameraDir) > FRONT_FACING_DOT;
-      label.el.hidden = !facing;
-      if (!facing) continue;
+      if (!facing) {
+        label.el.hidden = true;
+        continue;
+      }
       this.projected.copy(label.position).project(camera);
       const x = ((this.projected.x + 1) / 2) * width;
       const y = ((1 - this.projected.y) / 2) * height;
       label.el.style.transform = `translate(-50%, -130%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      label.el.hidden = false;
+      const box = label.el.getBoundingClientRect();
+      label.el.hidden = overlapsChrome(box, chrome);
     }
   };
 }

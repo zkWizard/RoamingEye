@@ -30,5 +30,22 @@ export function weatherLine(rain: RainKind): string {
   return rainNote(rain);
 }
 
+export const FINDER_LEAD = "Pick a month or a mood, then fly there.";
+
 export const FINDER_NOTE =
-  "These are usual temperatures for the month, not today's forecast.";
+  "Usual weather for that month, not today's forecast.";
+
+export const BACK_TO_PLACES = "Back to places";
+
+export function placeTitle(city: string, country: string): string {
+  return city === country ? city : `${city}, ${country}`;
+}
+
+export function landedLine(city: string, country: string): string {
+  return `You are in ${placeTitle(city, country)}`;
+}
+
+export function placesCountLine(count: number, monthName: string): string {
+  if (count === 1) return `1 place for ${monthName}`;
+  return `${count} places for ${monthName}`;
+}
