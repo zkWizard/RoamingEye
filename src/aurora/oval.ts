@@ -50,7 +50,7 @@ export function ovalBand(kp: number): OvalBand {
   const width = 7.4 + 0.35 * k;
   const poleward = Math.min(78.5, equatorward + width);
   const peak = (poleward + equatorward) / 2;
-  const brightness = 0.38 + (k / 9) * 0.62;
+  const brightness = 0.5 + (k / 9) * 0.5;
   return { poleward, peak, equatorward, brightness };
 }
 

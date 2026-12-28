@@ -14,7 +14,8 @@ describe("aurora oval", () => {
     expect(quiet.equatorward).toBeGreaterThan(63);
     expect(quiet.peak).toBeGreaterThan(quiet.equatorward);
     expect(quiet.poleward).toBeGreaterThan(quiet.peak);
-    expect(quiet.brightness).toBeLessThan(0.55);
+    expect(quiet.brightness).toBeLessThan(0.62);
+    expect(quiet.brightness).toBeGreaterThan(0.48);
   });
 
   it("pushes the oval toward the equator as activity rises", () => {

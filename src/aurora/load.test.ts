@@ -37,7 +37,8 @@ describe("aurora fallback", () => {
     });
     expect(forecast.source).toBe("fallback");
     expect(forecast.spots).toHaveLength(8);
-    expect(forecast.ratingLine).toMatch(/tonight$/);
+    expect(forecast.tonightKnown).toBe(false);
+    expect(forecast.ratingLine).toBe("Tonight is unknown");
     expect(forecast.summary.length).toBeGreaterThan(20);
   });
 
