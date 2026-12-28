@@ -117,3 +117,22 @@ export function totalScore(state: GameState): number {
 export function playAgain(): GameState {
   return createLobby();
 }
+
+/** Replay the same five places. A new mix is a separate choice. */
+export function replaySame(state: GameState): GameState {
+  if (!state.mode || state.places.length === 0) return createLobby();
+  return {
+    mode: state.mode,
+    phase: "guessing",
+    roundIndex: 0,
+    places: state.places,
+    hintLevel: 0,
+    guess: null,
+    results: [],
+  };
+}
+
+/** True when this finished game is Today's Challenge. */
+export function isDailyDone(state: GameState): boolean {
+  return state.phase === "done" && state.mode === "daily";
+}

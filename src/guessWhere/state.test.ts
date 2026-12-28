@@ -8,6 +8,7 @@ import {
   nextRound,
   placeGuess,
   playAgain,
+  replaySame,
   revealHint,
   startGame,
   totalScore,
@@ -112,5 +113,36 @@ describe("guess where round transitions", () => {
 
   it("returns to the lobby on play again", () => {
     expect(playAgain()).toEqual(createLobby());
+  });
+
+  it("replays the same places without picking a new mix", () => {
+    let state = startGame(GUESS_PLACES, "endless", { random: () => 0.2 });
+    const ids = state.places.map((place) => place.id);
+    for (let i = 0; i < ROUND_COUNT; i++) {
+      const place = currentPlace(state)!;
+      state = placeGuess(state, { lat: place.lat, lon: place.lon });
+      state = lockGuess(state);
+      state = nextRound(state);
+    }
+    const again = replaySame(state);
+    expect(again.phase).toBe("guessing");
+    expect(again.places.map((place) => place.id)).toEqual(ids);
+    expect(again.results).toHaveLength(0);
+  });
+});
+
+describe("guess where daily finish", () => {
+  it("marks a finished daily game", () => {
+    let state = startGame(GUESS_PLACES, "daily", {
+      date: new Date(2026, 11, 20),
+    });
+    for (let i = 0; i < 5; i++) {
+      const place = currentPlace(state)!;
+      state = placeGuess(state, { lat: place.lat, lon: place.lon });
+      state = lockGuess(state);
+      state = nextRound(state);
+    }
+    expect(state.phase).toBe("done");
+    expect(state.mode).toBe("daily");
   });
 });

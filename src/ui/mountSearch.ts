@@ -181,6 +181,22 @@ function keepsExtremesOpen(data: SearchAction): boolean {
   return data.type === "chrome" && data.control === "extremes";
 }
 
+/** A real search should not leave the Guess Where card on screen. */
+async function closeOpenGuessWhere(): Promise<void> {
+  if (
+    document.getElementById("app")?.classList.contains("is-guess-where") !==
+    true
+  ) {
+    return;
+  }
+  const { closeGuessWhere } = await import("../guessWhere/boot");
+  closeGuessWhere();
+}
+
+function keepsGuessWhereOpen(data: SearchAction): boolean {
+  return data.type === "chrome" && data.control === "guess";
+}
+
 function isStormSearch(data: SearchAction): boolean {
   return data.type === "overlay" && data.focus === "storm";
 }
@@ -310,6 +326,7 @@ export async function performSearchAction(
   if (data.type !== "answer") handlers.onClearAnswer?.();
   if (data.type !== "place") closeSearchedPlace();
   if (!keepsExtremesOpen(data)) await closeOpenExtremes();
+  if (!keepsGuessWhereOpen(data)) await closeOpenGuessWhere();
   if (data.type !== "compare-places") {
     void import("./comparePlacesBridge").then((bridge) => {
       bridge.dismissComparePlaces();

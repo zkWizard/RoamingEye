@@ -40,4 +40,11 @@ describe("guess where bank", () => {
     const blob = JSON.stringify(GUESS_COPY);
     expect(blob.includes("\u2014")).toBe(false);
   });
+
+  it("uses plain names for the two ways to play", () => {
+    expect(GUESS_COPY.daily).toBe("Today's Challenge");
+    expect(GUESS_COPY.endless).toBe("New mix");
+    expect(GUESS_COPY.points(1)).toBe("1 point");
+    expect(GUESS_COPY.points(2)).toBe("2 points");
+  });
 });

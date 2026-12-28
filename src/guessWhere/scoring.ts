@@ -7,9 +7,12 @@ export const HINT_MAX = 800;
 export const ROUND_COUNT = 5;
 export const GAME_MAX = ROUND_MAX * ROUND_COUNT;
 /** A guess this close still earns the full round score. */
-export const PERFECT_KM = 25;
-/** Soft falloff so a miss across a country still scores, and a miss across an ocean does not. */
-export const FALLOFF_KM = 2000;
+export const PERFECT_KM = 75;
+/** Soft falloff so a miss across a country still scores well, and a miss across an ocean still counts. */
+export const FALLOFF_KM = 5500;
+/** Even a wild miss keeps a few points, so a round never feels empty. */
+export const MISS_FLOOR = 40;
+export const HINT_MISS_FLOOR = 30;
 
 export function distanceKm(
   lat1: number,
@@ -33,7 +36,8 @@ export function scoreGuess(km: number, hinted: boolean): number {
   if (!Number.isFinite(km) || km < 0) return 0;
   if (km <= PERFECT_KM) return max;
   const raw = max * Math.exp(-km / FALLOFF_KM);
-  return Math.max(0, Math.min(max, Math.round(raw)));
+  const floor = hinted ? HINT_MISS_FLOOR : MISS_FLOOR;
+  return Math.max(floor, Math.min(max, Math.round(raw)));
 }
 
 export function starRating(total: number): number {
