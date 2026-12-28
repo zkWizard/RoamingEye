@@ -82,6 +82,9 @@ import {
 } from "./lib/snowCoverTimeline";
 import { seasonOpeningMonth } from "./lib/seasonOpeningMonth";
 import {
+  SMOKE_DUST_PHONE_DISTANCE,
+  SMOKE_DUST_PHONE_LAT,
+  SMOKE_DUST_PHONE_LON,
   SMOKE_DUST_SHOWCASE_DISTANCE,
   SMOKE_DUST_SHOWCASE_LAT,
   SMOKE_DUST_SHOWCASE_LON,
@@ -90,6 +93,12 @@ import {
   smokeDustShowcaseMonth,
   smokeDustShowsSparseNote,
 } from "./lib/smokeDustTimeline";
+import {
+  WATER_SHOWCASE_DISTANCE,
+  WATER_SHOWCASE_LAT,
+  WATER_SHOWCASE_LON,
+  WATER_SHOWCASE_MONTH,
+} from "./lib/waterTimeline";
 import { isBenignGlobeError, isOnline, OfflineError } from "./lib/net";
 import { nextPixelRatio, nextPixelRatioForFrames } from "./lib/perf";
 import type { SearchHandlers } from "./ui/mountSearch";
@@ -769,6 +778,15 @@ const arrivedOnNewestMonth =
   arrivalMonth.month === arrivalNewest.month;
 /** True only when this boot framed a guided showcase view. */
 let framedShowcaseBoot = false;
+/**
+ * True when a link named an earlier month, or the visitor moved the timeline.
+ * The share link always writes the newest month, so a reload of that month
+ * does not count. A month a guided card chose does not count either.
+ */
+let visitorChoseMonth =
+  initialView.month != null &&
+  (initialView.month.year !== arrivalNewest.year ||
+    initialView.month.month !== arrivalNewest.month);
 let gazePitch = clampPitch(initialView.camera?.pitch ?? 0);
 let gazeHeading = wrapHeading(initialView.camera?.hdg ?? 0);
 if (initialView.camera) {
@@ -783,6 +801,7 @@ if (initialView.camera) {
   currentLayer === "snow" ||
   currentLayer === "aerosol"
 ) {
+  const phone = window.innerWidth <= 540;
   const frame =
     currentLayer === "swe"
       ? {
@@ -796,11 +815,17 @@ if (initialView.camera) {
             lon: SNOW_COVER_SHOWCASE_LON,
             distance: SNOW_COVER_SHOWCASE_DISTANCE,
           }
-        : {
-            lat: SMOKE_DUST_SHOWCASE_LAT,
-            lon: SMOKE_DUST_SHOWCASE_LON,
-            distance: SMOKE_DUST_SHOWCASE_DISTANCE,
-          };
+        : phone
+          ? {
+              lat: SMOKE_DUST_PHONE_LAT,
+              lon: SMOKE_DUST_PHONE_LON,
+              distance: SMOKE_DUST_PHONE_DISTANCE,
+            }
+          : {
+              lat: SMOKE_DUST_SHOWCASE_LAT,
+              lon: SMOKE_DUST_SHOWCASE_LON,
+              distance: SMOKE_DUST_SHOWCASE_DISTANCE,
+            };
   camera.position.copy(
     latLngToVector3(globeLatitude(frame.lat), frame.lon, frame.distance)
   );
@@ -1061,6 +1086,7 @@ function buildTimeline(): void {
       stepBetween:
         LAYERS[currentLayer].id === "precip" ? rainStepWord : undefined,
       onUserScrub: () => {
+        visitorChoseMonth = true;
         record("scrub");
         dismissTimeHint();
       },
@@ -1415,17 +1441,49 @@ function visitorHoldsCamera(): boolean {
   if (chartedPlace != null || sharedPlace != null || studyRegion.active) {
     return true;
   }
+  const distance = camera.position.length();
+  // Closer than the guided frames, the visitor is looking at a place. The
+  // close photo can still be off at that height, so distance is enough.
+  if (distance < 1.75) return true;
   // Inside 2.2 the picture is a place. A showcase can sit near that line, so a
   // close camera alone is not enough: the visitor also has to be on a place.
-  return camera.position.length() < 2.2 && (closePhotoOn || satelliteDock);
+  return distance < 2.2 && (closePhotoOn || satelliteDock);
+}
+
+/** Hold the idle turn after a guided view chooses the camera. */
+function holdGuidedIdleSpin(): void {
+  document.documentElement.dataset.holdIdleSpin = "1";
+}
+
+/** Let the idle turn come back, including after Whole Earth. */
+function releaseIdleSpinHold(): void {
+  delete document.documentElement.dataset.holdIdleSpin;
 }
 
 /** Winter month and Rockies, unless the visitor already chose a snowy month or place. */
 function applySnowWaterOpening(previous: YearMonth | undefined): void {
-  if (!previous || !snowWaterMonthShowsSnowpack(previous.month)) {
-    timeSlider?.seek(nearestMonthIndex(months, snowWaterShowcaseMonth()));
+  const latest = months[months.length - 1] ?? snowWaterShowcaseMonth();
+  const next = visitorChoseMonth
+    ? seasonOpeningMonth(
+        months,
+        previous,
+        arrivalMonth,
+        arrivedOnNewestMonth,
+        snowWaterShowcaseMonth(latest),
+        snowWaterMonthShowsSnowpack
+      )
+    : snowWaterShowcaseMonth(latest);
+  if (
+    !previous ||
+    previous.year !== next.year ||
+    previous.month !== next.month
+  ) {
+    timeSlider?.seek(nearestMonthIndex(months, next));
   }
-  if (visitorHoldsCamera()) return;
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
   flyToView(
     globeLatitude(SNOW_WATER_SHOWCASE_LAT),
     SNOW_WATER_SHOWCASE_LON,
@@ -1436,14 +1494,16 @@ function applySnowWaterOpening(previous: YearMonth | undefined): void {
 /** Winter month and the snow line, unless the visitor already chose those. */
 function applySnowCoverOpening(previous: YearMonth | undefined): void {
   const latest = months[months.length - 1] ?? snowCoverShowcaseMonth();
-  const next = seasonOpeningMonth(
-    months,
-    previous,
-    arrivalMonth,
-    arrivedOnNewestMonth,
-    snowCoverShowcaseMonth(latest),
-    snowCoverMonthShowsSnow
-  );
+  const next = visitorChoseMonth
+    ? seasonOpeningMonth(
+        months,
+        previous,
+        arrivalMonth,
+        arrivedOnNewestMonth,
+        snowCoverShowcaseMonth(latest),
+        snowCoverMonthShowsSnow
+      )
+    : snowCoverShowcaseMonth(latest);
   if (
     !previous ||
     previous.year !== next.year ||
@@ -1451,7 +1511,10 @@ function applySnowCoverOpening(previous: YearMonth | undefined): void {
   ) {
     timeSlider?.seek(nearestMonthIndex(months, next));
   }
-  if (visitorHoldsCamera()) return;
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
   flyToView(
     globeLatitude(SNOW_COVER_SHOWCASE_LAT),
     SNOW_COVER_SHOWCASE_LON,
@@ -1462,14 +1525,16 @@ function applySnowCoverOpening(previous: YearMonth | undefined): void {
 /** Summer month and the Atlantic dust stream, unless the visitor already chose those. */
 function applySmokeDustOpening(previous: YearMonth | undefined): void {
   const latest = months[months.length - 1] ?? smokeDustShowcaseMonth();
-  const next = seasonOpeningMonth(
-    months,
-    previous,
-    arrivalMonth,
-    arrivedOnNewestMonth,
-    smokeDustShowcaseMonth(latest),
-    smokeDustMonthShowsStream
-  );
+  const next = visitorChoseMonth
+    ? seasonOpeningMonth(
+        months,
+        previous,
+        arrivalMonth,
+        arrivedOnNewestMonth,
+        smokeDustShowcaseMonth(latest),
+        smokeDustMonthShowsStream
+      )
+    : smokeDustShowcaseMonth(latest);
   if (
     !previous ||
     previous.year !== next.year ||
@@ -1477,11 +1542,33 @@ function applySmokeDustOpening(previous: YearMonth | undefined): void {
   ) {
     timeSlider?.seek(nearestMonthIndex(months, next));
   }
-  if (visitorHoldsCamera()) return;
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
+  const phone = window.innerWidth <= 540;
   flyToView(
-    globeLatitude(SMOKE_DUST_SHOWCASE_LAT),
-    SMOKE_DUST_SHOWCASE_LON,
-    SMOKE_DUST_SHOWCASE_DISTANCE
+    globeLatitude(phone ? SMOKE_DUST_PHONE_LAT : SMOKE_DUST_SHOWCASE_LAT),
+    phone ? SMOKE_DUST_PHONE_LON : SMOKE_DUST_SHOWCASE_LON,
+    phone ? SMOKE_DUST_PHONE_DISTANCE : SMOKE_DUST_SHOWCASE_DISTANCE
+  );
+}
+
+/** June water over Lake Michigan, unless the visitor already chose a month or place. */
+function applySurfaceWaterOpening(previous: YearMonth | undefined): void {
+  if (!visitorChoseMonth) {
+    timeSlider?.seek(nearestMonthIndex(months, WATER_SHOWCASE_MONTH));
+  } else if (!previous) {
+    timeSlider?.seek(nearestMonthIndex(months, WATER_SHOWCASE_MONTH));
+  }
+  if (visitorHoldsCamera()) {
+    holdGuidedIdleSpin();
+    return;
+  }
+  flyToView(
+    globeLatitude(WATER_SHOWCASE_LAT),
+    WATER_SHOWCASE_LON,
+    WATER_SHOWCASE_DISTANCE
   );
 }
 
@@ -2133,7 +2220,10 @@ function applyView(
     extras?.compare || extras?.share || extras?.clip
   );
   const guidedLayer =
-    card.layer === "swe" || card.layer === "snow" || card.layer === "aerosol"
+    card.layer === "swe" ||
+    card.layer === "snow" ||
+    card.layer === "aerosol" ||
+    card.layer === "water"
       ? card.layer
       : null;
   const guidedAlreadyOn = guidedLayer != null && currentLayer === guidedLayer;
@@ -2151,6 +2241,7 @@ function applyView(
     if (enteringGuided && !(extrasAction && guidedAlreadyOn)) {
       if (guidedLayer === "swe") applySnowWaterOpening(previousMonth);
       else if (guidedLayer === "snow") applySnowCoverOpening(previousMonth);
+      else if (guidedLayer === "water") applySurfaceWaterOpening(previousMonth);
       else applySmokeDustOpening(previousMonth);
     }
   } else {
@@ -2945,6 +3036,7 @@ canvas.addEventListener("keydown", (e) => {
   if (!next) return;
   e.preventDefault(); // arrows would otherwise scroll the page
   endFlight(); // step from wherever the flight or coast had got to
+  releaseIdleSpinHold();
   momentum.stop();
   zoomTarget = null; // a key zoom lands on its own step, not a leftover glide
   camera.position
@@ -3364,7 +3456,10 @@ toolbarEl?.addEventListener(
 // OrbitControls' own canvas listeners, which would otherwise drop the event
 // while the controls are still disabled.
 const takeBackCamera = (e: Event): void => {
-  if (e.target === canvas) endFlight();
+  if (e.target === canvas) {
+    endFlight();
+    releaseIdleSpinHold();
+  }
 };
 // An armed region drawer owns the drag, so a flight that ends (landing or
 // taken back) must leave the controls off rather than hand the drag back to
@@ -3438,6 +3533,9 @@ function flyToView(
   if (!keepStationFollow) cameraHandoff.claimFlight();
   const chainOrbit = orbitWhenFlightLands;
   orbitWhenFlightLands = false;
+  // Framed flights stay still. A whole-Earth flight lets the idle turn return.
+  if (distance >= 2.3) releaseIdleSpinHold();
+  else holdGuidedIdleSpin();
   restoreNadirCamera();
   flyer.armGaze(gazePitch, gazeHeading);
   flyer.flyTo(
@@ -3982,6 +4080,7 @@ if (searchEl) {
           },
           onLayer: (id) => switchLayer(id),
           onMonth: (year, month) => {
+            visitorChoseMonth = true;
             timeSlider?.seek(nearestMonthIndex(months, { year, month }));
           },
           onStory: (storyId) => {

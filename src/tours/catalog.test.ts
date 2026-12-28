@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LAYERS, isAvailable, type LayerId } from "../lib/timeline";
-import { WATER_SHOWCASE_MONTH } from "../lib/waterTimeline";
+import { WATER_MEAD_MONTH } from "../lib/waterTimeline";
 import {
   GUIDED_TOUR_COUNT,
   GUIDED_TOURS,
@@ -55,8 +55,8 @@ describe("guided tour catalog", () => {
     expect(tour?.stops[0]?.name).toBe("Nile lights at night");
     expect(tour?.stops[1]?.name).toBe("Lake Mead");
     expect(tour?.stops[1]?.date).toEqual({
-      year: WATER_SHOWCASE_MONTH.year,
-      month: WATER_SHOWCASE_MONTH.month,
+      year: WATER_MEAD_MONTH.year,
+      month: WATER_MEAD_MONTH.month,
     });
     expect(tour?.stops[2]?.latest).toBe(true);
   });

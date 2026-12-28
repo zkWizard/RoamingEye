@@ -19,6 +19,16 @@ export const SMOKE_DUST_SHOWCASE_LAT = 17;
 export const SMOKE_DUST_SHOWCASE_LON = -20;
 export const SMOKE_DUST_SHOWCASE_DISTANCE = 2.12;
 
+/**
+ * Phone frame for the same dust stream. The tall narrow view and the
+ * camera buttons on the left cover the ocean side of a laptop frame, so
+ * the phone looks farther west and a little farther out. The plume then
+ * sits in the open map, with the coast still on screen.
+ */
+export const SMOKE_DUST_PHONE_LAT = 16;
+export const SMOKE_DUST_PHONE_LON = -24;
+export const SMOKE_DUST_PHONE_DISTANCE = 2.16;
+
 /** One plain sentence when the chosen month is outside the dust season. */
 export const SMOKE_DUST_SPARSE_NOTE =
   "Sahara dust is easiest to see in summer. Try a summer month.";

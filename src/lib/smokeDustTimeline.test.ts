@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  SMOKE_DUST_PHONE_DISTANCE,
+  SMOKE_DUST_PHONE_LON,
   SMOKE_DUST_SHOWCASE_DISTANCE,
   SMOKE_DUST_SPARSE_NOTE,
   smokeDustCardTime,
@@ -34,6 +36,10 @@ describe("smoke and dust showcase month", () => {
   it("frames the Atlantic far enough out for a phone", () => {
     expect(SMOKE_DUST_SHOWCASE_DISTANCE).toBeGreaterThan(1.9);
     expect(SMOKE_DUST_SHOWCASE_DISTANCE).toBeLessThan(2.2);
+    expect(SMOKE_DUST_PHONE_LON).toBeLessThan(-22);
+    expect(SMOKE_DUST_PHONE_LON).toBeGreaterThan(-28);
+    expect(SMOKE_DUST_PHONE_DISTANCE).toBeGreaterThan(1.9);
+    expect(SMOKE_DUST_PHONE_DISTANCE).toBeLessThan(2.2);
   });
 
   it("says so when an autumn month is past the dust season", () => {

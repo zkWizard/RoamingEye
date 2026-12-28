@@ -8,6 +8,7 @@ import {
   smokeDustView,
   snowWaterView,
   stormSearchView,
+  lakeMeadWaterView,
   surfaceWaterView,
   wholeEarthView,
 } from "./topicFly";
@@ -52,16 +53,29 @@ describe("seasonal showcases", () => {
     expect(smokeDustView().lat).toBeGreaterThan(10);
     expect(smokeDustView().lon).toBeLessThan(-15);
     expect(smokeDustView().distance).toBeLessThan(2.2);
+    expect(smokeDustView(true).lon).toBeLessThan(-22);
+    expect(smokeDustView(true).lon).toBeGreaterThan(-28);
+    expect(smokeDustView(true).distance).toBeLessThan(2.2);
   });
 
-  it("closes in on Lake Mead for surface water", () => {
+  it("opens Lake Michigan close enough that the lake reads", () => {
     const view = surfaceWaterView();
-    expect(view.lat).toBeGreaterThan(35.9);
-    expect(view.lat).toBeLessThan(36.4);
-    expect(view.lon).toBeLessThan(-114);
-    expect(view.lon).toBeGreaterThan(-115);
-    expect(view.distance).toBeGreaterThan(1);
-    expect(view.distance).toBeLessThan(1.2);
+    expect(view.lat).toBeGreaterThan(42.5);
+    expect(view.lat).toBeLessThan(45.5);
+    expect(view.lon).toBeLessThan(-85.5);
+    expect(view.lon).toBeGreaterThan(-88.5);
+    expect(view.distance).toBeGreaterThan(1.4);
+    expect(view.distance).toBeLessThan(1.7);
+  });
+
+  it("opens Lake Mead for a search that names that lake", () => {
+    const view = lakeMeadWaterView();
+    expect(view.lat).toBeGreaterThan(35.5);
+    expect(view.lat).toBeLessThan(36.5);
+    expect(view.lon).toBeLessThan(-114.2);
+    expect(view.lon).toBeGreaterThan(-114.8);
+    expect(view.distance).toBeGreaterThan(1.7);
+    expect(view.distance).toBeLessThan(1.95);
   });
 });
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seasonOpeningMonth } from "./seasonOpeningMonth";
 import { snowCoverMonthShowsSnow } from "./snowCoverTimeline";
 import { smokeDustMonthShowsStream } from "./smokeDustTimeline";
+import { snowWaterMonthShowsSnowpack } from "./snowWaterTimeline";
 import type { YearMonth } from "./timeline";
 
 function monthsFrom(start: YearMonth, end: YearMonth): YearMonth[] {
@@ -26,6 +27,10 @@ const snowMonths = monthsFrom(
 const smokeMonths = monthsFrom(
   { year: 2018, month: 1 },
   { year: 2026, month: 10 }
+);
+const snowWaterMonths = monthsFrom(
+  { year: 2018, month: 1 },
+  { year: 2025, month: 8 }
 );
 
 describe("season opening month", () => {
@@ -89,6 +94,19 @@ describe("season opening month", () => {
         smokeDustMonthShowsStream
       )
     ).toEqual({ year: 2018, month: 8 });
+  });
+
+  it("opens snow water on March when a plain visit is still on November greenery", () => {
+    expect(
+      seasonOpeningMonth(
+        snowWaterMonths,
+        { year: 2026, month: 11 },
+        { year: 2026, month: 11 },
+        true,
+        { year: 2025, month: 3 },
+        snowWaterMonthShowsSnowpack
+      )
+    ).toEqual({ year: 2025, month: 3 });
   });
 
   it("does not jump to the latest year when the visit started on an older month", () => {

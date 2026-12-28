@@ -261,8 +261,8 @@ test("a phone pick of Smoke and dust shows the plain sentence", async ({
           hash.includes("layer=aerosol") &&
           lat > 10 &&
           lat < 28 &&
-          lon < -12 &&
-          lon > -32 &&
+          lon < -20 &&
+          lon > -30 &&
           alt > 0.95 &&
           alt < 1.3
         );

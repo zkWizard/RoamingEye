@@ -1,8 +1,8 @@
 import { snowWaterShowcaseMonth } from "../snowWaterTimeline";
-import { WATER_SHOWCASE_MONTH } from "../waterTimeline";
+import { WATER_MEAD_MONTH, WATER_SHOWCASE_MONTH } from "../waterTimeline";
 import { fold, matchScore } from "./rank";
 import type { SearchHit } from "./provider";
-import { snowWaterView, surfaceWaterView } from "./topicFly";
+import { lakeMeadWaterView, snowWaterView, surfaceWaterView } from "./topicFly";
 
 /**
  * Everyday starter rows and category lists for the empty search field.
@@ -519,7 +519,6 @@ const ACTIONS: readonly CuratedAction[] = [
       "rivers",
       "reservoirs",
       "inland water",
-      "lake mead water",
     ],
     category: "weather",
     hit: {
@@ -534,6 +533,27 @@ const ACTIONS: readonly CuratedAction[] = [
         view: surfaceWaterView(),
         year: WATER_SHOWCASE_MONTH.year,
         month: WATER_SHOWCASE_MONTH.month,
+      },
+    },
+  },
+  {
+    id: "lake-mead-water",
+    title: "Surface water",
+    subtitle: "Lake Mead and the Colorado River",
+    aliases: ["lake mead water"],
+    category: "weather",
+    hit: {
+      id: "smart:lake-mead-water",
+      group: "Live weather",
+      title: "Surface water",
+      subtitle: "Lake Mead and the Colorado River",
+      score: 868,
+      data: {
+        type: "layer",
+        layerId: "water",
+        view: lakeMeadWaterView(),
+        year: WATER_MEAD_MONTH.year,
+        month: WATER_MEAD_MONTH.month,
       },
     },
   },

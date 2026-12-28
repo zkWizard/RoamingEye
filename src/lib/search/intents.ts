@@ -5,8 +5,9 @@ import { LAYER_ORDER, type LayerId } from "../timeline";
 import { snowWaterShowcaseMonth } from "../snowWaterTimeline";
 import { snowCoverShowcaseMonth } from "../snowCoverTimeline";
 import { smokeDustShowcaseMonth } from "../smokeDustTimeline";
-import { WATER_SHOWCASE_MONTH } from "../waterTimeline";
+import { WATER_MEAD_MONTH, WATER_SHOWCASE_MONTH } from "../waterTimeline";
 import {
+  lakeMeadWaterView,
   snowCoverView,
   smokeDustView,
   snowWaterView,
@@ -142,7 +143,6 @@ const LAYER_PHRASES: Record<string, LayerId> = {
   rivers: "water",
   reservoirs: "water",
   "inland water": "water",
-  "lake mead water": "water",
   water: "water",
   terrain: "terrain",
   "land shape": "terrain",
@@ -191,7 +191,9 @@ function layerAction(layerId: LayerId): IntentAction {
     return {
       type: "layer",
       layerId,
-      view: smokeDustView(),
+      view: smokeDustView(
+        typeof window !== "undefined" && window.innerWidth <= 540
+      ),
       year: month.year,
       month: month.month,
     };
@@ -236,6 +238,20 @@ function layerEntries(): IntentEntry[] {
 }
 
 const STATIC_ENTRIES: IntentEntry[] = [
+  {
+    id: "layer:lake-mead-water",
+    phrases: ["lake mead water"],
+    chipLabel: "Surface water",
+    title: "Surface water",
+    subtitle: "Lakes, rivers, and floods that day",
+    action: {
+      type: "layer",
+      layerId: "water",
+      view: lakeMeadWaterView(),
+      year: WATER_MEAD_MONTH.year,
+      month: WATER_MEAD_MONTH.month,
+    },
+  },
   {
     id: "tilt",
     phrases: ["tilt", "3d", "3d view", "tilt view", "tilt the view"],
