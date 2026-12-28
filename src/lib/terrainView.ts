@@ -173,9 +173,38 @@ export interface ScienceOverlayFadeInput {
   fovDeg: number;
   /**
    * The sharper-imagery toggle is off: keep the data painted at full strength
-   * even past its native resolution.
+   * even past its native resolution. A number from 0 to 1 eases that hold.
    */
-  hold?: boolean;
+  hold?: boolean | number;
+}
+
+/** Above this height, daily rain stays painted at the regional rain view. */
+export const RAIN_REGIONAL_ALTITUDE_M = 180_000;
+
+/** Below this height, daily rain follows the usual city fade. */
+export const RAIN_CITY_ALTITUDE_M = 100_000;
+
+/**
+ * How strongly a science layer stays painted.
+ * A held layer returns 1. Daily rain stays fully on above the regional
+ * rain view and eases off toward a city approach, so zooming in does not
+ * pop the cells away at one height. Rain cells are about 11 km, so the
+ * Pacific Northwest and Amazon rain wonders would otherwise open on a
+ * bare photo.
+ */
+export function scienceHoldForLayer(
+  layerId: string | undefined,
+  holdScience: boolean,
+  altitudeMetres = Number.POSITIVE_INFINITY
+): number {
+  if (holdScience) return 1;
+  if (layerId !== "precip") return 0;
+  if (!(altitudeMetres < RAIN_REGIONAL_ALTITUDE_M)) return 1;
+  if (altitudeMetres <= RAIN_CITY_ALTITUDE_M) return 0;
+  const t =
+    (altitudeMetres - RAIN_CITY_ALTITUDE_M) /
+    (RAIN_REGIONAL_ALTITUDE_M - RAIN_CITY_ALTITUDE_M);
+  return t * t * (3 - 2 * t);
 }
 
 /**
@@ -189,7 +218,9 @@ export interface ScienceOverlayFadeInput {
  * toggle: the layer is still the one the visitor picked.
  */
 export function scienceOverlayOpacity(input: ScienceOverlayFadeInput): number {
-  if (input.hold) return 1;
+  const hold =
+    input.hold === true ? 1 : typeof input.hold === "number" ? input.hold : 0;
+  if (hold >= 1) return 1;
   if (!(input.nativeMetresPerPixel > 0)) return 1;
   const screen = nadirMetresPerPixel(
     input.altitudeMetres,
@@ -197,8 +228,12 @@ export function scienceOverlayOpacity(input: ScienceOverlayFadeInput): number {
     input.fovDeg
   );
   const ratio = screen / input.nativeMetresPerPixel;
-  if (ratio >= 1) return 1;
-  if (ratio <= 0.25) return 0;
-  const t = (ratio - 0.25) / 0.75;
-  return t * t * (3 - 2 * t);
+  let faded = 1;
+  if (ratio <= 0.25) faded = 0;
+  else if (ratio < 1) {
+    const t = (ratio - 0.25) / 0.75;
+    faded = t * t * (3 - 2 * t);
+  }
+  if (hold <= 0) return faded;
+  return faded + (1 - faded) * Math.min(1, hold);
 }

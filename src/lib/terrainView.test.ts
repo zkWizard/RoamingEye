@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { metresAboveEllipsoid } from "./cameraZoom";
+import { gibsNativeMetresPerPixel } from "./tiles";
+import { LAYERS } from "./timeline";
+import { SHOWCASE_SPOTS } from "../wonders/showcase";
 import {
   scienceDrapeAfterPhoto,
+  scienceHoldForLayer,
   scienceOverlayOpacity,
   scienceShouldDrape,
   closeUpPhotoAltitude,
@@ -211,6 +216,41 @@ describe("scienceOverlayOpacity", () => {
     expect(
       scienceOverlayOpacity({ ...ndvi, altitudeMetres: 1_000, hold: true })
     ).toBe(1);
+  });
+
+  it("keeps daily rain painted at the rain wonder cameras", () => {
+    const rainNative = gibsNativeMetresPerPixel(LAYERS.precip.wmts!);
+    const rainIds = ["pacific-northwest-rain", "amazon-rain-band"] as const;
+    for (const id of rainIds) {
+      const spot = SHOWCASE_SPOTS.find((entry) => entry.id === id);
+      expect(spot, id).toBeDefined();
+      const altitude = metresAboveEllipsoid(spot!.distance, spot!.lat);
+      expect(scienceHoldForLayer("precip", false, altitude), id).toBe(1);
+      for (const viewportHeightPx of [800, 844]) {
+        expect(
+          scienceOverlayOpacity({
+            nativeMetresPerPixel: rainNative,
+            viewportHeightPx,
+            fovDeg: 45,
+            altitudeMetres: altitude,
+          }),
+          `${id} ${viewportHeightPx}`
+        ).toBeLessThan(0.02);
+        expect(
+          scienceOverlayOpacity({
+            nativeMetresPerPixel: rainNative,
+            viewportHeightPx,
+            fovDeg: 45,
+            altitudeMetres: altitude,
+            hold: scienceHoldForLayer("precip", false, altitude),
+          }),
+          `${id} ${viewportHeightPx}`
+        ).toBe(1);
+      }
+    }
+    expect(scienceHoldForLayer("precip", false, 40_000)).toBe(0);
+    expect(scienceHoldForLayer("ndvi", false, 3_700_000)).toBe(0);
+    expect(scienceHoldForLayer("precip", true, 40_000)).toBe(1);
   });
 
   it("keeps a sharper layer visible further in", () => {

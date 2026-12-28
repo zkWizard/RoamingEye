@@ -1,4 +1,10 @@
 import { record, track } from "../analytics";
+import {
+  beginRainVisit,
+  newestRainDayForRegion,
+  rainViewStillSet,
+  rainWonderBounds,
+} from "../lib/rainRegion";
 import { rainRecordEnd } from "../lib/rainTimeline";
 import {
   clearLinkedHash,
@@ -320,12 +326,15 @@ async function flyCurrent(): Promise<void> {
   if (!host || !stop) return;
   const token = ++flightToken;
   applyHint(stop, host);
+  beginRainVisit();
+  if (token !== flightToken) return;
   host.flyTo(stop.lat, stop.lon, stop.distance, {
     pitch: stop.pitch,
     heading: stop.heading,
   });
   const tour = currentTour();
   if (tour) host.announce(stopAnnounceLabel(tour, session.stopIndex));
+  void refineRainDate(stop, host, token);
   await host.whenFlightDone();
   if (token !== flightToken) return;
   if (session.autoPlay) scheduleHold();
@@ -346,6 +355,24 @@ function applyHint(stop: TourStop, host: TourHost): void {
   const date = dateFor(stop);
   if (date) host.showDate?.(date);
   for (const id of stop.overlays ?? []) host.pressOverlay(id);
+}
+
+async function refineRainDate(
+  stop: TourStop,
+  host: TourHost,
+  token: number
+): Promise<void> {
+  if (!(stop.latest && stop.layer === "precip")) return;
+  const setDate = dateFor(stop);
+  if (!setDate) return;
+  const day = await newestRainDayForRegion(
+    rainWonderBounds(stop.lat, stop.lon),
+    rainRecordEnd()
+  );
+  if (token !== flightToken) return;
+  if (session.view !== "tour") return;
+  if (!rainViewStillSet(setDate, day)) return;
+  host.showDate?.(day);
 }
 
 function scheduleHold(): void {

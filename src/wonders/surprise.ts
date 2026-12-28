@@ -1,4 +1,11 @@
 import { record, track } from "../analytics";
+import {
+  beginRainVisit,
+  newestRainDayForRegion,
+  rainViewStillSet,
+  rainWonderBlurb,
+  rainWonderBounds,
+} from "../lib/rainRegion";
 import { rainRecordEnd } from "../lib/rainTimeline";
 import { decodeViewState } from "../lib/viewState";
 import {
@@ -73,6 +80,7 @@ export async function openSurprise(
       seeWonderOverTime();
     },
     onClose: () => {
+      jumpToken += 1;
       card?.hide();
       currentWonder = undefined;
       clearLinkedHash(["wonder"]);
@@ -137,28 +145,57 @@ function clearStaleLiveMarks(host: WonderHost): void {
 async function jump(wonderId?: string): Promise<void> {
   if (!deck || !card || !hostRef) return;
   const token = ++jumpToken;
-  const wonder = (wonderId && spotById(wonderId)) || deck.next();
-  currentWonder = wonder;
+  const picked = (wonderId && spotById(wonderId)) || deck.next();
+  currentWonder = picked;
   clearStaleLiveMarks(hostRef);
-  applyLayer(wonder, hostRef);
-  applyDate(wonder, hostRef);
-  for (const id of wonder.overlays ?? []) hostRef.pressOverlay(id, true);
-  writeLinkedHash({ wonder: wonder.id }, ["tour"]);
-  hostRef.flyTo(wonder.lat, wonder.lon, wonder.distance, {
-    pitch: wonder.pitch,
-    heading: wonder.heading,
+  applyLayer(picked, hostRef);
+  applyDate(picked, hostRef);
+  beginRainVisit();
+  for (const id of picked.overlays ?? []) hostRef.pressOverlay(id, true);
+  writeLinkedHash({ wonder: picked.id }, ["tour"]);
+  hostRef.flyTo(picked.lat, picked.lon, picked.distance, {
+    pitch: picked.pitch,
+    heading: picked.heading,
   });
-  hostRef.announce(wonderAnnounce(wonder));
+  hostRef.announce(wonderAnnounce(picked));
+  const setDate = dateFor(picked);
+  if (picked.latest && picked.layer === "precip" && setDate) {
+    void picturedRainWonder(picked)
+      .then((wonder) => {
+        if (token !== jumpToken || !hostRef) return;
+        const found = wonder.date;
+        if (!found || !rainViewStillSet(setDate, found)) return;
+        currentWonder = wonder;
+        applyDate(wonder, hostRef);
+        if (card && !card.root.hidden) card.show(wonder);
+      })
+      .catch(() => undefined);
+  }
   await hostRef.whenFlightDone();
   if (token !== jumpToken) return;
   // Open after landing. A phone whole-Earth fit would otherwise snap the
   // camera back while the card is changing the chrome.
-  card.show(wonder);
+  card.show(currentWonder ?? picked);
 }
 
 function applyLayer(wonder: Wonder, host: WonderHost): void {
   if (wonder.layer === "photo") host.showPhoto();
   else host.showLayer(wonder.layer);
+}
+
+async function picturedRainWonder(wonder: Wonder): Promise<Wonder> {
+  if (!(wonder.latest && wonder.layer === "precip")) return wonder;
+  const newest = rainRecordEnd();
+  const day = await newestRainDayForRegion(
+    rainWonderBounds(wonder.lat, wonder.lon),
+    newest
+  );
+  return {
+    ...wonder,
+    latest: false,
+    date: day,
+    blurb: rainWonderBlurb(wonder.id, day, newest, wonder.blurb),
+  };
 }
 
 function dateFor(wonder: Wonder): YearMonth | undefined {

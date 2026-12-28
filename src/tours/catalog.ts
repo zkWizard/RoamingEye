@@ -92,8 +92,7 @@ export const GUIDED_TOURS: readonly GuidedTour[] = [
         id: "pacific-northwest-rain",
         name: "Pacific Northwest rain",
         region: "Washington and Oregon, United States",
-        story:
-          "Today's rain and snow paint a live storm map over the Pacific Northwest.",
+        story: "Rain and snow paint a storm map over the Pacific Northwest.",
         lat: 47.2,
         lon: -122.4,
         distance: 1.58,
