@@ -3072,6 +3072,17 @@ function scheduleHashSync(): void {
   }, wait);
 }
 
+/** Write the share link now, so it matches the camera that just landed. */
+function writeViewHashNow(): void {
+  if (holdViewHash) return;
+  if (hashTimer !== undefined) {
+    clearTimeout(hashTimer);
+    hashTimer = undefined;
+  }
+  history.replaceState(null, "", `#${encodeViewState(currentViewState())}`);
+  saveSession();
+}
+
 /** Aim at the station. A tilted frame would keep the old point and zoom in. */
 function adoptFollowGround(
   ground: { lat: number; lon: number; distance: number } | null
@@ -3726,7 +3737,97 @@ requestAnimationFrame(() => {
           gazeHeading = 0;
           // Duration is seconds. 1100 left the camera on a close-up for
           // many minutes, so Whole Earth looked stuck.
-          flyToView(aim.lat, aim.lon, 3.2, 1.1, { pitch: 0, heading: 0 });
+          if (!window.matchMedia("(max-width: 540px)").matches) {
+            flyToView(aim.lat, aim.lon, 3.2, 1.1, { pitch: 0, heading: 0 });
+            return;
+          }
+          // One tap should show the whole globe. The place card covers the
+          // middle of a phone, so Whole Earth closes it and then fits.
+          document
+            .querySelector<HTMLButtonElement>(
+              ".searched-place:not(.whats-here):not([hidden]) .searched-place__close"
+            )
+            ?.click();
+          void import("./lib/phoneWholeEarth")
+            .then(({ measurePhoneWholeEarth }) => {
+              requestAnimationFrame(() => {
+                const band = mobileGlobeChromeBand();
+                const { width, height } = viewCssSize();
+                const fitted = band
+                  ? measurePhoneWholeEarth(camera.fov, width, height, band)
+                  : null;
+                const distance = Math.max(
+                  minimumCameraDistance(0, 0),
+                  fitted?.distance ?? 5.78
+                );
+                controls.maxDistance = Math.max(MAX_CAMERA_DISTANCE, distance);
+                flyToView(
+                  aim.lat,
+                  aim.lon,
+                  distance,
+                  1.1,
+                  { pitch: 0, heading: 0 },
+                  () => {
+                    void import("./lib/phoneWholeEarth")
+                      .then(({ measurePhoneWholeEarth }) => {
+                        const landedBand = mobileGlobeChromeBand();
+                        const view = viewCssSize();
+                        const landed = landedBand
+                          ? measurePhoneWholeEarth(
+                              camera.fov,
+                              view.width,
+                              view.height,
+                              landedBand
+                            )
+                          : fitted;
+                        if (landed) {
+                          const next = Math.max(
+                            minimumCameraDistance(0, 0),
+                            landed.distance
+                          );
+                          controls.maxDistance = Math.max(
+                            MAX_CAMERA_DISTANCE,
+                            next
+                          );
+                          if (Math.abs(nadirDistance - next) > 0.02) {
+                            nadirDistance = next;
+                            camera.position.copy(
+                              latLngToVector3(nadirLat, nadirLon, nadirDistance)
+                            );
+                            camera.lookAt(0, 0, 0);
+                            applyGaze();
+                          }
+                          phoneGlobeShift = phoneGlobeVerticalPan(
+                            view.height,
+                            (landed.band.top + landed.band.bottom) / 2
+                          );
+                          liftPhoneGlobeClearOfOrbit(
+                            landed.band,
+                            view.width,
+                            view.height
+                          );
+                        }
+                        writeViewHashNow();
+                      })
+                      .catch(() => {
+                        writeViewHashNow();
+                      });
+                  }
+                );
+              });
+            })
+            .catch(() => {
+              flyToView(
+                aim.lat,
+                aim.lon,
+                5.78,
+                1.1,
+                { pitch: 0, heading: 0 },
+                () => {
+                  writeViewHashNow();
+                }
+              );
+            });
         },
       });
       watchPhoneGlobeSeat();

@@ -95,7 +95,7 @@ export function phoneGlobeClearAim(
 }
 
 /** N, 3D, and Orbit here, when that stack is on screen. */
-function phoneButtonBoxes(): ScreenBox[] {
+export function phoneButtonBoxes(): ScreenBox[] {
   if (typeof document === "undefined") return [];
   const tilt = document.querySelector(".tilt-dock");
   if (!(tilt instanceof HTMLElement)) return [];

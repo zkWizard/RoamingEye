@@ -52,16 +52,42 @@ for (const frame of FRAMES) {
         .toContain("lat=-0.21157&lon=-78.5020");
 
       await page.getByRole("button", { name: /Whole Earth/ }).click();
-      await expect
-        .poll(
-          async () => {
-            const hash = await page.evaluate(() => location.hash);
-            const alt = Number(new URLSearchParams(hash.slice(1)).get("alt"));
-            return Number.isFinite(alt) ? alt : -1;
-          },
-          { timeout: 12_000 }
-        )
-        .toBeGreaterThan(1.8);
+      const readAlt = async (): Promise<number> => {
+        const hash = await page.evaluate(() => location.hash);
+        const alt = Number(new URLSearchParams(hash.slice(1)).get("alt"));
+        return Number.isFinite(alt) ? alt : -1;
+      };
+      await expect.poll(readAlt, { timeout: 12_000 }).toBeGreaterThan(1.8);
+      if (frame.touch) {
+        // Phone Whole Earth closes the place card and fits the whole globe.
+        await expect(
+          page.locator(".searched-place:not(.whats-here)")
+        ).toBeHidden();
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(4.4);
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeLessThan(8);
+        const fit = await page.evaluate(() => {
+          const hash = location.hash;
+          const alt = Number(new URLSearchParams(hash.slice(1)).get("alt"));
+          const distance = 1 + alt;
+          const tanHalf = Math.tan((45 * Math.PI) / 180 / 2);
+          const diameter =
+            (1 / Math.sqrt(distance * distance - 1) / tanHalf) *
+            window.innerHeight;
+          return { alt, diameter, width: window.innerWidth };
+        });
+        expect(fit.diameter).toBeLessThanOrEqual(fit.width);
+        // The share link has to carry the distance the camera landed on.
+        const landedAlt = fit.alt;
+        await page.waitForTimeout(500);
+        expect(await readAlt()).toBeCloseTo(landedAlt, 2);
+      } else {
+        // Desktop keeps the place card and the old pullback.
+        await expect(
+          page.locator(".searched-place:not(.whats-here)")
+        ).toBeVisible();
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeLessThan(2.4);
+        await expect.poll(readAlt, { timeout: 8_000 }).toBeGreaterThan(2.0);
+      }
     });
   });
 }
