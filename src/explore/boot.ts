@@ -393,6 +393,18 @@ function mountRow(
  * row. The spin still runs, and it stops as soon as the pointer moves.
  */
 export function bootExplore(host: ExploreHost): (dt: number) => void {
+  // Warm the tapped-spot card after the first view settles, so startup
+  // does not wait on that download. A failed warm-up still loads on tap.
+  const warmWhatsHere = (): void => {
+    void import("../place/whatsHereController").catch((error: unknown) => {
+      console.warn("RoamingEye: what's here card failed to load", error);
+    });
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(() => warmWhatsHere(), { timeout: 4000 });
+  } else {
+    window.setTimeout(warmWhatsHere, 1500);
+  }
   // A coordinate link already chose the view. Hold the idle turn until the
   // visitor pans, zooms, or presses a key, the same way a search flight does.
   let lastTouch = bootHoldsIdleSpin(
@@ -471,6 +483,8 @@ export function bootExplore(host: ExploreHost): (dt: number) => void {
         // A place comparison frames both cities. A drift would slide those
         // pins off the open map while the card is still being read.
         placeCompareIsOpen() ||
+        // A tapped spot has to stay put while the What's here card is read.
+        whatsHereOpen() ||
         // Keyboard aim names the point under the reticle. A drift would
         // rename that point while the visitor is still reading it.
         document.getElementById("globe")?.matches(":focus-visible") === true ||
@@ -514,6 +528,15 @@ function placeCompareIsOpen(): boolean {
     placeCompareEl = document.querySelector(".place-compare");
   }
   return placeCompareEl?.classList.contains("is-open") === true;
+}
+
+let whatsHereEl: Element | null = null;
+
+function whatsHereOpen(): boolean {
+  if (whatsHereEl === null || !whatsHereEl.isConnected) {
+    whatsHereEl = document.querySelector(".whats-here");
+  }
+  return whatsHereEl instanceof HTMLElement && !whatsHereEl.hidden;
 }
 
 /** A pair stays framed only while the idle turn leaves the camera alone. */
