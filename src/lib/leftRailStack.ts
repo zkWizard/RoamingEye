@@ -15,6 +15,9 @@ export const LEFT_RAIL_DESKTOP = 541;
 export const LEFT_RAIL_HISTORY_SLOT = 268;
 export const LEFT_RAIL_MIN_PLACE = 188;
 export const LEFT_RAIL_MIN_HISTORY = 72;
+/** Phone place card stays this far above N, 3D, Whole Earth, and Orbit here. */
+export const PHONE_PLACE_CAMERA_GAP = 10;
+export const PHONE_PLACE_MIN_HEIGHT = 132;
 
 export interface LeftRailInput {
   viewportWidth: number;
@@ -72,4 +75,25 @@ export function leftRailLayout(input: LeftRailInput): LeftRailLayout | null {
     compass - historyTop - LEFT_RAIL_GAP
   );
   return { placeTop, placeMaxHeight, historyTop, historyMaxHeight };
+}
+
+/**
+ * Phone search card: stop above the camera stack so N stays tappable.
+ * A missing camera leaves the stylesheet cap alone.
+ */
+export function phonePlaceCardMaxHeight(input: {
+  placeTop: number;
+  compassTop: number | null;
+  dockTop?: number | null;
+}): number | null {
+  const floors = [input.compassTop, input.dockTop].filter(
+    (value): value is number =>
+      value != null && Number.isFinite(value) && value > 0
+  );
+  if (floors.length === 0) return null;
+  const floor = Math.min(...floors);
+  return Math.max(
+    PHONE_PLACE_MIN_HEIGHT,
+    Math.round(floor - input.placeTop - PHONE_PLACE_CAMERA_GAP)
+  );
 }

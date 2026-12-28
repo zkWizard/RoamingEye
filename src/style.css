@@ -4713,7 +4713,8 @@ body.search-open .answer-card {
   position: fixed;
   left: 50%;
   z-index: 6;
-  bottom: 12.5rem;
+  /* Rain and snow grows the dock. Sit above that measured band. */
+  bottom: max(12.5rem, var(--timeline-dock-clear, 16rem));
   margin: 0;
   padding: 0.35rem 0.85rem;
   font-size: 0.84rem;
@@ -5276,10 +5277,8 @@ body:has(#app.mobile-compact-ui.is-comparing)
   cursor: pointer;
 }
 
-@media (min-width: 541px) {
-  .probe.is-named-sample .probe__region-place {
-    display: none;
-  }
+.probe.is-named-sample .probe__region-place {
+  display: none;
 }
 
 .probe__region-again:focus-visible,
@@ -5503,14 +5502,6 @@ body:has(#app.mobile-compact-ui.is-comparing)
     padding: 0.5rem 0.7rem 0.55rem;
     gap: 0.3rem;
     transform: none;
-  }
-
-  #app.is-draw-summary .probe.is-chart-folded .probe__subtitle {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
 
   #app.is-draw-summary .probe.is-chart-folded .probe__region-size {
@@ -7987,7 +7978,11 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   position: fixed;
   z-index: 6;
   left: 50%;
-  bottom: calc(10.6rem + env(safe-area-inset-bottom, 0px));
+  /* Rain and snow grows the dock. Sit above that measured band. */
+  bottom: calc(
+    var(--timeline-dock-clear, 16rem) + 0.7rem +
+      env(safe-area-inset-bottom, 0px)
+  );
   transform: translateX(-50%);
   margin: 0;
   max-width: min(92vw, 18rem);
@@ -8004,6 +7999,17 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
 
 .focus-hint[hidden] {
   display: none;
+}
+
+/* The close place name follows the same dock. Keep the wait line above
+   that name so the two pills do not share a row. */
+@media (min-width: 541px) {
+  body:has(#close-place:not([hidden])) .focus-hint {
+    bottom: calc(
+      max(12.5rem, var(--timeline-dock-clear, 16rem)) + 2.5rem +
+        env(safe-area-inset-bottom, 0px)
+    );
+  }
 }
 
 /* On a phone the history card sits on the dock. Keep the wait line above
@@ -11379,20 +11385,26 @@ body:has(#app.mobile-compact-ui .actions__menu:not([hidden])) #app::after {
   /* While a city, quake, or volcano card is open the map sheet and the
      expanded legend step aside. The card is what the tap was for; the sheet
      can come back from More. The place chart keeps the legend, because
-     folding the timeline is how that chart stays clear of the layer chip. */
-  body:has(#app.mobile-compact-ui):has(
-      .entity-card:not([hidden]),
-      .near-here:not([hidden]):not(.is-chip)
-    )
+     folding the timeline is how that chart stays clear of the layer chip.
+     Draw region can leave a Near here card in the page with display none.
+     That card is not on screen, so it must not fold the sheet or the legend. */
+  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden]))
+    #toolbar
+    .toolbar__body,
+  body:has(#app.mobile-compact-ui):not(:has(#app.is-draw-card)):not(
+      :has(#app.is-draw-summary)
+    ):has(.near-here:not([hidden]):not(.is-chip))
     #toolbar
     .toolbar__body {
     display: none;
   }
 
-  body:has(#app.mobile-compact-ui):has(
-      .entity-card:not([hidden]),
-      .near-here:not([hidden]):not(.is-chip)
-    )
+  body:has(#app.mobile-compact-ui):has(.entity-card:not([hidden]))
+    .controls
+    :is(#legend, .controls__meta),
+  body:has(#app.mobile-compact-ui):not(:has(#app.is-draw-card)):not(
+      :has(#app.is-draw-summary)
+    ):has(.near-here:not([hidden]):not(.is-chip))
     .controls
     :is(#legend, .controls__meta) {
     display: none;
@@ -12292,8 +12304,18 @@ body.search-open .searched-place,
 body.searched-place-open .near-here,
 body.searched-place-open .today-earth-label,
 body:has(.wonder-card:not([hidden])) .near-here,
-body:has(.wonders-visit:not([hidden])) .near-here {
+body:has(.wonders-visit:not([hidden])) .near-here,
+body:has(#app.is-draw-card) .near-here,
+body:has(#app.is-draw-summary) .near-here:not(.is-chip) {
   display: none;
+}
+
+/* On a phone the close place name sits on the Draw chart. Desktop keeps it. */
+@media (max-width: 540px) {
+  body:has(#app.is-draw-card) #close-place,
+  body:has(#app.is-draw-summary) #close-place {
+    display: none;
+  }
 }
 
 /* A wonder visit is a new picture. Keep a leftover fire or storm key
@@ -12536,6 +12558,7 @@ body:has(.wonders-visit:not([hidden])) .live-key {
     right: max(0.6rem, env(safe-area-inset-right, 0px));
     width: auto;
     max-height: min(
+      var(--place-card-max, 22rem),
       22rem,
       calc(
         100dvh -
@@ -13552,6 +13575,7 @@ body.search-open .explore {
         0.45rem + var(--explore-chip-row, 44px) + 0.55rem
     );
     bottom: auto;
+    overflow: auto;
   }
 
   .wonder-card__close,
@@ -18604,6 +18628,43 @@ body.search-open .discover-panel {
   body:has(#close-place:not([hidden])) .data-delay-stack {
     bottom: calc(var(--phone-readout-gap, 10.5rem) + 3.7rem);
   }
+
+  /* The search card is full width. Keep N on its resting row, beside the
+     place name, so the card does not cover the camera buttons. Legends and
+     delay pills sit to the right of that stack, on the place name, so they
+     stay lifted. */
+  body:has(#close-place:not([hidden])):has(
+      .searched-place:not(.whats-here):not([hidden])
+    )
+    .tilt-dock {
+    bottom: calc(var(--phone-readout-gap, 8.5rem) + 0.55rem);
+  }
+
+  /* The full search card needs the weather lines and the action row on
+     screen. Put N and 3D on one row so the stack is shorter, the card
+     can show those buttons, and N stays clear of the card and the dock. */
+  body:has(.searched-place:not(.whats-here):not([hidden])):not(
+      :has(.place-insights.is-open)
+    )
+    .tilt-dock {
+    display: grid;
+    grid-template-columns: 44px 44px;
+    justify-content: start;
+    align-items: start;
+    width: max-content;
+  }
+
+  body:has(.searched-place:not(.whats-here):not([hidden])):not(
+      :has(.place-insights.is-open)
+    )
+    .tilt-dock__earth,
+  body:has(.searched-place:not(.whats-here):not([hidden])):not(
+      :has(.place-insights.is-open)
+    )
+    .tilt-dock__orbit {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
 }
 
 /* Phone history needs the four tiles. Compact the place card into a slim
@@ -18722,7 +18783,8 @@ body.search-open .discover-panel {
 }
 
 body:has(#close-place:not([hidden])) .imagery-fail {
-  bottom: 15.4rem;
+  /* The place name follows the measured dock. Keep Retry above that name. */
+  bottom: calc(max(12.5rem, var(--timeline-dock-clear, 16rem)) + 2.9rem);
 }
 
 @media (max-width: 540px) {
