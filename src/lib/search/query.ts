@@ -1,4 +1,10 @@
 import { greatCircleDistance } from "../geo";
+import {
+  cachedEvent,
+  eventNamedByQuery,
+  isIncidentReport,
+  queryNamesEventKind,
+} from "../events";
 import { parseIntent } from "./intents";
 import type { SearchHit, SearchProvider } from "./provider";
 import { fold } from "./rank";
@@ -80,7 +86,7 @@ const PLACE_GROUPS = new Set([
 const PLACE_QUERY = /^[\p{L}][\p{L}\s.'’,:-]{0,46}$/u;
 
 const PLACE_QUERY_BLOCK =
-  /\b(hurricane|cyclone|typhoon|wildfire|fire|storm|earthquake|quake|vs|versus|compare|show|where|what|when|why|how)\b/i;
+  /\b(hurricanes?|cyclones?|typhoons?|wildfires?|fires?|storms?|earthquakes?|quakes?|volcano(?:es)?|eruptions?|droughts?|vs|versus|compare|show|where|what|when|why|how)\b/i;
 
 function commandBeatsPlace(hit: SearchHit, query: string): boolean {
   const type = hit.data.type;
@@ -120,9 +126,39 @@ export function isSecondaryHit(hit: SearchHit, query: string): boolean {
   if (!dataRow) return false;
   const q = fold(query).trim();
   if (q.length < 2) return false;
+  // The list title is plain words, so "Austin wildfire" would look like
+  // the city. Rank from the stored incident name when the index is loaded.
+  if (hit.data.type === "event") {
+    const event = cachedEvent(hit.data.eventId);
+    if (event) return !eventNamedByQuery(event, query);
+  }
   const title = fold(hit.title);
   if (title === q || title.startsWith(q)) return false;
   return true;
+}
+
+/**
+ * Hide an incident row that only borrowed a place name. The raw hit stays
+ * in the list long enough for the world geocoder to run, then the city
+ * rows are what a person sees.
+ */
+export function omitBorrowedPlaceEvents(
+  hits: readonly SearchHit[],
+  query: string
+): SearchHit[] {
+  // "fires", "Oregon fires", and "Japan earthquakes" are event searches.
+  if (queryNamesEventKind(query) || !looksLikePlaceQuery(query)) {
+    return [...hits];
+  }
+  return hits.filter((hit) => {
+    if (hit.data.type !== "event") return true;
+    const event = cachedEvent(hit.data.eventId);
+    if (!event) return true;
+    // City-search noise is a wildfire incident title that borrowed the
+    // place name. A quake or a volcano found by its place stays.
+    if (event.category !== "wildfire" || !isIncidentReport(event)) return true;
+    return eventNamedByQuery(event, query);
+  });
 }
 
 /** Places and commands first. Name collisions from the event file follow. */
@@ -210,7 +246,10 @@ export function rankSearchHits(
   hits: readonly SearchHit[],
   query: string
 ): SearchHit[] {
-  const { primary, secondary } = partitionHits(hits, query);
+  const { primary, secondary } = partitionHits(
+    omitBorrowedPlaceEvents(hits, query),
+    query
+  );
   const ranked = [...primary, ...secondary];
   const intent = parseIntent(query);
   if (!intent) return ranked;

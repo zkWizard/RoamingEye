@@ -12735,6 +12735,15 @@ body.search-open .explore {
     visibility: hidden;
     pointer-events: none;
   }
+
+  /* The open list drops over N, 3D, Whole Earth, and Orbit here. Hide
+     that stack while the list is up so every row stays readable and
+     tappable. Keep the stack in the layout so the phone globe does not
+     move or resize. The buttons return when the list closes. */
+  body.search-open .tilt-dock {
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 /* The date line sits under the wordmark. Keep the Explore label off it. */
