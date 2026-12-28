@@ -8,6 +8,7 @@ import {
   nextCountry,
   randomCountry,
   searchCountries,
+  starterCountries,
 } from "./lookup";
 
 describe("country lookup", () => {
@@ -42,6 +43,7 @@ describe("country lookup", () => {
     expect(formatPopulation(124_000_000)).toBe("124 million");
     expect(formatPopulation(5_200_000)).toBe("5.2 million");
     expect(formatPopulation(1_410_000_000)).toBe("1.4 billion");
+    expect(formatPopulation(1_450_000_000)).toBe("1.5 billion");
     expect(formatPopulation(930_000)).toBe("930 thousand");
   });
 });
@@ -58,6 +60,17 @@ describe("country search matching", () => {
     expect(searchCountries("uae")[0]?.id).toBe("united-arab-emirates");
     expect(searchCountries("").length).toBe(allCountries().length);
     expect(searchCountries("zzzz")).toEqual([]);
+  });
+
+  it("offers six starter countries for a first tap", () => {
+    expect(starterCountries().map((country) => country.id)).toEqual([
+      "japan",
+      "egypt",
+      "brazil",
+      "france",
+      "australia",
+      "kenya",
+    ]);
   });
 
   it("walks to the next country and picks a different random one", () => {

@@ -2,7 +2,7 @@ import type { CountryFact } from "./types";
 
 /**
  * Major countries a first-time visitor is likely to look up.
- * Figures are rounded for everyday reading, not for official tables.
+ * Population figures are World Bank 2024 totals, rounded for everyday reading.
  */
 export const COUNTRIES: readonly CountryFact[] = [
   {
@@ -16,7 +16,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 30.0444,
     capitalLon: 31.2357,
     timeZone: "Africa/Cairo",
-    population: 114_000_000,
+    population: 117_000_000,
     languages: "Arabic",
     currency: "Egyptian pound",
     knownFor:
@@ -33,7 +33,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 9.0765,
     capitalLon: 7.3986,
     timeZone: "Africa/Lagos",
-    population: 227_000_000,
+    population: 233_000_000,
     languages: "English, Hausa, Yoruba, Igbo",
     currency: "Naira",
     knownFor:
@@ -50,7 +50,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: -25.7479,
     capitalLon: 28.2293,
     timeZone: "Africa/Johannesburg",
-    population: 63_000_000,
+    population: 64_000_000,
     languages: "isiZulu, isiXhosa, Afrikaans, English",
     currency: "Rand",
     knownFor:
@@ -101,7 +101,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 9.032,
     capitalLon: 38.7469,
     timeZone: "Africa/Addis_Ababa",
-    population: 128_000_000,
+    population: 132_000_000,
     languages: "Amharic, Oromo, English",
     currency: "Birr",
     knownFor:
@@ -135,7 +135,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: -6.163,
     capitalLon: 35.7516,
     timeZone: "Africa/Dar_es_Salaam",
-    population: 67_000_000,
+    population: 69_000_000,
     languages: "Swahili, English",
     currency: "Tanzanian shilling",
     knownFor:
@@ -152,7 +152,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 36.7538,
     capitalLon: 3.0588,
     timeZone: "Africa/Algiers",
-    population: 46_000_000,
+    population: 47_000_000,
     languages: "Arabic, Amazigh, French",
     currency: "Algerian dinar",
     knownFor:
@@ -186,7 +186,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 14.7167,
     capitalLon: -17.4677,
     timeZone: "Africa/Dakar",
-    population: 18_000_000,
+    population: 19_000_000,
     languages: "French, Wolof",
     currency: "West African CFA franc",
     knownFor:
@@ -203,7 +203,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 0.3476,
     capitalLon: 32.5825,
     timeZone: "Africa/Kampala",
-    population: 49_000_000,
+    population: 50_000_000,
     languages: "English, Swahili, Luganda",
     currency: "Ugandan shilling",
     knownFor:
@@ -254,7 +254,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 28.6139,
     capitalLon: 77.209,
     timeZone: "Asia/Kolkata",
-    population: 1_430_000_000,
+    population: 1_450_000_000,
     languages: "Hindi, English",
     currency: "Indian rupee",
     knownFor:
@@ -288,7 +288,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: -6.2088,
     capitalLon: 106.8456,
     timeZone: "Asia/Jakarta",
-    population: 281_000_000,
+    population: 283_000_000,
     languages: "Indonesian",
     currency: "Rupiah",
     knownFor:
@@ -322,7 +322,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 21.0278,
     capitalLon: 105.8342,
     timeZone: "Asia/Ho_Chi_Minh",
-    population: 100_000_000,
+    population: 101_000_000,
     languages: "Vietnamese",
     currency: "Dong",
     knownFor:
@@ -339,7 +339,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 14.5995,
     capitalLon: 120.9842,
     timeZone: "Asia/Manila",
-    population: 115_000_000,
+    population: 116_000_000,
     languages: "Filipino, English",
     currency: "Philippine peso",
     knownFor:
@@ -356,7 +356,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 24.7136,
     capitalLon: 46.6753,
     timeZone: "Asia/Riyadh",
-    population: 37_000_000,
+    population: 35_000_000,
     languages: "Arabic",
     currency: "Saudi riyal",
     knownFor:
@@ -373,7 +373,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 39.9334,
     capitalLon: 32.8597,
     timeZone: "Europe/Istanbul",
-    population: 85_000_000,
+    population: 86_000_000,
     languages: "Turkish",
     currency: "Turkish lira",
     knownFor:
@@ -390,7 +390,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 31.7683,
     capitalLon: 35.2137,
     timeZone: "Asia/Jerusalem",
-    population: 9_800_000,
+    population: 10_000_000,
     languages: "Hebrew, Arabic",
     currency: "Israeli shekel",
     knownFor:
@@ -407,7 +407,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 24.4539,
     capitalLon: 54.3773,
     timeZone: "Asia/Dubai",
-    population: 10_000_000,
+    population: 11_000_000,
     languages: "Arabic, English",
     currency: "UAE dirham",
     knownFor:
@@ -424,7 +424,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 33.6844,
     capitalLon: 73.0479,
     timeZone: "Asia/Karachi",
-    population: 241_000_000,
+    population: 251_000_000,
     languages: "Urdu, English",
     currency: "Pakistani rupee",
     knownFor:
@@ -441,7 +441,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 23.8103,
     capitalLon: 90.4125,
     timeZone: "Asia/Dhaka",
-    population: 173_000_000,
+    population: 174_000_000,
     languages: "Bengali",
     currency: "Taka",
     knownFor:
@@ -458,7 +458,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 3.139,
     capitalLon: 101.6869,
     timeZone: "Asia/Kuala_Lumpur",
-    population: 34_000_000,
+    population: 36_000_000,
     languages: "Malay, English, Chinese, Tamil",
     currency: "Ringgit",
     knownFor:
@@ -475,7 +475,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 1.3521,
     capitalLon: 103.8198,
     timeZone: "Asia/Singapore",
-    population: 5_900_000,
+    population: 6_000_000,
     languages: "English, Malay, Mandarin, Tamil",
     currency: "Singapore dollar",
     knownFor:
@@ -492,7 +492,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 27.7172,
     capitalLon: 85.324,
     timeZone: "Asia/Kathmandu",
-    population: 31_000_000,
+    population: 30_000_000,
     languages: "Nepali",
     currency: "Nepalese rupee",
     knownFor:
@@ -526,7 +526,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 48.8566,
     capitalLon: 2.3522,
     timeZone: "Europe/Paris",
-    population: 68_000_000,
+    population: 69_000_000,
     languages: "French",
     currency: "Euro",
     knownFor:
@@ -577,7 +577,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 40.4168,
     capitalLon: -3.7038,
     timeZone: "Europe/Madrid",
-    population: 48_000_000,
+    population: 49_000_000,
     languages: "Spanish",
     currency: "Euro",
     knownFor:
@@ -594,7 +594,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 51.5074,
     capitalLon: -0.1278,
     timeZone: "Europe/London",
-    population: 68_000_000,
+    population: 69_000_000,
     languages: "English",
     currency: "Pound sterling",
     knownFor:
@@ -611,7 +611,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 38.7223,
     capitalLon: -9.1393,
     timeZone: "Europe/Lisbon",
-    population: 10_000_000,
+    population: 11_000_000,
     languages: "Portuguese",
     currency: "Euro",
     knownFor:
@@ -662,7 +662,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 46.948,
     capitalLon: 7.4474,
     timeZone: "Europe/Zurich",
-    population: 8_900_000,
+    population: 9_000_000,
     languages: "German, French, Italian, Romansh",
     currency: "Swiss franc",
     knownFor:
@@ -679,7 +679,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 48.2082,
     capitalLon: 16.3738,
     timeZone: "Europe/Vienna",
-    population: 9_100_000,
+    population: 9_200_000,
     languages: "German",
     currency: "Euro",
     knownFor:
@@ -713,7 +713,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 59.9139,
     capitalLon: 10.7522,
     timeZone: "Europe/Oslo",
-    population: 5_500_000,
+    population: 5_600_000,
     languages: "Norwegian",
     currency: "Norwegian krone",
     knownFor:
@@ -730,7 +730,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 55.6761,
     capitalLon: 12.5683,
     timeZone: "Europe/Copenhagen",
-    population: 5_900_000,
+    population: 6_000_000,
     languages: "Danish",
     currency: "Danish krone",
     knownFor:
@@ -764,7 +764,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 52.2297,
     capitalLon: 21.0122,
     timeZone: "Europe/Warsaw",
-    population: 38_000_000,
+    population: 37_000_000,
     languages: "Polish",
     currency: "Zloty",
     knownFor:
@@ -798,7 +798,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 53.3498,
     capitalLon: -6.2603,
     timeZone: "Europe/Dublin",
-    population: 5_300_000,
+    population: 5_400_000,
     languages: "English, Irish",
     currency: "Euro",
     knownFor:
@@ -866,7 +866,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 38.9072,
     capitalLon: -77.0369,
     timeZone: "America/New_York",
-    population: 333_000_000,
+    population: 340_000_000,
     languages: "English, Spanish",
     currency: "US dollar",
     knownFor:
@@ -883,7 +883,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 45.4215,
     capitalLon: -75.6972,
     timeZone: "America/Toronto",
-    population: 40_000_000,
+    population: 41_000_000,
     languages: "English, French",
     currency: "Canadian dollar",
     knownFor:
@@ -900,7 +900,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 19.4326,
     capitalLon: -99.1332,
     timeZone: "America/Mexico_City",
-    population: 129_000_000,
+    population: 131_000_000,
     languages: "Spanish",
     currency: "Mexican peso",
     knownFor:
@@ -951,7 +951,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 9.9281,
     capitalLon: -84.0907,
     timeZone: "America/Costa_Rica",
-    population: 5_200_000,
+    population: 5_100_000,
     languages: "Spanish",
     currency: "Costa Rican colon",
     knownFor:
@@ -1002,7 +1002,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: -15.7975,
     capitalLon: -47.8919,
     timeZone: "America/Sao_Paulo",
-    population: 216_000_000,
+    population: 212_000_000,
     languages: "Portuguese",
     currency: "Brazilian real",
     knownFor:
@@ -1070,7 +1070,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: 4.711,
     capitalLon: -74.0721,
     timeZone: "America/Bogota",
-    population: 52_000_000,
+    population: 53_000_000,
     languages: "Spanish",
     currency: "Colombian peso",
     knownFor:
@@ -1155,7 +1155,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: -41.2866,
     capitalLon: 174.7756,
     timeZone: "Pacific/Auckland",
-    population: 5_200_000,
+    population: 5_300_000,
     languages: "English, Maori",
     currency: "New Zealand dollar",
     knownFor:
@@ -1189,7 +1189,7 @@ export const COUNTRIES: readonly CountryFact[] = [
     capitalLat: -9.4438,
     capitalLon: 147.1803,
     timeZone: "Pacific/Port_Moresby",
-    population: 10_000_000,
+    population: 11_000_000,
     languages: "Tok Pisin, English, Hiri Motu",
     currency: "Kina",
     knownFor:
