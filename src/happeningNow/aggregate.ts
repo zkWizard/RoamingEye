@@ -219,7 +219,7 @@ export function quakeItems(
         time: event.time,
         now,
       }),
-      pill: quakePill(event.magnitude),
+      pill: quakePill(),
       place,
       lat: event.lat,
       lon: event.lon,

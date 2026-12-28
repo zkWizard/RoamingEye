@@ -142,6 +142,52 @@ describe("happening now feed loading", () => {
     ).toBe("unavailable");
   });
 
+  it("renames a fire and the station when the first place was Earth", async () => {
+    const snapshot = await loadPulseSnapshot({
+      now: () => NOW,
+      nameAt: () => ({ place: "Mali", onLand: true }),
+      loadQuakes: async () => [],
+      loadStorms: async () => [
+        {
+          id: "s1",
+          name: "",
+          kind: "",
+          lat: 12.6,
+          lon: -8,
+          place: { place: "Earth", onLand: false },
+        },
+      ],
+      loadFires: async () => [
+        {
+          id: "f1",
+          name: null,
+          lat: 12.6,
+          lon: -8,
+          place: "Earth",
+          count: 80,
+        },
+      ],
+      loadVolcanoes: async () => [],
+      loadStation: async () => ({
+        lat: 12.6,
+        lon: -8,
+        place: "Earth",
+      }),
+    });
+    expect(
+      snapshot.items.find((item) => item.category === "fire")?.headline
+    ).toBe("Fires burning in Mali");
+    expect(
+      snapshot.items.find((item) => item.category === "storm")?.headline
+    ).toBe("Active storm near Mali");
+    expect(
+      snapshot.items.find((item) => item.category === "station")?.headline
+    ).toBe("Space Station passing over Mali right now");
+    expect(snapshot.items.some((item) => item.headline.includes("Earth"))).toBe(
+      false
+    );
+  });
+
   it("marks every hung feed unavailable instead of waiting forever", async () => {
     const hang = () => new Promise<never>(() => undefined);
     const snapshot = await loadPulseSnapshot({

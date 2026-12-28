@@ -68,17 +68,21 @@ describe("happening now drawer rendering", () => {
     expect(html).toContain('data-filter="all"');
     expect(html).toContain("All 3");
     expect(html).toContain("Quakes 1");
-    expect(html).toContain("Fires 0");
+    expect(html).toContain("Fires");
+    expect(html).not.toContain("No fires");
     expect(html).toContain("Storms 1");
     expect(html).toContain("Volcanoes 1");
-    expect(html).toContain("Station 0");
+    expect(html).toContain("Station");
+    expect(html).not.toContain("Station quiet");
+    expect(html).toContain("happening-now__body");
     expect(html).toContain("Moderate 5.4 earthquake near Tonga, 2 hours ago");
     expect(html).toContain("Active storm near Madagascar");
     expect(html).toContain(
       "Karangtang volcano in Indonesia is active, 2 days ago"
     );
     expect(html).toContain("See it");
-    expect(html).toContain("Moderate earthquake");
+    expect(html).toContain("Earthquake");
+    expect(html).not.toContain("Moderate earthquake");
     expect(html).not.toContain("Fly there");
   });
 
@@ -118,8 +122,10 @@ describe("happening now drawer rendering", () => {
       now: NOW,
     });
     expect(quietHtml).toContain("No active storms right now.");
+    expect(quietHtml).toContain("No storms");
     expect(quietHtml).toContain("Try All to see what else is live");
     expect(quietHtml).not.toContain("See it");
+    expect(quietHtml).not.toContain("Storms 0");
 
     const failed = buildPulseSnapshot(
       [quakeFeed(null, NOW, () => "Tonga")],
@@ -134,6 +140,8 @@ describe("happening now drawer rendering", () => {
     expect(failedHtml).toContain(
       "The earthquake list is unavailable right now."
     );
+    expect(failedHtml).toContain(">Quakes<");
+    expect(failedHtml).not.toContain("No quakes");
 
     const allFailed = renderPulseDrawer({
       snapshot: buildPulseSnapshot(
@@ -160,6 +168,15 @@ describe("happening now drawer rendering", () => {
       now: NOW,
     });
     expect(quietVolcano).toContain("No volcanoes showing activity right now.");
+
+    const quietStation = renderPulseDrawer({
+      snapshot: buildPulseSnapshot([stationFeed(null)], NOW),
+      filter: "station",
+      loading: false,
+      now: NOW,
+    });
+    expect(quietStation).toContain("No station");
+    expect(quietStation).not.toContain("Station quiet");
   });
 
   it("escapes a headline so feed text cannot leak markup", () => {
